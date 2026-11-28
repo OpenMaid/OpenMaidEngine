@@ -451,7 +451,7 @@ kind = "Cell"
 lock = "Lock"
 
 [loader.tables.cell.notes]
-kind = "Cell # is 5 × row + column, from 0 at the top left; a missing number has no cell. Opening one spends a point of its kind and adds 1 to that stat."
+kind = "Opening a cell spends a point of its kind and adds 1 to that stat. A cell's number is 5 × row + column, from 0 at the top left."
 lock = "Which of the board's three locks holds the cell shut until that lock's quest is achieved."
 
 # The script relations (spec §6.7, export plan §4.5): where a script sets a helper's arguments to constants and calls it.
