@@ -47,9 +47,12 @@ public class GameDataExportTests
     private const int BondPartners = 5500, BondTiers = 5520;
     // An item's look and the hook chain whose scripts build it (export plan §5): three slots.
     private const int LookFace = 5600, LookStatus = 5601, LookChain = 5610;
+    // A skill's two combo skills, and the slot of its item's granted skill's combos a loot record picks (export plan
+    // §5), as a 神のラプソディ board cell's lock picks one of its board's lock quests.
+    private const int SkillCombos = 5700, LootSlots = 5800;
 
     private static RegistryView Registry(bool formats = false, RefKey? skillKey = null, bool bitNames = false,
-                                         string? bondsOf = null, bool itemsOwned = false) => new(
+                                         string? bondsOf = null, bool itemsOwned = false, bool combos = false) => new(
         [
             new TableLayout("item_bond", 3, [("partners", "bond_partners"), ("tier", "bond_tiers")],
                             new Dictionary<string, string> { ["partners"] = "skill" })
@@ -66,10 +69,14 @@ public class GameDataExportTests
                 // Items 2k and 2k + 1 are skill k's (owned_by), as a Verita title is character r ÷ 20's.
                 OwnedBy = itemsOwned ? ("skill", 2) : null,
             },
-            new TableLayout("skill", 3, [("name", "skill_names"), ("category", "skill_category")],
-                            new Dictionary<string, string>()),
+            new TableLayout("skill", 3,
+                            [("name", "skill_names"), ("category", "skill_category"), .. combos ? [("combos", "skill_combos")]
+                                                                                                : System.Array.Empty<(string, string)>()],
+                            combos ? new Dictionary<string, string> { ["combos"] = "skill" } : new Dictionary<string, string>()),
             // The loot table of the scope `field` (export plan §4.2): a loader builds it for one item at a time.
-            new TableLayout("field_loot", 3, [("skill_id", "loot_skill_ids"), ("count", "loot_counts")],
+            new TableLayout("field_loot", 3,
+                            [("skill_id", "loot_skill_ids"), ("count", "loot_counts"), .. combos ? [("slot", "loot_slots")]
+                                                                                                : System.Array.Empty<(string, string)>()],
                             new Dictionary<string, string> { ["skill_id"] = "skill" }),
             // A block the game keeps one of (export plan §5): a scalar string, a scalar and a list as its one record.
             new TableLayout("bonus", 1, [("title", "bonus_title"), ("level", "bonus_level"), ("stats", "bonus_stats")],
@@ -127,6 +134,8 @@ public class GameDataExportTests
             new ArrayLayout("look_face", GlobalBank.Integer, LookFace, [], new Dictionary<int, string>()),
             new ArrayLayout("look_status", GlobalBank.Integer, LookStatus, [], new Dictionary<int, string>()),
             Array("look_chain", GlobalBank.Integer, LookChain, 3),
+            new ArrayLayout("skill_combos", GlobalBank.Integer, SkillCombos, [3, 2], new Dictionary<int, string>()),
+            Array("loot_slots", GlobalBank.Integer, LootSlots, 3),
         ]);
 
     private static ArrayLayout Array(string name, GlobalBank bank, int address, int records)
@@ -212,7 +221,7 @@ public class GameDataExportTests
     private static Script Asm(string name, IReadOnlyList<(int, Operand[])> code, params string[] strings)
         => ScriptAssembler.Assemble(Table, name, code, strings);
 
-    private static ExportInputs Game(Faults faults = Faults.None, bool bonds = false)
+    private static ExportInputs Game(Faults faults = Faults.None, bool bonds = false, bool combos = false)
     {
         var byId = new Dictionary<long, Script>
         {
@@ -236,7 +245,10 @@ public class GameDataExportTests
             [2] = Asm("$1$ITINIT.BIN",
                 [(OpSetString, [GS(ItemNames + 3), S(0)]), (OpMov, [G(ItemCategory + 3), I(4)]),
                  (OpMov, [G(ItemIcon + 3), I(78)]), (OpMov, [G(ItemSkill + 3), I(-1)]), (OpExit, [])], "槍"),
+            // With combos, skill 1's are none and itself; skill 2, which no record has, has itself as its first.
             [3] = Asm("SKINIT.BIN", [(OpSetString, [GS(SkillNames + 1), S(0)]), (OpMov, [G(SkillCategory + 1), I(1)]),
+                                     .. combos ? [(OpMov, [G(SkillCombos + 3), I(1)]), (OpMov, [G(SkillCombos + 4), I(2)])]
+                                               : System.Array.Empty<(int, Operand[])>(),
                                      (OpExit, [])], "斬撃"),
             [4] = Asm("SCENE.BIN", [(OpSetString, [GS(Scratch), S(0)]), (OpMov, [G(ItemCategory + 2), I(99)]), (OpExit, [])],
                       "台詞"),
@@ -265,11 +277,15 @@ public class GameDataExportTests
             [21] = Asm("AIM.BIN", [(OpSetString, [GS(Scratch + 60), S(0)]), (OpExit, [])], "固定"),
             // Loot record 1 grants the skill numbered as the item; record 2 skill 1, five of it. Skill 1 is on side 5 and
             // skill 2 on side 6.
+            // With combos, loot record 1 picks the second of the combos of its item's granted skill, and record 2 the
+            // first.
             [11] = Asm("DROPSET.BIN",
             [
                 (OpMov, [G(LootSkill + 1), G(CurrentItem)]), (OpMov, [G(LootCount + 2), I(3)]),
                 (OpMov, [G(LootCount + 3), I(4)]), (OpMov, [G(LootSkill + 2), I(1)]), (OpMov, [G(LootCount + 4), I(5)]),
                 (OpMov, [G(LootSides + 1), I(5)]), (OpMov, [G(LootSides + 2), I(6)]),
+                .. combos ? [(OpMov, [G(LootSlots + 1), I(2)]), (OpMov, [G(LootSlots + 2), I(1)])]
+                          : System.Array.Empty<(int, Operand[])>(),
                 (OpExit, []),
             ]),
         };
@@ -1900,6 +1916,60 @@ public class GameDataExportTests
             StringComparison.Ordinal))));
         Assert.Contains("a seed of current_item_id takes field name, which is not one integer cell of a record",
                         failure.Message, StringComparison.Ordinal);
+    }
+
+    // A pick (export plan §5): a loot record's slot names one of the combos of its item's granted skill, as a
+    // 神のラプソディ board cell's lock names one of its board's lock quests. Sword's skill 1 has the combos none and
+    // skill 1, so its record 1 (slot 2) refers to skill 1 and its record 2 (slot 1) to none; shield's skill 2 has
+    // skill 2 first, which its record 2 refers to though no record has it, and nothing second.
+    private static ExportInputs Combos(string picks)
+    {
+        ExportInputs game = Game(combos: true);
+        string declarations = WithLoader(Loader.Replace("\"fields\": [\"skill_id\", \"count\"]",
+                                                        $"\"fields\": [\"skill_id\", \"count\", \"slot\"], \"picks\": {picks}",
+                                                        StringComparison.Ordinal));
+        return new ExportInputs
+        {
+            GameId = game.GameId, Table = game.Table, Build = game.Build, Scripts = game.Scripts,
+            ScriptByName = game.ScriptByName, BootStop = game.BootStop, StopOf = game.StopOf,
+            Registry = Registry(combos: true), Declarations = ExportDeclarations.Parse(declarations),
+            Pictures = game.Pictures, BuildInfo = game.BuildInfo,
+        };
+    }
+
+    [Fact]
+    public void APickRefersToTheRecordItsValueNamesOfAReferencedRecordsRow()
+    {
+        ExportResult result = GameDataExporter.Run(Combos(
+            "{\"slot\": {\"through\": \"granted_skill\", \"field\": \"combos\", \"first\": 1}}"));
+        Assert.Empty(result.Report.LoaderHalts);
+        ExportRef[] Picked(int id) => [.. Entity(result, "item", id).Refs.Where(r => r.Field == "loot.slot")];
+        Assert.Equal([new ExportRef("loot.slot", 1, "skill", 1)], Picked(1));
+        Assert.Equal([new ExportRef("loot.slot", 2, "skill", 2)], Picked(2));
+        Assert.Contains(("item", "loot.slot", "skill"), result.Report.MissingRefs.Keys);
+        // The slot keeps its own value.
+        ExportLoadedRow first = Entity(result, "item", 1).Loaded.Single(row => row.Record == 1);
+        Assert.Equal([2L], first.Values.Single(value => value.Field == "slot").Values);
+        ExportLoadedTable loot = result.Kinds.Single(kind => kind.Declaration.Id == "item").Loaded.Single();
+        Assert.Equal("skill", loot.Picks.Single().Target);
+    }
+
+    [Fact]
+    public void APicksFieldsAreChecked()
+    {
+        string Fails(string picks) => Assert.Throws<ExportFailure>(() => GameDataExporter.Run(Combos(picks))).Message;
+        Assert.Contains("pick skill_id refers to skill itself",
+                        Fails("{\"skill_id\": {\"through\": \"granted_skill\", \"field\": \"combos\"}}"),
+                        StringComparison.Ordinal);
+        Assert.Contains("pick count is not one published integer cell of the row",
+                        Fails("{\"count\": {\"through\": \"granted_skill\", \"field\": \"combos\"}}"),
+                        StringComparison.Ordinal);
+        Assert.Contains("pick slot goes through category, which is not one cell of table item that refers to a table",
+                        Fails("{\"slot\": {\"through\": \"category\", \"field\": \"combos\"}}"),
+                        StringComparison.Ordinal);
+        Assert.Contains("pick slot reads category, which is not a row of cells of table skill that refers to a table",
+                        Fails("{\"slot\": {\"through\": \"granted_skill\", \"field\": \"category\"}}"),
+                        StringComparison.Ordinal);
     }
 
     [Fact]

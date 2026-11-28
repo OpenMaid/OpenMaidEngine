@@ -435,6 +435,7 @@ diagonal_skills = "Each is given once when its diagonal of five cells is complet
 character = { heading = "Boards", details = ["board"] }
 board = { heading = "Characters with it", details = ["hp_gain"] }
 diagonal_skills = { heading = "Given by a board", details = ["board"] }
+"cell.lock" = "Opens locked cells on"
 
 [[loader]]
 keys = "character_board"
@@ -449,6 +450,12 @@ fields = ["kind", "lock"]
 [loader.tables.cell.labels]
 kind = "Cell"
 lock = "Lock"
+
+# A cell's lock L is opened by the quest in slot L of its board's lock quests: ENROLL reads the lock's state at
+# G[0xa31a5 + 5 x board + L - 1], the slot whose quest marks it (docs/rhapsody-data-tables.md, BOINIT). In the export
+# every locked cell's slot holds a quest, and the boards with fewer quests have no cell of the empty slots' locks.
+[loader.tables.cell.picks]
+lock = { through = "board", field = "lock_quests", first = 1 }
 
 [loader.tables.cell.notes]
 kind = "Opening a cell spends a point of its kind and adds 1 to that stat. A cell's number is 5 × row + column, from 0 at the top left."

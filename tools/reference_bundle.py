@@ -159,7 +159,9 @@ def note_problems(notes: list[Note], index: dict, label: str) -> list[str]:
 
 
 def layer_of(key: str, keys: dict[str, str]) -> str | None:
-    """The base script a layer's script ($n$NAME) writes over, when the index has it."""
+    """The base script NAME an append's script $n$NAME is named after, when the index has it: a match of names
+    alone. AGE never mounts one over the other; the append's script is a separate one, with its own id, and the
+    game's scripts decide whether it runs as well as its base script or in its place."""
     match = LAYER_PATTERN.fullmatch(key)
     return keys.get(match.group(2).upper().removesuffix(".BIN")) if match else None
 

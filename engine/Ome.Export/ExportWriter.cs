@@ -151,7 +151,7 @@ public static class ExportWriter
             + "records INTEGER NOT NULL, rows INTEGER NOT NULL, PRIMARY KEY (kind, name))",
             "CREATE TABLE loaded_field (kind TEXT NOT NULL, loaded TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, "
             + "published INTEGER NOT NULL, text INTEGER NOT NULL, ref_table TEXT, ref_kind TEXT, bank TEXT, "
-            + "address INTEGER, width INTEGER, column_index INTEGER, columns TEXT, column_kind TEXT, "
+            + "address INTEGER, width INTEGER, column_index INTEGER, columns TEXT, column_kind TEXT, pick_kind TEXT, "
             + "PRIMARY KEY (kind, loaded, name))",
             // A loaded table's parts (export plan §5), which the site shows apart, in order: a row is in the part when
             // global[field] is not 0 and equals global[same_as]. A parted table's rows name theirs in a part column,
@@ -345,18 +345,22 @@ public static class ExportWriter
                 insert.Row(id, name, table.Table.Name, table.Scope, table.Table.Records, rows.Count);
             using (var insert = new Inserter(connection, "loaded_field", "kind", "loaded", "name", "type", "published",
                                              "text", "ref_table", "ref_kind", "bank", "address", "width", "column_index",
-                                             "columns", "column_kind"))
+                                             "columns", "column_kind", "pick_kind"))
                 foreach (FieldLayout field in table.TableFields.Concat(table.JoinedFields))
                 {
                     string? refTable = table.TableOf(field).Refs.GetValueOrDefault(field.Field);
                     string? refKind = refTable == null || refTable == "picture"
                         ? null
                         : kinds.FirstOrDefault(other => other.Table.Name == refTable)?.Declaration.Id;
+                    // A pick's field keeps its own value and refers to the kind its pick names (plan §5).
+                    string? pickKind = table.Picks.FirstOrDefault(pick => pick.Field.Name == field.Name) is { } pick
+                        ? kinds.FirstOrDefault(other => other.Table.Name == pick.Target)?.Declaration.Id
+                        : null;
                     insert.Row(id, name, field.Name, field.TypeName,
                                table.Published.Any(published => published.Name == field.Name) ? 1 : 0,
                                table.Text.Any(text => text.Name == field.Name) ? 1 : 0, refTable, refKind,
                                BankName(field.Array.Bank), field.Array.Address, field.Array.Width, field.Column,
-                               ColumnNames(field), ColumnKind(field, kinds));
+                               ColumnNames(field), ColumnKind(field, kinds), pickKind);
                 }
             using (var insert = new Inserter(connection, "loaded_part", "kind", "loaded", "name", "position", "field",
                                              "global", "same_as", "note"))

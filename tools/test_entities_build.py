@@ -241,7 +241,7 @@ def test_good_declarations():
                                                                "fields": ["hero", "levels"], "text": [],
                                                                "literals": [], "notes": {}, "labels": {},
                                                                "parts": [], "where": {}, "joins": {},
-                                                               "pictures": {}}},
+                                                               "pictures": {}, "picks": {}}},
           "a loader's published table names its registry table beside its short name")
     check(data.get("loaders", [{}])[0].get("seed") == [{"global": "current_hero_id", "index": [], "value": "key"}],
           "a loader's seed table is written as the list of cells it seeds")
@@ -810,6 +810,32 @@ def test_chain_loader_and_loaded_pictures():
               "'nobody' is not a field of table hero", "a seed's field is the key table's")
         flags(seeded.replace('{ field = "class" }', '{ field = "class", step = 1 }'),
               "a record's value is written { field = NAME }", "a seed's field is all it names")
+        # A pick (export plan §5): the look's state names one of its hero's two weapons, as a 神のラプソディ board cell's
+        # lock names one of its board's lock quests.
+        picked = looks.replace('exists = "faces.1"',
+                               'exists = "faces.1"\nfields = ["state"]\npicks = { state = { field = "weapon", first = 1 } }')
+        code, output, written = run(picked, write=True)
+        check(code == 0, f"a pick lints clean ({output.strip()[-300:]})")
+        picks = ((json.loads(written or "{}").get("loaders") or [{}])[-1]).get("tables", {}).get("look", {}).get("picks")
+        check(picks == {"state": {"through": None, "field": "weapon", "first": 1}}, f"the JSON keeps a pick ({picks})")
+        pick = '{ field = "weapon", first = 1 }'
+        flags(picked.replace(pick, '{ through = "weapon", field = "weapon" }'),
+              "through weapon is not one cell of table hero that refers to a table", "a pick goes through one cell")
+        flags(picked.replace(pick, '{ through = "class", field = "weapon" }'),
+              "through class is not one cell of table hero that refers to a table", "a pick goes through a reference")
+        flags(picked.replace(pick, '{ field = "class" }'),
+              "field class is not a row of cells of table hero that refers to a table", "a pick reads a row of references")
+        flags(picked.replace(pick, '{ field = "weapon", first = -1 }'),
+              "first must be a whole number of at least 0", "a pick's first is a whole number")
+        flags(picked.replace(pick, '{ field = "weapon", last = 2 }'), "unknown key 'last'", "a pick names only its keys")
+        flags(picked.replace('fields = ["state"]', 'fields = []'),
+              "state is not one of the table's published fields", "a pick's field is published")
+        # The pick refers to a weapon, so the weapon's page may give its list a heading.
+        headed = picked.replace('pictures = { face = "art.face", other = "art.1" }\n',
+                                'pictures = { face = "art.face", other = "art.1" }\n'
+                                'referenced_as = { "look.state" = "Picked by" }\n', 1)
+        code, output, _ = run(headed)
+        check(code == 0 and headed != picked, f"a pick's reference may have a heading ({output.strip()[-300:]})")
     finally:
         REGISTRY = saved
 

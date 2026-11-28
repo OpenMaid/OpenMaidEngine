@@ -658,6 +658,8 @@ public static class GameDataExporter
                 JoinedFields = [.. joins.SelectMany(pair => registry.FieldsOf(pair.Value.Table).Select(
                     field => field with { Name = $"{pair.Key}.{field.Name}", Joined = pair.Key }))],
                 Pictures = FieldPictures(registry, table, declared.Pictures, $"{where}: table {declared.Name}"),
+                Picks = declared.Picks.Select(pick => ResolvePick(registry, keys.Table, table, declared, pick,
+                                                                  $"{where}: table {declared.Name}")).ToList(),
             };
             if (keys.Declaration.Pictures.Select(picture => picture.Name).Concat(keys.Declaration.Sheets.Select(sheet => sheet.Name))
                     .Concat(keys.Declaration.BorrowedPictures.Select(picture => picture.Name))
@@ -846,9 +848,21 @@ public static class GameDataExporter
                     if (rows != null) keyedRows[field.Name] = rows;
                 }
             }
+            // A pick's value names an element of a row of cells of the record the key entity names (plan §5).
+            var picked = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (ExportPick pick in table.Picks)
+            {
+                var (cell, refused) = At(pick.Field, 0);
+                long element = cell.Number - pick.First;
+                if (refused || element < 0 || element >= pick.From.Elements) continue;
+                long owner = pick.Through is { } through ? Read(run, through, entity.Id, 0).Number : entity.Id;
+                if (owner < 0 || owner >= pick.Owner.Records) continue;
+                picked[pick.Field.Name] = Read(run, pick.From, (int)owner, (int)element).Number;
+            }
             entity.Loaded.Add(new ExportLoadedRow(name, row, values)
             {
                 Part = PartOf(run, table, At, keys, entity, rule, report), KeyedRefs = keyed, KeyedRows = keyedRows,
+                Picked = picked,
             });
             foreach (FieldLayout field in table.Text)
                 for (int element = 0; element < field.Elements; element++)
@@ -905,6 +919,36 @@ public static class GameDataExporter
             if (group is { } value && value != 0 && value == same) return part.Name;
         }
         return null;
+    }
+
+    /// <summary>A loaded table's pick (plan §5) resolved: the row's field, one published integer cell with no reference
+    /// of its own; the key kind's reference it goes through, one integer cell, and the table that names; and there a row
+    /// of integer cells whose [table.refs] name a table.</summary>
+    private static ExportPick ResolvePick(RegistryView registry, TableLayout keyTable, TableLayout table,
+                                          LoadedTableDeclaration declared, PickDeclaration pick, string where)
+    {
+        FieldLayout field = registry.Resolve(table, pick.Field);
+        if (field.Elements != 1 || field.IsString || !declared.Fields.Contains(pick.Field))
+            throw new ExportFailure($"{where}: pick {pick.Field} is not one published integer cell of the row");
+        if (table.Refs.TryGetValue(field.Field, out string? own))
+            throw new ExportFailure($"{where}: pick {pick.Field} refers to {own} itself");
+        FieldLayout? through = null;
+        TableLayout owner = keyTable;
+        if (pick.Through is { } name)
+        {
+            through = registry.Resolve(keyTable, name);
+            if (through.Elements != 1 || through.IsString
+                || keyTable.Refs.GetValueOrDefault(through.Field) is not { } ownerName || ownerName == "picture")
+                throw new ExportFailure($"{where}: pick {pick.Field} goes through {name}, which is not one cell of table "
+                                        + $"{keyTable.Name} that refers to a table");
+            owner = registry.Table(ownerName);
+        }
+        FieldLayout from = registry.Resolve(owner, pick.From);
+        if (!from.IsArray || from.IsString || owner.Refs.GetValueOrDefault(from.Field) is not { } target || target == "picture")
+            throw new ExportFailure($"{where}: pick {pick.Field} reads {pick.From}, which is not a row of cells of table "
+                                    + $"{owner.Name} that refers to a table");
+        if (pick.First < 0) throw new ExportFailure($"{where}: pick {pick.Field}'s first is {pick.First}, below 0");
+        return new ExportPick(field, through, owner, from, target, pick.First);
     }
 
     /// <summary>The cells a seed writes for key <paramref name="key"/> at step <paramref name="step"/>: one for a single
@@ -1425,6 +1469,16 @@ public static class GameDataExporter
                                  row.KeyedRefs.GetValueOrDefault(field.Name)
                                  ?? row.Values.First(value => value.Field == field.Name).Values,
                                  row.KeyedRows.GetValueOrDefault(field.Name), key?.Times ?? 0, key?.Zero is not null);
+                }
+            // A pick's row refers to the record its value names, under the row's own field (plan §5).
+            foreach (ExportLoadedTable table in kind.Loaded)
+                foreach (ExportPick pick in table.Picks)
+                {
+                    string name = $"{table.Declaration.Name}.{pick.Field.Name}";
+                    foreach (ExportEntity entity in kind.Entities)
+                        foreach (ExportLoadedRow row in entity.Loaded.Where(row => row.Table == table.Declaration.Name))
+                            if (row.Picked.TryGetValue(pick.Field.Name, out long id))
+                                Link(kind, entity, pick.Target, name, row.Record, [id]);
                 }
         }
     }

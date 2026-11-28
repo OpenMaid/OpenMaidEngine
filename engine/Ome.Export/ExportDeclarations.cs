@@ -517,6 +517,10 @@ public sealed record LoadedTableDeclaration(string Name, string Table, string Ex
     /// </summary>
     public IReadOnlyList<(string Table, string Through)> Joins { get; init; } = [];
 
+    /// <summary>The row fields whose value picks a reference (export plan §5), each from a row of cells of a record the
+    /// key entity names: a 神のラプソディ board cell's lock L names the quest in slot L of its board's lock quests.</summary>
+    public IReadOnlyList<PickDeclaration> Picks { get; init; } = [];
+
     internal static LoadedTableDeclaration Parse(string name, JsonElement table)
         => new(name, table.GetProperty("table").GetString()!, table.GetProperty("exists").GetString()!,
                ExportDeclarations.Strings(table, "fields"))
@@ -534,6 +538,15 @@ public sealed record LoadedTableDeclaration(string Name, string Table, string Ex
                     (IReadOnlyList<long>)pair.Value.EnumerateArray().Select(value => value.GetInt64()).ToList())).ToList()
                 : [],
             Joins = ExportDeclarations.Pairs(table, "joins"),
+            Picks = table.TryGetProperty("picks", out JsonElement picks)
+                ? picks.EnumerateObject().Select(pair => new PickDeclaration(
+                    pair.Name,
+                    pair.Value.TryGetProperty("through", out JsonElement through) && through.ValueKind == JsonValueKind.String
+                        ? through.GetString()
+                        : null,
+                    pair.Value.GetProperty("field").GetString()!,
+                    pair.Value.TryGetProperty("first", out JsonElement first) ? first.GetInt32() : 0)).ToList()
+                : [],
             Pictures = table.TryGetProperty("pictures", out JsonElement pictures)
                 ? pictures.EnumerateObject().Select(pair => FieldPictureDeclaration.Parse(pair.Name, pair.Value)).ToList()
                 : [],
@@ -549,6 +562,13 @@ public sealed record LoadedTableDeclaration(string Name, string Table, string Ex
                 : [],
         };
 }
+
+/// <summary>A pick (export plan §5): the row's <see cref="Field"/>, one integer cell, whose value v names element
+/// v − <see cref="First"/> of <see cref="From"/>, a row of cells whose [table.refs] name a table: of the record the key
+/// entity's <see cref="Through"/> reference names, or of the key entity's own record with none. The row refers there,
+/// under its field, and keeps its own value: a 神のラプソディ board cell's lock 2 is the second of its board's lock quests.
+/// A value below First or past the row names none.</summary>
+public sealed record PickDeclaration(string Field, string? Through, string From, int First);
 
 /// <summary>A part of a loaded table that the site shows apart (export plan §5), such as a stage's allies among its
 /// enemy slots: the rows whose <see cref="Field"/> indexes a cell of the one-dimensional integer global

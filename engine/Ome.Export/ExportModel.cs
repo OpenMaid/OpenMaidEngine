@@ -166,7 +166,17 @@ public sealed record ExportLoadedRow(string Table, int Record, IReadOnlyList<(st
 
     /// <summary>The rows its published row references name (export plan §5), by field.</summary>
     public IReadOnlyDictionary<string, long?[]> KeyedRows { get; init; } = new Dictionary<string, long?[]>();
+
+    /// <summary>The record each of its picks names (export plan §5), by the row's field; a pick that names none is
+    /// absent.</summary>
+    public IReadOnlyDictionary<string, long> Picked { get; init; } = new Dictionary<string, long>();
 }
+
+/// <summary>A pick resolved (export plan §5): the row's field, the key entity's reference it goes through (null for the
+/// key entity's own record) and the table that names, the row of cells it reads there, and the table that row's
+/// values are records of.</summary>
+public sealed record ExportPick(FieldLayout Field, FieldLayout? Through, TableLayout Owner, FieldLayout From, string Target,
+                                int First);
 
 /// <summary>A table a loader publishes under its key kind (export plan §4.2), with the layouts the writer needs.
 /// </summary>
@@ -192,6 +202,10 @@ public sealed record ExportLoadedTable(LoadedTableDeclaration Declaration, strin
 
     /// <summary>The pictures a run's record gives its key entity (export plan §5), each by a field of the table.</summary>
     public IReadOnlyList<FieldPicture> Pictures { get; init; } = [];
+
+    /// <summary>Its picks (export plan §5): the fields whose value names a reference of a record the key entity names.
+    /// </summary>
+    public IReadOnlyList<ExportPick> Picks { get; init; } = [];
 
     /// <summary>Whether a row of it shows anything: a table that publishes only pictures gives its key entity those and
     /// writes no rows.</summary>

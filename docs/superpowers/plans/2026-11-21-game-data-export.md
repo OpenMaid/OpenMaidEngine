@@ -1286,3 +1286,32 @@ authors.
   - **Checked** by `tools/test_entities_build.py` (`test_chain_loader_and_loaded_pictures`: a seed of a field, kept
     in the JSON; of a row of cells; of no field; with another key) and the exporter's
     `ALoaderSeedTakesTheKeyRecordsValueOfAField` (each run seeded with its record's category; a string field refused).
+- **A pick: a board cell's lock names its quest** (2026-11-28, on rhapsody's declarations). The user asked whether a
+  cell's "Lock X" could link to the quest that opens it, and chose a real reference in the export over a link the site
+  works out. A cell keeps only its lock, 1 to 3; the quest is in its board's `lock_quests`, slot L for lock L, as
+  ENROLL reads the lock's state at G[0xa31a5 + 5 × board + L − 1]. In the export every locked cell's slot holds a
+  quest, and the boards with fewer quests have no cell of their empty slots' locks.
+  - **The form.** A loaded table may name `picks`, field = `{ through, field, first }`: the row's field, one
+    published integer cell with no reference of its own, whose value v names element v − `first` of `field`, a row of
+    integer cells whose `[table.refs]` name a table, of the record the key kind's reference `through` names (one
+    integer cell of the key table that refers to a table), or of the key entity's own record with no `through`. The
+    row refers to the record that element holds, under the row's field (`cell.lock`, its index the row's record), and
+    keeps its own value; a value below `first` or past the row names none. `loaded_field` gains `pick_kind`, the kind
+    the pick refers to. `referenced_as` may name a pick, as it names any loaded reference.
+  - **rhapsody's.** `lock = { through = "board", field = "lock_quests", first = 1 }`: 480 references from 324
+    character boards, each to a quest; a quest's page lists the character boards whose cells it opens ("Opens locked
+    cells on").
+  - **Checked** by `tools/test_entities_build.py` (`test_chain_loader_and_loaded_pictures`: a pick kept in the JSON;
+    through a row of cells or a field that refers to nothing; of a row of cells that refers to nothing; a negative
+    first; another key; an unpublished field; a heading for its reference) and the exporter's
+    `APickRefersToTheRecordItsValueNamesOfAReferencedRecordsRow` (a loot record's slot names a combo of its item's
+    granted skill: a reference, none for an empty slot, a missing one counted, the value kept) and
+    `APicksFieldsAreChecked`.
+- **`layer_of` is a match of names, not a mount** (2026-11-28, the user: "let's fix the wording, as right now it
+  implies incorrect behavior on those append scripts"). The bundle's `layer_of` links `$n$NAME` to the base script
+  `NAME` by name alone. AGE mounts an append as a catalog of its own and never puts its script over a base script of
+  the name (`docs/asset-resolution-re.md`, "AAI append mount"): the append's script is a separate one, which the game's
+  scripts run as well as the base script (from `$n$AUTORUN` or a hook chain) or, in 戦女神ZERO's 特別編, in its place
+  (`docs/bg0-data-tables.md`). So the words "a layer's script … linked to the base script it writes over" above read
+  wrongly; `reference_bundle.py` and `docs/tools-reference.md` now describe it as the base script an append's script is
+  named after, and the site's script pages say the same (its plan §24).

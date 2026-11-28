@@ -77,7 +77,10 @@ LOADER_KEYS = {"scope", "keys", "key_range", "steps", "skip", "script", "seed", 
 # A picture another kind's entity has (export plan §5): `from` the kind, `by` its reference field, `picture` its name.
 BORROWED_KEYS = {"from", "by", "picture"}
 LOADED_TABLE_KEYS = {"table", "exists", "fields", "text", "literals", "notes", "labels", "parts", "where", "joins",
-                     "pictures"}
+                     "pictures", "picks"}
+# A pick (export plan §5): `through`, the key kind's reference whose record it reads (none for the key entity's own),
+# `field`, a row of cells there, and `first`, the row's value that names its first element.
+PICK_KEYS = {"through", "field", "first"}
 PART_KEYS = {"name", "field", "global", "same_as", "note"}
 # One integer list: a part's global, which the row's field indexes.
 LIST_TYPE = re.compile(r"int\[(\d+)\]")
@@ -1125,6 +1128,9 @@ def check_referenced_as(game: Game, kind: dict, loaded: dict[str, tuple[dict, di
             published = fields
             own_text = []
         target = refs_of(owner).get(name)
+        if target is None and dot and isinstance((declared.get("picks") or {}).get(name), dict):
+            # A pick (export plan §5) refers to the table its row of cells names: a board cell's lock, to a quest.
+            target = pick_target(game, table, declared["picks"][name])
         if target is None and dot and "." in name:
             # A field of a table the loaded table joins, table.field: its own table's reference.
             joined_reference = reference_of(owner, name)
@@ -1409,12 +1415,71 @@ def lint_loaded_tables(game: Game, tables, scope: dict | None, scoped: bool, key
                 errors.append(f"{twhere}: note {key!r} names none of the table's fields or text")
             check_note(note, f"{twhere}: note {key}", errors)
         check_labels(entry.get("labels", {}), set(shown), twhere, errors)
+        check_picks(game, base_table, key_table, entry, twhere, errors)
         check_parts(game, table, short, entry, shown, twhere, part_names, errors)
         check_loaded_table_pictures(game, base_table, entry.get("pictures", {}), twhere, errors)
     for name, owner in part_names.items():
         if name in tables:
             errors.append(f"{where}: table {owner!r}'s part {name!r} has the name of one of the loader's tables")
     return found
+
+
+def pick_target(game: Game, key_table: dict, pick: dict) -> str | None:
+    """The table a pick's value names a record of (export plan §5): the [table.refs] target of its row of cells, of the
+    table its `through` refers to or of the key table; None where it names none (check_picks says why)."""
+    owner = key_table
+    if pick.get("through") is not None:
+        owner = game.tables.get(refs_of(key_table).get(pick["through"]))
+    target = refs_of(owner).get(pick.get("field")) if owner is not None else None
+    return target if isinstance(target, str) and target != globals_build.REF_PICTURE else None
+
+
+def check_picks(game: Game, table: dict, key_table: dict | None, entry: dict, where: str, errors: list[str]) -> None:
+    """A loaded table's picks (export plan §5): each a published field of the row, one integer cell with no reference of
+    its own, whose value v names element v - first of `field`, a row of integer cells whose [table.refs] name a table,
+    of the record the key kind's reference `through` names (one integer cell of its table that refers to a table), or
+    of the key entity's own record with no `through`. A 神のラプソディ board cell's lock names its board's lock quest."""
+    picks = entry.get("picks", {})
+    if not isinstance(picks, dict):
+        errors.append(f"{where}: picks must be a table of field = {{ through, field, first }}")
+        return
+    for name, pick in picks.items():
+        pwhere = f"{where}: pick {name!r}"
+        if not isinstance(pick, dict) or "field" not in pick:
+            errors.append(f"{pwhere} must be {{ through, field, first }}, naming at least its field")
+            continue
+        unknown_keys(pick, PICK_KEYS, pwhere, errors)
+        if name not in (entry.get("fields") or []):
+            errors.append(f"{pwhere}: {name} is not one of the table's published fields")
+        field = resolve_field(game, table, name, pwhere, errors)
+        if field is not None and (field.kind != "integer" or not field.single):
+            errors.append(f"{pwhere}: {name} is not one integer cell of the row")
+        if name in refs_of(table):
+            errors.append(f"{pwhere}: {name} refers to {refs_of(table)[name]} itself ([table.refs])")
+        first = pick.get("first", 0)
+        if not (isinstance(first, int) and not isinstance(first, bool) and first >= 0):
+            errors.append(f"{pwhere}: first must be a whole number of at least 0, the value that names element 0")
+        if key_table is None:
+            continue
+        owner = key_table
+        through = pick.get("through")
+        if through is not None:
+            reference = resolve_field(game, key_table, through, f"{pwhere}: through", errors)
+            target = refs_of(key_table).get(through) if isinstance(through, str) else None
+            if reference is not None and (reference.kind != "integer" or not reference.single or not isinstance(target, str)
+                                          or target == globals_build.REF_PICTURE or target not in game.tables):
+                errors.append(f"{pwhere}: through {through} is not one cell of table {key_table['name']} that refers to "
+                              f"a table")
+                continue
+            if reference is None:
+                continue
+            owner = game.tables[target]
+        source = resolve_field(game, owner, pick["field"], f"{pwhere}: field", errors)
+        target = refs_of(owner).get(pick["field"]) if isinstance(pick["field"], str) else None
+        if source is not None and (source.kind != "integer" or source.single or not isinstance(target, str)
+                                   or target == globals_build.REF_PICTURE):
+            errors.append(f"{pwhere}: field {pick['field']} is not a row of cells of table {owner['name']} that refers "
+                          f"to a table")
 
 
 def check_loaded_table_pictures(game: Game, table: dict, pictures, where: str, errors: list[str]) -> None:
@@ -1552,7 +1617,9 @@ def render(profile_id: str, data: dict, source_bytes: bytes, source: str, scopes
         return {"table": table, "exists": entry["exists"], "fields": entry.get("fields", []),
                 "text": entry.get("text", []), "literals": entry.get("literals", []), "notes": entry.get("notes", {}),
                 "labels": entry.get("labels", {}), "parts": entry.get("parts", []), "where": entry.get("where", {}),
-                "joins": entry.get("joins", {}), "pictures": entry.get("pictures", {})}
+                "joins": entry.get("joins", {}), "pictures": entry.get("pictures", {}),
+                "picks": {name: {"through": pick.get("through"), "field": pick["field"], "first": pick.get("first", 0)}
+                          for name, pick in (entry.get("picks") or {}).items()}}
 
     document = {
         "note": "DO NOT EDIT -- generated by tools/entities_build.py --build",
