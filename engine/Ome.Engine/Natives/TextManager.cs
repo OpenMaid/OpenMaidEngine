@@ -67,6 +67,7 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly LiveTextRedraw _liveTextRedraw;   // the build's TextRules.LiveTextRedraw
     private readonly int _liveTextRedrawFirstLayout;   // the build's TextRules.LiveTextRedrawFirstLayout
     private readonly bool _liveTextRedrawClearsEmptyLayouts;   // the build's TextRules.LiveTextRedrawClearsEmptyLayouts
+    private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
     private readonly bool _blankExtentMode;
     private Func<bool> _inputWaiting = static () => false;
     private ITextListener[] _listeners = [];
@@ -75,7 +76,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// measured with that rasterizer: each pipeline draws the widths it measured.</summary>
     private sealed class TextPipeline(GlyphRasterizerBackendInfo info, CachedGlyphMaskRasterizer cache,
                                       GlyphCoverageAlpha coverageAlpha, LineEndCharacters lineEnd,
-                                      bool joinsExtendedDashes, DashStripRows dashStrip,
+                                      bool joinsExtendedDashes, DashStripRows dashStrip, FontSizeRule fontSizes,
                                       Func<AspectFontRealization?> realization)
     {
         private Lazy<AspectFontRealization?> _realization = new(realization);
@@ -84,9 +85,9 @@ public sealed partial class TextManager : ISurfaceListener
         public GlyphRasterPolicy Policy => Info.Policy;
         public CachedGlyphMaskRasterizer Cache { get; } = cache;
         public ImmediateSurfaceTextRenderer Pixels { get; } =
-            new(cache, info.Policy, coverageAlpha, joinsExtendedDashes, dashStrip);
+            new(cache, info.Policy, coverageAlpha, joinsExtendedDashes, dashStrip, fontSizes);
         public RetainedGlyphLayoutEngine Layout { get; } =
-            new(cache, coverageAlpha, lineEnd, joinsExtendedDashes, dashStrip);
+            new(cache, coverageAlpha, lineEnd, joinsExtendedDashes, dashStrip, fontSizes);
 
         /// <summary>The aspect-mode font list (<see cref="AspectFontRealization"/>), or null when the rasterizer does
         /// not measure (<see cref="IFontMetricsProbe"/>): its glyphs then draw at <c>-height / 2</c>.</summary>
@@ -206,6 +207,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// <param name="liveTextRedrawFirstLayout">The engine build's <c>TextRules.LiveTextRedrawFirstLayout</c>.</param>
     /// <param name="liveTextRedrawClearsEmptyLayouts">The engine build's
     /// <c>TextRules.LiveTextRedrawClearsEmptyLayouts</c>.</param>
+    /// <param name="fontSizes">The engine build's <c>TextRules.FontSizes</c>: how a size becomes a font's height.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -214,9 +216,11 @@ public sealed partial class TextManager : ISurfaceListener
                        bool publisherGrowsGlyphCells = false, bool publisherMovesAliasedEffectGlyphs = false,
                        bool layoutPublishersGrowOnce = false, DashStripRows dashStrip = DashStripRows.Cell,
                        LiveTextRedraw liveTextRedraw = LiveTextRedraw.None, int liveTextRedrawFirstLayout = 0,
-                       bool liveTextRedrawClearsEmptyLayouts = false)
+                       bool liveTextRedrawClearsEmptyLayouts = false,
+                       FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
+        _fontSizes = fontSizes;
         _liveTextRedraw = liveTextRedraw;
         _liveTextRedrawFirstLayout = Math.Clamp(liveTextRedrawFirstLayout, 0, AdvTextHistory.LayoutCount);
         _liveTextRedrawClearsEmptyLayouts = liveTextRedrawClearsEmptyLayouts;
@@ -249,7 +253,7 @@ public sealed partial class TextManager : ISurfaceListener
                                                                   capacity: devices.GameplayCacheCapacity);
             IFontMetricsProbe? metrics = devices.FontMetrics;
             TextPipeline source = new(backend, _surfaceTextMaskCache, devices.CoverageAlpha, lineEnd,
-                                      extendedGlyphFace != null, dashStrip, () => Realization(metrics));
+                                      extendedGlyphFace != null, dashStrip, fontSizes, () => Realization(metrics));
             _sourceText = source;
             _presentedText = new Lazy<TextPipeline>(() =>
             {
@@ -266,7 +270,7 @@ public sealed partial class TextManager : ISurfaceListener
                 return new TextPipeline(info,
                                         new CachedGlyphMaskRasterizer(Faces(rasterizer), devices.PresentedCacheCapacity),
                                         devices.CoverageAlpha, lineEnd, extendedGlyphFace != null, dashStrip,
-                                        () => Realization(rasterizer as IFontMetricsProbe));
+                                        fontSizes, () => Realization(rasterizer as IFontMetricsProbe));
             }, LazyThreadSafetyMode.ExecutionAndPublication);
         }
         Func<IReadOnlyList<EnumeratedFontFamily>>? familySource = devices?.FontFamilies;
@@ -373,7 +377,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// every layout rule applies to it as to the source text.</summary>
     private IReadOnlyList<GlyphRasterRequest> Requests(string text, AdvTextStyle style, TextPipeline pipeline)
         => ImmediateSurfaceTextRenderer.CreateRequests(text, style, pipeline.Policy, _textAntialias,
-                                                       pipeline.Realization);
+                                                       pipeline.Realization, _fontSizes);
 
     // ---- the installed fonts (SYS4433 ops 0x2dc-0x2de) ----
 
@@ -527,7 +531,7 @@ public sealed partial class TextManager : ISurfaceListener
     // ---- a numbered save's records (spec §5.1, rule 6) ----
 
     /// <summary>The history tail a numbered save writes beside its payload (op 0x19e).</summary>
-    public byte[] WriteHistoryTail() => NativeTextHistoryCodec.Encode(History);
+    public byte[] WriteHistoryTail() => NativeTextHistoryCodec.Encode(History, _fontSizes);
 
     /// <summary>A full load's history tail (op 0x1a1), decoded before anything changed: the backlog it holds, less its
     /// last group, which the resumed page records again; none empties the backlog.</summary>

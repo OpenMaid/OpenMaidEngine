@@ -203,11 +203,13 @@ if (command == "oms-append")
 if (command == "oms-rebuild")
 {
     // Open Maid Script gate 3: canonical rebuild (no sidecar) must be VM-trace-equivalent on the scenes.
-    // Scenes default to every SC/SP scene, walked page by page (--halt-at-wait stops at the first prompt);
-    // --boot starts them from the profile's data-table bootstrap, itself run on both catalogs.
+    // Scenes default to every SC/SP scene, an append's ($1$SC6000.BIN) among them, walked page by page
+    // (--halt-at-wait stops at the first prompt); --boot starts them from the profile's data-table bootstrap, itself run
+    // on both catalogs.
     var rebuildScenes = OptionValue("--scene") is { } onlyScene
         ? new List<string> { onlyScene }
-        : provider.ScriptNames.Where(n => Regex.IsMatch(n, @"^S[CP]\d{4}\.BIN$")).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        : catalog.EnumerateScripts().Select(packed => packed.Asset.Name.ToUpperInvariant())
+            .Where(n => Regex.IsMatch(n, @"^(\$\d+\$)?S[CP]\d{4}\.BIN$")).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
     IReadOnlyList<string> bootScripts = [];
     if (args.Contains("--boot"))
     {

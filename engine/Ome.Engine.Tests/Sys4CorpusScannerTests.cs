@@ -46,6 +46,12 @@ public class Sys4CorpusScannerTests
     public void InstalledLaDeaCatalogCorpusDecodesThroughRuntimeStore()
         => AssertInstalledCorpus("ladea", "SYS4445");
 
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "rhapsody")]
+    [Fact]
+    public void InstalledRhapsodyCatalogCorpusDecodesThroughRuntimeStore()
+        => AssertInstalledCorpus("rhapsody", "SYS4446");
+
     private static void AssertInstalledCorpus(
         string profileId, string abiId)
     {

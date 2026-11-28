@@ -83,7 +83,8 @@ public sealed class IndexBoundsTests
         cases.Add(0x23b, 2, 0, Past.Traces, "glyph style 0 is not registered");
         // Queues and stacks, 0 to 9: native's test admits 0 to 10 and traces the rest.
         foreach ((int op, string command) in new[] { (0x132, "ResetQ"), (0x133, "AddQ"), (0x134, "GetQ"),
-                                                     (0x137, "ResetStack"), (0x138, "Push"), (0x139, "Pop") })
+                                                     (0x13e, "TotalQ"), (0x137, "ResetStack"), (0x138, "Push"),
+                                                     (0x139, "Pop") })
         {
             cases.Add(op, 1, 10, Past.Halts, "id 10 is outside 0..9");
             cases.Add(op, 1, 11, Past.Traces, $"{command}の引数が不正です．");

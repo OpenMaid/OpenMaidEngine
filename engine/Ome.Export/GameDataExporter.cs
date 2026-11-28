@@ -597,6 +597,17 @@ public static class GameDataExporter
         BuilderRule rule = exportRule.With(loader.Builders);
         var skips = loader.Skip.Select(skip => (Field: registry.Resolve(keys.Table, skip.Field), skip.Value)).ToList();
         var seeds = loader.Seed.Select(seed => (Seed: seed, Array: registry.IntegerArray(seed.Global))).ToList();
+        // A seed that takes the key entity's value of a field (plan §5) reads it from the boot, one cell a record.
+        var seedFields = new Dictionary<string, FieldLayout>(StringComparer.Ordinal);
+        foreach (SeedCell seed in loader.Seed)
+        {
+            if (seed.Value.Field is not { } name || seedFields.ContainsKey(name)) continue;
+            FieldLayout field = registry.Resolve(keys.Table, name);
+            if (field.Elements != 1 || field.IsString)
+                throw new ExportFailure($"{where}: a seed of {seed.Global} takes field {name}, which is not one integer "
+                                        + "cell of a record");
+            seedFields[name] = field;
+        }
         var tables = new List<ExportLoadedTable>();
         var literals = new List<(ExportLoadedTable Table, LiteralDeclaration Literal, List<ExportText> Texts)>();
         foreach (LoadedTableDeclaration declared in loader.Tables)
@@ -675,8 +686,13 @@ public static class GameDataExporter
             {
                 GameSession run = boot.CopyState();
                 foreach ((SeedCell seed, ArrayLayout array) in seeds)
+                {
+                    long value = seed.Value.Field is { } name
+                        ? Read(boot, seedFields[name], entity.Id, 0).Number
+                        : seed.Value.For(entity.Id);
                     foreach (int address in SeedAddresses(array, seed.Index, entity.Id, step, where))
-                        run.Seed(address, seed.Value.For(entity.Id));
+                        run.Seed(address, value);
+                }
                 var options = new VmOptions(MaxSteps: inputs.LoaderMaxSteps)
                 {
                     ProfileId = inputs.GameId, RecordsWrites = true, StopAt = stop,
@@ -1069,7 +1085,11 @@ public static class GameDataExporter
         {
             GameSession run = boot.CopyState();
             foreach ((string global, SeedValue value) in description.Seed)
-                run.Seed(inputs.Registry.IntegerGlobal(global), value.For(entity.Id));
+                run.Seed(inputs.Registry.IntegerGlobal(global),
+                         value.Field is null
+                             ? value.For(entity.Id)
+                             : throw new ExportFailure($"kind {kind.Id}: description {description.Name}'s seed of {global} "
+                                                       + "names a field; only a loader's seed may"));
             var shown = new DescriptionText(script.Name);
             SceneResult result = run.RunScene(script, inputs.Table, new HeadlessWaits(),
                                               new VmOptions(MaxSteps: inputs.DescriptionMaxSteps) { ProfileId = inputs.GameId },

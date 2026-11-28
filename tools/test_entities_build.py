@@ -796,6 +796,20 @@ def test_chain_loader_and_loaded_pictures():
               "a loaded table's picture has a name of its own")
         flags(looks.replace('where = { state = [0] }', 'sheet = "SO001.AGF"'),
               "a loaded table's picture is a field of its record", "a loaded table's picture is no sheet's cell")
+        # A seed may take the key record's own value of a field (神のラプソディ's board grid, export plan §5).
+        seeded = looks.replace('seed = { current_hero_id = "key" }', 'seed = { current_hero_id = { field = "class" } }')
+        code, output, written = run(seeded, write=True)
+        check(code == 0, f"a seed of a field lints clean ({output.strip()[-300:]})")
+        seed = ((json.loads(written or "{}").get("loaders") or [{}])[-1]).get("seed")
+        check(seed == [{"global": "current_hero_id", "index": [], "value": {"field": "class"}}],
+              "the JSON keeps a seed of a field")
+        flags(seeded.replace('{ field = "class" }', '{ field = "weapon" }'),
+              "seed current_hero_id takes field weapon, which is not one integer cell of a record of table hero",
+              "a seed's field is one integer cell")
+        flags(seeded.replace('{ field = "class" }', '{ field = "nobody" }'),
+              "'nobody' is not a field of table hero", "a seed's field is the key table's")
+        flags(seeded.replace('{ field = "class" }', '{ field = "class", step = 1 }'),
+              "a record's value is written { field = NAME }", "a seed's field is all it names")
     finally:
         REGISTRY = saved
 

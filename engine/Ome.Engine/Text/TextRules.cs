@@ -59,6 +59,9 @@ namespace Ome.Engine.Text;
 /// <param name="LiveTextRedrawClearsEmptyLayouts">Whether that redraw clears a window that has no live records too:
 /// 4.38D's loop (0x463630) and 4.45D's (0x466a20) clear each defined window's surface before they look at its records;
 /// 4.33G's (0x4596f0) skips a window without any.</param>
+/// <param name="FontSizes">How ops 0x75 and 0x197 turn a size into the height of the font they create: 4.15D, 4.24J
+/// and 4.24N take a pixel off an odd size and 32 and make 33 31; 4.33G and later draw the size as written
+/// (<see cref="FontSizeRule"/>).</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -68,7 +71,8 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                DashStripRows DashStrip = DashStripRows.Cell,
                                LiveTextRedraw LiveTextRedraw = LiveTextRedraw.None,
                                int LiveTextRedrawFirstLayout = 0,
-                               bool LiveTextRedrawClearsEmptyLayouts = false);
+                               bool LiveTextRedrawClearsEmptyLayouts = false,
+                               FontSizeRule FontSizes = FontSizeRule.Adjusted);
 
 /// <summary>
 /// What a build draws again when <c>message:UseAntiFont</c> changes (text_set_use_anti_font) and when the screen mode

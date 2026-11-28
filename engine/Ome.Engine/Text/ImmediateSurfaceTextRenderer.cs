@@ -27,22 +27,26 @@ public sealed class ImmediateSurfaceTextRenderer
     private readonly GlyphCoverageAlpha _coverageAlpha;
     private readonly bool _joinsExtendedDashes;
     private readonly DashStripRows _dashStrip;
+    private readonly FontSizeRule _fontSizes;
 
     /// <param name="joinsExtendedDashes">Whether a 0xF042 or 0xF043 dash is joined to its neighbours after it is
     /// drawn (<see cref="ExtendedDashJoin"/>): the builds that draw the user-defined area with their own face.</param>
     /// <param name="dashStrip">Which rows that join copies (the build's <c>TextRules.DashStrip</c>).</param>
+    /// <param name="fontSizes">How a size becomes a font's height (the build's <c>TextRules.FontSizes</c>).</param>
     public ImmediateSurfaceTextRenderer(
         IGlyphMaskRasterizer rasterizer,
         GlyphRasterPolicy policy = GlyphRasterPolicy.NativeCp932Gray4,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         bool joinsExtendedDashes = false,
-        DashStripRows dashStrip = DashStripRows.Cell)
+        DashStripRows dashStrip = DashStripRows.Cell,
+        FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         _rasterizer = rasterizer ?? throw new ArgumentNullException(nameof(rasterizer));
         _policy = policy;
         _coverageAlpha = coverageAlpha;
         _joinsExtendedDashes = joinsExtendedDashes;
         _dashStrip = dashStrip;
+        _fontSizes = fontSizes;
     }
 
     /// <param name="antialias">message:UseAntiFont (text manager +0x544). draw_string_to_surface@0x450150 calls the
@@ -66,7 +70,7 @@ public sealed class ImmediateSurfaceTextRenderer
         int widthPercent = 100)
     {
         ArgumentNullException.ThrowIfNull(text);
-        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(text, style, _policy, antialias, realization);
+        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes);
         if (widthPercent < 100)
             requests = requests.Select(request => request with { WidthPercent = widthPercent }).ToArray();
         if (style.AspectMode != 0)
@@ -143,7 +147,7 @@ public sealed class ImmediateSurfaceTextRenderer
     {
         if (requests.Count == 0) return new ImmediateSurfaceTextResult(0, x, y);
         AdvTextStyle referenceStyle = style with { FontFace = AspectFontRealization.ReferenceFace };
-        GlyphMask reference = _rasterizer.Rasterize(CreateRequests("激", referenceStyle, _policy, antialias)[0]);
+        GlyphMask reference = _rasterizer.Rasterize(CreateRequests("激", referenceStyle, _policy, antialias, fontSizes: _fontSizes)[0]);
         GlyphRasterRequest first = requests[0];
         int pixelHeight = first.PixelHeight;
         int baseline;
@@ -153,7 +157,7 @@ public sealed class ImmediateSurfaceTextRenderer
         {
             // GetTextMetrics on the primary font, whatever single-byte font a glyph is drawn in; its width does not
             // change its ascent.
-            GlyphRasterRequest primary = CreateRequests("激", style, _policy, antialias)[0];
+            GlyphRasterRequest primary = CreateRequests("激", style, _policy, antialias, fontSizes: _fontSizes)[0];
             baseline = AgeGlyphMaskCompositor.CellTopToBaseline(_rasterizer.Rasterize(primary), pixelHeight);
         }
 
@@ -172,7 +176,8 @@ public sealed class ImmediateSurfaceTextRenderer
                     : reference.CellAdvanceX / (singleByte ? 2 : 1);
                 if (blankExtentMode && request.Cp932Code is 0x20 or 0x8140 && (!effect || style.AspectMode == 1))
                     advance = _rasterizer.Rasterize(
-                        CreateRequests(char.ConvertFromUtf32(request.UnicodeScalar), referenceStyle, _policy, antialias)[0])
+                        CreateRequests(char.ConvertFromUtf32(request.UnicodeScalar), referenceStyle, _policy, antialias,
+                                       fontSizes: _fontSizes)[0])
                         .CellWidth;
                 cursorX = checked(cursorX + GlyphMaskNarrowing.Scale(advance, request.WidthPercent));
                 continue;
@@ -221,17 +226,20 @@ public sealed class ImmediateSurfaceTextRenderer
         AdvTextStyle style,
         GlyphRasterPolicy policy = GlyphRasterPolicy.NativeCp932Gray4,
         bool antialias = true,
-        AspectFontRealization? realization = null)
+        AspectFontRealization? realization = null,
+        FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         ArgumentNullException.ThrowIfNull(text);
-        int requestedHeight = style.PrimaryFontSize > 0 ? style.PrimaryFontSize : 24;
-        int pixelHeight = NativePixelHeight(requestedHeight);
+        int requestedHeight = style.PrimaryFontSize > 0 ? style.PrimaryFontSize : FontSizes.Unset;
+        int pixelHeight = fontSizes.PixelHeight(requestedHeight);
         int weight = style.Bold ? 700 : 0;
         string fontFace = string.IsNullOrWhiteSpace(style.FontFace)
             ? DefaultFontFace
             : style.FontFace;
-        int requestedWidth = realization?.RequestedWidth(fontFace, pixelHeight, weight, style.AspectMode)
-                             ?? -(pixelHeight / 2);
+        // Outside aspect mode the width is half the size as written, whatever the build makes of the height.
+        int requestedWidth = realization != null && style.AspectMode != 0
+            ? realization.RequestedWidth(fontFace, pixelHeight, weight, style.AspectMode)
+            : FontSizes.Width(requestedHeight);
         var requests = new List<GlyphRasterRequest>(text.Length);
 
         foreach (Rune rune in text.EnumerateRunes())
@@ -265,13 +273,6 @@ public sealed class ImmediateSurfaceTextRenderer
                 rune.Value, cp932Code, policy, antialias));
         }
         return requests;
-    }
-
-    public static int NativePixelHeight(int requestedHeight)
-    {
-        if (requestedHeight <= 0) return 24;
-        if (requestedHeight is 32 or 33) return 31;
-        return (requestedHeight & 1) != 0 ? requestedHeight - 1 : requestedHeight;
     }
 
     // A raw unit of a script string (Sys4TextEncoding) asks GDI for its own code, as native does.

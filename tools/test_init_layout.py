@@ -133,6 +133,25 @@ class InferArraysTests(unittest.TestCase):
         found = next(a for a in arrays if a.base == 0x6000)
         self.assertEqual((4, {0, 2}, [1, 3]), (found.stride, set(found.columns), found.columns[2]["ids"]))
 
+    def test_a_declared_array_keeps_its_base_when_a_lower_key_matches_its_stride(self) -> None:
+        # 神のラプソディ's BOINIT: id 0's three caps are written before board 1's leader, so they are counted for record
+        # 1, one stride below the declared array, and one of those keys used to pull the array's base two cells low.
+        locks = {1: 2, 2: 3, 3: 3, 4: 3, 5: 2, 6: 3, 7: 3, 8: 1}
+        leader = Leader("G", 0x1000, 30, arrays=(("G", 0x101e, 3), ("G", 0x1078, 3)))
+        records, cells = [], {}
+        for rid in range(1, 13):
+            layer = 0 if rid < 12 else 1
+            cells[("G", 0x1000 + rid)] = (layer, rid)
+            writes = [("G", 0x101e + 3 * rid + c) for c in range(locks.get(rid, 0))] +                      [("G", 0x1078 + 3 * rid + c) for c in range(3)]
+            cells.update({write: (layer, rid) for write in writes})
+            records.append((layer, rid, writes))
+        before = {0: [("G", 0x1078 + c) for c in range(3)]}
+        cells.update({write: (0, 0) for write in before[0]})
+        arrays, loose = init_layout.infer_arrays(leader, records, cells, {}, before)
+        self.assertEqual([], loose)
+        self.assertEqual([("G", 0x1000, 1), ("G", 0x101e, 3), ("G", 0x1078, 3)],
+                         [(a.bank, a.base, a.stride) for a in arrays])
+
     def test_an_array_that_does_not_line_up_with_the_others_is_off_the_grid(self) -> None:
         leader = Leader("GS", 0x1000, 100)
         fields = [("G", 0x5000, 1, [0]), ("G", 0x5064, 1, [0]), ("G", 0x50c8, 2, [0, 1]), ("G", 0x5199, 1, [0])]
@@ -170,7 +189,8 @@ class InferArraysTests(unittest.TestCase):
                          init_layout.area_writes(listing, RULE))
 
     def test_every_leader_names_a_boot_table_a_bank_and_a_capacity(self) -> None:
-        for game in (init_layout.ARTERIAL, init_layout.VERITA, init_layout.BG0, init_layout.KOUKAKU):
+        for game in (init_layout.ARTERIAL, init_layout.VERITA, init_layout.BG0, init_layout.KOUKAKU,
+                     init_layout.LADEA, init_layout.RHAPSODY):
             for name, leader in game.items():
                 self.assertRegex(name, r"^[A-Z0-9]+INIT2?$")
                 self.assertIn(leader.bank, ("G", "GS"))

@@ -59,7 +59,8 @@ public sealed class AdvAutoAdvanceTimer
     }
 
     // Native callers substitute 100 ms for a delay of zero: 4.24J and 4.33G when the setting is zero, 4.38D when
-    // the setting plus its per-character part is.
+    // the setting plus its per-character part is. 4.46E's run any timed delay below 101 ms as 100 ms, which the state
+    // carries already (AutoRules.TimedDelay); its delay after a voice is still the setting, 0 running as 100 ms.
     private static long EffectiveDelay(long configuredMs)
         => configuredMs == 0 ? 100 : System.Math.Max(1, configuredMs);
 }

@@ -114,8 +114,10 @@ public class SceneReloadTests
         ],
         [typeof(GfxState)] =
         [
-            // The surfaces stay; the display background and the tiled-surface edge are the process's.
-            "_surfaces", "_createdSurfaces", "DisplayBackgroundColor", "TiledSurfaceEdgeLength",
+            // The surfaces stay; the display background (its color or picture) and the tiled-surface edge are the
+            // process's.
+            "_surfaces", "_createdSurfaces", "DisplayBackgroundColor", "DisplayBackgroundPicture",
+            "TiledSurfaceEdgeLength",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which
             // keeps the persistent flags and counts the generation on.
             "AnimClockDurationTicks", "AnimClockGeneration", "_animClockStartMs", "AnimationServiceFlags",

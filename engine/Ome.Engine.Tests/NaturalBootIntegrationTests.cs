@@ -398,6 +398,27 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>P2 (docs/adding-a-game.md): 神のラプソディ's own boot reaches SC0000's first page with no opcode
+    /// skipped, through the logo, the title and GAMESTART's 初期設定 page. The page is 悠久に近しき刻の彼方 and the
+    /// extended font's joined dash (CP932 0xF041 and 0xF043, U+E001 and U+E003), drawn in six runs around the ruby
+    /// over 悠久, 刻 and 彼方, so the last line the host hears is the dash.</summary>
+    [Fact]
+    [Trait("Profile", "rhapsody")]
+    public void RhapsodySystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("rhapsody");
+        // The title's Game Start entry and GAMESTART's ゲーム開始 (tools/drive/rhapsody.toml, title.start and
+        // start.begin).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("rhapsody", gameRoot, [gameRoot], 1000, 335, (1015, 652),
+                                                          maxSteps: 20_000_000);
+        Assert.Contains("LOGO.BIN", entered);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+        Assert.Equal("", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天秤のLa DEA。's opening scene through the game's ADV module, and its line is the first ADV page of a natural
     /// new game.</summary>
@@ -428,6 +449,45 @@ public class NaturalBootIntegrationTests
             // The title's Game Start entry and GAMESTART's ゲーム開始, as the boot test above.
             var (reachedAdv, _) = RunNewGameToFirstAdvPage("ladea", gameRoot, [layer, gameRoot], 160, 620, (1005, 638),
                                                            maxSteps: 20_000_000);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the opening scene's first page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
+    /// 神のラプソディ's opening scene through the game's ADV module, and its line is the first ADV page of a natural
+    /// new game.</summary>
+    [Fact]
+    [Trait("Profile", "rhapsody")]
+    public void RhapsodyPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("rhapsody");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"rhapsody install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("rhapsody")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("rhapsody", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("rhapsody"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.rhapsody-prologue-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-rhapsody-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC0000.BIN"), link.Scripts["SC0000.BIN"].Bytes);
+            // The title's Game Start entry and GAMESTART's ゲーム開始, as the boot test above.
+            var (reachedAdv, _) = RunNewGameToFirstAdvPage("rhapsody", gameRoot, [layer, gameRoot], 1000, 335,
+                                                           (1015, 652), maxSteps: 20_000_000);
             Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
             Assert.Equal("[OMS] A mod inserted this line before the opening scene's first page.", reachedAdv.Text);
         }

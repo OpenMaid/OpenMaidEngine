@@ -128,6 +128,23 @@ ran the same scenarios on native AGE.
   for each of the 20 places. `tools/drive/scenarios/port/ladea-battle-award.steps` runs the same two: 索敵 on floor
   65 starts a battle, AUTO戦闘 wins it, and RESULT raises an award for each party character below the cap.
 
+- `example.rhapsody-prologue-line` is 神のラプソディ's first mod (`docs/modding/games/rhapsody.md`): a line before the
+  first page of its opening scene (site 0xe16, the instruction that turns the tick presentation off), through
+  `rhapsody.adv`. `tools/drive/scenarios/rhapsody-prologue-line.steps` plays it on both targets, native AGE on the
+  exported `SC0000.BIN`.
+- `example.rhapsody-debug-menu` opens the developers' debug menu, which 神のラプソディ's title builds but never shows,
+  from the title's Quit (`docs/modding/games/rhapsody.md`, "The debug menu"). It targets `native`; the exported
+  `TITLE.BIN` opens the same menu on native AGE.
+- `example.rhapsody-speaker-name` is 神のラプソディ's base mod example (M3): a data file of `rhapsody.tables` that
+  renames ラヴィリエ's name form 1, the name plate 赤い髪の女性, at `rhapsody.data.layered`.
+  `tools/drive/scenarios/port/rhapsody-speaker-name.steps` checks the cell at the title and plays a new game to her
+  first line under that form. It targets `extended`, so it runs in the port only.
+- `example.rhapsody-event-log` logs every event `rhapsody-base` raises, with its fields, gives one 薙ぎ払い at
+  `rhapsody.data.ready` through the base mod's `give_skill`, and keeps the list for the driver's `lua` step;
+  `example.rhapsody-battlefield-land` is a data file whose stage part makes a cell of stage 41's map 湿地.
+  `tools/drive/scenarios/port/rhapsody-debug-stage.steps` runs the three: 全体マップ, stage 41's briefing and battle
+  (the stage event at each, with the changed cell), and 戦場から撤退, which ends the stage.
+
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs
   `ADDEXP.BIN` with it and with the guide's OMS patch, and both leave the same state. It targets `extended`, so it

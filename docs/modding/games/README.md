@@ -21,6 +21,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
+| Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
 ## Soukoku no Arterial
@@ -142,6 +143,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `ladea.boot.data_layered`, `ladea.boot.data_ready`, `ladea.floor.after_object_loaders`, `ladea.town.after_spot_loaders`, `ladea.experience.before_add` ([reference](../../patch-point-reference-ladea.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Tenbin no La DEA's guide](ladea.md) |
+
+## Kami no Rhapsody
+
+| Fact | Value |
+|---|---|
+| Game id | `rhapsody` (`--game rhapsody`) |
+| Title | Kami no Rhapsody (神のラプソディ) |
+| Support | play P3 (complete); modding M3 (base mod) |
+| Engine build | AGE `4.46E` |
+| Engine ABI | `SYS4446` |
+| Catalog revision | `S4IC446` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/rhapsody/` beside the repository by default |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/rhapsody/` of the engine's data folder) |
+| OMS modules | `rhapsody.globals`, `rhapsody.scripts` (generated); `rhapsody.adv` ([its source in `rhapsody-base`](../../../mods/rhapsody-base/oms/adv.oms)) |
+| Speakers | 45 in `rhapsody.adv`'s `enum speaker` |
+| Tables | `scene[10000]` (8 fields), `cg_gallery_entry[3000]` (7 fields), `replay[240]` (3 fields), `music[100]` (3 fields), `extra[100]` (2 fields), `room_guide[10]` (5 fields), `battle_info[100]` (3 fields), `tutorial[100]` (10 fields), `character[4000]` (30 fields), `voice_setting[4000]` (6 fields), `glossary[1000]` (4 fields), `profile[1000]` (11 fields), `fate[1000]` (9 fields), `skill[4000]` (49 fields), `character_board[3000]` (4 fields), `board[30]` (3 fields), `routine[1000]` (10 fields), `battle_animation[2000]` (5 fields), `battle_effect[9]` (14 fields), `battle_unit[50]` (14 fields), `world_place[1000]` (7 fields), `town_site[30]` (5 fields), `quest[1000]` (14 fields), `land[100]` (5 fields), `object_kind[1000]` (13 fields), `stage[1000]` (33 fields), `board_cell[25]` (2 fields), `growth_level[100]` (3 fields), `shop_offer[4000]` (3 fields), `battle_map_cell[484]` (5 fields), `deployment_slot[50]` (19 fields) ([reference](../../global-reference-rhapsody.md)) |
+| Named patch points | `rhapsody.boot.data_layered`, `rhapsody.boot.data_ready`, `rhapsody.stage.after_map_loaders_field`, `rhapsody.stage.after_map_loaders_briefing`, `rhapsody.stage.after_map_loaders_restore`, `rhapsody.stage.before_contracts` ([reference](../../patch-point-reference-rhapsody.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Kami no Rhapsody's guide](rhapsody.md) |
 
 ## Ikusa Megami VERITA
 

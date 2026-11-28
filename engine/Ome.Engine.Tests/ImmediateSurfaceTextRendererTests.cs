@@ -126,12 +126,31 @@ public class ImmediateSurfaceTextRendererTests
     }
 
     [Theory]
-    [InlineData(24, 24)]
-    [InlineData(25, 24)]
-    [InlineData(32, 31)]
-    [InlineData(33, 31)]
-    public void NativeFontHeightMatchesDecodedLogfontRebuildRules(int requested, int expected)
-        => Assert.Equal(expected, ImmediateSurfaceTextRenderer.NativePixelHeight(requested));
+    [InlineData(FontSizeRule.Adjusted, 24, 24)]
+    [InlineData(FontSizeRule.Adjusted, 25, 24)]
+    [InlineData(FontSizeRule.Adjusted, 32, 31)]
+    [InlineData(FontSizeRule.Adjusted, 33, 31)]
+    [InlineData(FontSizeRule.AsWritten, 25, 25)]
+    [InlineData(FontSizeRule.AsWritten, 32, 32)]
+    [InlineData(FontSizeRule.AsWritten, 33, 33)]
+    [InlineData(FontSizeRule.AsWritten, 0, 24)]
+    public void NativeFontHeightMatchesDecodedLogfontRebuildRules(FontSizeRule rule, int requested, int expected)
+        => Assert.Equal(expected, rule.PixelHeight(requested));
+
+    /// <summary>4.24J's text_set_primary_font_size@0x415bd0 stores the width before it adjusts the height, so 32
+    /// creates -31 by -16; 4.33G and later create -32 by -16 (神のラプソディ's ＭＳ 明朝, captured from native 4.46E).</summary>
+    [Theory]
+    [InlineData(FontSizeRule.Adjusted, 32, 31, -16)]
+    [InlineData(FontSizeRule.Adjusted, 33, 31, -16)]
+    [InlineData(FontSizeRule.Adjusted, 25, 24, -12)]
+    [InlineData(FontSizeRule.AsWritten, 32, 32, -16)]
+    [InlineData(FontSizeRule.AsWritten, 33, 33, -16)]
+    public void ARequestKeepsTheWidthOfTheSizeAsWritten(FontSizeRule rule, int size, int height, int width)
+    {
+        GlyphRasterRequest request = Assert.Single(ImmediateSurfaceTextRenderer.CreateRequests(
+            "姫", AdvTextStyle.Default with { PrimaryFontSize = size }, fontSizes: rule));
+        Assert.Equal((height, width), (request.PixelHeight, request.RequestedWidth));
+    }
 
     [Fact]
     public void RasterizedTextPixelsObeyRetainedOrderAlphaTintTransformAndSourceClip()

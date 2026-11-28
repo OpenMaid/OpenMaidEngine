@@ -65,22 +65,25 @@ public sealed class RetainedGlyphLayoutEngine
     private readonly LineEndCharacters _lineEnd;
     private readonly bool _joinsExtendedDashes;
     private readonly DashStripRows _dashStrip;
+    private readonly FontSizeRule _fontSizes;
 
     /// <param name="lineEnd">The characters a wrapping run keeps on the line they overflow (the build's
     /// <c>TextRules.LineEnd</c>); 、 。 and 」 when not given.</param>
     /// <param name="joinsExtendedDashes">Whether a 0xF042 or 0xF043 dash is joined to its neighbours after it is
     /// drawn (<see cref="ExtendedDashJoin"/>): the builds that draw the user-defined area with their own face.</param>
     /// <param name="dashStrip">Which rows that join copies (the build's <c>TextRules.DashStrip</c>).</param>
+    /// <param name="fontSizes">How a size becomes a font's height (the build's <c>TextRules.FontSizes</c>).</param>
     public RetainedGlyphLayoutEngine(
         IGlyphMaskRasterizer rasterizer, GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         LineEndCharacters? lineEnd = null, bool joinsExtendedDashes = false,
-        DashStripRows dashStrip = DashStripRows.Cell)
+        DashStripRows dashStrip = DashStripRows.Cell, FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         _rasterizer = rasterizer ?? throw new ArgumentNullException(nameof(rasterizer));
         _coverageAlpha = coverageAlpha;
         _lineEnd = lineEnd ?? LineEndCharacters.FixedThree;
         _joinsExtendedDashes = joinsExtendedDashes;
         _dashStrip = dashStrip;
+        _fontSizes = fontSizes;
     }
 
     /// <summary>
@@ -97,9 +100,10 @@ public sealed class RetainedGlyphLayoutEngine
     private GlyphMask? AspectReference(AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
         => style.AspectMode != 0 ? _rasterizer.Rasterize(ReferenceRequest(style, policy, antialias)) : null;
 
-    private static GlyphRasterRequest ReferenceRequest(AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
+    private GlyphRasterRequest ReferenceRequest(AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
         => ImmediateSurfaceTextRenderer.CreateRequests(
-            "激", style with { FontFace = AspectFontRealization.ReferenceFace }, policy, antialias)[0];
+            "激", style with { FontFace = AspectFontRealization.ReferenceFace }, policy, antialias,
+            fontSizes: _fontSizes)[0];
 
     /// <summary>A glyph's advance and the width of its record's cell (<see cref="Room"/>); <paramref name="mask"/> is
     /// needed only outside aspect mode.</summary>
@@ -328,7 +332,7 @@ public sealed class RetainedGlyphLayoutEngine
         bool history = false)
         => RubyTextLayout.Draw(
             destination, _rasterizer, baseLeft, baseTop, baseWidth, ruby, style, policy, antialias, rules, history,
-            _coverageAlpha, DashJoin(destination, style, policy, antialias));
+            _coverageAlpha, DashJoin(destination, style, policy, antialias), _fontSizes);
 
     /// <summary>Draw ruby characters from the cell at (<paramref name="x"/>, <paramref name="y"/>)
     /// (<see cref="RubyTextLayout.DrawAt"/>) with this engine's rasterizer.</summary>
@@ -342,7 +346,7 @@ public sealed class RetainedGlyphLayoutEngine
         bool antialias,
         RubyLayoutRules rules)
         => RubyTextLayout.DrawAt(destination, _rasterizer, x, y, ruby, style, policy, antialias, rules, _coverageAlpha,
-                                 DashJoin(destination, style, policy, antialias));
+                                 DashJoin(destination, style, policy, antialias), _fontSizes);
 
     // A ruby's dashes join as the base text's do, with the pen moving by the primary text's room.
     private GlyphRoom? DashJoin(RgbaImage? destination, AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
@@ -399,7 +403,7 @@ public sealed class RetainedGlyphLayoutEngine
                     record.Rect.Left, record.Rect.Top, record.Rect.Left, int.MaxValue, int.MaxValue,
                     WrapHorizontally: false, record.Style, FontRealization: fontRealization),
                 ImmediateSurfaceTextRenderer.CreateRequests(
-                    record.Text, record.Style, policy, antialias, fontRealization));
+                    record.Text, record.Style, policy, antialias, fontRealization, _fontSizes));
             foreach (AdvRetainedGlyphRecord cell in drawn.Records) cells.Add((cell, false));
             penRights?.Add(drawn.CursorX);
         }

@@ -21,16 +21,18 @@ public static class RubyTextLayout
 
     private static readonly Encoding Cp932 = CreateCp932();
 
-    /// <summary>text_set_ruby_font_size@0x415c40 adjusts the size as the primary font's does: odd sizes and 32 lose
-    /// one pixel, and 33 becomes 31.</summary>
-    public static int PixelHeight(int rubyFontSize)
-        => rubyFontSize <= 0 ? DefaultSize : ImmediateSurfaceTextRenderer.NativePixelHeight(rubyFontSize);
+    /// <summary>The ruby font's height for op 0x197's size: the build adjusts it as it does the primary font's
+    /// (<see cref="FontSizeRule"/>; 4.24J's text_set_ruby_font_size@0x415c40 takes a pixel off an odd size and 32).
+    /// </summary>
+    public static int PixelHeight(int rubyFontSize, FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        => rubyFontSize <= 0 ? DefaultSize : fontSizes.PixelHeight(rubyFontSize);
 
     /// <summary>The ruby's requests, in the ruby font. A character of the user-defined area also names the primary
     /// font, whose height and weight the extended face draws it at (<see cref="GlyphRasterRequest.ExtendedFont"/>).
     /// </summary>
     public static IReadOnlyList<GlyphRasterRequest> CreateRequests(
-        string ruby, AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
+        string ruby, AdvTextStyle style, GlyphRasterPolicy policy, bool antialias,
+        FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         IReadOnlyList<GlyphRasterRequest> requests = ImmediateSurfaceTextRenderer.CreateRequests(
             ruby,
@@ -41,9 +43,11 @@ public static class RubyTextLayout
                 FontFace = FontFace,
             },
             policy,
-            antialias);
+            antialias,
+            fontSizes: fontSizes);
         if (!requests.Any(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Cp932Code))) return requests;
-        GlyphRasterRequest primary = ImmediateSurfaceTextRenderer.CreateRequests(" ", style, policy, antialias)[0];
+        GlyphRasterRequest primary = ImmediateSurfaceTextRenderer.CreateRequests(" ", style, policy, antialias,
+                                                                                 fontSizes: fontSizes)[0];
         var primaryFont = new ExtendedGlyphFont(primary.PixelHeight, primary.Weight);
         return requests
             .Select(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Cp932Code)
@@ -122,13 +126,14 @@ public static class RubyTextLayout
         RubyLayoutRules rules,
         bool history = false,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
-        GlyphRoom? dashJoin = null)
+        GlyphRoom? dashJoin = null,
+        FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         ArgumentNullException.ThrowIfNull(rasterizer);
         ArgumentNullException.ThrowIfNull(ruby);
         ArgumentNullException.ThrowIfNull(rules);
         string drawn = rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby;
-        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(drawn, style, policy, antialias);
+        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(drawn, style, policy, antialias, fontSizes);
         var masks = new GlyphMask[requests.Count];
         int rubyWidth = 0;
         for (int index = 0; index < requests.Count; index++)
@@ -148,7 +153,7 @@ public static class RubyTextLayout
         else
             overhang = -(difference / 2);
         int x = checked(baseLeft - overhang + gap);
-        int y = checked(baseTop - PixelHeight(style.RubyFontSize)
+        int y = checked(baseTop - PixelHeight(style.RubyFontSize, fontSizes)
                         + (history ? rules.HistoryTopOffset : rules.LiveTopOffset));
         if (style.RenderMode == 3 && rules.RaiseByEffectInMode3) y = checked(y - style.EffectOffsetY);
 
@@ -171,13 +176,14 @@ public static class RubyTextLayout
         bool antialias,
         RubyLayoutRules rules,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
-        GlyphRoom? dashJoin = null)
+        GlyphRoom? dashJoin = null,
+        FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         ArgumentNullException.ThrowIfNull(rasterizer);
         ArgumentNullException.ThrowIfNull(ruby);
         ArgumentNullException.ThrowIfNull(rules);
         IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(
-            rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby, style, policy, antialias);
+            rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby, style, policy, antialias, fontSizes);
         GlyphMask[] masks = requests.Select(rasterizer.Rasterize).ToArray();
         return DrawCells(destination, requests, masks, x, y, 0, style, rules, coverageAlpha, dashJoin);
     }

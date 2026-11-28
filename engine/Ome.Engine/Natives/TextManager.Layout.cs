@@ -94,7 +94,8 @@ public sealed partial class TextManager
             new GlyphTextLayoutOptions(
                 x, y, binding.ResetCursorX, run.Layout.Right, run.Layout.Bottom, WrapHorizontally: true, run.Style,
                 FontRealization: realization),
-            ImmediateSurfaceTextRenderer.CreateRequests(run.Text, run.Style, text.Policy, _textAntialias, realization));
+            ImmediateSurfaceTextRenderer.CreateRequests(run.Text, run.Style, text.Policy, _textAntialias, realization,
+                                                        _fontSizes));
         IReadOnlyList<AdvRubyGlyph> ruby = !string.IsNullOrEmpty(run.SourceRuby) && laid.Rows.Count > 0
             ? text.Layout.RenderRuby(
                 null, run.Text, laid.Rows, run.SourceRuby, run.Style, text.Policy, _textAntialias, LiveRubyRules)
@@ -121,7 +122,8 @@ public sealed partial class TextManager
             null,
             new GlyphTextLayoutOptions(0, 0, 0, int.MaxValue, int.MaxValue, WrapHorizontally: false, run.Style,
                                        FontRealization: realization),
-            ImmediateSurfaceTextRenderer.CreateRequests(" ", run.Style, text.Policy, _textAntialias, realization)).CursorX;
+            ImmediateSurfaceTextRenderer.CreateRequests(" ", run.Style, text.Policy, _textAntialias, realization,
+                                                        _fontSizes)).CursorX;
         int height = run.Style.PrimaryFontSize > 0 ? run.Style.PrimaryFontSize : laid.Rows[0].Bottom - laid.Rows[0].Top;
         return PageTextGeometry.Measure(run.Text, laid.Rows, laid.Records, run.Layout.Slot, run.Layout.Right,
                                         height + run.Style.LineSpacing, space);
@@ -748,7 +750,7 @@ public sealed partial class TextManager
             if (characters > 0)
             {
                 int modeAtLast = characters == 1 ? mode : record.IsRuby ? 0 : entryMode;
-                int height = ImmediateSurfaceTextRenderer.NativePixelHeight(record.Style.PrimaryFontSize);
+                int height = _fontSizes.PixelHeight(record.Style.PrimaryFontSize);
                 int offset = modeAtLast != 0 && _textAntialias ? Style.EffectOffsetY : 0;
                 rect = rect with { Right = penRights[index], Bottom = checked(rect.Top + height + offset) };
                 mode = record.IsRuby ? 0 : entryMode;

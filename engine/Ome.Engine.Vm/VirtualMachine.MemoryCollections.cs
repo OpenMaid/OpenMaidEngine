@@ -227,6 +227,18 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x13e (queue_id, out_count): native's TotalQ
+    private StepResult OpQueueCount(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int queueId = unchecked((int)Read(a[0]));
+        if (CollectionIdRefused(ins, "queue", queueId, "TotalQ") is { } refused) return refused;
+        ScriptCollectionStatus status = _memory.QueueCount(queueId, out int count);
+        if (status != ScriptCollectionStatus.Done) return CollectionStep(status, "queue", queueId);
+        Write(a[1], count);
+        return StepResult.Next;
+    }
+
     // 0x137 (stack_id)
     private StepResult OpResetIntStack(Instruction ins, int pc)
     {

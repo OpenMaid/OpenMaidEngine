@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
+using Ome.Engine.Text;
 
 namespace Ome.Engine.Persistence;
 
@@ -19,10 +20,12 @@ public static class NativeTextHistoryCodec
     private const int RecordDwords = 11;
     private static readonly Encoding NativeEncoding = CreateNativeEncoding();
 
-    public static byte[] Encode(AdvTextHistory history)
+    /// <param name="fontSizes">How the build turned each record's size into its font's height, which the record
+    /// keeps (the build's <c>TextRules.FontSizes</c>).</param>
+    public static byte[] Encode(AdvTextHistory history, FontSizeRule fontSizes = FontSizeRule.Adjusted)
     {
         ArgumentNullException.ThrowIfNull(history);
-        byte[] logical = EncodeLogical(history);
+        byte[] logical = EncodeLogical(history, fontSizes);
         byte[] stored = LzssEncoder.EncodeOrVerbatim(logical);
         byte[] result = new byte[HeaderSize + stored.Length];
         WriteInt(result, 0, logical.Length);
@@ -60,7 +63,7 @@ public static class NativeTextHistoryCodec
 
     public sealed record Decoded(IReadOnlyList<AdvTextHistoryEntry> Entries, IReadOnlyList<AdvTextHistoryRecord> Records);
 
-    private static byte[] EncodeLogical(AdvTextHistory history)
+    private static byte[] EncodeLogical(AdvTextHistory history, FontSizeRule fontSizes)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
@@ -85,7 +88,8 @@ public static class NativeTextHistoryCodec
                 writer.Write(SwapRedBlue(record.Style.EffectColor));
                 writer.Write(record.TextManager554);
                 writer.Write(record.Style.RenderMode);
-                writer.Write(lineBreak ? 0 : PrimaryPixelHeight(record.Style));
+                // text_history_append_text_record's size argument is -LOGFONT.lfHeight (text manager +0x4cc).
+                writer.Write(lineBreak ? 0 : fontSizes.PixelHeight(record.Style.PrimaryFontSize));
             }
             else
             {
@@ -174,10 +178,6 @@ public static class NativeTextHistoryCodec
         uint value = unchecked((uint)color);
         return unchecked((int)((value & 0xff) << 16 | value & 0xff00 | (value >> 16) & 0xff));
     }
-
-    // text_history_append_text_record's size argument is -LOGFONT.lfHeight (text manager +0x4cc).
-    private static int PrimaryPixelHeight(AdvTextStyle style)
-        => Ome.Engine.Text.ImmediateSurfaceTextRenderer.NativePixelHeight(style.PrimaryFontSize);
 
     private static string[] DecodeStrings(ReadOnlySpan<byte> blob, int count)
     {

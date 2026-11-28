@@ -11,7 +11,7 @@
 # converted (docs/engine-re.md, "Kamidori engine builds").
 [meta]
 instruction_model = "code = seq of <opcode:u32> then argc*(<argtype:u32><value:u32>); len_dwords = 1 + 2*argc"
-profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea"]
+profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody"]
 inline_array_opcode = 0x64
 
 # Compact defaults resolve the existing semantic evidence text into structured records. They state
@@ -311,6 +311,45 @@ opcodes = [
   0x320, 0x322, 0x323, 0x324, 0x32b,
 ]
 
+[[observation]]
+profile_id = "rhapsody"
+catalog_revision = "S4IC446"
+script_revision = "SYS4446"
+engine_abi_id = "SYS4446"
+method = "catalog-corpus"
+artifact = "build/games/rhapsody/catalog-opcode-coverage.json"
+script_count = 431
+instruction_count = 1852732
+opcodes = [
+  0x1, 0x2, 0x3, 0x5, 0x9, 0x25, 0x26, 0x28, 0x32, 0x50, 0x51, 0x52,
+  0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e,
+  0x5f, 0x60, 0x61, 0x63, 0x64, 0x6c, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73,
+  0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7f, 0x80, 0x82,
+  0x83, 0x85, 0x86, 0x87, 0x88, 0x8b, 0x8c, 0x8f, 0x90, 0x93, 0x94, 0x97,
+  0xa0, 0xa1, 0xa2, 0xa3, 0xae, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba,
+  0xbf, 0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xcc, 0xcd,
+  0xd0, 0xd3, 0xd4, 0xd5, 0xd9, 0xfa, 0xfb, 0xfe, 0xff, 0x100, 0x101, 0x107,
+  0x108, 0x109, 0x10a, 0x10b, 0x10c, 0x10d, 0x10f, 0x12c, 0x12e, 0x12f, 0x130, 0x131,
+  0x132, 0x133, 0x134, 0x135, 0x136, 0x137, 0x13e, 0x13f, 0x140, 0x141, 0x142, 0x143,
+  0x144, 0x147, 0x149, 0x191, 0x192, 0x193, 0x194, 0x195, 0x196, 0x197, 0x198, 0x199,
+  0x19a, 0x19b, 0x19c, 0x19d, 0x19e, 0x1a0, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x1a5, 0x1a6,
+  0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b0, 0x1b1, 0x1b2,
+  0x1b3, 0x1b4, 0x1b5, 0x1b6, 0x1b7, 0x1b8, 0x1b9, 0x1ba, 0x1bb, 0x1bc, 0x1bf, 0x1c1,
+  0x1c4, 0x1c7, 0x1ca, 0x1cb, 0x1cc, 0x1ce, 0x1cf, 0x1d0, 0x1d1, 0x1d2, 0x1d3, 0x1f4,
+  0x1f5, 0x1f6, 0x1f7, 0x1f8, 0x1f9, 0x1fa, 0x1fb, 0x1fc, 0x1fd, 0x1fe, 0x1ff, 0x202,
+  0x203, 0x204, 0x205, 0x207, 0x208, 0x20a, 0x20b, 0x20c, 0x20d, 0x20e, 0x20f, 0x212,
+  0x213, 0x214, 0x215, 0x216, 0x217, 0x218, 0x219, 0x21a, 0x21b, 0x21c, 0x21d, 0x21e,
+  0x21f, 0x220, 0x223, 0x224, 0x226, 0x228, 0x229, 0x22a, 0x22c, 0x22d, 0x22f, 0x230,
+  0x231, 0x232, 0x233, 0x234, 0x235, 0x236, 0x238, 0x239, 0x23b, 0x23c, 0x23d, 0x241,
+  0x242, 0x243, 0x244, 0x248, 0x249, 0x24e, 0x24f, 0x250, 0x251, 0x252, 0x256, 0x258,
+  0x259, 0x25b, 0x25c, 0x25d, 0x25e, 0x25f, 0x260, 0x261, 0x2bd, 0x2bf, 0x2c5, 0x2c7,
+  0x2ce, 0x2cf, 0x2d0, 0x2d1, 0x2d2, 0x2d3, 0x2d5, 0x2d8, 0x2da, 0x2db, 0x2dc, 0x2dd,
+  0x2de, 0x2e5, 0x2e6, 0x2e7, 0x2e8, 0x2e9, 0x2ea, 0x2eb, 0x2ec, 0x2ee, 0x2f3, 0x2f4,
+  0x2f5, 0x2f6, 0x2f7, 0x2f8, 0x2fa, 0x2fc, 0x2fd, 0x320, 0x321, 0x322, 0x323, 0x324,
+  0x325, 0x326, 0x327, 0x328, 0x329, 0x32a, 0x32b, 0x32c, 0x32d, 0x32e, 0x32f, 0x330,
+  0x337, 0x33b, 0x33d, 0x33e, 0x33f,
+]
+
 [[abi_layer]]
 id = "SYS4422"
 kind = "complete-observed-snapshot"
@@ -391,6 +430,18 @@ observation_profile_id = "ladea"
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/ladea/catalog-opcode-coverage.json"
 evidence_scope = "S4IC445 / SYS4445 complete decoded corpus snapshot"
+members = []
+contracts = []
+removes = []
+
+[[abi_layer]]
+id = "SYS4446"
+kind = "complete-observed-snapshot"
+composes = []
+observation_profile_id = "rhapsody"
+evidence_method = "catalog-corpus"
+evidence_artifact = "build/games/rhapsody/catalog-opcode-coverage.json"
+evidence_scope = "S4IC446 / SYS4446 complete decoded corpus snapshot"
 members = []
 contracts = []
 removes = []
@@ -1691,6 +1742,7 @@ abi_source = "kelebek+decode-validated"
 name = "set-font-size"
 category = "adv"
 summary = "(pixels) - set the primary text font height and rebuild its native rasterization state."
+details = "The height depends on the build (docs/engine-re.md, \"Font sizes\"): 4.15D, 4.24J and 4.24N take a pixel off an odd size and 32 and make 33 31, keeping the width half the size given; 4.33G (text_set_primary_font_size@0x4163f0) and later builds (4.46E @0x417860) make the size the height. Port: TextRules.FontSizes."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -4020,13 +4072,13 @@ evidence = [
 i = 1
 role = "out_absolute_value"
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write"], SYS4438 = ["write"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write"], SYS4438 = ["write"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 2
 role = "value"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read"], SYS4438 = ["read"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read"], SYS4438 = ["read"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x192
@@ -4215,6 +4267,7 @@ abi_source = "kelebek+decode-validated"
 name = "set-ruby-font-size"
 category = "adv"
 summary = "(pixels) - set the secondary/ruby text font height and rebuild its native rasterization state."
+details = "The height follows op 0x75's build rule (docs/engine-re.md, \"Font sizes\"): 4.24J's worker 0x415c40 (4.15D's 0x4141b0, 4.24N's 0x416590) adjusts an odd size and 32; 4.33G's handler (0x41d530) and 4.46E's text_set_ruby_font_size@0x4178f0 write the size as the height. Port: TextRules.FontSizes."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -6011,19 +6064,19 @@ access = ["read"]
 i = 2
 role = "current X scale percent"
 observed_types = ["imm", "g-int", "l-int", "l-ptr"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = "current Y scale percent"
 observed_types = ["imm", "g-int", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "current Z scale percent"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x1fe
@@ -6053,25 +6106,25 @@ access = ["read"]
 i = 2
 role = "rotation axis X"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = "rotation axis Y"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "rotation axis Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "angle degrees"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x1ff
@@ -6101,19 +6154,19 @@ access = ["read"]
 i = 2
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x202
@@ -6755,19 +6808,19 @@ access = ["read"]
 i = 2
 role = "a"
 observed_types = ["imm", "g-int", "l-int", "l-ptr"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = "b"
 observed_types = ["imm", "g-int", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "c"
 observed_types = ["imm", "g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x218
@@ -6797,19 +6850,19 @@ access = ["read"]
 i = 2
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode]]
 op = 0x219
@@ -6839,19 +6892,19 @@ access = ["read"]
 i = 2
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x21a
@@ -6881,19 +6934,19 @@ access = ["read"]
 i = 2
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode]]
 op = 0x21b
@@ -7009,19 +7062,19 @@ access = ["read"]
 i = 4
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 6
 role = ""
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x21f
@@ -7063,25 +7116,25 @@ access = ["read"]
 i = 4
 role = "rotation axis X"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "rotation axis Y"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 6
 role = "rotation axis Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 7
 role = "target angle degrees"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x220
@@ -7123,19 +7176,19 @@ access = ["read"]
 i = 4
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = ""
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 6
 role = ""
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x222
@@ -7287,19 +7340,19 @@ access = ["read"]
 i = 3
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = ""
 observed_types = ["g-int", "l-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode]]
 op = 0x229
@@ -7335,19 +7388,19 @@ access = ["read"]
 i = 3
 role = "range-transform anchor X"
 observed_types = ["imm", "g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "range-transform anchor Y"
 observed_types = ["imm", "g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "range-transform anchor Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x22a
@@ -7371,19 +7424,19 @@ evidence = "Ghidra /v2: op_0x22a_set_gfx_range_scale_current@0x4237b0 divides al
 i = 1
 role = "X scale percent"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 2
 role = "Y scale percent"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = "Z scale percent"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x22c
@@ -7407,19 +7460,19 @@ evidence = "Ghidra /v2: op_0x22c_set_gfx_range_translation_current@0x423900 pass
 i = 1
 role = "translation X"
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 2
 role = "translation Y"
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 3
 role = "translation Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x22d
@@ -7455,19 +7508,19 @@ access = ["read"]
 i = 3
 role = "target X scale percent"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "target Y scale percent"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "target Z scale percent"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x22f
@@ -7503,19 +7556,19 @@ access = ["read"]
 i = 3
 role = "target translation X"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "target translation Y"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "target translation Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x230
@@ -7661,19 +7714,19 @@ access = ["read"]
 i = 3
 role = "target scale X percent"
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "target scale Y percent"
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "target scale Z percent"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x234
@@ -7709,19 +7762,19 @@ access = ["read"]
 i = 3
 role = ""
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = ""
 observed_types = ["l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x236
@@ -10850,14 +10903,32 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041F8D0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "count-int-queue"
+category = "compute"
+summary = "(queue_id, out_count) - how many of the selected FIFO's values no op 0x134 has taken yet: native's TotalQ."
+details = "Port: VirtualMachine.OpQueueCount over ScriptMemory.QueueCount. Ids as ops 0x132 to 0x134: id 10, which native's test lets through onto stack slot 0, halts the run; ids above 10 are traced as TotalQの引数が不正です． and write nothing. 神のラプソディ's one site, FIELD@0x71e6, counts queue 0 after its enqueue-int and before its try-dequeue-int loop."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "神のラプソディ SYS4446 Ghidra /rhapsody/4.46E and the complete 神のラプソディ catalog", scope = "SYS4446 handler", profile_ids = ["rhapsody"], engine_revisions = ["SYS4446"], confidence = "high", text = "op_0x13e_count_int_queue@0x42ddb0 records length 5 and fetches the id; above 10 it traces TotalQの引数が不正です． (0x617550) through vm_trace_script_error and returns. Else it reads the queue at ctx+0x5ebac + id*4 and writes operand 2 = its end index (+0xc) less its read index (+8), or 0 when the end is not above the read index. The same handler is in 4.33G, 4.38D, 4.43B and 4.45D (Ghidra name port, similarity 1.00)." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "queue_id"
+observed_types = ["imm"]
+unchecked_index = { table = "queue", count = 10, admits = 11 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "out_count"
+observed_types = ["l-int"]
+access = ["write"]
 
 [[opcode]]
 op = 0x145
@@ -11312,13 +11383,13 @@ evidence = [
 i = 1
 role = "result"
 observed_types = ["l-float"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 2
 role = "x"
 observed_types = ["l-float"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x1d6
@@ -11624,19 +11695,19 @@ access = ["read"]
 i = 3
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = ""
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode]]
 op = 0x227
@@ -11675,25 +11746,25 @@ access = ["read"]
 i = 3
 role = "out: current rotation axis X"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "out: current rotation axis Y"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "out: current rotation axis Z"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode.semantics.args]]
 i = 6
 role = "out: current rotation angle in degrees"
 observed_types = ["g-int"]
-access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"] }
+access_by_abi = { SYS4415 = ["write"], SYS4422 = ["write"], SYS4424 = ["write"], SYS4433 = ["write-float"], SYS4438 = ["write-float"], SYS4443 = ["write-float"], SYS4445 = ["write-float"], SYS4446 = ["write-float"] }
 
 [[opcode]]
 op = 0x22b
@@ -11748,25 +11819,25 @@ access = ["read"]
 i = 3
 role = "target rotation axis X"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "target rotation axis Y"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "target rotation axis Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 6
 role = "target rotation angle in degrees"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x235
@@ -11805,19 +11876,19 @@ access = ["read"]
 i = 3
 role = "target translation X"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 4
 role = "target translation Y"
 observed_types = ["imm", "l-int"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode.semantics.args]]
 i = 5
 role = "target translation Z"
 observed_types = ["imm"]
-access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"] }
+access_by_abi = { SYS4415 = ["read"], SYS4422 = ["read"], SYS4424 = ["read"], SYS4433 = ["read-float"], SYS4438 = ["read-float"], SYS4443 = ["read-float"], SYS4445 = ["read-float"], SYS4446 = ["read-float"] }
 
 [[opcode]]
 op = 0x237
@@ -12461,14 +12532,25 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "25B"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-display-background-picture"
+category = "draw"
+summary = "(resource id) - select a picture for the display background, the frame native draws around the game in full screen (op 0x25a selects a color)."
+details = "Native sets the display background mode to 2 and keeps the id, and only when not windowed loads the picture now, scaled to the device size; in a window the color surface stays as it was. Port: GfxState.DisplayBackgroundPicture keeps the id and op 0x25a clears it; the port draws no frame around the game, so the picture shows nowhere (docs/backlog.md). 神のラプソディ's SYSTEM4@0x27c selects SO048.AGF (0x4a0c) during start-up."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "神のラプソディ SYS4446 Ghidra /rhapsody/4.46E and the complete 神のラプソディ catalog", scope = "SYS4446 handler and the display background's loader", profile_ids = ["rhapsody"], engine_revisions = ["SYS4446"], confidence = "high", text = "op_0x25b_set_display_background_picture@0x424c30 records length 3, writes ctx+0x5a2a8 = 2 (op 0x25a writes 1) and ctx+0x5a2b0 = the id, and when ctx+0xa3f64 (the windowed flag) is 0 calls engine_load_display_background@0x407fc0. That opens the record and hands it to gfx_load_display_background_image@0x496600, which reads a BMP or AGF, draws it scaled to the device's back-buffer size (+0x470, +0x474) into a new surface at gfx+0xb640, and on failure throws 画像ファイル %s の読み込みに失敗しました with flags 0x10007. The same handler is in 4.33G, 4.38D, 4.43B and 4.45D." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "resource id"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x25c
@@ -14718,14 +14800,49 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "2FC"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "read-primary-touch"
+category = "input"
+summary = "(out found)(out x)(out y)(out flags)(out id) - the primary touch point of the window's last WM_TOUCH: 1 and the point in game coordinates, its TOUCHINPUT flags and id; 0 when there is none."
+details = "AGE 4.46E only. Native registers its window for touch (RegisterTouchWindow) on Windows 7 and later and keeps each WM_TOUCH's records; the point is the record's x and y / 100 through ScreenToClient and the cursor's virtual-fullscreen mapping. With none (no touch screen, polling off, or every record up) it writes operand 1 = 0 and nothing else. Port: VirtualMachine.OpReadPrimaryTouch writes 0, as on a machine with no touch screen: the port has no touch input (docs/backlog.md). 神のラプソディ reads it once in each of 49 scripts' input loops, AIM, BRIEF and the five CONFIG among them."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "神のラプソディ SYS4446 Ghidra /rhapsody/4.46E and the complete 神のラプソディ catalog", scope = "SYS4446 handler and the input manager's touch records", profile_ids = ["rhapsody"], engine_revisions = ["SYS4446"], confidence = "high", text = "op_0x2fc_read_primary_touch@0x42feb0 records length 11 and calls input_read_primary_touch@0x4743a0, which returns 0 unless polling is on (+0x1a60) and records remain (+0x1a78 count, +0x1a7c 0x28-byte TOUCHINPUT array, filled by input_store_touch_message@0x474590 with GetTouchInputInfo). It takes the last record that is not TOUCHEVENTF_UP (4) and has TOUCHEVENTF_PRIMARY (0x10). None: operand 1 = 0. Else the point goes through FUN_00403500 with display:VirtualFullScreen and VirtualFullScreenType, and operands 1 to 5 = 1, x, y, dwFlags, dwID." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "result: 1 when a primary touch is down"
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "result: its x in game coordinates"
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "result: its y in game coordinates"
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "result: its TOUCHINPUT flags"
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 5
+role = "result: its TOUCHINPUT id"
+observed_types = ["l-int"]
+access = ["write"]
 
 [[opcode]]
 op = 0x2fd
@@ -14734,14 +14851,55 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "2FD"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "read-touch-points"
+category = "input"
+summary = "(out count)(x array)(y array)(flags array)(id array)(max) - up to max touch points of the window's last WM_TOUCH that are not up, into four arrays, and their count; 0 when there are none."
+details = "AGE 4.46E only. Each point is mapped as op 0x2fc's and written straight into the arrays' cells. A max below 1, or no point, writes operand 1 = 0 and leaves the arrays. Port: VirtualMachine.OpReadTouchPoints writes 0, as op 0x2fc does (docs/backlog.md). 神のラプソディ's sites: ALLMAP, CGVIEWER and FIELD, each with max 2."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "神のラプソディ SYS4446 Ghidra /rhapsody/4.46E and the complete 神のラプソディ catalog", scope = "SYS4446 handler", profile_ids = ["rhapsody"], engine_revisions = ["SYS4446"], confidence = "high", text = "op_0x2fd_read_touch_points@0x430000 records length 13 and fetches operand 6; below 1 it writes operand 1 = 0. Else input_read_touch_points@0x474480 copies up to that many records not TOUCHEVENTF_UP (points, dwFlags, dwID); none writes operand 1 = 0. Otherwise each point is mapped as op 0x2fc's and stored encoded at vm_operand_resolve_address of operands 2 to 5, and operand 1 = the count." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "result: the count"
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "the x array"
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "the y array"
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "the flags array"
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 5
+role = "the id array"
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 6
+role = "max"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x2fe
@@ -15395,6 +15553,7 @@ i = 1
 role = "mesh slot"
 observed_types = []
 unchecked_index = { table = "mesh slot", count = 1000 }
+access = ["read"]
 
 [[opcode]]
 op = 0x32b

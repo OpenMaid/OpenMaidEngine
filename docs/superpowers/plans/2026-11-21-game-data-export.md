@@ -1261,3 +1261,28 @@ authors.
     chain that is no list, a loaded picture of a row of cells, of a field the refs do not mark, or named as the kind's
     own) and the exporter's `AChainLoaderRunsEachSlotsScriptInTurnAndItsTablesGiveTheirPicturesToTheKey` and
     `AChainLoaderNamesNoScriptAndItsChainAndPicturesAreChecked`.
+- **神のラプソディ's boards, and records that only look alike** (2026-11-28, on rhapsody's declarations). The user,
+  on the three questions its declarations left: a kind for the characters' boards, "Sure"; map objects that differ
+  only by their picture, "If they're separate in the game files they should be separate on the site"; records that
+  repeat another's values, "Keep them separate, we can just use the id in parenthesis like usual if we need to. We're
+  trying to be a reference site, so we shouldn't merge things unnecessarily". So no kind merges records: 48 岩, 27 木
+  and 18 石壁 stay separate map objects, and the enemy skills, fates and ニック's characters that repeat others stay
+  separate, told apart by their id where nothing else tells them apart.
+  - **A seed of a field.** A board's grid (ERINIT) is written on demand for a pair of character and board, which
+    SETUN, UNITECH and ENROLL copy from the CCINIT record (`docs/rhapsody-data-tables.md`, CCINIT's section). A
+    loader's seed value may now be `{ field = NAME }`: the value the key entity's record holds in that field of its
+    kind's table, read from the boot. The lint refuses a field that is not one integer cell of a record of the key
+    kind's table, a field form with another key, and the form in a description's seed. The exporter refuses the same
+    field, and a description's seed that names one.
+  - **rhapsody's declarations.** `board` is BOINIT's 12 boards (exists by its picture; no title, so the site names
+    one by its id), with the quests that open its three locks (the registry's columns `lock_1` to `lock_3`: ENROLL
+    reads lock L at column L − 1) and the training caps it raises when complete. `character_board` is CCINIT's 324
+    records, titled by the character and told apart by the board, with the HP a completed line gives and the two
+    diagonals' skills (columns `from_top_right` and `from_top_left`). Its loader walks ERINIT's chain with
+    `board_grid_character` and `board_grid_number` seeded from the record's `character` and `board`: 324 runs, no
+    halts, 5,995 cells, each with its kind (the registry's words: attack, magic, hit, evasion) and its lock. Character
+    1's board 1 completes its top-left diagonal and so gives skill 511 there; its top-right diagonal lacks cell 20 and
+    gives none.
+  - **Checked** by `tools/test_entities_build.py` (`test_chain_loader_and_loaded_pictures`: a seed of a field, kept
+    in the JSON; of a row of cells; of no field; with another key) and the exporter's
+    `ALoaderSeedTakesTheKeyRecordsValueOfAField` (each run seeded with its record's category; a string field refused).

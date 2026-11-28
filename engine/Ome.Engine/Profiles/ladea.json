@@ -14,6 +14,22 @@
   "naturalBootScript": "SYSTEM4.BIN",
   "support": { "play": "P3", "modding": "M3" },
   "metadataReferences": {},
+  "textEntry": {
+    "limit": "width",
+    "doubleByteWidth": 15,
+    "singleByteWidth": 8,
+    "maxWidth": 564,
+    "text": {
+      "ja": {
+        "name-entry.title": "コメント編集",
+        "name-entry.prompt": "コメントを入力してください。"
+      },
+      "en": {
+        "name-entry.title": "Edit the comment",
+        "name-entry.prompt": "Enter a comment."
+      }
+    }
+  },
   "persistence": {
     "storageNamespace": "ladea",
     "writesEnabled": true,

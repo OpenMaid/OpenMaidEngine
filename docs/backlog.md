@@ -710,6 +710,102 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
+  "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
+  (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work
+  is on `feature/rhapsody`. It stands at **P3** and **M3** since 2026-11-28 (its manifest's `support`).
+  - **Step 1, the intake, is done (2026-11-28):** every check passes (`build/games/rhapsody/intake.json`). 431 scripts
+    (378 base, 53 in the append `APPEND01.AAI`, selector 1, 1,173 entries), 1,852,732 instructions, 317 distinct
+    opcodes. Catalog: 19,276 entries in seven archives, 53 of them placeholders; it ships the font AGE Extend
+    (`AGE-EXTEND.TTF`, file 45). Saved prefix `[736840, 1, 858, 1, 1, 1]`, full banks `[3653545, 30, 122312, 2, 2,
+    2]`. 50 settings pairs, no key and no file type the other games lack; its screen is 1280 by 720 (`SCREENX`,
+    `SCREENY`), where every earlier game's is smaller. Its catalog's title spells 神 with cp932's IBM extension
+    (`0xFB7E`, U+FA19).
+    - **4 opcodes have no handler, at 54 sites:** `0x2fc` (49 sites in 49 scripts, AIM, BRIEF, BUNKI among them),
+      `0x2fd` (3: ALLMAP, CGVIEWER, FIELD), `0x13e` (1, FIELD) and `0x25b` (1, SYSTEM4). No supported game uses any
+      of them, nor `0x32a`, which the port has a handler for.
+    - **Opcodes it uses that a supported game never does:** 魔導巧殻 21, 天秤のLa DEA。 27, 創刻のアテリアル 37,
+      Kamidori 70, Verita 80, Himegari 85, 戦女神ZERO 91.
+  - **Step 2, the dump, is done (2026-11-28):** its `AGE.EXE` is packed again, as the builds before 4.45D are, and loads
+    at `0x400000`. The build is pinned in `operand_access.py` `ENGINES` with 4.45D's 15 accessors, aligned against
+    La DEA and 魔導巧殻 unanimously. The Ghidra image `/rhapsody/4.46E` has 858 names, ported from `/ladea/4.45D` and
+    the registry. The revision diff against La DEA, the nearest build, has 14 rows that differ (`engine-re.md`,
+    "天秤のLa DEA。 against 神のラプソディ"). Two opcodes are only 4.46E's, `0x2fc` and `0x2fd`.
+  - **Left out of step 2:** the Ghidra image's packer API sites are not restored and its imports not typed, as for the
+    other packed games.
+  - **Step 3, the profile, is done (2026-11-28):** `Profiles/rhapsody.json` (P1, writes off, save version 320, its
+    banks), the engine build `Age446E` declared from 4.45D with its own save stamp, the registry's observation and
+    `SYS4446` snapshot, and operand access for all 317 opcodes its scripts use (`0x2ef` and `0x2f1` in
+    `LOOP_INDEXED`, the same code as 4.45D's). Its outputs are in `build/games/rhapsody/` and its archives in
+    `../extracted-rhapsody/`. `catalog-scan`: 4 opcodes without a handler at 54 sites, as the intake counted.
+  - **Step 4, the triage, is done (2026-11-28):** every differing row has a disposition (`engine-re.md`, "天秤のLa
+    DEA。 against 神のラプソディ, triaged"). One is real and ported: a timed Auto delay below 101 ms runs as 100 ms
+    (`AutoRules` in `Age446E`). The name lookup's new search of the append catalogs finds nothing the engine looks up.
+    The four opcodes without a handler are implemented: `0x13e`, the queue's count; `0x25b`, the display background's
+    picture; `0x2fc` and `0x2fd`, the touch points. `catalog-scan`: no opcode without a handler.
+  - **Left out of step 4:** touch input. Native reads each `WM_TOUCH` and ops `0x2fc` and `0x2fd` give its points; the
+    port has no touch input and gives none, as native does with no touch screen. Done when the front end's touches
+    reach the two ops, or the gap is dropped with the user's word. And the display background's frame: in full screen
+    native draws op `0x25b`'s picture (神のラプソディ's `SO048.AGF`) scaled to the device around the game, where the
+    port's bars are black (`GfxState.DisplayBackgroundPicture`). Done when the port's full screen
+    draws it.
+  - **Step 5, native driving, is done (2026-11-28):** `tools/drive/rhapsody.toml` (the packed 4.46E's `[native.*]`
+    values, found by code from 4.45D's; `engine-re.md`, "Driving native AGE") and the opening scenario
+    `rhapsody-opening.steps`.
+  - **Step 6, the boot, is done (2026-11-28):** the natural boot reaches SC0000's first page with no opcode skipped,
+    the opening scenario passes on both targets, and `validate.py --level full --game rhapsody` has its terminal gate
+    and passes. The text matched native only once 4.33G and later builds used a font's size as written
+    (`FontSizeRule`; `engine-re.md`, "Font sizes"), which also changes Kamidori's size-32 text and 4.24J's widths.
+  - **Step 7, the shell and the saves, is done (2026-11-28):** `engine-re.md`, "天秤のLa DEA。 against 神のラプソディ,
+    triaged", step 7. AGERC is La DEA's but for dialog 10's widths (the profile's `textEntry`; La DEA's profile got
+    its own, 魔導巧殻's, at the same time); the settings and saves match native both ways
+    (`rhapsody-options.steps`, `rhapsody-save-load.steps`), and the profile writes.
+  - **Step 10's scripts are done (2026-11-28): M1.** All 431 scripts round-trip at both levels and at their fixed
+    points, and all 171 scenes, the append's seven among them, rebuild equivalent from core and from idiomatic source
+    and pass the patch probe. The probe met `DEBUGADV2.BIN`, the only empty code body in any supported game, and was
+    fixed for it. The rebuild gate had picked its scenes from the base catalog alone, so no game's append scenes
+    were rebuilt; it now lists the mounted appends' too, and all eight games pass (La DEA 186 scenes, where it had
+    177). `mods/rhapsody-base` carries `rhapsody.adv` (45 speakers from CNINIT's names, the scene header's 31 units,
+    24 library subs, La DEA's names where the two share a sub), which lifts 19,083 of the scenes' 20,892 pages, 61.0%
+    of the instructions. Its example `example.rhapsody-prologue-line` links in a workspace test and runs on both
+    targets (`rhapsody-prologue-line.steps`); an English test package ran in the port; the guide is
+    `docs/modding/games/rhapsody.md`, and the launcher's art is `eu16/`.
+  - **Step 9 is done: M2 (2026-11-28).** The data document `rhapsody-data-tables.md` (the 27 boot tables INIT2
+    calls, the append's AUTORUN, the hook chains of 32 slots and the nine on-demand tables), the registry
+    `vm-map/globals-rhapsody.toml` with 501 names, 31 record tables and the scope `battle` (a stage, 11 to 425), the
+    script index (431 scripts), 207 script notes (`vm-map/scripts-rhapsody.toml`) and the entity declarations (9
+    kinds, 11 with the boards, the relations `joins_in` and `given_in`; 66 of the export's 1,604 pictures are
+    explicit). The layout tool
+    gained 神のラプソディ's leaders, and a declared array keeps its base when a lower key matches its stride. What M2
+    leaves open:
+    - **The data document's "What is not decoded":** arrays with no reader or no writer, fields read but not
+      understood (OBINIT's five flag arrays, STINIT's `G[0x36794e]`: 136 cells the export's builders write with no
+      name), and the rule scripts' arguments past the cases read. Each is done when that document and the registry
+      say it.
+    - **What the export leaves out:** a skill's ZOC pattern and shield sides, which have no value facet; 6 skill
+      and 1 join calls whose arguments are computed. The user's three answers of 2026-11-28 are built: the boards
+      are the kinds `board` and `character_board`, with each board's grid of cells, and no kind merges records that
+      only look alike (the export plan §5, "神のラプソディ's boards").
+  - **The base mod level, M3, is reached (2026-11-28).** `mods/rhapsody-base/` declares four events at six named
+    points (`vm-map/patch-points-rhapsody.toml`): the boot's data layered and ready (INIT2), a stage's map and
+    deployment loaded (`rhapsody.stage.loaded`, after the MPINIT and USINIT chains in FIELD, BRIEF and INIT2's restore
+    under a scene), and a stage's close (`rhapsody.stage.close`, RESULT before CHECKCONTRACT, with `battle_result` and
+    `battle_turn`). The game has no experience, so there is no award event. It accepts `rhapsody.tables` (boot tables
+    at `rhapsody.data.layered`, a stage's map cells and deployment slots through the scope `battle` at
+    `rhapsody.stage.loaded`) and gives `give_skill` (ADDMEDAL: a stock, the book, a linked character's join).
+    `ModLuaLinkTests` binds every event on the install, runs INIT2 with the boot events, with a stage part on a load
+    in a scene over stage 11, and the helper. In the port, `example.rhapsody-speaker-name` renames ラヴィリエ's name
+    plate (`port/rhapsody-speaker-name.steps`), and through the title's debug menu 全体マップ, stage 41's briefing and
+    battle raise the stage event with a stage part, and 戦場から撤退 the close with result 3
+    (`port/rhapsody-debug-stage.steps`). What M3 leaves open:
+    - **Loaders without an event:** SETUN's battle units, ERINIT's board cells, GRINIT's growth rows, SHINIT's offers
+      and BTANINIT's effects. Done when a mod needs one and it is added, or never.
+    - **A won or a lost battle** has not been played to its end in a run, so `rhapsody.stage.close` has been raised
+      only with result 3. Done when a run wins or loses a stage (the sweep, P4).
+  - **Next, by the plan:** the sweep (P4, step 8).
+
+  The onboarding target, P3 and M3 (`adding-a-game.md`), was reached on 2026-11-28. The item stays for the open points
+  above, each with its own end; the sweep (P4) is the next target by the plan, unless the user sets another.
 - **Onboard 天秤のLa DEA。 (ladea, AGE 4.45D, catalog `S4IC445`, scripts `SYS4445`).** The user, 2026-11-26: "Let's
   get ladea added and brought up to p3/m3 next". The id is `ladea`, the install `games/ladea/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 魔導巧殻's 4.43B. Work is on

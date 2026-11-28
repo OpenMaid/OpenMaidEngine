@@ -116,6 +116,27 @@ public class AutoMessagePitchTests
     }
 
     [Fact]
+    public void Age446ERunsATimedDelayBelow101AsAHundred()
+    {
+        // op_0x72_wait_for_input@0x41df10 tests < 0x65 where 4.45D's tests 0 (docs/engine-re.md, "天秤のLa DEA。 against
+        // 神のラプソディ, triaged"). The delay after a voice is the setting as it is.
+        var (vm, _) = Run(
+            (SetAutoTime, [I(0), I(40)]), (SetAutoTime, [I(1), I(60)]), (SetPitch, [I(1), I(-50)]),
+            (SetPitch, [I(0), I(1)]), (SetOption, [I(1)]));
+        AutoRules floor = EngineBuilds.Age446E.Rules.Auto;
+        Assert.Same(AutoRules.ZeroOnly, EngineBuilds.Age445D.Rules.Auto);
+
+        AdvAutoWaitState older = vm.SkipAndAuto.AutoWaitStateFor(2, EngineBuilds.Age445D.Rules.Auto);
+        Assert.Equal<(long, long?, long)>((-40, 42, 40), (older.UnvoicedDelayMs, older.VoicedTimerMs, older.PostVoiceDelayMs));
+
+        AdvAutoWaitState state = vm.SkipAndAuto.AutoWaitStateFor(2, floor);
+        Assert.Equal<(long, long?, long)>((100, 100, 40), (state.UnvoicedDelayMs, state.VoicedTimerMs, state.PostVoiceDelayMs));
+        Assert.Equal(100, vm.SkipAndAuto.AutoWaitStateFor(0, floor).UnvoicedDelayMs);     // 60 alone
+        Assert.Equal(101, floor.TimedDelay(101));
+        Assert.Equal(100, floor.TimedDelay(int.MinValue));
+    }
+
+    [Fact]
     public void AVoicedTimerRunsFromTheWaitsStartWhetherOrNotTheVoicePlays()
     {
         var timer = new AdvAutoAdvanceTimer();

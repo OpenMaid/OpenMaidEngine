@@ -288,8 +288,49 @@ LADEA: dict[str, Leader] = {
     "BTANINIT2": Leader("G", 0xef8696, 20000, stride=6),   # battle animations, six effect slots an id
 }
 
+RHAPSODY: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0xb9066, 10000),   # scene ids start at 0 (SC0000); 597 scenes, 0 to 6053, 43 from $1$
+    "CNINIT": Leader("G", 0x18a854, 4000, arrays=(   # characters: the base character, ids 1..3352
+        ("G", 0x1c80b5, 1),)),   # a picture on 49 ids, else left outside every array
+    "SKINIT": Leader("GS", 0x18da9, 4000, arrays=(   # skills, one id space 11..3902: the name first
+        ("G", 0x1f881c, 1), ("G", 0x21ba9c, 1))),   # the form's silence (one record) and the shields' open sides
+    #   (15): too few records to win, else their cells fall outside
+    "CCINIT": Leader("G", 0x23607c, 3000, group=30),   # a character's boards, 30 × character + board: the character
+    "BOINIT": Leader("G", 0x239b49, 30, arrays=(   # boards 1..12: the picture first
+        ("G", 0x239b67, 3), ("G", 0x239bc1, 3))),   # the locks' quests and the cap gains; id 0's three caps come
+    #   before board 1's picture (BOINIT@0x0), and the scripts index G[0x239bc1] (SETUN@0x208, @0x50f)
+    "RTINIT": Leader("G", 0x239c1e, 50000, group=50),   # routine × 50 + step: the rule kind leads
+    "ZOINIT": Leader("G", 0x2f028b, 1000),   # world places: the kind first (1 zone, 2 hex); ids 1..728
+    "SIINIT": Leader("G", 0x2f7ba5, 30),   # town sites: the kind first
+    "QUINIT": Leader("G", 0x2f393c, 1000),   # quests: the sort key first; G[0x2f3554] (= 1) is written last
+    "LAINIT": Leader("GS", 0x1c99b, 100, arrays=(("G", 0x35c024, 1),)),   # lands: the name first; only land 91
+    #   writes its outside cell
+    "OBINIT": Leader("GS", 0x1c9ff, 1000),   # object kinds: the name first
+    "STINIT": Leader("GS", 0x1d9d1, 1000),   # stages: the name first; ids 11..425
+    "CGINIT": Leader("G", 0xca1d6, 3000, stride=3),   # an entry writes its CG, thumbnail and save picture first
+    #   (CGVIEWER@0x104f)
+    "SPINIT": Leader("G", 0xdcabb, 240, group=6),   # 40 pages of 6 (HMODE@0x907, SETMEMOIR@0x1a4)
+    "MUINIT": Leader("G", 0xdcdb6, 100),   # 37 tracks; SETMEMOIR loops ids 1 to 99 (SETMEMOIR@0x245)
+    "CVINIT": Leader("G", 0x1898b3, 4000, arrays=(   # voice settings 0..43: the name colour
+        ("G", 0x18b7f4, 1),)),   # each character's setting, keyed by character id
+    "BIINIT": Leader("G", 0xdd0ed, 100),   # 34 battle topics; the sort key leads (INFOBA@0x9e0 sorts 100)
+    "VIINIT": Leader("G", 0xdd1b5, 1000),   # the glossary: the sort key
+    "CIINIT": Leader("G", 0xe4acd, 1000),   # the 人物 book's profiles, keyed by character id: the sort key
+    "CFINIT": Leader("GS", 0x7c39, 1000, stride=20, arrays=(   # character forms, 20 a character: the name
+        ("G", 0xecbb5, 60), ("G", 0x105255, 500))),   # the form conditions (sparse) and the gallery, 25 a form
+    "FTINIT": Leader("G", 0x184196, 1000),   # fates: the sort key, one cell past CFINIT's grid
+    "TUINIT": Leader("G", 0x188c33, 100),   # 27 tutorials: the kind leads; the parts' arrays are stride 3, 300 apart
+    "EUINIT": Leader("G", 0xdd011, 10, arrays=(   # three guides of the extras room (ROOM@0x14 loops 0 to 9)
+        ("G", 0xdd025, 10), ("G", 0xdd089, 10), ("GS", 0x2c89, 30))),   # pages of 10 and lines of 30: stride 8
+    #   wins otherwise
+    "EXINIT": Leader("G", 0xdcee5, 100, arrays=(   # one extra, id 1: the record writes its unread cell first
+        ("G", 0xdcf49, 1), ("G", 0xdcfad, 1))),   # the script and thumbnail: one record is too few to place them
+    "BTANINIT2": Leader("G", 0x2ef023, 2000, stride=2),   # battle animations, nine effect slots an id: the
+    #   attacker's two frame times lead
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
-                               "ladea": LADEA}.get(paths.CONTEXT.profile_id, {})
+                               "ladea": LADEA, "rhapsody": RHAPSODY}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 
@@ -451,7 +492,9 @@ def infer_arrays(leader: Leader, records: list[tuple[int, int, list[tuple[str, i
     for (bank, stride, key), _ in sorted(keys.items(), key=lambda item: (-item[1], item[0])):
         if any(a.bank == bank and a.base <= key < a.base + a.stride for a in arrays):
             continue
-        joined = next((a for a in arrays if a.bank == bank and a.stride == stride and key < a.base < key + stride), None)
+        # A declared array keeps its base: the leader names it, so a key below it is another record's cell.
+        joined = next((a for a in arrays if a.bank == bank and a.stride == stride and key < a.base < key + stride
+                       and not any(a is d for d in declared)), None)
         if joined:
             joined.base = key   # a lower column of an array found by a higher one
             continue

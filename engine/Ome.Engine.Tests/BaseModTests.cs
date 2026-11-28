@@ -62,7 +62,7 @@ public sealed class BaseModTests : IDisposable
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
         Assert.Equal(["arterial-base", "bg0-base", "himegari-base", "kamidori-base", "koukaku-base", "ladea-base",
-            "ome-records", "verita-base"], ShippedPackages.Ids);
+            "ome-records", "rhapsody-base", "verita-base"], ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))
         {
             using ModPackage shipped = ShippedPackages.Open(id)!;

@@ -229,6 +229,34 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age445D, build);
     }
 
+    /// <summary>神のラプソディ is being added (docs/adding-a-game.md): it runs and saves (P3), and its build is declared
+    /// from 4.45D. Its catalog spells 神 with the compatibility ideograph U+FA19, as its SYS4INI.BIN header has it
+    /// (cp932 0xFB7E, an IBM extension).</summary>
+    [Fact]
+    public void RhapsodyIsAddedFromLaDeasBuild()
+    {
+        GameProfileManifest rhapsody = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("rhapsody"));
+
+        Assert.Equal(("SYS4", "4.46E", "SYS4446", "SYSTEM4.BIN"),
+                     (rhapsody.SysFrontendId, rhapsody.EngineBuildId, rhapsody.EngineAbiId, rhapsody.NaturalBootScript));
+        Assert.Equal(["SYS4446"], rhapsody.ScriptRevisions);
+        Assert.True(rhapsody.Matches(new GameCatalogIdentity("S4IC446", "神のラプソディ")));
+        Assert.False(rhapsody.Matches(new GameCatalogIdentity("S4IC446", "神のラプソディ")));
+        Assert.Equal(("P3", "M3"), (rhapsody.Support.PlayId, rhapsody.Support.ModdingId));
+        Assert.True(rhapsody.Support.IsPlayable);
+        // Its saves load on native AGE and the port alike (rhapsody-save-load.steps, 2026-11-28).
+        Assert.True(rhapsody.PersistenceWritesEnabled);
+        Assert.Null(rhapsody.Persistence.ReadOnlyReason);
+        Assert.Equal(320, rhapsody.Persistence.ExpectedPackedSaveVersion);
+        // The launcher's art for it comes from the publisher's site; its banner is 200 × 40, La DEA's 600 × 120.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu16/banner/banner_eu16a.jpg",
+            rhapsody.Launcher!.Banner!.Url.ToString());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu16/image/eu16_package.jpg",
+            rhapsody.Launcher.Cover!.Url.ToString());
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(rhapsody);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age446E, build);
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -476,6 +504,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("ladea");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("ladea");
+    }
+
+    /// <summary>神のラプソディ's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "rhapsody")]
+    public void InstalledRhapsodySelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("rhapsody");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("rhapsody");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

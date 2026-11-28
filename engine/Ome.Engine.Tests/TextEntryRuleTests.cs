@@ -49,6 +49,29 @@ public class TextEntryRuleTests
     }
 
     [Fact]
+    public void LaDeasCommentIsKoukakus()
+    {
+        // 4.45D's AGERC (dumped 2026-11-26) has the same dialog 10 and the same procedure, at +0x21d0: 15, 8 and 564.
+        GameTextEntry ladea = Entry("ladea"), koukaku = Entry("koukaku");
+        Assert.Equal((koukaku.Limit, koukaku.DoubleByteWidth, koukaku.SingleByteWidth, koukaku.MaxWidth),
+                     (ladea.Limit, ladea.DoubleByteWidth, ladea.SingleByteWidth, ladea.MaxWidth));
+        Assert.Equal(new string('あ', 37), ladea.Check(new string('あ', 40)).Text);
+    }
+
+    [Fact]
+    public void RhapsodysCommentIsNarrower()
+    {
+        // 神のラプソディ's AGERC (dumped 2026-11-28), La DEA's procedure at +0x21d0 with 14 for a double-byte
+        // character, 7 for any other byte and at most 310.
+        GameTextEntry comment = Entry("rhapsody");
+        Assert.Equal(TextEntryLimit.Width, comment.Limit);
+        Assert.Equal(new string('あ', 22), comment.Check(new string('あ', 30)).Text);          // 22 × 14 = 308
+        Assert.Equal(new string('a', 44), comment.Check(new string('a', 50)).Text);           // 44 × 7 = 308
+        Assert.Equal(new string('あ', 21) + "aa", comment.Check(new string('あ', 21) + "aaa").Text);  // 308, then 315
+        Assert.Equal("コメント編集", comment.Text["ja"]["name-entry.title"]);
+    }
+
+    [Fact]
     public void EveryProfilesWordsAreShellKeysInJapaneseAndEnglish()
     {
         foreach (GameProfileManifest profile in GameProfileRegistry.BuiltIn.Profiles)

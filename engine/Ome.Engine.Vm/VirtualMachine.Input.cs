@@ -46,7 +46,8 @@ public sealed partial class VirtualMachine : IInterpreterInput
         _skip.PagePassed();   // pacing charges the page if fast-forward passed it
     }
 
-    private AdvAutoWaitState CurrentAutoWaitState() => _skip.AutoWaitStateFor(_text.WaitLayoutCharacterCount);
+    private AdvAutoWaitState CurrentAutoWaitState()
+        => _skip.AutoWaitStateFor(_text.WaitLayoutCharacterCount, _rules.Auto);
 
     // 0x72: wait for input, publishing the wait indicator on the layout
     private StepResult OpWaitForInput(Instruction ins, int pc)
@@ -322,6 +323,24 @@ public sealed partial class VirtualMachine : IInterpreterInput
         if (present) InputBindings.ReadJoystickAxes(_waits.InputClockMilliseconds, axes);
         Write(a[0], present ? 1 : 0);
         for (int axis = 0; axis < axes.Length; axis++) WriteFloat(a[axis + 1], axes[axis]);
+        return StepResult.Next;
+    }
+
+    // 0x2fc (out found)(out x)(out y)(out flags)(out id): the primary touch point of the window's last WM_TOUCH (AGE
+    // 4.46E's op_0x2fc_read_primary_touch@0x42feb0 over input_read_primary_touch@0x4743a0). The port has no touch input,
+    // so it writes what native writes on a machine with no touch screen: operand 1 = 0 and nothing else.
+    private StepResult OpReadPrimaryTouch(Instruction ins, int pc)
+    {
+        Write(ins.Args[0], 0);
+        return StepResult.Next;
+    }
+
+    // 0x2fd (out count)(x array)(y array)(flags array)(id array)(max): up to max touch points of the window's last
+    // WM_TOUCH (AGE 4.46E's op_0x2fd_read_touch_points@0x430000 over input_read_touch_points@0x474480). With no touch
+    // input, as op 0x2fc, operand 1 = 0 and the arrays stay.
+    private StepResult OpReadTouchPoints(Instruction ins, int pc)
+    {
+        Write(ins.Args[0], 0);
         return StepResult.Next;
     }
 

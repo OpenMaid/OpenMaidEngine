@@ -245,6 +245,16 @@ public sealed partial class ScriptMemory
         return ScriptCollectionStatus.Done;
     }
 
+    /// <summary>Op 0x13e: how many of the queue's values no op 0x134 has taken yet (native's end index less its read
+    /// index, 0 when they meet).</summary>
+    public ScriptCollectionStatus QueueCount(int id, out int count)
+    {
+        count = 0;
+        if ((uint)id >= (uint)_scene.Queues.Length) return ScriptCollectionStatus.OutOfRange;
+        count = _scene.Queues[id].Count;
+        return ScriptCollectionStatus.Done;
+    }
+
     /// <summary>Op 0x137: an empty stack at <paramref name="id"/>.</summary>
     public ScriptCollectionStatus ResetStack(int id)
     {

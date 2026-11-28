@@ -180,7 +180,10 @@ internal static class OmsRebuildCheck
                 var session = GameSession.FromJson(baseline);
                 var waits = new SimulatedClockWaits();
                 var recorder = probed ? new StepRecorder(InsertedStep, () => waits.Discounted++) : new StepRecorder();
-                SceneResult result = session.RunScene(provider.RequireByName(scene), table, waits, playOptions,
+                // An append's scene ($1$SC6000.BIN) is a record of its mounted catalog.
+                Script script = provider.GetByMountedName(scene)
+                    ?? throw new FileNotFoundException($"script is not in the catalogs: {scene}", scene);
+                SceneResult result = session.RunScene(script, table, waits, playOptions,
                     provider, recorder, build);
                 return (recorder, result, session.ToJson());
             }

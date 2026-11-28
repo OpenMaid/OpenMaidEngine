@@ -345,17 +345,21 @@ public sealed partial class SkipAndAuto
     /// AutoMessageTime1 + AutoMessagePitch1 × (characters - op 0x2e9's count), in AGE's 32-bit arithmetic
     /// (op_0x72_wait_for_input@0x41de50, 4.38D); with AutoMessageOption bit 0 a voiced page runs on a timer of
     /// AutoMessageTime0 + AutoMessagePitch0 × the same count instead of waiting for its voice. With the pitches and
-    /// the option 0, which is all 4.24J and 4.33G have, this is their delay.
+    /// the option 0, which is all 4.24J and 4.33G have, this is their delay. The build's <paramref name="rules"/> say
+    /// how it runs a short one (<see cref="AutoRules.TimedDelay"/>); the delay after a voice is AutoMessageTime0 as it
+    /// is.
     /// </summary>
-    public AdvAutoWaitState AutoWaitStateFor(int characters)
+    public AdvAutoWaitState AutoWaitStateFor(int characters, AutoRules? rules = null)
     {
+        rules ??= AutoRules.ZeroOnly;
         int counted = unchecked(characters - _scene.AutoMessageCountOffset);
         long unvoiced = unchecked((int)AutoMessageTime1Ms + _autoMessagePitch1Ms * counted);
         long? voicedTimer = (_autoMessageOption & 1) != 0
-            ? unchecked((int)AutoMessageTime0Ms + _autoMessagePitch0Ms * counted)
+            ? rules.TimedDelay(unchecked((int)AutoMessageTime0Ms + _autoMessagePitch0Ms * counted))
             : null;
         return new AdvAutoWaitState(_scene.AutoMessageEnabled, _scene.AutoVoicePending, AutoMessageTime0Ms,
-                                    _autoMessagePitch1Ms == 0 ? AutoMessageTime1Ms : unvoiced, voicedTimer);
+                                    rules.TimedDelay(_autoMessagePitch1Ms == 0 ? AutoMessageTime1Ms : unvoiced),
+                                    voicedTimer);
     }
 
     /// <summary>Op 0x2e9 (AGE 4.38D): how many of a page's characters Auto's per-character delay leaves out

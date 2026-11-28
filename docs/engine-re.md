@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Eight builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Nine builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -192,6 +192,7 @@ revision changes; a sweep then checks the rows that matter. Eight builds have du
 | `bg0` | 戦女神ZERO, being added | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
+| `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -438,6 +439,25 @@ op `0x191`'s two dissents, as for 4.43B. The C runtime starts at the `operator n
 accessors, 837 functions got a name and plate, 68 of them new functions. With no packer, its import table is whole:
 the image's 272 import slots, in 11 DLLs, are named from it and typed as pointers.
 
+**神のラプソディ (`rhapsody`).** `games/rhapsody/` was taken in on 2026-11-28 (`Ome.Cli intake`; the report is
+`build/games/rhapsody/intake.json`). Its `AGE.EXE` (1,417,728 bytes, dated 2015-03-02, SHA-256
+`9521ae9b898458cc6f313ef78ff39f80507866c817a94006658b8dc97115d0c8`) reads `FileVersion` `4.46E`, and its product
+version is 4.46.5.0. Its catalog is `S4IC446` and its scripts are `SYS4446`, newer than any build in the table. It is
+packed again, as the builds before 4.45D are: eight sections, six of them unnamed, an `.adata`, the entry at
+`0x401000`, and no base relocations, so it loads at `0x400000`. Its catalog's title spells 神 with cp932's IBM
+extension `0xFB7E`, which decodes to the compatibility ideograph U+FA19, and the profile names it so. `dump_engine.py
+--game rhapsody --spawn` dumped it from a scratch copy, and the install checked unchanged; the module spans 3,715,072
+bytes (`build/games/rhapsody/engine-dump/`), its version resource at `0x6de08e`. The table-fill search (`lea
+edi,[esi+0xa4f24]; mov ecx,0x400; mov eax,0x418090; rep stosd`, at `0x4152f1`) found the constructor at `0x414b60`,
+with La DEA's `0x415320`'s prologue and its fill at the same distance in, and the table holds 512 handlers: 4.45D's
+510 and `0x2fc` and `0x2fd`. `operand_access.py --align-accessors` aligned 4.45D's 15 accessors against La DEA and
+against 魔導巧殻, every alignment unanimous. The C runtime starts at the `operator new` thunk `0x5f2d18`, whose bytes
+match La DEA's `0x5f3058`. The Ghidra image is `/rhapsody/4.46E/range_00400000.bin`, 7,132 functions after analysis.
+`tools/ghidra_port_names.py ladea rhapsody` paired 3,494 functions (357 of them by a unique string) and ported 841 of
+`/ladea/4.45D`'s 1,272 named or commented functions. With the two handlers named from the registry and the 15
+accessors, 858 functions got a name and plate, 67 of them new functions. Its packer sites are not restored and its
+imports not typed.
+
 **Himegari against Verita (2026-11-24).** 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
@@ -498,6 +518,23 @@ triaged" below):
 - `0x9`, `0x82`, `0x2cf` and `0x1a5`, `set-font`, which gain a `@%s` format where 4.43B reads an address;
 - three rows (`0x1c0`, `0x1c6`, `0x7d`) whose only fact is one context field, a correspondence gap by the report's
   rule.
+
+**天秤のLa DEA。 against 神のラプソディ (2026-11-28).** 4.45D against 4.46E: 489 `same`, 7 `minor`, 14 `differs`;
+helpers 126 / 2 / 1, 9 unpaired. Two opcodes are only 4.46E's (`0x2fc`, `0x2fd`), and none only 4.45D's. 魔導巧殻's
+4.43B against 4.46E gives 463 / 12 / 26, so 4.45D is the nearest build. The differences
+(`build/revision-diff/ladea-rhapsody.md`):
+- the numbered save and load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`) and their helper `0x4102b0=0x40fb00`, with
+  constants 8 lower, as the context grew by 8 before the save data (the opcode table moved by 8 too), and a compare
+  with 256 and a call to `0x401500` that they, `0x2cf` and `0x84` gain through `0x4539e0=0x453290`;
+- the shared helper `0x40bd20=0x409fd0`, which ten save and load ops reach (`0xaa`, `0x19e`, `0x19f`, `0x1a0`,
+  `0x1a1`, `0x1ab` among them): 4.45D's calls `0x40bbf0` eight times and compares with 2, 4, 5 and 15, which 4.46E's
+  does not;
+- `0x9`, `0x82`, `0x2cf` and `0x1a5`, whose `@%s` format the report reads as the address `0x617618` in 4.46E: that is
+  the same string (`0x6175e8` in 4.45D), so this fact is noise;
+- `0x72`, `wait-for-input`, with a new compare with 100;
+- four rows whose only fact is one context field (`0x2` and `0xae` through `0x40f8d0=0x40f110`, `0x216`, `0x7d`).
+
+The triage is below ("天秤のLa DEA。 against 神のラプソディ, triaged").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 
@@ -1143,6 +1180,68 @@ waits for the screen to stop changing.
   drew SAVE's rings, objects `0x1d90c` and `0x1d95c` in colour `0x00ffffff`, opaque, where native's mode 0 draws
   by the saved alpha ("Object blend modes", the restore).
 
+### 天秤のLa DEA。 against 神のラプソディ, triaged (2026-11-28)
+
+Every one of the report's 14 differing opcodes, its differing helper and its nine unpaired helpers has a disposition
+(`adding-a-game.md`, step 4). Each pair was decompiled from `/ladea/4.45D` and `/rhapsody/4.46E` (28 function pairs:
+the handlers and every function a row localizes to) and compared with `tools/decomp_pair_diff.py`. Addresses are
+4.45D's first, then 4.46E's. The 4.46E image is packed, so its decompiles show the packer's stubs where 4.45D's names
+each Windows call, which accounts for most changed lines. The names below are in the 4.46E image, with plates. Of the
+rows, `0x7d`, `0x84`, `0xab`, `0x190`, `0x19f` and `0xc` occur in no script of 神のラプソディ.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Auto's short delay: a page's timed Auto delay below 101 ms runs as 100 ms, where 4.45D runs only 0 as 100 (`< 0x65` for `== 0`). The timed delays are the unvoiced one (AutoMessageTime1 plus its per-character part) and the voiced page's timer under AutoMessageOption bit 0 (AutoMessageTime0 plus its part). The delay after a voice's end, AutoMessageTime0 alone, still runs only 0 as 100 | op `0x72` (`0x41e670`=`0x41df10`); `adv_toggle_auto_message` (`0x4089c0`=`0x4089b0`), Auto's switch, which arms the same delay; `adv_input_service_poll` (`0x411cf0`=`0x411540`), whose unvoiced resume floors and whose post-voice arm does not | real, ported: `AutoRules.TimedDelaysFloorAt100` in `Age446E` (`SkipAndAuto.AutoWaitStateFor`) |
+| The name lookup: `asset_catalog_find_name` (`0x4539e0`=`0x453290`) searches the mounted append catalogs, selectors 1 to 255, after the base catalog and returns `selector << 24 \| index` | the numbered load ops `0xab`, `0x190`, `0x19f` and `0x1a1` through `save_data_deserialize_and_begin_restore` (`0x4102b0`=`0x40fb00`), which looks up `CALLBACK_LOAD.BIN` after a load; `0x84` and `0x2cf` through the callbacks by name (`0x410ee0` in 4.46E) | no effect: an append record's name keeps its `$n$` prefix (`APPEND01.AAI` names `$1$AUTORUN.BIN`), so the engine's fixed names never find one, and the port's lookups by name (`IScriptProvider.GetByName`) stay the base catalog's |
+| The save folder: `save_folder_prepare` (`0x40bd20`=`0x409fd0`) creates a missing folder in one call, where 4.45D splits the path and creates each directory | ten save and load ops; the nine unpaired helpers (`0x407cd0`, `0x40b8b0`, `0x40ba90`, `0x452460` and `0x4527c0` to `0x452980`) are 4.45D's loop and its string helpers | not modelled: the port keeps saves in its profile's folder |
+| The context grew by 8 bytes before the save data, and the opcode table with it | the numbered load ops (constants 8 lower), `0x2` and `0xae` through `script_frame_restore_saved_layout` (`0x40f8d0`=`0x40f110`), `0x216`, `0x7d` | noise: the same code. Native's 4.46E save decodes as 4.45D's layout (step 7 below) |
+| Moved literals | `0x9`, `0x82`, `0x2cf` and `0x1a5` (the `@%s` format at `0x617618`, 4.45D's `0x6175e8`), `text_set_font_face` and `text_manager_initialize` | noise |
+| The weak rows | `0xc`, `0x6e`, `0x94`, `0xad`, `0x13a`, `0x196`, `0x20c` (one constant or field each) | noise: their decompiles are the same |
+
+**The opcodes it adds, and those no supported game used.** Read in `/rhapsody/4.46E`, each named there with a plate.
+Operand indexes count from 1.
+
+| Op | Handler | What it does |
+|---|---|---|
+| `0x2fc` | `op_0x2fc_read_primary_touch@0x42feb0` | the primary touch point of the window's last `WM_TOUCH`: operand 1 = 1 and operands 2 to 5 the point (x and y / 100 through `ScreenToClient` and the cursor's virtual-fullscreen mapping), its `TOUCHINPUT` flags and id; with none, operand 1 = 0 and nothing else (`input_read_primary_touch@0x4743a0`). Native registers its window for touch (`RegisterTouchWindow`) when Windows has it, and `input_store_touch_message@0x474590` keeps each message's records. 49 sites, one in each of 49 scripts' input loops |
+| `0x2fd` | `op_0x2fd_read_touch_points@0x430000` | up to operand 6 touch points that are not up, into four arrays (operands 2 to 5: x, y, flags, id), and their count in operand 1; with none, or a maximum below 1, operand 1 = 0 (`input_read_touch_points@0x474480`). ALLMAP, CGVIEWER and FIELD, each with a maximum of 2 |
+| `0x13e` | `op_0x13e_count_int_queue@0x42ddb0` | native's TotalQ: operand 2 = the queue's end index less its read index, 0 when they meet; an id above 10 traces 「TotalQの引数が不正です．」. The same code since 4.33G; FIELD, once |
+| `0x25b` | `op_0x25b_set_display_background_picture@0x424c30` | the display background's mode 2: a picture by resource id, which native loads only in full screen (the windowed flag `ctx+0xa3f64` 0) and draws scaled to the device as the frame around the game (`gfx_load_display_background_image@0x496600`). Mode 1 is op `0x25a`'s color. The same code since 4.33G; SYSTEM4 selects `SO048.AGF` as it boots |
+
+All four are implemented: the port has no touch input, so `0x2fc` and `0x2fd` give what native gives on a machine
+with no touch screen, and it draws no frame around the game, so `0x25b` keeps the picture and shows nothing, as
+native does in a window (`backlog.md`). Tested in `Age446EOpsTests`.
+
+**Step 6, the boot (2026-11-28).** The natural boot goes `SYSTEM4` > `LOGO`, whose movie ends by itself, > `TITLE` >
+`GAMESTART` > `SC0000`, whose first page (悠久に近しき刻の彼方, then the dash `U+E001 U+E003`, cp932 `0xF041` and
+`0xF043`) it reaches with no opcode skipped (`NaturalBootIntegrationTests`, the game's terminal gate in
+`validate.py --level full`). The opening scenario (`tools/drive/scenarios/rhapsody-opening.steps`: the title,
+GAMESTART's initial settings, five pages of SC0000) passes on both targets at the same positions, and its shots match
+native but for the page-wait indicator's frame, once the port sized 4.33G's and later builds' fonts as written ("Font
+sizes"): until then each glyph was a pixel narrower than native's.
+
+**Step 7, the shell and the saves (2026-11-28).** Every opcode the scripts use has a handler (`catalog-scan`:
+`unsupported=0`, step 4).
+- **The shell.** 神のラプソディ's `AGERC.DLL` is packed; dumped from the running game as La DEA's was
+  (`/rhapsody/4.46E/agerc_6fe90000.bin`). Its resources are La DEA's but for the version (36.0.3.0 to 37.0.0.1), the
+  icons and dialog 2's copyright year (2014 to 2015): menus 110 and 124 and every dialog are the same. Its code is La
+  DEA's, a pointer counted equal when both point at the same offset from their own base, but for the packer's stub
+  calls and dialog 10's widths ("AGERC's dialog 10 in each game"; the profile's `textEntry`), so the ｵｰﾄﾒｯｾｰｼﾞ page's
+  procedure is La DEA's and `ShellRules.VoiceEndDisablesVoicePitch` stays false. The live menu bar, read with
+  `GetMenuString` after `WM_INITMENU`, is menu 110 less what `agerc_prune_menu_by_settings` removes (ｹﾞｰﾑ holds 終了
+  alone; 設定 画面表示, the separator and the four dialog commands), and the three installs' `Menu_*` keys are the same.
+- **The settings.** `engine_settings_register_defaults` (`0x482960`=`0x4821e0`) registers 4.45D's 117 keys in the same
+  order with the same defaults. `tools/drive/scenarios/rhapsody-options.steps` sets ten options at the title; both
+  targets list the same values before and after and leave identical `SYS4REG.INI` files. While the profile's writes
+  were off the port had no settings store, so the panel's commit of the three options it keeps only there
+  (wheel-advance, lower-bgm-level, effect-skip) and the sandbox's master volume were lost: the comparison needs writes on.
+- **The saves.** Native's 4.46E save decodes as 4.45D's layout with the stamp `446E` (graphics record `0x2e4`) and
+  round-trips byte for byte (`Ome.Cli save-info`), and the profile now writes. `tools/drive/scenarios/rhapsody-save-load.steps`
+  saves on SC0000's page 4 from MENU, the ring the page's right click opens (データセーブ), reads on and loads it back
+  (データロード), on both targets. `save-diff` of the two targets' saves shows only the time. Loaded the other way
+  round, each target's save resumes page 4 on the other, with the same frame but for the page-wait indicator, and the
+  two targets' saves of the loaded page differ only in the time and the play seconds.
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,
@@ -1422,13 +1521,20 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 姫狩りダンジョンマイスター | 文字入力 | at most 16 bytes, every character double-byte; otherwise 字数オーバーです or 半角文字は使用できません, and the dialog stays open (`agerc_fullwidth_text_dialog_proc@0x10002140`) | names |
 | 創刻のアテリアル | デッキ名の入力: "デッキ名を入力してください。(最大全角12文字)" | `GetDlgItemTextA` of 256; above 24 bytes 字数オーバーです, and the dialog stays open; any characters (`agerc_deck_name_dialog_proc@0x6ff21760`) | `BOOK` and `ITEM`, a deck's name |
 | 魔導巧殻 | コメント編集: "コメントを入力してください。" | `GetDlgItemTextA` of 255, then the longest prefix whose width is at most 564, at 15 for a double-byte character (`agerc_is_double_byte_at@0x6ff21100`, `_mbbtype` lead then trail) and 8 for any other byte; no error (`agerc_comment_entry_dialog_proc@0x6ff217c0`) | `SAVE@0x4f8`, a save's comment (コメント編集 on a saved slot) |
+| 天秤のLa DEA。 | 魔導巧殻's | 魔導巧殻's, the same procedure at `+0x21d0` (`0x6fea21d0` in the running game) | `SAVE@0x838`, a save's comment |
+| 神のラプソディ | 魔導巧殻's | La DEA's procedure (`0x6fe921d0`) with narrower widths: 14 for a double-byte character, 7 for any other byte, at most 310 | `SAVE@0x83e`, a save's comment |
 | 戦女神ZERO | コメントの入力 | not read | no script |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
 `.rsrc` shorter than its virtual size), so their code and resources exist only in the running game. A Frida script
 attached to the driver's native session wrote the loaded module from its base as a flat image, unreadable pages as
 zeros (`build/games/<game>/agerc-dump/`), which Ghidra imports raw at `0x6ff20000` (`/koukaku/4.43B/agerc_6ff20000.bin`,
-`/arterial/4.38D/agerc_6ff20000.bin`); the resources were compared in the same images. The exports: `_GetInstance@0`
+`/arterial/4.38D/agerc_6ff20000.bin`); the resources were compared in the same images. 天秤のLa DEA。's and
+神のラプソディ's were dumped the same way (`build/games/ladea/agerc-dump/agerc_6fea0000.bin`,
+`build/games/rhapsody/agerc-dump/agerc_6fe90000.bin`) and compared byte for byte, a pointer counted equal when both
+point at the same offset from their own base: 神のラプソディ's code is La DEA's but for the packer's stub calls and the
+three constants of dialog 10's procedure (`add ebx, 7` and `add ebx, 0xe` for 8 and `0xf`, `cmp ebx, 0x136` for
+`0x234`). Until 2026-11-28 La DEA's profile had no `textEntry`, so its comments took Himegari's rule. The exports: `_GetInstance@0`
 at `+0x1040`, `_ShowDialog@12` at `+0x1050` (`agerc_host_callback_export`, which forwards to
 `agerc_dispatch_host_command`, 魔導巧殻's `0x6ff21c90` and 創刻のアテリアル's `0x6ff21ba0`) and `_OperateMenu@16` at
 `+0x1070`.
@@ -6804,7 +6910,8 @@ AntiFont version 3 at text-manager `+0x548`. The ordinary primary `LOGFONTA` beg
 
 Size opcode `0x75` keeps the negative pixel height and a negative half-width in both primary LOGFONT
 states. It rounds ordinary odd requested heights down by one and special-cases 32/33 to 31, although every
-Himegari call uses an even size from 8 through 24. Bold opcode `0x2bd` sets `lfWeight` to exactly 700, not
+Himegari call uses an even size from 8 through 24; the width stays half the requested size, and the builds from
+4.33G on take nothing off ("Font sizes" below). Bold opcode `0x2bd` sets `lfWeight` to exactly 700, not
 an arbitrary stroke expansion. Face opcode `0x1a5` is also effectful:
 `op_0x1a5_set_font_face@0x42bbf0` calls `text_set_primary_font_face@0x42b1d0`, which copies the requested
 face and constructs an `@%s` vertical-writing companion before
@@ -7053,6 +7160,28 @@ path reconstructs them, and a reconstruction test proves identical handle/source
 Exact runs are omitted from `SnapshotLiveAdvText`, eliminating the detached always-on-top Label while the
 unavailable-backend fallback continues to use that snapshot.
 
+#### Font sizes (2026-11-28)
+
+What height a font gets for the size op `0x75` (the primary font) or op `0x197` (the ruby font) gives depends on the
+build. Both handlers first write `lfHeight = -size` and `lfWidth = -(size / 2)` into the font's two LOGFONT states.
+
+- **4.15D, 4.24J and 4.24N adjust the height.** After writing the width they raise an odd size's height by one, and
+  32's, and set 33's to -31: `text_set_primary_font_size` (4.24J @`0x415bd0`, 4.15D @`0x414140`, 4.24N @`0x416520`)
+  and `text_set_ruby_font_size` (@`0x415c40`, @`0x4141b0`, @`0x416590`) are the same code. The width is not written
+  again, so 32 creates -31 by -16, 33 -31 by -16 and 25 -24 by -12.
+- **4.33G and every later build draw the size as written.** 4.33G's `text_set_primary_font_size@0x4163f0` and its op
+  `0x197` handler (`0x41d530`) write the height and width and rebuild. In aspect mode the primary width is calibrated
+  instead ("Aspect-mode font calibration"). 4.46E's `@0x417860` and `@0x4178f0` are the same.
+
+神のラプソディ showed the difference. Its text is 32 pixels (146 of the 227 `set-font-size` calls in its scripts), and a capture
+of native 4.46E's `CreateFontIndirectA` calls (`tools/frida/capture_gdi_fonts.py`, 2026-11-28) gives ＭＳ 明朝 bold at
+-32 by -16. The port took a pixel off every build's 32, drew -31 by -15, and spaced the first page's glyphs 31 pixels
+apart where native spaces them 33. The port now keeps the rule as `TextRules.FontSizes` (`FontSizeRule.Adjusted`, or
+`AsWritten` from 4.33G on). A request's width is half the size as written outside aspect mode, so a 4.24J font of 32
+is now -31 by -16 too, as native's is. In the scripts of the other games only Kamidori's `STATUS@0xa49` sets 32, and
+Verita's `SETTXT@0x8f` sets a size from a global. A history record keeps the font's height, `-lfHeight`
+(`NativeTextHistoryCodec`), so a 4.33G record of 32 now holds 32.
+
 #### AntiFont off: `message:UseAntiFont` 0 (2026-11-06)
 
 Text manager `+0x544` (`text_antialias_enabled`) picks the glyph format.
@@ -7134,7 +7263,8 @@ then differed from native in 494 pixels, 54 of them by more than 24 levels; it n
 **The ruby font.** `adv_text_manager_initialize@0x456800` copies the initial primary LOGFONT into the ruby one
 (`+0x508`), then sets lfHeight -8, lfWidth -4 and the face ＭＳ ゴシック (`0x577f60`). Op `0x1a5` changes only the primary
 face, so ruby text is always MS Gothic at the default weight. Op `0x197` (`text_set_ruby_font_size@0x415c40`) sets the
-size with the primary font's adjustment (odd sizes and 32 lose a pixel, 33 becomes 31); every Himegari script sets 8.
+size with the primary font's adjustment (odd sizes and 32 lose a pixel, 33 becomes 31; "Font sizes" above, which 4.33G
+and later builds drop); every Himegari script sets 8.
 
 **Layout.** The builder draws the base text as ordinary glyphs. After each row's History record it hands the row's
 share of the ruby to `adv_text_draw_ruby_over_row@0x456b40`, with the row's width (last glyph right minus first glyph
@@ -9244,6 +9374,29 @@ PROLOGUE@0x35`, and SC0000's first page waits at `SC0000@0xef2`.
   SC0000 draws none.
 - The scratch copy raised no データが壊れています． registration box in these runs; `koukaku.toml` keeps the other
   games' answer to it.
+
+**神のラプソディ (SYS4446, AGE 4.46E, 2026-11-28).** `tools/drive/rhapsody.toml` names its own values. Each was found
+from 天秤のLa DEA。's by its code, in the packed executable's dump (`/rhapsody/4.46E`):
+
+- `g_pEngineCtx` is `0x670990`, as 4.45D's: the main routine calls `engine_ctx_construct@0x414b60` at `0x4a8ace` and
+  stores the result there at `0x4a8ada`.
+- `cur_ctx_index` is `ctx+0x5d790`, 8 above 4.45D's ("天秤のLa DEA。 against 神のラプソディ, triaged": the context grew by
+  8). `vm_operand_fetch@0x41afd0` reads the pc at `ctx+0x5d7a8 + curCtx * 0x78` and the codebase at `ctx+0x5d7a4`, and
+  every handler stores its instruction length at `ctx+0x5d804 + curCtx * 0x78`, so the frame record keeps its layout:
+  resource id `0x5d7e0`.
+- `input_set_polling_enabled` is `0x473a90` (the input manager at `ctx+0x408`, its gate `+0x1a60`, so `ctx+0x1e68`).
+  `age_main_window_proc`'s `WM_ACTIVATE` case calls it at `0x4a773c` with the call-site bytes of the other builds
+  (`test ebx, ebx; setz cl; push ecx`, behind the windowed flag `ctx+0xa3f64`) and returns to `0x4a7741`.
+- Op `0x60`'s handler (`0x42ad40`) calls `_rand@0x5f48c5` at `0x42ad7a`, which returns to `0x42ad7f`.
+
+A driven native run confirmed them the same day (`tools/drive/scenarios/rhapsody-opening.steps`). The frame stack reads
+`SYSTEM4@0x2fb > LOGO`, the logo movie, which ends by itself; then `SYSTEM4@0x301 > TITLE`. The title's five buttons
+are stacked on the right (Game Start, Load Data, EU-Room, Option, Quit), and the middle of the canvas is none of them.
+Game Start goes to `TITLE@0x3dc > GAMESTART`, the 初期設定 page (difficulty and play style; four more settings
+appear after a clear), and its ゲーム開始 to `SYSTEM4@0x4d0 > SC0000`, whose first page waits at `SC0000@0xf9e`. The
+ADV page shows the game's own buttons at the bottom right (Q・セーブ, Q・ロード, the skips, Auto, 音声リプレイ, 履歴,
+ウィンドウオフ) and メニューパレット at the top right. No registration box appeared on the scratch copy; `rhapsody.toml`
+keeps the other games' answer to it.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

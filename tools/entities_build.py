@@ -385,11 +385,13 @@ def seed_entries(seed) -> list[dict]:
 
 
 def check_seed(game: Game, seed, where: str, errors: list[str], key_range: list[int] | None = None,
-               steps: int | None = None, indexed: bool = False) -> None:
+               steps: int | None = None, indexed: bool = False, key_table: dict | None = None) -> None:
     """A seed: a table of global = "key" or a whole number, each an integer cell; or, where `indexed` (a loader's), an
     array of { global, index, value } applied in order, whose index names a cell of an integer array, one term for each
     dimension: a whole number, "key" (the entity's id, which the loader's key_range must keep inside the dimension),
-    "step" (the run's step, which its steps must) or "*" (every index of the dimension)."""
+    "step" (the run's step, which its steps must) or "*" (every index of the dimension). A loader's seed value may also
+    be { field = NAME }, the value the key entity's record holds in that field of its kind's table, `key_table` (export
+    plan §5: 神のラプソディ's board grid, whose character and board a record of CCINIT holds, as SETUN copies them)."""
     if seed is None:
         return
     if isinstance(seed, list) and indexed:
@@ -401,21 +403,31 @@ def check_seed(game: Game, seed, where: str, errors: list[str], key_range: list[
                 continue
             unknown_keys(entry, SEED_KEYS, f"{where}: seed", errors)
             check_seed_cell(game, entry["global"], entry.get("index") or [], entry["value"], where, errors,
-                            key_range, steps)
+                            key_range, steps, key_table)
         return
     if not isinstance(seed, dict) or not seed:
         errors.append(f"{where}: seed must be a table of global = \"{KEY}\" or a whole number"
                       + (", or an array of { global, index, value }" if indexed else ""))
         return
     for name, value in seed.items():
-        check_seed_cell(game, name, [], value, where, errors, key_range, steps)
+        check_seed_cell(game, name, [], value, where, errors, key_range, steps, key_table)
 
 
 def check_seed_cell(game: Game, name, index, value, where: str, errors: list[str], key_range: list[int] | None,
-                    steps: int | None) -> None:
+                    steps: int | None, key_table: dict | None = None) -> None:
     entry = game.globals.get(name) if isinstance(name, str) else None
-    if not (value == KEY or isinstance(value, int) and not isinstance(value, bool)):
-        errors.append(f"{where}: seed gives {name} {value!r}, not \"{KEY}\" or a whole number")
+    if isinstance(value, dict) and key_table is not None:
+        # The key entity's own value of a field: one integer cell of each record of the kind's table.
+        if set(value) != {"field"}:
+            errors.append(f"{where}: seed gives {name} {value!r}; a record's value is written {{ field = NAME }}")
+        else:
+            field = resolve_field(game, key_table, value["field"], f"{where}: seed {name}", errors)
+            if field is not None and (field.kind != "integer" or not field.single):
+                errors.append(f"{where}: seed {name} takes field {value['field']}, which is not one integer cell of a "
+                              f"record of table {key_table['name']}")
+    elif not (value == KEY or isinstance(value, int) and not isinstance(value, bool)):
+        errors.append(f"{where}: seed gives {name} {value!r}, not \"{KEY}\" or a whole number"
+                      + (", or { field = NAME }" if key_table is not None else ""))
     if entry is None:
         errors.append(f"{where}: seed names {name!r}, which the registry does not name")
         return
@@ -1242,7 +1254,8 @@ def lint_loader(game: Game, loader: dict, source: str, ids: dict[str, str], kind
                       f"{where}: script", errors, patterns=False)
         if loader.get("read_at") not in game.points:
             errors.append(f"{where}: reads at {loader.get('read_at')!r}, which is no patch point of the game")
-    check_seed(game, loader.get("seed"), where, errors, key_range=key_range, steps=steps, indexed=True)
+    check_seed(game, loader.get("seed"), where, errors, key_range=key_range, steps=steps, indexed=True,
+               key_table=key_table)
     seeds = loader.get("seed") if isinstance(loader.get("seed"), list) else []
     if steps is None and any(STEP in (entry.get("index") or []) for entry in seeds if isinstance(entry, dict)):
         errors.append(f"{where}: a seed is indexed by the step, and the loader has no steps")

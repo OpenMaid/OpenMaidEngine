@@ -2276,4 +2276,127 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(1, session.Globals[0x1134a + 201]);                // item_obtained_flags: the item is marked obtained
         Assert.Equal(1, session.Globals[0xee7 + 9000 + 3]);             // story flag 9001 + 3
     }
+
+    // ----------------------------------------------------------------------------------------------- 神のラプソディ
+
+    private static readonly InstalledGame Rhapsody =
+        new("rhapsody", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4446"), EngineBuilds.Age446E);
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "rhapsody")]
+    public void RhapsodysBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, scripts) = InstallBase(Rhapsody);
+        string[] events = ["data.layered", "data.ready", "stage.loaded", "stage.close"];
+        // Skill 421, 戦妃の柄杓, is one only $1$SKINIT writes, which the append's AUTORUN runs after the base tables.
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Rhapsody, events,
+            "maid.log.info(e.event .. \" \" .. tostring(game.table(\"skill_names\")[421]))"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The boot's two points, and the `ret` after INIT2's walk of the map chains on a load under a scene.
+        Assert.Equal([0x26e, 0x394, 0x46d], Offsets(linked, "INIT2"));
+        // The `ret`s after FIELD's and BRIEF's walks, and RESULT before CHECKCONTRACT.
+        Assert.Equal([0x15922], Offsets(linked, "FIELD"));
+        Assert.Equal([0xd92], Offsets(linked, "BRIEF"));
+        Assert.Equal([0x4b4], Offsets(linked, "RESULT"));
+
+        GameEvent loaded = linked.Lua.Stack.Event("rhapsody.stage.loaded")!;
+        Assert.Equal(["stage", "map", "deployment"], loaded.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x5efc, "current_stage"), loaded.Field("stage")!.Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x66fd, "field_map"), loaded.Field("map")!.Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xb24c3, "deployment_set"), loaded.Field("deployment")!.Location);
+        GameEvent close = linked.Lua.Stack.Event("rhapsody.stage.close")!;
+        Assert.Equal(["stage", "result", "turn"], close.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x96942, "battle_result"), close.Field("result")!.Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x96943, "battle_turn"), close.Field("turn")!.Location);
+
+        // At boot each data event comes once, after the append's AUTORUN; a boot outside a scene walks no map chain.
+        var (_, log) = RunInit2(Rhapsody, linked, scripts);
+        Assert.Equal(["rhapsody.data.layered 戦妃の柄杓", "rhapsody.data.ready 戦妃の柄杓"],
+                     log.Where(text => text.StartsWith("rhapsody.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "rhapsody")]
+    public void RhapsodysBootAndStagePartsAreWrittenAfterTheirLoaders()
+    {
+        // INIT2 as a load inside a scene over stage 11 runs it: scene_over_map and G[0x66fc] set, the stage's map 11 and
+        // deployment set 1 saved. INIT2 then walks the MPINIT and USINIT chains for them after the boot's layers
+        // (INIT2@0x2d5..0x2e3). A first run with no data file gives MPINIT's own cells; the stage part holds only if it
+        // comes after MPINIT, which writes each cell of the map's rectangle.
+        var (linkBase, scripts) = InstallBase(Rhapsody);
+        int lands = LayoutAddress(Rhapsody, "battle_map_lands"), textures = LayoutAddress(Rhapsody, "battle_map_tile_textures");
+        int costs = LayoutAddress(Rhapsody, "skill_costs");
+        const int cell = 22 * 2 + 2;                                    // row 2, column 2: land 21, texture 400 in MPINIT
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+            {
+                Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+            });
+            var session = new GameSession();
+            session.Globals[0x46d7] = 1;                                // scene_over_map
+            session.Globals[0x66fc] = 1;                                // on the stage
+            session.Globals[0x5efc] = 11;                               // current_stage
+            session.Globals[0x66fd] = 11;                               // field_map
+            session.Globals[0xb24c3] = 1;                               // deployment_set
+            SceneResult result = session.RunScene(scripts.RequireByName("INIT2.BIN"), Rhapsody.Table, new HeadlessWaits(),
+                                                  provider: scripts, build: Rhapsody.Build, scripting: scripting);
+            Assert.True(result.Halt is null or "exit" or "end", result.Halt);
+            Assert.DoesNotContain(scripting.RecentLog, line => line.Contains(" error ", StringComparison.Ordinal));
+            log.AddRange(scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..])
+                                            .Where(text => text.StartsWith("rhapsody.", StringComparison.Ordinal)));
+            return session;
+        }
+
+        GameSession control = Run(Subscriber(Rhapsody, ["stage.loaded"], "maid.log.info(e.event .. \" \" .. e.stage)"), []);
+        // A cell the game never wrote reads 0.
+        long land = control.Globals.GetValueOrDefault(lands + cell), texture = control.Globals.GetValueOrDefault(textures + cell),
+             cost = control.Globals.GetValueOrDefault(costs + 421);
+        Assert.NotEqual(0, texture);                                    // MPINIT wrote the cell
+
+        List<string> log = [];
+        ModPackage file = DataFile(Rhapsody, $"[skill.421]\ncost = {cost + 1}\n\n[battle.11.cell.{cell}]\nland = {land + 1}\n");
+        GameSession edited = Run([file, .. Subscriber(Rhapsody, ["stage.loaded"], "maid.log.info(e.event .. \" \" .. e.stage)")], log);
+        Assert.Equal(cost + 1, edited.Globals[costs + 421]);
+        Assert.Equal(land + 1, edited.Globals[lands + cell]);
+        Assert.Equal(texture, edited.Globals[textures + cell]);          // MPINIT's own, unchanged
+        Assert.Equal(["rhapsody.stage.loaded 11"], log);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "rhapsody")]
+    public void RhapsodysHelperRunsTheGamesAddMedalAndPutsItsCellsBack()
+    {
+        // Skill 901, 薙ぎ払い, stocks to 99. Skill 421, 戦妃の柄杓, is held once (skill_unique_flags). Skill 2201,
+        // 成長期ニック召喚, names character 5, ニック, whose link (character_link_kinds 1, to character 1) makes ADDMEDAL
+        // have him join, at the higher of his base level, 3, and character 1's, 0 at boot.
+        var (linkBase, scripts) = InstallBase(Rhapsody);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Rhapsody, ["data.ready"], """
+            local names = { "current_skill", "skill_count_change" }
+            local before = {}
+            for i, name in ipairs(names) do before[i] = game.g[name] end
+            local first, second = game.give_skill(901, 60), game.give_skill(901, 60)
+            local unique = game.give_skill(421, 3)
+            maid.log.info("stocks " .. first .. " " .. second .. " unique " .. unique .. " summon " .. game.give_skill(2201))
+            for i, name in ipairs(names) do
+                if game.g[name] ~= before[i] then error(name .. " changed") end
+            end
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var (session, log) = RunInit2(Rhapsody, linked, scripts);
+        Assert.Contains("stocks 60 99 unique 1 summon 1", log);
+        Assert.Equal(1, session.Globals[LayoutAddress(Rhapsody, "skill_obtained_flags") + 901]);
+        Assert.Equal(1, session.Globals[LayoutAddress(Rhapsody, "skill_book_entries") + 901]);
+        Assert.Equal(0x10003, session.Globals[LayoutAddress(Rhapsody, "character_flags") + 5] & 0x30007);   // joined, in the party
+        Assert.Equal(3, session.Globals[LayoutAddress(Rhapsody, "character_levels") + 5]);
+        Assert.Equal(1, session.Globals[LayoutAddress(Rhapsody, "character_recruited_flags") + 5]);
+    }
 }

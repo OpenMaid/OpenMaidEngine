@@ -12,6 +12,13 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x25b (resource id): the display background's picture, native's mode 2 (GfxState.DisplayBackgroundPicture)
+    private StepResult OpSetDisplayBackgroundPicture(Instruction ins, int pc)
+    {
+        Gfx.SetDisplayBackgroundPicture(Read(ins.Args[0]));
+        return StepResult.Next;
+    }
+
     private StepResult OpScriptEntry(Instruction ins, int pc)
     {
         Gfx.ClearSurfaceReloadPolicies();

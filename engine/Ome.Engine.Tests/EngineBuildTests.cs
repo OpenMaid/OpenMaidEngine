@@ -66,6 +66,18 @@ public sealed class EngineBuildTests
         Assert.Equal(0x2e4, EngineBuilds.Age433G.Rules.Saves.NumberedGfxRecordSize);
     }
 
+    /// <summary>The builds before 4.33G take a pixel off an odd font size and 32 (4.15D, 4.24J and 4.24N alike); 4.33G
+    /// and every build after it draw the size as written.</summary>
+    [Fact]
+    public void OnlyTheBuildsBeforeFourThirtyThreeGAdjustAFontSize()
+    {
+        Assert.All([EngineBuilds.Age415D, EngineBuilds.Age424J, EngineBuilds.Age424N],
+                   build => Assert.Equal(FontSizeRule.Adjusted, build.Rules.Text.FontSizes));
+        Assert.All([EngineBuilds.Age433G, EngineBuilds.Age438D, EngineBuilds.Age443B, EngineBuilds.Age445D,
+                    EngineBuilds.Age446E],
+                   build => Assert.Equal(FontSizeRule.AsWritten, build.Rules.Text.FontSizes));
+    }
+
     [Fact]
     public void FourThirtyEightDIsFourThirtyThreeGPlusItsChanges()
     {
@@ -124,6 +136,8 @@ public sealed class EngineBuildTests
         Assert.True(child.Audio.PlayComparesStartMode);
         Assert.False(parent.Audio.ZeroFadeClearsTrack);
         Assert.True(child.Audio.ZeroFadeClearsTrack);
+        Assert.Equal(FontSizeRule.Adjusted, parent.Text.FontSizes);
+        Assert.Equal(FontSizeRule.AsWritten, child.Text.FontSizes);
 
         // The settings loader binds the parent's keys in order, with two more.
         IReadOnlyList<Sys4RegIniKey> keys = child.Settings.BoundKeys;

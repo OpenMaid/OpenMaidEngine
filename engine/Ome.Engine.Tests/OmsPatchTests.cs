@@ -173,6 +173,24 @@ public class OmsPatchTests
         Assert.All(patched.Code.Where((_, j) => probed.RebuiltInserted![j]), note => Assert.Equal(0x1a7, note.Opcode));
     }
 
+    /// <summary>A script with no code (神のラプソディ's DEBUGADV2.BIN) has nothing to probe. Its plan adds no note text
+    /// either: no instruction would name it, and the reader ends the code at F8, after the data, so it would read the
+    /// text as code.</summary>
+    [Fact]
+    public void AScriptWithNoCodeProbesToItself()
+    {
+        byte[] empty = IrEncoder.Encode(new IrScript
+        {
+            Name = Name, Magic = "SYS4422 "u8.ToArray(), LocalCounts = [1, 1, 1, 1, 1, 1], Code = [], Data = [],
+        });
+        Assert.Empty(OmsPatchProbe.Build(IrDecoder.Decode(empty, Table, Contracts, Name),
+                                         OmsPatchPlan.FingerprintOf(empty), Abi).Data);
+        OmsRelocation probed = OmsSourceRoundTrip.PatchProbe(empty, Name, Table, Contracts, 4, out bool emptyIdentical);
+        Assert.True(emptyIdentical);
+        Assert.Equal(empty, probed.Rebuilt);
+        Assert.Empty(IrDecoder.Decode(probed.Rebuilt, Table, Contracts, Name).Code);
+    }
+
     // ------------------------------------------------------------------------------------------- site operations
 
     [Fact]

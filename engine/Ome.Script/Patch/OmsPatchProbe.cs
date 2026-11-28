@@ -31,6 +31,9 @@ public static class OmsPatchProbe
                 if (operand.Kind == IrOperandKind.CodeLabel) targets.Add((int)operand.Value);
 
         var plan = new OmsPatchPlan { Script = script.Name, Fingerprint = fingerprint, Abi = abi };
+        // A script with no code has nothing to probe (神のラプソディ's DEBUGADV2.BIN). The note's text would be data
+        // that no instruction names, and the reader ends the code at F8, after the data, so it would read it as code.
+        if (n == 0) return plan;
         plan.Data.Add(OmsPatchDataItem.From(IrDataItem.FromText(NoteText)));
         OmsPatchInstruction note = new(OmsCompiler.Comment, [OmsPatchOperand.Data(2, 0)]);
         int NewBlock(List<OmsPatchInstruction> block)

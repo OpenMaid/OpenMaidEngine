@@ -1881,6 +1881,27 @@ public class GameDataExportTests
         Assert.Equal(["face", "status"], look.Pictures.Select(picture => picture.Name));
     }
 
+    // A seed of a field (export plan §5): each item's run takes its own record's category as the item LOOK reads, as
+    // 神のラプソディ's board grid takes the character and board of a CCINIT record. Sword's category 2 gives the face 78,
+    // no picture; shield's 3 the face 79.
+    [Fact]
+    public void ALoaderSeedTakesTheKeyRecordsValueOfAField()
+    {
+        ExportResult result = GameDataExporter.Run(Chain(Chained.Replace(
+            "{\"global\": \"current_item_id\", \"index\": [], \"value\": \"key\"}",
+            "{\"global\": \"current_item_id\", \"index\": [], \"value\": {\"field\": \"category\"}}",
+            StringComparison.Ordinal)));
+        Assert.Empty(result.Report.LoaderHalts);
+        Assert.Contains(("item", 1, "face", 78L), result.Report.UnresolvedPictures);
+        Assert.Equal("ICON079", Picture(Entity(result, "item", 2), "face"));
+        ExportFailure failure = Assert.Throws<ExportFailure>(() => GameDataExporter.Run(Chain(Chained.Replace(
+            "{\"global\": \"current_item_id\", \"index\": [], \"value\": \"key\"}",
+            "{\"global\": \"current_item_id\", \"index\": [], \"value\": {\"field\": \"name\"}}",
+            StringComparison.Ordinal))));
+        Assert.Contains("a seed of current_item_id takes field name, which is not one integer cell of a record",
+                        failure.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AChainLoaderNamesNoScriptAndItsChainAndPicturesAreChecked()
     {

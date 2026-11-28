@@ -171,13 +171,16 @@ public class RubyTextLayoutTests
     }
 
     [Theory]
-    [InlineData(0, 8)]
-    [InlineData(8, 8)]
-    [InlineData(9, 8)]
-    [InlineData(32, 31)]
-    [InlineData(33, 31)]
-    public void RubyPixelHeightFollowsTextSetRubyFontSize(int size, int pixelHeight)
-        => Assert.Equal(pixelHeight, RubyTextLayout.PixelHeight(size));
+    [InlineData(FontSizeRule.Adjusted, 0, 8)]
+    [InlineData(FontSizeRule.Adjusted, 8, 8)]
+    [InlineData(FontSizeRule.Adjusted, 9, 8)]
+    [InlineData(FontSizeRule.Adjusted, 32, 31)]
+    [InlineData(FontSizeRule.Adjusted, 33, 31)]
+    [InlineData(FontSizeRule.AsWritten, 0, 8)]
+    [InlineData(FontSizeRule.AsWritten, 9, 9)]
+    [InlineData(FontSizeRule.AsWritten, 32, 32)]
+    public void RubyPixelHeightFollowsTextSetRubyFontSize(FontSizeRule rule, int size, int pixelHeight)
+        => Assert.Equal(pixelHeight, RubyTextLayout.PixelHeight(size, rule));
 
     [Fact]
     public void AWrappedBaseSharesItsRubyByBytesPerRow()

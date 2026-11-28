@@ -568,10 +568,27 @@ public readonly record struct SeedValue(bool IsKey, long Value)
 {
     public static SeedValue Key => new(true, 0);
 
-    public long For(int record) => IsKey ? record : Value;
+    /// <summary>A loader's seed only (export plan §5): the field of the key kind's table whose value the key entity's
+    /// record holds, written <c>{ "field": NAME }</c>; 神のラプソディ's board grid takes its character and board from a
+    /// CCINIT record, as SETUN copies them. Null for the key or a number.</summary>
+    public string? Field { get; init; }
+
+    public long For(int record) => Field is null
+        ? IsKey ? record : Value
+        : throw new InvalidOperationException($"a seed of field {Field} is read from the key entity's record");
 
     internal static SeedValue Parse(JsonElement value)
-        => value.ValueKind == JsonValueKind.String
-            ? value.GetString() == "key" ? Key : throw new InvalidDataException($"a seed is \"key\" or a number, not {value}")
-            : new SeedValue(false, value.GetInt64());
+        => value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString() == "key"
+                ? Key
+                : throw new InvalidDataException($"a seed is \"key\", a number or {{ field }}, not {value}"),
+            JsonValueKind.Object => new SeedValue(false, 0)
+            {
+                Field = value.TryGetProperty("field", out JsonElement field) && field.ValueKind == JsonValueKind.String
+                    ? field.GetString()
+                    : throw new InvalidDataException($"a seed object names a field, not {value}"),
+            },
+            _ => new SeedValue(false, value.GetInt64()),
+        };
 }

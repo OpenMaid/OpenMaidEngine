@@ -9,7 +9,7 @@ namespace Ome.Engine.Vm;
 /// <summary>Every rule an engine build gives the natives (docs/superpowers/specs/2026-11-12-engine-layering-design.md
 /// §7.3). The rule types live beside the natives that read them.</summary>
 public sealed record EngineRules(TextRules Text, GfxRules Gfx, AudioRules Audio, SettingsRules Settings,
-                                 SaveRules Saves, ShellRules Shell, InputRules Input);
+                                 SaveRules Saves, ShellRules Shell, InputRules Input, AutoRules Auto);
 
 /// <summary>
 /// One build of native AGE whose behaviour the port reproduces (spec §7.1). <see cref="Id"/> is the version the build
@@ -46,7 +46,8 @@ public static class EngineBuilds
             Settings: SettingsRules.LoaderKeys,
             Saves: new SaveRules(versionStamp: "424J", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
             Shell: new ShellRules(AutoMessagePage: false),
-            Input: InputRules.AxesOnly));
+            Input: InputRules.AxesOnly,
+            Auto: AutoRules.ZeroOnly));
 
     /// <summary>AGE 4.15D, 戦女神ZERO's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
     /// changes are the real rows of the revision diff's triage (docs/engine-re.md, "Himegari against 戦女神ZERO,
@@ -129,6 +130,9 @@ public static class EngineBuilds
                 // (adv_text_redraw_live_records@0x4596f0).
                 LiveTextRedraw = LiveTextRedraw.WindowStyle,
                 LiveTextRedrawFirstLayout = 1,
+                // text_set_primary_font_size@0x4163f0 and op 0x197's handler (0x41d530) make the size the height,
+                // with no pixel taken off an odd size or 32.
+                FontSizes = FontSizeRule.AsWritten,
             },
             // Worker 0x486120 tests the record's bound bit before it returns the slot.
             Gfx = Age424J.Rules.Gfx with { UnboundObjectReadsAbsent = true, GuardsFrameSurface = true },
@@ -270,8 +274,30 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.46E, 神のラプソディ's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
+    /// changes are the real rows of the revision diff against 4.45D (docs/engine-re.md, "天秤のLa DEA。 against
+    /// 神のラプソディ"); each joins this definition as it is ported, and the ones the port does not have yet are in the
+    /// game's item in docs/backlog.md. The opcodes it adds need no rule: no older build's script runs them.</summary>
+    public static EngineBuild Age446E { get; } = Age445D with
+    {
+        Id = "4.46E",
+        AbiId = "SYS4446",
+        Rules = Age445D.Rules with
+        {
+            // 4.45D's record size and float sections with its own stamp: native's 4.46E save decodes so (docs/engine-re.md,
+            // "天秤のLa DEA。 against 神のラプソディ, triaged", step 7).
+            Saves = new SaveRules(versionStamp: "446E", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
+                                  floatSectionsFromMinor: 20),
+            // op_0x72_wait_for_input@0x41df10, the Auto toggle@0x4089b0 and adv_input_service_poll@0x411540 run a timed
+            // delay below 101 ms as 100 ms; 4.45D's only a delay of 0 (docs/engine-re.md, "天秤のLa DEA。 against
+            // 神のラプソディ, triaged").
+            Auto = Age445D.Rules.Auto with { TimedDelaysFloorAt100 = true },
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
-    public static IReadOnlyList<EngineBuild> All { get; } = [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D];
+    public static IReadOnlyList<EngineBuild> All { get; } =
+        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

@@ -72,8 +72,17 @@ public sealed partial class GfxState
     public void SetDisplayBackgroundColor(long packedRgb)
     {
         DisplayBackgroundColor = packedRgb & 0x00ff_ffff;
+        DisplayBackgroundPicture = null;
         MarkRetainedMutation();
     }
+
+    /// <summary>The picture op 0x25b selects for the display background (its packed resource id), null while it is a
+    /// color (op 0x25a). Native draws it as the frame around the game in full screen, scaled to the device, and loads
+    /// it only there (ctx+0xa3f64, the windowed flag, 0); in a window the color surface stays as it was. The port draws
+    /// no such frame (docs/backlog.md), so the picture changes nothing it shows.</summary>
+    public long? DisplayBackgroundPicture { get; private set; }
+
+    public void SetDisplayBackgroundPicture(long packedId) => DisplayBackgroundPicture = packedId;
 
     private void MarkRetainedMutation() => _mutationGeneration++;
 

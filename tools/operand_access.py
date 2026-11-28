@@ -73,6 +73,11 @@ LOOP_INDEXED = {
     ("ladea", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                            7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("ladea", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 4.46E's op_0x2ef_handler@0x42f580 and op_0x2f1_handler@0x42f9f0 are 4.45D's: the revision diff calls both
+    # "same" (build/revision-diff/ladea-rhapsody.json).
+    ("rhapsody", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                              7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("rhapsody", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -250,6 +255,26 @@ _LADEA_ACCESSORS = {
     0x42A990: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 神のラプソディ AGE 4.46E, from --align-accessors against ladea and koukaku (the same fifteen, every alignment
+# unanimous, 2026-11-28).
+_RHAPSODY_ACCESSORS = {
+    0x41AFD0: Accessor("read", 1, "vm_operand_fetch"),
+    0x41B380: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x41A6C0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x428710: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x41AA30: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x4297A0: Accessor("write", 1, "vm_operand_write"),
+    0x430F90: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x429CF0: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x417F20: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x417DF0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x429190: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x417D40: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x417C10: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x417C90: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x42A250: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -283,6 +308,11 @@ ENGINES: dict[str, EngineFacts] = {
     # prologue, fills the opcode table at ctx+0xa4f1c (default handler 0x418810; 510 handlers, 4.43B's and 0x2f3 to
     # 0x2fb). The C runtime starts at the operator new thunk 0x5f3058, whose bytes match 魔導巧殻's 0x5f2338.
     "ladea": EngineFacts(0x415320, 0xA4F1C, _LADEA_ACCESSORS, runtime_start=0x5F3058, version="4.45D"),
+    # 神のラプソディ, AGE 4.46E, dumped 2026-11-28 (a profile since the same day). The ctx constructor at 0x414b60, with
+    # La DEA's 0x415320's prologue and its table fill 0x791 bytes in as there, fills the opcode table at ctx+0xa4f24
+    # (default handler 0x418090). The C runtime starts at the operator new thunk 0x5f2d18, whose bytes match La DEA's
+    # 0x5f3058.
+    "rhapsody": EngineFacts(0x414B60, 0xA4F24, _RHAPSODY_ACCESSORS, runtime_start=0x5F2D18, version="4.46E"),
 }
 
 
