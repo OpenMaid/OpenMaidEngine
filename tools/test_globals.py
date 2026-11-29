@@ -557,7 +557,7 @@ def test_scopes_lint():
                              ("dungeon", 1, 49, {"block": "map_block"})],
         "globals-koukaku.toml": [("battlefield", 1, 221, {"cell": "battlefield_cell", "entry": "battlefield_entry"})],
         "globals-ladea.toml": [("dungeon_floor", 1, 86, {"object": "floor_object"}), ("place", 1, 20, {"spot": "town_spot"})],
-        "globals-rhapsody.toml": [("battle", 11, 425, {"cell": "battle_map_cell", "deployment": "deployment_slot"})],
+        "globals-rhapsody.toml": [("battle", 11, 512, {"cell": "battle_map_cell", "deployment": "deployment_slot"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

@@ -30,7 +30,7 @@
 #
 # What is not a kind here, and why:
 # - The hexes of ZOINIT: all but 21 have no name, and those 21 repeat their zone's (hex 281 禮拜の御蔭, and the
-#   append's へタレスの迷宮 and 温泉マップ hexes). The world_place kind is the 34 zones, the places with a world map
+#   first append's へタレスの迷宮 and 温泉マップ hexes). The world_place kind is the 35 zones, the places with a world map
 #   picture, which every stage names.
 # - The battle's lists (AFINIT): the elements, gods, races and ZOC patterns are lists, not a record table; an element's
 #   or a race's name is a name of the game's list, given by the registry's value facets. The world map's grid (AMINIT)
@@ -52,45 +52,49 @@
 #   CAINIT).
 
 [export]
-# The tables as the game plays with them: INIT2's exit, after the base tables and the append's `$1$AUTORUN` and its
-# layer (docs/rhapsody-data-tables.md, "Boot"). Every boot table's arrays lie above the saved prefix (G[0xb3e48],
-# GS[0x35a]), so none is a save's.
+# The tables as the game plays with them: INIT2's exit, after the base tables and the appends' `$1$AUTORUN` and
+# `$2$AUTORUN` and their layers (docs/rhapsody-data-tables.md, "Boot"). Every boot table's arrays lie above the saved
+# prefix (G[0xb3e48], GS[0x35a]), so none is a save's.
 boot = { script = "INIT2", read_at = "rhapsody.boot.data_ready" }
 # The scripts whose stored values may be published: INIT2 itself, the *INIT and *INIT2 table scripts (BTANINIT2) and
-# their `$1$` layers, and AUTORUN, which the append runs.
+# their `$1$` and `$2$` layers, and AUTORUN, which each append runs.
 builders = ["INIT2", "*INIT", "*INIT2", "AUTORUN"]
 # Never builders, whatever matches them: the CG gallery (CGINIT) and the scene replays (SPINIT).
 excluded_builders = ["CGINIT", "SPINIT"]
 # No text scripts: every description the information screens show is a table's string array (the characters', skills',
 # quests', glossary's, profiles', fates' and map objects' lines), read here as text fields.
 # The pictures the site shows blurred until a click: nudity, by catalog name. Found by looking at every picture the
-# declarations publish: on 2026-11-28 1604 pictures (290 character icons CB…AC and the append's 裸鎧 icons CB…NC, 49
-# faces CF…, 35 battle portraits CB…AA, 132 profile forms VIC… and CS0016…, the 41 first forms the characters borrow
-# among them, 844 skill medals SK…, 34 zone pictures ZI…, 208 map objects MO… and 12 boards BK…). Listed where a
-# nipple or a bare bottom shows, or the figure is naked:
+# declarations publish: on 2026-11-28 1604 pictures (290 character icons CB…AC and the first append's 裸鎧 icons
+# CB…NC, 49 faces CF…, 35 battle portraits CB…AA, 132 profile forms VIC… and CS0016…, the 41 first forms the
+# characters borrow among them, 844 skill medals SK…, 34 zone pictures ZI…, 208 map objects MO… and 12 boards BK…),
+# and the same day the second append's 25 (the icons $2$CB2701AC to $2$CB2704AC, ten medals, ten map objects $2$MO901
+# … $2$MO917 and the zone picture $2$ZI051). Listed where a nipple or a bare bottom shows, or the figure is naked:
 # - profiles: the naked forms (裸) of ミストリア (VIC0003DA), ネコル (VIC0011CA), フォルニスゲイン (VIC0012BD), リーシェ
 #   (VIC0013CA), パトラ (VIC0014CA), ツムギ (VIC0017CA), グラリッサ (VIC0018CA), プリチェノ (VIC0020DA, VIC0020EA),
 #   ノエリア (VIC0022DA), アガーテ (VIC0024CA), エルガミセラ (VIC0025DA), フォルザスレイン (VIC0026CA), コリドーラ
 #   (VIC0027CA), リヲ (VIC0029CA), ルトリーチェ (VIC0030CA), スピリ (VIC0032BA), カレマ (CS0016BAA), シャルディオ
-#   (VIC0042JA), リィン (VIC0045BA), フェルマ (VIC0047CA), ラルグレイア (VIC0052BA) and カーリアン (the append's
+#   (VIC0042JA), リィン (VIC0045BA), フェルマ (VIC0047CA), ラルグレイア (VIC0052BA) and カーリアン (the first append's
 #   $1$VIC0061BA), and ラヴィリエ's 裸Ａ and 裸Ｂ (VIC0002HA, VIC0002HB) and her topless 下着Ｃ and 下着Ｄ (VIC0002GA,
 #   VIC0002GB);
 # - battle portrait: 歪融の鬼女 (CB0085AA);
-# - character icons: the append's 裸鎧 forms of ネコル, ツムギ, グラリッサ, プリチェノ, ノエリア, フォルザスレイン and
+# - character icons: the first append's 裸鎧 forms of ネコル, ツムギ, グラリッサ, プリチェノ, ノエリア, フォルザスレイン and
 #   シャルディオ ($1$CB0011NC … $1$CB0042NC), its angels マルティエル, ザフィエル, エンジェル and アークエンジェル
 #   ($1$CB1450AC … $1$CB1453AC), the fire spirit CB1040AC, and the harpies CB0470AC to CB0472AC (bare breasts in too
 #   few pixels to tell);
-# - skill medals with the same figures: the append's 裸鎧 medals ($1$SK2451 … $1$SK2464, all but エルバラード's
+# - skill medals with the same figures: the first append's 裸鎧 medals ($1$SK2451 … $1$SK2464, all but エルバラード's
 #   SK2450), its towel and angel medals ($1$SK3702 … $1$SK3712), the fire spirit's SK3124 and the harpies' SK3043 to
-#   SK3045.
+#   SK3045;
+# - the second append's ＢｕｇＢｕｇ２５０号, a magazine whose cover shows a bare-breasted figure: its icon
+#   ($2$CB2701AC), its map object ($2$MO917) and its medals ($2$SK2443, $2$SK3641, $2$SK3642, $2$SK3722).
 # Revealing but covered art is not on the list: ラヴィリエ's and ミストリア's underwear (VIC0002FA, VIC0002FB,
 # VIC0003CA), カーリアン's bikini ($1$VIC0061AA, $1$CB0061AA), フォルニスゲイン's 通常Ｃ (VIC0012AD), リヲ's straps (VIC0029BA,
 # CB0029AA), グラリッサ's crossed arms (VIC0018AA, CB0018AA), the fire spirit CB1041AC, the succubi CB1610AC to
 # CB1612AC, CB1660AC and CB1661AC, and the shell girl CB3251AC and SK3324. Nor are a man's bare chest (エルバラード's
 # 下着 and タオル forms VIC0001FA to VIC0001FC and $1$VIC0001GA, and SK2450) or the featureless bodies of the water
 # spirits (CB1000AC to CB1003AC), the ghoul CB2240AC and the shadow figures ($1$CB0357AC to $1$CB0359AC, $1$SK3701,
-# $1$SK3713 to $1$SK3716). The zone pictures, the map objects and the boards (book covers) are drawings of places
-# and things.
+# $1$SK3713 to $1$SK3716). The zone pictures, the map objects but $2$MO917 and the boards (book covers) are drawings
+# of places and things, and so are the second append's other issues, plain covers ($2$CB2702AC, $2$CB2703AC and their
+# medals).
 explicit_pictures = [
     "VIC0003DA", "VIC0011CA", "VIC0012BD", "VIC0013CA", "VIC0014CA", "VIC0017CA", "VIC0018CA", "VIC0020DA",
     "VIC0020EA", "VIC0022DA", "VIC0024CA", "VIC0025DA", "VIC0026CA", "VIC0027CA", "VIC0029CA", "VIC0030CA",
@@ -102,13 +106,14 @@ explicit_pictures = [
     "SK2451", "SK2452", "SK2453", "SK2458", "SK2459", "SK2460", "SK2461", "SK2464", "SK3702", "SK3703", "SK3704",
     "SK3705", "SK3706", "SK3707", "SK3708", "SK3709", "SK3710", "SK3711", "SK3712", "SK3124", "SK3043", "SK3044",
     "SK3045",
+    "CB2701AC", "MO917", "SK2443", "SK3641", "SK3642", "SK3722",
 ]
 
 [[kind]]
 id = "character"
 table = "character"
 about = "Every character and enemy: sex, race, faith, element, base level, stats and terrain aptitudes, skill slots and skills, and what an enemy gives when defeated."
-# All 348 records have a full name: the story's people and the enemies. A story character met as an enemy has an id
+# All 352 records have a full name: the story's people and the enemies. A story character met as an enemy has an id
 # of its own (ゼルガイン 355 and 356 beside 41), and 21 people have no unit of their own, so no level, stats or
 # description (ニック 4, カレマ 33, 31, 41 to 53 and 99 to 108).
 exists = "full_name"
@@ -385,10 +390,10 @@ blocks_attacks = "An attack's range ends at it."
 skill = "Deals with map objects"
 
 # The boards (BOINIT) a party character opens cells of with the points battles give (docs/rhapsody-data-tables.md,
-# "BOINIT", "CCINIT"). No string names a board: ENROLL draws its picture, a book whose cover reads 継授の譜 and the
-# board's number in Roman numerals (I to XI, the append's XII), so the site names one by its id. Ids 1 to 12 have a
-# picture (looked at on 2026-11-28: none is explicit); id 0 holds only the starting training caps, and the scripts
-# skip a board without one.
+# "BOINIT", "CCINIT"). No string names a board: ENROLL draws its picture, a book whose cover reads 継授の譜 and the board's
+# number in Roman numerals (I to XI, the first append's XII), so the site names one by its id. Ids 1 to 12 have a
+# picture (looked at on 2026-11-28: none is explicit); id 0 holds only the starting training caps, and the scripts skip
+# a board without one.
 [[kind]]
 id = "board"
 table = "board"
@@ -408,10 +413,11 @@ training_cap_gains = "Once every cell of the board is open, these are added to h
 [kind.referenced_as]
 lock_quests = "Opens a board's lock"
 
-# A character's boards (CCINIT), keyed 30 x character + board: 26 characters with boards 1 to 11, the append's board
-# 12 for each and character 61's twelve. Its grid of cells is ERINIT's, which loads the pair in board_grid_character
-# and board_grid_number, as SETUN, UNITECH and ENROLL copy them from the record (SETUN@0x246, @0x256): the loader below
-# seeds them so and walks ERINIT's chain, the base's ERINIT and the append's.
+# A character's boards (CCINIT), keyed 30 x character + board: 26 characters with boards 1 to 11, the first append's
+# board 12 for each and character 61's twelve (the second append adds none). Its grid of cells is ERINIT's, which loads
+# the pair in board_grid_character and board_grid_number, as SETUN, UNITECH and ENROLL copy them from the record
+# (SETUN@0x246, @0x256): the loader below seeds them so and walks ERINIT's chain, the base's ERINIT and the appends'
+# (`$2$ERINIT` is empty).
 [[kind]]
 id = "character_board"
 table = "character_board"

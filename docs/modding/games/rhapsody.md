@@ -9,9 +9,11 @@ Script mods, text packages, data files and Lua mods work for this game (modding 
 
 ## Install and options
 
-The install this guide was written against mounts one append catalog, `APPEND01.AAI` (selector 1), and its title
-screen shows `Version 1.01.0011` and AP01's line; its scripts are 378 base and 53 append records. Its folder also
-holds 60 loose scripts and five loose sounds beside the catalogs, from the game's update and its append. AGE opens a
+The install this guide was written against mounts two append catalogs, `APPEND01.AAI` (selector 1) and
+`APPEND02.AAI` (selector 2, 「BugBug250号記念」), and its title screen shows `Version 1.01.0011` and the two appends'
+lines, AP01's and AP02's; its scripts are 378 base and 101 append records (53 of the first append, 48 of the second).
+Its folder also holds 60 loose scripts and five loose sounds beside the catalogs, from the game's update and its first
+append. AGE opens a
 loose file named for a record before it reads the record from the archive, and so does the port, so a loose script is
 the one that runs and the one a fragment's fingerprint names. A profile made on it in the launcher needs nothing
 else, so the guides' commands take `--profile <profile>` alone. Without a profile, they take the game's options:
@@ -77,14 +79,15 @@ The prelude's template is `line(text, speaker = none, face = none, voice = none,
 - A **speaker** is a name of the prelude's `speaker` enum, the index into the names CNINIT writes: a row of four name
   forms for each character. The enum names the 45 speakers the scenes set; a name that is not an identifier carries
   its id, with the name in a comment: `speaker_0xf` (グ・ランディオ) and `speaker_0x2e` (ゲネラル＝パウゼ). The table's
-  ids 4 to 7 are all ニック, and the scenes set only 5, the enum's `ニック`. カーリアン (`0x3d`) is the append's. A
+  ids 4 to 7 are all ニック, and the scenes set only 5, the enum's `ニック`. カーリアン (`0x3d`) is the first append's. A
   line without a speaker is narration.
 - `form` picks the name form the name plate shows, 0 (the default) to 3: ラヴィリエ's form 1 is `赤い髪の女性`, her
   name before the scene introduces her, and ミストリア's forms 1 and 2 are `ゲネラル＝パウゼ` and `白い髪の女性`. Any
   other value shows `？？？？`; the scenes' 170 pages in form -1 stay core statements.
 - `face` is the face picture the message window shows, a picture's resource id; a line without one shows none. In the
   scenes almost only エルバラード's lines carry one. Before the face is shown the face hooks (`cainit_chain_script_ids`)
-  run in turn, and the append's CAINIT swaps some faces for its own pictures while エルバラード wears his 裸鎧 form.
+  run in turn, and the first append's CAINIT swaps some faces for its own pictures while エルバラード wears his 裸鎧
+  form; the second append's changes none.
   Copy a face from a line of the character you want, in the decompiled scene (`OME-Tool oms-decompile --level
   idiomatic --script SC0000.BIN --profile <profile>`).
 - `voice` is the voice clip, played on the first of the game's three voice channels. The template mutes it as the
@@ -117,7 +120,7 @@ on this game.
 
 A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script.
 `rhapsody-base` accepts the kind `rhapsody.tables`. It applies each file's boot tables at `rhapsody.data.layered`,
-after the base and the append have written them and before INIT2's own work reads them. A stage's part comes each time
+after the base and both appends have written them and before INIT2's own work reads them. A stage's part comes each time
 the game has written the stage's map and deployment (`rhapsody.stage.loaded`): when FIELD opens the battle, when BRIEF
 shows its briefing, and on a load in a scene that plays over the stage. This one renames the name plate ラヴィリエ
 shows before the opening scene names her, her name form 1; the comment gives the game's own value:
@@ -171,10 +174,11 @@ skill[901].name = "[MOD] 薙ぎ払い"
   --game rhapsody` writes a copy and prints the `#:schema` line for an editor.
 - **A stage's map and deployment** are named through the stage: `battle.11.cell.45.land` is the land of the cell at row
   2, column 1 of stage 11's map (a cell is 22 × row + column, rows and columns from 1 to the map's size), and
-  `battle.11.deployment.1.character` the character of its deployment's first slot (stages 11 to 425; slots 1 to 49). MPINIT writes every cell
-  of the map's rectangle and USINIT its deployment, for the map and deployment set STINIT gives the stage, and the part
-  is applied after each walk. A battle copies the map's size and layers into saved cells and places its units when it
-  starts, so a battle a save has already started keeps them; a new battle on the stage has the part.
+  `battle.11.deployment.1.character` the character of its deployment's first slot (stages 11 to 512; slots 1 to 49).
+  MPINIT writes every cell of the map's rectangle and USINIT its deployment, for the map and deployment set STINIT gives
+  the stage, and the part is applied after each walk. A battle copies the map's size and layers into saved cells and
+  places its units when it starts, so a battle a save has already started keeps them; a new battle on the stage has the
+  part.
 - **Saves.** No boot table is in a save: boot rebuilds every one at each start and each load, so a changed value is
   there on an old save too, where the game reads it from the table. What the game copies out of a table into saved
   state, so that a change does not reach it, is listed in [the data tables](../../rhapsody-data-tables.md) under each
@@ -191,12 +195,12 @@ skill[901].name = "[MOD] 薙ぎ払い"
 ## Patch points and events
 
 The named points ([the patch point reference](../../patch-point-reference-rhapsody.md) gives each one's description
-and fingerprint) sit after the loaders the append's layer runs as well, so a fragment or a Lua hook there sees every
+and fingerprint) sit after the loaders the appends' layers run as well, so a fragment or a Lua hook there sees every
 layer's work:
 
 | Point | Script | Where |
 |---|---|---|
-| `rhapsody.boot.data_layered` | `INIT2.BIN` | after the base tables and the append's (op `0x143` runs `$1$AUTORUN`) |
+| `rhapsody.boot.data_layered` | `INIT2.BIN` | after the base tables and the appends' (op `0x143` runs `$1$AUTORUN`, then `$2$AUTORUN`) |
 | `rhapsody.boot.data_ready` | `INIT2.BIN` | INIT2's exit, after its own work on the tables |
 | `rhapsody.stage.after_map_loaders_field` | `FIELD.BIN` | after the MPINIT and USINIT chains, as FIELD opens a stage outside a scene over the map |
 | `rhapsody.stage.after_map_loaders_briefing` | `BRIEF.BIN` | after the same chains, for the briefing's preview |
@@ -256,8 +260,8 @@ native AGE.
 
 ## Catalogs, scenes and saves
 
-- **Selectors.** The install ships one append catalog (`APPEND01.AAI`, selector 1), so a first mod's catalog normally
-  gets selector 2.
+- **Selectors.** The install ships two append catalogs (`APPEND01.AAI` and `APPEND02.AAI`, selectors 1 and 2), so a
+  first mod's catalog normally gets selector 3.
 - **Untested.** No 神のラプソディ mod that adds a scene or a script has been tested, on either target. Start from one of
   the game's own append scenes, and test saving on native AGE as well as in the port.
 

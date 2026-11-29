@@ -16,7 +16,7 @@ An implemented opcode's **control** facts (Lua scripting spec §7.1) say whether
 - **bg0:** 246 opcodes in 1579 scripts / 1771109 instructions; catalog `S4IC415`, scripts `SYS4415`, artifact `build/games/bg0/catalog-opcode-coverage.json`
 - **koukaku:** 321 opcodes in 453 scripts / 1928527 instructions; catalog `S4IC443`, scripts `SYS4443`, artifact `build/games/koukaku/catalog-opcode-coverage.json`
 - **ladea:** 317 opcodes in 1054 scripts / 2362847 instructions; catalog `S4IC445`, scripts `SYS4445`, artifact `build/games/ladea/catalog-opcode-coverage.json`
-- **rhapsody:** 317 opcodes in 431 scripts / 1852732 instructions; catalog `S4IC446`, scripts `SYS4446`, artifact `build/games/rhapsody/catalog-opcode-coverage.json`
+- **rhapsody:** 317 opcodes in 479 scripts / 1881507 instructions; catalog `S4IC446`, scripts `SYS4446`, artifact `build/games/rhapsody/catalog-opcode-coverage.json`
 
 ## ABI snapshots and composition
 

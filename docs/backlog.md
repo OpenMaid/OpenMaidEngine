@@ -774,9 +774,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     gained 神のラプソディ's leaders, and a declared array keeps its base when a lower key matches its stride. What M2
     leaves open:
     - **The data document's "What is not decoded":** arrays with no reader or no writer, fields read but not
-      understood (OBINIT's five flag arrays, STINIT's `G[0x36794e]`: 136 cells the export's builders write with no
-      name), and the rule scripts' arguments past the cases read. Each is done when that document and the registry
-      say it.
+      understood (OBINIT's five flag arrays, STINIT's `G[0x36794e]`: 155 cells the export's builders write with no
+      name since the second append), and the rule scripts' arguments past the cases read. Each is done when that
+      document and the registry say it.
     - **What the export leaves out:** a skill's ZOC pattern and shield sides, which have no value facet; 6 skill
       and 1 join calls whose arguments are computed. The user's three answers of 2026-11-28 are built: the boards
       are the kinds `board` and `character_board`, with each board's grid of cells, and no kind merges records that
@@ -797,6 +797,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       and BTANINIT's effects. Done when a mod needs one and it is added, or never.
     - **A won or a lost battle** has not been played to its end in a run, so `rhapsody.stage.close` has been raised
       only with result 3. Done when a run wins or loses a stage (the sweep, P4).
+  - **The second append (2026-11-28, after M3):** the user installed `APPEND02.AAI` (selector 2, 「BugBug250号記念」).
+    `catalog-scan`: 479 scripts (101 append records, 48 of them the second's), 1,881,507 instructions, the same 317
+    opcodes, none without a handler. The data document says what its `$2$AUTORUN` and its layers add ("The appends'
+    drivers" and each table): zone 51 with stages 511 and 512, their maps, deployments and briefings, quests 641 and
+    642, characters 2701 to 2704, ten skills, routine 80, object kinds 901 to 917, scenes 6100 to 6107, CG entries
+    1206 to 1224, extra 2, four animations and four effects; 16 of its layers and 12 of its chain slots are empty.
+    The scope `battle` now runs 11 to 512, the script index has 479 scripts and the script notes 237, and 72 of the
+    export's 1,629 pictures are explicit. `validate.py --level full --game rhapsody` passes: all 479 scripts
+    round-trip and all 172 scenes, `$2$SC6100` among them, rebuild equivalent.
   - **Next, by the plan:** the sweep (P4, step 8).
 
   The onboarding target, P3 and M3 (`adding-a-game.md`), was reached on 2026-11-28. The item stays for the open points

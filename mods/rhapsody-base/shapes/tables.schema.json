@@ -3355,11 +3355,11 @@
       }
     },
     "scope.battle": {
-      "description": "battle: each battle's tables by its id, 11 to 425; write battle.<id>.cell or deployment.<id>.<field> = ...",
+      "description": "battle: each battle's tables by its id, 11 to 512; write battle.<id>.cell or deployment.<id>.<field> = ...",
       "type": "object",
       "x-ome-decimal-keys": {
         "minimum": 11,
-        "maximum": 425
+        "maximum": 512
       },
       "additionalProperties": {
         "description": "one battle's tables, by short name; write battle.<id>.cell or deployment.<id>.<field> = ...",

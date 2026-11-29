@@ -4,7 +4,7 @@ Canonical home for how 神のラプソディ (rhapsody, SYS4446, AGE 4.46E) stor
 scripts exist, how they are layered, where each table lives in the global bank, and what is known of its fields.
 Names for the fields that are understood live in [the rhapsody globals registry](../vm-map/globals-rhapsody.toml)
 (generated → [its global reference](global-reference-rhapsody.md)). Its engine, AGE 4.46E, comes after La DEA's
-4.45D, and its boot has La DEA's shape (hook chains walked slot by slot), with one append; the other games' tables
+4.45D, and its boot has La DEA's shape (hook chains walked slot by slot), with two appends; the other games' tables
 are in [La DEA's](ladea-data-tables.md), [魔導巧殻's](koukaku-data-tables.md), [Arterial's](arterial-data-tables.md),
 [Verita's](verita-data-tables.md), [戦女神ZERO's](bg0-data-tables.md) and [Kamidori's](kamidori-data-tables.md). A
 reading here rests on rhapsody's own data or consumers, never on a likeness alone.
@@ -25,30 +25,35 @@ and mostly start at 1.
 
 **Boot order.** `INIT2.BIN` calls 27 initializers in this order (`INIT2@0x0`..`0x4e`): SCINIT, CNINIT, SKINIT,
 CCINIT, BOINIT, RTINIT, AFINIT, AMINIT, ZOINIT, SIINIT, QUINIT, LAINIT, OBINIT, STINIT, CGINIT, SPINIT, MUINIT, CVINIT,
-BIINIT, VIINIT, CIINIT, CFINIT, FTINIT, TUINIT, EUINIT, EXINIT, BTANINIT2. Op `0x143` then runs the mounted append's
-AUTORUN (`INIT2@0x26d`): `$1$AUTORUN`, which calls its own `$1$<TABLE>.BIN` for all 27 tables, in the same order and at
-the same offsets (`$1$AUTORUN@0x0`..`0x4e`). The install has one append, so a table's runtime image is the **base,
-then `$1$`**, later writes winning. Of the 27 fragments, 10 write nothing at boot: RTINIT, AFINIT, AMINIT, SIINIT,
-MUINIT, BIINIT, VIINIT, TUINIT, EUINIT and EXINIT. The other 17 write 2,822 integer cells and 392 strings, and every one
-is a cell the base left unwritten (the boot image, compared cell by cell): the fragments add records, or fields to
-records the base made. No fragment is behind a test.
+BIINIT, VIINIT, CIINIT, CFINIT, FTINIT, TUINIT, EUINIT, EXINIT, BTANINIT2. Op `0x143` then runs each mounted append
+catalog's AUTORUN, in selector order (`INIT2@0x26d`): `$1$AUTORUN` and `$2$AUTORUN`, which call their own
+`$1$<TABLE>.BIN` and `$2$<TABLE>.BIN` for all 27 tables, in the same order and at the same offsets (`@0x0`..`0x4e`).
+The install has two appends, so a table's runtime image is the **base, then `$1$`, then `$2$`**, later writes winning.
+Of the 54 fragments, 26 write nothing at boot: 10 of `$1$`'s (RTINIT, AFINIT, AMINIT, SIINIT, MUINIT, BIINIT, VIINIT,
+TUINIT, EUINIT, EXINIT) and 16 of `$2$`'s (CCINIT, BOINIT, AFINIT, AMINIT, SIINIT, LAINIT, SPINIT, MUINIT, CVINIT,
+BIINIT, VIINIT, CIINIT, CFINIT, FTINIT, TUINIT, EUINIT). The other 17 of `$1$` write 2,822 integer cells and 392
+strings, the other 11 of `$2$` (SCINIT, CNINIT, SKINIT, RTINIT, ZOINIT, QUINIT, OBINIT, STINIT, CGINIT, EXINIT,
+BTANINIT2) 672 and 94, and every one is a cell the layers before it left unwritten (the boot image, compared cell by
+cell): the fragments add records, or fields to records the base made. No fragment is behind a test.
 
 **On demand.** Ten scripts are not run by INIT2, so they are not in the boot image: SCJUMP and nine `*INIT` tables,
-CSINIT, CAINIT, ERINIT, GRINIT, SHINIT, MPINIT, USINIT, AIINIT and BTANINIT. INIT2 puts each in slot 0 of a hook chain
-and `$1$AUTORUN` its fragment in slot 1 ("Hook chains" below); the screen that uses the table walks the chain.
+CSINIT, CAINIT, ERINIT, GRINIT, SHINIT, MPINIT, USINIT, AIINIT and BTANINIT. INIT2 puts each in slot 0 of a hook chain,
+and each append its fragment in its own slot ("Hook chains" below); the screen that uses the table walks the chain.
 
 ## Which files are authored data
 
-`games/rhapsody/` holds the archives `DATA1`–`7.ALF` and the append `APPEND01.ALF` (with its `APPEND01.AAI` index,
-selector 1, 1173 entries), the engine (`AGE.EXE`, `AGERC.DLL`), three uninstallers and a readme, and 66 loose game
-files in its root: `SYS4INI.BIN`, 60 scripts (seven of them `$1$` records: `$1$CIINIT`, `$1$CNINIT`, `$1$READYWORLD`,
-`$1$SC6000`, `$1$SCJUMP`, `$1$STINIT` and `$1$USINIT`) and 5 sounds (`$1$BTSE367`, `BTSE366`, `C1401`, `C9001`, `C9002`).
-Native AGE reads a loose file before the archive, and the data tooling reads the install the same way
+`games/rhapsody/` holds the archives `DATA1`–`7.ALF` and the two appends `APPEND01.ALF` (with its `APPEND01.AAI` index,
+selector 1, 1173 entries) and `APPEND02.ALF` (`APPEND02.AAI`, selector 2, 307 entries: 48 scripts, 109 pictures, 145
+voices and 5 sounds), the engine (`AGE.EXE`, `AGERC.DLL`), four uninstallers and a readme, and 66 loose game files in
+its root: `SYS4INI.BIN`, 60 scripts (seven of them `$1$` records: `$1$CIINIT`, `$1$CNINIT`, `$1$READYWORLD`,
+`$1$SC6000`, `$1$SCJUMP`, `$1$STINIT` and `$1$USINIT`) and 5 sounds (`$1$BTSE367`, `BTSE366`, `C1401`, `C9001`,
+`C9002`). Native AGE reads a loose file before the archive, and the data tooling reads the install the same way
 (`tools/paths.py`'s `scripts()`), so every count below includes them. Twelve tables have a loose copy, AIINIT, CIINIT,
 CNINIT, MPINIT, OBINIT, QUINIT, RTINIT, SCINIT, SHINIT, SKINIT, STINIT and USINIT, and four fragments, `$1$CIINIT`,
 `$1$CNINIT`, `$1$STINIT` and `$1$USINIT`; so do the drivers INIT2, SCJUMP and `$1$SCJUMP`. The script catalog is
-`S4IC446`, with 431 scripts (378 base, 53 append). The install's version is not established here (TITLE reads it with
-`get-game-version`, `TITLE@0x835`), nor where the loose files come from.
+`S4IC446`, with 479 scripts (378 base, 101 append: 53 `$1$` and 48 `$2$`). No loose file is a `$2$` record. The
+install's version is not established here (TITLE reads it with `get-game-version`, `TITLE@0x835`), nor where the loose
+files come from.
 
 ## Tooling
 
@@ -56,11 +61,11 @@ All commands run from `age-reimpl/` with `py -3.11 -X utf8` and `--game rhapsody
 ([the tools reference](tools-reference.md)):
 
 1. Extract the archives once with the local `bin/BinExtractALF.exe` into `../extracted-rhapsody/`: `DATA1/` to `DATA7/`,
-   and the append's records flat in `APPEND01/`.
+   and each append's records flat in `APPEND01/` and `APPEND02/`.
 2. `parse_sys4ini.py` → the asset index and call-script names.
 3. `extract_phase2.py` → `build/games/rhapsody/disasm/*.asm` and the text corpora.
 4. `init_image.py` → `build/games/rhapsody/init-image.json`, the **executed** boot image: the port's VM runs the boot
-   order above and records what each of the 54 scripts wrote (27 tables and 27 fragments).
+   order above and records what each of the 81 scripts wrote (27 tables and 27 fragments of each append).
 5. `init_layout.py` → each table's layout, inferred from the write order and the image, with 神のラプソディ's
    leaders (`RHAPSODY` in the tool). `init_layout.py <TABLE>` prints a table's arrays column by column, `--markdown`
    the layout tables below, and `--write` saves them as `build/games/rhapsody/data/<TABLE>.layout.json`.
@@ -91,48 +96,48 @@ too. A table's section says where the game copies a field into a cell below the 
 
 ## Table inventory
 
-"boot" means INIT2 runs the table and then `$1$AUTORUN` runs its layer ("Boot" below; 10 of the 27 layers are
-empty). "On demand" tables sit in slot 0 of a hook chain and their layer in slot 1; the scripts that walk the chain
-are in brackets.
+"boot" means INIT2 runs the table and then `$1$AUTORUN` and `$2$AUTORUN` run its layers ("Boot" below; 26 of the 54
+layers are empty). "On demand" tables sit in slot 0 of a hook chain and their layers in slots 1 and 2; the scripts that
+walk the chain are in brackets.
 
 | table | holds | runs |
 |---|---|---|
-| SCINIT | scenes, by scene number 0 to 6053 (597, 43 from `$1$SCINIT`): the script each plays, the SCJUMP context that offers it, whether it plays over the map, up to three featured characters, its title | boot |
-| CGINIT | the CG gallery, entries 1 to 1205 (34 from `$1$CGINIT`): the CG, its thumbnail and save picture, the tab, page and place, the view offset of a large CG, a second picture that unlocks it | boot |
+| SCINIT | scenes, by scene number 0 to 6107 (605, 43 from `$1$SCINIT`, 8 from `$2$SCINIT`): the script each plays, the SCJUMP context that offers it, whether it plays over the map, up to three featured characters, its title | boot |
+| CGINIT | the CG gallery, entries 1 to 1224 (34 from `$1$CGINIT`, 19 from `$2$CGINIT`): the CG, its thumbnail and save picture, the tab, page and place, the view offset of a large CG, a second picture that unlocks it | boot |
 | SPINIT | scene replays, 6 × page + slot (45; pages 0 to 6, 10 and 30): the replay script or movie, and which of the two it is | boot |
 | MUINIT | the music room, tracks 1 to 37: the resource that unlocks a track, its BGM number, its title | boot |
-| EXINIT | the extras, one (id 1): script and thumbnail, and an unread cell | boot |
+| EXINIT | the extras, two (id 1, and id 2 from `$2$EXINIT`): script and thumbnail, and an unread cell | boot |
 | EUINIT | the extras room's guides, 1 to 3: character, chance, and for each of six pages a picture, a voice and three lines | boot |
 | BIINIT | the information screen's battle topics, 1 to 34: sort key, name, page picture | boot |
 | TUINIT | tutorials, 1 to 27: kind (the option bit that turns it off), full-screen picture, and up to three animated parts (picture, frame size, sheet columns, frames, loop time, position) | boot |
-| CNINIT | characters keyed by character id, 1 to 3352 (story and named people 1..108, monsters from 200 in families of a hundred): base character, unit-book flag, sort key, sex, faith, race, element, link kind and linked character, owner, large-unit flag, base level, six terrain aptitudes, ten stats, slot kind counts, nine innate skills, routine, hex points, defeat medal, four kill rewards, field and other pictures, battle voices by situation, name forms, names, full names, description. 348 records, 22 from `$1$CNINIT` | boot |
+| CNINIT | characters keyed by character id, 1 to 3352 (story and named people 1..108, monsters from 200 in families of a hundred): base character, unit-book flag, sort key, sex, faith, race, element, link kind and linked character, owner, large-unit flag, base level, six terrain aptitudes, ten stats, slot kind counts, nine innate skills, routine, hex points, defeat medal, four kill rewards, field and other pictures, battle voices by situation, name forms, names, full names, description. 352 records, 22 from `$1$CNINIT`, 4 from `$2$CNINIT` | boot |
 | CVINIT | voice settings 0..43: the default name colour, the 設定 voice page's order, labels (name, epithet before heard, voice actor), sample voice and pictures, the setting's character; and each character's voice setting. 44 records, 1 from `$1$CVINIT` | boot |
 | VIINIT | the glossary's entries 1..205: order, title with its 【用語】/【神名】/【種族】/【地名】/【情報】 category, ten lines, three scene-seen conditions per line. 76 records; `$1$VIINIT` is empty | boot |
 | CIINIT | the 人物 book's profiles, keyed by character id 1..61: order, name, eight lines (race, faith, an empty line, five of description), three scene-seen conditions per line, a character per line whose heard flag opens the profile. 45 records, 1 from `$1$CIINIT` | boot |
 | CFINIT | the characters' forms in the 人物 book, 20 columns a character id (1..13 used): name, three scene-seen conditions, costume number, picture, up to 25 gallery pictures, backdrop. 50 characters, 137 forms, 3 from `$1$CFINIT` | boot |
 | FTINIT | fates (運命), 1 to 542: order, text, chapter, three required and three forbidding story flags, and four condition arrays for the state's bits 1 and 2 that no record writes. 97 records, 9 from `$1$FTINIT` | boot |
-| SKINIT | skills keyed by skill id, 11 to 3902, one id space for weapons, special attacks, magic, shields, triggered skills, supports, passives, field actions, healing items, enemy skills and two system commands: name, two description lines, book flag and number, enemy flag, kind, subkind, action, form, exclusive character, unique flag, rarity, named character, race, required terrain element, equip cost, uses a battle, divine power cost, ranges and height reach, moving melee, knockback, area kind and mode, element, ZOC pattern, terrain adaptations, ten stat modifiers, shield sides and reduction, heal amount, HP and evasion regeneration, voice kind, battle animation, icon, weapon model and texture, cut-in pictures, place and voice, a form's four picture sets. 847 records, 38 from `$1$SKINIT` | boot |
+| SKINIT | skills keyed by skill id, 11 to 3902, one id space for weapons, special attacks, magic, shields, triggered skills, supports, passives, field actions, healing items, enemy skills and two system commands: name, two description lines, book flag and number, enemy flag, kind, subkind, action, form, exclusive character, unique flag, rarity, named character, race, required terrain element, equip cost, uses a battle, divine power cost, ranges and height reach, moving melee, knockback, area kind and mode, element, ZOC pattern, terrain adaptations, ten stat modifiers, shield sides and reduction, heal amount, HP and evasion regeneration, voice kind, battle animation, icon, weapon model and texture, cut-in pictures, place and voice, a form's four picture sets. 857 records, 38 from `$1$SKINIT`, 10 from `$2$SKINIT` | boot |
 | CCINIT | a character's boards, 30 × character + board: the character and board ERINIT loads, the HP a completed row or column adds, the skills the two diagonals give. 324 records for 27 characters, 38 from `$1$CCINIT` (board 12, and character 61) | boot |
 | BOINIT | boards 1..12: the picture, the three locks' QUINIT quests, the training caps a completed board adds; id 0 the starting caps. 12 records, board 12 from `$1$BOINIT` | boot |
 | AFINIT | the battle's lists: element names and the attack-by-defence affinity matrix, god names, race names, the ZOC patterns' texts and pictures | boot |
 | AMINIT | the world map: an 18 × 32 grid of ZOINIT zone ids | boot |
-| ZOINIT | world places, ids 1..728: zones (kind 1: 1..31, 40..42) and their hexes (kind 2: 121..728); name, pictures, opening flags | boot |
+| ZOINIT | world places, ids 1..731: zones (kind 1: 1..31, 40..42, 51) and their hexes (kind 2: 121..731); name, pictures, opening flags | boot |
 | SIINIT | the town's sites, ids 1..12, 21, 22: picture, position, name | boot |
-| QUINIT | quests, ids 1..627 (308): hex, stage, opening flags, kind, target, count, achieve flags, reward skill, title | boot |
+| QUINIT | quests, ids 1..642 (310): hex, stage, opening flags, kind, target, count, achieve flags, reward skill, title | boot |
 | LAINIT | lands, ids 0..91 (23): minimap colour, class, effect, name | boot |
-| OBINIT | object kinds, ids 1..881 (242): picture sheet, sounds, frames, class, passable, blocks attacks, skill, info panel | boot |
-| STINIT | stages, ids 11..425 (121): zone, map, characters, music, start cell, facing, prerequisites and flags, level, conditions, turn limit, overlays, weather, first-clear bonuses | boot |
-| RTINIT | the computer's battle routines: 74 routines of up to 50 steps, a rule script and its arguments a step | boot |
+| OBINIT | object kinds, ids 1..917 (259): picture sheet, sounds, frames, class, passable, blocks attacks, skill, info panel | boot |
+| STINIT | stages, ids 11..512 (123): zone, map, characters, music, start cell, facing, prerequisites and flags, level, conditions, turn limit, overlays, weather, first-clear bonuses | boot |
+| RTINIT | the computer's battle routines: 75 routines of up to 50 steps, a rule script and its arguments a step | boot |
 | BTANINIT2 | battle animations: nine effect slots an animation, each with its start time, the length and the attacker's two frame times | boot |
 | BTANINIT | the effects an animation's slots play: picture, frame sheet, offsets, scale, mirroring and sound, one effect at a time | on demand: `btaninit_chain_script_ids` (FIELD) |
 | AIINIT | a stage's briefing: its condition lines, the advisor's picture and advice | on demand: `aiinit_chain_script_ids` (BRIEF, FIELD) |
-| CSINIT | no table: a substitution of a scene's character picture by the character's costume. The base lists 1,278 CS, CSS and CSB pictures of 41 characters and writes nothing; `$1$CSINIT` swaps 457 of them for its own pictures while `character_form_skills` holds a 裸鎧 form | on demand: `csinit_chain_script_ids` (157 scene scripts and EX0001, layers 2 to 10 only) |
-| CAINIT | no table: the same substitution for the speaker's face beside the text. The base lists 150 CA pictures of 18 characters; `$1$CAINIT` swaps 97 | on demand: `cainit_chain_script_ids` (169 scene scripts and EX0001) |
-| ERINIT | a board's 5 × 5 grid, keyed by cell: cell kind (attack, magic, hit, evasion) and lock. 324 boards, 38 from `$1$ERINIT` (board 12 and character 61's boards) | on demand: `erinit_chain_script_ids` (SETUN, UNITECH, ENROLL) |
-| GRINIT | growth rows keyed by level for eight characters that level with their owner (ニック 5 to 7, 81 to 85): terrain aptitude and stat gains, skills taught. `$1$GRINIT` empty | on demand: `grinit_chain_script_ids` (SETUN) |
-| SHINIT | the shop's offers keyed by item: offered, price, stock by world place; the shop's background, keeper picture, keeper, three voices and two messages. Two shops, 59 and 39 offers. `$1$SHINIT` empty | on demand: `shinit_chain_script_ids` (SHOP) |
-| MPINIT | the battle map keyed by cell 22 × row + column: size, land, tile texture, height, object kind and object number, and the tile pictures. 118 maps, 13 from `$1$MPINIT` | on demand: `mpinit_chain_script_ids` (FIELD, BRIEF, INIT2) |
-| USINIT | the battle's deployment keyed by slot 1 to 49: start point, cover object, side, facing, character, extra skill, routine, spared sides, leader, absent modes, pass kind, required and barring flags, arrival and its turn and flags, name. 121 deployments on 118 maps, 13 from `$1$USINIT` | on demand: `usinit_chain_script_ids` (FIELD, BRIEF, INIT2), with MPINIT's slot by slot |
+| CSINIT | no table: a substitution of a scene's character picture by the character's costume. The base lists 1,278 CS, CSS and CSB pictures of 41 characters and writes nothing; `$1$CSINIT` swaps 457 of them for its own pictures while `character_form_skills` holds a 裸鎧 form; `$2$CSINIT` is empty | on demand: `csinit_chain_script_ids` (159 scripts: the scenes, the replays, EX0001 and `$2$EX0002`; layers 2 to 10 only) |
+| CAINIT | no table: the same substitution for the speaker's face beside the text. The base lists 150 CA pictures of 18 characters; `$1$CAINIT` swaps 97, and `$2$CAINIT` is empty | on demand: `cainit_chain_script_ids` (171 scripts, the scenes, EX0001 and `$2$EX0002` among them) |
+| ERINIT | a board's 5 × 5 grid, keyed by cell: cell kind (attack, magic, hit, evasion) and lock. 324 boards, 38 from `$1$ERINIT` (board 12 and character 61's boards); `$2$ERINIT` is empty | on demand: `erinit_chain_script_ids` (SETUN, UNITECH, ENROLL) |
+| GRINIT | growth rows keyed by level for eight characters that level with their owner (ニック 5 to 7, 81 to 85): terrain aptitude and stat gains, skills taught. `$1$GRINIT` and `$2$GRINIT` empty | on demand: `grinit_chain_script_ids` (SETUN) |
+| SHINIT | the shop's offers keyed by item: offered, price, stock by world place; the shop's background, keeper picture, keeper, three voices and two messages. Two shops, 59 and 39 offers. `$1$SHINIT` and `$2$SHINIT` empty | on demand: `shinit_chain_script_ids` (SHOP) |
+| MPINIT | the battle map keyed by cell 22 × row + column: size, land, tile texture, height, object kind and object number, and the tile pictures. 120 maps, 13 from `$1$MPINIT`, 2 from `$2$MPINIT` | on demand: `mpinit_chain_script_ids` (FIELD, BRIEF, INIT2) |
+| USINIT | the battle's deployment keyed by slot 1 to 49: start point, cover object, side, facing, character, extra skill, routine, spared sides, leader, absent modes, pass kind, required and barring flags, arrival and its turn and flags, name. 123 deployments on 120 maps, 13 from `$1$USINIT`, 2 from `$2$USINIT` | on demand: `usinit_chain_script_ids` (FIELD, BRIEF, INIT2), with MPINIT's slot by slot |
 | SCJUMP | the scene dispatch: rules by context, 1 to 12, that offer a scene (turn rules), fill the town's visit slots (context 4) or the visit list SELSTAGE offers (context 3) | on demand: `scjump_chain_script_ids` (TOWN, ALLMAP, FIELD, SELSTAGE) |
 
 ## Boot
@@ -148,7 +153,7 @@ SYSTEM4 runs these steps on each root run:
    (`@0x1fd`..`0x202`). Then it runs CHECKCONFIG (`@0x205`), which falls back to the default fonts when a saved one is
    not installed and sets the text's effect colour for the speaker (`CHECKCONFIG@0x43`..`0x116`, INITCONFIG below).
 3. It copies the inline array 0, 4, 5, 7 into `sound_channels` `G[0xb3e62]` (`SYSTEM4@0x208`): the channels the
-   scenes and the extras release sound on (`sfx-release (global-int 0xb3e62)`, in 171 scenes, `EXTRA`, `HMODE`,
+   scenes and the extras release sound on (`sfx-release (global-int 0xb3e62)`, in 173 scenes, `EXTRA`, `HMODE`,
    `SYSTEM4@0x4e0`).
 4. It sets the input actions (`SYSTEM4@0x20d`..`0x242`), copies 0, 3, 2, 1, 4, 5, 6, 7 into `joystick_buttons`
    `G[0x4f47]` (`@0x247`) and maps the eight buttons from it (`@0x24c`..`0x26f`). Only SYSTEM4 reads the cells, and
@@ -196,7 +201,7 @@ named on their rows.
 | `G[0x4f58]` | 0 | INITREGSOUND, CALLBACK_LOAD | While it is set, channel 9 is released instead of playing the page's sound `G[0x46d6]` (`INITREGSOUND@0x34`, `CALLBACK_LOAD@0xe0`) (INITCONFIG3). |
 | `G[0x365c]` … +3999 `voice_mute_switches` | 0 | every scene, ROOM | 4000 cells, cleared at once and stored (INITCONFIG4@0x0..). A page reads it by the speaker's voice setting: ROOM plays a guide's voice only while its cell is 0 (`ROOM@0x68b`..`0x6b1`). |
 | `G[0x4f5c]` … +3999 `voice_name_colors` | CVINIT's | CHECKCONFIG, ROOM, every scene | 4000 colours, one per CVINIT setting: CVINIT's `G[0x1898b3 + i]`, or −1 where that is 0, each stored (`INITCONFIG4@0x0`..`0x68`); INIT2 fills a −1 again when CVINIT has a colour (below). |
-| `G[0xb3287]` | 0 | 184 scripts | Switches by bit (INITCONFIG5): bit 2 leaves out the scene's button at (1176, 5) (`SC0000@0x14e`; `SYSTEM4@0xa07` erases it), bit 0 is tested by `FELLOW@0x2d7`, bit 1 by `CGVIEWER@0x348`, `@0x1855`; CONFIG5 toggles them (`CONFIG5@0x5c8`..`0x64a`). Not decoded further. |
+| `G[0xb3287]` | 0 | 186 scripts | Switches by bit (INITCONFIG5): bit 2 leaves out the scene's button at (1176, 5) (`SC0000@0x14e`; `SYSTEM4@0xa07` erases it), bit 0 is tested by `FELLOW@0x2d7`, bit 1 by `CGVIEWER@0x348`, `@0x1855`; CONFIG5 toggles them (`CONFIG5@0x5c8`..`0x64a`). Not decoded further. |
 | `G[0xb3288]` | 0 | FIELD, SELDRCT2 | Tested by `FIELD@0x137d`, `@0x1392`, `@0x13e6`, `@0x1423` and `SELDRCT2@0x380`. Not decoded (INITCONFIG5). |
 
 INITREGMES and INITREGSOUND set the engine's own settings, not globals: INITREGMES a glyph delay of 30, auto-advance
@@ -237,8 +242,8 @@ INIT2 calls the 27 base tables in the order above (`INIT2@0x0`..`0x4e`), fills s
 | `INIT2@0xfb`..`0x132` | `cg_tab_sheets` `G[0xd0b4e]` … `G[0xd0b59]` = SO050A … SO050L | The CG gallery's tab pictures, tabs 0 to 11 (CGINIT below). |
 | `INIT2@0x137`..`0x15a` | `replay_page_sheets` `G[0xdcc9b]` … `G[0xdcca1]` = SO051A … SO051G, and `G[0xdccb9]` = SO051Z | The replay room's page pictures, pages 0 to 6 and 30 (SPINIT below). |
 | `INIT2@0x15f`..`0x169` | `GS[0x1ddc4]` … `GS[0x1ddc6]` = 男, 女, 無 | Three sex names. No script reads them by a base. |
-| `INIT2@0x16e`..`0x1a5` | `scene_graphic_element_numbers` `G[0xb3e76]` … `G[0xb3e81]` = 221000, 221020, 221100, …, 221260, 222000 | The graphic element numbers of a scene's layers: the scenes draw and erase through them (175 scripts). |
-| `INIT2@0x1aa`..`0x1eb` | `GF[0x11]` … `GF[0x1c]`; `G[0xb8d05]` … +3 = 255, `G[0xb8d09]` … +3 = `0xffffff` | A quad's vertices: z, u and v, and four alphas and colours. 215 scripts draw through them (`create-polygon …`, `SYSTEM4@0x3be`, `CGMODE@0x972`), with their own x and y in `GF[0x9]` and `GF[0xd]`. A save keeps no float but the first. |
+| `INIT2@0x16e`..`0x1a5` | `scene_graphic_element_numbers` `G[0xb3e76]` … `G[0xb3e81]` = 221000, 221020, 221100, …, 221260, 222000 | The graphic element numbers of a scene's layers: the scenes draw and erase through them (177 scripts). |
+| `INIT2@0x1aa`..`0x1eb` | `GF[0x11]` … `GF[0x1c]`; `G[0xb8d05]` … +3 = 255, `G[0xb8d09]` … +3 = `0xffffff` | A quad's vertices: z, u and v, and four alphas and colours. 217 scripts draw through them (`create-polygon …`, `SYSTEM4@0x3be`, `CGMODE@0x972`), with their own x and y in `GF[0x9]` and `GF[0xd]`. A save keeps no float but the first. |
 | `INIT2@0x1f0`..`0x227` | `G[0x37a4d5]` … `G[0x37a4e0]` | A board's twelve line masks, the five rows, the five columns and the two diagonals, read by `ENROLL@0xb46`, SETUN and UNITECH ("CCINIT" below). |
 | `INIT2@0x22c` | `G[0x37a508]` … = 1, 3, 3 | The divisors of the three training values, which SETUN divides the training points by (`SETUN@0xc0f`) and EDUCATE reads (`EDUCATE@0x794`; "CNINIT" below). |
 | `INIT2@0x231`, `0x236` | `equip_ring_x` `G[0x37a536]` … +8, `equip_ring_y` `G[0x37a53f]` … +8 | Nine positions, a centre and eight on a ring of radius 170: DRAWEQUIP and EQUIP place the equipment slots by them (`DRAWEQUIP@0x5b`, `@0x70`). |
@@ -252,56 +257,69 @@ INIT2 calls the 27 base tables in the order above (`INIT2@0x0`..`0x4e`), fills s
 | `INIT2@0x305`..`0x38c` | for ids 0 to 99: if bit 1 of `G[0xa2183 + id]` is set, `G[0xa6cd8 + id]` is 0 and CNINIT's `G[0x197375 + id]` is 0, reset bits 0 and 1 and clear `G[0xa4a14 + id]` | A unit's state is cleared on every boot and load when its table no longer allows it (the units' group, saved cells). |
 | `INIT2@0x38f` | `G[0xb3e49]` = 1 | Set at the end of every boot and load, above the prefix. No script reads it. |
 
-### The append's driver (`$1$AUTORUN`)
+### The appends' drivers (`$1$AUTORUN`, `$2$AUTORUN`)
 
-Op `0x143` runs the AUTORUN of each mounted append. rhapsody's install has one, selector 1 (`APPEND01`), so it runs
-`$1$AUTORUN`, which:
+Op `0x143` runs the AUTORUN of each mounted append, in selector order. rhapsody's install has two, selector 1
+(`APPEND01`) and selector 2 (`APPEND02`), so it runs `$1$AUTORUN` and then `$2$AUTORUN`. Each:
 
-1. Calls its 27 fragments in INIT2's order (`$1$AUTORUN@0x0`..`0x4e`), with no test before any of them.
-2. Puts its own scripts and pictures in slot 1 of the hook chains (`$1$AUTORUN@0x51`..`0xbf`, below).
-3. Sets bit 0 of `installed_appends_mask` `G[0x37bd42]` (`bit-set (global-int 0x37bd42) 0x1`, `$1$AUTORUN@0xc4`).
+1. Calls its 27 fragments in INIT2's order (`@0x0`..`0x4e`), with no test before any of them.
+2. Puts its own scripts and pictures in its slot of the hook chains (`$1$AUTORUN@0x51`..`0xbf`,
+   `$2$AUTORUN@0x51`..`0xb0`, below).
+3. Sets its bit of `installed_appends_mask` `G[0x37bd42]` (`bit-set (global-int 0x37bd42) 0x1`, `$1$AUTORUN@0xc4`;
+   `0x2`, `$2$AUTORUN@0xb5`).
+
+The second append is a BugBug magazine tie-in. Its records are a zone, ＢｕｇＢｕｇ編集部, with two stages and their
+quests, the magazine issues that fight there, their skills, the office's map objects, the scenes played on those
+stages (`$2$SC6100`), a second extra (`$2$EX0002`) and their CGs (the sections below).
 
 `installed_appends_mask` records which appends are mounted. GAMESTART loads the shared profile's copy and compares
 the two for the 32 appends; when one the profile had is missing, it clears `carry_over_saved` `G[0x4f43]`
 (`GAMESTART@0x12`..`0x7b`). A scene's quick save (slot 999, `SC0010@0x31b`) stores the mask in the shared profile as
 `G[0xb3e46]` (`SC0010@0x320`..`0x325`), and GAMECLEAR stores it with the carry-over (`GAMECLEAR@0x357`). The cell lies
-above the saved prefix, so the driver sets it again on every boot and load.
+above the saved prefix, so the drivers set it again on every boot and load.
 
 ### Hook chains
 
-INIT2 and the append fill arrays of 32 slots, one slot per layer: slot 0 is the base game's entry and slot 1 the
-append's. A walker goes through the slots and runs (or, for a picture chain, loads) every nonzero one, so the order is
-**base, then `$1$`**. A chain of one script is `int[32]`, and the walkers index it with `G[0xb3ed2]`, `G[0xb3e6c]` or a
-local. Four chains hold several scripts a slot, as `[32][k]` arrays read with `lookup-array-2d` (slot, stride k, which
-script): the slot's scripts lie side by side, so `$1$READY` is at `G[0x37bd64 + 8]`. The fragments' names in slot 1 are
-the call-script names of the ids the driver writes (`$1$SCJUMP` is `0x1000207`, and so on to `$1$BTANINIT`,
-`0x1000210`); a slot the append leaves empty stays 0. Seven of slot 1's scripts are empty stubs: `$1$GRINIT`,
-`$1$SHINIT`, `$1$READY`, `$1$READYTOWN`, `$1$READYFIELD`, `$1$CLOSE` and `$1$START`.
+INIT2 and the appends fill arrays of 32 slots, one slot per layer: slot 0 is the base game's entry and slot n append
+n's. A walker goes through the slots and runs (or, for a picture chain, loads) every nonzero one, so the order
+is **base, `$1$`, `$2$`**. A chain of one script is `int[32]`, and the walkers index it with `G[0xb3ed2]`, `G[0xb3e6c]`
+or a local. Four chains hold several scripts a slot, as `[32][k]` arrays read with `lookup-array-2d` (slot, stride k,
+which script): the slot's scripts lie side by side, so `$1$READY` is at `G[0x37bd64 + 8]` and `$2$READY` at
+`G[0x37bd64 + 16]`. The fragments' names in slots 1 and 2 are the call-script names of the ids the drivers write
+(`$1$SCJUMP` is `0x1000207`, and so on to `$1$BTANINIT`, `0x1000210`; `$2$SCJUMP` is `0x200001c`, and so on to
+`$2$BTANINIT`, `0x2000025`); a slot an append leaves empty stays 0. Seven of slot 1's scripts are empty stubs:
+`$1$GRINIT`, `$1$SHINIT`, `$1$READY`, `$1$READYTOWN`, `$1$READYFIELD`, `$1$CLOSE` and `$1$START`. Twelve of slot 2's
+are: `$2$CSINIT`, `$2$CAINIT`, `$2$ERINIT`, `$2$GRINIT`, `$2$SHINIT`, `$2$READY`, `$2$READYTOWN`, `$2$READYFIELD`,
+`$2$CLOSE`, `$2$OPEN`, `$2$START` and `$2$STANDFIELD`. `$2$READYWORLD` sets cell 8138 of `scene_played_flags`
+(`G[0x2eb0]`) when cell 8001 (`G[0x2e27]`) is set (`$2$READYWORLD@0x0`..`0xe`). Cell 8138 is story flag 8139, the flag
+the second append's zone 51 requires (ZOINIT below), so the world map's ready hook opens the BugBug zone. GAMESTART sets
+cell 8001 in a new game while bit 0 of `G[0x4f45]` is set (`GAMESTART@0x791`..`0x79f`), and SCJUMP and `$1$SCJUMP` test
+it.
 
-| chain | slot 0 (`INIT2`) | slot 1 (`$1$AUTORUN`) | walked by |
-|---|---|---|---|
-| `scjump_chain_script_ids` `G[0x37be64]` `int[32]` | SCJUMP | `$1$SCJUMP` | ALLMAP, FIELD, SELSTAGE and TOWN, with the index `G[0xb3ed2]` (`TOWN@0x152`, `ALLMAP@0x1c3`, `FIELD@0x8c`, `SELSTAGE@0x718`; "SCJUMP" below) |
-| `csinit_chain_script_ids` `G[0x37be84]` `int[32]` | CSINIT | `$1$CSINIT` | 157 scripts, the scenes, the replays and `EX0001`, with the index `G[0xb3e6c]` (`SC0000@0xd7e`) |
-| `cainit_chain_script_ids` `G[0x37bea4]` `int[32]` | CAINIT | `$1$CAINIT` | 169 scripts, the scenes among them (`SC0000@0x42bf`) |
-| `erinit_chain_script_ids` `G[0x37bec4]` `int[32]` | ERINIT | `$1$ERINIT` | `ENROLL@0x136b`, `SETUN@0x29b`, `UNITECH@0xde` |
-| `grinit_chain_script_ids` `G[0x37bee4]` `int[32]` | GRINIT | `$1$GRINIT` (empty) | `SETUN@0x5e4` |
-| `shinit_chain_script_ids` `G[0x37bf04]` `int[32]` | SHINIT | `$1$SHINIT` (empty) | `SHOP@0x112` |
-| `mpinit_chain_script_ids` `G[0x37bf24]` `int[32]` | MPINIT | `$1$MPINIT` | `BRIEF@0xd5f`, `FIELD@0x158ef`, `INIT2@0x43a` |
-| `usinit_chain_script_ids` `G[0x37bf44]` `int[32]` | USINIT | `$1$USINIT` | `BRIEF@0xd77`, `FIELD@0x15907`, `INIT2@0x452` |
-| `aiinit_chain_script_ids` `G[0x37bf64]` `int[32]` | AIINIT | `$1$AIINIT` | `BRIEF@0x4ce`, `FIELD@0x1aa` |
-| `btaninit_chain_script_ids` `G[0x37bf84]` `int[32]` | BTANINIT | `$1$BTANINIT` | `FIELD@0x126d9` |
-| `ready_chain_script_ids` `G[0x37bd64]` `[32][8]` | READY, READYWORLD, READYTOWN, READYFIELD, CLOSE, OPEN, START, STANDFIELD (`INIT2@0x83`..`0xa6`) | `$1$READY` … `$1$STANDFIELD` (`$1$AUTORUN@0x83`..`0xa6`) | by column: 0 READY `TOWN@0xd6`, `ALLMAP@0x147`, `FIELD@0x82f`; 1 READYWORLD `ALLMAP@0x107`; 2 READYTOWN `TOWN@0x96`; 3 READYFIELD `FIELD@0x7ef`; 4 CLOSE `TOWN@0x4c` (on a stage's end, `G[0x66fc]` set and `G[0x66fe]` 0), `ALLMAP@0xb8`; 5 OPEN `FIELD@0x7af`; 6 START, no walker (`START.BIN` is a comment ▼START通過 and `exit`); 7 STANDFIELD `FIELD@0xc901` |
-| `skact_chain_script_ids` `G[0x37a314]` `[32][2]` | SKACTCHECK, SKACT (`INIT2@0xab`..`0xb0`) | none | column 0 `CHECKACT@0x102`, column 1 `FIELD@0xa3d0` |
-| `checkss_chain_script_ids` `G[0x37a354]` `[32][4]` | CHECKSS1 … CHECKSS4 (`INIT2@0xb5`..`0xc4`) | none | `CALCDAMAGE@0x23f` |
-| `setss_chain_script_ids` `G[0x37a3d4]` `[32][3]` | SETSSBONUS, SETSSDAMAGE, SETSSABSORB (`INIT2@0xc9`..`0xd3`) | none | `CALCDAMAGE@0x282` (column 0), `@0x8ba` (1), `@0x96b` (2) |
-| `title_picture_chain` `G[0x37bd44]` `int[32]` | none | `$1$SO024.AGF` (`$1$AUTORUN@0xab`) | `TITLE@0x8d3`, `@0xc06`: each set slot's picture as texture 0x34 + slot, drawn on the title |
-| `cg_tab_sheets` `G[0xd0b4e]` | SO050A … SO050L (tabs 0 to 11) | `$1$SO050A` at `G[0xd0b62]` (tab 20, `$1$AUTORUN@0xb5`) | `CGMODE@0xba7`, `@0xd18` (CGINIT below) |
-| `replay_page_sheets` `G[0xdcc9b]` | SO051A … SO051G (pages 0 to 6), SO051Z (page 30) | `$1$SO051A` at `G[0xdcca5]` (page 10, `$1$AUTORUN@0xba`) | `HMODE@0xa2a`, `@0x13d4` (SPINIT below) |
-| `town_site_mark_pictures` `G[0x372d00]` | SO022A … SO022C (marks 1 to 3) | `$1$SO022D` at `G[0x372d04]` (mark 4, `$1$AUTORUN@0xb0`) | `SETTOWNTEX@0x230`, `TOWN@0xc38` |
+| chain | slot 0 (`INIT2`) | slot 1 (`$1$AUTORUN`) | slot 2 (`$2$AUTORUN`) | walked by |
+|---|---|---|---|---|
+| `scjump_chain_script_ids` `G[0x37be64]` `int[32]` | SCJUMP | `$1$SCJUMP` | `$2$SCJUMP` | ALLMAP, FIELD, SELSTAGE and TOWN, with the index `G[0xb3ed2]` (`TOWN@0x152`, `ALLMAP@0x1c3`, `FIELD@0x8c`, `SELSTAGE@0x718`; "SCJUMP" below) |
+| `csinit_chain_script_ids` `G[0x37be84]` `int[32]` | CSINIT | `$1$CSINIT` | `$2$CSINIT` (empty) | 159 scripts, the scenes, the replays, `EX0001` and `$2$EX0002`, with the index `G[0xb3e6c]` (`SC0000@0xd7e`) |
+| `cainit_chain_script_ids` `G[0x37bea4]` `int[32]` | CAINIT | `$1$CAINIT` | `$2$CAINIT` (empty) | 171 scripts, the scenes among them (`SC0000@0x42bf`) |
+| `erinit_chain_script_ids` `G[0x37bec4]` `int[32]` | ERINIT | `$1$ERINIT` | `$2$ERINIT` (empty) | `ENROLL@0x136b`, `SETUN@0x29b`, `UNITECH@0xde` |
+| `grinit_chain_script_ids` `G[0x37bee4]` `int[32]` | GRINIT | `$1$GRINIT` (empty) | `$2$GRINIT` (empty) | `SETUN@0x5e4` |
+| `shinit_chain_script_ids` `G[0x37bf04]` `int[32]` | SHINIT | `$1$SHINIT` (empty) | `$2$SHINIT` (empty) | `SHOP@0x112` |
+| `mpinit_chain_script_ids` `G[0x37bf24]` `int[32]` | MPINIT | `$1$MPINIT` | `$2$MPINIT` | `BRIEF@0xd5f`, `FIELD@0x158ef`, `INIT2@0x43a` |
+| `usinit_chain_script_ids` `G[0x37bf44]` `int[32]` | USINIT | `$1$USINIT` | `$2$USINIT` | `BRIEF@0xd77`, `FIELD@0x15907`, `INIT2@0x452` |
+| `aiinit_chain_script_ids` `G[0x37bf64]` `int[32]` | AIINIT | `$1$AIINIT` | `$2$AIINIT` | `BRIEF@0x4ce`, `FIELD@0x1aa` |
+| `btaninit_chain_script_ids` `G[0x37bf84]` `int[32]` | BTANINIT | `$1$BTANINIT` | `$2$BTANINIT` | `FIELD@0x126d9` |
+| `ready_chain_script_ids` `G[0x37bd64]` `[32][8]` | READY, READYWORLD, READYTOWN, READYFIELD, CLOSE, OPEN, START, STANDFIELD (`INIT2@0x83`..`0xa6`) | `$1$READY` … `$1$STANDFIELD` (`$1$AUTORUN@0x83`..`0xa6`) | `$2$READY` … `$2$STANDFIELD` (`$2$AUTORUN@0x83`..`0xa6`) | by column: 0 READY `TOWN@0xd6`, `ALLMAP@0x147`, `FIELD@0x82f`; 1 READYWORLD `ALLMAP@0x107`; 2 READYTOWN `TOWN@0x96`; 3 READYFIELD `FIELD@0x7ef`; 4 CLOSE `TOWN@0x4c` (on a stage's end, `G[0x66fc]` set and `G[0x66fe]` 0), `ALLMAP@0xb8`; 5 OPEN `FIELD@0x7af`; 6 START, no walker (`START.BIN` is a comment ▼START通過 and `exit`); 7 STANDFIELD `FIELD@0xc901` |
+| `skact_chain_script_ids` `G[0x37a314]` `[32][2]` | SKACTCHECK, SKACT (`INIT2@0xab`..`0xb0`) | none | none | column 0 `CHECKACT@0x102`, column 1 `FIELD@0xa3d0` |
+| `checkss_chain_script_ids` `G[0x37a354]` `[32][4]` | CHECKSS1 … CHECKSS4 (`INIT2@0xb5`..`0xc4`) | none | none | `CALCDAMAGE@0x23f` |
+| `setss_chain_script_ids` `G[0x37a3d4]` `[32][3]` | SETSSBONUS, SETSSDAMAGE, SETSSABSORB (`INIT2@0xc9`..`0xd3`) | none | none | `CALCDAMAGE@0x282` (column 0), `@0x8ba` (1), `@0x96b` (2) |
+| `title_picture_chain` `G[0x37bd44]` `int[32]` | none | `$1$SO024.AGF` (`$1$AUTORUN@0xab`) | `$2$SO024.AGF` (`$2$AUTORUN@0xab`) | `TITLE@0x8d3`, `@0xc06`: each set slot's picture as texture 0x34 + slot, drawn on the title |
+| `cg_tab_sheets` `G[0xd0b4e]` | SO050A … SO050L (tabs 0 to 11) | `$1$SO050A` at `G[0xd0b62]` (tab 20, `$1$AUTORUN@0xb5`) | `$2$SO050A` at `G[0xd0b63]` (tab 21, `$2$AUTORUN@0xb0`) | `CGMODE@0xba7`, `@0xd18` (CGINIT below) |
+| `replay_page_sheets` `G[0xdcc9b]` | SO051A … SO051G (pages 0 to 6), SO051Z (page 30) | `$1$SO051A` at `G[0xdcca5]` (page 10, `$1$AUTORUN@0xba`) | none | `HMODE@0xa2a`, `@0x13d4` (SPINIT below) |
+| `town_site_mark_pictures` `G[0x372d00]` | SO022A … SO022C (marks 1 to 3) | `$1$SO022D` at `G[0x372d04]` (mark 4, `$1$AUTORUN@0xb0`) | none | `SETTOWNTEX@0x230`, `TOWN@0xc38` |
 
-Two more cells take the append's pictures without a chain: `G[0x37bd43]` = `$1$SO053.AGF` (`$1$AUTORUN@0xbf`), which
-SETMAPTEX loads as texture 0x58 when it is set (`SETMAPTEX@0x11d`..`0x12b`) and FIELD reads (`FIELD@0x1164b`); and the
-town's screens (`town_screen_script_ids`, INIT2 above) are a list by facility kind, which DEAL runs as
+Two more cells take the first append's pictures without a chain: `G[0x37bd43]` = `$1$SO053.AGF` (`$1$AUTORUN@0xbf`),
+which SETMAPTEX loads as texture 0x58 when it is set (`SETMAPTEX@0x11d`..`0x12b`) and FIELD reads (`FIELD@0x1164b`); and
+the town's screens (`town_screen_script_ids`, INIT2 above) are a list by facility kind, which DEAL runs as
 `G[0x373d69 + kind]`, rather than a chain.
 
 ### What is saved
@@ -337,7 +355,8 @@ for 1. The scenes are SCINIT's; the screens offer them through the SCJUMP chain.
 gallery (CGINIT), the scene replays (SPINIT), the music room (MUINIT) and the extras (EXINIT), with EUINIT's guide; the
 information screen shows BIINIT's battle topics, and the scenes show TUINIT's tutorials. Every table here is built at
 boot (SCINIT `INIT2@0x0`; CGINIT, SPINIT and MUINIT `@0x2a`..`0x30`; BIINIT `@0x36`; TUINIT, EUINIT and EXINIT
-`@0x45`..`0x4b`; their `$1$` layers in `$1$AUTORUN`); SCJUMP is the only one that runs on demand.
+`@0x45`..`0x4b`; their `$1$` and `$2$` layers in `$1$AUTORUN` and `$2$AUTORUN`); SCJUMP is the only one that runs on
+demand.
 
 ### The mode loop and the scene pass (SYSTEM4)
 
@@ -371,31 +390,34 @@ A scene pass (`SYSTEM4@0x30b`..`0x665`):
 
 ### SCINIT (scenes)
 
-Leader `G[0xb9066]`, capacity 10000. 597 scene ids are set, 0 to 6053: 554 by the base table (56 in 0xxx, 229 in 1xxx,
-48 in 2xxx, 102 in 3xxx, 95 in 4xxx, 24 in 5xxx) and 43 by `$1$SCINIT` (6000 to 6013, 6020 to 6036, 6040 to 6047 and
-6050 to 6053). Scene 0 is the prologue. One scene script holds several numbers: the base table names 122 scripts and
-`$1$SCINIT` six (`$1$SC6000`, `$1$SC6010` … `$1$SC6050`). No fragment writes a base id.
+Leader `G[0xb9066]`, capacity 10000. 605 scene ids are set, 0 to 6107: 554 by the base table (56 in 0xxx, 229 in 1xxx,
+48 in 2xxx, 102 in 3xxx, 95 in 4xxx, 24 in 5xxx), 43 by `$1$SCINIT` (6000 to 6013, 6020 to 6036, 6040 to 6047 and
+6050 to 6053) and 8 by `$2$SCINIT` (6100 to 6107, the BugBug stages' scenes). Scene 0 is the prologue. One scene
+script holds several numbers: the base table names 122 scripts, `$1$SCINIT` six (`$1$SC6000`, `$1$SC6010` …
+`$1$SC6050`) and `$2$SCINIT` one, `$2$SC6100`, for all eight. No fragment writes an id of a layer before it.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0xb9066]` | 1 |  | 597 | 126..16777623 | `scene_script_ids`: the script that plays the scene, a packed script id (126 is `SC0000.BIN`; an append's scenes carry its selector in the top byte). The scene pass copies it into `current_scene_script_id` (`SYSTEM4@0x327`) |
-| `G[0xbb776]` | 1 |  | 597 | 1..12, 12 distinct | `scene_offer_contexts`: the SCJUMP context whose rules offer the scene (below). 662 of the chain's 677 rules, and 61 of `$1$SCJUMP`'s 62, offer a scene in the context its cell gives. The handovers copy it into `scjump_context_id` (`TOWN@0x6dd`, `SELSTAGE@0x50f`) |
+| `G[0xb9066]` | 1 |  | 605 | 126..16777623 | `scene_script_ids`: the script that plays the scene, a packed script id (126 is `SC0000.BIN`; an append's scenes carry its selector in the top byte). The scene pass copies it into `current_scene_script_id` (`SYSTEM4@0x327`) |
+| `G[0xbb776]` | 1 |  | 605 | 1..12, 12 distinct | `scene_offer_contexts`: the SCJUMP context whose rules offer the scene (below). 662 of the chain's 677 rules, 61 of `$1$SCJUMP`'s 62 and all 11 of `$2$SCJUMP`'s offer a scene in the context its cell gives. The handovers copy it into `scjump_context_id` (`TOWN@0x6dd`, `SELSTAGE@0x50f`) |
 | `G[0xbde86]` | 1 |  | 0 |  | `scene_visit_ranks`: not written. The visit rules compare it, the scene in a slot against the new one (`SCJUMP@0x1ebf`, `$1$SCJUMP@0x147`): with every cell 0, a slot keeps the first scene a rule puts in it |
-| `G[0xc0596]` | 1 |  | 246 | 1 | `scene_on_map_flags`: 1 on a scene played over the map (217 base, 29 `$1$`). ALLMAP, FIELD and TOWN copy it into `scene_over_map` (above); SELSTAGE tests it (`SELSTAGE@0x1a4a`) |
+| `G[0xc0596]` | 1 |  | 254 | 1 | `scene_on_map_flags`: 1 on a scene played over the map (217 base, 29 `$1$`, all 8 of `$2$`). ALLMAP, FIELD and TOWN copy it into `scene_over_map` (above); SELSTAGE tests it (`SELSTAGE@0x1a4a`) |
 | `G[0xc2ca6]` | 3 | 0..2 | 220 | 1..99 | `scene_characters`: up to three characters a scene features, CNINIT ids (220 scenes, 215 base and 5 `$1$`; column 0 in 220, 1 in 29, 2 in 9). SELSTAGE draws each one's icon, CNINIT's `G[0x1c80b5 + id]` (`SELSTAGE@0xf96`, `label_1401` `@0x1408`); TOWN copies the three into its site's `G[0x4715 + 3 × site]` when the scene takes a visit slot (`TOWN@0x8b6`..`0x8dd`), which SETTOWNTEX draws (`SETTOWNTEX@0x135`) |
-| `GS[0x515]` | 1 |  | 597 | プロローグ / 初日終了、二日目開始 / 継授の譜 | `scene_titles`: the scene's title. SELSTAGE shows it in its list (`SELSTAGE@0xfba`) |
+| `GS[0x515]` | 1 |  | 605 | プロローグ / 初日終了、二日目開始 / 継授の譜 | `scene_titles`: the scene's title. SELSTAGE shows it in its list (`SELSTAGE@0xfba`) |
 
 The arrays lie back to back, 10000 apart; the block ends right before CGINIT's first array, `G[0xca1d6]`, and
 `scene_titles` ends right before MUINIT's titles, `GS[0x2c25]`.
 
 SCINIT writes 754 cells into the 554 base script cells (143 scenes are written twice; 15 of them get a different offer
 context the second time, and scene 2 a different title), 317 into 217 on-map cells and 291 into the character cells;
-`$1$SCINIT` writes 63 into 43 (18 twice; scene 6020 gets a different context and title), 44 into 29 and 6 into 5. The
-last write stands. Every scene has an offer cell, and every scene is offered by some rule.
+`$1$SCINIT` writes 63 into 43 (18 twice; scene 6020 gets a different context and title), 44 into 29 and 6 into 5;
+`$2$SCINIT` writes 11 into 8 (6104, 6106 and 6107 twice, with the same values), 11 into 8 and none into the
+character cells. The last write stands. Every scene has an offer cell, and every scene is offered by some rule.
 
 The scene scripts' comments name each scene: a scene's branch has a comment `▼Gnnnn　<kind>　<title>`, 1280 of them in
-the `SC` and `$1$SC` scripts. All 597 SCINIT ids have one; the other 683 comments name a number SCINIT does not list,
-each with an empty title. The kinds line up with the offer cell:
+the `SC` and `$1$SC` scripts and 10 more in `$2$SC6100`. All 605 SCINIT ids have one; the other 685 comments name a
+number SCINIT does not list, each with an empty title (`$2$SC6100`'s 6108 and 6109 among them). The kinds line up with
+the offer cell:
 
 | context | comment kind | scenes |
 |---|---|---|
@@ -404,12 +426,12 @@ each with an empty title. The kinds line up with the offer cell:
 | 3 | 訪問イベント, a visit (SELSTAGE's list) | 16 |
 | 4 | 親睦イベント, a bond event (the town's visit slots) | 217 |
 | 5 | ステージ開始イベント, a stage's start | 38 |
-| 6 | ステージ終了ＭＡＰ会話イベント, a stage's end on the map | 11 |
+| 6 | ステージ終了ＭＡＰ会話イベント, a stage's end on the map | 13 |
 | 7 | ステージ終了ＡＤＶイベント, a stage's end | 49 |
-| 8 | ターン開始イベント, a turn's start | 69 |
-| 9 | 戦闘前イベント, before a battle | 50 |
-| 10 | 戦闘後イベント, after a battle | 59 |
-| 11 | 配置物イベント, a placed object | 21 |
+| 8 | ターン開始イベント, a turn's start | 71 |
+| 9 | 戦闘前イベント, before a battle | 51 |
+| 10 | 戦闘後イベント, after a battle | 61 |
+| 11 | 配置物イベント, a placed object | 22 |
 | 12 | 行動後イベント, after an action | 10 (7, two ステージ終了ＭＡＰ会話 and one 戦闘後) |
 
 A chapter's opening sets `chapter_label` `GS[0x348]`, `chapter_title` `GS[0x349]` and `chapter_number` `G[0x46d8]`
@@ -418,7 +440,8 @@ scripts). `GAMESTART@0xf4c` sets the number to 0.
 
 ### SCJUMP (the scene dispatch)
 
-`SCJUMP` is slot 0 of a 32-slot chain whose slot 1 is `$1$SCJUMP` (0x1000207). TOWN, ALLMAP, FIELD and SELSTAGE walk
+`SCJUMP` is slot 0 of a 32-slot chain whose slot 1 is `$1$SCJUMP` (0x1000207) and slot 2 `$2$SCJUMP` (0x200001c).
+TOWN, ALLMAP, FIELD and SELSTAGE walk
 it with the index `G[0xb3ed2]`, each after setting `scjump_context_id`:
 
 | context | set and walked by |
@@ -459,22 +482,23 @@ kinds:
 
 The base chain has 677 rules: 446 turn rules, 20 list rules (17 scenes) and 211 visit rules (204 scenes), with 3076
 tests. `$1$SCJUMP` has 62: 1 list rule (6020), 6 visit rules and 55 turn rules; it has no rule for contexts 1, 2, 6 and
-12.
+12. `$2$SCJUMP` has 11 turn rules, all on the two BugBug stages (`current_stage` 511 or 512), for contexts 6 and 8 to
+11; each rule's scene is one of 6100 to 6107, and each rule asks that the scene's played flag is not yet set.
 
-| context | base rules (scenes) | `$1$SCJUMP` rules |
-|---|---|---|
-| 1 | 55 (49) | 0 |
-| 2 | 12 | 0 |
-| 3 | 20 list rules (17) | 1 |
-| 4 | 211 visit rules (204) | 6 |
-| 5 | 27 | 4 |
-| 6 | 11 | 0 |
-| 7 | 82 (43) | 8 |
-| 8 | 59 | 9 |
-| 9 | 69 (43) | 14 |
-| 10 | 101 (50) | 16 |
-| 11 | 17 | 4 |
-| 12 | 13 (10) | 0 |
+| context | base rules (scenes) | `$1$SCJUMP` rules | `$2$SCJUMP` rules (scenes) |
+|---|---|---|---|
+| 1 | 55 (49) | 0 | 0 |
+| 2 | 12 | 0 | 0 |
+| 3 | 20 list rules (17) | 1 | 0 |
+| 4 | 211 visit rules (204) | 6 | 0 |
+| 5 | 27 | 4 | 0 |
+| 6 | 11 | 0 | 2 |
+| 7 | 82 (43) | 8 | 0 |
+| 8 | 59 | 9 | 2 |
+| 9 | 69 (43) | 14 | 2 (1) |
+| 10 | 101 (50) | 16 | 4 (2) |
+| 11 | 17 | 4 | 1 |
+| 12 | 13 (10) | 0 | 0 |
 
 Fifteen base rules and one of `$1$SCJUMP`'s offer a scene in another context than its cell: scenes 1601, 1602, 1650,
 1653 and 1662 (rule context 1, cell 4), 1520 and 1521 (2, cell 4), 2055, 2202 and 2402 (3, cell 5), 4500 (8, cell 10) and
@@ -485,28 +509,29 @@ The visit marks are 1 to 4: 147 visit rules put mark 1 (the 親睦 scenes and th
 `特別試練のお知らせ`). The base rules fill sites 1 to 12; `$1$SCJUMP`'s sites 3 and 4.
 
 What the rules test. SCJUMP's 677 rules make 3076 tests, 1897 of them on cells of `scene_played_flags`; `$1$SCJUMP`'s
-62 make 212, 88 on played cells. The others are the screens' cells:
+62 make 212, 88 on played cells; `$2$SCJUMP`'s 11 make 33, 11 on played cells. The others are the screens' cells:
 
-| cell | tests (base, `$1$`) | what the scripts show |
+| cell | tests (base, `$1$`, `$2$`) | what the scripts show |
 |---|---|---|
-| `current_stage` `G[0x5efc]` | 379, 55 | The stage ("STINIT" below). Written by SELSTAGE, by the stage scenes (`SC2050@0x1438f` 75, `SC2200@0x6ed3` 147) and by `DEBUGFIELD@0x44` (999), `DEBUGFIELD2@0xa` (998); 25 scripts read it |
-| `G[0xa4a13]` | 205, 6 | INITGAME sets 0, CLOSE sets 1 (`CLOSE@0xed` …); TOWN tests it (`TOWN@0x90b`) |
-| `battle_side_in_turn` `G[0x9a1fa]` | 108, 28 | The side whose turn it is (`FIELD@0x9e7`, `@0x371b`, `@0xd1d9`; "The battle units" below) |
-| `battle_result` `G[0x96942]`, `battle_turn` `G[0x96943]`, `G[0x96949]` | 93, 54, 17; 8, 8, 4 | FIELD's: `battle_result` 0 to 3 (`FIELD@0x3c`, `@0x1aa1`, `@0x28eb`), `battle_turn` the turn counter (`FIELD@0x3cda`; "STINIT" below) |
-| `G[0x978eb]` … `G[0x978ed]` | 55, 3, 3; 8 | Characters 1 to 3's cells of `battle_character_unit_counts`: how many of their units are on the field |
+| `current_stage` `G[0x5efc]` | 379, 55, 11 | The stage ("STINIT" below). Written by SELSTAGE, by the stage scenes (`SC2050@0x1438f` 75, `SC2200@0x6ed3` 147) and by `DEBUGFIELD@0x44` (999), `DEBUGFIELD2@0xa` (998); 27 scripts read it |
+| `G[0xa4a13]` | 205, 6, 0 | INITGAME sets 0, CLOSE sets 1 (`CLOSE@0xed` …); TOWN tests it (`TOWN@0x90b`) |
+| `battle_side_in_turn` `G[0x9a1fa]` | 108, 28, 4 | The side whose turn it is (`FIELD@0x9e7`, `@0x371b`, `@0xd1d9`; "The battle units" below) |
+| `battle_result` `G[0x96942]`, `battle_turn` `G[0x96943]`, `G[0x96949]` | 93, 54, 17; 8, 8, 4; 2, 2, 1 | FIELD's: `battle_result` 0 to 3 (`FIELD@0x3c`, `@0x1aa1`, `@0x28eb`), `battle_turn` the turn counter (`FIELD@0x3cda`; "STINIT" below) |
+| `G[0x978eb]` … `G[0x978ed]` | 55, 3, 3; 8; 2 | Characters 1 to 3's cells of `battle_character_unit_counts`: how many of their units are on the field |
 | `G[0x46d9]` … `G[0x46e5]` | 211 | the visit slots themselves (a rule asks that its site is free) |
 | `G[0x0]` | 22 | `system_mode` |
 | `current_world_place` `G[0x5f00]` | 20, 1 | The ZOINIT place the party is at; ALLMAP sets it (`ALLMAP@0x25a`, `@0x11f6`) |
 
 ### The played and seen flags
 
-- `scene_played_flags` `G[0xee6 + number]`, int[10000], below the prefix: each scene's branch sets its cell as it
-  starts (`SC0010@0xccf` sets `G[0xef0]` for scene 10, `SC1000@0xccf` `G[0x12ce]` for 1000). The numbers SCINIT has no
-  scene for are the game's event flags: 1041 such numbers are written, spread over every thousand (3 to 9 after the
-  prologue, 54 to 59 …, 7001 to 7052 by the `CLOSE` hook, 226 numbers from 8137 to 8562 by `STANDFIELD` and
-  `$1$STANDFIELD`), by scenes and by those hooks. SETFATE and CHECKCONTRACT take a flag from a table as number + 1
-  (`SETFATE@0xbe`..`0xe9` with `G[0x18457e]`, `@0x118`..`0x143` with `G[0x185136]`), and ALLMAP, FIELD and MVRTN read
-  the bank by a base too. These are the game's story flags; SCJUMP tests them most (above).
+- `scene_played_flags` `G[0xee6 + number]`, int[10000], below the prefix: each scene's branch sets its cell as it starts
+  (`SC0010@0xccf` sets `G[0xef0]` for scene 10, `SC1000@0xccf` `G[0x12ce]` for 1000). The numbers SCINIT has no scene
+  for are the game's event flags: 1044 such numbers are written, spread over every thousand (3 to 9 after the prologue,
+  54 to 59 …, 6108 and 6109 by `$2$SC6100`, 7001 to 7052 by the `CLOSE` hook, 226 numbers from 8137 to 8562 by
+  `STANDFIELD` and `$1$STANDFIELD`, and 8138 by `$2$READYWORLD`), by scenes and by those hooks. SETFATE and
+  CHECKCONTRACT take a flag from a table as number + 1 (`SETFATE@0xbe`..`0xe9` with `G[0x18457e]`, `@0x118`..`0x143`
+  with `G[0x185136]`), and ALLMAP, FIELD and MVRTN read the bank by a base too. These are the game's story flags; SCJUMP
+  tests them most (above).
 - `scene_seen_flags` `G[0xa8e70 + number]`, int[10000], below the prefix and kept in the shared profile: set at a
   scene's end by the pass and by the scene script itself (`SC0010@0xbe5`..`0xc37`, under the same switches), and by
   EXTRA after an extra (`EXTRA@0xeb9`..`0xecc`). `INFO@0xde`..`0xe5` loads all of them; `INFOCH` and `INFOVO` unlock
@@ -526,15 +551,16 @@ HMODE and EXTRA) builds the three rooms' lists from the tables below and the eng
 
 ### CGINIT (the CG gallery)
 
-Leader `G[0xca1d6]`, capacity 3000, stride 3: an entry's first cell is its CG picture. 1205 entries, ids 1 to 1205:
-1171 base and 34 from `$1$CGINIT` (1172 to 1205, tab 20: `cg_gallery_tabs` 21, the tab + 1).
+Leader `G[0xca1d6]`, capacity 3000, stride 3: an entry's first cell is its CG picture. 1224 entries, ids 1 to 1224:
+1171 base, 34 from `$1$CGINIT` (1172 to 1205, tab 20: `cg_gallery_tabs` 21, the tab + 1) and 19 from `$2$CGINIT`
+(1206 to 1224, tab 21: `cg_gallery_tabs` 22; the `$2$EV0950…` CGs, with thumbnails and no save picture).
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0xca1d6]` | 3 | 0..2 | 1205 | `EV0001AAA.AGF`, `EVT0001AAA.AGF`, `EVM…` | `cg_gallery_pictures`: column 0 the CG (`EVnnnn`, 1205); column 1 its thumbnail (`EVTnnnn`, 1205), which CGVIEWER draws at 128 × 72 in its strip (`CGVIEWER@0x1c52`..`0x1c72`) beside column 0 at full size (`@0x104f`, `@0x1085`); column 2 (`EVMnnnn`, 600) the picture SAVE puts in a slot's thumbnail when that CG is on screen (`SAVE@0xc7d`..`0xcba`) |
-| `G[0xcc4fe]` | 1 |  | 1205 | 1..12, 21 | `cg_gallery_tabs`: the tab, 1 to 12 and 21 for the append (81 to 132 entries a tab); SETMEMOIR files the entry in tab − 1 (`SETMEMOIR@0x5e`) |
-| `G[0xcd0b6]` | 1 |  | 1205 | 1..12 | `cg_gallery_pages`: the page in the tab (`SETMEMOIR@0x6c`) |
-| `G[0xcdc6e]` | 1 |  | 1205 | 1..27 | `cg_gallery_slots`: the place on the page (`SETMEMOIR@0x50`, `@0x81`); 144 pages hold 1 to 27 entries, no two in one place |
+| `G[0xca1d6]` | 3 | 0..2 | 1224 | `EV0001AAA.AGF`, `EVT0001AAA.AGF`, `EVM…` | `cg_gallery_pictures`: column 0 the CG (`EVnnnn`, 1224); column 1 its thumbnail (`EVTnnnn`, 1224), which CGVIEWER draws at 128 × 72 in its strip (`CGVIEWER@0x1c52`..`0x1c72`) beside column 0 at full size (`@0x104f`, `@0x1085`); column 2 (`EVMnnnn`, 600) the picture SAVE puts in a slot's thumbnail when that CG is on screen (`SAVE@0xc7d`..`0xcba`) |
+| `G[0xcc4fe]` | 1 |  | 1224 | 1..12, 21, 22 | `cg_gallery_tabs`: the tab, 1 to 12, 21 for the first append and 22 for the second (77 to 132 entries in a base tab, 34 in 21, 19 in 22); SETMEMOIR files the entry in tab − 1 (`SETMEMOIR@0x5e`) |
+| `G[0xcd0b6]` | 1 |  | 1224 | 1..12 | `cg_gallery_pages`: the page in the tab (`SETMEMOIR@0x6c`) |
+| `G[0xcdc6e]` | 1 |  | 1224 | 1..27 | `cg_gallery_slots`: the place on the page (`SETMEMOIR@0x50`, `@0x81`); 146 pages hold 1 to 27 entries, no two in one place |
 | `G[0xce826]` | 1 |  | 14 | 12..458, 12 distinct | `cg_view_offset_x`: for a CG larger than the screen, CGVIEWER places it at minus this x (`CGVIEWER@0x19ec`..`0x1a12`) |
 | `G[0xcf3de]` | 1 |  | 14 | 4..648, 12 distinct | `cg_view_offset_y`: the same for y (`CGVIEWER@0x19ff`) |
 | `G[0xcff96]` | 1 |  | 155 | `CI0043A.AGF` …, 31 distinct | `cg_gallery_alt_unlocks`: a second picture (a `CI` picture) that unlocks the entry when the CG itself has not been shown (`SETMEMOIR@0xaf`..`0xe9`) |
@@ -559,15 +585,15 @@ Leader `G[0xdcabb]`, capacity 240, group 6: an entry is `6 × page + slot`, 40 p
 | `G[0xdcbab]` | 1 |  | 45 | 1..2 (2 × 43, 1 × 2) | `replay_kinds`: 2 runs the entry as a scene (`call-script`, `HMODE@0xd77`..`0xd82`, with `scene_run_mode` −1 for the setup and 0 for the call), 1 plays it as a movie (`play-modal-movie-to-surface`, `HMODE@0xfe4`..`0xfef`) (`HMODE@0x930`..`0x94f`) |
 
 The base table fills pages 0 to 6 (6 slots each) and page 30 (the two movies, slots 180 and 181); `$1$SPINIT` page 10
-slot 0 (`$1$SP6012`). SETMEMOIR sets `replay_seen_flags` `G[0xdccc6 + entry]` for each entry the catalog marks seen and
-counts them in `replay_seen_count` `G[0xdccc4]`, all in `replay_entry_count` `G[0xdccc5]`, and `replay_seen_percent`
-`G[0xdccc3]` (`SETMEMOIR@0x17a`..`0x22a`); HMODE offers a slot only when its flag is set (`HMODE@0x907`..`0x92f`).
-`replay_page_sheets` `G[0xdcc9b + page]` holds the pages' pictures: HMODE shows a page for each one set
-(`HMODE@0xa2a`..`0xa44`).
+slot 0 (`$1$SP6012`). `$2$SPINIT` is empty: the second append adds no replay. SETMEMOIR sets `replay_seen_flags`
+`G[0xdccc6 + entry]` for each entry the catalog marks seen and counts them in `replay_seen_count` `G[0xdccc4]`, all in
+`replay_entry_count` `G[0xdccc5]`, and `replay_seen_percent` `G[0xdccc3]` (`SETMEMOIR@0x17a`..`0x22a`); HMODE offers a
+slot only when its flag is set (`HMODE@0x907`..`0x92f`). `replay_page_sheets` `G[0xdcc9b + page]` holds the pages'
+pictures: HMODE shows a page for each one set (`HMODE@0xa2a`..`0xa44`).
 
 ### MUINIT (the music room)
 
-Leader `G[0xdcdb6]`, capacity 100. 37 tracks, ids 1 to 37; `$1$MUINIT` writes nothing.
+Leader `G[0xdcdb6]`, capacity 100. 37 tracks, ids 1 to 37; `$1$MUINIT` and `$2$MUINIT` write nothing.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -581,13 +607,14 @@ in id order) and counts them in `music_unlocked_count` `G[0xdce7f]`, all in `mus
 
 ### EXINIT (the extras)
 
-Three arrays of capacity 100 after MUINIT's list, one entry, id 1 (`EXINIT@0x0`..`0xa`):
+Three arrays of capacity 100 after MUINIT's list, two entries: id 1 (`EXINIT@0x0`..`0xa`) and id 2, the second
+append's (`$2$EXINIT@0x0`..`0xa`; `$1$EXINIT` is empty):
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0xdcee5]` | 1 |  | 1 | 10 | Not read: no script reads it by a base |
-| `G[0xdcf49]` | 1 |  | 1 | `EX0001.BIN` | `extra_scripts`: the extra's script; EXTRA lists every id with one (`EXTRA@0xa02`) and runs it with `scene_run_mode` 0 (`EXTRA@0xd40`..`0xd4c`) |
-| `G[0xdcfad]` | 1 |  | 1 | `EXT0001.AGF` | `extra_thumbnails`: the picture EXTRA shows for it (`EXTRA@0x1267`..`0x128a`) |
+| `G[0xdcee5]` | 1 |  | 2 | 10, 20 | Not read: no script reads it by a base |
+| `G[0xdcf49]` | 1 |  | 2 | `EX0001.BIN`, `$2$EX0002.BIN` | `extra_scripts`: the extra's script; EXTRA lists every id with one (`EXTRA@0xa02`) and runs it with `scene_run_mode` 0 (`EXTRA@0xd40`..`0xd4c`) |
+| `G[0xdcfad]` | 1 |  | 2 | `EXT0001.AGF`, `$2$EXT0002.AGF` | `extra_thumbnails`: the picture EXTRA shows for it (`EXTRA@0x1267`..`0x128a`) |
 
 What unlocks an extra is not read: EXTRA tests no catalog entry or flag for it.
 
@@ -608,7 +635,7 @@ The block ends right before BIINIT's first array.
 
 ### BIINIT (the battle topics)
 
-Capacity 100, 34 topics, ids 1 to 34; `$1$BIINIT` writes nothing.
+Capacity 100, 34 topics, ids 1 to 34; `$1$BIINIT` and `$2$BIINIT` write nothing.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -620,7 +647,7 @@ INFO runs INFOBA (`INFO@0x66`). Every topic is listed; no flag gates one.
 
 ### TUINIT (tutorials)
 
-Leader `G[0x188c33]`, capacity 100. 27 tutorials, ids 1 to 27; `$1$TUINIT` writes nothing.
+Leader `G[0x188c33]`, capacity 100. 27 tutorials, ids 1 to 27; `$1$TUINIT` and `$2$TUINIT` write nothing.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -658,23 +685,25 @@ array is written, and no screen lists the tutorials.
 ## Characters, voices, fates and the books
 
 Six tables describe the people of the game and what its books show. INIT2 calls them in this order: CNINIT
-`INIT2@0x3`, CVINIT `@0x33`, VIINIT `@0x39`, CIINIT `@0x3c`, CFINIT `@0x3f` and FTINIT `@0x42`. `$1$AUTORUN` then
-calls the append's fragments at the same offsets. `$1$VIINIT` is a bare `exit`. Checked against the executed image, no
-fragment writes a cell the base writes:
+`INIT2@0x3`, CVINIT `@0x33`, VIINIT `@0x39`, CIINIT `@0x3c`, CFINIT `@0x3f` and FTINIT `@0x42`. `$1$AUTORUN` and
+`$2$AUTORUN` then call their fragments at the same offsets. `$1$VIINIT` is a bare `exit`, and of the second append's
+only `$2$CNINIT` writes anything. Checked against the executed image, no fragment writes a cell a layer before it
+writes:
 
-- `$1$CNINIT`, `$1$CIINIT` and `$1$FTINIT` only add records.
+- `$1$CNINIT`, `$1$CIINIT` and `$1$FTINIT` only add records, and so does `$2$CNINIT`: the four BugBug issues that
+  fight on its stages, 2701 ＢｕｇＢｕｇ２５０号, 2702 ＢｕｇＢｕｇその他, 2703 ＢｕｇＢｕｇ創刊号 and 2704 ガラスの壁.
 - `$1$CVINIT` adds setting 43 カーリアン and character 61's setting.
 - `$1$CFINIT` adds character 61's two forms and a ninth form, タオル, to character 1, in a column the base leaves
   empty (`$1$CFINIT@0x0`).
 
-| table | records | ids | capacity | leader | `$1$` adds |
-|---|---|---|---|---|---|
-| CNINIT (characters) | 348 (326 + 22) | 1..3352 | 4000 | `G[0x18a854]` | 22 ids: 61 カーリアン, 357..359, 511, 558..560, 755, 1153, 1450..1453, 1552, 1764, 2152, 3280..3283, 3352 |
-| CVINIT (voice settings) | 44 (43 + 1) | 0..43 | 4000 | `G[0x1898b3]` | setting 43; character 61's setting |
-| VIINIT (the glossary) | 76 | 1..205 | 1000 | `G[0xdd1b5]` | none |
-| CIINIT (人物 profiles) | 45 (44 + 1) | 1..61 | 1000 | `G[0xe4acd]` | id 61 |
-| CFINIT (character forms) | 50 characters, 137 forms (134 + 3) | 1..85 | 1000 | `GS[0x7c39]`, 20 per id | forms of 1 and 61 |
-| FTINIT (fates, 運命) | 97 (88 + 9) | 1..542 | 1000 | `G[0x184196]` | 9 ids: 70, 71, 195, 196, 270, 271, 390..392 |
+| table | records | ids | capacity | leader | `$1$` adds | `$2$` adds |
+|---|---|---|---|---|---|---|
+| CNINIT (characters) | 352 (326 + 22 + 4) | 1..3352 | 4000 | `G[0x18a854]` | 22 ids: 61 カーリアン, 357..359, 511, 558..560, 755, 1153, 1450..1453, 1552, 1764, 2152, 3280..3283, 3352 | 4 ids: 2701..2704 |
+| CVINIT (voice settings) | 44 (43 + 1) | 0..43 | 4000 | `G[0x1898b3]` | setting 43; character 61's setting | none |
+| VIINIT (the glossary) | 76 | 1..205 | 1000 | `G[0xdd1b5]` | none | none |
+| CIINIT (人物 profiles) | 45 (44 + 1) | 1..61 | 1000 | `G[0xe4acd]` | id 61 | none |
+| CFINIT (character forms) | 50 characters, 137 forms (134 + 3) | 1..85 | 1000 | `GS[0x7c39]`, 20 per id | forms of 1 and 61 | none |
+| FTINIT (fates, 運命) | 97 (88 + 9) | 1..542 | 1000 | `G[0x184196]` | 9 ids: 70, 71, 195, 196, 270, 271, 390..392 | none |
 
 Every array of these tables lies above the saved prefix (`G[0xb3e48]`, `GS[0x35a]`), so none of it is saved: INIT2
 writes them again after a load restores the save. What a character carries is kept in separate arrays below the
@@ -724,35 +753,35 @@ reports no write ahead of a record.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x18a854]` | 1 |  | 348 | 1..3352, 291 distinct | The base character: its own id for most. 57 point elsewhere: ニック 4, 6, 7 → 5; 81 ノエリア（竜化） → 22; enemy forms 551..555 → 11..19. The page reads the voice setting through it, `G[0x18b7f4][G[0x18a854][speaker]]` (`SC0000@0xec4`..`0xee7`; RESULT `@0xdf`). SETUN uses it for a character below 100: the unit's costume `G[0x99f70]` = the saved `G[0xa6ecc][base]` (`SETUN@0xabb`). 192 scripts read it. |
-| `G[0x1915b5]` | 1 |  | 326 | 1 | Listed in the 図鑑's unit book. INFO counts these characters, and those of them the saved `G[0xac520]` marks as met (`INFO@0x108`..`0x148`). INFOUN lists them (`INFOUN@0xa56`). |
-| `G[0x192555]` | 1 |  | 348 | 10..33510, 338 distinct | The sort key. DEAL (`@0xa`), INFOUN (`@0xa24`, sort-indices-by-key-sum over 4000), FELLOW (`@0xa42`) and ORGANIZE (`@0x1066`) sort by it. |
-| `G[0x1934f5]` | 1 |  | 348 | 1×123, 2×116, 3×109 | The sex. A speaker with no voice setting speaks with setting 2 一般女性 when it is 2, else setting 1 一般男性 (`SC0000@0xeef`..`0xf0c`). DRAWUNPARAM draws a mark for 1 and 2 only (`DRAWUNPARAM@0x6ce`). 188 scripts read it. |
+| `G[0x18a854]` | 1 |  | 352 | 1..3352, 295 distinct | The base character: its own id for most. 57 point elsewhere: ニック 4, 6, 7 → 5; 81 ノエリア（竜化） → 22; enemy forms 551..555 → 11..19. The page reads the voice setting through it, `G[0x18b7f4][G[0x18a854][speaker]]` (`SC0000@0xec4`..`0xee7`; RESULT `@0xdf`). SETUN uses it for a character below 100: the unit's costume `G[0x99f70]` = the saved `G[0xa6ecc][base]` (`SETUN@0xabb`). 192 scripts read it. |
+| `G[0x1915b5]` | 1 |  | 330 | 1 | Listed in the 図鑑's unit book. INFO counts these characters, and those of them the saved `G[0xac520]` marks as met (`INFO@0x108`..`0x148`). INFOUN lists them (`INFOUN@0xa56`). |
+| `G[0x192555]` | 1 |  | 352 | 10..33510, 342 distinct | The sort key. DEAL (`@0xa`), INFOUN (`@0xa24`, sort-indices-by-key-sum over 4000), FELLOW (`@0xa42`) and ORGANIZE (`@0x1066`) sort by it. |
+| `G[0x1934f5]` | 1 |  | 352 | 1×123, 2×116, 3×113 | The sex. A speaker with no voice setting speaks with setting 2 一般女性 when it is 2, else setting 1 一般男性 (`SC0000@0xeef`..`0xf0c`). DRAWUNPARAM draws a mark for 1 and 2 only (`DRAWUNPARAM@0x6ce`). 188 scripts read it. |
 | `G[0x194495]` | 1 |  | 24 | 1..17 | The faith. On 24 story characters (2..53). Each value names AFINIT's god `GS[0x1bc94 + v − 1]` (バリハルト 1 … 神の戒土 17), and every one agrees with the profile's 「信仰：」 line, CIINIT line 1 (ラヴィリエ 1 バリハルト, ミストリア 5 ルク・クヴァルナ). No script reads it. |
-| `G[0x195435]` | 1 |  | 341 | 1..15 | The race. AFINIT's names `GS[0x1bcf8 + race − 1]` agree: 人間 1 … 精霊 5, 魔族 7, 幻獣 9 … 一般 15 (ニック 9, ウンディーネ 5, ゲネラル＝パウゼ 7). DRAWUNPARAM draws its icon (`@0x662`). FIELD applies a kind-9 skill to a unit when SKINIT's `G[0x1fd63c][skill]` equals this race, or `G[0x1fc69c][skill]` equals the character (`FIELD@0x955c`). |
-| `G[0x1963d5]` | 1 |  | 340 | 1×122, 2×63, 3×83, 4×72 | The element: AFINIT's names `GS[0x1bc89 + v]` are 無 0, 地 1, 水 2, 風 3, 火 4. SETUN copies it to the unit's `G[0x99480]` (`SETUN@0xe03`), and DRAWUNPARAM draws it (`@0x627`). CALCDAMAGE uses the attacker's when the skill has no element, SKINIT `G[0x20a15c]` (`CALCDAMAGE@0x701`). EDUCATE (`@0x101c`), FELLOW (`@0x1210`) and INFOUN (`@0x12d9`) read it too. |
+| `G[0x195435]` | 1 |  | 345 | 1..15 | The race. AFINIT's names `GS[0x1bcf8 + race − 1]` agree: 人間 1 … 精霊 5, 魔族 7, 幻獣 9 … 一般 15 (ニック 9, ウンディーネ 5, ゲネラル＝パウゼ 7). DRAWUNPARAM draws its icon (`@0x662`). FIELD applies a kind-9 skill to a unit when SKINIT's `G[0x1fd63c][skill]` equals this race, or `G[0x1fc69c][skill]` equals the character (`FIELD@0x955c`). |
+| `G[0x1963d5]` | 1 |  | 344 | 1×124, 2×64, 3×84, 4×72 | The element: AFINIT's names `GS[0x1bc89 + v]` are 無 0, 地 1, 水 2, 風 3, 火 4. SETUN copies it to the unit's `G[0x99480]` (`SETUN@0xe03`), and DRAWUNPARAM draws it (`@0x627`). CALCDAMAGE uses the attacker's when the skill has no element, SKINIT `G[0x20a15c]` (`CALCDAMAGE@0x701`). EDUCATE (`@0x101c`), FELLOW (`@0x1210`) and INFOUN (`@0x12d9`) read it too. |
 | `G[0x197375]` | 1 |  | 9 | 1×8, 2×1 | A link to `G[0x198315]`'s character: ニック 5..7 (to 1), the shikigami and the 浸食者 82..85 (to 17 or 23), 81 ノエリア（竜化） (2, to 22) and 2352 (to 2351). With 1: UNITECH copies the linked one's level (`UNITECH@0x1ed`); FIELD credits the linked character with a kill (`FIELD@0xb18f`); GAMESTART takes the higher of the two levels (`GAMESTART@0x803`..`0x847`). With 2: a defeat also marks the linked character defeated (`DEFEATCH@0x3d1`..`0x3ed`). ORGANIZE reads it 13 times; ADDMEDAL, RETREATUN and INIT2 (`@0x34c`) read it too. |
 | `G[0x198315]` | 1 |  | 9 | 1, 17, 22, 23, 2351 | The linked character. |
 | `G[0x1992b5]` | 1 |  | 4 | 17, 23 | An owner, on 82..85: 17 ツムギ owns the shikigami 82 and 83, 23 メザルボ the 浸食者 84 and 85. When a character joins, UNITECH also joins a linked character this names as its owner, when a skill the joining character holds names it (`G[0x1fc69c]`, for skills in the saved `G[0xa6f30]`; `UNITECH@0x539`..`0x547`). |
 | `G[0x19a255]` | 1 |  | 27 | 1 | A large unit, on 27 big monsters: the dragons, greater demons, ガリニスの守護樹, 魔神ウァピュラ. It also covers the six hexes around its own (FIELD `@0x213a` with the neighbour offsets `G[0x376299]`, `G[0x3762a5]` and the map `G[0x959c2]`; `CHECKSTAY@0x43`). FIELD reads it 48 times. |
-| `G[0x19b1f5]` | 1 |  | 327 | 2..50, 42 distinct | The base level. UNITECH sets the saved level `G[0xa6cd8]` from it while that is 0 (`UNITECH@0x39`). SETUN sets the unit's level `G[0x98abc]` from it (`SETUN@0x159`); a named character's unit later takes the saved level (`SETUN@0x79d`). GAMESTART rejoins a carried-over character only when this is not 0 (`GAMESTART@0x7e7`). |
-| `G[0x19c195]` | 6 | 0..5 | 327 | 1..2 | Six terrain aptitudes, copied to the unit's `G[0x98b52][6]` (`SETUN@0xd`) and clamped to 0..2 (`SETUN@0xd96`). MVSEEK reads the unit's at the terrain kind of the hex, `G[0x35c088][tile] − 1`: 0 blocks the step, otherwise the step costs 3 − aptitude (`MVSEEK@0x51d`..`0x586`); FIELD does the same for a defender (`FIELD@0x66d1`). DRAWUNPARAM draws six icons by value (`@0x757`). The columns are SKINIT's terrain adaptations' (0 空, 1 地上, 2 水, 3 雪, 4 溶岩, 5 荒地, `skill_terrain_adaptations`), which SETUN adds to the unit's column by column (`SETUN@0x88d`..`0x8ae`), as GRINIT's gains are (`SETUN@0x638`..`0x659`). |
-| `G[0x1a1f55]` | 10 | 0..9 | 327 | 0..999, 125 distinct | Ten stats, copied to the unit's `G[0x98c7e][10]` (`SETUN@0x34`); columns below. Character 1's are {3, 2, 4, 30, 6, 1, 7, 2, 10, 0}; 3001's {3, 9, 2, 500, 30, 25, 45, 30, 40, 0}. |
+| `G[0x19b1f5]` | 1 |  | 331 | 2..50, 42 distinct | The base level. UNITECH sets the saved level `G[0xa6cd8]` from it while that is 0 (`UNITECH@0x39`). SETUN sets the unit's level `G[0x98abc]` from it (`SETUN@0x159`); a named character's unit later takes the saved level (`SETUN@0x79d`). GAMESTART rejoins a carried-over character only when this is not 0 (`GAMESTART@0x7e7`). |
+| `G[0x19c195]` | 6 | 0..5 | 331 | 1..2 | Six terrain aptitudes, copied to the unit's `G[0x98b52][6]` (`SETUN@0xd`) and clamped to 0..2 (`SETUN@0xd96`). MVSEEK reads the unit's at the terrain kind of the hex, `G[0x35c088][tile] − 1`: 0 blocks the step, otherwise the step costs 3 − aptitude (`MVSEEK@0x51d`..`0x586`); FIELD does the same for a defender (`FIELD@0x66d1`). DRAWUNPARAM draws six icons by value (`@0x757`). The columns are SKINIT's terrain adaptations' (0 空, 1 地上, 2 水, 3 雪, 4 溶岩, 5 荒地, `skill_terrain_adaptations`), which SETUN adds to the unit's column by column (`SETUN@0x88d`..`0x8ae`), as GRINIT's gains are (`SETUN@0x638`..`0x659`). |
+| `G[0x1a1f55]` | 10 | 0..9 | 331 | 0..999, 125 distinct | Ten stats, copied to the unit's `G[0x98c7e][10]` (`SETUN@0x34`); columns below. Character 1's are {3, 2, 4, 30, 6, 1, 7, 2, 10, 0}; 3001's {3, 9, 2, 500, 30, 25, 45, 30, 40, 0}. |
 | `G[0x1abb95]` | 3 | 0..2 | 27 | 1..4 | On the 27 party characters: the counts of skill slots of kinds 2, 3 and 4; slot 0 is always kind 1. UNITECH builds the slot kinds `G[0x37a52d][9]` from them (`UNITECH@0x29d`..`0x317`); EQUIP reads them (`@0xe97`). |
-| `G[0x1aea75]` | 9 | 0..8 | 327 | SKINIT ids 11..3721, 543 distinct | The innate skills. SETUN packs them into the unit's `G[0x98e72][10]` (`SETUN@0x92`). At a join UNITECH puts them into the saved slots `G[0xa57c0][ch][9]` by the slot kind SKINIT gives, `G[0x1f499c]` (kind 5 fits any slot), and takes the costume `G[0xa6ecc]` from one with `G[0x1f787c] > 0` (`UNITECH@0x337`). It then runs ADDMEDAL on each, with `G[0x1f1aba]` = the skill and `G[0x1f1abb]` = 1 (`UNITECH@0x4a5`). INFOUN (`@0xc6d`) and ADDMEDAL (`@0x170`) read it too. |
-| `G[0x1b7715]` | 1 |  | 292 | 1..66, 21 distinct | An enemy's battle routine, an RTINIT record (ids 200 and up). FIELD puts it into the unit's `G[0x99548]` unless the map object gives one, `G[0x360518]` (`FIELD@0x36c1`). MVRTN runs it as `G[0x239c1c]`, a row of `G[0x239c1e][routine][50]` (`MVRTN@0xc3`). |
-| `G[0x1b86b5]` | 1 |  | 273 | 1..9 | Points an enemy leaves on its hex when defeated. FIELD adds them to the hex's cell `G[0x95ba6][y][x]` (`FIELD@0xb147`..`0xb15d`) and draws the cell's mark (`label_decb`). When a unit of side s is on the hex, FIELD adds the cell to the side's pool `G[0x9a200][s]`, at most `G[0x9a205][s]`, and empties it (`FIELD@0x8485`..`0x84df`, `@0x14044`..`0x140bc`). That the pool pays for actions is from stat column 9. |
+| `G[0x1aea75]` | 9 | 0..8 | 331 | SKINIT ids 11..3725, 554 distinct | The innate skills. SETUN packs them into the unit's `G[0x98e72][10]` (`SETUN@0x92`). At a join UNITECH puts them into the saved slots `G[0xa57c0][ch][9]` by the slot kind SKINIT gives, `G[0x1f499c]` (kind 5 fits any slot), and takes the costume `G[0xa6ecc]` from one with `G[0x1f787c] > 0` (`UNITECH@0x337`). It then runs ADDMEDAL on each, with `G[0x1f1aba]` = the skill and `G[0x1f1abb]` = 1 (`UNITECH@0x4a5`). INFOUN (`@0xc6d`) and ADDMEDAL (`@0x170`) read it too. |
+| `G[0x1b7715]` | 1 |  | 296 | 1..80, 22 distinct | An enemy's battle routine, an RTINIT record (ids 200 and up). FIELD puts it into the unit's `G[0x99548]` unless the map object gives one, `G[0x360518]` (`FIELD@0x36c1`). MVRTN runs it as `G[0x239c1c]`, a row of `G[0x239c1e][routine][50]` (`MVRTN@0xc3`). |
+| `G[0x1b86b5]` | 1 |  | 274 | 1..9 | Points an enemy leaves on its hex when defeated. FIELD adds them to the hex's cell `G[0x95ba6][y][x]` (`FIELD@0xb147`..`0xb15d`) and draws the cell's mark (`label_decb`). When a unit of side s is on the hex, FIELD adds the cell to the side's pool `G[0x9a200][s]`, at most `G[0x9a205][s]`, and empties it (`FIELD@0x8485`..`0x84df`, `@0x14044`..`0x140bc`). That the pool pays for actions is from stat column 9. |
 | `G[0x1b9655]` | 1 |  | 47 | 1416..2571, 44 distinct | A medal, a SKINIT id, that an enemy (ids 356..3351) gives when defeated: FIELD adds it to the battle's drop list `L[0xc70b]` (`FIELD@0xb1a9`..`0xb1ca`) and later runs GETMEDAL on each, with `G[0x1f1aba]` = the medal and `G[0x1f1abb]` = 1 (`FIELD@0xb8ab`..`0xb8bc`). |
-| `G[0x1ba5f5]` | 4 | 0..3 | 61 | 1..5 | Four amounts an enemy (ids 353..3352) gives its killer. FIELD adds them to the killer's saved `G[0xa4a78][ch][4]`, kept within 0..999 (`FIELD@0xb1ee`..`0xb27d`), then counts the kill in `G[0xa6d3c][ch]` (`FIELD@0xb285`). DRAWUNPARAM draws the saved four for a party character and these four for an enemy (`@0xea5`, `@0xeb8`). The four are board points by cell kind, attack, magic, hit and evasion (`character_board_points`). |
-| `G[0x1be475]` | 3 | 0..2 | 341 | pictures | The field pictures, copied to the unit's `G[0x99fa2][3]` (`SETUN@0xe5`). FIELD draws column 0, the unit on the map (`FIELD@0x4608`; `SETMAPTEX@0x16b`), and column 1 on element 0x15e (`FIELD@0x1339c`). EQUIP (`@0x1d2b`), SETTOWNTEX (`@0x181`) and STACKMEDAL (`@0x7c5`) read column 2. |
-| `G[0x1c1355]` | 7 | 0..6 | 337 | pictures | Seven more pictures, copied to the unit's `G[0x9a038][7]` (`SETUN@0x10c`). Their readers: column 0 FIELD (`@0x10f57`); 1 EDUCATE (`@0xf37`), ENROLL (`@0x1bb4`), EQUIP, FELLOW, STACKMEDAL; 2 SHOP (`@0x13f8`), FIELD (`@0x1231c`), ORGANIZE (`@0x1ef9`); 3 EQUIP, STACKMEDAL; 4 ENROLL (`@0x1d7e`); 5 DEFEATCH (`@0x0`), DEBUGAM, DEBUGFIELD; 6 FIELD (`@0x14a74`). |
+| `G[0x1ba5f5]` | 4 | 0..3 | 62 | 1..5 | Four amounts an enemy (ids 353..3352) gives its killer. FIELD adds them to the killer's saved `G[0xa4a78][ch][4]`, kept within 0..999 (`FIELD@0xb1ee`..`0xb27d`), then counts the kill in `G[0xa6d3c][ch]` (`FIELD@0xb285`). DRAWUNPARAM draws the saved four for a party character and these four for an enemy (`@0xea5`, `@0xeb8`). The four are board points by cell kind, attack, magic, hit and evasion (`character_board_points`). |
+| `G[0x1be475]` | 3 | 0..2 | 345 | pictures | The field pictures, copied to the unit's `G[0x99fa2][3]` (`SETUN@0xe5`). FIELD draws column 0, the unit on the map (`FIELD@0x4608`; `SETMAPTEX@0x16b`), and column 1 on element 0x15e (`FIELD@0x1339c`). EQUIP (`@0x1d2b`), SETTOWNTEX (`@0x181`) and STACKMEDAL (`@0x7c5`) read column 2. |
+| `G[0x1c1355]` | 7 | 0..6 | 341 | pictures | Seven more pictures, copied to the unit's `G[0x9a038][7]` (`SETUN@0x10c`). Their readers: column 0 FIELD (`@0x10f57`); 1 EDUCATE (`@0xf37`), ENROLL (`@0x1bb4`), EQUIP, FELLOW, STACKMEDAL; 2 SHOP (`@0x13f8`), FIELD (`@0x1231c`), ORGANIZE (`@0x1ef9`); 3 EQUIP, STACKMEDAL; 4 ENROLL (`@0x1d7e`); 5 DEFEATCH (`@0x0`), DEBUGAM, DEBUGFIELD; 6 FIELD (`@0x14a74`). |
 | `G[0x1c80b5]` | 1 |  | 49 | pictures | A picture on ids 1..85, copied to the unit's `G[0x9a196]` (`SETUN@0x13a`); BRIEF (`@0x6da`) and SELSTAGE (`@0x1408`) draw it. |
 | `G[0x1c9055]` | 1 |  | 27 | pictures | A picture of the 27 party characters, copied to the unit's `G[0x9a1c8]` (`SETUN@0x14d`). EDUCATE draws it on element 0x66 (`EDUCATE@0xfc5`). |
 | `G[0x1c9ff5]` | 40 | 1..20 | 261 | voice clips, 1276 distinct | Battle voices by situation, the column in `G[0xb3e6c]`. FIELD plays column 4 (`FIELD@0x21df`) and RESULT 7 + `G[0x96942]` (`RESULT@0x39`). The voice setting is chosen as the ADV page chooses it, for the speaker `G[0xb8d00]` (`RESULT@0xc4`..). A voice is skipped when the unit's costume skill `G[0xb8d01]` has SKINIT's `G[0x1f881c]` set. FIELD reads it 16 times; DEFEATCH and ENROLL read it too. |
 | `GS[0xd229]` | 4 | 0..3 | 123 | エルバラード / ラヴィリエ / 赤い髪の女性 | The speaker's name forms. Form 0 is the name; forms 1..3 are what the page calls the speaker before it knows the name (ラヴィリエ's form 1 is 「赤い髪の女性」). Many enemies hold notes such as 「※ボス用」. The page draws column `G[0x4600]` (`CONFIG@0x6ee`); HISTORY draws it too (`@0x13aa`). 171 scripts read it. |
-| `GS[0x13f89]` | 1 |  | 348 | エルバラード / ラヴィリエ / ミストリア | The name, as the lists and screens draw it: DRAWUNPARAM (`@0xf36`), EQUIP (`@0x1dbd`), FELLOW (`@0x1267`), INFOUN (`@0x15a4`), ORGANIZE (`@0x20af`). |
-| `GS[0x14f29]` | 1 |  | 348 | エルバラード / ラヴィリエ / ミストリア | The full name. It differs from the name on four ids, for example 40 「ブラックエウシュリーちゃん」 against 「Ｂエウシュリーちゃん」, or 81 「ノエリア（竜化）」. EDUCATE (`@0x1144`) and ENROLL (`@0x1e25`) draw it. |
-| `GS[0x15ec9]` | 3 | 0..2 | 327 | 優れている / 集団で襲い掛かってくる / … | Three description lines (`DRAWUNPARAM@0xf74`). |
+| `GS[0x13f89]` | 1 |  | 352 | エルバラード / ラヴィリエ / ミストリア | The name, as the lists and screens draw it: DRAWUNPARAM (`@0xf36`), EQUIP (`@0x1dbd`), FELLOW (`@0x1267`), INFOUN (`@0x15a4`), ORGANIZE (`@0x20af`). |
+| `GS[0x14f29]` | 1 |  | 352 | エルバラード / ラヴィリエ / ミストリア | The full name. It differs from the name on four ids, for example 40 「ブラックエウシュリーちゃん」 against 「Ｂエウシュリーちゃん」, or 81 「ノエリア（竜化）」. EDUCATE (`@0x1144`) and ENROLL (`@0x1e25`) draw it. |
+| `GS[0x15ec9]` | 3 | 0..2 | 331 | 優れている / 集団で襲い掛かってくる / … | Three description lines (`DRAWUNPARAM@0xf74`). |
 
 SETUN copies the stat columns to the unit's cells (`SETUN@0xe0f`..`0xee8`). DRAWUNPARAM draws the level, columns 3
 and 5 as "current / max", then columns 8, 9, 6, 7, 4, 0, 1 and 2 (`DRAWUNPARAM@0xca2`..`0xe19`). No label beside them
@@ -806,7 +835,7 @@ second array is keyed by character id, not by setting. It belongs to the charact
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x1898b3]` | 1 |  | 44 | 11135..13639969 | The default name colour: 0x3a3a3a for narration. INITCONFIG4 copies it into `G[0x4f5c]`, writing −1 where it is 0 (`INITCONFIG4@0x2c`..`0x65`). INIT2 fills a −1 again where CVINIT has a colour (`INIT2@0x28b`..`0x2cf`), so the append's setting gets one. The 設定 voice page resets a setting to it (`CONFIG4@0xb8e`); CONFIG2 reads it (`@0x1a6b`). |
+| `G[0x1898b3]` | 1 |  | 44 | 11135..13639969 | The default name colour: 0x3a3a3a for narration. INITCONFIG4 copies it into `G[0x4f5c]`, writing −1 where it is 0 (`INITCONFIG4@0x2c`..`0x65`). INIT2 fills a −1 again where CVINIT has a colour (`INIT2@0x28b`..`0x2cf`), so the first append's setting gets one. The 設定 voice page resets a setting to it (`CONFIG4@0xb8e`); CONFIG2 reads it (`@0x1a6b`). |
 | `G[0x18b7f4]` | 1 |  | 41 | 3..43 | Keyed by character id 1..61: the character's voice setting, 0 for a character with none (see the page below). |
 | `G[0x18c794]` | 1 |  | 41 | 1..61 | The setting's character. The 設定 voice page shows the row's name and picture once that character is heard, `G[0xa7ed0]`, and its column-1 label and picture before (`CONFIG4@0x12e3`..`0x1317`). |
 | `G[0x18d734]` | 1 |  | 44 | 30..1000 | The voice page's order: 1000 narration, 980 and 990 the two generic voices, 30, 40 … the characters. CONFIG4 sorts by it (`CONFIG4@0x128c`). |
@@ -814,8 +843,8 @@ second array is keyed by character id, not by setting. It belongs to the charact
 | `G[0x18f674]` | 2 | 0..1 | 44 | pictures | Two pictures, chosen as the labels are: column 0 once heard, column 1 before. The page lists only settings with a column-0 picture (`CONFIG4@0x12be`) and draws the one in play on element 0xc2 (`CONFIG4@0x1671`). |
 | `GS[0x110a9]` | 3 | 0..2 | 44 | ナレーション / 一般男性 / エルバラード | Column 0 is the name, column 1 the epithet shown before the character is heard (「故郷を飛び出した研究者」, or ？？？？), and column 2 the voice actor (`CONFIG4@0x1894`, `@0x1b1a`, `@0x1b64`). |
 
-Ids above 0xffffff carry the append's layer in the high byte: 0x1000000 is `$1$`. CNINIT's and CFINIT's picture and
-voice ids are written the same way.
+Ids above 0xffffff carry an append's layer in the high byte: 0x1000000 is `$1$`, 0x2000000 `$2$`. CNINIT's and
+CFINIT's picture and voice ids are written the same way.
 
 ### The ADV page's speaker cells
 
@@ -994,8 +1023,8 @@ These flags are kept in the shared profile, which outlives a save:
 ## Skills, boards and the battle lists
 
 Five boot tables hold the game's skills and what a character earns them with. INIT2 calls SKINIT `INIT2@0x6`,
-CCINIT `@0x9`, BOINIT `@0xc`, AFINIT `@0x12` and AMINIT `@0x15` ("Boot"). `$1$AUTORUN` then calls their `$1$`
-fragments.
+CCINIT `@0x9`, BOINIT `@0xc`, AFINIT `@0x12` and AMINIT `@0x15` ("Boot"). `$1$AUTORUN` and `$2$AUTORUN` then call
+their `$1$` and `$2$` fragments; of the second append's only `$2$SKINIT` writes anything.
 - SKINIT holds the skills. This game has one id space for weapons, special attacks, magic, shields, passives, support
   skills, field actions, healing items, enemy skills and two system commands.
 - CCINIT and BOINIT hold the boards: a character's 5 × 5 grids, which raise its level and stats and give skills.
@@ -1003,13 +1032,13 @@ fragments.
 - AFINIT holds the battle's lists: elements and their affinity matrix, gods, races, and the ZOC patterns.
 - AMINIT holds the world map's grid of zones.
 
-| table | records | ids | capacity | leader | `$1$` adds |
-|---|---|---|---|---|---|
-| SKINIT (skills) | 847 (809 + 38) | 11..3902 | 4000 | `GS[0x18da9]` | 38: weapons 421, 422; special attacks 801..804; passives 2441, 2442; nine 裸鎧 forms 2450..2464; enemy skills 3701..3721 |
-| CCINIT (a character's boards) | 324 (286 + 38) | 30 × character + board: 27 characters 1..61, boards 1..12 | 3000, 30 a character | `G[0x23607c]` | board 12 of the 26 base characters, and all 12 boards of character 61 |
-| BOINIT (boards) | 12 (11 + 1), and id 0's caps | 1..12 | 30 | `G[0x239b49]` | board 12 |
-| AFINIT (elements, gods, races, ZOC patterns) | lists, not records | | 10 to 300 a list | none | empty fragment |
-| AMINIT (the world map's zones) | a grid, 18 rows of 32 | | 576 cells | none | empty fragment |
+| table | records | ids | capacity | leader | `$1$` adds | `$2$` adds |
+|---|---|---|---|---|---|---|
+| SKINIT (skills) | 857 (809 + 38 + 10) | 11..3902 | 4000 | `GS[0x18da9]` | 38: weapons 421, 422; special attacks 801..804; passives 2441, 2442; nine 裸鎧 forms 2450..2464; enemy skills 3701..3721 | 10, the BugBug issues': the shield 1526 強化ガラス; the passive 2443 ＢｕｇＢｕｇ２５０号; enemy special attacks 3641..3644 (葉書乱舞, 一枚一閃, ディスク乱射, 本の角) and basic attacks 3722..3725 (鋭角体当たり, 角体当たり, 柔角体当たり, 光り輝いている) |
+| CCINIT (a character's boards) | 324 (286 + 38) | 30 × character + board: 27 characters 1..61, boards 1..12 | 3000, 30 a character | `G[0x23607c]` | board 12 of the 26 base characters, and all 12 boards of character 61 | empty fragment |
+| BOINIT (boards) | 12 (11 + 1), and id 0's caps | 1..12 | 30 | `G[0x239b49]` | board 12 | empty fragment |
+| AFINIT (elements, gods, races, ZOC patterns) | lists, not records | | 10 to 300 a list | none | empty fragment | empty fragment |
+| AMINIT (the world map's zones) | a grid, 18 rows of 32 | | 576 cells | none | empty fragment | empty fragment |
 
 Every array of these tables lies above the saved prefix (`G[0xb3e48]`, `GS[0x35a]`), so none of them is saved. A
 boot after a load writes them again. What a character keeps lies in the character and skill cells below the prefix
@@ -1035,14 +1064,14 @@ blocks:
 | 11..422 | 1 | the named weapons, a character's basic attack (ディー＝フラシュエット); the 改 variant at the next id |
 | 511..943 | 5 | special attacks (疾風三連撃, 薙ぎ払い) |
 | 1011..1465 | 5 | magic (マグナブレイク); 1401.. healing magic (癒しの息吹Ⅰ) |
-| 1501..1525 | 4 | shields (バックラー); 1523..1525 the enemies' |
+| 1501..1526 | 4 | shields (バックラー); 1523..1526 the enemies' (1526 強化ガラス from `$2$SKINIT`) |
 | 1601..1727 | 4 | triggered skills (反撃, 奇襲, 野生の勘) |
 | 1911..2092 | 3, 4 | support (援護) by character from 1911 (エルバラード援護), by race from 1981 (人間援護), then passives |
-| 2101..2464 | 3 | passives: traits (位置伝達), the summons 2201..2222, terrain adaptations from 2301, stat changes from 2311, the 裸鎧 forms 2450..2464 |
+| 2101..2464 | 3 | passives: traits (位置伝達), the summons 2201..2222, terrain adaptations from 2301, stat changes from 2311, the 裸鎧 forms 2450..2464, and `$2$SKINIT`'s ＢｕｇＢｕｇ２５０号 2443 |
 | 2501..2676 | 2 | field actions: chests (木箱解錠), 竜化 from 2651 |
 | 2701..2724 | 2 | healing items (治癒の水・小) |
 | 2901..2909 | 2 | enemy actions (緑粘体分裂) |
-| 3001..3721 | 1, 5 | enemy skills: basic attacks 3001..3351 and 3701..3721, special attacks 3501..3640 |
+| 3001..3725 | 1, 5 | enemy skills: basic attacks 3001..3351 and 3701..3725, special attacks 3501..3644 |
 | 3901, 3902 | 7 | the system commands 情報確認 and 移動確認 |
 
 The arrays lie back to back. All are ≡ 2460 modulo 4000, from `G[0x1f1abc]` to CCINIT's first array
@@ -1050,43 +1079,43 @@ The arrays lie back to back. All are ≡ 2460 modulo 4000, from `G[0x1f1abc]` to
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x1f1abc]` | 1 |  | 845 | 1 | 1 when the skill has an entry in the skill book: all but 3901 and 3902. INFOSK lists only these (`INFOSK@0xb26`, `@0xdf6`, `@0x10a7`). For each of them INFO loads the book flag `G[0xab580 + skill]` from the shared profile, and sets them all while `G[0x37bfa6]` is set (`INFO@0x16f`..`@0x195`). |
-| `G[0x1f2a5c]` | 1 |  | 845 | 1..336 | The book number within its group. INFOSK sorts by 10 × 1000 + number for an enemy skill, else by `G[0x37a4e1 + kind]` × 1000 + number (`INFOSK@0xa9c`), and draws it (`@0x19c1`). EQUIP (`@0x1225`) and SHOP (`@0x10d2`) sort by it too. |
-| `G[0x1f39fc]` | 1 |  | 336 | 1 | 1 on an enemy skill: 3001.., 1523..1525, the race supports, 2901... INFOSK shows it on tab 15 and the others on tabs 9..14 (`INFOSK@0xb42`..`@0xd86`), with another frame (`@0x18fe`). |
-| `G[0x1f499c]` | 1 |  | 847 | 1×322, 2×45, 3×116, 4×87, 5×275, 7×2 | The kind: 1 basic attack (the weapons), 2 an item or field action, 3 a passive that is always on, 4 a triggered skill (shields, counters, support), 5 a special attack or magic, 7 a system command. CHECKACT lets a kind 7 act at once (`CHECKACT@0x5`); ATSEEK (`@0x4c`), DRAWSKTIP (`@0x707`: 1, 2 and 5 show a range), INFOSK's tabs and EQUIP's slots test it. UNITECH fills a new character's slots by it (`UNITECH@0x384`). |
-| `G[0x1f593c]` | 1 |  | 847 | 1×322, 2×155, 3×118, 4×14, 5×8, 6×28, 7×101, 8×57, 9×44 | The subkind: 1 basic attack, 2 a technique (疾風三連撃), 3 magic, 4 a healing item, 5 a trigger on attack (貫通, 奇襲), 6 a shield, 7 a passive trait (ＺＯＣ無効), 8 other (根性), 9 support. CALCDAMAGE rolls no damage for 8 (`CALCDAMAGE@0x39`); 3 uses the magic stat (`CALCDAMAGE@0x655`, `DRAWSKTIP@0x1e8`); FIELD finds a unit's support skill by 9 (`FIELD@0x9539`). |
-| `G[0x1f68dc]` | 1 |  | 642 | 1×572, 2×30, 3×25, 4×7, 5×5, 6×1, 7×2 | The action: 1 attack, 2 heal, 3 on the user's own cell (休息), 4 open a field object (木箱解錠; ATSEEK checks the object's kind `G[0x35fbea + obj]`, `ATSEEK@0x545`), 5 an empty cell (a summon or a split, `ATSEEK@0x61c`), 6 support (支援突風), 7 a transfer (転送). 0 is a passive: SETUN adds its stat columns to the unit (`SETUN@0x813`). CALCDAMAGE heals for 2, 3, 6 and 7 (`CALCDAMAGE@0x56`). |
+| `G[0x1f1abc]` | 1 |  | 855 | 1 | 1 when the skill has an entry in the skill book: all but 3901 and 3902. INFOSK lists only these (`INFOSK@0xb26`, `@0xdf6`, `@0x10a7`). For each of them INFO loads the book flag `G[0xab580 + skill]` from the shared profile, and sets them all while `G[0x37bfa6]` is set (`INFO@0x16f`..`@0x195`). |
+| `G[0x1f2a5c]` | 1 |  | 855 | 1..345 | The book number within its group. INFOSK sorts by 10 × 1000 + number for an enemy skill, else by `G[0x37a4e1 + kind]` × 1000 + number (`INFOSK@0xa9c`), and draws it (`@0x19c1`). EQUIP (`@0x1225`) and SHOP (`@0x10d2`) sort by it too. |
+| `G[0x1f39fc]` | 1 |  | 345 | 1 | 1 on an enemy skill: 3001.., 1523..1526, the race supports, 2901... INFOSK shows it on tab 15 and the others on tabs 9..14 (`INFOSK@0xb42`..`@0xd86`), with another frame (`@0x18fe`). |
+| `G[0x1f499c]` | 1 |  | 857 | 1×326, 2×45, 3×117, 4×88, 5×279, 7×2 | The kind: 1 basic attack (the weapons), 2 an item or field action, 3 a passive that is always on, 4 a triggered skill (shields, counters, support), 5 a special attack or magic, 7 a system command. CHECKACT lets a kind 7 act at once (`CHECKACT@0x5`); ATSEEK (`@0x4c`), DRAWSKTIP (`@0x707`: 1, 2 and 5 show a range), INFOSK's tabs and EQUIP's slots test it. UNITECH fills a new character's slots by it (`UNITECH@0x384`). |
+| `G[0x1f593c]` | 1 |  | 857 | 1×322, 2×155, 3×118, 4×14, 5×8, 6×28, 7×101, 8×57, 9×44 | The subkind: 1 basic attack, 2 a technique (疾風三連撃), 3 magic, 4 a healing item, 5 a trigger on attack (貫通, 奇襲), 6 a shield, 7 a passive trait (ＺＯＣ無効), 8 other (根性), 9 support. CALCDAMAGE rolls no damage for 8 (`CALCDAMAGE@0x39`); 3 uses the magic stat (`CALCDAMAGE@0x655`, `DRAWSKTIP@0x1e8`); FIELD finds a unit's support skill by 9 (`FIELD@0x9539`). |
+| `G[0x1f68dc]` | 1 |  | 650 | 1×572, 2×30, 3×25, 4×7, 5×5, 6×1, 7×2 | The action: 1 attack, 2 heal, 3 on the user's own cell (休息), 4 open a field object (木箱解錠; ATSEEK checks the object's kind `G[0x35fbea + obj]`, `ATSEEK@0x545`), 5 an empty cell (a summon or a split, `ATSEEK@0x61c`), 6 support (支援突風), 7 a transfer (転送). 0 is a passive: SETUN adds its stat columns to the unit (`SETUN@0x813`). CALCDAMAGE heals for 2, 3, 6 and 7 (`CALCDAMAGE@0x56`). |
 | `G[0x1f787c]` | 1 |  | 12 | 1×1, 2×2, 14×9 | The form the skill gives its holder: 1 on 幻蟹貝の真珠 (121), 2 on its two later pearls, 14 on the nine 裸鎧 records. SETUN makes a party unit's first equipped skill with a form its form skill `G[0x99f70 + unit]` (`SETUN@0xa96`). EQUIP (`@0x16a0`) and STACKMEDAL (`@0x627`) keep the character's in `G[0xa6ecc + char]`. FELLOW compares it with the character's `G[0xfb615 + 20 × char + k]` (`FELLOW@0xdf3`). |
 | `G[0x1f881c]` | 1 |  | 1 | 1 | 1 on 121 only. A unit whose form skill has it plays none of its character's voices `G[0x1c9ff5 + 40 × char + k]`: FIELD (eight places), DEFEATCH (`@0xb8`), ENROLL (`@0xf48`) and RESULT (`@0xa8`) test it before each play-voice. |
 | `G[0x1f97bc]` | 1 |  | 258 | 1..85, 35 distinct | The one character who may hold the skill. EQUIP refuses it to another (`EQUIP@0x134d`); ORGANIZE compares it with `G[0x198315 + char]` (`ORGANIZE@0x1511`); SHOP (`@0x118a`). SKACT (`@0xab`) and RTN_M038 (`@0x7d`) test it for character 13. |
 | `G[0x1fa75c]` | 1 |  | 249 | 1 | 1 when a character holds at most one: ADDMEDAL caps the stock at 1, else at 99 (`ADDMEDAL@0x16`). |
-| `G[0x1fb6fc]` | 1 |  | 845 | 1×576, 2×173, 3×96 | The rarity, one to three stars. INFOSK (`@0x1c1b`) and EQUIP (`@0x2614`) draw the stars; GETMEDAL plays another effect from 2 (`GETMEDAL@0x4ae`); EQUIP and SHOP sort by it in mode 3. |
+| `G[0x1fb6fc]` | 1 |  | 855 | 1×582, 2×173, 3×100 | The rarity, one to three stars. INFOSK (`@0x1c1b`) and EQUIP (`@0x2614`) draw the stars; GETMEDAL plays another effect from 2 (`GETMEDAL@0x4ae`); EQUIP and SHOP sort by it in mode 3. |
 | `G[0x1fc69c]` | 1 |  | 38 | 1..85, 36 distinct | A character the skill names: the partner of a character's support (1911..1952), the summoned character (2201..2203 ニック 5..7, 2211 and 2212 characters 82 and 83, 2221 and 2222 characters 84 and 85), 竜化 2651 character 81 and 竜化解除 2652 character 22. Obtaining it makes the character join when its `character_link_kinds` `G[0x197375 + char]` is set: ADDMEDAL sets its level, skills, flags `G[0xa2183]`, `G[0xa211f]` and the profile's `G[0xac520]` (`ADDMEDAL@0xd6`). EQUIP (`@0x1378`) and SHOP (`@0x11b5`) refuse the skill to that character. FIELD matches it for support (`FIELD@0x9547`). |
 | `G[0x1fd63c]` | 1 |  | 15 | 1..15 | The race a race support stands by, an AFINIT race (1981..1996: 人間援護 1 … 一般 15). FIELD compares it with the ally's race `G[0x195435 + char]` (`FIELD@0x9555`). |
 | `G[0x1fe5dc]` | 1 |  | 8 | 1..4, two each | The element the unit's cell must have, an AFINIT element (1462..1465, 2033..2036). CHECKACT refuses the skill elsewhere: LAINIT's `G[0x35c0ec + terrain]` of the cell `G[0x9504e + 22y + x]` (`CHECKACT@0x68`). FIELD's regeneration checks it the same way (`FIELD@0x38c7`). |
-| `G[0x1ff57c]` | 1 |  | 439 | 1..20, 14 distinct | The equip cost. EQUIP sums a character's nine slots into `G[0x37a548]` (`EQUIP@0xf2a`) and refuses a total above its level `G[0xa6cd8 + char]` (`EQUIP@0x1401`). SHOP, DRAWEQUIP and DRAWUNPARAM draw it. |
+| `G[0x1ff57c]` | 1 |  | 441 | 1..20, 14 distinct | The equip cost. EQUIP sums a character's nine slots into `G[0x37a548]` (`EQUIP@0xf2a`) and refuses a total above its level `G[0xa6cd8 + char]` (`EQUIP@0x1401`). SHOP, DRAWEQUIP and DRAWUNPARAM draw it. |
 | `G[0x20051c]` | 1 |  | 95 | 1..9 | The uses a battle. DRAWSKTIP shows it less the uses made `G[0x37a4c4]` (`DRAWSKTIP@0x5ba`). SKACT (`@0xb9`), RTN_M038 (`@0x8b`) and FIELD (`@0x4988`, `@0x957f`) compare it with the unit's count `G[0x99066 + 10 × unit + slot]`. For a shield it is the number of blocks. |
-| `G[0x2014bc]` | 1 |  | 269 | 1..30 | The divine power (神力) cost. CHECKACT takes the unit's reduction `G[0xb001c + unit]` from it and checks the side's pool `G[0x9a200 + G[0x9a1fa]]` (`CHECKACT@0x36`); FIELD the same (`@0x85f9`, `@0x116fb`). DRAWSKTIP (`@0x46d`) and GETMEDAL (`@0x78d`) draw it. |
-| `G[0x20245c]` | 1 |  | 593 | 1×497, 2×88, 3×8 | The minimum range (`ATSEEK@0x61`; `DRAWSKTIP@0x818`). |
-| `G[0x2033fc]` | 1 |  | 593 | 1..8 | The maximum range (`ATSEEK@0x145`, `@0x9a3`; `DRAWSKTIP@0x843`). |
-| `G[0x20439c]` | 1 |  | 635 | 2..9 | How far above the user a target may stand. ATSEEK keeps a target when −down ≤ its height − the user's `G[0x95416]` ≤ up (`ATSEEK@0xc24`..`@0xc40`); FIELD (`@0x6c46`), RTN_M031 (`@0x21d`) and DRAWSKTIP (`@0x8cb`) read it too. |
-| `G[0x20533c]` | 1 |  | 635 | 2..9 | How far below the user a target may stand: the down of the same test. |
-| `G[0x2062dc]` | 1 |  | 353 | 1 | 1 on a moving melee attack (『突剣』による移動近接攻撃): ATSEEK works out the cells the unit can move to first (`ATSEEK@0x51f`); DRAWSKTIP draws its mark (`@0x77d`). |
+| `G[0x2014bc]` | 1 |  | 273 | 1..30 | The divine power (神力) cost. CHECKACT takes the unit's reduction `G[0xb001c + unit]` from it and checks the side's pool `G[0x9a200 + G[0x9a1fa]]` (`CHECKACT@0x36`); FIELD the same (`@0x85f9`, `@0x116fb`). DRAWSKTIP (`@0x46d`) and GETMEDAL (`@0x78d`) draw it. |
+| `G[0x20245c]` | 1 |  | 599 | 1×503, 2×88, 3×8 | The minimum range (`ATSEEK@0x61`; `DRAWSKTIP@0x818`). |
+| `G[0x2033fc]` | 1 |  | 599 | 1..8 | The maximum range (`ATSEEK@0x145`, `@0x9a3`; `DRAWSKTIP@0x843`). |
+| `G[0x20439c]` | 1 |  | 643 | 2..9 | How far above the user a target may stand. ATSEEK keeps a target when −down ≤ its height − the user's `G[0x95416]` ≤ up (`ATSEEK@0xc24`..`@0xc40`); FIELD (`@0x6c46`), RTN_M031 (`@0x21d`) and DRAWSKTIP (`@0x8cb`) read it too. |
+| `G[0x20533c]` | 1 |  | 643 | 2..9 | How far below the user a target may stand: the down of the same test. |
+| `G[0x2062dc]` | 1 |  | 358 | 1 | 1 on a moving melee attack (『突剣』による移動近接攻撃): ATSEEK works out the cells the unit can move to first (`ATSEEK@0x51f`); DRAWSKTIP draws its mark (`@0x77d`). |
 | `G[0x20727c]` | 1 |  | 57 | 1 | 1 when the attack pushes its targets back (塵旋風, 薙ぎ払い, 津波). After the attack FIELD moves each hit unit one cell away from the attacker (`FIELD@0x12417`..`@0x124a9`, `@0x143ff`). It does not move a unit whose kind `G[0x19a255]` resists or that holds 2081 不動, nor into a higher cell, an occupied cell, a blocking object or a terrain the unit has no adaptation for. |
-| `G[0x20821c]` | 1 |  | 157 | 1×58, 2×13, 3×43, 4×6, 5×25, 6×12 | The area kind. 1 and 2 are bursts of that radius: BOMBSEEK marks the target cell and one or two rings of its neighbours (`BOMBSEEK@0x55`..`@0x382`), and ATSEEK widens the range by the radius on both sides (`ATSEEK@0x9f`..`@0xea`). 3..6 are other shapes, which BOMBSEEK works out (not read in detail). DRAWSKTIP marks an area skill (`@0x746`). An attack that is neither an area nor a melee attack takes the terrain's hit modifiers (`CALCDAMAGE@0x56a`..`@0x602`). |
-| `G[0x2091bc]` | 1 |  | 156 | 1×38, 2×95, 3×19, 4×4 | How the area marks its neighbour cells (BOMBSEEK only). 1 marks a cell 1, 3 and 4 mark it 2 plus a direction that turns with the facing `G[0x95047]` (`BOMBSEEK@0x109`..`@0x1ba`), and 2 marks it 2. What the marks do is not read. |
-| `G[0x20a15c]` | 1 |  | 206 | 1×39, 2×46, 3×67, 4×54 | The attack element, an AFINIT element (地 水 風 火). CALCDAMAGE uses it, or the unit's element `G[0x99480 + unit]` where it is 0, as the row of the affinity matrix (`CALCDAMAGE@0x6e4`). |
-| `G[0x20b0fc]` | 1 |  | 288 | 1..11 | The ZOC pattern the skill gives its holder, an AFINIT pattern. SETUN sets the unit's `G[0x994b2 + unit]` from it (`SETUN@0x8fc`); the description names it (ディー＝フラシュエット 1 『周囲』, 幻蟹貝の強化真珠 6 『防衛』). INFOUN reads it. |
+| `G[0x20821c]` | 1 |  | 159 | 1×58, 2×14, 3×43, 4×7, 5×25, 6×12 | The area kind. 1 and 2 are bursts of that radius: BOMBSEEK marks the target cell and one or two rings of its neighbours (`BOMBSEEK@0x55`..`@0x382`), and ATSEEK widens the range by the radius on both sides (`ATSEEK@0x9f`..`@0xea`). 3..6 are other shapes, which BOMBSEEK works out (not read in detail). DRAWSKTIP marks an area skill (`@0x746`). An attack that is neither an area nor a melee attack takes the terrain's hit modifiers (`CALCDAMAGE@0x56a`..`@0x602`). |
+| `G[0x2091bc]` | 1 |  | 158 | 1×38, 2×97, 3×19, 4×4 | How the area marks its neighbour cells (BOMBSEEK only). 1 marks a cell 1, 3 and 4 mark it 2 plus a direction that turns with the facing `G[0x95047]` (`BOMBSEEK@0x109`..`@0x1ba`), and 2 marks it 2. What the marks do is not read. |
+| `G[0x20a15c]` | 1 |  | 210 | 1×41, 2×48, 3×67, 4×54 | The attack element, an AFINIT element (地 水 風 火). CALCDAMAGE uses it, or the unit's element `G[0x99480 + unit]` where it is 0, as the row of the affinity matrix (`CALCDAMAGE@0x6e4`). |
+| `G[0x20b0fc]` | 1 |  | 291 | 1..11 | The ZOC pattern the skill gives its holder, an AFINIT pattern. SETUN sets the unit's `G[0x994b2 + unit]` from it (`SETUN@0x8fc`); the description names it (ディー＝フラシュエット 1 『周囲』, 幻蟹貝の強化真珠 6 『防衛』). INFOUN reads it. |
 | `G[0x20c09c]` | 6 | 0..5 | 8 | −1..2 | Adds to the unit's terrain adaptations `G[0x98b52 + 6 × unit + k]`, clamped to 0..2 (`SETUN@0x88d`, `@0xd8f`). The columns are named by 2301..2306: 0 空, 1 地上, 2 水, 3 雪, 4 溶岩, 5 荒地 (空適応 [2, 0, 0, 0, 0, 0]; 飛行能力 [2, 0, 2, 0, 0, 1]; 気だるい −1 on five). |
-| `G[0x211e5c]` | 10 | 0..9 | 325 | −99..100 | The stat modifiers, by column: 0 move (移動), 1 jump (跳躍), 2 search (探索), 3 max HP, 4 hit (命中), 5 max evasion (回避), 6 attack, 7 magic, 8 divine power capacity (神力容量), 9 sortie cost (出撃コスト). The passives 2311..2401 name the columns. SETUN adds a passive's to the unit (`SETUN@0x845`). On an attack, column 4 adds to the hit (`CALCDAMAGE@0x529`) and columns 6 and 7 to the damage (`CALCDAMAGE@0x66a`, `@0x686`; DRAWSKTIP). バックラー's column 5 is −99. |
+| `G[0x211e5c]` | 10 | 0..9 | 330 | −99..100 | The stat modifiers, by column: 0 move (移動), 1 jump (跳躍), 2 search (探索), 3 max HP, 4 hit (命中), 5 max evasion (回避), 6 attack, 7 magic, 8 divine power capacity (神力容量), 9 sortie cost (出撃コスト). The passives 2311..2401 name the columns. SETUN adds a passive's to the unit (`SETUN@0x845`). On an attack, column 4 adds to the hit (`CALCDAMAGE@0x529`) and columns 6 and 7 to the damage (`CALCDAMAGE@0x66a`, `@0x686`; DRAWSKTIP). バックラー's column 5 is −99. |
 | `G[0x21ba9c]` | 1 |  | 15 | 3×2, 6×13 | The sides a shield leaves open, bit 0 front, bit 1 side, bit 2 back: 6 guards the front only, 3 (漆黒の傘) the back only. The shield blocks when the attack's side `G[0x3783c4]` has its bit clear, and then the hit is result 3 and the damage less the reduction (`CALCDAMAGE@0x820`..`@0x854`). |
 | `G[0x21ca3c]` | 1 |  | 38 | 5..999 | The heal amount. CALCDAMAGE negates it; for magic it also takes away the user's magic `G[0x99354]` (`CALCDAMAGE@0xaf`). |
 | `G[0x21d9dc]` | 1 |  | 25 | 3..999 | A shield's damage reduction (バックラー 3). SETUN makes the first equipped skill with it the unit's shield `G[0x993b8 + unit]` (`SETUN@0x8c6`). |
 | `G[0x21e97c]` | 1 |  | 6 | 10×5, 50×1 | HP regained each turn (ＨＰ再生 10). FIELD sums it over the unit's skills whose element condition holds (`FIELD@0x38f8`). |
 | `G[0x21f91c]` | 1 |  | 2 | 10, 20 | Evasion regained each turn (集中 10, 極集中 20; `FIELD@0x390b`). |
-| `G[0x2208bc]` | 1 |  | 675 | 1..9 | The kind of voice the user says. FIELD plays the character's voice column 11 + it, `G[0x1c9ff5 + 40 × char + 11 + kind]` (`FIELD@0x139c7`, `@0x13ad7`). |
-| `G[0x22185c]` | 1 |  | 642 | 1..1523, 235 distinct | The battle animation, a BTANINIT2 id. FIELD puts it in `G[0x2e4c10]` (`FIELD@0x1258d`), which indexes BTANINIT2's nine-cell rows `G[0x2e4c13]` and `G[0x2e9263]` (`FIELD@0x12685`, `@0x12702`). |
-| `G[0x2227fc]` | 1 |  | 847 | SK####.AGF | The icon. INFOSK, EQUIP, SHOP, DRAWSKTIP and FIELD draw it. |
+| `G[0x2208bc]` | 1 |  | 683 | 1..9 | The kind of voice the user says. FIELD plays the character's voice column 11 + it, `G[0x1c9ff5 + 40 × char + 11 + kind]` (`FIELD@0x139c7`, `@0x13ad7`). |
+| `G[0x22185c]` | 1 |  | 650 | 1..1523, 239 distinct | The battle animation, a BTANINIT2 id. FIELD puts it in `G[0x2e4c10]` (`FIELD@0x1258d`), which indexes BTANINIT2's nine-cell rows `G[0x2e4c13]` and `G[0x2e9263]` (`FIELD@0x12685`, `@0x12702`). |
+| `G[0x2227fc]` | 1 |  | 857 | SK####.AGF | The icon. INFOSK, EQUIP, SHOP, DRAWSKTIP and FIELD draw it. |
 | `G[0x22379c]` | 1 |  | 56 | WP####.X | The weapon's 3D model. EDUCATE and ENROLL show it. |
 | `G[0x22473c]` | 1 |  | 56 | AR####.AGF | The weapon model's texture, beside it. |
 | `G[0x2256dc]` | 2 | 0..1 | 51 | CI####.AGF | The two cut-in pictures (`FIELD@0x145c7`, `@0x146b2`, `@0x1498c`). |
@@ -1097,8 +1126,8 @@ The arrays lie back to back. All are ≡ 2460 modulo 4000, from `G[0x1f1abc]` to
 | `G[0x22d3dc]` | 7 | 0..6 | 12 | CB####AA..AG.AGF | A form's CB pictures, copied to the unit's `G[0x9a038 + 7 × unit]` in place of the character's `G[0x1c1355]`. ORGANIZE, DEFEATCH and FIELD draw them. |
 | `G[0x23413c]` | 1 |  | 12 | CF####A.AGF | A form's CF picture, copied to `G[0x9a196 + unit]` in place of the character's `G[0x1c80b5]`. |
 | `G[0x2350dc]` | 1 |  | 12 | CS####AAA.AGF | A form's CS picture, copied to `G[0x9a1c8 + unit]` in place of the character's `G[0x1c9055]` (`SETUN@0xbe7`). |
-| `GS[0x18da9]` | 1 |  | 847 | ディー＝フラシュエット / ロゼ＝キャヴァリエル改 / 疾風三連撃 | The name. INFOSK, EQUIP, SHOP, DRAWSKTIP, ENROLL and FIELD draw it. |
-| `GS[0x19d49]` | 2 | 0..1 | 847 | 『突剣』による移動近接攻撃 … | Two description lines (`DRAWSKTIP@0x170`). The second often names the ZOC the skill gives. |
+| `GS[0x18da9]` | 1 |  | 857 | ディー＝フラシュエット / ロゼ＝キャヴァリエル改 / 疾風三連撃 | The name. INFOSK, EQUIP, SHOP, DRAWSKTIP, ENROLL and FIELD draw it. |
+| `GS[0x19d49]` | 2 | 0..1 | 857 | 『突剣』による移動近接攻撃 … | Two description lines (`DRAWSKTIP@0x170`). The second often names the ZOC the skill gives. |
 
 **Special ids.** SETUN tests some skills by id. 2061 神力軽減 adds 1 to the unit's divine power reduction
 `G[0xb001c + unit]` (`SETUN@0x92b`). 2426 天賦, 2427 覚醒 and 2428 英雄 add (`G[0xa6d3c + char]` − 1) / 8 + 1 to max HP,
@@ -1169,7 +1198,7 @@ cells of `G[0x239bc1]`, the starting caps, ahead of board 1's picture. The array
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x239b49]` | 1 |  | 12 | BK001.AGF..BK011.AGF; board 12 the append's A1:542 | The board's picture (ENROLL `@0x1c54`). DEAL lists the boards with a picture whose saved `G[0xa3187 + board]` is 1 into `G[0x37b553]` (`DEAL@0xbb`..`@0xf1`); the board in work is `G[0x239b48]`. |
+| `G[0x239b49]` | 1 |  | 12 | BK001.AGF..BK011.AGF; board 12 the first append's A1:542 | The board's picture (ENROLL `@0x1c54`). DEAL lists the boards with a picture whose saved `G[0xa3187 + board]` is 1 into `G[0x37b553]` (`DEAL@0xbb`..`@0xf1`); the board in work is `G[0x239b48]`. |
 | `G[0x239b67]` | 3 | 0..2 | 8 | 22..481, 20 distinct | The QUINIT quest that opens each of the board's three locks. ENROLL marks lock k as known (bit 0 of the saved `G[0xa31a5 + 5 × board + k]`). It marks the lock open (bit 1) once the quest's saved `G[0xa323e + quest]` has bit 2 (`ENROLL@0x165a`..`@0x16f3`). A lock with no quest opens at once. A locked cell is refused while its lock is known but not open (`ENROLL@0x9b7`..`@0xa1f`). SELSTAGE (`@0xa60`) and ALLMAP (`@0x232a`) find the quest's zone through QUINIT's `G[0x2f3d24 + quest]`. Boards 1..8 have locks. |
 | `G[0x239bc1]` | 3 | 0..2 | 13 | (30, 10, 10) id 0; (10, 2, 2) boards 1..8 and 12; (20, 4, 4) boards 9..11 | The caps on the three training values `G[0xa6da0 + 3 × char + k]` (HP, attack, magic). Id 0 holds the starting caps: SETUN copies them into `G[0x37a50b..d]` (`SETUN@0x208`), and adds a board's three once it is complete (`SETUN@0x50f`). EDUCATE stops training value k at `G[0x37a508 + k]` × `G[0x37a50b + k]` (`EDUCATE@0x83b`) and draws the cap (`EDUCATE@0x1588`). SETUN adds each value divided by its step `G[0x37a508 + k]` to max HP, attack and magic (`SETUN@0xc0f`..`@0xc95`). |
 
@@ -1192,7 +1221,8 @@ descriptions end, and end at ZOINIT's `GS[0x1bdbf]`.
 ### AMINIT (the world map's zones)
 
 AMINIT writes 18 rows of 32 with `copy-inline-int-array`: `G[0x2f004a + 32 × row + column]`, rows 0..17.
-`$1$AMINIT` is a bare `exit`. Each cell holds a ZOINIT zone id, or 0. 444 cells hold zones, each zone once, 1..736.
+`$1$AMINIT` and `$2$AMINIT` are bare `exit`s: the base grid already holds the second append's zone 51 and its hexes
+690 and 731. Each cell holds a ZOINIT zone id, or 0. 444 cells hold zones, each zone once, 1..736.
 - Zones 1..52 take a 2 × 2 block. The zone sits in the block's top left cell, with 0 in the other three.
 - From 101 a zone's id is 101 + 20 × column + row.
 ZOINIT's first array, `G[0x2f028b]`, starts just after the grid.
@@ -1238,35 +1268,37 @@ rebuilds them from the tables and the character cells at every set-up.
 ## The world: places, town sites, quests, lands, objects and stages
 
 INIT2 builds these six tables at boot, in this order: ZOINIT, SIINIT, QUINIT, LAINIT, OBINIT, STINIT
-(`INIT2@0x0`..`0x4e`); the append's `$1$` fragments add records after the base. The world map is AMINIT's 18 × 32
-grid at `G[0x2f004a]` ("AMINIT" above), whose cells hold ZOINIT ids. A zone holds hexes; a hex holds
-quests; a quest names the stage it is done in; a stage is played on an MPINIT map, whose cells hold LAINIT lands
-and OBINIT objects. The screens: TOWN (the base, 終の御祠), ALLMAP (the world map), SELSTAGE (a zone's hexes and
-stages), BRIEF (the briefing), FIELD (the hex battle), RESULT, GETMEDAL, CHECKCONTRACT, AIM and INFOQU.
+(`INIT2@0x0`..`0x4e`); the appends' `$1$` and `$2$` fragments add records after the base's. The world map is AMINIT's 18
+× 32 grid at `G[0x2f004a]` ("AMINIT" above), whose cells hold ZOINIT ids. A zone holds hexes; a hex holds quests; a
+quest names the stage it is done in; a stage is played on an MPINIT map, whose cells hold LAINIT lands and OBINIT
+objects. The screens: TOWN (the base, 終の御祠), ALLMAP (the world map), SELSTAGE (a zone's hexes and stages), BRIEF (the
+briefing), FIELD (the hex battle), RESULT, GETMEDAL, CHECKCONTRACT, AIM and INFOQU.
 
 A story flag is `G[0xee6 + flag − 1] == 1` throughout (CHECKCONTRACT@0x113, ALLMAP@0x17c2).
 
 ### ZOINIT (world places: zones and their hexes)
 
-Leader `G[0x2f028b]` (the kind), capacity 1000; 342 records, ids 1..728: 319 in the base, 23 from `$1$`. The
-first write is the kind (`G[0x2f028c]` = 1 for id 1). One id space holds both kinds: zones are kind 1 (ids 1..31,
-and 40..42 from the append: へタレスの迷宮, 美白扇, 神楼の源泉), hexes kind 2 (ids 121..728). The grid runs from
+Leader `G[0x2f028b]` (the kind), capacity 1000; 345 records, ids 1..731: 319 in the base, 23 from `$1$`, 3 from `$2$`.
+The first write is the kind (`G[0x2f028c]` = 1 for id 1). One id space holds both kinds: zones are kind 1 (ids
+1..31, 40..42 from the first append: へタレスの迷宮, 美白扇, 神楼の源泉, and 51 from the second: ＢｕｇＢｕｇ編集部, with the required story
+flag 8139), hexes kind 2 (ids 121..731; the second append's 690 and 731, both in zone 51). The grid runs from
 `G[0x2f028b]` to `G[0x2f3552]`, 13 arrays of 1000; QUINIT's loop cell `G[0x2f3553]` follows.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x2f028b]` | 1 |  | 342 | 1×34, 2×308 | kind: 1 zone, 2 hex |
-| `G[0x2f0673]` | 1 |  | 308 | 1..42, 34 distinct | a hex's zone (ZOINIT id) |
+| `G[0x2f028b]` | 1 |  | 345 | 1×35, 2×310 | kind: 1 zone, 2 hex |
+| `G[0x2f0673]` | 1 |  | 310 | 1..51, 35 distinct | a hex's zone (ZOINIT id) |
 | `G[0x2f0a5b]` | 1 |  | 0 |  | never written, no reader |
-| `G[0x2f0e43]` | 3 | 0 | 33 | 8103..8135 | required story flags |
+| `G[0x2f0e43]` | 3 | 0 | 34 | 8103..8139 | required story flags |
 | `G[0x2f19fb]` | 3 |  | 0 |  | forbidding story flags: never written, read at ALLMAP@0x16fe |
 | `G[0x2f25b3]` | 1 |  | 0 |  | never written, no reader |
-| `G[0x2f299b]` | 1 |  | 34 | ZI001.AGF … | a zone's world map picture |
-| `G[0x2f2d83]` | 1 |  | 34 | ZN001.AGF … | a zone's name picture |
+| `G[0x2f299b]` | 1 |  | 35 | ZI001.AGF … | a zone's world map picture |
+| `G[0x2f2d83]` | 1 |  | 35 | ZN001.AGF … | a zone's name picture |
 | `G[0x2f316b]` | 1 |  | 0 |  | never written, no reader |
-| `GS[0x1bdbf]` | 1 |  | 55 | 終の御祠 / デナスの森 / ネリオス山岳地帯 | the name |
+| `GS[0x1bdbf]` | 1 |  | 56 | 終の御祠 / デナスの森 / ネリオス山岳地帯 | the name |
 
-The names: all 34 zones, hex 281 (禮拜の御蔭) and the append's 20 hexes (へタレスの迷宮, 温泉マップ01, 温泉マップ02).
+The names: all 35 zones, hex 281 (禮拜の御蔭) and the first append's 20 hexes (へタレスの迷宮, 温泉マップ01,
+温泉マップ02); the second append's two hexes have none.
 QUINIT's strings start at `GS[0x1c1a7]`, 1000 cells on.
 
 How the scripts read it:
@@ -1286,9 +1318,9 @@ How the scripts read it:
 
 ### SIINIT (the town's sites)
 
-Leader `G[0x2f7ba5]` (the kind), capacity 30; 14 records, ids 1..12, 21, 22, all in the base (`$1$SIINIT` is
-empty). The four integer arrays are 30 apart (0x2f7ba5, 0x2f7bc3, 0x2f7be1, 0x2f7bff); SHINIT's cells start at
-`G[0x2f7c1d]`, which closes the grid, and its shop lines at `GS[0x1c995]`, right after SIINIT's names.
+Leader `G[0x2f7ba5]` (the kind), capacity 30; 14 records, ids 1..12, 21, 22, all in the base (`$1$SIINIT` and
+`$2$SIINIT` are empty). The four integer arrays are 30 apart (0x2f7ba5, 0x2f7bc3, 0x2f7be1, 0x2f7bff); SHINIT's cells
+start at `G[0x2f7c1d]`, which closes the grid, and its shop lines at `GS[0x1c995]`, right after SIINIT's names.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -1311,27 +1343,29 @@ empty). The four integer arrays are 30 apart (0x2f7ba5, 0x2f7bc3, 0x2f7be1, 0x2f
 
 ### QUINIT (quests, posted on hexes and done in stages)
 
-Leader `G[0x2f393c]` (the sort key), capacity 1000; 308 records, ids 1..627: 288 in the base, 20 from `$1$`. Each
+Leader `G[0x2f393c]` (the sort key), capacity 1000; 310 records, ids 1..642: 288 in the base, 20 from `$1$`, and 641
+and 642 from `$2$`, the BugBug stages' 初回クリア quests on hexes 731 and 690 (rewards ＨＰ＋１００ and the
+ＢｕｇＢｕｇ２５０号 medal). Each
 record writes its sort key first and `G[0x2f3554]` = 1 last, so the grid starts at `G[0x2f3554]`; `G[0x2f3553]`,
 just below it, is the loop cell CHECKCONTRACT, FIELD and GETMEDAL walk the quests with. The grid ends at
 `G[0x2f7ba3]`, and SIINIT starts at `G[0x2f7ba5]`.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x2f3554]` | 1 |  | 308 | 1 | 1 on every quest (INFO@0x1d6) |
-| `G[0x2f393c]` | 1 |  | 308 | 10..6270 | the list order |
-| `G[0x2f3d24]` | 1 |  | 308 | 121..728 | the hex (ZOINIT id) |
-| `G[0x2f410c]` | 1 |  | 308 | 11..425 | the stage (STINIT id) |
+| `G[0x2f3554]` | 1 |  | 310 | 1 | 1 on every quest (INFO@0x1d6) |
+| `G[0x2f393c]` | 1 |  | 310 | 10..6420 | the list order |
+| `G[0x2f3d24]` | 1 |  | 310 | 121..731 | the hex (ZOINIT id) |
+| `G[0x2f410c]` | 1 |  | 310 | 11..512 | the stage (STINIT id) |
 | `G[0x2f44f4]` | 3 | 0 | 33 | 3013..8431 | required story flags |
 | `G[0x2f50ac]` | 3 |  | 0 |  | forbidding story flags: never written |
-| `G[0x2f5c64]` | 1 |  | 308 | 1..7 | the kind |
+| `G[0x2f5c64]` | 1 |  | 310 | 1..7 | the kind |
 | `G[0x2f604c]` | 1 |  | 85 | 1..3352 | the kind's target |
 | `G[0x2f6434]` | 1 |  | 115 | 1..30 | the count needed |
 | `G[0x2f681c]` | 3 | 0 | 89 | 8204..8305 | story flags needed to achieve |
-| `G[0x2f73d4]` | 1 |  | 308 | 901..2724 | the reward, a SKINIT id |
-| `G[0x2f77bc]` | 1 |  | 308 | 1 | the reward's count |
-| `GS[0x1c1a7]` | 1 |  | 308 | 初回クリア / … | the title |
-| `GS[0x1c58f]` | 1 |  | 308 | 適性試験区域Ａの勝利条件を達成 / … | the description line |
+| `G[0x2f73d4]` | 1 |  | 310 | 901..2724 | the reward, a SKINIT id |
+| `G[0x2f77bc]` | 1 |  | 310 | 1 | the reward's count |
+| `GS[0x1c1a7]` | 1 |  | 310 | 初回クリア / … | the title |
+| `GS[0x1c58f]` | 1 |  | 310 | 適性試験区域Ａの勝利条件を達成 / … | the description line |
 
 **Opening and achieving (CHECKCONTRACT).** CHECKCONTRACT walks every quest with a title (`CHECKCONTRACT@0x0`..`0x73`).
 For a quest not yet achieved it sets bit 1 of `quest_states` (`@0x7b`), and returns unless the hex is open
@@ -1341,7 +1375,7 @@ resets bit 1 (`@0x186`..`0x199`). A quest whose `state & 7` is 1 is then tested 
 stage cleared (`stage_cleared`, `@0x19f`..`0x1d6`), any other kind needs `quest_progress` ≥ the count
 (`@0x1d9`..`0x1ee`); then every achieve flag must be set (`@0x213`..`0x24c`), and bit 2 is set (`@0x257`).
 
-**The kinds** (308 records: 1×104, 2×17, 3×9, 4×34, 5×89, 6×30, 7×25). Progress is counted only on a quest whose
+**The kinds** (310 records: 1×106, 2×17, 3×9, 4×34, 5×89, 6×30, 7×25). Progress is counted only on a quest whose
 `state & 7` is 1, in its stage (`quest_stages` equal to `G[0x5efc]`, or 0):
 
 | kind | achieved when | target | evidence |
@@ -1374,8 +1408,8 @@ the hex's and its zone's `world_place_states` (`ALLMAP@0x1375`..`0x1408`).
 ### LAINIT (lands: the terrain of a map cell)
 
 Leader `GS[0x1c99b]` (the name), capacity 100; 23 records, ids 0..91: 22 in the base, one from `$1$` (26 温泉:
-`G[0x35bfda]`, `G[0x35c0a2]`, `G[0x35c106]`, `GS[0x1c9b5]`). The integer arrays are 100 apart from `G[0x35bfc0]`.
-Only land 91 (テーマパーク) writes `G[0x35c024]`, which the inference misses; the leader names it in `arrays`.
+`G[0x35bfda]`, `G[0x35c0a2]`, `G[0x35c106]`, `GS[0x1c9b5]`); `$2$LAINIT` is empty. The integer arrays are 100 apart from
+`G[0x35bfc0]`. Only land 91 (テーマパーク) writes `G[0x35c024]`, which the inference misses; the leader names it in `arrays`.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -1401,30 +1435,31 @@ READYFIELD (to 0x65 or 0x35d) and read by SETOBJ. Below LAINIT lie the cells of 
 
 ### OBINIT (object kinds: what a map cell may hold)
 
-Leader `GS[0x1c9ff]` (the name), capacity 1000; 242 records, ids 1..881: 234 in the base, 8 from `$1$`. The integer
+Leader `GS[0x1c9ff]` (the name), capacity 1000; 259 records, ids 1..917: 234 in the base, 8 from `$1$`, and 17 from
+`$2$`, the BugBug office's (901..917: ガラスの壁, パーテーション, 絨毯, 観葉植物, ＥＬドア, ＥＬ柱 and ２５０号). The integer
 grid runs from `G[0x35c152]` to `G[0x3603b9]` (17 arrays of 1000); the strings from `GS[0x1c9ff]` to `GS[0x1d99e]`.
 The start points (スタート地点① …) write only a name.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x35c152]` | 1 |  | 237 | picture sheets | the picture |
+| `G[0x35c152]` | 1 |  | 254 | picture sheets | the picture |
 | `G[0x35c53a]` | 2 | 0..1 | 172 | SES001.WAV … | two sound effects |
-| `G[0x35cd0a]` | 1 |  | 237 | 80..260 (128×213) | a frame's width |
-| `G[0x35d0f2]` | 1 |  | 237 | 80..2000 (250×209) | a frame's height |
-| `G[0x35d4da]` | 1 |  | 237 | 1..25 | the frame count |
+| `G[0x35cd0a]` | 1 |  | 254 | 80..260 (128×213) | a frame's width |
+| `G[0x35d0f2]` | 1 |  | 254 | 80..2000 (250×209) | a frame's height |
+| `G[0x35d4da]` | 1 |  | 254 | 1..25 | the frame count |
 | `G[0x35d8c2]` | 1 |  | 41 | 60..160 | the frame time |
-| `G[0x35dcaa]` | 1 |  | 90 | 1 | not read (STATUS@0x761, FIELD@0xdd97) |
-| `G[0x35e092]` | 1 |  | 13 | 1 | not read (STATUS@0x6e5 picks a layer by it; FIELD@0x8b72) |
+| `G[0x35dcaa]` | 1 |  | 105 | 1 | not read (STATUS@0x761, FIELD@0xdd97) |
+| `G[0x35e092]` | 1 |  | 17 | 1 | not read (STATUS@0x6e5 picks a layer by it; FIELD@0x8b72) |
 | `G[0x35e47a]` | 1 |  | 4 | 1 | not read (FIELD@0xbbdb, `@0xedd0`) |
 | `G[0x35e862]` | 1 |  | 19 | 1×3, 2×15, 4×1 | the class |
-| `G[0x35ec4a]` | 1 |  | 28 | 1 | passable |
-| `G[0x35f032]` | 1 |  | 37 | 1 | blocks attacks |
+| `G[0x35ec4a]` | 1 |  | 32 | 1 | passable |
+| `G[0x35f032]` | 1 |  | 48 | 1 | blocks attacks |
 | `G[0x35f41a]` | 1 |  | 11 | 1 | not read (SETOBJ@0x72, FIELD@0x632) |
 | `G[0x35f802]` | 1 |  | 2 | 1 | not read (FIELD@0xc573) |
-| `G[0x35fbea]` | 1 |  | 169 | 2501..2512 | the skill that deals with it (SKINIT id) |
-| `G[0x35ffd2]` | 1 |  | 209 | 1 | has an info panel |
-| `GS[0x1c9ff]` | 1 |  | 242 | スタート地点① / 神力石 / 木の宝箱 | the name |
-| `GS[0x1cde7]` | 3 | 0..2 | 209 | 神力を回復する石 / … | three description lines |
+| `G[0x35fbea]` | 1 |  | 176 | 2501..2512 | the skill that deals with it (SKINIT id) |
+| `G[0x35ffd2]` | 1 |  | 219 | 1 | has an info panel |
+| `GS[0x1c9ff]` | 1 |  | 259 | スタート地点① / 神力石 / 木の宝箱 | the name |
+| `GS[0x1cde7]` | 3 | 0..2 | 219 | 神力を回復する石 / … | three description lines |
 
 - **Drawing.** SETMAPTEX@0x1e7..0x218 loads the picture of each kind on the map on texture `G[0x95d8a][kind]`,
   and those of kinds 11 (神力石) and 866 (氷結) on textures 0x56 and 0x57 (SETMAPTEX@0x101..0x116). FIELD@0xdf9b..
@@ -1448,7 +1483,8 @@ map's objects in play (MPINIT's). A 50-cell string gap `GS[0x1d99f]`..`GS[0x1d9d
 
 ### STINIT (stages: the battles a quest is done in)
 
-Leader `GS[0x1d9d1]` (the name), capacity 1000; 121 records, ids 11..425: 108 in the base, 13 from `$1$`. The integer
+Leader `GS[0x1d9d1]` (the name), capacity 1000; 123 records, ids 11..512: 108 in the base, 13 from `$1$`, and 511
+ＢｕｇＢｕｇ編集部 and 512 ＢｕｇＢｕｇ編集長室 from `$2$`, in zone 51. The integer
 grid runs from `G[0x360806]` to `G[0x37252d]` (73 blocks of 1000); `G[0x37252e]` is a scalar (AIINIT's briefing
 picture, BRIEF@0xa41), and the ALLMAP-built `world_place_grid_columns` and `_rows` follow. The stage in play is
 `G[0x5efc]`. Where a field has two columns indexed by `stage_cleared[stage]`, column 0 is the first play and
@@ -1456,8 +1492,8 @@ column 1 a replay.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x360806]` | 1 |  | 121 | SN011.AGF … | the name picture |
-| `G[0x360bee]` | 1 |  | 121 | SO023U.AGF … (23 distinct) | a picture for texture 0x52 |
+| `G[0x360806]` | 1 |  | 123 | SN011.AGF … | the name picture |
+| `G[0x360bee]` | 1 |  | 123 | SO023U.AGF … (23 distinct) | a picture for texture 0x52 |
 | `G[0x360fd6]` | 2 | 0..1 | 91 | SO032AA.AGF, SO032AB.AGF … | two overlay layers |
 | `G[0x3617a6]` | 1 |  | 25 | 1 | the map starts revealed |
 | `G[0x361b8e]` | 1 |  | 66 | 1 | may leave before a clear |
@@ -1469,29 +1505,29 @@ column 1 a replay.
 | `G[0x364686]` | 1 |  | 22 | 1..4 | the weather kind |
 | `G[0x364a6e]` | 1 |  | 22 | 100..4000 | the weather amount |
 | `G[0x364e56]` | 2 | 0..1 | 17 | FIRE.X, EF0001.AGF, $1$SAKURA1.X … | the weather's picture or meshes |
-| `G[0x365626]` | 1 |  | 121 | 1..42 | the zone (ZOINIT id) |
-| `G[0x365a0e]` | 1 |  | 121 | 11..425 | the map (MPINIT id) |
-| `stage_deployment_sets` `G[0x365df6]` | 1 |  | 121 | 1×118, 2×2, 3×1 | the deployment set, copied into `deployment_set` `G[0xb24c3]` ("USINIT" below) |
-| `G[0x3661de]` | 6 | 0..2 | 121 | 1..32 | two sets of three characters |
+| `G[0x365626]` | 1 |  | 123 | 1..51 | the zone (ZOINIT id) |
+| `G[0x365a0e]` | 1 |  | 123 | 11..512 | the map (MPINIT id) |
+| `stage_deployment_sets` `G[0x365df6]` | 1 |  | 123 | 1×120, 2×2, 3×1 | the deployment set, copied into `deployment_set` `G[0xb24c3]` ("USINIT" below) |
+| `G[0x3661de]` | 6 | 0..2 | 123 | 1..32 | two sets of three characters |
 | `G[0x36794e]` | 2 | 0 | 16 | 1 | not read (FIELD@0x3b1 sets bit 2 of local 0xbe1) |
-| `G[0x36811e]` | 2 | 0..1 | 121 | 16..34 | the music |
-| `G[0x3688ee]` | 1 |  | 121 | 0..5 | the map's facing |
-| `G[0x368cd6]` | 1 |  | 121 | 3..10 | the start column |
-| `G[0x3690be]` | 1 |  | 121 | 3..10 | the start row |
-| `G[0x3694a6]` | 1 |  | 53 | 11..421 | the prerequisite stage |
-| `G[0x36988e]` | 7 | 0..3 | 121 | flags 2..10000 | required story flags |
+| `G[0x36811e]` | 2 | 0..1 | 123 | 16..34 | the music |
+| `G[0x3688ee]` | 1 |  | 123 | 0..5 | the map's facing |
+| `G[0x368cd6]` | 1 |  | 123 | 3..10 | the start column |
+| `G[0x3690be]` | 1 |  | 123 | 3..10 | the start row |
+| `G[0x3694a6]` | 1 |  | 54 | 11..511 | the prerequisite stage |
+| `G[0x36988e]` | 7 | 0..3 | 123 | flags 2..10000 | required story flags |
 | `G[0x36b3e6]` | 7 | 0 | 10 | 3253..8382 | forbidding story flags |
-| `G[0x36cf3e]` | 1 |  | 120 | 2..50 | the level |
+| `G[0x36cf3e]` | 1 |  | 122 | 2..50 | the level |
 | `G[0x36d326]` | 1 |  | 0 |  | never written; FIELD@0x11b reads bit 0 |
-| `G[0x36d70e]` | 4 | 0..3 | 121 | −2..8334 | victory and defeat conditions |
-| `G[0x36e6ae]` | 2 | 0..1 | 121 | 1 | reaching the turn limit wins |
+| `G[0x36d70e]` | 4 | 0..3 | 123 | −2..8334 | victory and defeat conditions |
+| `G[0x36e6ae]` | 2 | 0..1 | 123 | 1 | reaching the turn limit wins |
 | `G[0x36ee7e]` | 2 | 0..1 | 121 | 16..51 (51×235) | the turn limit |
 | `G[0x36f64e]` | 5000 cells |  | 0 |  | never written, no reader (to `G[0x3709d5]`) |
 | `G[0x3709d6]` | 1 |  | 50 | RGB colours | the light colour |
-| `G[0x370dbe]` | 4 | 0..3 | 121 | 1..5 | first-clear bonuses |
+| `G[0x370dbe]` | 4 | 0..3 | 123 | 1..5 | first-clear bonuses |
 | `G[0x371d5e]` | 1 |  | 54 | 1..52 | the entry line's speaker |
 | `G[0x372146]` | 1 |  | 54 | ELD0043.OGG … | the entry line's voice |
-| `GS[0x1d9d1]` | 1 |  | 121 | 適性試験区域Ａ / 適性試験区域Ｂ / 適性試験区域Ｃ | the name |
+| `GS[0x1d9d1]` | 1 |  | 123 | 適性試験区域Ａ / 適性試験区域Ｂ / 適性試験区域Ｃ | the name |
 
 How the scripts read it:
 
@@ -1580,18 +1616,20 @@ SETEFFECT, and FIELD plays the animations itself. Four tables belong to it. RTIN
 BTANINIT2 (the animations) are built at boot. BTANINIT (the effects) and AIINIT (a stage's conditions and advice) run
 on demand from their hook chains ("Hook chains").
 
-| table | records | ids | capacity | leader | the append |
-|---|---|---|---|---|---|
-| RTINIT | 743 steps of 74 routines | routines 1..79, steps 0..16 | 1000 routines × 50 steps | `G[0x239c1e]` | `$1$RTINIT` writes nothing |
-| BTANINIT2 | 339 animations | 1..1523 | 2000 | `G[0x2ef023]` | `$1$` adds animation 585 |
-| BTANINIT | 184 effects, 476 blocks | 11..917 | 9 effect slots | (on demand) | `$1$` adds effect 367 |
-| AIINIT | 121 stages | 11..313, 401..425 | (one stage at a time) | (on demand) | `$1$` adds 13 stages |
+| table | records | ids | capacity | leader | the first append | the second append |
+|---|---|---|---|---|---|---|
+| RTINIT | 748 steps of 75 routines | routines 1..80, steps 0..16 | 1000 routines × 50 steps | `G[0x239c1e]` | `$1$RTINIT` writes nothing | routine 80, steps 0..4 |
+| BTANINIT2 | 343 animations | 1..1523 | 2000 | `G[0x2ef023]` | animation 585 | animations 587, 588, 860, 861 |
+| BTANINIT | 188 effects, 490 blocks | 11..917 | 9 effect slots | (on demand) | effect 367 | effects 376..379 |
+| AIINIT | 123 stages | 11..313, 401..425, 511, 512 | (one stage at a time) | (on demand) | 13 stages | stages 511, 512 |
 
 ### RTINIT (battle routines)
 
 Leader `G[0x239c1e]`, capacity 50000 with 50 slots a row. The id is `50 × routine + step`, so a routine has up to
-50 steps. The records are 743 steps of 74 routines, ids 1..79 (16..20 are unused), all in the base layer;
-`$1$RTINIT` is only an `exit`. There are ten arrays. Eight hold one cell a step; the two flag arrays hold three. All
+50 steps. The records are 748 steps of 75 routines, ids 1..80 (16..20 are unused): 743 steps of 74 routines in the
+base layer, ids 1..79, and routine 80's five steps in `$2$RTINIT` (ids 4000..4004); `$1$RTINIT` is only an `exit`.
+Routine 80 is ＢｕｇＢｕｇ創刊号's (CNINIT `G[0x1b7715 + 2703]`): rules 12 and 11 at HP 70%, rule 54, rule 51 to the
+cell (18, 1), then rule 1. There are ten arrays. Eight hold one cell a step; the two flag arrays hold three. All
 of them line up modulo 50000, and no write comes before a record's first field.
 
 MVRTN runs a computer unit's turn (FIELD@0x48b2). It takes the routine in play `G[0x239c1c]` from the acting unit's
@@ -1602,13 +1640,13 @@ leaves a nonzero result in `G[0x239c1b]` (MVRTN@0x2d7). If no rule does, the res
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x239c1e]` | 1 |  | 743 | 1..62, 31 distinct | The step's rule. Rule n runs RTN_M0nn: MVRTN sets locals `7 + n` to the scripts 0x4955..0x497a (MVRTN@0x0..0xb9) and runs local `7 + rule` (MVRTN@0x123, @0x2b6). 0 ends the routine. The table's leader. |
-| `G[0x245f6e]` | 1 |  | 743 | 10..100, 11 distinct | The percent chance the step runs: it runs when `random-modulo 100` is below it (MVRTN@0x291..0x2a8). |
-| `G[0x2522be]` | 1 |  | 123 | 1..80, 9 distinct | The rule's first argument. In RTN_M011 it is the least the side's pool `G[0x9a200 + side]` must hold; the check applies while the difficulty `G[0x4f40]` is below 2 (RTN_M011@0x0..0x43). Other rules read it their own way. |
-| `G[0x25e60e]` | 1 |  | 443 | 1..3639, 20 distinct | The second argument. For RTN_M011..M013 it is an HP percent, 0 for any hurt unit (RTN_M011@0x1c9..0x216). For RTN_M021..M025, M031..M035 and M041 it is the action (a SKINIT id) the step must use, 0 for any on the list (RTN_M021@0x4a..0xa2). |
-| `G[0x26a95e]` | 1 |  | 293 | −1..99, 8 distinct | The third argument. In RTN_M024, M031, M032 and M061 it is the side the target must be on, −1 for any (RTN_M031@0x16d..0x17b). In RTN_M022, M023, M025, M026 and M036 it picks one of three modes, 0..2. |
-| `G[0x276cae]` | 1 |  | 246 | −1..2151, 20 distinct | The fourth argument. In RTN_M026, M033 and M036 it is the side, −1 for any (RTN_M026@0x252..0x259). In RTN_M024, M032 and M061 it must equal the target's CNINIT `G[0x18a854 + character]`, values such as 1154 and 2151 (RTN_M024@0x1d7..0x1de, RTN_M032@0x192..0x1a0). In RTN_M051 it is a cell's x, put in `G[0x37685f]`. |
-| `G[0x282ffe]` | 1 |  | 22 | 1..18, 13 distinct | The fifth argument, read only by RTN_M051: the cell's y, into `G[0x376860]`, with the fourth argument as x. |
+| `G[0x239c1e]` | 1 |  | 748 | 1..62, 31 distinct | The step's rule. Rule n runs RTN_M0nn: MVRTN sets locals `7 + n` to the scripts 0x4955..0x497a (MVRTN@0x0..0xb9) and runs local `7 + rule` (MVRTN@0x123, @0x2b6). 0 ends the routine. The table's leader. |
+| `G[0x245f6e]` | 1 |  | 748 | 10..100, 11 distinct | The percent chance the step runs: it runs when `random-modulo 100` is below it (MVRTN@0x291..0x2a8). |
+| `G[0x2522be]` | 1 |  | 124 | 1..80, 9 distinct | The rule's first argument. In RTN_M011 it is the least the side's pool `G[0x9a200 + side]` must hold; the check applies while the difficulty `G[0x4f40]` is below 2 (RTN_M011@0x0..0x43). Other rules read it their own way. |
+| `G[0x25e60e]` | 1 |  | 446 | 1..3639, 21 distinct | The second argument. For RTN_M011..M013 it is an HP percent, 0 for any hurt unit (RTN_M011@0x1c9..0x216). For RTN_M021..M025, M031..M035 and M041 it is the action (a SKINIT id) the step must use, 0 for any on the list (RTN_M021@0x4a..0xa2). |
+| `G[0x26a95e]` | 1 |  | 295 | −1..99, 8 distinct | The third argument. In RTN_M024, M031, M032 and M061 it is the side the target must be on, −1 for any (RTN_M031@0x16d..0x17b). In RTN_M022, M023, M025, M026 and M036 it picks one of three modes, 0..2. |
+| `G[0x276cae]` | 1 |  | 247 | −1..2151, 20 distinct | The fourth argument. In RTN_M026, M033 and M036 it is the side, −1 for any (RTN_M026@0x252..0x259). In RTN_M024, M032 and M061 it must equal the target's CNINIT `G[0x18a854 + character]`, values such as 1154 and 2151 (RTN_M024@0x1d7..0x1de, RTN_M032@0x192..0x1a0). In RTN_M051 it is a cell's x, put in `G[0x37685f]`. |
+| `G[0x282ffe]` | 1 |  | 23 | 1..18, 13 distinct | The fifth argument, read only by RTN_M051: the cell's y, into `G[0x376860]`, with the fourth argument as x. |
 | `G[0x28f34e]` | 1 |  | 7 | 1×7 | How many times the step may run. MVRTN skips it once the unit's count `G[0x9957a + 50 × unit + step]` has reached the limit; 0 means no limit (MVRTN@0x248..0x285). |
 | `G[0x29b69e]` | 3 | 0 | 35 | 3152..10000, 15 distinct | Up to three story flags the step needs. Each nonzero flag must be 1 in `G[0xee6 + flag − 1]` (MVRTN@0x163..0x1cb). |
 | `G[0x2c008e]` | 3 | 0 | 24 | 2552×1, 3001×2, 3003×1, 3152×5, 4251×12, 4501×3 | Up to three story flags that forbid the step: it is skipped while one is 1 (MVRTN@0x1dd..0x245). |
@@ -1629,9 +1667,9 @@ The rule scripts, from what they call and leave:
   unit whose HP percent, `100 × G[0x9925a + u] / G[0x9928c + u]`, is at most the second argument
   (RTN_M011@0x6c..0x216). The rule writes the action to `G[0x98a58 + unit]` and counts the step
   (RTN_M011@0x2d9..0x2fb).
-- **The data.** 76 steps are rule 1 at 100%, which always holds. Rules 11..13 use HP 50% (30 and
-  99 a few times). Rules 22, 24 and 34 name actions such as 1416, 1431 and 3637. Rule 51 carries the cell and the
-  only use limits.
+- **The data.** 77 steps are rule 1 at 100%, which always holds. Rules 11..13 use HP 50% (30 and 99 a few times, 70 in
+  routine 80). Rules 22, 24 and 34 name actions such as 1416, 1431 and 3637. Rule 51 carries the cell and the only use
+  limits.
 
 A unit's routine comes from its stage placement. FIELD sets `G[0x99548 + unit]` from USINIT's `G[0x360518 +
 placement]`, or from the character's CNINIT `G[0x1b7715 + character]` when that is 0 (FIELD@0x3696..0x36c8). Every
@@ -1640,11 +1678,12 @@ value either array holds is a defined routine. SKACT copies a unit's routine int
 ### BTANINIT2 (battle animations)
 
 Leader `G[0x2ef023]`, capacity 2000. The first two arrays have nine slots an animation, the leader two. There are
-339 animations, ids 1..1523: 338 in the base layer and 585 in `$1$`. Every array's base is 131 modulo 2000, and the
+343 animations, ids 1..1523: 338 in the base layer, 585 in `$1$` and 587, 588, 860 and 861 in `$2$`, the BugBug
+issues' attacks. Every array's base is 131 modulo 2000, and the
 leader leaves no write before a record. (`G[0x2e4c13]` as leader would leave four.)
 
 An action's animation is SKINIT's `G[0x22185c + action]`. FIELD puts it in `G[0x2e4c10]` for the action in play
-`G[0x1f1aba]` (FIELD@0x1258d..0x12594). SKINIT holds 642 such cells, and each is a BTANINIT2 id. FIELD then sets the
+`G[0x1f1aba]` (FIELD@0x1258d..0x12594). SKINIT holds 650 such cells, and each is a BTANINIT2 id. FIELD then sets the
 direction `G[0x2e4c11]` = (the attacker's facing `G[0x989f4 + unit]` − the view rotation `G[0x95047]` + 6) mod 6
 (FIELD@0x12599..0x125ae). It sets `G[0x2e4c12]` to 1 when the target is more above or below the attacker than beside
 it (FIELD@0x125b5..0x125e3); the beam of slot 2 reads it (FIELD@0x128fa, @0x14346). The whole animation is skipped
@@ -1652,11 +1691,11 @@ while the option bit `G[0x4f55] & 2` is set (FIELD@0x12653..0x12661).
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x2e4c13]` | 9 | 0..8 | 339 | 11..917, 175 distinct | The BTANINIT effect each of the nine slots plays, 0 for none. FIELD walks the slots `G[0x2e4c0f]` and loads each effect into `G[0x2e4c0e]` (FIELD@0x12668..0x12697). |
+| `G[0x2e4c13]` | 9 | 0..8 | 343 | 11..917, 179 distinct | The BTANINIT effect each of the nine slots plays, 0 for none. FIELD walks the slots `G[0x2e4c0f]` and loads each effect into `G[0x2e4c0e]` (FIELD@0x12668..0x12697). |
 | `G[0x2e9263]` | 9 | 1..8 | 325 | 80..1600, 26 distinct | When each slot's effect starts, in ms; slot 0 starts at once. It is the delay of the slot's animation (FIELD@0x128b5), and with the effect's length it gives the slot's end (FIELD@0x12702..0x12729). |
 | `G[0x2ed8b3]` | 2 | none | 0 | | Never written. For slots 0 and 1, a nonzero cell would draw the effect at the map cell's depth, element `0x226 + G[0x3762b1 + 22y + x] + slot`, not at `0x2e630 + slot` (FIELD@0x12786..0x127ca). |
-| `G[0x2ee853]` | 1 |  | 318 | 650..1900, 19 distinct | The animation's length in ms. The animation lasts until all its slots have ended, and at least the length + 500; the length counts as 0 while `G[0x4f55]` bit 1 is set (FIELD@0x13536..0x13557). |
-| `G[0x2ef023]` | 2 | 0..1 | 339 | 100..1250, 9 distinct | When the attacker's sprite switches to its first and second attack frames, in ms: texture 0x15e, a third of its width a column, the row by direction (FIELD@0x141b4..0x142d3). The table's leader. |
+| `G[0x2ee853]` | 1 |  | 322 | 650..1900, 19 distinct | The animation's length in ms. The animation lasts until all its slots have ended, and at least the length + 500; the length counts as 0 while `G[0x4f55]` bit 1 is set (FIELD@0x13536..0x13557). |
+| `G[0x2ef023]` | 2 | 0..1 | 343 | 100..1250, 9 distinct | When the attacker's sprite switches to its first and second attack frames, in ms: texture 0x15e, a third of its width a column, the row by direction (FIELD@0x141b4..0x142d3). The table's leader. |
 
 ### BTANINIT (battle effects)
 
@@ -1665,10 +1704,11 @@ BTANINIT holds one effect at a time.
   `G[0x37bf84]` (FIELD@0x12685..0x126ee). 56 effects also branch on the direction `G[0x2e4c11]`, one block for
   each of the six. 12 branch on `G[0x2e4c12]` instead, one block for 0 and one for 1 (effect 103 at
   BTANINIT@0x73d8, @0x747f). FIELD first clears the fifteen slot arrays (FIELD@0x125f4..0x1263a).
-- **Records.** There are 184 effects, read from the listings: 183 in the base layer and 367 in `$1$`. 116 have one
-  block, 12 have two and 56 have six, 476 blocks in all. Their ids run from 11 to 127, 301 to 375, 501 to 521 and
-  901 to 917, with gaps. The ids 37..39, 72..76 and 324 are on no animation. Effect 11 is AM011A.AGF, 160 × 160 in a 4 × 4 sheet, 16 frames in 528 ms, with
-  BTSE011.WAV (BTANINIT@0x0..0x8d).
+- **Records.** There are 188 effects, read from the listings: 183 in the base layer, 367 in `$1$` and 376..379 in `$2$`.
+  118 have one block, 12 have two and 58 have six, 490 blocks in all; `$2$`'s 376 and 378 branch on the direction. Their
+  ids run from 11 to 127, 301 to 379, 501 to 521 and 901 to 917, with gaps. The ids 37..39, 72..76 and 324 are on no
+  animation. Effect 11 is AM011A.AGF, 160 × 160 in a 4 × 4 sheet, 16 frames in 528 ms, with BTSE011.WAV
+  (BTANINIT@0x0..0x8d).
 - **Where a slot is drawn.** Slots 0 and 1 are drawn at the attacker (FIELD@0x127dc). Slot 2 is a beam: a textured
   polygon from the attacker to the target, its frames copied into texture 0x8e over the slot's length
   (FIELD@0x128ec..0x12bd3, @0x142eb..0x14380). Slots 3 and 4 are drawn at the target (FIELD@0x12c08). Slot 5 is drawn
@@ -1680,20 +1720,20 @@ The arrays are 9 apart, one cell a slot, from `G[0x2effc3]`. The ids column coun
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `G[0x2effc3]` | 1 |  | 476 | 271 distinct | The picture, an AMnnnA/B/C.AGF sheet; FIELD loads it as texture `0x84 + slot`, and 0 leaves the slot empty (FIELD@0x1274e..0x12771). |
-| `G[0x2effcc]` | 1 |  | 476 | 2×476 | 2 on every effect. No script reads it. |
+| `G[0x2effc3]` | 1 |  | 490 | 278 distinct | The picture, an AMnnnA/B/C.AGF sheet; FIELD loads it as texture `0x84 + slot`, and 0 leaves the slot empty (FIELD@0x1274e..0x12771). |
+| `G[0x2effcc]` | 1 |  | 490 | 2×490 | 2 on every effect. No script reads it. |
 | `G[0x2effd5]` | 1 |  | 0 | | Never written. |
-| `G[0x2effde]` | 1 |  | 476 | 20..680, 70 distinct | The frame's width, drawn centred on the point (FIELD@0x12868..0x12899). |
-| `G[0x2effe7]` | 1 |  | 476 | 32..400, 70 distinct | The frame's height, drawn up from the point (FIELD@0x12868..0x12899). |
-| `G[0x2efff0]` | 1 |  | 476 | 1..10 | The sheet's columns (FIELD@0x128d5). |
-| `G[0x2efff9]` | 1 |  | 476 | 1..11 | The sheet's rows. No script reads it. |
-| `G[0x2f0002]` | 1 |  | 476 | 5..48, 29 distinct | The frame count (FIELD@0x128ce). |
-| `G[0x2f000b]` | 1 |  | 476 | 165..1650, 68 distinct | The effect's length in ms (FIELD@0x128c7, @0x126f4). |
-| `G[0x2f0014]` | 1 |  | 476 | −520..520 | An x offset (FIELD@0x1283f..0x1284d). |
-| `G[0x2f001d]` | 1 |  | 476 | −100..765 | A y offset (FIELD@0x1283f..0x1284d). |
-| `G[0x2f0026]` | 1 |  | 25 | 50×7, 100×12, 200×6 | A change of scale: the slot is drawn at 100 + the value percent on both axes (FIELD@0x127e5..0x1282b). |
-| `G[0x2f002f]` | 1 |  | 162 | 1×162 | 1 mirrors the slot, its x scale negated (FIELD@0x1280b..0x12819). The blocks that set it are those of directions 3..5. |
-| `G[0x2f0038]` | 1 |  | 452 | 64 distinct | A sound effect, BTSEnnn.WAV (FIELD@0x13318). |
+| `G[0x2effde]` | 1 |  | 490 | 20..680, 74 distinct | The frame's width, drawn centred on the point (FIELD@0x12868..0x12899). |
+| `G[0x2effe7]` | 1 |  | 490 | 32..400, 70 distinct | The frame's height, drawn up from the point (FIELD@0x12868..0x12899). |
+| `G[0x2efff0]` | 1 |  | 490 | 1..10 | The sheet's columns (FIELD@0x128d5). |
+| `G[0x2efff9]` | 1 |  | 490 | 1..11 | The sheet's rows. No script reads it. |
+| `G[0x2f0002]` | 1 |  | 490 | 5..48, 29 distinct | The frame count (FIELD@0x128ce). |
+| `G[0x2f000b]` | 1 |  | 490 | 165..1650, 68 distinct | The effect's length in ms (FIELD@0x128c7, @0x126f4). |
+| `G[0x2f0014]` | 1 |  | 490 | −520..520 | An x offset (FIELD@0x1283f..0x1284d). |
+| `G[0x2f001d]` | 1 |  | 490 | −100..765 | A y offset (FIELD@0x1283f..0x1284d). |
+| `G[0x2f0026]` | 1 |  | 26 | 50×7, 100×13, 200×6 | A change of scale: the slot is drawn at 100 + the value percent on both axes (FIELD@0x127e5..0x1282b). |
+| `G[0x2f002f]` | 1 |  | 168 | 1×168 | 1 mirrors the slot, its x scale negated (FIELD@0x1280b..0x12819). The blocks that set it are those of directions 3..5. |
+| `G[0x2f0038]` | 1 |  | 466 | 65 distinct | A sound effect, BTSEnnn.WAV (FIELD@0x13318). |
 | `G[0x2f0041]` | 1 |  | 107 | 50..700, 12 distinct | The sound's delay in ms after the slot starts (FIELD@0x13324..0x1333d). |
 
 ### AIINIT (the stage briefing: conditions and advice)
@@ -1708,15 +1748,16 @@ AIINIT holds one stage's briefing at a time. It is not a routine table, despite 
   `G[0x3777e8]` INIT2 sets to 3 (INIT2@0x263, @0x268), unless one is already set (BRIEF@0xc9..0x11c). Its button 2
   moves to the next advisor and walks the chain again (BRIEF@0x43d..0x46e). The advisor is a character id: BRIEF
   reads CNINIT `G[0x18a854 + advisor]` (BRIEF@0xb0b).
-- **Records.** There are 121 stages: 108 in the base layer, ids 11..313, and 13 in `$1$`, ids 34, 36, 143, 146,
-  401..405, 411, 413, 421 and 425. 100 base stages have advice from all three advisors; 75, 147, 217, 218 and
-  303..306 have none. Every stage of `$1$` has all three.
+- **Records.** There are 123 stages: 108 in the base layer, ids 11..313, 13 in `$1$`, ids 34, 36, 143, 146,
+  401..405, 411, 413, 421 and 425, and 2 in `$2$`, 511 and 512. 100 base stages have advice from all three advisors;
+  75, 147, 217, 218 and 303..306 have none. Every stage of `$1$` and `$2$` has all three. `$2$`'s are won when
+  ＢｕｇＢｕｇ創刊号が目的地へ到達 (511) and by ＢｕｇＢｕｇ２５０号の撃破 (512).
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `GS[0x1ddbd]` | 6 (one stage) | 0..5 | 121 | text | The condition lines, two blocks of three: BRIEF draws `GS[0x1ddbd + 3 × block + line]` (BRIEF@0x7b8..0x84d). By their text, block 0 is how the stage is won, with its notes, and block 1 how it is lost: 全てのユニットの撃破, エルバラードの撤退, ５０ターン経過. The second set reads ５０ターン経過 and なし. |
-| `G[0x37252e]` | 1 | | 113 | CN000kXXX.AGF pictures | The advisor's picture; BRIEF loads it as texture 0x33 (BRIEF@0xa4f) and draws it (BRIEF@0xa79). |
-| `GS[0x1ddb9]` | 4 (one stage) | 0..3 | 113 | text | The advisor's advice, four lines, drawn 0x21 apart from y 0x13 (BRIEF@0xb97). |
+| `GS[0x1ddbd]` | 6 (one stage) | 0..5 | 123 | text | The condition lines, two blocks of three: BRIEF draws `GS[0x1ddbd + 3 × block + line]` (BRIEF@0x7b8..0x84d). By their text, block 0 is how the stage is won, with its notes, and block 1 how it is lost: 全てのユニットの撃破, エルバラードの撤退, ５０ターン経過. The second set reads ５０ターン経過 and なし. |
+| `G[0x37252e]` | 1 | | 115 | CN000kXXX.AGF pictures | The advisor's picture; BRIEF loads it as texture 0x33 (BRIEF@0xa4f) and draws it (BRIEF@0xa79). |
+| `GS[0x1ddb9]` | 4 (one stage) | 0..3 | 115 | text | The advisor's advice, four lines, drawn 0x21 apart from y 0x13 (BRIEF@0xb97). |
 
 When FIELD walks the chain at a battle's start, it copies the six condition lines into `GS[0x34d + i]`
 (FIELD@0x1e2..0x1f0). AIM and RESULT read them from there (AIM@0x39b, RESULT@0x695). SC2050 writes them directly
@@ -1782,12 +1823,12 @@ Not saved: the chains, the routine cells `G[0x239c1b]`..`G[0x239c1d]`, the anima
 
 ## The on-demand tables
 
-Nine `*INIT` tables are not run at boot; this part reads seven of them, and AIINIT and BTANINIT are read under
-"Battle". INIT2 puts each in slot 0 of a hook chain and `$1$AUTORUN` puts its fragment in slot 1. A screen that
-needs the data clears the arrays, sets a selector and runs the chain's 32 slots.
-None of them is in the boot image, so what follows is read from the listings and from the screens that walk the
-chains. The values were taken by running each branch of each script and fragment in a small evaluator over the
-listings (a script the project does not keep), with the selector set to the branch's value.
+Nine `*INIT` tables are not run at boot; this part reads seven of them, and AIINIT and BTANINIT are read under "Battle".
+INIT2 puts each in slot 0 of a hook chain, `$1$AUTORUN` its fragment in slot 1 and `$2$AUTORUN` its fragment in slot 2.
+A screen that needs the data clears the arrays, sets a selector and runs the chain's 32 slots. None of them is in the
+boot image, so what follows is read from the listings and from the screens that walk the chains. The values were taken
+by running each branch of each script and fragment in a small evaluator over the listings (a script the project does not
+keep), with the selector set to the branch's value.
 
 ### The demand chains
 
@@ -1816,6 +1857,7 @@ No leader and no record table: CSINIT is a function that swaps one picture id fo
 - **`character_form_skills` `G[0xa6ecc + character]`** is the character's costume, a SKINIT id. SETTOWNTEX reads it (`SETTOWNTEX@0x19f`),
   GAMESTART loads it from the shared profile (`GAMESTART@0x593`), and EQUIP, ENROLL and DEFEATCH (`DEFEATCH@0x8d`)
   write it. It is saved (below the prefix), so a load shows the same pictures.
+- **`$2$CSINIT`** is an `exit`: the second append changes no scene picture.
 
 ### CAINIT (the speaker's face beside the text, by costume)
 
@@ -1828,6 +1870,7 @@ No leader and no record table, as CSINIT. The input and output is `scene_picture
   (`CAINIT@0x0`..`0x2ee`).
 - **`$1$CAINIT`.** 97 tests of the same form (`CA0001AAA.AGF` becomes `$1$CA0001NAA.AGF`), for characters 1 (46
   faces), 2 (20), 3 (13), 11 (5), 17 (6) and 18 (7), each with its 裸鎧 item as above.
+- **`$2$CAINIT`** is an `exit`: the second append changes no face.
 
 ### ERINIT (a board's grid of cells)
 
@@ -1842,10 +1885,10 @@ board's 5 × 5 grid, 5 × row + column: capacity 25. ERINIT clears nothing; the 
 | `board_grid_cell_kinds` `G[0x239b16]` | 1 | 0 | cells 0 to 24 | 0 to 4 | The cell's kind: 0 no cell; 1 attack, 2 magic, 3 hit, 4 evasion, the stat an open cell raises (SETUN adds it to stat 6, 7, 4 or 5, `SETUN@0x354`..`0x42e`) and the kind of point opening it costs (`ENROLL@0xa20`..`0xa53`). 1 on 2,822 cells, 2 on 1,919, 3 on 568, 4 on 686. |
 | `board_grid_cell_locks` `G[0x239b2f]` | 1 | 0 | cells 0 to 24 | 0 to 3 | The cell's lock: 0 none; 1 to 3 one of the board's three locks, whose state is `G[0xa31a5 + 5 × board + lock - 1]` (`ENROLL@0x9b7`..`0xa1f`). 1 on 192 cells, 2 on 168, 3 on 120. |
 
-Both are written with `copy-inline-int-array`, 25 values each, in each branch (`ERINIT@0x0`..`0x4e` is the first).
-The base has 286 boards: characters 1 to 3, 11 to 30, 32, 39 and 40, boards 1 to 11 of each. `$1$ERINIT` adds 38:
-board 12 of the same 26 characters, and character 61's boards 1 to 12. No board is in both. A board has 10 to 25
-cells. No board has a negative lock, the value UNITECH opens by itself.
+Both are written with `copy-inline-int-array`, 25 values each, in each branch (`ERINIT@0x0`..`0x4e` is the first). The
+base has 286 boards: characters 1 to 3, 11 to 30, 32, 39 and 40, boards 1 to 11 of each. `$1$ERINIT` adds 38: board 12
+of the same 26 characters, and character 61's boards 1 to 12; `$2$ERINIT` is empty. No board is in both. A board has 10
+to 25 cells. No board has a negative lock, the value UNITECH opens by itself.
 
 What ENROLL, UNITECH and SETUN do with the grid (opening cells, the twelve line masks, levels, HP and the board
 bonuses) is in the CCINIT and BOINIT sections, beside the boards' own data.
@@ -1854,7 +1897,7 @@ bonuses) is in the CCINIT and BOINIT sections, beside the boards' own data.
 
 No leader. The selector is `growth_character` `G[0x1f10f5]`, the character, which SETUN sets from `current_character`
 `G[0x1915b4]` (`SETUN@0x59e`). A record is a level, 0 to 99: capacity 100. SETUN clears the three arrays (`SETUN@0x5a3`..`0x5c2`)
-and runs the chain (`SETUN@0x5c7`..`0x5ff`); `$1$GRINIT` is empty.
+and runs the chain (`SETUN@0x5c7`..`0x5ff`); `$1$GRINIT` and `$2$GRINIT` are empty.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -1880,7 +1923,7 @@ stores `G[0xab580 + id]` in the shared profile, and `G[0x1fc69c + id]` names the
 
 No leader. SHINIT picks the shop itself: it sets `shop_in_play` `G[0x2f7c1d]` to 1 and writes shop 1. Then, when
 `G[0x2e2d]` is 1, it clears it all and writes shop 2 instead (`SHINIT@0x3cc`..`0x40f`). A record is an item, a SKINIT
-id: capacity 4000. SHOP runs the chain once as it opens (`SHOP@0xfd`..`0x12d`). `$1$SHINIT` is empty.
+id: capacity 4000. SHOP runs the chain once as it opens (`SHOP@0xfd`..`0x12d`). `$1$SHINIT` and `$2$SHINIT` are empty.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
@@ -1924,13 +1967,14 @@ capacity 484. The walkers clear only the tile pictures and layer 0 (`FIELD@0x158
 | `battle_map_lands` `G[0x35b5e6]` | 1 | 0 | rows and columns 1 to height and width | 0, 1 to 91 | The cell's land, a LAINIT id (1 断崖, 22 平地, 23 草地); 0 no cell. FIELD reads `land_always_revealed` and `land_effects` by it. |
 | `battle_map_tile_textures` `G[0x35b7ca]` | 1 | 0 | as above | 0, 400 to 417 | The cell's tile, texture 0x190 + k of the tile pictures (SETMAPTEX; STATUS draws it, `STATUS@0x51a`). |
 | `battle_map_heights` `G[0x35b9ae]` | 1 | 0 | as above | 0 to 9 | The cell's height. MVSEEK compares two cells' heights with the battler's climb `G[0x9941c + battler]` (`MVSEEK@0x41c`..`0x453`); CALCDAMAGE reads it (`CALCDAMAGE@0x5c1`..`0x602`). |
-| `battle_map_object_kinds` `G[0x35bb92]` | 1 | 0 | as above | 0, 1 to 881 | The object on the cell, an OBINIT kind (2 スタート地点②, 11 神力石, 401 木); 0 none. SETOBJ places them (`SETOBJ@0x0`..`0x104`). 170 kinds used. |
+| `battle_map_object_kinds` `G[0x35bb92]` | 1 | 0 | as above | 0, 1 to 916 | The object on the cell, an OBINIT kind (2 スタート地点②, 11 神力石, 401 木); 0 none. SETOBJ places them (`SETOBJ@0x0`..`0x104`). 183 kinds used. |
 | `battle_map_object_arguments` `G[0x35bd76]` | 1 | 0 | as above | 0 to 2724 | The object's number. For a start point (kinds 1 to 5) the number a deployment slot names (`FIELD@0x5d1`..`0x5e3`); for 神力石 0 to 5, copied to `G[0x95ba6]` (`FIELD@0x503`..`0x527`); for 財宝 and 木の宝箱 an id such as 903 or 1502, likely an item (no consumer read). 656 cells hold one with no object. |
 | `battle_map_tile_pictures` `G[0x35bf5a]` | 1 | 0 | k = 0 to 17 | LA pictures (LA002_07.AGF) | The map's tile pictures; SETMAPTEX loads picture k as texture 0x190 + k (`SETMAPTEX@0x19d`..`0x1d8`). One to 18 a map. |
 
-The base has 105 maps, 11 to 313 (11 to 15, 21 to 24, and so on: the stage numbers). `$1$MPINIT` adds 13: 34, 36,
-143, 146, 401 to 405, 411, 413, 421 and 425. Maps run from 5 × 5 to 20 × 20. Every layer fills rows 1 to height and
-columns 1 to width exactly; row 0 and column 0 stay unused. No tile texture passes the map's picture list.
+The base has 105 maps, 11 to 313 (11 to 15, 21 to 24, and so on: the stage numbers). `$1$MPINIT` adds 13: 34, 36, 143,
+146, 401 to 405, 411, 413, 421 and 425; `$2$MPINIT` adds 2, the BugBug stages' 511 and 512, both 19 × 19 (on 511 the
+office's partitions, plants and lift, on 512 its carpets). Maps run from 5 × 5 to 20 × 20. Every layer fills rows 1 to
+height and columns 1 to width exactly; row 0 and column 0 stay unused. No tile texture passes the map's picture list.
 
 - **Into the save.** A new battle (`G[0x66fe]` == 0) copies the size to `G[0x95045]` and `G[0x95046]` and the layers
   to `G[0x9504e]`, `G[0x95232]`, `G[0x95416]`, `G[0x955fa]` and `G[0x957de]` (`FIELD@0x209`..`0x304`). BRIEF copies
@@ -1954,29 +1998,31 @@ the two selectors with no jump, one after another, from `USINIT@0x1c`.
 
 | array | cells per id | columns written | ids | values | holds |
 |---|---|---|---|---|---|
-| `deployment_start_kinds` `G[0x3603ba]` | 1 | 0 | slots 1 to 45 | 1 to 5 | The start point the slot stands on, an OBINIT kind (スタート地点① to ⑤), matched with the map cell's object (`FIELD@0x5c3`..`0x5ca`). |
+| `deployment_start_kinds` `G[0x3603ba]` | 1 | 0 | slots 1 to 48 | 1 to 5 | The start point the slot stands on, an OBINIT kind (スタート地点① to ⑤), matched with the map cell's object (`FIELD@0x5c3`..`0x5ca`). |
 | `deployment_start_numbers` `G[0x3603ec]` | 1 | 0 | as above | 1 to 27 | The start point's number, matched with the cell's object argument (`FIELD@0x5d1`..`0x5e3`). |
-| `deployment_cover_objects` `G[0x36041e]` | 1 | 0 | 174 slots | 44 kinds: 443 茂み, 591 岩, 805 石像 | An object put on the unit's cell in the saved object layer `G[0x955fa]`; the unit is not sallied yet (`FIELD@0x340c`..`0x3431`). 0 none. |
-| `deployment_sides` `G[0x360450]` | 1 | 0 | | 1 to 4 | The side, into `battle_unit_sides` (`FIELD@0x3381`, `@0x364a`). 1 the player's (slots 1 to 5), 2 the enemy (11 to 45), 3 (21 to 41), 4 (41, 42). Map 52's 22 slots on start kind 5 leave it 0. |
+| `deployment_cover_objects` `G[0x36041e]` | 1 | 0 | 188 slots | 48 kinds: 443 茂み, 591 岩, 805 石像; `$2$USINIT`'s ガラスの壁 901 to 903 and ２５０号 917 | An object put on the unit's cell in the saved object layer `G[0x955fa]`; the unit is not sallied yet (`FIELD@0x340c`..`0x3431`). 0 none. |
+| `deployment_sides` `G[0x360450]` | 1 | 0 | | 1 to 4 | The side, into `battle_unit_sides` (`FIELD@0x3381`, `@0x364a`). 1 the player's (slots 1 to 5), 2 the enemy (11 to 48), 3 (21 to 41), 4 (41, 42). Map 52's 10 slots and map 181's 12 on start kind 5 leave it 0. |
 | `deployment_facings` `G[0x360482]` | 1 | 0 | | 0 to 5 | Into `battle_unit_facings` (`FIELD@0x33f6`..`0x3404`). |
-| `deployment_characters` `G[0x3604b4]` | 1 | 0 | | 306 characters | The unit, a CNINIT id, into `current_character` `G[0x1915b4]` for SETUN (`FIELD@0x3325`..`0x332c`); 0 leaves the slot empty (`FIELD@0x3163`..`0x3178`). 1, 2 and 3 (エルバラード, ラヴィリエ, ミストリア) are in nearly every battle. |
-| `deployment_extra_skills` `G[0x3604e6]` | 1 | 0 | 203 slots | 8 skills | A skill SETUN puts in the unit's tenth action cell, `battle_unit_actions` `G[0x98e72 + 10 × slot + 9]` (`FIELD@0x36cd`..`0x36d4`, `SETUN@0xc9`..`0xd4`): 1655 無双 on 175 enemy slots, the 裸鎧 forms 2450 to 2452 in `$1$USINIT`. |
-| `deployment_routines` `G[0x360518]` | 1 | 0 | 1,025 slots | 1 to 79 | The unit's routine, into `battle_unit_routines` (MVRTN reads it, `MVRTN@0xc3`); 0 takes the character's own, `character_routines` `G[0x1b7715 + character]` (`FIELD@0x3696`..`0x36c8`). 57 values. |
+| `deployment_characters` `G[0x3604b4]` | 1 | 0 | | 310 characters | The unit, a CNINIT id, into `current_character` `G[0x1915b4]` for SETUN (`FIELD@0x3325`..`0x332c`); 0 leaves the slot empty (`FIELD@0x3163`..`0x3178`). 1, 2 and 3 (エルバラード, ラヴィリエ, ミストリア) are in nearly every battle. |
+| `deployment_extra_skills` `G[0x3604e6]` | 1 | 0 | 250 slots | 8 skills | A skill SETUN puts in the unit's tenth action cell, `battle_unit_actions` `G[0x98e72 + 10 × slot + 9]` (`FIELD@0x36cd`..`0x36d4`, `SETUN@0xc9`..`0xd4`): 1655 無双 on 222 enemy slots (47 of them `$2$USINIT`'s), the 裸鎧 forms 2450 to 2452 in `$1$USINIT`. |
+| `deployment_routines` `G[0x360518]` | 1 | 0 | 1,059 slots | 1 to 79 | The unit's routine, into `battle_unit_routines` (MVRTN reads it, `MVRTN@0xc3`); 0 takes the character's own, `character_routines` `G[0x1b7715 + character]` (`FIELD@0x3696`..`0x36c8`). 57 values. |
 | `deployment_spared_sides` `G[0x36054a]` | 1 | 0 | 20 slots | 2, 8, 16 | Bits by side: in ATRTN's mode (`G[0x37685d]` == 2, `ATRTN@0xe3`) ATSEEK skips a target whose side's bit is set (`ATSEEK@0xc9c`..`0xce3`). |
-| `deployment_leader_flags` `G[0x36057c]` | 1 | 0 | 180 slots | 1 | The side's leader, into `G[0x9892c + slot]` (`FIELD@0x3656`..`0x3664`). An ally leader among slots 1 to 10 off the map loses the battle (`FIELD@0x288c`..`0x28fb`, "味方リーダー撤退"); FIELD marks leaders on the map (`FIELD@0x11c5b`). |
-| `deployment_absent_modes` `G[0x3605ae]` | 1 | 0 | 575 slots | 1, 2 | Bits by `stage_cleared` `G[0x9655a + stage]`. While that bit is set, slot 1 becomes character 1 with no extra skill and no leader flag, and any other slot is not placed (`FIELD@0x3331`..`0x337b`, `@0x3238`..`0x3254`). 2 (not on a replay) on every player slot and 154 others; 1 (only on a replay) on 50 enemy slots. |
+| `deployment_leader_flags` `G[0x36057c]` | 1 | 0 | 183 slots | 1 | The side's leader, into `G[0x9892c + slot]` (`FIELD@0x3656`..`0x3664`). An ally leader among slots 1 to 10 off the map loses the battle (`FIELD@0x288c`..`0x28fb`, "味方リーダー撤退"); FIELD marks leaders on the map (`FIELD@0x11c5b`). |
+| `deployment_absent_modes` `G[0x3605ae]` | 1 | 0 | 583 slots | 1, 2 | Bits by `stage_cleared` `G[0x9655a + stage]`. While that bit is set, slot 1 becomes character 1 with no extra skill and no leader flag, and any other slot is not placed (`FIELD@0x3331`..`0x337b`, `@0x3238`..`0x3254`). 2 (not on a replay) on every player slot and 156 others; 1 (only on a replay) on 50 enemy slots. |
 | `deployment_pass_kinds` `G[0x3605e0]` | 1 | 0 | 71 slots | 1, 2 | Into `G[0x9895e + slot]` (`FIELD@0x3669`..`0x3677`), forced to 2 for a large unit, `character_large_unit_flags` `G[0x19a255 + character]` (`FIELD@0x367c`..`0x3691`). Above 0 makes FIELD run SETPASS for the unit (`FIELD@0x35e5`..`0x363a`); 2 treats it as the player's there (`FIELD@0x75df`..`0x7602`, `SETPASS@0x3c`). |
 | `deployment_required_flags` `G[0x360612]` | 2 | 0 | 4 slots | 3201, 3202 | Scene flags that must be on, `G[0xee6 + flag - 1]` == 1, for the slot to be placed (`FIELD@0x3179`..`0x31d0`). |
 | `deployment_barring_flags` `G[0x360676]` | 2 | 0 | 97 slots | 92 flags (8210, 8502) | Flags that keep the slot off when on (`FIELD@0x31d3`..`0x322d`). |
-| `deployment_arrivals` `G[0x3606da]` | 1 | 0 | 610 slots | 1, 2 | 0: on the map at the start. 1: left out at the start (`FIELD@0x5f1`..`0x5ff`) and arriving later, on its side's phase (`battle_side_in_turn`, `FIELD@0x412e`..`0x41ba`). 2: on the map at the start, and it retreats (RETREATUN) once its later checks pass (`FIELD@0xc9b8`..`0xca46`). |
-| `deployment_arrival_turns` `G[0x36070c]` | 1 | 0 | 604 slots | 3 to 30 | The turn `G[0x96943]` from which the later checks pass (`FIELD@0x3255`..`0x326a`). |
+| `deployment_arrivals` `G[0x3606da]` | 1 | 0 | 630 slots | 1, 2 | 0: on the map at the start. 1: left out at the start (`FIELD@0x5f1`..`0x5ff`) and arriving later, on its side's phase (`battle_side_in_turn`, `FIELD@0x412e`..`0x41ba`). 2: on the map at the start, and it retreats (RETREATUN) once its later checks pass (`FIELD@0xc9b8`..`0xca46`). |
+| `deployment_arrival_turns` `G[0x36070c]` | 1 | 0 | 624 slots | 2 to 30 | The turn `G[0x96943]` from which the later checks pass (`FIELD@0x3255`..`0x326a`). |
 | `deployment_late_required_flags` `G[0x36073e]` | 2 | 0 | 6 slots | 5053 to 5056, 8333 | Flags that must be on for the later checks (`FIELD@0x326b`..`0x32c2`). |
 | `deployment_late_barring_flags` `G[0x3607a2]` | 2 | | none | | Flags that fail the later checks when on (`FIELD@0x32c5`..`0x331f`). No record writes one. |
-| `deployment_names` `GS[0x1d99f]` | 1 | | slots 1 to 45 | 276 names (エルバラード, 罪深いゴブリン, コリドーラ) | The slot's unit's name. No script reads the array. |
+| `deployment_names` `GS[0x1d99f]` | 1 | | slots 1 to 48 | 280 names (エルバラード, 罪深いゴブリン, コリドーラ) | The slot's unit's name. No script reads the array. |
 
-The base has 108 records and `$1$USINIT` 13, on 118 maps, the same 118 as MPINIT's. Map 217 has sets 1 and 2 and map
-304 sets 1 to 3; every other map has set 1 only. No record is in both layers. A record fills 3 to 39 slots, never
-slot 0, at most slot 45.
+The base has 108 records, `$1$USINIT` 13 and `$2$USINIT` 2, on 120 maps, the same 120 as MPINIT's. Map 217 has sets
+1 and 2 and map 304 sets 1 to 3; every other map has set 1 only. No record is in two layers. A record fills 3 to 41
+slots, never slot 0, at most slot 48. The second append's are map 511's 13 slots (the party, nine ＢｕｇＢｕｇその他
+and ＢｕｇＢｕｇ創刊号 on side 3) and map 512's 41 (the party, ＢｕｇＢｕｇ２５０号 under its object, thirteen
+ガラスの壁 under glass-wall objects and 24 ＢｕｇＢｕｇその他, 20 of them arriving one a turn from turn 2).
 
 Placing (`FIELD@0x5a6`..`0x622`, for each cell with an object): the first slot 1 to 49 whose start kind and number
 match the cell and whose arrival is not 1 passes `label_315e` (a character, the required and barring flags). Then
@@ -1986,10 +2032,10 @@ turn, the late flags) before `label_ccfb` places them (`FIELD@0xccfb`..`0xcd18`)
 
 ### What is saved
 
-- **Not saved.** Every array of the seven tables lies above the prefix: the chains (INIT2 and `$1$AUTORUN` write them
-  at every boot and load), `scene_picture_id`, `chain_slot` and `scene_picture_layer`, ERINIT's, GRINIT's, SHINIT's,
-  MPINIT's and USINIT's arrays, and `shop_keeper_lines` and `deployment_names` in the string bank. Each runs when its
-  screen needs it, so a change reaches the next scene line, board, shop visit or battle.
+- **Not saved.** Every array of the seven tables lies above the prefix: the chains (INIT2 and the appends' AUTORUNs
+  write them at every boot and load), `scene_picture_id`, `chain_slot` and `scene_picture_layer`, ERINIT's, GRINIT's,
+  SHINIT's, MPINIT's and USINIT's arrays, and `shop_keeper_lines` and `deployment_names` in the string bank. Each runs
+  when its screen needs it, so a change reaches the next scene line, board, shop visit or battle.
 - **Saved, fed from these tables.** A battle copies MPINIT's size and layers to `G[0x95045]`..`G[0x957de]` and some
   object arguments to `G[0x95ba6]`. It copies USINIT's slots into the battle units' cells (`battle_unit_flags`,
   `battle_unit_sides`, `battle_unit_facings`, `battle_unit_routines`, `battle_unit_actions`, `G[0x9892c]`,
@@ -2019,7 +2065,7 @@ turn, the late flags) before `label_ccfb` places them (`FIELD@0xccfb`..`0xcd18`)
 - What the town's marks 1 to 3 mean beyond their pictures and the scenes' comments.
 - SCJUMP's tested cells `G[0xa4a13]`, `G[0x96942]` and `G[0x96949]`. `scjump_decode.py` is written for Himegari's
   SCJUMP and was not run on this game; the rules are counted by their pattern.
-- What the 1041 event-flag numbers mean one by one: only their writers are listed.
+- What the 1044 event-flag numbers mean one by one: only their writers are listed.
 - What unlocks an extra (EXTRA tests nothing); EXINIT's `G[0xdcee5]` (10 for id 1) has no reader.
 - TUINIT's `G[0x1892d7]` (the sheet's rows, by its values) has no reader; `G[0x188e27]`, a part's colour, is not
   written. MUINIT's titles have no reader that indexes them by a base.
@@ -2053,7 +2099,7 @@ turn, the late flags) before `label_ccfb` places them (`FIELD@0xccfb`..`0xcd18`)
   made outside a battle.
 
 **The world**
-- OBINIT: what the 1-flags `G[0x35dcaa]` (90 kinds), `G[0x35e092]` (13), `G[0x35e47a]` (4), `G[0x35f41a]` (11) and
+- OBINIT: what the 1-flags `G[0x35dcaa]` (105 kinds), `G[0x35e092]` (17), `G[0x35e47a]` (4), `G[0x35f41a]` (11) and
   `G[0x35f802]` (2) do, class 4 of `G[0x35e862]`, and the 129 FIELD sites beyond those named.
 - LAINIT: what each class (`G[0x35c088]`, 1 to 6) and effect (`G[0x35c0ec]`, 1 to 4) does in MVSEEK, SETROUTE,
   CALCDAMAGE and CHECKACT; they are named from their STATUS icons only.

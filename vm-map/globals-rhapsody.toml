@@ -8,7 +8,8 @@
 [meta]
 note = "Curated rhapsody global addresses. Names started 2026-11-28 from the table layouts of tools/init_layout.py and their consumers (docs/rhapsody-data-tables.md)."
 
-# boot-scenes group: the boot (SYSTEM4, INITCONFIG, INIT, INIT2, $1$AUTORUN, the hook chains, the shared profile)
+# boot-scenes group: the boot (SYSTEM4, INITCONFIG, INIT, INIT2, $1$AUTORUN and $2$AUTORUN, the hook chains, the shared
+# profile)
 # and the scenes and extras (SCINIT, SCJUMP, the played and seen flags, CGINIT, SPINIT, MUINIT, EXINIT, EUINIT,
 # BIINIT, TUINIT). Draft for vm-map/globals-rhapsody.toml.
 
@@ -138,7 +139,7 @@ address = "0xb3e62"
 name = "sound_channels"
 category = "data-table"
 type = "int[4]"
-usage = "0, 4, 5, 7, copied by SYSTEM4@0x208: the channels the scenes and the extras release sound on (sfx-release (global-int 0xb3e62), in 171 scenes, EXTRA, HMODE, SYSTEM4@0x4e0). Not saved."
+usage = "0, 4, 5, 7, copied by SYSTEM4@0x208: the channels the scenes and the extras release sound on (sfx-release (global-int 0xb3e62), in 173 scenes, EXTRA, HMODE, SYSTEM4@0x4e0). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -174,7 +175,7 @@ address = "0x37bd42"
 name = "installed_appends_mask"
 category = "data-table"
 type = "int"
-usage = "A bit per mounted append: $1$AUTORUN sets bit 0 (bit-set (global-int 0x37bd42) 0x1, $1$AUTORUN@0xc4). GAMESTART compares it with the shared profile's copy (GAMESTART@0x12..0x7b); a scene's quick save stores it as G[0xb3e46] (SC0010@0x320..0x325), and GAMECLEAR stores it with the carry-over (GAMECLEAR@0x357). Not saved (above the prefix; the driver sets it on every boot and load)."
+usage = "A bit per mounted append: $1$AUTORUN sets bit 0 (bit-set (global-int 0x37bd42) 0x1, $1$AUTORUN@0xc4) and $2$AUTORUN bit 1 (0x2, $2$AUTORUN@0xb5). GAMESTART compares it with the shared profile's copy (GAMESTART@0x12..0x7b); a scene's quick save stores it as G[0xb3e46] (SC0010@0x320..0x325), and GAMECLEAR stores it with the carry-over (GAMECLEAR@0x357). Not saved (above the prefix; the drivers set it on every boot and load)."
 source = "investigation"
 confidence = "high"
 
@@ -185,7 +186,7 @@ address = "0xb3e76"
 name = "scene_graphic_element_numbers"
 category = "data-table"
 type = "int[12]"
-usage = "221000, 221020, 221100, ..., 221260, 222000 (INIT2@0x16e..0x1a5): the graphic element numbers of a scene's layers, which the scenes draw and erase through (175 scripts). Not saved."
+usage = "221000, 221020, 221100, ..., 221260, 222000 (INIT2@0x16e..0x1a5): the graphic element numbers of a scene's layers, which the scenes draw and erase through (177 scripts). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -203,7 +204,7 @@ address = "0x372d00"
 name = "town_site_mark_pictures"
 category = "data-table"
 type = "int[100]"
-usage = "The picture of each town visit mark: 1 SO022A, 2 SO022B, 3 SO022C (INIT2@0xec..0xf6), 4 $1$SO022D ($1$AUTORUN@0xb0). SETTOWNTEX loads the picture of each mark a visit slot holds as texture 500 + n (SETTOWNTEX@0x1ec..0x253), and TOWN draws it (TOWN@0xc1e..0xc62). Not saved."
+usage = "The picture of each town visit mark: 1 SO022A, 2 SO022B, 3 SO022C (INIT2@0xec..0xf6), 4 $1$SO022D ($1$AUTORUN@0xb0); the second append adds none. SETTOWNTEX loads the picture of each mark a visit slot holds as texture 500 + n (SETTOWNTEX@0x1ec..0x253), and TOWN draws it (TOWN@0xc1e..0xc62). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -252,14 +253,14 @@ usage = "The nine y positions matching equip_ring_x (INIT2@0x236; DRAWEQUIP@0x70
 source = "investigation"
 confidence = "med"
 
-# ---- The hook chains (INIT2@0x51..0xd3, $1$AUTORUN@0x51..0xbf) ----
+# ---- The hook chains (INIT2@0x51..0xd3, $1$AUTORUN@0x51..0xbf, $2$AUTORUN@0x51..0xb0) ----
 
 [[global]]
 address = "0x37be64"
 name = "scjump_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "The scene dispatch's chain: slot 0 SCJUMP (INIT2@0x51), slot 1 $1$SCJUMP ($1$AUTORUN@0x51). TOWN, ALLMAP, FIELD and SELSTAGE walk it with the index scjump_chain_index (TOWN@0x152, ALLMAP@0x1c3, FIELD@0x8c, SELSTAGE@0x718). Not saved."
+usage = "The scene dispatch's chain: slot 0 SCJUMP (INIT2@0x51), slot 1 $1$SCJUMP ($1$AUTORUN@0x51), slot 2 $2$SCJUMP ($2$AUTORUN@0x51). TOWN, ALLMAP, FIELD and SELSTAGE walk it with the index scjump_chain_index (TOWN@0x152, ALLMAP@0x1c3, FIELD@0x8c, SELSTAGE@0x718). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -268,7 +269,7 @@ address = "0x37be84"
 name = "csinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "CSINIT's chain: slot 0 CSINIT, slot 1 $1$CSINIT (INIT2@0x56, $1$AUTORUN@0x56). 157 scripts walk it with the index G[0xb3e6c]: the scenes, the replays and EX0001 (SC0000@0xd7e). Not saved."
+usage = "CSINIT's chain: slot 0 CSINIT, slot 1 $1$CSINIT, slot 2 the empty $2$CSINIT (INIT2@0x56, $1$AUTORUN@0x56, $2$AUTORUN@0x56). 159 scripts walk it with the index G[0xb3e6c]: the scenes, the replays, EX0001 and $2$EX0002 (SC0000@0xd7e). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -277,7 +278,7 @@ address = "0x37bea4"
 name = "cainit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "CAINIT's chain: slot 0 CAINIT, slot 1 $1$CAINIT (INIT2@0x5b, $1$AUTORUN@0x5b). 169 scripts walk it, the scenes among them (SC0000@0x42bf). Not saved."
+usage = "CAINIT's chain: slot 0 CAINIT, slot 1 $1$CAINIT, slot 2 the empty $2$CAINIT (INIT2@0x5b, $1$AUTORUN@0x5b, $2$AUTORUN@0x5b). 171 scripts walk it, the scenes among them (SC0000@0x42bf). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -286,7 +287,7 @@ address = "0x37bec4"
 name = "erinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "ERINIT's chain: slot 0 ERINIT, slot 1 $1$ERINIT (INIT2@0x60, $1$AUTORUN@0x60), walked by ENROLL@0x136b, SETUN@0x29b and UNITECH@0xde. Not saved."
+usage = "ERINIT's chain: slot 0 ERINIT, slot 1 $1$ERINIT, slot 2 the empty $2$ERINIT (INIT2@0x60, $1$AUTORUN@0x60, $2$AUTORUN@0x60), walked by ENROLL@0x136b, SETUN@0x29b and UNITECH@0xde. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -295,7 +296,7 @@ address = "0x37bee4"
 name = "grinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "GRINIT's chain: slot 0 GRINIT, slot 1 the empty $1$GRINIT (INIT2@0x65, $1$AUTORUN@0x65), walked by SETUN@0x5e4. Not saved."
+usage = "GRINIT's chain: slot 0 GRINIT, slots 1 and 2 the empty $1$GRINIT and $2$GRINIT (INIT2@0x65, $1$AUTORUN@0x65, $2$AUTORUN@0x65), walked by SETUN@0x5e4. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -304,7 +305,7 @@ address = "0x37bf04"
 name = "shinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "SHINIT's chain: slot 0 SHINIT, slot 1 the empty $1$SHINIT (INIT2@0x6a, $1$AUTORUN@0x6a), walked by SHOP@0x112. Not saved."
+usage = "SHINIT's chain: slot 0 SHINIT, slots 1 and 2 the empty $1$SHINIT and $2$SHINIT (INIT2@0x6a, $1$AUTORUN@0x6a, $2$AUTORUN@0x6a), walked by SHOP@0x112. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -313,7 +314,7 @@ address = "0x37bf24"
 name = "mpinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "MPINIT's chain: slot 0 MPINIT, slot 1 $1$MPINIT (INIT2@0x6f, $1$AUTORUN@0x6f), walked by BRIEF@0xd5f, FIELD@0x158ef and INIT2@0x43a (a load inside a scene over the stage). Not saved."
+usage = "MPINIT's chain: slot 0 MPINIT, slot 1 $1$MPINIT, slot 2 $2$MPINIT (INIT2@0x6f, $1$AUTORUN@0x6f, $2$AUTORUN@0x6f), walked by BRIEF@0xd5f, FIELD@0x158ef and INIT2@0x43a (a load inside a scene over the stage). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -322,7 +323,7 @@ address = "0x37bf44"
 name = "usinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "USINIT's chain: slot 0 USINIT, slot 1 $1$USINIT (INIT2@0x74, $1$AUTORUN@0x74), walked by BRIEF@0xd77, FIELD@0x15907 and INIT2@0x452. Not saved."
+usage = "USINIT's chain: slot 0 USINIT, slot 1 $1$USINIT, slot 2 $2$USINIT (INIT2@0x74, $1$AUTORUN@0x74, $2$AUTORUN@0x74), walked by BRIEF@0xd77, FIELD@0x15907 and INIT2@0x452. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -331,7 +332,7 @@ address = "0x37bf64"
 name = "aiinit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "AIINIT's chain: slot 0 AIINIT, slot 1 $1$AIINIT (INIT2@0x79, $1$AUTORUN@0x79), walked by BRIEF@0x4ce and FIELD@0x1aa. Not saved."
+usage = "AIINIT's chain: slot 0 AIINIT, slot 1 $1$AIINIT, slot 2 $2$AIINIT (INIT2@0x79, $1$AUTORUN@0x79, $2$AUTORUN@0x79), walked by BRIEF@0x4ce and FIELD@0x1aa. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -340,7 +341,7 @@ address = "0x37bf84"
 name = "btaninit_chain_script_ids"
 category = "data-table"
 type = "int[32]"
-usage = "BTANINIT's chain: slot 0 BTANINIT, slot 1 $1$BTANINIT (INIT2@0x7e, $1$AUTORUN@0x7e), walked by FIELD@0x126d9. Not saved."
+usage = "BTANINIT's chain: slot 0 BTANINIT, slot 1 $1$BTANINIT, slot 2 $2$BTANINIT (INIT2@0x7e, $1$AUTORUN@0x7e, $2$AUTORUN@0x7e), walked by FIELD@0x126d9. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -349,7 +350,7 @@ address = "0x37bd64"
 name = "ready_chain_script_ids"
 category = "data-table"
 type = "int[32][8]"
-usage = "Eight hooks a slot: READY, READYWORLD, READYTOWN, READYFIELD, CLOSE, OPEN, START, STANDFIELD (INIT2@0x83..0xa6), and the $1$ ones in slot 1 ($1$AUTORUN@0x83..0xa6). By column: 0 TOWN@0xd6, ALLMAP@0x147, FIELD@0x82f; 1 ALLMAP@0x107; 2 TOWN@0x96; 3 FIELD@0x7ef; 4 TOWN@0x4c (a stage's end), ALLMAP@0xb8; 5 FIELD@0x7af; 6 no walker (START.BIN is a comment and exit); 7 FIELD@0xc901. Not saved."
+usage = "Eight hooks a slot: READY, READYWORLD, READYTOWN, READYFIELD, CLOSE, OPEN, START, STANDFIELD (INIT2@0x83..0xa6), the $1$ ones in slot 1 ($1$AUTORUN@0x83..0xa6) and the $2$ ones in slot 2 ($2$AUTORUN@0x83..0xa6). By column: 0 TOWN@0xd6, ALLMAP@0x147, FIELD@0x82f; 1 ALLMAP@0x107; 2 TOWN@0x96; 3 FIELD@0x7ef; 4 TOWN@0x4c (a stage's end), ALLMAP@0xb8; 5 FIELD@0x7af; 6 no walker (START.BIN is a comment and exit); 7 FIELD@0xc901. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -358,7 +359,7 @@ address = "0x37a314"
 name = "skact_chain_script_ids"
 category = "data-table"
 type = "int[32][2]"
-usage = "SKACTCHECK and SKACT in slot 0 (INIT2@0xab..0xb0); the append sets no slot. Column 0 is walked by CHECKACT@0x102, column 1 by FIELD@0xa3d0. Not saved."
+usage = "SKACTCHECK and SKACT in slot 0 (INIT2@0xab..0xb0); no append sets a slot. Column 0 is walked by CHECKACT@0x102, column 1 by FIELD@0xa3d0. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -367,7 +368,7 @@ address = "0x37a354"
 name = "checkss_chain_script_ids"
 category = "data-table"
 type = "int[32][4]"
-usage = "CHECKSS1 to CHECKSS4 in slot 0 (INIT2@0xb5..0xc4); the append sets no slot. Walked by CALCDAMAGE@0x23f. Not saved."
+usage = "CHECKSS1 to CHECKSS4 in slot 0 (INIT2@0xb5..0xc4); no append sets a slot. Walked by CALCDAMAGE@0x23f. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -376,7 +377,7 @@ address = "0x37a3d4"
 name = "setss_chain_script_ids"
 category = "data-table"
 type = "int[32][3]"
-usage = "SETSSBONUS, SETSSDAMAGE and SETSSABSORB in slot 0 (INIT2@0xc9..0xd3); the append sets no slot. CALCDAMAGE walks column 0 at @0x282, 1 at @0x8ba, 2 at @0x96b. Not saved."
+usage = "SETSSBONUS, SETSSDAMAGE and SETSSABSORB in slot 0 (INIT2@0xc9..0xd3); no append sets a slot. CALCDAMAGE walks column 0 at @0x282, 1 at @0x8ba, 2 at @0x96b. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -385,7 +386,7 @@ address = "0x37bd44"
 name = "title_picture_chain"
 category = "data-table"
 type = "int[32]"
-usage = "Pictures drawn on the title: slot 0 none, slot 1 $1$SO024.AGF ($1$AUTORUN@0xab). TITLE sets each set slot's picture as texture 0x34 + slot and draws it (TITLE@0x8d3..0x919, @0xc06). Not saved."
+usage = "Pictures drawn on the title: slot 0 none, slot 1 $1$SO024.AGF ($1$AUTORUN@0xab), slot 2 $2$SO024.AGF ($2$AUTORUN@0xab). TITLE sets each set slot's picture as texture 0x34 + slot and draws it (TITLE@0x8d3..0x919, @0xc06). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -533,7 +534,7 @@ address = "0xb9066"
 name = "scene_script_ids"
 category = "data-table"
 type = "int[10000]"
-usage = "SCINIT: the script that plays each scene, a packed script id (126 is SC0000.BIN; an append's scenes carry its selector in the top byte, $1$SC6000). 597 scenes, 0 to 6053: 554 base and 43 from $1$SCINIT (6000 to 6053); one script holds several numbers (122 base scripts, 6 $1$). The scene pass copies it into current_scene_script_id (SYSTEM4@0x327). Not saved."
+usage = "SCINIT: the script that plays each scene, a packed script id (126 is SC0000.BIN; an append's scenes carry its selector in the top byte, $1$SC6000). 605 scenes, 0 to 6107: 554 base, 43 from $1$SCINIT (6000 to 6053) and 8 from $2$SCINIT (6100 to 6107); one script holds several numbers (122 base scripts, 6 $1$, 1 $2$: $2$SC6100). The scene pass copies it into current_scene_script_id (SYSTEM4@0x327). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -560,7 +561,7 @@ address = "0xc0596"
 name = "scene_on_map_flags"
 category = "data-table"
 type = "int[10000]"
-usage = "SCINIT: 1 on a scene played over the map (246 scenes, 217 base and 29 $1$). ALLMAP, FIELD and TOWN copy it into scene_over_map (ALLMAP@0x2eab, FIELD@0x156c8, TOWN@0x108d); SELSTAGE tests it (SELSTAGE@0x1a4a). Not saved."
+usage = "SCINIT: 1 on a scene played over the map (254 scenes, 217 base, 29 $1$ and 8 $2$). ALLMAP, FIELD and TOWN copy it into scene_over_map (ALLMAP@0x2eab, FIELD@0x156c8, TOWN@0x108d); SELSTAGE tests it (SELSTAGE@0x1a4a). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -587,7 +588,7 @@ address = "0xee6"
 name = "scene_played_flags"
 category = "story-flag"
 type = "int[10000]"
-usage = "Played scenes and the game's other event flags, by number: each scene's branch sets its cell to 1 as it starts (SC0010@0xccf sets G[0xef0] for scene 10, SC1000@0xccf G[0x12ce] for 1000). SCJUMP's rules test them most (1897 of 3076 tests). Numbers SCINIT has no scene for are event flags: 1041 are written, over every thousand, by the scenes, the CLOSE hook (7001 to 7052) and STANDFIELD and $1$STANDFIELD (8137 to 8562); SETFATE and CHECKCONTRACT name a flag by its number + 1 (SETFATE@0xbe..0xe9, @0x118..0x143). Saved."
+usage = "Played scenes and the game's other event flags, by number: each scene's branch sets its cell to 1 as it starts (SC0010@0xccf sets G[0xef0] for scene 10, SC1000@0xccf G[0x12ce] for 1000). SCJUMP's rules test them most (1897 of 3076 tests). Numbers SCINIT has no scene for are event flags: 1044 are written, over every thousand, by the scenes, the CLOSE hook (7001 to 7052), STANDFIELD and $1$STANDFIELD (8137 to 8562) and $2$READYWORLD (8138); SETFATE and CHECKCONTRACT name a flag by its number + 1 (SETFATE@0xbe..0xe9, @0x118..0x143). Saved."
 source = "investigation"
 confidence = "high"
 
@@ -607,7 +608,7 @@ address = "0x46d9"
 name = "town_site_scenes"
 category = "choice-output"
 type = "int[30]"
-usage = "The scene on offer at each town site (SIINIT site ids), 1 to 29, or -1: SETADVFLAG resets them for context 4 (SETADVFLAG@0x16..0x32) and SCJUMP's visit rules fill them (SCJUMP@0x1e67..0x1ed9; base rules sites 1 to 12, $1$ 3 and 4). TOWN marks each filled site in G[0x66d3 + site] (TOWN@0x8a1..0x8f0) and plays the slot's scene when the player picks the site (TOWN@0x6d1). TOWN@0x8a1..0x8dd copies the scene's three characters G[0xc2ca6][scene] into town_site_characters; a click sets G[0x0] = 1, G[0x4602] = the scene and G[0x4603] = G[0xbb776][scene] (TOWN@0x69a..0x6e4). Saved."
+usage = "The scene on offer at each town site (SIINIT site ids), 1 to 29, or -1: SETADVFLAG resets them for context 4 (SETADVFLAG@0x16..0x32) and SCJUMP's visit rules fill them (SCJUMP@0x1e67..0x1ed9; base rules sites 1 to 12, $1$ 3 and 4; $2$SCJUMP has no visit rule). TOWN marks each filled site in G[0x66d3 + site] (TOWN@0x8a1..0x8f0) and plays the slot's scene when the player picks the site (TOWN@0x6d1). TOWN@0x8a1..0x8dd copies the scene's three characters G[0xc2ca6][scene] into town_site_characters; a click sets G[0x0] = 1, G[0x4602] = the scene and G[0x4603] = G[0xbb776][scene] (TOWN@0x69a..0x6e4). Saved."
 source = "investigation"
 confidence = "high"
 
@@ -654,7 +655,7 @@ address = "0xca1d6"
 name = "cg_gallery_pictures"
 category = "data-table"
 type = "int[3000][3]"
-usage = "CGINIT, three pictures an entry: 0 the CG (EVnnnn), 1 its thumbnail (EVTnnnn), which CGVIEWER draws at 128 x 72 (CGVIEWER@0x1c52..0x1c72) beside the CG (CGVIEWER@0x104f, @0x1085); 2 (EVMnnnn, 600 entries) the picture SAVE puts in a slot's thumbnail when that CG is on screen (SAVE@0xc7d..0xcba). 1205 entries, ids 1 to 1205 (34 from $1$CGINIT). Not saved."
+usage = "CGINIT, three pictures an entry: 0 the CG (EVnnnn), 1 its thumbnail (EVTnnnn), which CGVIEWER draws at 128 x 72 (CGVIEWER@0x1c52..0x1c72) beside the CG (CGVIEWER@0x104f, @0x1085); 2 (EVMnnnn, 600 entries) the picture SAVE puts in a slot's thumbnail when that CG is on screen (SAVE@0xc7d..0xcba). 1224 entries, ids 1 to 1224 (34 from $1$CGINIT, 19 from $2$CGINIT). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -663,7 +664,7 @@ address = "0xcc4fe"
 name = "cg_gallery_tabs"
 category = "data-table"
 type = "int[3000]"
-usage = "CGINIT: the entry's tab, 1 to 12, and 21 for the append's; SETMEMOIR files it in tab - 1 (SETMEMOIR@0x5e). Not saved."
+usage = "CGINIT: the entry's tab, 1 to 12, 21 for the first append's and 22 for the second's; SETMEMOIR files it in tab - 1 (SETMEMOIR@0x5e). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -717,7 +718,7 @@ address = "0xd0b4e"
 name = "cg_tab_sheets"
 category = "data-table"
 type = "int[40]"
-usage = "The CG gallery's tab pictures: SO050A to SO050L for tabs 0 to 11 (INIT2@0xfb..0x132), $1$SO050A for tab 20 ($1$AUTORUN@0xb5). CGMODE shows a tab for each one set (CGMODE@0xba7, @0xd18). Not saved."
+usage = "The CG gallery's tab pictures: SO050A to SO050L for tabs 0 to 11 (INIT2@0xfb..0x132), $1$SO050A for tab 20 ($1$AUTORUN@0xb5), $2$SO050A for tab 21 ($2$AUTORUN@0xb0). CGMODE shows a tab for each one set (CGMODE@0xba7, @0xd18). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -782,7 +783,7 @@ address = "0xdcabb"
 name = "replay_entries"
 category = "data-table"
 type = "int[240]"
-usage = "SPINIT, keyed by 6 x page + slot (40 pages of 6): the replay script (SP0104.BIN …) or the movie (OP.MPG, ED.MPG) the entry plays. 45 entries: pages 0 to 6 and 30 (the movies) from the base, page 10 slot 0 from $1$SPINIT ($1$SP6012). Not saved."
+usage = "SPINIT, keyed by 6 x page + slot (40 pages of 6): the replay script (SP0104.BIN …) or the movie (OP.MPG, ED.MPG) the entry plays. 45 entries: pages 0 to 6 and 30 (the movies) from the base, page 10 slot 0 from $1$SPINIT ($1$SP6012); $2$SPINIT is empty. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -800,7 +801,7 @@ address = "0xdcc9b"
 name = "replay_page_sheets"
 category = "data-table"
 type = "int[40]"
-usage = "The replay room's page pictures: SO051A to SO051G for pages 0 to 6 and SO051Z for page 30 (INIT2@0x137..0x15a), $1$SO051A for page 10 ($1$AUTORUN@0xba). HMODE shows a page for each one set (HMODE@0xa2a..0xa44, @0x13d4). Not saved."
+usage = "The replay room's page pictures: SO051A to SO051G for pages 0 to 6 and SO051Z for page 30 (INIT2@0x137..0x15a), $1$SO051A for page 10 ($1$AUTORUN@0xba); the second append adds none. HMODE shows a page for each one set (HMODE@0xa2a..0xa44, @0x13d4). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -2227,7 +2228,7 @@ address = "0x2227fc"
 name = "skill_icons"
 category = "data-table"
 type = "int[4000]"
-usage = "SKINIT: the icon, SK####.AGF (the append's from A1). INFOSK, EQUIP, SHOP, DRAWSKTIP and FIELD draw it. Not saved."
+usage = "SKINIT: the icon, SK####.AGF (the appends' from A1 and A2). INFOSK, EQUIP, SHOP, DRAWSKTIP and FIELD draw it. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -2367,7 +2368,7 @@ address = "0x239b49"
 name = "board_pictures"
 category = "data-table"
 type = "int[30]"
-usage = "BOINIT: the board's picture, BK001.AGF..BK011.AGF, board 12 the append's (ENROLL@0x1c54). The scripts walk boards 1..29 and skip those without one (SETUN@0x231, UNITECH@0x74, DEAL@0xbb); DEAL lists those whose saved G[0xa3187 + board] is 1 into G[0x37b553]. Not saved."
+usage = "BOINIT: the board's picture, BK001.AGF..BK011.AGF, board 12 the first append's (ENROLL@0x1c54). The scripts walk boards 1..29 and skip those without one (SETUN@0x231, UNITECH@0x74, DEAL@0xbb); DEAL lists those whose saved G[0xa3187 + board] is 1 into G[0x37b553]. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -2529,7 +2530,7 @@ address = "0xa6ecc"
 name = "character_form_skills"
 category = "data-table"
 type = "int[100]"
-usage = "The character's form skill, a skill with skill_forms (EQUIP@0x16a0, STACKMEDAL@0x627); SETUN@0xa96 and FELLOW read it. The forms are costumes: the append's 裸鎧エルバラード (0x992) and 裸鎧ラヴィリエ (0x993) among them. UNITECH@0x337 takes it from an innate skill with skill_forms > 0 at a join; SETUN@0xabb gives it to the unit (G[0x99f70]), and $1$CSINIT and $1$CAINIT swap a scene's pictures and faces by it. Saved, and carried to a new game like skill_stocks."
+usage = "The character's form skill, a skill with skill_forms (EQUIP@0x16a0, STACKMEDAL@0x627); SETUN@0xa96 and FELLOW read it. The forms are costumes: the first append's 裸鎧エルバラード (0x992) and 裸鎧ラヴィリエ (0x993) among them. UNITECH@0x337 takes it from an innate skill with skill_forms > 0 at a join; SETUN@0xabb gives it to the unit (G[0x99f70]), and $1$CSINIT and $1$CAINIT swap a scene's pictures and faces by it. Saved, and carried to a new game like skill_stocks."
 source = "investigation"
 confidence = "med"
 
@@ -3023,7 +3024,7 @@ address = "0x96943"
 name = "battle_turn"
 category = "counter"
 type = "int"
-usage = "Saved. The battle's turn: FIELD sets 1 as a battle starts (FIELD@0x9dd) and adds 1 at each new turn (FIELD@0x3cda), and draws it (FIELD@0x11942); the battle snapshot keeps it (FIELD@0xd2f7, 0xd5e1). SCJUMP and STANDFIELD (with their $1$ layers) test it."
+usage = "Saved. The battle's turn: FIELD sets 1 as a battle starts (FIELD@0x9dd) and adds 1 at each new turn (FIELD@0x3cda), and draws it (FIELD@0x11942); the battle snapshot keeps it (FIELD@0xd2f7, 0xd5e1). SCJUMP and STANDFIELD (with their $1$ layers) and $2$SCJUMP test it."
 source = "investigation"
 confidence = "high"
 
@@ -3276,14 +3277,14 @@ confidence = "high"
 # world group (rhapsody, SYS4446): ZOINIT, SIINIT, QUINIT, LAINIT, OBINIT, STINIT and the saved cells their
 # consumers keep. Draft for vm-map/globals-rhapsody.toml; layouts and evidence in world.md.
 
-# ---- ZOINIT: world places (zones and hexes), ids 1..728, leader G[0x2f028b], capacity 1000 ----
+# ---- ZOINIT: world places (zones and hexes), ids 1..731, leader G[0x2f028b], capacity 1000 ----
 
 [[global]]
 address = "0x2f028b"
 name = "world_place_kinds"
 category = "data-table"
 type = "int[1000]"
-usage = "ZOINIT: 1 a zone (ids 1..31, and 40..42 from the append), 2 a hex of a zone (ids 121..728). SETWORLDTEX@0xa2 loads the pictures of kind 1; ALLMAP label_1622 (ALLMAP@0x1622..0x1747) opens a zone with a picture, or a hex whose zone is open. Not saved."
+usage = "ZOINIT: 1 a zone (ids 1..31, 40..42 from the first append and 51 from the second), 2 a hex of a zone (ids 121..731). SETWORLDTEX@0xa2 loads the pictures of kind 1; ALLMAP label_1622 (ALLMAP@0x1622..0x1747) opens a zone with a picture, or a hex whose zone is open. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -3337,7 +3338,7 @@ address = "0x1bdbf"
 name = "world_place_names"
 category = "string-table"
 type = "string[1000]"
-usage = "ZOINIT: the place's name (終の御祠, デナスの森, ネリオス山岳地帯 …); the zones have one, and so do hex 281 and the append's hexes. TOWN@0x4..0x10 copies zone 1's into current_place_name; INFOLG@0x6f1 shows it. Not saved."
+usage = "ZOINIT: the place's name (終の御祠, デナスの森, ネリオス山岳地帯 …); the zones have one, and so do hex 281 and the first append's hexes (the second append's two have none). TOWN@0x4..0x10 copies zone 1's into current_place_name; INFOLG@0x6f1 shows it. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -3451,7 +3452,7 @@ usage = "Saved, by site: the three characters of the scene waiting there, copied
 source = "investigation"
 confidence = "med"
 
-# ---- QUINIT: quests, ids 1..627, leader G[0x2f393c], capacity 1000 ----
+# ---- QUINIT: quests, ids 1..642, leader G[0x2f393c], capacity 1000 ----
 
 [[global]]
 address = "0x2f3553"
@@ -3485,7 +3486,7 @@ address = "0x2f3d24"
 name = "quest_hexes"
 category = "data-table"
 type = "int[1000]"
-usage = "QUINIT: the hex the quest is posted on, a ZOINIT id 121..728. ALLMAP@0x1333 builds world_place_quests from it; CHECKCONTRACT@0x80 opens a quest only on an open hex; SELSTAGE@0xa70. Not saved."
+usage = "QUINIT: the hex the quest is posted on, a ZOINIT id 121..731. ALLMAP@0x1333 builds world_place_quests from it; CHECKCONTRACT@0x80 opens a quest only on an open hex; SELSTAGE@0xa70. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -3494,7 +3495,7 @@ address = "0x2f410c"
 name = "quest_stages"
 category = "data-table"
 type = "int[1000]"
-usage = "QUINIT: the stage (STINIT id 11..425) the quest is done in. CHECKCONTRACT@0xa9 opens it only when stage_states & 3 is 3; FIELD@0x281b counts progress only in it; RESULT@0x508 and ALLMAP@0x12d8 count a stage's quests by it. Not saved."
+usage = "QUINIT: the stage (STINIT id 11..512) the quest is done in. CHECKCONTRACT@0xa9 opens it only when stage_states & 3 is 3; FIELD@0x281b counts progress only in it; RESULT@0x508 and ALLMAP@0x12d8 count a stage's quests by it. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -3659,11 +3660,11 @@ address = "0x1c99b"
 name = "land_names"
 category = "string-table"
 type = "string[100]"
-usage = "LAINIT: the land's name (断崖, 絶壁, 橋; the append adds 26 温泉), shown by STATUS@0x667. Not saved."
+usage = "LAINIT: the land's name (断崖, 絶壁, 橋; the first append adds 26 温泉), shown by STATUS@0x667. Not saved."
 source = "investigation"
 confidence = "high"
 
-# ---- OBINIT: object kinds, ids 1..881, leader GS[0x1c9ff], capacity 1000 ----
+# ---- OBINIT: object kinds, ids 1..917, leader GS[0x1c9ff], capacity 1000 ----
 
 [[global]]
 address = "0x35c152"
@@ -3782,7 +3783,7 @@ usage = "OBINIT: three description lines (神力を回復する石 …), shown b
 source = "investigation"
 confidence = "high"
 
-# ---- STINIT: stages, ids 11..425, leader GS[0x1d9d1], capacity 1000 ----
+# ---- STINIT: stages, ids 11..512, leader GS[0x1d9d1], capacity 1000 ----
 
 [[global]]
 address = "0x5efc"
@@ -3934,7 +3935,7 @@ address = "0x365a0e"
 name = "stage_maps"
 category = "data-table"
 type = "int[1000]"
-usage = "STINIT: the map the stage is played on, an MPINIT id 11..425 (118 distinct over 121 stages), copied into field_map (BRIEF@0x3d, FIELD@0xba). Not saved."
+usage = "STINIT: the map the stage is played on, an MPINIT id 11..512 (120 distinct over 123 stages), copied into field_map (BRIEF@0x3d, FIELD@0xba). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -3943,7 +3944,7 @@ address = "0x365df6"
 name = "stage_deployment_sets"
 category = "data-table"
 type = "int[1000]"
-usage = "STINIT: the stage's deployment set, USINIT's second selector beside the map (1 on 118 stages, 2 on two, 3 on one), copied into deployment_set (BRIEF@0x49..0x50, FIELD@0xc6..0xcd). Not saved."
+usage = "STINIT: the stage's deployment set, USINIT's second selector beside the map (1 on 120 stages, 2 on two, 3 on one), copied into deployment_set (BRIEF@0x49..0x50, FIELD@0xc6..0xcd). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -4232,7 +4233,7 @@ address = "0xb3e59"
 name = "scene_picture_id"
 category = "index-pointer"
 type = "int"
-usage = "The picture a scene is about to show, in and out of CSINIT and CAINIT: a scene sets it, the chain may replace it by the costume's picture ($1$CSINIT, $1$CAINIT test character_form_skills G[0xa6ecc + character]), then SC0000@0x229d2 sets it as the layer's texture or label_22c53 copies a face into adv_face_shown (SC0000@0x22c8f). -1 is no face (SC0000@0x4286). Not saved."
+usage = "The picture a scene is about to show, in and out of CSINIT and CAINIT: a scene sets it, the chain may replace it by the costume's picture ($1$CSINIT, $1$CAINIT test character_form_skills G[0xa6ecc + character]; $2$CSINIT and $2$CAINIT are empty), then SC0000@0x229d2 sets it as the layer's texture or label_22c53 copies a face into adv_face_shown (SC0000@0x22c8f). -1 is no face (SC0000@0x4286). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -4252,7 +4253,7 @@ address = "0x239b14"
 name = "board_grid_character"
 category = "index-pointer"
 type = "int"
-usage = "ERINIT's selector, with board_grid_number: the character whose board grid it loads, from CCINIT's G[0x23607c + 30 x character + board] (SETUN@0x246, UNITECH@0x89, ENROLL@0x1316). 26 base characters and 61 from the append. Not saved."
+usage = "ERINIT's selector, with board_grid_number: the character whose board grid it loads, from CCINIT's G[0x23607c + 30 x character + board] (SETUN@0x246, UNITECH@0x89, ENROLL@0x1316). 26 base characters and 61 from the first append. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -4459,7 +4460,7 @@ address = "0x35bb92"
 name = "battle_map_object_kinds"
 category = "data-table"
 type = "int[484]"
-usage = "MPINIT, by cell: the object, an OBINIT kind 1 to 881 (2 スタート地点②, 11 神力石, 401 木), 0 none; 170 kinds used. Copied to the saved G[0x955fa] (FIELD@0x209..0x304); SETOBJ places them (SETOBJ@0x0..0x104); kinds 1 to 5 are where deployment slots start (FIELD@0x456..0x5ca). Not saved itself."
+usage = "MPINIT, by cell: the object, an OBINIT kind 1 to 916 (2 スタート地点②, 11 神力石, 401 木), 0 none; 183 kinds used. Copied to the saved G[0x955fa] (FIELD@0x209..0x304); SETOBJ places them (SETOBJ@0x0..0x104); kinds 1 to 5 are where deployment slots start (FIELD@0x456..0x5ca). Not saved itself."
 source = "investigation"
 confidence = "high"
 
@@ -4542,7 +4543,7 @@ address = "0x3604b4"
 name = "deployment_characters"
 category = "data-table"
 type = "int[50]"
-usage = "USINIT, by slot: the unit's character, a CNINIT id (306 used; 1, 2 and 3 in nearly every battle), into current_character for SETUN (FIELD@0x3325..0x332c, @0xcd00); 0 leaves the slot empty (FIELD@0x3163..0x3178). Not saved."
+usage = "USINIT, by slot: the unit's character, a CNINIT id (310 used; 1, 2 and 3 in nearly every battle), into current_character for SETUN (FIELD@0x3325..0x332c, @0xcd00); 0 leaves the slot empty (FIELD@0x3163..0x3178). Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -4551,7 +4552,7 @@ address = "0x3604e6"
 name = "deployment_extra_skills"
 category = "data-table"
 type = "int[50]"
-usage = "USINIT, by slot: a skill (SKINIT id) SETUN puts in the unit's tenth action, battle_unit_actions G[0x98e72 + 10 x slot + 9] (FIELD@0x36cd..0x36d4, SETUN@0xc9..0xd4): 1655 無双 on 175 enemy slots, the 裸鎧 forms 2450..2452 in $1$USINIT. Not saved."
+usage = "USINIT, by slot: a skill (SKINIT id) SETUN puts in the unit's tenth action, battle_unit_actions G[0x98e72 + 10 x slot + 9] (FIELD@0x36cd..0x36d4, SETUN@0xc9..0xd4): 1655 無双 on 222 enemy slots (47 of $2$USINIT's), the 裸鎧 forms 2450..2452 in $1$USINIT. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -4659,7 +4660,7 @@ address = "0x1d99f"
 name = "deployment_names"
 category = "string-table"
 type = "string[50]"
-usage = "USINIT, by slot: the unit's name (エルバラード, 罪深いゴブリン, コリドーラ; 276 names). No script reads the array. Not saved."
+usage = "USINIT, by slot: the unit's name (エルバラード, 罪深いゴブリン, コリドーラ; 280 names). No script reads the array. Not saved."
 source = "investigation"
 confidence = "med"
 
@@ -4669,7 +4670,7 @@ confidence = "med"
 name = "scene"
 records = 10000
 built_by = "boot"
-usage = "SCINIT scenes keyed by scene number, 0 to 6053 (554 base, 43 from $1$SCINIT, 6000 to 6053): SCJUMP's rules offer one in its context, SYSTEM4 plays its script. The played and seen cells are saved (scene_played_flags also holds the event flags of numbers that have no scene); SCINIT's own arrays are written at every boot, so a change reaches old saves."
+usage = "SCINIT scenes keyed by scene number, 0 to 6107 (554 base, 43 from $1$SCINIT, 6000 to 6053, 8 from $2$SCINIT, 6100 to 6107): SCJUMP's rules offer one in its context, SYSTEM4 plays its script. The played and seen cells are saved (scene_played_flags also holds the event flags of numbers that have no scene); SCINIT's own arrays are written at every boot, so a change reaches old saves."
 
 [table.fields]
 script = "scene_script_ids"
@@ -4688,7 +4689,7 @@ characters = "character"
 name = "cg_gallery_entry"
 records = 3000
 built_by = "boot"
-usage = "CGINIT gallery entries keyed by entry id, 1 to 1205 (1172 to 1205 from $1$CGINIT): a CG, its thumbnail and save picture, and its tab, page and place; SETMEMOIR files the shown ones in cg_gallery_grid. Not saved."
+usage = "CGINIT gallery entries keyed by entry id, 1 to 1224 (1172 to 1205 from $1$CGINIT, 1206 to 1224 from $2$CGINIT): a CG, its thumbnail and save picture, and its tab, page and place; SETMEMOIR files the shown ones in cg_gallery_grid. Not saved."
 
 [table.fields]
 pictures = "cg_gallery_pictures"
@@ -4795,7 +4796,7 @@ part_pictures = "picture"
 name = "character"
 records = 4000
 built_by = "boot"
-usage = "CNINIT characters keyed by character id (1..108 the story and named people, 200 and up the monsters by families of a hundred; $1$CNINIT adds 22 ids), with CVINIT's voice setting by character. Nothing of it is saved. At a character's first join UNITECH copies the base level and the innate skills into the saved state, so a later patch of those reaches only characters not yet joined; SETUN copies the element, aptitudes, stats, skills and pictures into the saved unit roster each time it builds a unit."
+usage = "CNINIT characters keyed by character id (1..108 the story and named people, 200 and up the monsters by families of a hundred; $1$CNINIT adds 22 ids, $2$CNINIT the four BugBug issues 2701 to 2704), with CVINIT's voice setting by character. Nothing of it is saved. At a character's first join UNITECH copies the base level and the innate skills into the saved state, so a later patch of those reaches only characters not yet joined; SETUN copies the element, aptitudes, stats, skills and pictures into the saved unit roster each time it builds a unit."
 
 [table.fields]
 base_character = "character_base_characters"
@@ -4920,7 +4921,7 @@ chapter = "fate_chapters"
 name = "skill"
 records = 4000
 built_by = "boot"
-usage = "SKINIT skills keyed by skill id, 11 to 3902 (847 records; the first append adds 38): weapons 11.., special attacks 511.., magic 1011.., shields 1501.., triggered skills 1601.., supports 1911.., passives 2001.., field actions 2501.., healing items 2701.., enemy skills 3001.., the system commands 3901 and 3902. `skill[11].name` is ディー＝フラシュエット. Not saved: a character keeps the stock, the obtained and book flags, its equipped skills and its form skill (skill_stocks, skill_obtained_flags, skill_book_entries, character_equipped_skills, character_form_skills)."
+usage = "SKINIT skills keyed by skill id, 11 to 3902 (857 records; the first append adds 38, the second 10): weapons 11.., special attacks 511.., magic 1011.., shields 1501.., triggered skills 1601.., supports 1911.., passives 2001.., field actions 2501.., healing items 2701.., enemy skills 3001.., the system commands 3901 and 3902. `skill[11].name` is ディー＝フラシュエット. Not saved: a character keeps the stock, the obtained and book flags, its equipped skills and its form skill (skill_stocks, skill_obtained_flags, skill_book_entries, character_equipped_skills, character_form_skills)."
 
 [table.fields]
 name = "skill_names"
@@ -5025,7 +5026,7 @@ lock_quests = "quest"
 name = "routine"
 records = 1000
 built_by = "boot"
-usage = "RTINIT battle routines keyed by routine id (1 to 79; USINIT's G[0x360518] or CNINIT's G[0x1b7715] names a unit's), 50 steps each, id = 50 x routine + step; 743 steps, all in the base layer. Not saved."
+usage = "RTINIT battle routines keyed by routine id (1 to 80; USINIT's G[0x360518] or CNINIT's G[0x1b7715] names a unit's), 50 steps each, id = 50 x routine + step; 748 steps: 743 in the base layer and routine 80's five in $2$RTINIT. Not saved."
 
 [table.fields]
 step_kind = "routine_step_kinds"
@@ -5043,7 +5044,7 @@ step_forbidding_flags = "routine_step_forbidding_flags"
 name = "battle_animation"
 records = 2000
 built_by = "boot"
-usage = "BTANINIT2 battle animations keyed by animation id (1 to 1523; SKINIT's G[0x22185c] names an action's), nine effect slots each. 339 animations; the append adds 585. Not saved."
+usage = "BTANINIT2 battle animations keyed by animation id (1 to 1523; SKINIT's G[0x22185c] names an action's), nine effect slots each. 343 animations; the first append adds 585, the second 587, 588, 860 and 861. Not saved."
 
 [table.fields]
 effects = "battle_animation_effects"
@@ -5111,7 +5112,7 @@ routine = "routine"
 name = "world_place"
 records = 1000
 built_by = "boot"
-usage = "ZOINIT's places keyed by place id: zones (kind 1, ids 1..42) and their hexes (kind 2, ids 121..728). AMINIT's world grid holds these ids. Nothing of it is saved; the saved progress is world_place_states."
+usage = "ZOINIT's places keyed by place id: zones (kind 1, ids 1..51) and their hexes (kind 2, ids 121..731). AMINIT's world grid holds these ids. Nothing of it is saved; the saved progress is world_place_states."
 
 [table.fields]
 kind = "world_place_kinds"
@@ -5147,7 +5148,7 @@ picture = "picture"
 name = "quest"
 records = 1000
 built_by = "boot"
-usage = "QUINIT's quests keyed by quest id 1..627, each on a hex and in a stage. Nothing of it is saved; the saved progress is quest_states and quest_progress. A target's table depends on the kind (quest_targets)."
+usage = "QUINIT's quests keyed by quest id 1..642, each on a hex and in a stage. Nothing of it is saved; the saved progress is quest_states and quest_progress. A target's table depends on the kind (quest_targets)."
 
 [table.fields]
 exists = "quest_exists"
@@ -5187,7 +5188,7 @@ name = "land_names"
 name = "object_kind"
 records = 1000
 built_by = "boot"
-usage = "OBINIT's object kinds keyed by kind id 1..881, the things a map cell may hold (start points, 神力石, chests, rocks, doors …). Not saved."
+usage = "OBINIT's object kinds keyed by kind id 1..917, the things a map cell may hold (start points, 神力石, chests, rocks, doors …). Not saved."
 
 [table.fields]
 picture = "object_kind_pictures"
@@ -5212,7 +5213,7 @@ skill = "skill"
 name = "stage"
 records = 1000
 built_by = "boot"
-usage = "STINIT's stages keyed by stage id 11..425, each in a zone and played on an MPINIT map. Nothing of it is saved; the saved progress is stage_cleared, stage_states and stage_revealed_rows."
+usage = "STINIT's stages keyed by stage id 11..512, each in a zone and played on an MPINIT map. Nothing of it is saved; the saved progress is stage_cleared, stage_states and stage_revealed_rows."
 
 [table.fields]
 name = "stage_names"
@@ -5352,8 +5353,8 @@ routine = "routine"
 [[scope]]
 name = "battle"
 first = 11
-last = 425
-usage = "A stage, by current_stage (STINIT's stages 11..425). FIELD, BRIEF and INIT2 (on a load in a scene over the stage) clear the map's cells and the deployment, then walk the MPINIT and USINIT chains together for the stage's field_map and deployment_set, which FIELD and BRIEF copy from STINIT (FIELD@0x1584b..0x15922, BRIEF@0xcbb..0xd92, INIT2@0x396..0x46d). A branch writes each cell of its map's rectangle and each slot of its deployment."
+last = 512
+usage = "A stage, by current_stage (STINIT's stages 11..512; 511 and 512 are the second append's). FIELD, BRIEF and INIT2 (on a load in a scene over the stage) clear the map's cells and the deployment, then walk the MPINIT and USINIT chains together for the stage's field_map and deployment_set, which FIELD and BRIEF copy from STINIT (FIELD@0x1584b..0x15922, BRIEF@0xcbb..0xd92, INIT2@0x396..0x46d). A branch writes each cell of its map's rectangle and each slot of its deployment."
 
 [scope.tables]
 cell = "battle_map_cell"

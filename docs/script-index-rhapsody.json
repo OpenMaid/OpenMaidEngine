@@ -1107,6 +1107,689 @@
         "world_place_zones": [0, 20, 0]
       }
     },
+    "$2$AFINIT.BIN": {
+      "id": 33554439,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$AIINIT.BIN": {
+      "id": 33554468,
+      "fingerprint": "sha256:ad22f30e1a0e8457e76f4a8457904645e60b706a2af0606956d3967275dc3b93",
+      "instructions": 81,
+      "globals": {
+        "briefing_advice_lines": [0, 24, 0],
+        "briefing_advisor": [6, 0, 0],
+        "briefing_advisor_picture": [0, 6, 0],
+        "briefing_condition_lines": [0, 24, 0],
+        "current_stage": [4, 0, 0],
+        "stage_cleared": [0, 0, 2]
+      }
+    },
+    "$2$AMINIT.BIN": {
+      "id": 33554440,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$AUTORUN.BIN": {
+      "id": 33554432,
+      "fingerprint": "sha256:1114027c5dbec6d204d9a36f2e30d4eea95b92a41dc5aefd3e6fe732faa39335",
+      "instructions": 49,
+      "calls": {
+        "$2$AFINIT.BIN": 1,
+        "$2$AMINIT.BIN": 1,
+        "$2$BIINIT.BIN": 1,
+        "$2$BOINIT.BIN": 1,
+        "$2$BTANINIT2.BIN": 1,
+        "$2$CCINIT.BIN": 1,
+        "$2$CFINIT.BIN": 1,
+        "$2$CGINIT.BIN": 1,
+        "$2$CIINIT.BIN": 1,
+        "$2$CNINIT.BIN": 1,
+        "$2$CVINIT.BIN": 1,
+        "$2$EUINIT.BIN": 1,
+        "$2$EXINIT.BIN": 1,
+        "$2$FTINIT.BIN": 1,
+        "$2$LAINIT.BIN": 1,
+        "$2$MUINIT.BIN": 1,
+        "$2$OBINIT.BIN": 1,
+        "$2$QUINIT.BIN": 1,
+        "$2$RTINIT.BIN": 1,
+        "$2$SCINIT.BIN": 1,
+        "$2$SIINIT.BIN": 1,
+        "$2$SKINIT.BIN": 1,
+        "$2$SPINIT.BIN": 1,
+        "$2$STINIT.BIN": 1,
+        "$2$TUINIT.BIN": 1,
+        "$2$VIINIT.BIN": 1,
+        "$2$ZOINIT.BIN": 1
+      },
+      "globals": {
+        "aiinit_chain_script_ids": [0, 1, 0],
+        "btaninit_chain_script_ids": [0, 1, 0],
+        "cainit_chain_script_ids": [0, 1, 0],
+        "cg_tab_sheets": [0, 1, 0],
+        "csinit_chain_script_ids": [0, 1, 0],
+        "erinit_chain_script_ids": [0, 1, 0],
+        "grinit_chain_script_ids": [0, 1, 0],
+        "installed_appends_mask": [1, 1, 0],
+        "mpinit_chain_script_ids": [0, 1, 0],
+        "ready_chain_script_ids": [0, 8, 0],
+        "scjump_chain_script_ids": [0, 1, 0],
+        "shinit_chain_script_ids": [0, 1, 0],
+        "title_picture_chain": [0, 1, 0],
+        "usinit_chain_script_ids": [0, 1, 0]
+      }
+    },
+    "$2$BIINIT.BIN": {
+      "id": 33554451,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$BOINIT.BIN": {
+      "id": 33554437,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$BTANINIT.BIN": {
+      "id": 33554469,
+      "fingerprint": "sha256:d2e143dac0f5b3f2ba53727e677001a66d56ae02e5f9b80bd4813a5c80f1962b",
+      "instructions": 389,
+      "globals": {
+        "battle_animation_direction": [12, 0, 0],
+        "battle_effect_frame_counts": [0, 0, 14],
+        "battle_effect_heights": [0, 0, 14],
+        "battle_effect_in_play": [14, 0, 0],
+        "battle_effect_kinds": [0, 0, 14],
+        "battle_effect_lengths": [0, 0, 14],
+        "battle_effect_mirrored_flags": [0, 0, 6],
+        "battle_effect_pictures": [0, 0, 14],
+        "battle_effect_scale_changes": [0, 0, 1],
+        "battle_effect_sheet_columns": [0, 0, 14],
+        "battle_effect_sheet_rows": [0, 0, 14],
+        "battle_effect_slot_in_play": [161, 0, 0],
+        "battle_effect_sounds": [0, 0, 14],
+        "battle_effect_widths": [0, 0, 14],
+        "battle_effect_x_offsets": [0, 0, 14],
+        "battle_effect_y_offsets": [0, 0, 14]
+      }
+    },
+    "$2$BTANINIT2.BIN": {
+      "id": 33554459,
+      "fingerprint": "sha256:ee0c09a30498cf8fcac2bd8e38614a38b886594d22ba58a60fa8a6b4f7aa8c97",
+      "instructions": 37,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "battle_animation_attack_frame_times": [0, 8, 0],
+        "battle_animation_effect_starts": [0, 10, 0],
+        "battle_animation_effects": [0, 14, 0],
+        "battle_animation_lengths": [0, 4, 0]
+      }
+    },
+    "$2$CAINIT.BIN": {
+      "id": 33554462,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$CCINIT.BIN": {
+      "id": 33554436,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$CFINIT.BIN": {
+      "id": 33554454,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$CGINIT.BIN": {
+      "id": 33554447,
+      "fingerprint": "sha256:4f3c8f8ebd40e2e6202bd1ca81a7133aee018c985bf95d16b9b0b8559f4d3c58",
+      "instructions": 96,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "cg_gallery_pages": [0, 19, 0],
+        "cg_gallery_pictures": [0, 38, 0],
+        "cg_gallery_slots": [0, 19, 0],
+        "cg_gallery_tabs": [0, 19, 0]
+      }
+    },
+    "$2$CIINIT.BIN": {
+      "id": 33554453,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$CLOSE.BIN": {
+      "id": 33554474,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$CNINIT.BIN": {
+      "id": 33554434,
+      "fingerprint": "sha256:dde616eaf8cbe4170c07dbf4424e63c9956f125d52e4452bdb8757de6fd3c1ff",
+      "instructions": 160,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "character_base_characters": [0, 4, 0],
+        "character_base_levels": [0, 4, 0],
+        "character_description_lines": [0, 11, 0],
+        "character_elements": [0, 4, 0],
+        "character_field_pictures": [0, 8, 0],
+        "character_full_names": [0, 4, 0],
+        "character_hex_points": [0, 1, 0],
+        "character_innate_skills": [0, 27, 0],
+        "character_kill_rewards": [0, 4, 0],
+        "character_names": [0, 4, 0],
+        "character_pictures": [0, 4, 0],
+        "character_races": [0, 4, 0],
+        "character_routines": [0, 4, 0],
+        "character_sexes": [0, 4, 0],
+        "character_sort_keys": [0, 4, 0],
+        "character_stats": [0, 40, 0],
+        "character_terrain_aptitudes": [0, 24, 0],
+        "character_unit_book_flags": [0, 4, 0]
+      }
+    },
+    "$2$CSINIT.BIN": {
+      "id": 33554461,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$CVINIT.BIN": {
+      "id": 33554450,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$ERINIT.BIN": {
+      "id": 33554463,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$EUINIT.BIN": {
+      "id": 33554457,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$EX0002.BIN": {
+      "id": 33554479,
+      "fingerprint": "sha256:483f95ac7553d492bf969fc9d517769c730792f620155587b7510becf81dfa52",
+      "instructions": 23721,
+      "calls": {
+        "BUNKI.BIN": 1,
+        "HIDEWIN.BIN": 1,
+        "HISTORY.BIN": 2,
+        "MENU.BIN": 2,
+        "REPLAYVOICE.BIN": 1
+      },
+      "computed_calls": 333,
+      "globals": {
+        "adv_background_voice_clip": [441, 6, 0],
+        "adv_background_voice_speaker": [4, 6, 0],
+        "adv_face_shown": [6, 53, 0],
+        "adv_page_has_text": [1, 385, 0],
+        "adv_speaker_id": [710, 277, 0],
+        "adv_speaker_name": [2, 2, 0],
+        "adv_speaker_name_form": [5, 225, 0],
+        "adv_speaker_name_width": [0, 1, 0],
+        "adv_voice_clip": [420, 420, 0],
+        "adv_voice_setting": [280, 140, 0],
+        "cainit_chain_script_ids": [0, 0, 450],
+        "chain_slot": [1360, 676, 0],
+        "character_base_characters": [0, 0, 286],
+        "character_name_forms": [0, 0, 1],
+        "character_sexes": [0, 0, 143],
+        "character_voice_settings": [0, 0, 286],
+        "csinit_chain_script_ids": [0, 0, 216],
+        "debug_play_active": [1, 0, 0],
+        "extras_room_active": [7, 0, 0],
+        "installed_appends_mask": [2, 0, 0],
+        "message_window_colour": [2, 0, 0],
+        "scene_graphic_element_numbers": [248, 0, 34],
+        "scene_over_map": [1, 0, 0],
+        "scene_picture_id": [339, 333, 0],
+        "scene_picture_layer": [279, 120, 0],
+        "scene_run_mode": [1, 0, 0],
+        "sound_channels": [32, 0, 0],
+        "speaker_heard_flags": [0, 0, 3],
+        "speaker_text_colour_mode": [2, 0, 0],
+        "system_mode": [6, 0, 0],
+        "voice_continues_past_page": [2, 0, 0],
+        "voice_mute_switches": [0, 0, 142],
+        "voice_name_colors": [0, 0, 2],
+        "voice_setting_in_play": [144, 572, 0]
+      },
+      "unnamed": [1505, 1668, 136],
+      "waits": {
+        "coroutine-resume": 2,
+        "display-furigana": 9,
+        "mark-frame-yield": 43,
+        "reveal-surface-staggered-strips": 3,
+        "show-text": 393,
+        "sleep": 1,
+        "wait-for-input": 383
+      }
+    },
+    "$2$EXINIT.BIN": {
+      "id": 33554458,
+      "fingerprint": "sha256:c2840f59c1a09402ea29081b604a03809c5d7b35960d5ea1468574de2233e8ec",
+      "instructions": 4,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "extra_scripts": [0, 1, 0],
+        "extra_thumbnails": [0, 1, 0]
+      },
+      "unnamed": [0, 1, 0]
+    },
+    "$2$FTINIT.BIN": {
+      "id": 33554455,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$GRINIT.BIN": {
+      "id": 33554464,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$LAINIT.BIN": {
+      "id": 33554444,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$MPINIT.BIN": {
+      "id": 33554466,
+      "fingerprint": "sha256:9738bbb715945ef4585b195a3ff4e059acfdb5d350fd1b8e7585872fbf424b39",
+      "instructions": 212,
+      "globals": {
+        "battle_map_height": [0, 2, 0],
+        "battle_map_heights": [0, 0, 38],
+        "battle_map_lands": [0, 0, 38],
+        "battle_map_object_arguments": [0, 0, 38],
+        "battle_map_object_kinds": [0, 0, 38],
+        "battle_map_tile_pictures": [0, 11, 0],
+        "battle_map_tile_textures": [0, 0, 38],
+        "battle_map_width": [0, 2, 0],
+        "field_map": [2, 0, 0]
+      }
+    },
+    "$2$MUINIT.BIN": {
+      "id": 33554449,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$OBINIT.BIN": {
+      "id": 33554445,
+      "fingerprint": "sha256:85d59e4d2a71371155dc55b1bbbd39ed17c751c00eaf829f6a5c32e7aca390c4",
+      "instructions": 163,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "object_kind_blocks_attacks": [0, 11, 0],
+        "object_kind_descriptions": [0, 19, 0],
+        "object_kind_frame_counts": [0, 17, 0],
+        "object_kind_frame_heights": [0, 17, 0],
+        "object_kind_has_info": [0, 10, 0],
+        "object_kind_names": [0, 17, 0],
+        "object_kind_passable": [0, 4, 0],
+        "object_kind_pictures": [0, 17, 0],
+        "object_kind_skills": [0, 7, 0],
+        "object_kind_sounds": [0, 7, 0],
+        "object_kind_widths": [0, 17, 0]
+      },
+      "unnamed": [0, 19, 0]
+    },
+    "$2$OPEN.BIN": {
+      "id": 33554475,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$QUINIT.BIN": {
+      "id": 33554443,
+      "fingerprint": "sha256:885cee64226d651e722562a40b36d95c4e7f318aaf8d4b5c08fd38f3a45310c1",
+      "instructions": 19,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "quest_descriptions": [0, 2, 0],
+        "quest_exists": [0, 2, 0],
+        "quest_hexes": [0, 2, 0],
+        "quest_kinds": [0, 2, 0],
+        "quest_reward_counts": [0, 2, 0],
+        "quest_reward_skills": [0, 2, 0],
+        "quest_sort_keys": [0, 2, 0],
+        "quest_stages": [0, 2, 0],
+        "quest_titles": [0, 2, 0]
+      }
+    },
+    "$2$READY.BIN": {
+      "id": 33554470,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$READYFIELD.BIN": {
+      "id": 33554473,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$READYTOWN.BIN": {
+      "id": 33554472,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$READYWORLD.BIN": {
+      "id": 33554471,
+      "fingerprint": "sha256:bf214264b88c3e1f80fb02d7e67eff3f688ae2597613aebf3764ac81c3d366b4",
+      "instructions": 4,
+      "globals": {
+        "scene_played_flags": [1, 1, 0]
+      }
+    },
+    "$2$RTINIT.BIN": {
+      "id": 33554438,
+      "fingerprint": "sha256:c40af890705ba412772bce0773c4904259950970cdf2adee6055af6d2e5a7117",
+      "instructions": 19,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "routine_step_chances": [0, 5, 0],
+        "routine_step_fifth_args": [0, 1, 0],
+        "routine_step_first_args": [0, 1, 0],
+        "routine_step_fourth_args": [0, 1, 0],
+        "routine_step_kinds": [0, 5, 0],
+        "routine_step_second_args": [0, 3, 0],
+        "routine_step_third_args": [0, 2, 0]
+      }
+    },
+    "$2$SC6100.BIN": {
+      "id": 33554521,
+      "fingerprint": "sha256:0166595c67cbf282032d7e25ffc30e668359914cda38fdfde2042355a2f2bc62",
+      "instructions": 2826,
+      "calls": {
+        "BUNKI.BIN": 1,
+        "GAMEOVER.BIN": 2,
+        "HIDEWIN.BIN": 1,
+        "HISTORY.BIN": 2,
+        "LOOK.BIN": 1,
+        "MENU.BIN": 2,
+        "REPLAYVOICE.BIN": 1
+      },
+      "computed_calls": 38,
+      "globals": {
+        "adv_background_voice_clip": [4, 1, 0],
+        "adv_background_voice_speaker": [0, 1, 0],
+        "adv_face_shown": [6, 25, 0],
+        "adv_page_has_text": [1, 31, 0],
+        "adv_speaker_id": [10, 51, 0],
+        "adv_speaker_name": [2, 2, 0],
+        "adv_speaker_name_form": [5, 27, 0],
+        "adv_speaker_name_width": [0, 1, 0],
+        "cainit_chain_script_ids": [0, 0, 54],
+        "chain_slot": [164, 82, 0],
+        "character_base_characters": [0, 0, 2],
+        "character_name_forms": [0, 0, 1],
+        "character_sexes": [0, 0, 1],
+        "character_voice_settings": [0, 0, 2],
+        "csinit_chain_script_ids": [0, 0, 22],
+        "current_scene_id": [14, 0, 0],
+        "debug_play_active": [2, 0, 0],
+        "extras_room_active": [8, 0, 0],
+        "installed_appends_mask": [2, 0, 0],
+        "message_font_name": [1, 0, 0],
+        "message_window_colour": [2, 0, 0],
+        "scene_graphic_element_numbers": [36, 0, 31],
+        "scene_over_map": [4, 0, 0],
+        "scene_picture_id": [44, 38, 0],
+        "scene_picture_layer": [81, 17, 0],
+        "scene_played_flags": [0, 10, 0],
+        "scene_run_mode": [3, 1, 0],
+        "scene_seen_flags": [0, 0, 2],
+        "sound_channels": [4, 0, 0],
+        "speaker_heard_flags": [0, 0, 3],
+        "speaker_text_colour_mode": [2, 0, 0],
+        "system_mode": [3, 1, 0],
+        "voice_continues_past_page": [2, 0, 0],
+        "voice_name_colors": [0, 0, 2],
+        "voice_setting_in_play": [2, 4, 0]
+      },
+      "unnamed": [272, 458, 35],
+      "waits": {
+        "coroutine-resume": 2,
+        "mark-frame-yield": 3,
+        "show-text": 30,
+        "sleep": 1,
+        "wait-for-input": 29
+      }
+    },
+    "$2$SCINIT.BIN": {
+      "id": 33554433,
+      "fingerprint": "sha256:9172dba1eaab9f91aedc418551e5ea077cdbd951cef2bcfe884f9cd7907582c4",
+      "instructions": 45,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "scene_offer_contexts": [0, 11, 0],
+        "scene_on_map_flags": [0, 11, 0],
+        "scene_script_ids": [0, 11, 0],
+        "scene_titles": [0, 11, 0]
+      }
+    },
+    "$2$SCJUMP.BIN": {
+      "id": 33554460,
+      "fingerprint": "sha256:46c56d71b0e6147b566e13c8d1f3a5bb4ad875d6401dc45e8ad5dbf5d6640ad8",
+      "instructions": 197,
+      "globals": {
+        "battle_character_unit_counts": [2, 0, 0],
+        "battle_result": [2, 0, 0],
+        "battle_side_in_turn": [4, 0, 0],
+        "battle_turn": [2, 0, 0],
+        "battle_unit_characters": [0, 0, 7],
+        "battle_unit_in_turn": [4, 0, 0],
+        "battle_unit_sides": [0, 0, 2],
+        "battle_unit_target": [5, 0, 0],
+        "current_scene_id": [0, 11, 0],
+        "current_stage": [11, 0, 0],
+        "scene_played_flags": [11, 0, 0],
+        "scjump_chain_pending": [11, 11, 0],
+        "scjump_context_id": [12, 0, 0],
+        "system_mode": [0, 11, 0]
+      },
+      "unnamed": [5, 0, 0]
+    },
+    "$2$SHINIT.BIN": {
+      "id": 33554465,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$SIINIT.BIN": {
+      "id": 33554442,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$SKINIT.BIN": {
+      "id": 33554435,
+      "fingerprint": "sha256:73d44eb863ba119f52e95e92bb57573dc05c7c2d260292b66d45e9ea99fb4d15",
+      "instructions": 185,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "skill_actions": [0, 8, 0],
+        "skill_animations": [0, 8, 0],
+        "skill_area_kinds": [0, 2, 0],
+        "skill_area_modes": [0, 2, 0],
+        "skill_book_flags": [0, 10, 0],
+        "skill_book_numbers": [0, 10, 0],
+        "skill_costs": [0, 2, 0],
+        "skill_description_lines": [0, 14, 0],
+        "skill_divine_power_costs": [0, 4, 0],
+        "skill_elements": [0, 4, 0],
+        "skill_enemy_flags": [0, 9, 0],
+        "skill_icons": [0, 10, 0],
+        "skill_kinds": [0, 10, 0],
+        "skill_max_ranges": [0, 6, 0],
+        "skill_min_ranges": [0, 6, 0],
+        "skill_moving_melee_flags": [0, 5, 0],
+        "skill_names": [0, 10, 0],
+        "skill_rarities": [0, 10, 0],
+        "skill_reach_down": [0, 8, 0],
+        "skill_reach_up": [0, 8, 0],
+        "skill_shield_reductions": [0, 1, 0],
+        "skill_stat_modifiers": [0, 9, 0],
+        "skill_subkinds": [0, 10, 0],
+        "skill_terrain_adaptations": [0, 6, 0],
+        "skill_uses_per_battle": [0, 1, 0],
+        "skill_voice_kinds": [0, 8, 0],
+        "skill_zoc_patterns": [0, 3, 0]
+      }
+    },
+    "$2$SPINIT.BIN": {
+      "id": 33554448,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$STANDFIELD.BIN": {
+      "id": 33554477,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$START.BIN": {
+      "id": 33554476,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1
+    },
+    "$2$STINIT.BIN": {
+      "id": 33554446,
+      "fingerprint": "sha256:ed5d131f665b4adb49d267f547cc20e3d10333103de92ccc2435a3269e48c987",
+      "instructions": 51,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "stage_bgm": [0, 4, 0],
+        "stage_characters": [0, 6, 0],
+        "stage_conditions": [0, 3, 0],
+        "stage_deployment_sets": [0, 2, 0],
+        "stage_first_clear_bonuses": [0, 8, 0],
+        "stage_frame_pictures": [0, 2, 0],
+        "stage_levels": [0, 2, 0],
+        "stage_maps": [0, 2, 0],
+        "stage_name_pictures": [0, 2, 0],
+        "stage_names": [0, 2, 0],
+        "stage_orientations": [0, 2, 0],
+        "stage_prerequisites": [0, 1, 0],
+        "stage_required_flags": [0, 2, 0],
+        "stage_start_columns": [0, 2, 0],
+        "stage_start_rows": [0, 2, 0],
+        "stage_turn_limit_wins": [0, 2, 0],
+        "stage_turn_limits": [0, 4, 0],
+        "stage_zones": [0, 2, 0]
+      }
+    },
+    "$2$TUINIT.BIN": {
+      "id": 33554456,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$USINIT.BIN": {
+      "id": 33554467,
+      "fingerprint": "sha256:1c75f884cf24bd919b836d5b23e1aa997d1727aa9d431c1f7c04b646e13fb80c",
+      "instructions": 479,
+      "globals": {
+        "deployment_absent_modes": [0, 8, 0],
+        "deployment_arrival_turns": [0, 20, 0],
+        "deployment_arrivals": [0, 20, 0],
+        "deployment_characters": [0, 54, 0],
+        "deployment_cover_objects": [0, 14, 0],
+        "deployment_extra_skills": [0, 47, 0],
+        "deployment_facings": [0, 54, 0],
+        "deployment_leader_flags": [0, 3, 0],
+        "deployment_names": [0, 54, 0],
+        "deployment_routines": [0, 34, 0],
+        "deployment_set": [2, 0, 0],
+        "deployment_sides": [0, 54, 0],
+        "deployment_start_kinds": [0, 54, 0],
+        "deployment_start_numbers": [0, 54, 0],
+        "field_map": [2, 0, 0]
+      }
+    },
+    "$2$VIINIT.BIN": {
+      "id": 33554452,
+      "fingerprint": "sha256:7e762e45a73117d80e2a6c8c00ae93b068dff2da86de5ad90196cc3072022474",
+      "instructions": 1,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ]
+    },
+    "$2$ZOINIT.BIN": {
+      "id": 33554441,
+      "fingerprint": "sha256:25f99418e7c06b9b9f4a6f46f6ae6b20873522d8cad388a1a07cb35e0d990d16",
+      "instructions": 10,
+      "called_by": [
+        "$2$AUTORUN.BIN"
+      ],
+      "globals": {
+        "world_place_kinds": [0, 3, 0],
+        "world_place_name_pictures": [0, 1, 0],
+        "world_place_names": [0, 1, 0],
+        "world_place_pictures": [0, 1, 0],
+        "world_place_required_flags": [0, 1, 0],
+        "world_place_zones": [0, 2, 0]
+      }
+    },
     "ADDMEDAL.BIN": {
       "id": 900,
       "fingerprint": "sha256:46b603528e46866ed65895cc0b0df91917f3e17463a052938ca89962bedb4458",
@@ -1601,6 +2284,8 @@
         "$1$SC6040.BIN",
         "$1$SC6050.BIN",
         "$1$SP6012.BIN",
+        "$2$EX0002.BIN",
+        "$2$SC6100.BIN",
         "EX0001.BIN",
         "GAMECLEAR.BIN",
         "SC0000.BIN",
@@ -3382,6 +4067,7 @@
       "instructions": 162,
       "called_by": [
         "$1$SC6010.BIN",
+        "$2$SC6100.BIN",
         "SC3000.BIN"
       ],
       "unnamed": [0, 11, 7],
@@ -3569,6 +4255,8 @@
         "$1$SC6040.BIN",
         "$1$SC6050.BIN",
         "$1$SP6012.BIN",
+        "$2$EX0002.BIN",
+        "$2$SC6100.BIN",
         "EX0001.BIN",
         "SC0000.BIN",
         "SC0010.BIN",
@@ -3755,6 +4443,8 @@
         "$1$SC6040.BIN",
         "$1$SC6050.BIN",
         "$1$SP6012.BIN",
+        "$2$EX0002.BIN",
+        "$2$SC6100.BIN",
         "BUNKI.BIN",
         "EX0001.BIN",
         "SC0000.BIN",
@@ -4589,6 +5279,7 @@
       "instructions": 143,
       "called_by": [
         "$1$SC6020.BIN",
+        "$2$SC6100.BIN",
         "READYFIELD.BIN",
         "SC3500.BIN",
         "SC3510.BIN",
@@ -4637,6 +5328,8 @@
         "$1$SC6040.BIN",
         "$1$SC6050.BIN",
         "$1$SP6012.BIN",
+        "$2$EX0002.BIN",
+        "$2$SC6100.BIN",
         "BUNKI.BIN",
         "EX0001.BIN",
         "SC0000.BIN",
@@ -5167,6 +5860,8 @@
         "$1$SC6040.BIN",
         "$1$SC6050.BIN",
         "$1$SP6012.BIN",
+        "$2$EX0002.BIN",
+        "$2$SC6100.BIN",
         "EX0001.BIN",
         "SC0000.BIN",
         "SC0010.BIN",

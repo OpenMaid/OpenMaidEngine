@@ -64,7 +64,7 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                             install, being added (backlog "Onboard 神のラプソディ"). 60 .BIN scripts
 │                                             (seven `$1$` append records among them), `SYS4INI.BIN` and five .WAV
 │                                             files sit loose in its root, beside `DATA1.ALF` to `DATA7.ALF` and the
-│                                             append (`APPEND01.AAI`, `.ALF`).
+│                                             two appends (`APPEND01.AAI`, `APPEND02.AAI`, with their `.ALF`).
 │
 ├── extracted/                               ← DERIVED (game-side) — extracted ALF contents,
 │   │                                          ~3.9 GB, regenerable with a local archive extractor.

@@ -505,6 +505,6 @@ return {
         },
     },
     scopes = {
-        battle = { first = 11, last = 425, tables = { cell = "battle_map_cell", deployment = "deployment_slot" } },
+        battle = { first = 11, last = 512, tables = { cell = "battle_map_cell", deployment = "deployment_slot" } },
     },
 }

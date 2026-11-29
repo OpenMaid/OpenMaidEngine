@@ -9,7 +9,7 @@ a fragment compiles only against a revision its point lists.
 
 Script: `INIT2.BIN`
 
-The instruction after op 0x143 (INIT2@0x26e). Every layer has written its data: the 27 base *INIT scripts (INIT2@0x0 to 0x4e), INIT2's hook chains and constants (INIT2@0x51 to 0x268), then the append's $1$AUTORUN, which runs its $1$*INIT layer and fills slot 1 of the chains. INIT2 goes on to give each of CVINIT's 4,000 colours to the shared profile where it left none (INIT2@0x26e to 0x2d2), to rebuild the battle map (its map and unit chains, SETMAPTEX, SETHEX) or the world map (SETWORLDTEX) under a scene, on a load inside a scene that plays over the map (G[0x46d7], INIT2@0x2d5 to 0x302), which reads the tables, to clear bits 0 and 1 of G[0xa2183] and zero G[0xa4a14] for each of 100 ids whose bit 1 is set and whose G[0xa6cd8] and G[0x197375] are 0 (INIT2@0x305 to 0x38c), and to set G[0xb3e49] (INIT2@0x38f). The boot tables lie above the saved prefix (G[0xb3e48], GS[0x35a]), so a save holds none of them: SYSTEM4 runs INIT2 on every boot and again while a load restores (SYSTEM4@0x2ac, before the restore at SYSTEM4@0x2f0), so control reaches here again then, with the save's cells back.
+The instruction after op 0x143 (INIT2@0x26e). Every layer has written its data: the 27 base *INIT scripts (INIT2@0x0 to 0x4e), INIT2's hook chains and constants (INIT2@0x51 to 0x268), then each append's AUTORUN, $1$AUTORUN and $2$AUTORUN, which runs its $n$*INIT layer and fills its slot of the chains. INIT2 goes on to give each of CVINIT's 4,000 colours to the shared profile where it left none (INIT2@0x26e to 0x2d2), to rebuild the battle map (its map and unit chains, SETMAPTEX, SETHEX) or the world map (SETWORLDTEX) under a scene, on a load inside a scene that plays over the map (G[0x46d7], INIT2@0x2d5 to 0x302), which reads the tables, to clear bits 0 and 1 of G[0xa2183] and zero G[0xa4a14] for each of 100 ids whose bit 1 is set and whose G[0xa6cd8] and G[0x197375] are 0 (INIT2@0x305 to 0x38c), and to set G[0xb3e49] (INIT2@0x38f). The boot tables lie above the saved prefix (G[0xb3e48], GS[0x35a]), so a save holds none of them: SYSTEM4 runs INIT2 on every boot and again while a load restores (SYSTEM4@0x2ac, before the restore at SYSTEM4@0x2f0), so control reaches here again then, with the save's cells back.
 
 | Revision | Site |
 |---|---|
@@ -19,7 +19,7 @@ The instruction after op 0x143 (INIT2@0x26e). Every layer has written its data: 
 
 Script: `INIT2.BIN`
 
-INIT2's exit. Every data table is built: the 27 base *INIT scripts, INIT2's hook chains and constants, the append's $1$AUTORUN and its layer (op 0x143), and INIT2's own work after them (rhapsody.boot.data_layered): the colours, on such a load the rebuilt battle or world map, the 100 ids' cells and G[0xb3e49]. An edit made here comes after that work. SYSTEM4 runs INIT2 on every boot and again while a load restores, so control reaches here again then.
+INIT2's exit. Every data table is built: the 27 base *INIT scripts, INIT2's hook chains and constants, the appends' $1$AUTORUN and $2$AUTORUN and their layers (op 0x143), and INIT2's own work after them (rhapsody.boot.data_layered): the colours, on such a load the rebuilt battle or world map, the 100 ids' cells and G[0xb3e49]. An edit made here comes after that work. SYSTEM4 runs INIT2 on every boot and again while a load restores, so control reaches here again then.
 
 | Revision | Site |
 |---|---|
