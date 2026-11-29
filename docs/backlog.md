@@ -835,14 +835,21 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - SC0000's next part, the battle tutorial, and the second floor, 調査区域の奥, to turn 30: three fights (BTL,
       COMMITBTL, ADDEXP, REWARD) with the same damage, experience and drops, the defeat by the turn limit, GAME
       OVER and the title's load;
-    - three saves, each written by both targets, whose decoded payloads differ only in the clocks (the play time and
-      the cyclic starts `+0x20c` to `+0x21c`);
+    - the second floor again from slot 1, won on turn 13: SC4700, two 魔物の渦 (one sealed), six fights, a healing
+      item used from FELLOW, STAGE CLEAR and its reward;
+    - SC0000's part after it (about 380 pages, with the OP movie inside it), SC0010 and SC2500, to the castle REIGN
+      on day 0. SC0000@0xda6d starts a `set-translation-cycle` shake on two layers that loops while its pages wait;
+      the two targets run it out of phase (up to 2 px apart, horizontally), as they do the other cyclic animations;
+    - five saves, each written by both targets, whose decoded payloads differ only in the clocks (the play time and
+      the cyclic starts `+0x20c` to `+0x21c`), the last in the castle. A save's surface records carry the session's
+      history since boot, since a load does not restore the live table (`sys4-format-notes.md`, "Surface-record
+      bookkeeping"): saves compare equal only between sessions that took the same path since boot;
     - a retail battle's Live2D model: Avalo's `BM001A`, 20 draws in two fights equal to native's bit for bit, with
       the motion played to native's time (`tools/live2d_check.py`).
-    - **Where the sweep stands (2026-11-29):** at the title after the second floor's defeat, with slot 1 at the
-      battle tutorial's choice. The floor's victory is the wild monsters (black flags); the green-flagged unit is
-      another side, beyond a pit. Next: win the second floor from slot 1 through the rooms not yet explored, then
-      the castle. Done when the story is driven to its ending on both targets, with each difference fixed or listed.
+    - **Where the sweep stands (2026-11-29):** in the castle on day 0, after the second floor, saved on both. Next:
+      the castle's first stage, 堆積した砦路樹, and on to a shop (`amayui.shop.loaded`): a castle facility of kind 3,
+      or a SELSTAGE entry of kind 4, a town (`amayui-data-tables.md`, "How a facility is used"). Done when the story
+      is driven to its ending on both targets, with each difference fixed or listed.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work

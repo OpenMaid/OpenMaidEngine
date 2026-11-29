@@ -242,17 +242,17 @@ Its helper changes the game through its own script, as the game's own gifts do, 
   in the shared profile) and its skills learned, sets cell 9000 + item of `scene_played_flags` for an item of category
   1, and on a floor counts the item for the stage's missions (CHECKMISSION). It returns the item's new stock.
 
-Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the stage, shop and drill events and
-the helper headless, on the install's INIT2, SETSTAGE, SHOP, SETDRILL and ADDITEM. In the port, the
+Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the stage, shop and drill events and the
+helper headless, on the install's INIT2, SETSTAGE, SHOP, SETDRILL and ADDITEM. In the port, the
 [amayui-base-events](../../../tools/drive/scenarios/port/amayui-base-events.steps) scenario checks the boot's events,
 the item's new name and the helper's gift at the title, and
-[amayui-base-events-play](../../../tools/drive/scenarios/port/amayui-base-events-play.steps) goes from the debug
-menu's castle to a floor (2026-11-29): `amayui.stage.loaded` as the stage select shows the floor and again as FIELD
-builds it, `amayui.stage.ready`, `amayui.drill.loaded` and, after the first ターン終了, `amayui.stage.round` with turn
-2. Played from a new game (2026-11-29), the first floor's clear raises `amayui.stage.close` with `stage=1 result=1
-turn=19`, and the second floor's first fight `amayui.experience.award` with `amount=20`; no committed scenario takes
-that route yet. `amayui.shop.loaded` has not been raised in a run: it needs the castle's shop. A defeat that plays a
-scene (a story unit beaten) leaves FIELD without the close chains, and COMMITBTL awards experience only in game mode
+[amayui-base-events-play](../../../tools/drive/scenarios/port/amayui-base-events-play.steps) goes from the debug menu's
+castle to a floor (2026-11-29): `amayui.stage.loaded` as the stage select shows the floor and again as FIELD builds it,
+`amayui.stage.ready`, `amayui.drill.loaded` and, after the first ターン終了, `amayui.stage.round` with turn 2. Played from a
+new game (2026-11-29), the first floor's clear raises `amayui.stage.close` with `stage=1 result=1 turn=19` (the second
+floor's, `stage=2 result=1`), and each won fight `amayui.experience.award`, 15 or 20 a fight; no committed scenario
+takes that route yet. `amayui.shop.loaded` has not been raised in a run: it needs the castle's shop. A defeat that plays
+a scene (a story unit beaten) leaves FIELD without the close chains, and COMMITBTL awards experience only in game mode
 5, which the debug battle does not run. `amayui.stage.ready` comes on a fresh entry to a floor only: FIELD runs the
 floor's entry scene first (ENTERMAP), so a save made in that scene loads into a floor that raises no
 `amayui.stage.ready`.
