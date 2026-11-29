@@ -35,6 +35,10 @@ public sealed partial class GfxState
         public MocMotion? LoadedMotionA, LoadedMotionB;
         /// <summary>Op 0x345's <c>.PNG</c> for each texture number, or -1 (the wrapper's <c>+0x24</c>).</summary>
         public readonly long[] Textures = Enumerable.Repeat(-1L, Live2DTextureCount).ToArray();
+        /// <summary>Each texture number's colour, red, green and blue from 0 to 1 (<c>Live2DModelD3D</c>'s texture
+        /// colour, which op 0x34f sets for each loaded texture); white until set. The draw modulates the texture by it.
+        /// </summary>
+        public readonly Vector3[] TextureColors = Enumerable.Repeat(Vector3.One, Live2DTextureCount).ToArray();
         /// <summary>Op 0x34e's motion A, the looping one (<c>+0x4</c>), and motion B, the one-shot (<c>+0x8</c>); -1
         /// for none.</summary>
         public long MotionA = -1, MotionB = -1;
@@ -147,6 +151,48 @@ public sealed partial class GfxState
         return true;
     }
 
+    /// <summary>Op 0x34f (gfx_live2d_slot_set_color@0x4a0790, age_live2d_model_set_texture_color@0x478590): each texture
+    /// number with a texture loaded takes the colour; a texture loaded later keeps the colour it had. False when the
+    /// slot holds no model, where native calls through a null wrapper.</summary>
+    public bool SetLive2DTextureColor(int slot, float red, float green, float blue)
+    {
+        if (_live2DSlots[slot] is not { } model) return false;
+        for (int number = 0; number < Live2DTextureCount; number++)
+            if (model.Textures[number] != -1) model.TextureColors[number] = new Vector3(red, green, blue);
+        MarkRetainedMutation();
+        return true;
+    }
+
+    /// <summary>Op 0x350 (gfx_live2d_slot_stop_motions@0x4a1aa0, age_live2d_model_stop_motions@0x478500): the queue
+    /// stops every motion at once, with no fade (stopAllMotions), and motion A's and B's playing flags and the loop flag
+    /// clear; the parameters keep the values the motions last wrote. False when the slot holds no model, where native
+    /// calls through a null wrapper.</summary>
+    public bool StopLive2DMotions(int slot)
+    {
+        if (_live2DSlots[slot] is not { } model) return false;
+        model.Queue.StopAll();
+        model.MotionAPlaying = model.MotionBPlaying = false;
+        model.Loop = false;
+        MarkRetainedMutation();
+        return true;
+    }
+
+    /// <summary>Op 0x351 (gfx_live2d_slot_set_part_opacity@0x4a07c0, age_live2d_model_set_part_opacity@0x478520): the
+    /// opacity of the model's part of that id (ALive2DModel::setPartsOpacity; an unknown id does nothing). False when
+    /// the slot holds no model, where native calls through a null wrapper.</summary>
+    public bool SetLive2DPartOpacity(int slot, string partId, float opacity)
+    {
+        if (_live2DSlots[slot] is not { } model) return false;
+        model.Pose?.SetPartOpacity(partId, opacity);
+        MarkRetainedMutation();
+        return true;
+    }
+
+    /// <summary>The colour op 0x34f takes for a negative one (gfx_object_get_color@0x4add60): the retained object's
+    /// ARGB, or -1 for a handle with no object, which the read does not create.</summary>
+    public long ObjectColorOrMinusOne(long handle)
+        => _scene.Objects.TryGetValue(handle, out GfxObject? o) ? unchecked((int)o.Color) : -1;
+
     /// <summary>The Live2D record of a handle, or null.</summary>
     public GfxModel? TryGetLive2DModel(long handle) => _scene.Live2DModels.GetValueOrDefault(handle);
 
@@ -197,25 +243,101 @@ public sealed partial class GfxState
         MarkRetainedMutation();
     }
 
+    /// <summary>Op 0x346 (gfx_model_reset_live2d_transforms@0x4afc40): the scaling, the rotation, the translation and
+    /// the axis rotations back to the identity, and the transform flag (+0x4c) cleared. The rotation's axis and angle
+    /// and the timed transforms' targets stay.</summary>
+    public void ResetLive2DModelTransform(long handle)
+    {
+        GfxModel model = GetOrCreateLive2DModel(handle);
+        model.TransformSet = false;
+        model.Scale = model.Rotation = model.Translation = model.AxisRotation = Matrix4x4.Identity;
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x347 (gfx_model_set_scale_percent@0x4afe20): D3DXMatrixScaling of the three factors, which the
+    /// handler has divided by 100.</summary>
+    public void SetLive2DModelScale(long handle, float x, float y, float z)
+    {
+        GfxModel model = GetOrCreateLive2DModel(handle);
+        model.TransformSet = true;
+        model.Scale = Matrix4x4.CreateScale(x, y, z);
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x348 (gfx_model_set_axis_rotation_degrees@0x4afe90): the axis and the angle in degrees are kept, and
+    /// the rotation (+0xd0) is D3DXMatrixRotationAxis of them. It replaces the rotation, where 4.43B's op 0x33e
+    /// multiplies the axis rotations.</summary>
+    public void SetLive2DModelRotation(long handle, float axisX, float axisY, float axisZ, float degrees)
+    {
+        GfxModel model = GetOrCreateLive2DModel(handle);
+        model.TransformSet = true;
+        model.Axis = new Vector3(axisX, axisY, axisZ);
+        model.Angle = degrees;
+        model.Rotation = GfxModel.RotationAxis(model.Axis, GfxModel.Radians(degrees));
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x34a (gfx_model_set_pivot@0x4afff0): the pivot the world matrix scales and turns the model about;
+    /// it does not set the transform flag.</summary>
+    public void SetLive2DModelPivot(long handle, float x, float y, float z)
+    {
+        GetOrCreateLive2DModel(handle).Pivot = new Vector3(x, y, z);
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x34b (gfx_model_start_scale_tween@0x4b0030): as op 0x34d, a timed scaling to D3DXMatrixScaling of the
+    /// three factors (+0x90), which the handler has divided by 100, with its delay (+0x20) and duration (+0x34).
+    /// </summary>
+    public void StartLive2DModelScaleTween(long handle, long delayMs, long durationMs, float x, float y, float z)
+    {
+        GfxModel model = GetOrCreateLive2DModel(handle);
+        if (!model.Made) return;
+        model.Tweening = true;
+        model.TweenStartMs = 0;
+        model.ScaleDelayMs = delayMs;
+        model.ScaleDurationMs = durationMs;
+        model.TransformSet = true;
+        model.ScaleTarget = Matrix4x4.CreateScale(x, y, z);
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x34c (0x4b0110): as op 0x34d, a timed rotation, with its delay (+0x24) and duration (+0x38), to the
+    /// axis (+0x1dc) and the angle in degrees (+0x1ec), and to D3DXMatrixRotationAxis of them (+0x110).</summary>
+    public void StartLive2DModelRotationTween(long handle, long delayMs, long durationMs, float axisX, float axisY,
+                                              float axisZ, float degrees)
+    {
+        GfxModel model = GetOrCreateLive2DModel(handle);
+        if (!model.Made) return;
+        model.Tweening = true;
+        model.TweenStartMs = 0;
+        model.RotationDelayMs = delayMs;
+        model.RotationDurationMs = durationMs;
+        model.TransformSet = true;
+        model.AxisTarget = new Vector3(axisX, axisY, axisZ);
+        model.AngleTarget = degrees;
+        model.RotationTarget = GfxModel.RotationAxis(model.AxisTarget, GfxModel.Radians(degrees));
+        MarkRetainedMutation();
+    }
+
     // gfx_model_draw_live2d@0x4b0360 composes, and so steps, only a made record whose slot holds a model. Op 0x242
     // (gfx_object_set_animation_control_and_model@0x4ad9a0) writes the +0x1f8 of 4.43B's map (+0x438), never this
     // one's, so no Live2D record is held from the force-complete request.
     private bool Live2DRecordDrawn(GfxModel record) => record.Made && TryGetLive2DSlot(record.MeshSlot) is not null;
 
-    private bool Live2DTimedTranslationRunning(long nowMs)
+    private bool Live2DTimedTransformRunning(long nowMs)
     {
         foreach (GfxModel record in _scene.Live2DModels.Values)
-            if (Live2DRecordDrawn(record) && record.TimedTranslationRunning(nowMs)) return true;
+            if (Live2DRecordDrawn(record) && record.TimedTransformRunning(nowMs)) return true;
         return false;
     }
 
     // The force-complete request (+0xb5b0 in 4.60B), which the next compose of each drawn record takes: its timed
-    // translation ends at its target.
-    private int ForceCompleteLive2DTimedTranslations()
+    // transforms end at their targets.
+    private int ForceCompleteLive2DTimedTransforms()
     {
         int completed = 0;
         foreach (GfxModel record in _scene.Live2DModels.Values)
-            if (Live2DRecordDrawn(record) && record.CompleteTimedTranslation()) completed++;
+            if (Live2DRecordDrawn(record) && record.CompleteTimedTransforms()) completed++;
         return completed;
     }
 
@@ -271,8 +393,9 @@ public sealed partial class GfxState
     // Each mesh to draw, in draw order (live2d_DrawParam_D3D_drawTexture_buffered@0x4c1ea0): its triangles in screen
     // pixels, a point at p × world + (width, height) / 2, plus half a pixel so the renderers' pixel-centre rule lands
     // it where Direct3D 9's does; counter-clockwise triangles dropped when the mesh culls; each vertex coloured with
-    // the TEXTUREFACTOR native modulates the texture by (the opacity in alpha, truncated; the texture colour, white,
-    // in RGB); the normal blend as Alpha, additive as Additive, multiply (no amayui mesh) as Alpha.
+    // the TEXTUREFACTOR native modulates the texture by (the opacity in alpha, truncated and clamped; the texture
+    // number's colour in RGB, each channel times 255 truncated); the normal blend as Alpha, additive as Additive,
+    // multiply (no amayui mesh) as Alpha.
     // The triangles are gathered in one list kept for every mesh, and each mesh gets an array of its own: a frame's
     // geometry is never changed once made, since a held snapshot (a transition's) draws it again.
     private readonly List<FramePolygonVertex> _live2DVertices = new();
@@ -287,7 +410,8 @@ public sealed partial class GfxState
             MocMeshDraw draw = draws[m];
             MocMesh mesh = draw.Mesh;
             uint alpha = (uint)System.Math.Clamp((int)(draw.Opacity * 255f), 0, 255);
-            uint argb = alpha << 24 | 0xffffffu;
+            Vector3 color = draw.Texture < Live2DTextureCount ? slot.TextureColors[draw.Texture] : Vector3.One;
+            uint argb = alpha << 24 | Channel(color.X) << 16 | Channel(color.Y) << 8 | Channel(color.Z);
             IReadOnlyList<int> indices = mesh.Indices;
             IReadOnlyList<float> uvs = mesh.Uvs;
             List<FramePolygonVertex> vertices = _live2DVertices;
@@ -312,6 +436,8 @@ public sealed partial class GfxState
             }
         }
         return meshes;
+
+        static uint Channel(float value) => (uint)(int)(value * 255f) & 0xff;
     }
 
     // age_live2d_model_update_and_draw@0x4783d0's motions, at each draw of a record on the slot: when the queue has

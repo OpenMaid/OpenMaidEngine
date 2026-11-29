@@ -17,8 +17,9 @@ public sealed class Live2DLoweringTests
     private const long Handle = 10;
     private static readonly float[] Uvs = [0f, 0f, 1f, 0f, 0f, 1f];
 
-    // Two one-triangle meshes: A (draw order 600) covers the canvas's top left, B (400) a corner beside it.
-    private static MocModel TwoMeshes()
+    // Two one-triangle meshes of the part PARTS: A (draw order 600) covers the canvas's top left, B (400) a corner
+    // beside it.
+    internal static MocModel TwoMeshes()
     {
         var w = new MocTestWriter();
         return MocReader.Read(w.File(m => m.Model(() => m.Array(), () => m.Array(() => m.Part("PARTS", false, true,
@@ -54,6 +55,20 @@ public sealed class Live2DLoweringTests
         Assert.Equal(50.5f, frame.Items[0].Polygon!.Vertices[0].X);
         Assert.Equal(0.5f, frame.Items[1].Polygon!.Vertices[0].X);
         Assert.All(frame.Items, item => Assert.All(item.Polygon!.Vertices, v => Assert.Equal(0xffffffffu, v.Argb)));
+    }
+
+    [Fact]
+    public void ATexturesColourAndAPartsOpacityColourTheMeshesVertices()
+    {
+        // TEXTUREFACTOR (live2d_DrawParam_D3D_drawTexture_buffered@0x4c1ea0): the texture's colour (op 0x34f) times 255
+        // truncated in RGB, and the opacity, the part's (op 0x351) times the mesh's, times 255 truncated in alpha.
+        var (graphics, clock) = WithModel();
+        Assert.True(graphics.State.SetLive2DTextureColor(0, 0x80 / 255f, 0x40 / 255f, 1f));
+        Assert.True(graphics.State.SetLive2DPartOpacity(0, "PARTS", 0x80 / 255f));
+
+        FrameDescription frame = graphics.LowerFrame(clock.NowMs);
+
+        Assert.All(frame.Items, item => Assert.All(item.Polygon!.Vertices, v => Assert.Equal(0x808040ffu, v.Argb)));
     }
 
     [Fact]

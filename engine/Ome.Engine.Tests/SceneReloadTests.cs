@@ -127,6 +127,8 @@ public class SceneReloadTests
             // AGE 4.60B's Live2D slots: op 0x9 clears the Live2D map and keeps the models loaded. The screen the
             // models are drawn on is the device's, and the handle list a snapshot's walk rebuilds each time.
             "_live2DSlots", "Live2DScreen", "_live2DOrder",
+            // The Live2D lowering's scratch vertex list, which each mesh empties before it fills it.
+            "_live2DVertices",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which
             // keeps the persistent flags and counts the generation on.
             "AnimClockDurationTicks", "AnimClockGeneration", "_animClockStartMs", "AnimationServiceFlags",

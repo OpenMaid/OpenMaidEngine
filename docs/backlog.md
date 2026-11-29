@@ -771,7 +771,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     draw and move equal to native's floats bit for bit (`tools/live2d_check.py`; the design's §10). The battle is the
     title's debug battle (`example.amayui-debug-menu`, `amayui-debug-battle.steps`): stage 1 has no enemy. Not yet
     seen: a model on the info screen INFOEN, which shows one only for a unit seen in battle, and a retail battle.
-    What the runtime leaves out is the next item.
   - **Step 9 is done: M2 (2026-11-29).** The data document `amayui-data-tables.md` (the boot and its options, the 40
     tables INIT2 calls, the five appends' AUTORUN, the 19 hook chains and the 9 tables run on demand), the registry
     `vm-map/globals-amayui.toml` with 782 names, 54 record tables and the scopes `shop` (1 to 2), `drill_trainee` (50 to
@@ -795,13 +794,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       decide otherwise.
 
   Done when it stands at P3 and M3.
-- **What the Live2D runtime leaves out** (`superpowers/specs/2026-11-29-live2d-design.md` §4):
-  - **Nine ops no amayui script runs have no handler:** `0x343` (release all ten slots), `0x346` to `0x348` (the
-    record's reset, scaling and rotation about an axis), `0x34a` (the pivot), `0x34b` and `0x34c` (the timed scaling
-    and rotation), `0x34f` (the textures' colour), `0x350` (stop the motions) and `0x351` (a part's opacity). Their
-    native workers are read (`engine-re.md`, "4.60B's Live2D"), and each lands on state the port has: the record's
-    fields (`GfxModel`), `MocMotionQueue` and `MocPose.SetPartOpacity`. Done when each has a handler and a test, and
-    the timed scaling and rotation step in `GfxModel.ComposeWorldMatrix` as native's compose does (the design's §2.2).
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work

@@ -178,8 +178,8 @@ named for the files it reads (`.MOC`, `.MTN`). Each type's comment cites the nat
   `age_live2d_model_load_motion@0x478640` does with it (§2.4): the fade overrides, motion A or B, the loop flag, the
   start in the queue.
 - **Op `0x352`**, **`0x342`** and the numbered load's release (which runs only under `set:CreateObject` bit 1, as the
-  polygon map's does) stay as they are; a released slot drops its pose, queue and textures. Op `0x343` has no
-  handler (§4).
+  polygon map's does) stay as they are; a released slot drops its pose, queue and textures. Op `0x343` releases all
+  ten (§10, "The ops no script runs").
 - The slot's resource ids stay, for the timeline and the tests.
 
 The slots are not scene state: native keeps them across op `0x9` and releases them on a numbered load, and saves
@@ -243,9 +243,9 @@ Everything runs on the engine thread, where the frame is lowered. The front end 
 
 - **The clock** (§3.5): a motion's frame at a moment can differ from native's, since native's wall clock and the
   port's frame clock differ. A pose can be compared, a moment cannot (§5).
-- **The ops no script runs** (`0x343`, `0x346` to `0x348`, `0x34a` to `0x34c`, `0x34f`, `0x350`, `0x351`) stay without
-  handlers, as the support levels count only the ops a game's scripts use. Each is a few lines on this design's
-  state: a backlog item names them.
+- **The ops no script runs** (`0x343`, `0x346` to `0x348`, `0x34a` to `0x34c`, `0x34f`, `0x350`, `0x351`) were left
+  out at first, as the support levels count only the ops a game's scripts use, and are built since (§10). No run checks
+  them against native, since no script runs them, and a rotation's matrix takes .NET's sines and cosines, not D3DX's.
 - **The multiply blend.** The polygon items have no multiply, and no amayui model uses it. A mesh that does is drawn
   with the normal blend.
 - **The 3D camera path** (`+0xa5c8`). Nothing in 4.60B sets it: the manager's constructor
@@ -432,5 +432,15 @@ What the checks of §5 found, and what the build adds to the design.
   older generation too, about 14 ms), the polygon work 0.66 ms at the median. The meshes do not cost a frame's budget,
   so a surface is still made again for each frame. `reference-diff` at the title after the change: no pixel over the
   tolerance, the largest difference 3.
+- **The ops no script runs (2026-11-29).** Each has a handler as native's reads its operands
+  (`VirtualMachine.Live2D.cs`), a registry entry from its native handler, and its place in SYS4450's ABI layer beside
+  the corpus's ops, so a mod can call it. The record has the rotation (`+0xd0`) with its axis and angle, which op
+  `0x348` sets and the compose multiplies between the scaling and the translation, and the timed scaling and rotation
+  of ops `0x34b` and `0x34c` (`+0x20`, `+0x24` and `+0x34`, `+0x38`), which the compose steps before the translation
+  in native's order: the rotation made again about the blended axis by the blended angle, the angle in degrees times π
+  over 180 in floats. Op `0x346` resets the four matrices and keeps the axis, the angle and the targets. Op `0x34f`
+  colours each loaded texture, and the lowering colours a mesh's vertices with its texture's colour; op `0x350` stops
+  the queue and clears the flags; op `0x351` clamps its operand and sets a part's opacity; each halts on a slot with
+  no model, where native faults. Tests: `Age460BOpsTests`, `Live2DRecordTests`, `Live2DLoweringTests`.
 - **A battle's models draw only in its full mode.** BTL loads a unit's model only when a combatant is on side 1 and
   the 戦闘アニメ option is on, besides the Live2D option (`amayui-data-tables.md`, "Live2D `[1000][3]`").

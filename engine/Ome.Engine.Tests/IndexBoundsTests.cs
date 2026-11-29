@@ -75,7 +75,8 @@ public sealed class IndexBoundsTests
         cases.Add(0x32f, 1, 10, Past.Halts, "light 10 is outside 0..9");
         // AGE 4.60B's Live2D slots (manager +0xda04, ten) and a model's ten textures: no test in native. Op 0x344 keeps
         // its slot as given, and the draw skips a slot that holds no model.
-        foreach ((int op, int argument) in new[] { (0x341, 2), (0x342, 1), (0x345, 2), (0x34e, 3), (0x352, 1) })
+        foreach ((int op, int argument) in new[] { (0x341, 2), (0x342, 1), (0x345, 2), (0x34e, 3), (0x34f, 1),
+                                                   (0x350, 1), (0x351, 1), (0x352, 1) })
             cases.Add(op, argument, 10, Past.Halts, "Live2D slot 10 is outside 0..9");
         cases.Add(0x344, 2, 10, Past.Continues, "");
         cases.Add(0x345, 3, 10, Past.Halts, "Live2D texture 10 is outside 0..9");

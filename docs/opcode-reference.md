@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/opcodes.toml by tools/opcodes_build.py --build -->
 # Opcode Reference (generated)
 
-548 revision-unscoped upstream AGE catalog entries; 405 are observed in at least one recorded game corpus. Source of truth: `vm-map/opcodes.toml`.
+558 revision-unscoped upstream AGE catalog entries; 405 are observed in at least one recorded game corpus. Source of truth: `vm-map/opcodes.toml`.
 
 Observation proves presence in that exact script revision; it does not prove a base SYS4 definition, revision ancestry, or absence from any unscanned game.
 
@@ -24,7 +24,7 @@ An implemented opcode's **control** facts (Lua scripting spec §7.1) say whether
 
 Each selected revision currently resolves one complete observed snapshot directly. The schema also supports ordered parent composition, additions, full operand-contract replacements, and removals; none are asserted until comparative evidence establishes a real layer.
 
-- **AGE-catalog** (revision-unscoped-catalog): 548 members; parents=none; evidence=upstream-catalog `Kelebek1/Eushully-Decompiler age-shared.cpp`; opcode framing catalog; engine revision applicability unspecified
+- **AGE-catalog** (revision-unscoped-catalog): 558 members; parents=none; evidence=upstream-catalog `Kelebek1/Eushully-Decompiler age-shared.cpp`; opcode framing catalog; engine revision applicability unspecified
 - **SYS4422** (complete-observed-snapshot): 248 members; parents=none; evidence=catalog-corpus `build/games/himegari/catalog-opcode-coverage.json`; S4IC422 / SYS4422 complete decoded corpus snapshot
 - **SYS4433** (complete-observed-snapshot): 269 members; parents=none; evidence=catalog-corpus `build/games/kamidori/catalog-opcode-coverage.json`; S4IC433 / SYS4433 complete decoded corpus snapshot
 - **SYS4438** (complete-observed-snapshot): 303 members; parents=none; evidence=catalog-corpus `build/games/arterial/catalog-opcode-coverage.json`; S4IC438 / SYS4438 complete decoded corpus snapshot
@@ -34,7 +34,7 @@ Each selected revision currently resolves one complete observed snapshot directl
 - **SYS4445** (complete-observed-snapshot): 317 members; parents=none; evidence=catalog-corpus `build/games/ladea/catalog-opcode-coverage.json`; S4IC445 / SYS4445 complete decoded corpus snapshot
 - **SYS4446** (complete-observed-snapshot): 317 members; parents=none; evidence=catalog-corpus `build/games/rhapsody/catalog-opcode-coverage.json`; S4IC446 / SYS4446 complete decoded corpus snapshot
 - **SYS4448** (complete-observed-snapshot): 328 members; parents=none; evidence=catalog-corpus `build/games/sankai/catalog-opcode-coverage.json`; S4IC448 / SYS4448 complete decoded corpus snapshot
-- **SYS4450** (complete-observed-snapshot): 338 members; parents=none; evidence=catalog-corpus `build/games/amayui/catalog-opcode-coverage.json`; S4IC450 / SYS4450 complete decoded corpus snapshot
+- **SYS4450** (complete-observed-snapshot): 348 members; parents=none; evidence=catalog-corpus `build/games/amayui/catalog-opcode-coverage.json`; S4IC450 / SYS4450 complete decoded corpus snapshot, and the ten Live2D ops its corpus does not run, which AGE.EXE 4.60B's dispatch table handles (Ghidra /amayui/4.60B, op_0x343_release_all_live2d_models@0x41a4e0 to op_0x351_set_live2d_part_opacity@0x428320)
 
 ## adv
 
@@ -3859,6 +3859,17 @@ AGE 4.60B only. The slot releases the model it held, then loads the file; a file
 
 AGE 4.60B only. The slot's wrapper is released and the slot left empty; an empty slot stays empty. The slot is indexed unchecked. Port: VirtualMachine.OpReleaseLive2DModel through GfxState.ReleaseLive2DSlot, which drops the slot's pose, motions and textures.
 
+### 0x343 `release-all-live2d-models` (343, argc 0)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** - release all ten Live2D slots.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x343`; scope=SYS4450 handler. op_0x343_release_all_live2d_models@0x41a4e0 records length 1 and calls gfx_live2d_slot_release@0x4a1a60 for slots 0 to 9.
+
+AGE 4.60B only. Each slot is released as op 0x342 releases one. No amayui script runs it. Port: VirtualMachine.OpReleaseAllLive2DModels through GfxState.ReleaseLive2DSlots.
+
 ### 0x344 `attach-live2d-model` (344, argc 2)
 - **observed by:** amayui (SYS4450)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
@@ -3883,6 +3894,42 @@ AGE 4.60B only. The record, in the graphics manager's fourth map (+0x448, beside
 
 AGE 4.60B only. A file that does not load, or a slot that holds no model, throws 「L2Dテクスチャファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot and the number (the wrapper's ten textures) are indexed unchecked. Port: VirtualMachine.OpLoadLive2DTexture through Graphics.LoadLive2DTexture, which keeps the texture's id; the frame lowering decodes the PNG into the picture cache (docs/superpowers/specs/2026-11-29-live2d-design.md §3.2).
 
+### 0x346 `reset-live2d-transform` (346, argc 1)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle) - the Live2D record's transforms back to the identity.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x346`; scope=SYS4450 handler. op_0x346_reset_live2d_object_transform@0x427dd0 records length 3, fetches operand 1 and calls gfx_model_reset_live2d_transforms@0x4afc40: gfx_live2d_model_get_or_create, +0x4c = 0, the identity at +0x50, +0xd0, +0x150 and +0x1fc, manager +0xb5ac = 1.
+
+AGE 4.60B only; as 4.43B's op 0x334 on the Live2D map. The record is made when the handle has none; its scaling (+0x50), rotation (+0xd0), translation (+0x150) and axis rotations (+0x1fc) become the identity and its transform flag (+0x4c) clears. The rotation's axis and angle and the timed transforms' targets stay. No amayui script runs it. Port: VirtualMachine.OpResetLive2DTransform through GfxState.ResetLive2DModelTransform.
+
+### 0x347 `set-live2d-scale` (347, argc 4)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle)(x)(y)(z) - the Live2D record's scaling in percent.
+- **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x347`; scope=SYS4450 handler. op_0x347_set_live2d_object_scale@0x427e10 records length 9, fetches operands 2 to 4 as floats, divides each by 100 (0x5201f0) on the x87 and stores a float, fetches operand 1, and calls gfx_model_set_scale_percent@0x4afe20: gfx_live2d_model_get_or_create, +0x4c = 1, D3DXMatrixScaling at +0x50, manager +0xb5ac = 1.
+
+AGE 4.60B only; as 4.43B's op 0x335 on the Live2D map. The record is made when the handle has none; it gets D3DXMatrixScaling of each float over 100 at +0x50 and its transform flag (+0x4c). No amayui script runs it. Port: VirtualMachine.OpSetLive2DScale through GfxState.SetLive2DModelScale; the world matrix applies it after the axis rotations (docs/superpowers/specs/2026-11-29-live2d-design.md §2.2).
+
+### 0x348 `set-live2d-rotation` (348, argc 5)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle)(axis x)(axis y)(axis z)(degrees) - the Live2D record's rotation about an axis.
+- **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float · `5` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x348`; scope=SYS4450 handler. op_0x348_set_live2d_object_rotation@0x427ea0 records length 11, fetches operands 2 to 5 as floats and operand 1, and calls gfx_model_set_axis_rotation_degrees@0x4afe90: gfx_live2d_model_get_or_create, +0x4c = 1, the axis at +0x1d0, the angle at +0x1e8, D3DXMatrixRotationAxis(+0xd0, the axis, angle * 0x526c98 (pi as a float) / 0x5263f0 (180)), manager +0xb5ac = 1.
+
+AGE 4.60B only; 4.43B's op 0x336 on the Live2D map. The record is made when the handle has none; it keeps the axis (+0x1d0) and the angle (+0x1e8), and its rotation (+0xd0) becomes D3DXMatrixRotationAxis of them, the angle times π over 180 in single precision; its transform flag (+0x4c) is set. It replaces the rotation, where op 0x33e multiplies 4.43B's axis rotations. No amayui script runs it. Port: VirtualMachine.OpSetLive2DRotation through GfxState.SetLive2DModelRotation; the world matrix applies it after the scaling.
+
 ### 0x349 `set-live2d-translation` (349, argc 4)
 - **observed by:** amayui (SYS4450)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
@@ -3894,6 +3941,42 @@ AGE 4.60B only. A file that does not load, or a slot that holds no model, throws
 - **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x349`; scope=SYS4450 handler. op_0x349_set_live2d_object_translation@0x427f30 records length 9, fetches operands 2 to 4 as floats and operand 1, and calls gfx_model_set_translation@0x4aff80 on the Live2D map: gfx_live2d_model_get_or_create, +0x4c = 1, D3DXMatrixTranslation at +0x150, manager +0xb5ac = 1.
 
 AGE 4.60B only; op 0x337 on the Live2D map. The record (made when the handle has none) gets D3DXMatrixTranslation at +0x150 and its transform flag (+0x4c). BTL, INFOEN and RTN_M017 place their models with it. Port: VirtualMachine.OpSetLive2DTranslation through GfxState.SetLive2DModelTranslation; the record's world matrix applies it once the transform flag is set (docs/superpowers/specs/2026-11-29-live2d-design.md §3.3).
+
+### 0x34a `set-live2d-pivot` (34A, argc 4)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle)(x)(y)(z) - the Live2D record's pivot.
+- **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34a`; scope=SYS4450 handler. op_0x34a_set_live2d_object_pivot@0x427fb0 records length 9, fetches operands 2 to 4 as floats and operand 1, and calls gfx_model_set_pivot@0x4afff0: gfx_live2d_model_get_or_create, +0x8 to +0x10 = the floats, manager +0xb5ac = 1.
+
+AGE 4.60B only; as 4.43B's op 0x33b on the Live2D map. The record is made when the handle has none; its pivot (+0x8) is the three floats, which the world matrix translates by before and after the transforms. It does not set the transform flag. No amayui script runs it. Port: VirtualMachine.OpSetLive2DPivot through GfxState.SetLive2DModelPivot.
+
+### 0x34b `start-live2d-scale-tween` (34B, argc 6)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle)(delay)(duration)(x)(y)(z) - a timed scaling in percent of a Live2D record.
+- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34b`; scope=SYS4450 handler. op_0x34b_start_live2d_object_scale_tween@0x428030 records length 13, fetches operands 4 to 6 as floats and divides each by 100, then fetches 3, 2 and 1, and calls gfx_model_start_scale_tween@0x4b0030: gfx_live2d_model_get_or_create, then with flags bit 0 set flags |= 2, +0x18 = 0, +0x20 = the delay, +0x34 = the duration, +0x4c = 1, D3DXMatrixScaling at +0x90, manager +0xb5ac = 1 and +0xb5b4 = 1. gfx_model_compose_world_matrix@0x4a07f0 steps it before the rotation and the translation.
+
+AGE 4.60B only; as op 0x34d for the scaling. The record is made when the handle has none, and only one with a slot (flags bit 0) starts: flags bit 1, the start (+0x18) back to 0, the delay (+0x20) and the duration (+0x34) in milliseconds, the transform flag (+0x4c), and the target D3DXMatrixScaling of each float over 100 (+0x90); the frame walk blends to it on the manager's clock. No amayui script runs it. Port: VirtualMachine.OpStartLive2DScaleTween through GfxState.StartLive2DModelScaleTween; GfxState.GfxModel.ComposeWorldMatrix steps it.
+
+### 0x34c `start-live2d-rotation-tween` (34C, argc 7)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (handle)(delay)(duration)(axis x)(axis y)(axis z)(degrees) - a timed rotation of a Live2D record.
+- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read-float · `7` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34c`; scope=SYS4450 handler. op_0x34c_start_live2d_object_rotation_tween@0x4280d0 records length 15, fetches operands 4 to 7 as floats, then 3, 2 and 1, and calls 0x4b0110: gfx_live2d_model_get_or_create, then with flags bit 0 set flags |= 2, +0x18 = 0, +0x24 = the delay, +0x38 = the duration, +0x4c = 1, the axis at +0x1dc, the angle at +0x1ec, D3DXMatrixRotationAxis(+0x110, the axis, angle * pi / 180), manager +0xb5ac = 1 and +0xb5b4 = 1. gfx_model_compose_world_matrix@0x4a07f0 blends the axis as (1 / duration) * (remaining * axis + elapsed * target) and the angle as (remaining * angle + elapsed * target) / duration.
+
+AGE 4.60B only; as op 0x34d for the rotation. The record is made when the handle has none, and only one with a slot (flags bit 0) starts: flags bit 1, the start (+0x18) back to 0, the delay (+0x24) and the duration (+0x38) in milliseconds, the transform flag (+0x4c), the target axis (+0x1dc) and angle (+0x1ec), and the target rotation D3DXMatrixRotationAxis of them (+0x110). During the duration the frame walk makes the rotation again about the blended axis by the blended angle; at its end the targets become the current rotation, axis and angle. No amayui script runs it. Port: VirtualMachine.OpStartLive2DRotationTween through GfxState.StartLive2DModelRotationTween; GfxState.GfxModel.ComposeWorldMatrix steps it.
 
 ### 0x34d `start-live2d-translation-tween` (34D, argc 6)
 - **observed by:** amayui (SYS4450)
@@ -3918,6 +4001,42 @@ AGE 4.60B only; as 4.43B's op 0x33a on the Live2D map. The record is made when t
 - **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34e`; scope=SYS4450 handler. op_0x34e_load_live2d_motion@0x428200 records length 9, fetches operand 1 and opens its record, then operands 4, 3 and 2, and calls gfx_live2d_slot_load_motion@0x4a19f0 (ECX the slots' owner ctx+0x4ed10) with operand 2 as its fifth argument, which, and operand 3 as its sixth, the slot index into +0xda04 (read again 2026-11-29: BTL's 352 (local 0xd) 0 0 is followed by 34E file 0 (local 0xd) 1); the worker reads the record and calls age_live2d_model_load_motion@0x478640(which, data, size, loop): 0 with no model; else Live2DMotion::loadMotion into +0x4 (which 0) or +0x8, and with no Live2D error the pending fade-in (+0x18 flag, +0x1c value) and fade-out (+0x19, +0x20) go to the motion's +0x4 and +0x8 and are cleared, MotionQueueManager::startMotion(motion, 1), and for motion A age_live2d_model_set_loop@0x4784d0 (+0x14 = loop > 0, signed, copied to the motion's +0x24) and +0x15 = 1, for motion B +0x16 = 1. A result other than 1 formats 0x520410 and throws it with flags 0x10007.
 
 AGE 4.60B only. Which 0 loads the looping motion A, which loops when the loop operand is above 0; any other value the one-shot motion B. A pending fade-in or fade-out of op 0x352 goes to the motion and is cleared, and the slot's motion queue starts it. A file that does not load throws 「L2Dモーションファイル %s の読み込みに失敗しました」 (flags 0x10007); a slot that holds no model faults on its null wrapper, where the port raises the same error. The slot is indexed unchecked. Port: VirtualMachine.OpLoadLive2DMotion through Graphics.LoadLive2DMotion, which reads the .MTN (Moc/MtnReader.cs, once a run) and starts a motion on the slot's queue at the frame clock; each draw of the record plays it (docs/superpowers/specs/2026-11-29-live2d-design.md §2.4).
+
+### 0x34f `set-live2d-color` (34F, argc 2)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (slot)(colour) - the colour of each texture a Live2D model has loaded.
+- **operand access:** `1` read (Live2D slot 0..9, untested) · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34f`; scope=SYS4450 handler. op_0x34f_set_live2d_color@0x428400 records length 5, fetches operand 2 and, when it is negative, gfx_object_get_color@0x4add60(operand 1); each channel (>> 16, >> 8, & 0xff) not 0 is the channel over 255 (0x520448) in single precision; then operand 1, and gfx_live2d_slot_set_color@0x4a0790 calls age_live2d_model_set_texture_color@0x478590 on the wrapper at +0xda04 + slot * 4, which for each of the ten texture numbers whose texture (+0x24 + 4n) is loaded calls Live2DModelD3D::setTextureColor(n, r, g, b) (alpha 1).
+
+AGE 4.60B only. Each RGB channel of the colour over 255 becomes the colour of every texture number with a texture loaded (Live2DModelD3D::setTextureColor), which the draw's TEXTUREFACTOR takes in RGB, times 255 truncated; a texture loaded later keeps its colour. A negative colour takes the ARGB of the retained object whose handle is the slot's number (gfx_object_get_color, -1 for none). A slot that holds no model faults on the null wrapper; the port halts there. No amayui script runs it. Port: VirtualMachine.OpSetLive2DColor through GfxState.SetLive2DTextureColor; the lowering colours each mesh's vertices with its texture's colour.
+
+### 0x350 `stop-live2d-motions` (350, argc 1)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (slot) - stop a Live2D model's motions.
+- **operand access:** `1` read (Live2D slot 0..9, untested)
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x350`; scope=SYS4450 handler. op_0x350_stop_live2d_motions@0x4282e0 records length 3, fetches operand 1, and gfx_live2d_slot_stop_motions@0x4a1aa0 calls age_live2d_model_stop_motions@0x478500 on the wrapper at +0xda04 + slot * 4: with a model, live2d_MotionQueueManager_stopAllMotions@0x4bcd40, then +0x15 and +0x16 (A and B playing) = 0 and +0x14 (the loop) = 0.
+
+AGE 4.60B only. The motion queue deletes every motion at once, with no fade (MotionQueueManager::stopAllMotions), and motion A's and B's playing flags and the loop flag clear; the parameters keep the values the motions last wrote. A slot that holds no model faults on the null wrapper; the port halts there. No amayui script runs it. Port: VirtualMachine.OpStopLive2DMotions through GfxState.StopLive2DMotions.
+
+### 0x351 `set-live2d-part-opacity` (351, argc 3)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (slot)(part id)(opacity) - the opacity of a Live2D model's part.
+- **operand access:** `1` read (Live2D slot 0..9, untested) · `2` read-string · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x351`; scope=SYS4450 handler. op_0x351_set_live2d_part_opacity@0x428320 records length 7, fetches operand 3 and clamps it to 0 to 255, divides one above 0 by 255 (0x520448) in single precision, reads operand 2 as a string and fetches operand 1, and gfx_live2d_slot_set_part_opacity@0x4a07c0 calls age_live2d_model_set_part_opacity@0x478520 on the wrapper at +0xda04 + slot * 4: with a model, live2d_ALive2DModel_setPartsOpacity@0x4bd4d0(the id, the opacity).
+
+AGE 4.60B only. The operand, clamped to 0 to 255, over 255 becomes the opacity of the model's part of that id (ALive2DModel::setPartsOpacity; an unknown id does nothing), which the draw multiplies into the part's meshes. A slot that holds no model faults on the null wrapper; the port halts there. No amayui script runs it. Port: VirtualMachine.OpSetLive2DPartOpacity through GfxState.SetLive2DPartOpacity and MocPose.SetPartOpacity.
 
 ### 0x352 `set-live2d-fade-override` (352, argc 3)
 - **observed by:** amayui (SYS4450)

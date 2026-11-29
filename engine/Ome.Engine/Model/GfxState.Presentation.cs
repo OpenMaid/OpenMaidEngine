@@ -285,7 +285,7 @@ public sealed partial class GfxState
                // A running polygon fade sets the flag the service polls (manager +0xb594), as a channel does.
                _scene.Polygons.Values.Any(polygon => PolygonFadeRunning(polygon, nowMs)) ||
                // So does a drawn Live2D record's timed translation (4.60B's +0xb5b4).
-               Live2DTimedTranslationRunning(nowMs);
+               Live2DTimedTransformRunning(nowMs);
     }
 
     /// <summary>Whether anything finite still animates at <paramref name="nowMs"/>: what
@@ -446,7 +446,7 @@ public sealed partial class GfxState
             completed += CountOneShotChannels(o);
         }
         completed += _scene.Polygons.Values.Count(polygon => polygon.Made && polygon.FadeEnabled);
-        completed += ForceCompleteLive2DTimedTranslations();
+        completed += ForceCompleteLive2DTimedTransforms();
         ForceCompleteOneShotChannels();
 
         if (AnimClockDurationTicks != 0) completed++;

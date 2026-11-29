@@ -67,6 +67,72 @@ public sealed class Live2DRecordTests
     }
 
     [Fact]
+    public void TheRotationTurnsAfterTheScalingAndBeforeTheTranslation()
+    {
+        // world = T(-pivot) × axis rotations × scaling × rotation × translation × T(pivot).
+        var record = new GfxState.GfxModel
+        {
+            Scale = Matrix4x4.CreateScale(2, 1, 1),
+            Rotation = Matrix4x4.CreateRotationZ(MathF.PI / 2),
+            Translation = Matrix4x4.CreateTranslation(0, 100, 0),
+        };
+
+        // (1, 0) scaled to (2, 0), turned to (0, 2), moved to (0, 102).
+        Vector3 point = Apply(record.ComposeWorldMatrix(0), new Vector3(1, 0, 0));
+
+        Assert.Equal(0, point.X, 4);
+        Assert.Equal(102, point.Y, 4);
+    }
+
+    [Fact]
+    public void ATimedScalingAndRotationBlendFromTheirStartAndEndAtTheirTargets()
+    {
+        GfxState gfx = DrawnRecord();
+        gfx.StartLive2DModelScaleTween(Handle, 0, 200, 3, 3, 1);
+        gfx.StartLive2DModelRotationTween(Handle, 100, 100, 0, 0, 1, 90);
+        GfxState.GfxModel record = gfx.TryGetLive2DModel(Handle)!;
+
+        Assert.Equal(new Vector3(1, 0, 0), Apply(record.ComposeWorldMatrix(1000), new Vector3(1, 0, 0)));
+        // 100 of 200 ms into the scaling: (100 × 3 + 100 × 1) / 200 = 2; the rotation's delay has not ended.
+        Vector3 point = Apply(record.ComposeWorldMatrix(1100), new Vector3(1, 0, 0));
+        Assert.Equal(2, point.X, 5);
+        Assert.Equal(0, point.Y, 5);
+        // 150 ms: the scaling at 2.5; the rotation halfway, about (1 / 100) × (50 × 0 + 50 × axis), by 45 degrees.
+        point = Apply(record.ComposeWorldMatrix(1150), new Vector3(1, 0, 0));
+        Assert.Equal(2.5f * MathF.Cos(MathF.PI / 4), point.X, 4);
+        Assert.Equal(2.5f * MathF.Sin(MathF.PI / 4), point.Y, 4);
+        Assert.True(record.TimedTransformRunning(1150));
+        Assert.Equal(Matrix4x4.Identity, record.Scale);           // the current values do not change while they run
+        // At the end the targets become the current values, and the record stops tweening.
+        point = Apply(record.ComposeWorldMatrix(1200), new Vector3(1, 0, 0));
+        Assert.Equal(0, point.X, 4);
+        Assert.Equal(3, point.Y, 4);
+        Assert.False(record.Tweening);
+        Assert.Equal((90f, new Vector3(0, 0, 1), 0f, Vector3.Zero),
+                     (record.Angle, record.Axis, record.AngleTarget, record.AxisTarget));
+        Assert.Equal((Matrix4x4.Identity, Matrix4x4.Identity), (record.ScaleTarget, record.RotationTarget));
+        Assert.False(record.TimedTransformRunning(1200));
+    }
+
+    [Fact]
+    public void TheForceCompleteRequestEndsEveryTimedTransform()
+    {
+        GfxState gfx = DrawnRecord();
+        gfx.StartLive2DModelScaleTween(Handle, 300, 500, 2, 2, 1);
+        gfx.StartLive2DModelRotationTween(Handle, 300, 500, 0, 0, 1, 180);
+        gfx.SnapshotVisibleObjects(2000);
+
+        Assert.True(gfx.HasActiveTimedPresentation(2001));
+        Assert.True(gfx.ForceCompleteTimedPresentationForFastForward(2001) >= 1);
+
+        GfxState.GfxModel record = gfx.TryGetLive2DModel(Handle)!;
+        Assert.False(record.Tweening);
+        Assert.Equal(Matrix4x4.CreateScale(2, 2, 1), record.Scale);
+        Assert.Equal(180f, record.Angle);
+        Assert.False(gfx.HasActiveTimedPresentation(2001));
+    }
+
+    [Fact]
     public void ASnapshotStepsADrawnRecordAndTheWaitsSeeItRun()
     {
         GfxState gfx = DrawnRecord();

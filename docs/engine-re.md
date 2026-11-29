@@ -1698,12 +1698,12 @@ three models (slots 0 to 2) on objects and slides them with `0x349` and `0x34d` 
 INFOEN shows one.
 
 No handler or worker tests a slot, a texture number or op `0x344`'s slot: each indexes `+0xda04` and the wrapper's
-textures as it comes. A texture or motion load and op `0x352` read through the slot's wrapper, so an empty slot
-faults. A motion load into a wrapper with no model returns 0 and its handler throws the load error; a texture load's
-result is not looked at (`gfx_live2d_slot_load_texture@0x4a1970` returns 1 once the file is read), so it fails
+textures as it comes. A texture or motion load and ops `0x34f` to `0x352` read through the slot's wrapper, so an empty
+slot faults. A motion load into a wrapper with no model returns 0 and its handler throws the load error; a texture
+load's result is not looked at (`gfx_live2d_slot_load_texture@0x4a1970` returns 1 once the file is read), so it fails
 silently there. The port keeps the slots and the Live2D map (`GfxState.Live2D.cs`, the handlers in
-`VirtualMachine.Live2D.cs`), halts on a slot outside 0 to 9 and on op `0x352` with no model, and raises the load
-error for a texture or motion load into a slot with no model, in place of native's fault.
+`VirtualMachine.Live2D.cs`), halts on a slot outside 0 to 9 and on ops `0x34f` to `0x352` with no model, and raises
+the load error for a texture or motion load into a slot with no model, in place of native's fault.
 
 **The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, merge the Live2D map
 with the objects', the polygons' and 4.43B's models' in handle order, and draw a Live2D record

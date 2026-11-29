@@ -22,6 +22,9 @@ public class Age460BOpsTests
                       AddToSoundList = 0x1d8;
     private const int LoadModel = 0x341, ReleaseModel = 0x342, Attach = 0x344, LoadTexture = 0x345, Translate = 0x349,
                       Tween = 0x34d, LoadMotion = 0x34e, FadeOverride = 0x352;
+    private const int ReleaseAll = 0x343, ResetTransform = 0x346, ScaleOp = 0x347, RotateOp = 0x348, PivotOp = 0x34a,
+                      ScaleTween = 0x34b, RotationTween = 0x34c, ColorOp = 0x34f, StopMotions = 0x350,
+                      PartOpacity = 0x351;
 
     private static readonly OpcodeTable Table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4450");
 
@@ -160,7 +163,79 @@ public class Age460BOpsTests
         Assert.StartsWith("live2d-slot-empty: AGE460B@0x0 ", vm.HaltReason);
     }
 
-    // ---- the Live2D records, ops 0x344, 0x349 and 0x34d ----
+    [Fact]
+    public void Op0x343ReleasesEverySlot()
+    {
+        var (vm, _) = Run(null, (LoadModel, [I(0x4c8e), I(0)]), (LoadModel, [I(0x4c8e), I(9)]), (ReleaseAll, []));
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.All(Enumerable.Range(0, GfxState.Live2DSlotCount), slot => Assert.Null(vm.Gfx.TryGetLive2DSlot(slot)));
+    }
+
+    [Fact]
+    public void Op0x34fColoursTheLoadedTexturesAndOp0x350StopsTheMotions()
+    {
+        var (vm, _) = Run(null,
+            (LoadModel, [I(0x4c8e), I(2)]),
+            (LoadTexture, [I(0x4f9a), I(2), I(0)]),
+            (LoadMotion, [I(0x5274), I(0), I(2), I(1)]),
+            (ColorOp, [I(2), I(0x804000)]),
+            (LoadTexture, [I(0x4f9b), I(2), I(1)]),                 // a texture loaded later keeps its colour
+            (StopMotions, [I(2)]));
+
+        Assert.Equal("exit", vm.HaltReason);
+        GfxState.Live2DSlot slot = vm.Gfx.TryGetLive2DSlot(2)!;
+        Assert.Equal(new Vector3(0x80 / 255f, 0x40 / 255f, 0), slot.TextureColors[0]);
+        Assert.Equal(Vector3.One, slot.TextureColors[1]);
+        // age_live2d_model_stop_motions@0x478500: both playing flags and the loop flag clear.
+        Assert.Equal((false, false, false, 0), (slot.MotionAPlaying, slot.MotionBPlaying, slot.Loop, slot.Queue.Count));
+
+        // A negative colour takes the retained object's whose handle is the slot's number: none here, so -1, white.
+        (vm, _) = Run(null, (LoadModel, [I(0x4c8e), I(2)]), (LoadTexture, [I(0x4f9a), I(2), I(0)]),
+                      (ColorOp, [I(2), I(0x804000)]), (ColorOp, [I(2), I(-5)]));
+        Assert.Equal(Vector3.One, vm.Gfx.TryGetLive2DSlot(2)!.TextureColors[0]);
+    }
+
+    [Fact]
+    public void Op0x351ClampsTheOpacityAndSetsThePartOfThatId()
+    {
+        // The operand clamped to 0 to 255, over 255: 300 is a full part, -4 none.
+        foreach ((long operand, float opacity) in new[] { (300L, 1f), (0x80L, 0x80 / 255f), (-4L, 0f) })
+        {
+            var script = ScriptAssembler.Assemble(Table, "AGE460B",
+                [(PartOpacity, [I(2), new Operand(2, 0), I(operand)]), (Exit, [])], ["PARTS"]);
+            var vm = new VirtualMachine(script, Table, new RecordingWaits(), build: EngineBuilds.Age460B);
+            vm.Gfx.LoadLive2DModel(2, 0x1234, Ome.Engine.Tests.Live2DLoweringTests.TwoMeshes());
+            vm.Run();
+
+            Assert.Equal("exit", vm.HaltReason);
+            Ome.Engine.Moc.MocPose pose = vm.Gfx.TryGetLive2DSlot(2)!.Pose!;
+            pose.Update();
+            Assert.All(pose.Draws, draw => Assert.Equal(opacity, draw.Opacity));
+        }
+    }
+
+    [Theory]
+    [InlineData(ColorOp)]
+    [InlineData(StopMotions)]
+    [InlineData(PartOpacity)]
+    public void ASlotOpForASlotWithNoModelHalts(int op)
+    {
+        // Each worker calls through the slot's wrapper, which an empty slot does not have.
+        Operand[] operands = op switch
+        {
+            ColorOp => [I(4), I(0xffffff)],
+            StopMotions => [I(4)],
+            _ => [I(4), new Operand(2, 0), I(255)],
+        };
+        var script = ScriptAssembler.Assemble(Table, "AGE460B", [(op, operands), (Exit, [])], ["PARTS"]);
+        var vm = new VirtualMachine(script, Table, new RecordingWaits(), build: EngineBuilds.Age460B);
+        vm.Run();
+
+        Assert.StartsWith("live2d-slot-empty: AGE460B@0x0 ", vm.HaltReason);
+    }
+
+    // ---- the Live2D records, ops 0x344 and 0x346 to 0x34d ----
 
     private static void Near(Matrix4x4 expected, Matrix4x4 actual)
     {
@@ -190,6 +265,49 @@ public class Age460BOpsTests
         Assert.Equal((false, false, false), (unattached.Made, unattached.Tweening, unattached.TransformSet));
         Assert.Null(vm.Gfx.TryGetModel(0x14));                      // not 4.43B's model map
         Assert.Null(vm.Gfx.TryGet(0x14));                           // and no retained object
+    }
+
+    [Fact]
+    public void TheTransformOpsFillTheRecordAndTheResetKeepsTheAxisAndTheTargets()
+    {
+        var (vm, _) = Run(null,
+            (ScaleTween, [I(0x15), I(0), I(100), F(50), F(50), F(50)]),     // no slot: the record is made, nothing starts
+            (Attach, [I(0x14), I(0)]),
+            (ScaleOp, [I(0x14), F(50), F(200), F(100)]),                    // in percent
+            (RotateOp, [I(0x14), F(0), F(0), F(2), F(90)]),                 // D3DX normalizes the axis
+            (PivotOp, [I(0x14), F(1), F(2), F(3)]),
+            (ScaleTween, [I(0x14), I(100), I(300), F(25), F(25), F(100)]),
+            (RotationTween, [I(0x14), I(0), I(200), F(0), F(0), F(1), F(180)]));
+
+        Assert.Equal("exit", vm.HaltReason);
+        GfxState.GfxModel record = vm.Gfx.TryGetLive2DModel(0x14)!;
+        Assert.True(record.TransformSet);
+        Near(Matrix4x4.CreateScale(0.5f, 2f, 1f), record.Scale);
+        Near(Matrix4x4.CreateRotationZ(MathF.PI / 2), record.Rotation);
+        Assert.Equal((new Vector3(0, 0, 2), 90f), (record.Axis, record.Angle));
+        Assert.Equal(new Vector3(1, 2, 3), record.Pivot);
+        Assert.Equal((true, 100L, 300L, 0L, 200L),
+                     (record.Tweening, record.ScaleDelayMs, record.ScaleDurationMs, record.RotationDelayMs,
+                      record.RotationDurationMs));
+        Near(Matrix4x4.CreateScale(0.25f, 0.25f, 1f), record.ScaleTarget);
+        Near(Matrix4x4.CreateRotationZ(MathF.PI), record.RotationTarget);
+        Assert.Equal((new Vector3(0, 0, 1), 180f), (record.AxisTarget, record.AngleTarget));
+        GfxState.GfxModel unattached = vm.Gfx.TryGetLive2DModel(0x15)!;
+        Assert.Equal((false, false, 0L), (unattached.Made, unattached.Tweening, unattached.ScaleDurationMs));
+
+        // gfx_model_reset_live2d_transforms@0x4afc40: the four matrices and the transform flag; not the axis, the
+        // angle or a target.
+        (vm, _) = Run(null,
+            (Attach, [I(0x14), I(0)]),
+            (ScaleOp, [I(0x14), F(50), F(50), F(50)]), (RotateOp, [I(0x14), F(0), F(0), F(1), F(90)]),
+            (Translate, [I(0x14), F(5), F(5), F(5)]),
+            (ScaleTween, [I(0x14), I(0), I(300), F(25), F(25), F(100)]),
+            (ResetTransform, [I(0x14)]));
+        record = vm.Gfx.TryGetLive2DModel(0x14)!;
+        Assert.False(record.TransformSet);
+        Assert.Equal((Matrix4x4.Identity, Matrix4x4.Identity, Matrix4x4.Identity),
+                     (record.Scale, record.Rotation, record.Translation));
+        Assert.Equal((new Vector3(0, 0, 1), 90f, 300L), (record.Axis, record.Angle, record.ScaleDurationMs));
     }
 
     [Fact]
