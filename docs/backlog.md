@@ -769,6 +769,27 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`superpowers/specs/2026-11-29-live2d-design.md`), built from the reverse engineering of `AGE.EXE`: its M0 to M2
     are built, and the title's model draws and moves, equal to native's floats bit for bit (`tools/live2d_check.py`;
     the design's §10). Left: its M3, the battle's and the info screens' models against native.
+  - **Step 9 is done: M2 (2026-11-29).** The data document `amayui-data-tables.md` (the boot and its options, the 40
+    tables INIT2 calls, the five appends' AUTORUN, the 19 hook chains and the 9 tables run on demand), the registry
+    `vm-map/globals-amayui.toml` with 782 names, 54 record tables and the scopes `shop` (1 to 2), `drill_trainee` (50 to
+    56) and `stage` (1 to 999), the boot's two patch points (`amayui.boot.data_layered`, `amayui.boot.data_ready`), the
+    script index (941 scripts), 362 script notes (`vm-map/scripts-amayui.toml`) and the entity declarations
+    (`vm-map/entities-amayui.toml`: 23 kinds, the relations `given_in`, `taken_in` and `joins_in`, and the stage
+    catalog's loader for each stage's enemies and allies; 34 of the export's 987 pictures are explicit, the naked and
+    bare-breasted monster figures and portraits and the fourth append's magazine covers). The layout tool gained
+    天結いキャッスルマイスター's 38 leaders. What M2 leaves open:
+    - **The data document's "What is not decoded":** fields read but not understood (the objectives' bit 1, EBINIT's
+      voice columns and boss kinds, SKINIT's eight unnamed fields, RTINIT's step tests, the castle cells' kind 1,
+      DPINIT's unread arrays), arrays with no reader or no writer, and the stage chains past their dispatch. Each is
+      done when that document and the registry say it.
+    - **What the export leaves out:** 594 cells the builders write with no name (373 of them in eight SKINIT arrays, 87
+      in LAINIT's, 77 in OBINIT's, 49 in INIT2's inline rows), 14 ADDITEM calls and one UNITECH call whose argument is
+      computed, the facilities, castle regions, recipes and dig tables, which have no kind yet (the facilities' names
+      and lines are globals outside their table), and references the registry lacks (a stage's labyrinth, a recipe's
+      output, a mission's stage, a field object's dig table). 23 gimmick units' portraits are an empty 16 by 16 picture
+      and 7 topics' the game's NO IMAGE placeholder, which the exporter cannot skip. The lamias' figures (scales and
+      claws over the breasts and groin) are not listed as explicit, as 珊海王の円環's leaf covers are not; a reviewer may
+      decide otherwise.
 
   Done when it stands at P3 and M3.
 - **What the Live2D runtime leaves out** (`superpowers/specs/2026-11-29-live2d-design.md` §4):

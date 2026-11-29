@@ -342,11 +342,11 @@ These fragments write nothing, each a bare `exit`:
 
 None writes below the saved prefix. Checked against the executed image, a fragment changes cells an earlier layer
 wrote in two ways only. `$1$CTINIT`, `$3$CTINIT` and `$5$CTINIT` change 61 cells of the castle's map that the base
-wrote ("The castle, alchemy and the shops" below). And the fragments of EBINIT and DIINIT change 16 cells of one array
-around `G[0x50f18b]`..`G[0x50fb1d]` that SHINIT2, DIINIT and ALINIT write in the base: `$1$EBINIT` five of DIINIT's,
-`$2$EBINIT` three of ALINIT's, `$3$EBINIT` one of DIINIT's and one of SHINIT2's, `$4$EBINIT` one of SHINIT2's, and
-`$5$DIINIT` four of SHINIT2's and the one `$4$EBINIT` wrote. Each table writes there besides its own arrays; the parts
-that read the array say what it holds.
+wrote ("The castle, alchemy and the shops" below). And the fragments of EBINIT and DIINIT set bits in 16 cells of
+`item_source_bits` `G[0x50effa + item]` that SHINIT2, DIINIT and ALINIT set bits in, in the base: `$1$EBINIT` five of
+DIINIT's, `$2$EBINIT` three of ALINIT's, `$3$EBINIT` one of DIINIT's and one of SHINIT2's, `$4$EBINIT` one of
+SHINIT2's, and `$5$DIINIT` four of SHINIT2's and the one `$4$EBINIT` set. A `bit-set` adds its source's bit to the
+item's cell, so no layer undoes another's ("The castle, alchemy and the shops" below).
 
 ### Hook chains
 
@@ -2636,8 +2636,7 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
   another script sets `current_scene_id` to them (as STAGERAID does, `@0x336`) is not checked.
 - **Option control 6.** CONFIG1 branches on `option_item_controls` 1 to 6 (`CONFIG1@0x147a`..`0x17f7`), but no item has
   6, so what kind 6 draws is not decoded. Page 31's items (CONFIGCV's) have no control.
-- **`config_open_tab`** `G[0x12721e]` sits just before OPINIT1's leader and is named here (medium); if the boot part
-  names CONFIG1's state, it belongs there.
+- **`config_open_tab`** `G[0x12721e]` sits just before OPINIT1's leader and is named from its readers (medium).
 - **`scene_run_mode`'s overlay.** In a run mode the over-screen pass lays the picture `G[0x708ada]` or a grey screen
   over the walker's screen (`SYSTEM4@0x38d`..`0x3c4`); what sets `G[0x708ada]` is not traced. TITLE's debug start takes
   `scene_over_screen` from `G[0xf8c52]` (`TITLE@0x721`), also unnamed.
@@ -2675,8 +2674,6 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
   `unit_live2d_models` cell names; whether a script writes them at run time is not read.
 - **`unit_ct_pictures`.** What the CT pictures are on screen (DRAWCHP, REIGN, SELACT, SELBOMB) is not read; the array
   lies on CNINIT's grid and `$4$EBINIT` writes it for speaker 94, so its key may be the speaker id.
-- **EBINIT's item bits.** The tail sets bits from `G[0x50eee0]` up, below INFOIT's base `G[0x50effa]`; the items part
-  should say how an item maps to a cell and what bits 2 and the others mean.
 - **The degrees' cost limit.** `degree_cost_limits` and `G[0x56d6b]`, which CALCDR and CALCOCC write from it, are not
   read through (low); `G[0xb226]`, which gates CALCDR's update, is not named.
 - **`degree_names`.** No listing reads `GS[0x1e52a]` by index; CCINIT's fifteen event titles for フィア take fourteen of
@@ -2779,10 +2776,6 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
 
 **Paths not followed**
 
-- **LKINIT** (the 結陣 links: `G[0x707dde]` [13] stat bonuses, `G[0x707f82]` [4] patterns, `G[0x707f64]` a bonus,
-  `GS[0x1fc5e]` names; read by COUNTLINK and DRAWLINKTIP) is a boot table between WDINIT and DPINIT (`INIT2@0x13b`)
-  that my brief did not list. COUNTLINK's use of it is described; its own layout is not.
-- **AMINIT2** (`INIT2@0x135`) sits between PLINIT and WDINIT; not looked at.
 - **GAMESTART's carry-over.** GAMESTART loads recipe, facility and seen cells from the shared profile
   (`GAMESTART@0xa63`..`0xb3f`); the condition it does so under (a new game, a cleared game) was not checked.
 - **The layouts.** `G[0x935f2]` is taken as 100 layouts of 600 slots: 100 from the spacing of `G[0x9358e]` (100 cells
