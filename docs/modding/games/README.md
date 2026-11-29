@@ -39,10 +39,10 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/amayui/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/amayui/` of the engine's data folder) |
-| OMS modules | `amayui.scripts` (generated; no `amayui.globals`, the game has no registry yet) |
+| OMS modules | `amayui.globals`, `amayui.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
-| Named patch points | none yet (fragments use offsets) |
+| Tables | `scene[10000]` (6 fields), `room_guide[10]` (4 fields), `cg_gallery_entry[3000]` (7 fields), `replay[320]` (3 fields), `music[100]` (3 fields), `option_item[4000]` (4 fields), `option_control[8000]` (5 fields), `option_page[40]` (1 fields), `new_game_option[30]` (3 fields), `glossary_entry[1000]` (5 fields), `character_profile[1000]` (7 fields), `battle_info[1000]` (4 fields), `objective[1000]` (10 fields), `unit[1000]` (42 fields), `speaker[1000]` (4 fields), `voice_setting[1000]` (7 fields), `degree[100]` (5 fields), `class_change[1]` (8 fields), `item[4000]` (27 fields), `item_category[27]` (3 fields), `skill[1000]` (27 fields), `skill_category[14]` (2 fields), `condition[30]` (10 fields), `element[8]` (1 fields), `race[16]` (2 fields), `affinity_level[12]` (2 fields), `outfit_link[1000]` (12 fields), `formation_link[30]` (5 fields), `battle_animation[1000]` (3 fields), `routine[1000]` (8 fields), `castle_cell[1156]` (4 fields), `castle_region[30]` (8 fields), `facility[300]` (36 fields), `ornament[100]` (19 fields), `recipe[1000]` (22 fields), `equipment_growth[4000]` (8 fields), `trainee[100]` (2 fields), `shop_setting[1]` (4 fields), `shop_offer[200]` (1 fields), `drill[100]` (10 fields), `labyrinth[100]` (1 fields), `stage_catalog[1000]` (15 fields), `stage_object[50]` (12 fields), `stage_enemy[30]` (15 fields), `stage_deploy_point[10]` (6 fields), `terrain[40]` (7 fields), `object_type[100]` (20 fields), `hall_art[1000]` (9 fields), `world_area[100]` (5 fields), `world_area_setting[100]` (3 fields), `dig_table[200]` (5 fields), `card[200]` (15 fields), `card_list_entry[100]` (2 fields), `mission[10000]` (28 fields) ([reference](../../global-reference-amayui.md)) |
+| Named patch points | `amayui.boot.data_layered`, `amayui.boot.data_ready` ([reference](../../patch-point-reference-amayui.md)) |
 | Publisher's page | none |
 | Guide | none yet |
 
