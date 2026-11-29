@@ -1537,7 +1537,8 @@ options leave identical `SYS4REG.INI` files (2026-11-28).
 page of SN0000, the prologue's narration, the game's P2 gate. Its title and GAMESTART are waited for by position and a
 fixed wait, since their Live2D model keeps native's `settle` from ending. Native AGE passes it (2026-11-29).
 `amayui-save-load.steps` is its save round trip, through MENU, the party screen its pages' right click opens, and
-its セーブ and ロード, and `amayui-options.steps` sets 珊海王の円環's eleven options of its 設定 at the title. Both pass on
+its セーブ and ロード, and `amayui-options.steps` sets the eleven options `sankai-options.steps` sets, in its 設定 at
+the title (4.60B has 4.48I's 設定 pages). Both pass on
 both targets, and the second leaves identical `SYS4REG.INI` files (2026-11-29).
 `ladea-antifont-redraw.steps` and `ladea-antifont-history.steps` switch `message:UseAntiFont` off and on again,
 on SC0000's page 3 and with History open. 4.45D draws the text already shown again each time (`engine-re.md`, "The
@@ -1559,8 +1560,8 @@ targets reach the same offsets, and their shots are alike but for the turning wa
 `oms/examples/mods/example.sankai-tutorial-line`: both targets show the line at `SC0700@0x155e` and the game's first
 page after it (2026-11-28).
 `amayui-prologue-line.steps` does the same for 天結いキャッスルマイスター's prologue, SC0000, past SN0000's narration,
-with `oms/examples/mods/example.amayui-prologue-line`: both targets should show the line at `SC0000@0x1ad1` and the
-game's first page after it at `SC0000@0x1b11`. It has not run yet (written 2026-11-29).
+with `oms/examples/mods/example.amayui-prologue-line`: both targets show the line at `SC0000@0x1ad1` and the game's
+first page after it at `SC0000@0x1b11` (2026-11-29).
 `arterial-new-scene.steps` plays the scene of `oms/examples/mods/example.arterial-new-scene` from the debug menu's
 map, with a quick save and load inside it, and returns to the map. Both targets reach the same offsets, and the
 scene's frames equal native's (2026-11-20). The two mods are exported for native AGE into one scratch copy, as its
@@ -1746,7 +1747,8 @@ step needs the base mod in the stack, which a run without the example lacks. `sa
 珊海王の円環's three base mod examples through the title's debug menu: a battle won to its RESULT, a world map, a save
 and its load, with each event's line and the data file's cells checked in the console. `amayui-base-events.steps` checks
 天結いキャッスルマイスター's two base mod examples at the title: the boot's events, an item's new name and the helper's
-gift. It has not run yet (written 2026-11-29).
+gift. `amayui-base-events-play.steps` goes from the debug menu's castle to a floor and through its first round, and
+checks the stage events in the console (both 2026-11-29).
 
 **Geometry pairs** live in `tools/drive/scenarios/geometry/`: localization gate 12 (spec §18.1), whose results are in
 `docs/localization-import-test.md`. `<game>-translated-native.steps` runs native AGE on an install translated in

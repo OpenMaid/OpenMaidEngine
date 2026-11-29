@@ -4,11 +4,10 @@
 # 205 at amayui.data.ready through the base mod's helper, which runs the game's ADDITEM.
 #
 # At the title the boot has raised amayui.data.layered and amayui.data.ready once each, the item table holds the new
-# name (item_names, GS[0x18e40 + 205]) and the stock the gift (item_stock, G[0x8cebb + 205]). The in-play events
-# (amayui.stage.*, amayui.shop.loaded, amayui.drill.loaded, amayui.experience.award) need a route to a floor and the
-# castle's shop, which this scenario does not take yet: ModLuaLinkTests runs SETSTAGE, SHOP, SETDRILL and ADDEXP's
-# bindings headless. Written 2026-11-29 from the headless test
-# ModLuaLinkTests.AmayuisExamplesNameAndOfferTheItemAndLogTheEvents; not yet run.
+# name (item_names, GS[0x18e40 + 205]) and the stock the gift (item_stock, G[0x8cebb + 205]). The events in play are
+# amayui-base-events-play.steps': a floor's stage events and the drill's; ModLuaLinkTests runs SETSTAGE, SHOP,
+# SETDRILL and ADDEXP's bindings headless. Written 2026-11-29 from the headless test
+# ModLuaLinkTests.AmayuisExamplesNameAndOfferTheItemAndLogTheEvents, and run the same day on a fresh sandbox.
 # Run on a fresh sandbox:
 #   py -3.11 -X utf8 tools/drive.py --game amayui port start --mod oms/examples/mods/example.amayui-shop-edits --mod oms/examples/mods/example.amayui-event-log
 #   py -3.11 -X utf8 tools/drive.py --game amayui port run tools/drive/scenarios/port/amayui-base-events.steps

@@ -6,10 +6,10 @@
 #   py -3.11 -X utf8 tools/drive.py --game amayui native start --exe build/games/amayui/native-scratch-prologue/AGE.EXE
 #   py -3.11 -X utf8 tools/drive.py --game amayui port start --mod oms/examples/mods/example.amayui-prologue-line
 #   py -3.11 -X utf8 tools/drive.py --game amayui <target> run tools/drive/scenarios/amayui-prologue-line.steps
-# The route is amayui-opening.steps'. Both targets should show the line at SC0000@0x1ad1 and the game's first page
+# The route is amayui-opening.steps'. Both targets show the line at SC0000@0x1ad1 and the game's first page
 # after it, アヴァロ's 「凄いな、年代物の遺跡だ。…」, at SC0000@0x1b11 (0x1abe unpatched). Written 2026-11-29 from the
-# exported script's listing and the headless test NaturalBootIntegrationTests.AmayuiPrologueFragmentIsTheFirstAdvPage;
-# not yet run on either target.
+# exported script's listing and the headless test NaturalBootIntegrationTests.AmayuiPrologueFragmentIsTheFirstAdvPage,
+# and run the same day on both targets, which drew the same line at the same positions.
 
 rand-seed 13
 wait-state script=TITLE timeout=150

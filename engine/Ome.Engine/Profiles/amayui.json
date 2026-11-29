@@ -12,7 +12,7 @@
   "engineBuild": "4.60B",
   "engineAbiId": "SYS4450",
   "naturalBootScript": "SYSTEM4.BIN",
-  "support": { "play": "P3", "modding": "none" },
+  "support": { "play": "P3", "modding": "M3" },
   "textEntry": {
     "limit": "width",
     "doubleByteWidth": 18,

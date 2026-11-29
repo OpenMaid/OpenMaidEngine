@@ -65,7 +65,7 @@ The finished mod is [example.amayui-prologue-line](../../../oms/examples/mods/ex
 headless run of a new game reaches its line as SC0000's first page, past SN0000's narration (2026-11-29). In the
 exported `SC0000.BIN` the line waits at `SC0000@0x1ad1` and the game's own first page at `SC0000@0x1b11`; the
 driver's [prologue line](../../../tools/drive/scenarios/amayui-prologue-line.steps) scenario plays it on both
-targets, but it has not been run yet.
+targets, and both draw the line and the page after it at those positions (2026-11-29).
 
 SN0000's pages are not a good place for a first line: the novel mode draws its text in batches of lines, at a
 cursor each page sets, which the prelude's template does not do.
@@ -111,7 +111,8 @@ nothing. A translation leaves them out or keeps them as it likes. The names on t
 tables store: an entry of `_global.toml` translates one wherever it is drawn (`source = "フィア"`, `text = "Fia"`).
 
 A language package with SN0000's first three lines (its first page) and the name フィア passes `omp text check` with
-no warning (2026-11-29). It has not been run in the port yet, and nothing larger has been tried on this game.
+no warning, and in the port, with its language chosen in the options panel, SN0000's first page is drawn in it
+(2026-11-29). Nothing larger has been tried on this game.
 
 ## Data edits
 
@@ -242,10 +243,15 @@ Its helper changes the game through its own script, as the game's own gifts do, 
   1, and on a floor counts the item for the stage's missions (CHECKMISSION). It returns the item's new stock.
 
 Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the stage, shop and drill events and
-the helper headless, on the install's INIT2, SETSTAGE, SHOP, SETDRILL and ADDITEM. No event has been raised in a run
-of the port yet: the [amayui-base-events](../../../tools/drive/scenarios/port/amayui-base-events.steps) scenario
-checks the boot's events, the item's new name and the helper's gift at the title. The stage events and the award have
-not been raised by a run of FIELD or ADDEXP.
+the helper headless, on the install's INIT2, SETSTAGE, SHOP, SETDRILL and ADDITEM. In the port, the
+[amayui-base-events](../../../tools/drive/scenarios/port/amayui-base-events.steps) scenario checks the boot's events,
+the item's new name and the helper's gift at the title, and
+[amayui-base-events-play](../../../tools/drive/scenarios/port/amayui-base-events-play.steps) goes from the debug
+menu's castle to a floor (2026-11-29): `amayui.stage.loaded` as the stage select shows the floor and again as FIELD
+builds it, `amayui.stage.ready`, `amayui.drill.loaded` and, after the first ターン終了, `amayui.stage.round` with turn
+2. `amayui.stage.close`, `amayui.shop.loaded` and `amayui.experience.award` have not been raised in a run: they need a
+floor's end, the castle's shop and a won fight. A defeat that plays a scene (a story unit beaten) leaves FIELD without
+the close chains, and COMMITBTL awards experience only in game mode 5, which the debug battle does not run.
 
 ## The debug menu
 
@@ -253,7 +259,18 @@ The title builds the developers' デバッグメニュー right after its Quit c
 (`TITLE@0x548`), so no retail run reaches it. `example.amayui-debug-menu` deletes that call, so Quit opens the menu.
 It targets `native`: `omp export` gives a `TITLE.BIN` that opens the same menu on native AGE.
 
-*(entries: see the main session)*
+The menu is a column of ten buttons at x 640, the first at y 55 and each 70 below the one before (the driver's
+`click 640 Y hold=600`; a shorter click can be lost). What the runs of 2026-11-29 saw:
+
+| Entry | y | What it runs |
+|---|---|---|
+| 城砦マップ | 335 | DEBUGREIGN, then the castle (REIGN) with its facilities and the stage select (`amayui-base-events-play`) |
+| 迷宮マップ１ | 405 | DEBUGFIELD, then stage 913 (天の棺橋) on FIELD after SC4220's talk, with four units at levels 10 to 28 |
+| 戦闘 | 545 | DEBUGBTL, then one BTL exchange of two units at level 99, with their Live2D models (`amayui-debug-battle`) |
+| キャンセル | 685 | back to the title |
+
+通常ＡＤＶ, ＭＡＰ会話, ＡＤＶデバッグ１ and ２, 迷宮マップ２ and 戦闘エフェクト have not been tried. While the debug flags
+are set the game marks nothing seen (`docs/amayui-data-tables.md`, `debug_battle_active` and `debug_reign_active`).
 
 ## Catalogs, scenes and saves
 

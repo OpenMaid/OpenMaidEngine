@@ -710,7 +710,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
-  stands at **P3** (its manifest's `support`, 2026-11-29), with its models drawn.
+  stands at **P3** and **M3** since 2026-11-29 (its manifest's `support`), with its models drawn.
   - **Step 1, the intake, is done (2026-11-29):** every check passes (`build/games/amayui/intake.json`). 941 scripts
     (565 base, 376 in five appends: `APPEND01.AAI` to `APPEND05.AAI`, selectors 1 to 5, 678, 261, 1,689, 425 and 918
     entries), 2,717,721 instructions, 338 distinct opcodes. Catalog: 21,109 entries in eight archives, none of them
@@ -792,18 +792,16 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       and 7 topics' the game's NO IMAGE placeholder, which the exporter cannot skip. The lamias' figures (scales and
       claws over the breasts and groin) are not listed as explicit, as 珊海王の円環's leaf covers are not; a reviewer may
       decide otherwise.
-  - **Step 10, M1, is built (2026-11-29, `feature/amayui-step10`):** every script gate passes (941 scripts; 206 of 206
+  - **Step 10's M1 is done (2026-11-29):** every script gate passes (941 scripts; 206 of 206
     scenes equivalent in the core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `amayui-base`
     has its manifest, `layout/` and the ADV module `oms/adv.oms` (70 speakers, the line template, the header's
     handlers and 41 library subs; lift coverage 69.2%, 25,260 of the scenes' 30,079 pages, the rest nearly all
     furigana). The text catalogs export (343 files, 38,099 entries) and a small language package checks clean. The
     first mod, `example.amayui-prologue-line`, is SC0000's first page in a headless new game
-    (`NaturalBootIntegrationTests`). `docs/modding/games/amayui.md` and the launcher's art are written. What it leaves
-    open:
-    - **Driver runs:** the first mod on both targets (`amayui-prologue-line.steps`) and the language package in the
-      port. Done when each has passed.
-    - **The level:** the profile's `support` entry still says `none`; step 11 records it.
-  - **Step 10, M3's parts, are built (2026-11-29, `feature/amayui-step10`).** The survey of the 19 hook chains puts
+    (`NaturalBootIntegrationTests`), and both targets draw it at the same positions (`amayui-prologue-line.steps`);
+    the language package draws SN0000's first page in the port. `docs/modding/games/amayui.md` and the launcher's art
+    are written.
+  - **Step 10's M3 is done (2026-11-29).** The survey of the 19 hook chains puts
     seven new points in `vm-map/patch-points-amayui.toml` (nine with the boot's): after SETSTAGE's walk of STINIT,
     after FIELD's walks of STAGEREADY, STAGEROUND and STAGECLOSE, after SHOP's walk of SHINIT, at SETDRILL's exit after
     DRINIT, and in ADDEXP before an award is added. `mods/amayui-base/` declares nine events: `amayui.data.layered`
@@ -814,17 +812,18 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     and offers and a pupil's drills, each at its loader's event) and gives `give_item` (ADDITEM). `ModLuaLinkTests`
     binds every event on the install and runs INIT2, SETSTAGE, SHOP and SETDRILL with a data file's three scoped parts,
     the helper, and the two examples, `example.amayui-shop-edits` and `example.amayui-event-log`. The chains with no
-    point, and why, are in the points file's header. What it leaves open:
-    - **Driver runs:** `port/amayui-base-events.steps` (the boot's events, the item's name and the helper's gift at
-      the title) has not run; and no run reaches a floor, the castle's shop, the training ground or an award, so the
-      stage, shop, drill and experience events have been raised headless only. Done when a port scenario raises each
-      in play (the debug menu, `example.amayui-debug-menu`, may give a route to a battle) and the shop shows the edited
-      offer.
+    point, and why, are in the points file's header. In the port, `port/amayui-base-events.steps` checks the boot's
+    events, the item's name and the helper's gift at the title, and `port/amayui-base-events-play.steps` raises
+    `amayui.stage.loaded`, `.ready` and `.round` and `amayui.drill.loaded` on a floor reached from the debug menu's
+    castle. What it leaves open:
+    - **Events not yet raised in play:** `amayui.stage.close`, `amayui.shop.loaded` and `amayui.experience.award`,
+      and the shop's edited offer on screen. A floor's end, the castle's shop and a won fight need a longer route than
+      the debug menu gives: a defeat that plays a scene leaves FIELD without the close chains, the floor's 探索を終了
+      button (FIELD's button 10) was not found on screen, and COMMITBTL awards experience only in game mode 5. Done
+      when a port scenario raises each (the sweep, P4, plays them).
     - **The on-demand tables without a part:** CDINIT's card lists, CCINIT's class change rules and AMINIT's world
       area states have no event at their walks (FIELD, CALCCC, ALLMAP), so `amayui.tables` refuses them. Done when
       each has a point and a scope, or the guide says why not.
-
-  Done when it stands at P3 and M3.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work

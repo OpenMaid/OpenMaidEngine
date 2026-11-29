@@ -289,7 +289,7 @@ public sealed class GameProfileSelectionTests
                      (amayui.SysFrontendId, amayui.EngineBuildId, amayui.EngineAbiId, amayui.NaturalBootScript));
         Assert.Equal(["SYS4450"], amayui.ScriptRevisions);
         Assert.True(amayui.Matches(new GameCatalogIdentity("S4IC450", "天結いキャッスルマイスター")));
-        Assert.Equal(("P3", "none"), (amayui.Support.PlayId, amayui.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (amayui.Support.PlayId, amayui.Support.ModdingId));
         Assert.True(amayui.Support.IsPlayable);
         Assert.True(amayui.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
         Assert.Null(amayui.Persistence.ReadOnlyReason);
