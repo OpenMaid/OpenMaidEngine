@@ -757,9 +757,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     screens differ by the Live2D model, and on the title and GAMESTART by the stone pillar at the right, which native
     draws larger and further left; TITLE draws nothing else there, so it is probably one of the model's layers, to be
     checked when the model draws. SN0000's sky drifts, so the port's `settle` does not end on its pages.
-  - **Step 7, the handlers, the build rules, settings, the shell and saves, is in progress (2026-11-29):** op `0x2b`,
-    the tile transition, has its handler (`engine-re.md`, "The tile transition"; `TileTransitionTests`), so
-    `catalog-scan` finds no opcode without one. Its frames have not been compared with native's.
+  - **Step 7, the handlers, the build rules, settings, the shell and saves, is done but for Live2D (2026-11-29):** op
+    `0x2b`, the tile transition, has its handler (`engine-re.md`, "The tile transition"; `TileTransitionTests`), so
+    `catalog-scan` finds no opcode without one; its frames have not been compared with native's. The DLL's one new
+    export, `_SetNameLenMax@20`, sets the save comment's length (`Age460B`'s `NameLengthExport`); the settings and the
+    saves match native both ways (`amayui-options.steps`, `amayui-save-load.steps`), and the profile writes. The save
+    check found the header's second word, the saving frame's parent, which the port wrote as 0 in every game
+    (`engine-re.md`, step 7 in "珊海王の円環 against 天結いキャッスルマイスター, triaged").
   - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
     SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
     part of Amayui's look and feel so I wouldnt call us P3 complete without it". No runtime can be shipped or

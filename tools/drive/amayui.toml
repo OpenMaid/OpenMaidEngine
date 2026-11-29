@@ -21,6 +21,12 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "start.begin" = [810, 603]       # ゲーム開始
 "start.back" = [975, 603]        # 戻る
 "start.reset" = [1145, 603]      # 初期化
+# MENU, which a page's right click opens (read from native on 2026-11-29): a column of buttons at the left, beside the
+# party's screen. Its セーブ and ロード open SAVE, whose slots are rows, and SBUNKI asks セーブしますか？ or ロードしますか？.
+"menu.save" = [100, 141]         # セーブ
+"menu.load" = [100, 174]         # ロード
+"slot.0" = [660, 90]             # SAVE/LOAD 000
+"confirm.yes" = [640, 323]       # はい
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
 [sandbox]

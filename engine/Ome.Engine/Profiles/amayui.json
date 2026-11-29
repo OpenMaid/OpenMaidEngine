@@ -13,11 +13,26 @@
   "engineAbiId": "SYS4450",
   "naturalBootScript": "SYSTEM4.BIN",
   "support": { "play": "P2", "modding": "none" },
+  "textEntry": {
+    "limit": "width",
+    "doubleByteWidth": 18,
+    "singleByteWidth": 9,
+    "maxWidth": 324,
+    "text": {
+      "ja": {
+        "name-entry.title": "コメント編集",
+        "name-entry.prompt": "コメントを入力してください。(最大全角{max}文字)"
+      },
+      "en": {
+        "name-entry.title": "Edit the comment",
+        "name-entry.prompt": "Enter a comment (at most {max} full-width characters)."
+      }
+    }
+  },
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "amayui",
-    "writesEnabled": false,
-    "readOnlyReason": "天結いキャッスルマイスター is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "writesEnabled": true,
     "magic": "S4SD",
     "gameId": "天結いキャッスルマイスター",
     "expectedPackedSaveVersion": 320,

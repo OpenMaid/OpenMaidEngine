@@ -351,7 +351,8 @@ public partial class Main
             _fullwidthTextEditor.QueueFree();
         }
 
-        var editor = new FullwidthTextEditorDialog(_shellStrings, _selectedProfile.Profile.TextEntry);
+        var editor = new FullwidthTextEditorDialog(
+            _shellStrings, _selectedProfile.Profile.TextEntry.WithMaxCharacters(entry.Request.MaxCharacters));
         _fullwidthTextEditor = editor;
         editor.EditCompleted += (accepted, text) =>
         {

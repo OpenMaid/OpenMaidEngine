@@ -291,8 +291,8 @@ public sealed class GameProfileSelectionTests
         Assert.True(amayui.Matches(new GameCatalogIdentity("S4IC450", "天結いキャッスルマイスター")));
         Assert.Equal(("P2", "none"), (amayui.Support.PlayId, amayui.Support.ModdingId));
         Assert.False(amayui.Support.IsPlayable);
-        Assert.False(amayui.PersistenceWritesEnabled);
-        Assert.NotNull(amayui.Persistence.ReadOnlyReason);
+        Assert.True(amayui.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
+        Assert.Null(amayui.Persistence.ReadOnlyReason);
         Assert.Equal(320, amayui.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(amayui);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age460B, build);

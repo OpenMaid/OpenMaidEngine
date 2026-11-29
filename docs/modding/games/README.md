@@ -38,7 +38,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Catalog revision | `S4IC450` |
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/amayui/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/amayui/` of the engine's data folder) |
 | OMS modules | `amayui.scripts` (generated; no `amayui.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |

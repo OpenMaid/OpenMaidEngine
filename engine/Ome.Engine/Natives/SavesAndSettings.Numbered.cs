@@ -206,9 +206,12 @@ public sealed partial class SavesAndSettings
                 "The selected native persistence identity has no numbered-save bank dimensions.");
         NativeSavedScriptFrame[] frames = records.CaptureFrames();
         int gfxRecordSize = store.Identity.NumberedGfxRecordSize;
+        // Native's header word +4 is the cutoff frame's parent context (context_state_serialize, Himegari's 0x40d320
+        // and 4.60B's 0x40cd10: the frame record's first field, read at the cutoff).
         NativeNumberedSaveState state = (_retained ?? NativeNumberedSaveCodec.Empty(frames, gfxRecordSize)) with
         {
             Frames = frames,
+            SavedFrameOwner = frames[^1].ParentContext,
         };
         state = records.Audio.WriteSaveRecords(state);
         state = records.Memory.WriteSaveRecords(state, dimensions, store.Identity.NumberedSaveKeepsFloats);

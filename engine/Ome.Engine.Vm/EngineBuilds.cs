@@ -343,6 +343,10 @@ public static class EngineBuilds
         {
             Saves = new SaveRules(versionStamp: "460B", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
                                   floatSectionsFromMinor: 20),
+            // AGERC.DLL exports _SetNameLenMax@20, the full-width characters dialog 10's comment holds, which SAVE sets
+            // to 18 (the running game's DLL, +0x1b10 and the dialog's procedure +0x2200; docs/engine-re.md, "珊海王の円環
+            // against 天結いキャッスルマイスター, triaged", the shell).
+            Shell = Age448I.Rules.Shell with { NameLengthExport = true },
         },
     };
 

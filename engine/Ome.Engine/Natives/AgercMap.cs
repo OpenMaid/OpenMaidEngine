@@ -75,6 +75,11 @@ public sealed class AgercMap
     private static readonly FrozenSet<string> ShellExports =
         new[] { "_GetInstance@0", "_OperateMenu@16", "_ShowDialog@12" }.ToFrozenSet(StringComparer.Ordinal);
 
+    /// <summary>AGE 4.60B's AGERC export that sets the full-width characters dialog 10's comment holds
+    /// (<c>ShellRules.NameLengthExport</c>): it stores its first cell in the DLL's statics and returns 0. SAVE calls it
+    /// with 18, the DLL's own value.</summary>
+    public const string NameLengthExportName = "_SetNameLenMax@20";
+
     // One polygon set's statics: its points as the setters copy them, InitRect's interleaved copy of them (x, y of
     // point k of polygon p at 2(100p + k)), and its boxes (min x, min y, max x, max y).
     private sealed class PolygonSet
@@ -100,9 +105,16 @@ public sealed class AgercMap
     private readonly int[] _landIndices = new int[Polygons];    // _SetMapLandIdx: what _GetLand returns for each land
     private int _fromX, _fromY, _toX, _toY, _radius, _radiusSquared;   // _SetChParams
 
-    /// <summary>Whether AGERC.DLL exports <paramref name="name"/>, as GetProcAddress finds it: the map functions and the
-    /// shell's three.</summary>
-    public static bool HasExport(string name) => MapExports.ContainsKey(name) || ShellExports.Contains(name);
+    /// <summary>What <see cref="NameLengthExportName"/> last stored: the full-width characters dialog 10's comment holds,
+    /// or null while the DLL holds its own value.</summary>
+    public int? NameLengthMax { get; private set; }
+
+    /// <summary>Whether AGERC.DLL exports <paramref name="name"/>, as GetProcAddress finds it: the map functions, the
+    /// shell's three and, in a DLL that has it (<paramref name="nameLengthExport"/>), <see cref="NameLengthExportName"/>.
+    /// </summary>
+    public static bool HasExport(string name, bool nameLengthExport = false)
+        => MapExports.ContainsKey(name) || ShellExports.Contains(name)
+           || (nameLengthExport && string.Equals(name, NameLengthExportName, StringComparison.Ordinal));
 
     /// <summary>The map exports' names, as a script binds them (FIELD.BIN binds all 17).</summary>
     public static IEnumerable<string> MapExportNames => MapExports.Keys;
@@ -115,6 +127,13 @@ public sealed class AgercMap
         ArgumentNullException.ThrowIfNull(cells);
         if (ShellExports.Contains(export))
             return new(AgercCallStatus.ShellExport, Detail: $"{export} is the shell's, which the port's menus stand for");
+        if (string.Equals(export, NameLengthExportName, StringComparison.Ordinal))
+        {
+            if (cells.Length < 1)
+                return new(AgercCallStatus.CellsTooShort, Detail: $"{export} reads cell 0 of {cells.Length}");
+            NameLengthMax = cells[0];
+            return new(AgercCallStatus.Done);
+        }
         if (!MapExports.TryGetValue(export, out Export? run))
             throw new ArgumentException($"AGERC has no export {export}.", nameof(export));
         try

@@ -1489,6 +1489,39 @@ The eleven Live2D ops it uses are in "4.60B's Live2D" below.
 4.60B's too, and no script of the game uses it. `0x308`, `0x309` and `0x30a` are new in 4.60B; the other three are
 older builds' code that no supported game ran.
 
+**Step 7, the shell, the settings and the saves (2026-11-29).** Every opcode the scripts use has a handler
+(`catalog-scan`: `unsupported=0`), op `0x2b` the last ("The tile transition").
+- **The shell.** 天結いキャッスルマイスター's `AGERC.DLL` is packed; dumped from the running game as 珊海王の円環's was
+  (`build/games/amayui/agerc-dump/agerc_70670000.bin`, at base `0x70670000`). Its menus and dialogs are 珊海王の円環's
+  but for the version, the icons, dialog 10, whose prompt gets an id (`0x405`), and the start-up page 103, whose check
+  1001 is 89 units wide in place of 86. Its code, compared with 珊海王の円環's as two instruction streams (addresses
+  normalized, the packer's stub calls left out), is 珊海王の円環's but for dialog 10's procedure (`+0x2200`) and one
+  new export:
+  - `_SetNameLenMax@20` (`+0x1b10`) stores its first cell in the DLL's statics (`+0x16000`, 18 at load) and returns
+    0. SAVE calls it with 18 at its start (`SAVE@0x0`), before any comment's edit (`SAVE@0x896`).
+  - Dialog 10's procedure, at its init, writes the initial text and the prompt 「コメントを入力してください。(最大全角%d文字)」
+    formatted with the stored number, and returns 0 (珊海王の円環's returned 1). Its OK keeps the longest prefix whose
+    width is at most 18 times the number, at 18 for a double-byte character and 9 for any other byte ("AGERC's dialog
+    10 in each game").
+  The port: `ShellRules.NameLengthExport` in `Age460B` binds the export (an older build's DLL has none, and op `0x14c`
+  throws on it), `AgercMap.NameLengthMax` keeps the number, and op `0x144`'s editor takes it
+  (`GameTextEntry.WithMaxCharacters`), its prompt's `{max}` replaced by it. The live menu bar, read with
+  `GetMenuString`, is 珊海王の円環's pruned bar, and the two installs' `Menu_*` keys are the same.
+- **The settings.** The game adds no settings key (step 4). `tools/drive/scenarios/amayui-options.steps` sets
+  珊海王の円環's eleven options at the title; both targets list the same values at each `options` and leave
+  byte-identical `SYS4REG.INI` files. The port needed its profile to write: with `writesEnabled` false it has no
+  settings store, so its options panel read the defaults and dropped each commit.
+- **The saves.** Native's 4.60B save decodes as 4.48I's layout with the stamp `460B` (save version 3.20, graphics
+  record `0x2e4`; `Age460B`'s `Saves`) and round-trips in the port's codec. `tools/drive/scenarios/amayui-save-load.steps`
+  saves on SN0000's page 4 from MENU, the party screen a page's right click opens (セーブ, slot 000, はい), reads on to
+  page 5 and loads it back (ロード), on both targets. `save-diff` of the two targets' saves first showed the header's
+  second word: 1 natively, 0 in the port. `context_state_serialize` (Himegari's `0x40d320`, 4.60B's `0x40cd10`)
+  writes the cutoff frame's parent context there, 1 for this save from SN0000 under NOVEL under SYSTEM4. The port
+  wrote 0 in every game, which matched native only where the saving frame's parent is frame 0, and kept a loaded
+  save's word; it writes the parent now (`SavesAndSettings.CaptureNumbered`, `NumberedSaveVmTests`). The two saves
+  then differ in the time, the play seconds and one gfx start stamp. Loaded the other way round, each target's save
+  resumes page 4 on the other, and the two targets' saves of the loaded page differ in the same three.
+
 ### 4.60B's Live2D (2026-11-29)
 
 天結いキャッスルマイスター draws its characters with Live2D on the title, in battle and on the info screens. AGE 4.60B
@@ -1956,6 +1989,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 天秤のLa DEA。 | 魔導巧殻's | 魔導巧殻's, the same procedure at `+0x21d0` (`0x6fea21d0` in the running game) | `SAVE@0x838`, a save's comment |
 | 神のラプソディ | 魔導巧殻's | La DEA's procedure (`0x6fe921d0`) with narrower widths: 14 for a double-byte character, 7 for any other byte, at most 310 | `SAVE@0x83e`, a save's comment |
 | 珊海王の円環 | コメント編集: "コメントを入力してください。（最大全角18文字）" | 神のラプソディ's procedure (`0x6fe921d0`) with 18 for a double-byte character, 9 for any other byte, at most 324 | `SAVE@0x887`, a save's comment |
+| 天結いキャッスルマイスター | コメント編集, its prompt written at init: "コメントを入力してください。(最大全角%d文字)" with what `_SetNameLenMax@20` stored | 珊海王の円環's widths, 18 and 9, at most 18 times the stored number, 18 at the DLL's load (`+0x2200`, `0x70672200` in the running game) | `SAVE@0x896`, a save's comment; `SAVE@0x0` stores 18 first |
 | 戦女神ZERO | コメントの入力 | not read | no script |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
@@ -1976,7 +2010,9 @@ at `+0x1040`, `_ShowDialog@12` at `+0x1050` (`agerc_host_callback_export`, which
 with `doubleByteWidth`, `singleByteWidth` and `maxWidth`) and the dialog's words by language, keyed by the shell's
 `name-entry.*` keys (`GameTextEntry`); a profile without it has Himegari's. `ShellStrings.WithGameText` puts a game's
 words directly above the shell's own table for that language and below a language package's entries. Before, every
-game had Himegari's rule, so 創刻のアテリアル's deck names refused half-width characters.
+game had Himegari's rule, so 創刻のアテリアル's deck names refused half-width characters. In a build whose DLL has
+`_SetNameLenMax@20` (`ShellRules.NameLengthExport`), the number it stored replaces a width rule's `maxWidth`, at
+`doubleByteWidth` a character, and a prompt's `{max}` (`GameTextEntry.WithMaxCharacters`).
 
 ### The glyph publisher grows a cell (2026-11-19)
 

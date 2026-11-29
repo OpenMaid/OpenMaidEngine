@@ -41,7 +41,7 @@ public partial class FullwidthTextEditorDialog : Window
 
         var column = new VBoxContainer();
         margin.AddChild(column);
-        column.AddChild(new Label { Text = strings[ShellBoxes.NameEntryPrompt] });
+        column.AddChild(new Label { Text = entry.Prompt(strings[ShellBoxes.NameEntryPrompt]) });
         _edit.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         column.AddChild(_edit);
         _error.AddThemeColorOverride("font_color", new Color(1.0f, 0.35f, 0.35f));

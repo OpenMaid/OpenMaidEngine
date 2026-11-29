@@ -519,7 +519,7 @@ The decoded layout-3 body begins:
 | Offset | Size | Field |
 |---:|---:|---|
 | `0x000` | 4 | terminal saved-frame index, called `cutoff`; frame count is `cutoff + 1` |
-| `0x004` | 4 | saved frame-owner/context word |
+| `0x004` | 4 | the cutoff frame's parent context, its frame record's `+0x000` below (`context_state_serialize`; read 2026-11-29 in Himegari's `0x40d320` and 4.60B's `0x40cd10`) |
 | `0x008` | 4 | current direct-name BGM track id |
 | `0x00c` | `0x28` | ten packed SFX resource ids, one per retained channel |
 | `0x034` | `0x4b0` | 100 resource-reload records of three DWORDs; empty is `(-1, 0, 0)` |
