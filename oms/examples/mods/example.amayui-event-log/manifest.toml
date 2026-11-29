@@ -1,0 +1,52 @@
+omp = 3
+id = "example.amayui-event-log"
+name = "Event log (天結いキャッスルマイスター)"
+version = "1.0.0"
+description = "Logs every event 天結いキャッスルマイスター's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives one 治癒の水・大 (item 205) at amayui.data.ready, through the base mod's helper."
+
+[game]
+profile = "amayui"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "amayui-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "amayui.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.data.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.stage.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.stage.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.stage.round"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.stage.close"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.shop.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.drill.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "amayui.experience.award"
+handler = "event_log.lua:on_event"

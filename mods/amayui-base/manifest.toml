@@ -11,3 +11,38 @@ target = "extended"
 [lua]
 api = 1
 capabilities = ["vm"]
+# The game scripts the helpers in lua/init.lua call (spec §10); omp check walks each.
+calls = ["ADDITEM"]
+
+# The library tables.lua applies the record tables with (data patches spec §6.4); the engine ships it too.
+[[requires]]
+id = "ome-records"
+version = ">=1.1, <2"
+
+# Data files of the game's record tables (data patches spec §6): a mod that requires this base mod ships them under
+# data/, and tables.lua checks and applies each, by the record map lua/generated/tables.lua: the boot's tables at
+# amayui.data.layered, a stage's objects, enemies and deployment points each time SETSTAGE has walked the STINIT chain
+# for it (amayui.stage.loaded), a shop's settings and offers each time SHOP has walked the SHINIT chain for it
+# (amayui.shop.loaded), and a training ground pupil's drills each time SETDRILL has walked the DRINIT chain for it
+# (amayui.drill.loaded). The link checks each file against shapes/tables.schema.json first, which base_mod_build.py
+# generates from the same record map (spec §7).
+[[accepts]]
+kind = "amayui.tables"
+description = "Edits to the game's record tables: the scenes, the extras room's guides, the galleries and replays, the music, options and new-game options, the glossary, profiles and information topics, the objectives, units, speakers, voice settings, degrees, items, skills and their categories, conditions, elements, races and affinities, equipment and formation links, battle animations and routines, the castle's board, regions, facilities and ornaments, recipes, equipment growth, pupils, the stage catalog, labyrinths, terrain, map objects, hall art, world areas, dig tables, cards and missions, which the boot builds; a stage's objects, enemies and deployment points, which its loaders write; a shop's settings and offers; and a training ground pupil's drills."
+shape = "tables.schema.json"
+
+[[accepts.at]]
+event = "amayui.data.layered"
+handler = "tables.lua:apply_boot"
+
+[[accepts.at]]
+event = "amayui.stage.loaded"
+handler = "tables.lua:apply_stage"
+
+[[accepts.at]]
+event = "amayui.shop.loaded"
+handler = "tables.lua:apply_shop"
+
+[[accepts.at]]
+event = "amayui.drill.loaded"
+handler = "tables.lua:apply_drill"

@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-amayui.toml by tools/globals_build.py --build -->
 # Global Variable Reference — amayui (generated)
 
-8883 globals (782 curated, 8101 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
+8885 globals (784 curated, 8101 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
 
 ## Tables
 
@@ -1048,7 +1048,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0xa9bd` | game_clear_count | high | investigation | The number of clears, クリア回数 on INFOFA's ゲーム設定 page (INFOFA@0xd77..0xd80): GAMECLEAR adds 1 (@0xe01) and keeps it in the shared profile (@0xf7f), GAMESTART loads it (@0x879). Saved. |
 | `0xb236` | current_turn | high | investigation | The turn of the floor in play; FIELD@0x35f, @0x1323, @0x663f, @0xda50 write it, and FIELD@0xb7b7 compares stage_turn_limit with it. Saved. |
 | `0xc1d8` | stage_occupation | med | investigation | By stage: the occupation reached, a percentage by the 占有 missions: FIELD sets it from G[0x56d7a] unless it is already 100 (FIELD@0x10ac4..0x10ae0) and 0 at FIELD@0x6f2; mission_required_occupation is compared with it (CHECKMISSION@0x276); SELSTAGE@0x1b25 shows it. Saved. |
-| `0x25048` | stage_clear_counts | med | investigation | By stage: FIELD adds 1 when G[0x51004c] is 1 (FIELD@0x10ae5..0x10b01); mission_required_clears is compared with it (CHECKMISSION@0x255). The array's size is inferred from the stage ids (missions hold 10 a stage in 10000). Saved. |
+| `0x25048` | stage_clear_counts | med | investigation | By stage: FIELD adds 1 when stage_result is 1 (FIELD@0x10ae5..0x10b01); mission_required_clears is compared with it (CHECKMISSION@0x255). The array's size is inferred from the stage ids (missions hold 10 a stage in 10000). Saved. |
 | `0x25818` | stage_defeat_counts | med | investigation | By stage: FIELD adds 1 for each unit defeated whose G[0x6f158][unit] is 1 (FIELD@0xaea1..0xaec4; also FIELD@0xd5c8, @0xda55); mission_required_defeats is compared with it (CHECKMISSION@0x297). Saved. |
 | `0x5b7e6` | dig_table_pending_rolls | high | investigation | By dig table: the rolls a stage's gathering points gave: using one adds the object's second payload and G[0xa3528][118 - kind] (FIELD@0xa4c2..0xa555). After the field DIG makes the rolls, adds them to G[0x701543], runs REWARD and clears the 200 (DIG@0x0..0xea). Saved. |
 | `0x5f498` | mission_progress | high | investigation | By mission id: the count CHECKMISSION compares with mission_required_item_progress and mission_required_object_progress (CHECKMISSION@0x2ad..0x2f6); FIELD adds 1 for each object of the counted kind used (FIELD@0x9170..0x9186), ADDITEM the count of the counted item gained (ADDITEM@0x271..0x287). Saved. |
@@ -1086,6 +1086,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6c477e` | drill_fitting_units | high | investigation | CHECKFIT: the stock of units that fit drill_in_play (CHECKFIT@0x5, @0x93..0x9a). Not saved. |
 | `0x6da5f3` | condition_level_in_work | med | investigation | The level ADDILLSUB adds of condition_in_work (ADDILLSUB@0x4c, @0x77; CALCILL@0x4a). Not saved. |
 | `0x70154a` | castle_slot_count | high | investigation | REIGN: the castle cells numbered as slots (REIGN@0x1c5d..0x1cfd, comment BlockTotal=). Not saved. |
+| `0x708023` | experience_award_amount | high | investigation | The experience ADDEXP adds: COMMITBTL sets it after a fight (COMMITBTL@0x329) and FIELD for its other awards (FIELD@0x71e9, @0x8302, @0x837a). ADDEXP makes it half again for a battle slot with skill 50 (ADDEXP@0xc9..0xe2) and adds it to character_exp, a level each 100 up to the cap (ADDEXP@0x16d..). Not saved. |
 
 ## data-table
 
@@ -1261,7 +1262,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x14d713` | stage_map_y_offset | high | investigation | STINIT: pixels subtracted from the map's drawn y (DRAWMAP@0x220, @0x24e, @0x16b9, FIELD@0xf7f0); 0, -20 (7 stages) or -40 (1). Not saved. |
 | `0x14d714` | stage_cell_alpha | med | investigation | STINIT: the alpha DRAWMAP@0x4ef colours a cell's background with (gfx-draw-color); 128 or 64. Not saved. |
 | `0x14d715` | stage_cell_color | med | investigation | STINIT: that colour, 0x808080 in every stage (DRAWMAP@0x4ef). Not saved. |
-| `0x14d716` | stage_turn_limit_outcome | high | investigation | STINIT, by cleared row: 1 makes reaching stage_turn_limit a victory, 0 a defeat (FIELD@0xb7c5..0xb7db sets G[0x51004c] to 1 or 2). Row 0 set in 7 stages, row 1 in 103. Not saved. |
+| `0x14d716` | stage_turn_limit_outcome | high | investigation | STINIT, by cleared row: 1 makes reaching stage_turn_limit a victory, 0 a defeat (FIELD@0xb7c5..0xb7db sets stage_result to 1 or 2). Row 0 set in 7 stages, row 1 in 103. Not saved. |
 | `0x14d718` | stage_turn_limit | high | investigation | STINIT, by cleared row (stage_cleared_flags \| stage_treat_as_cleared_flags): the turn at which FIELD@0xb7b0 ends the battle (current_turn equal); 10..99, 40 and 50 most. DRAWCHP@0xbc7 and FIELD@0xfe3f read it. Not saved. |
 | `0x14d71b` | stage_victory_capture_object_slots | high | investigation | STINIT: -1 in the first cell wins only with every base (OBINIT kind 1) held by side 1; else one of the listed object slots must be a base side 1 holds (FIELD@0xcfdb..0xd0dc). One stage writes only the second cell (2), which FIELD@0xcfdb skips. Not saved. |
 | `0x14d71e` | stage_victory_defeat_unit | high | investigation | STINIT: -1 wins when no hostile side has a unit left (G[0x56d74][side], FIELD@0xd0eb..0xd16a); -2 when no living hostile unit's unit record has G[0x52a884] > 0 (likely a boss flag, as Kamidori's); a positive unit id when no living hostile unit is that unit (FIELD@0xd226..0xd2b8). 46 stages (-2 in 40). Not saved. |
@@ -1871,6 +1872,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x14c899` | world_map_selected_entry | med | investigation | The entry of world_map_listed_areas under the cursor (ALLMAP@0xb27, @0xb2e). Not saved. |
 | `0x1d0eb8` | routine_in_work | high | investigation | The routine MVRTN and BTRTN walk, the unit's G[0x70382 + 3 x unit + phase] (MVRTN@0xd8, BTRTN@0x2e). Not saved. |
 | `0x1d0eb9` | routine_step_in_work | high | investigation | The step 0..49 MVRTN and BTRTN are at (MVRTN@0x10e, BTRTN@0x174). Not saved. |
+| `0x51004c` | stage_result | med | investigation | How the floor in play ended: FIELD sets 0 as it enters a floor, then 1 for a clear (the victory conditions met, the turn limit on a stage it wins, or 探索を終了 from the menu) or 2 for a defeat (全滅, 拠点陥落, the turn limit on a stage it loses, or 試合を放棄 from the menu; FIELD@0xb7c5..0xb7db for the turn limit). FIELD's loops test it to leave the floor; the STAGECLOSE chain runs with it (FIELD@0x10ab7..0x10abc) and stage_clear_counts counts a 1 (FIELD@0x10ae5..0x10b01). REIGN, ALLMAP, DEAL and DEBUGFIELD set 1 when they drop a floor left in progress (G[0xb226]), and SC0000 as it resets the stage. Not saved. |
 | `0x514731` | card_in_play | high | investigation | The card FIELD's draw chose, a CDINIT2 id (FIELD@0x9efa, @0x9fda); FIELD applies its effects (FIELD@0xa009..0xa29f) and shows its name and line (FIELD@0xa45c, @0xa476). Not saved. |
 | `0x51722a` | card_list_in_play | high | investigation | The card list CDINIT builds: FIELD sets it to the card object's first payload (object kinds 28 and 33, FIELD@0x9e61..0x9e70) before it clears the list and walks cdinit_chain_script_ids; each CDINIT branch tests it. Lists 1 to 47 are written. Not saved. |
 | `0x519af9` | current_battle_slot | high | investigation | The battle slot (0..49) SETEN and the slot scripts work on. Not saved. |

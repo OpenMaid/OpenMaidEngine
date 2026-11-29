@@ -103,7 +103,8 @@ public sealed class BaseModTests : IDisposable
             // map's part after a load of a save made in a scene after it at data.ready. 魔導巧殻's scope is a
             // battlefield map, whose part comes at battlefield.loaded. 天秤のLa DEA。's are a dungeon floor and a town
             // place, whose parts come at floor.loaded and town.place_loaded. 珊海王の円環's are a world and a battle
-            // field, whose parts come at world.loaded and field.loaded.
+            // field, whose parts come at world.loaded and field.loaded. 天結いキャッスルマイスター's are a stage, a shop and a
+            // training ground pupil, whose parts come at stage.loaded, shop.loaded and drill.loaded.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -120,6 +121,8 @@ public sealed class BaseModTests : IDisposable
                             ("ladea.town.place_loaded", "tables.lua:apply_place")],
                 "sankai" => [("sankai.data.layered", "tables.lua:apply_boot"), ("sankai.world.loaded", "tables.lua:apply_world"),
                              ("sankai.field.loaded", "tables.lua:apply_field")],
+                "amayui" => [("amayui.data.layered", "tables.lua:apply_boot"), ("amayui.stage.loaded", "tables.lua:apply_stage"),
+                             ("amayui.shop.loaded", "tables.lua:apply_shop"), ("amayui.drill.loaded", "tables.lua:apply_drill")],
                 _ => [($"{game}.data.layered", "tables.lua:apply_boot"), ($"{game}.stage.loaded", "tables.lua:apply_stage")],
             };
             if (game == "kamidori") at = [.. at, ("kamidori.stage.previewed", "tables.lua:apply_stage")];

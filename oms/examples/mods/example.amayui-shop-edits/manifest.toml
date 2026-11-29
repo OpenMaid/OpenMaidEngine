@@ -1,0 +1,17 @@
+omp = 4
+id = "example.amayui-shop-edits"
+name = "Shop edits (天結いキャッスルマイスター)"
+version = "1.0.0"
+description = "A data file with a boot part and a shop's part: item 205 (治癒の水・大) is named [MOD] 治癒の水・大 each time the boot builds the item table, and shop 1 offers it from the start, where the game offers it from the 女神's degree 6, each time a visit writes the shop's offers."
+
+[game]
+profile = "amayui"
+target = "extended"
+
+[[requires]]
+id = "amayui-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "amayui.tables"
+file = "shop.toml"

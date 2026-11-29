@@ -1558,6 +1558,9 @@ targets reach the same offsets, and their shots are alike but for the turning wa
 `sankai-tutorial-line.steps` does the same for 珊海王の円環's tutorial, SC0700, with
 `oms/examples/mods/example.sankai-tutorial-line`: both targets show the line at `SC0700@0x155e` and the game's first
 page after it (2026-11-28).
+`amayui-prologue-line.steps` does the same for 天結いキャッスルマイスター's prologue, SC0000, past SN0000's narration,
+with `oms/examples/mods/example.amayui-prologue-line`: both targets should show the line at `SC0000@0x1ad1` and the
+game's first page after it at `SC0000@0x1b11`. It has not run yet (written 2026-11-29).
 `arterial-new-scene.steps` plays the scene of `oms/examples/mods/example.arterial-new-scene` from the debug menu's
 map, with a quick save and load inside it, and returns to the map. Both targets reach the same offsets, and the
 scene's frames equal native's (2026-11-20). The two mods are exported for native AGE into one scratch copy, as its
@@ -1741,7 +1744,9 @@ the repository does not ship (`k1clean`, made on the clean install while native 
 Most of their `lua` steps read cells by number in the console (`maid.vm.g`): a `lua mod=<game>-base`
 step needs the base mod in the stack, which a run without the example lacks. `sankai-debug-battle.steps` drives
 珊海王の円環's three base mod examples through the title's debug menu: a battle won to its RESULT, a world map, a save
-and its load, with each event's line and the data file's cells checked in the console.
+and its load, with each event's line and the data file's cells checked in the console. `amayui-base-events.steps` checks
+天結いキャッスルマイスター's two base mod examples at the title: the boot's events, an item's new name and the helper's
+gift. It has not run yet (written 2026-11-29).
 
 **Geometry pairs** live in `tools/drive/scenarios/geometry/`: localization gate 12 (spec §18.1), whose results are in
 `docs/localization-import-test.md`. `<game>-translated-native.steps` runs native AGE on an install translated in

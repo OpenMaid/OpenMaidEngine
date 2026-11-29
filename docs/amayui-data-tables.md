@@ -2041,7 +2041,8 @@ texts:
   conditions. $1$SC6830@0x2465 writes them itself. A cleared row often reads ５０ターン経過 as its victory: a cleared stage is
   won by lasting.
 - The turn limit: when the turn `G[0xb236]` reaches `G[0x14d718][cleared]`, FIELD@0xb7b0..0xb7e0 ends the battle, won
-  (`G[0x51004c]` 1) when `G[0x14d716][cleared]` is set, else lost (2). DRAWCHP@0xbc7 and FIELD@0xfe3f read it too.
+  (`stage_result` `G[0x51004c]` 1) when `G[0x14d716][cleared]` is set, else lost (2). DRAWCHP@0xbc7 and
+  FIELD@0xfe3f read it too.
 - The victory (FIELD@0xcfb0..0xd2e0): when all three of `G[0x14d71b]`, `G[0x14d71e]` and `G[0x14d71f]` are 0 there is
   none; otherwise every one set must hold. `G[0x14d71b]`: −1, every base (OBINIT kind 1) held by side 1; else one of the
   three object slots `G[0x14d71b]`..`G[0x14d71d]` a base held by side 1 (FIELD@0xd05e..0xd0dc). Only one stage writes
@@ -2575,8 +2576,8 @@ an open mission not yet achieved, other than a 1015-like one, is achieved (bit 1
 passes: the clears, the occupation, the defeats, the two progress counts and the flags, each 0 when unused
 (`label_24a`). FIELD, ADDITEM, AIM and SELSTAGE call it (FIELD@0x9117, @0x10bab, ADDITEM@0x218). The progress grows
 by 1 for each object of the counted kind used (FIELD@0x9137..0x9186) and by the count of the counted item gained
-(ADDITEM@0x238..0x287). The stage's counters: `G[0x25048][stage]` gains 1 when the field ends with `G[0x51004c]`
-set (FIELD@0x10ae5..0x10b01), `G[0xc1d8][stage]` takes the field's occupation `G[0x56d7a]` unless it is already 100
+(ADDITEM@0x238..0x287). The stage's counters: `G[0x25048][stage]` gains 1 when the field ends with `stage_result`
+1 (FIELD@0x10ae5..0x10b01), `G[0xc1d8][stage]` takes the field's occupation `G[0x56d7a]` unless it is already 100
 (FIELD@0x10ac4..0x10ae0), and `G[0x25818][stage]` gains 1 for each unit defeated whose `G[0x6f158][unit]` is 1,
 the enemies by the missions' names (FIELD@0xaea1..0xaec4). When every
 named mission of the stage but a 1015-like one is achieved, FIELD sets `G[0xbdf0][stage]` and then achieves the
@@ -2855,9 +2856,9 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
   初回クリア, 3 mostly on battle goals). `G[0x1bfd48]` [10000] is neither written nor read. The opening conditions are
   never written; `mission_open_required_units` and `mission_open_unit_minimums` test `G[0x724e8][id]` bits 0 and 1
   and `G[0x7254c][id]` (UNITECH, CCINIT, ADDEXP use them): which unit table and which value is the people's part, so
-  both are low. `G[0x51004c]` (what a clear is, for `stage_clear_counts`), `G[0x56d7a]` (the field's occupation) and
-  `G[0x6f158][unit]` (the side counted by `stage_defeat_counts`) are not decoded. AIM's and SELSTAGE's mission
-  displays were not read beyond their reads of the arrays.
+  both are low. `G[0x56d7a]` (the field's occupation) and `G[0x6f158][unit]` (the side counted by
+  `stage_defeat_counts`) are not decoded; what a clear is, `stage_result` 1, is the registry's. AIM's and
+  SELSTAGE's mission displays were not read beyond their reads of the arrays.
 - **Stage-indexed arrays.** `stage_clear_counts` `G[0x25048]`, `stage_defeat_counts` `G[0x25818]`, `stage_occupation`
   `G[0xc1d8]` and `stage_missions_achieved` `G[0xbdf0]` are typed int[1000] from the mission ids (10 a stage in
   10000); `G[0x25430]`, between the first two, is not looked at. SETLAND's and RESETLAND's use of `G[0xbdf0]` is not

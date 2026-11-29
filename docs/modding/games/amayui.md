@@ -3,8 +3,9 @@
 天結いキャッスルマイスター-specific facts for the generic guides. The identity block (game id, engine ABI, modules,
 tables, patch points) is generated on [the games page](README.md#amayui-castle-meister).
 
-Script mods and text packages work for this game (modding level M1), through its base mod, `amayui-base`: it names
-the game's cells and carries its OMS toolchain. The generated page says which level the game is at.
+Script mods, text packages, data files and Lua mods work for this game, through its base mod, `amayui-base`: it
+names the game's cells, declares its events, gives a helper, accepts the data kind `amayui.tables` and carries the
+game's OMS toolchain. The generated page says which level the game is at.
 
 ## Install and options
 
@@ -112,6 +113,140 @@ tables store: an entry of `_global.toml` translates one wherever it is drawn (`s
 A language package with SN0000's first three lines (its first page) and the name フィア passes `omp text check` with
 no warning (2026-11-29). It has not been run in the port yet, and nothing larger has been tried on this game.
 
+## Data edits
+
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `amayui-base`
+accepts the kind `amayui.tables`. It applies each file's boot tables at `amayui.data.layered`, after the base and the
+five appends have written them and before INIT2's last work reads them. Three kinds of table are written when the
+game needs them, and a file's part for one comes each time the game has written it: a stage's objects, enemies and
+deployment points each time SETSTAGE has run its loaders (`amayui.stage.loaded`: a floor's entry, a load inside the
+stage, the stage select and the party screen), a shop's settings and offers at each visit (`amayui.shop.loaded`),
+and a training ground pupil's drills each time SETDRILL writes them (`amayui.drill.loaded`). This one renames an item
+and has shop 1 offer it from the start; the comments give the game's own values:
+
+```toml
+# data/shop.toml; the manifest names it with [[data]] kind = "amayui.tables", file = "shop.toml"
+[item.205]
+name = "[MOD] 治癒の水・大"              # 治癒の水・大
+
+[shop.1.offer.2]
+item = 205                              # 0 below the 女神's degree 6
+```
+
+A fragment can read and write the same tables (`use amayui.globals`). The tables a file edits, by what they hold (the
+generated page lists them with their fields):
+
+| Kind | Tables |
+|---|---|
+| Scenes and extras | `scene`, `room_guide`, `cg_gallery_entry`, `replay`, `music`, `option_item`, `option_control`, `option_page`, `new_game_option` |
+| Reference | `glossary_entry`, `character_profile`, `battle_info`, `objective` |
+| People | `unit`, `speaker`, `voice_setting`, `degree`, `trainee`; `drill` through the scope `drill_trainee` (below) |
+| Items and skills | `item`, `item_category`, `skill`, `skill_category`, `condition`, `element`, `race`, `affinity_level`, `outfit_link`, `formation_link`, `equipment_growth`, `recipe` |
+| Battle | `battle_animation`, `routine` |
+| The castle | `castle_cell`, `castle_region`, `facility`, `ornament`; `setting` and `offer` through the scope `shop` (below) |
+| Stages and the field | `stage_catalog`, `labyrinth`, `terrain`, `object_type`, `hall_art`, `world_area`, `dig_table`, `card`, `mission`; `object`, `enemy` and `deploy_point` through the scope `stage` (below) |
+
+```text
+use amayui.globals
+
+item[205].name = "[MOD] 治癒の水・大"
+```
+
+- **Tables and fields** are those of [the global reference](../../global-reference-amayui.md), "Tables", by the names
+  in its `field` column. Every table's layout, and what each of its fields holds, is in
+  [天結いキャッスルマイスター's data tables](../../amayui-data-tables.md). A field of several cells without names takes
+  its columns by number.
+- **Ids.** Items are one id space, 1 to 3999. An item of category 0 is never given; one of category 1 (重要) is held
+  once. Units are 1 to 999 (EBINIT's run 1 to 998). The training ground's pupils are characters 50 to 53, 55 and 56.
+- **A stage's tables** are named through the stage: `stage.1.object.1.tile_x` is the column of stage 1's object slot 1
+  (stages 1 to 999; `enemy` holds the enemy slots, of which FIELD places 1 to 29, and `deploy_point` the deployment
+  points). The game holds the tables of the stage in play only. On a fresh entry to a floor FIELD places the enemies
+  and objects from them; a floor resumed from a save keeps what the save holds.
+- **A shop's tables** are named through the shop: `shop.1.offer.2.item` is shop 1's offer 2 (shops 1 and 2;
+  `setting.0` is the shop's settings, a table of one record). SHINIT writes the offers by the 女神's degree and the
+  story flags, and the shop lists the items of the offers above 0.
+- **A pupil's drills** are named through the pupil: `drill_trainee.50.drill.1.skill` is the skill of drill 1 of
+  character 50. SETDRILL writes them often, for the training ground and each time the game works a battle unit of
+  the pupil out, and the part is written again each time.
+- **Saved fields are refused:** `scene.played` and `.seen`, `objective.read` and `.state`, `item.obtained` and
+  `.stock`, `skill.learned`, `recipe.made` and `.unlocked`, `equipment_growth.level_reached`, `facility.owned`,
+  `.placed`, `.production_progress` and `.seen`, `castle_region.open`, `dig_table.pending_rolls`, `mission.progress`
+  and `.state`. They lie below the saved prefix, so a load would bring the saved value back over the edit. Change them
+  from Lua.
+- **Tables a file does not edit:** the ones the game fills for one screen when it needs them: CDINIT's card lists
+  (`card_list_entry`, walked by FIELD for a card object), CCINIT's class change rules (`class_change`, walked by
+  CALCCC) and AMINIT's world area states (`world_area_setting`, walked by ALLMAP). The kind has no event at those
+  loaders; a fragment or a Lua hook at the loader's script reaches them.
+- **The shape.** `amayui-base` ships the kind's shape, `shapes/tables.schema.json` ([data files](../data-files.md),
+  "Shapes"), so the link, `omp check` and `omp build` refuse a table, field or column the reference does not name, a
+  saved field, an id or a column out of range and a value of the wrong kind, with the file's line. `omp lua-stubs
+  --game amayui` writes a copy and prints the `#:schema` line for an editor.
+- **Saves.** Past those fields, no table is in a save: boot rebuilds every boot table at each start and each load, and
+  SETSTAGE, SHOP and SETDRILL write theirs at each use, so a changed value is there on an old save too, where the game
+  reads it from the table. What the game copies out of a table into saved state, so that a change does not reach it,
+  is listed in [the data tables](../../amayui-data-tables.md) under each part's "What is saved": among it a
+  character's starting level, stats, skills and title when it first joins, and, on a floor saved in progress, its
+  live map, its objects' owners and its condition texts.
+- A fragment's write to a table is not saved, and it lasts until the game builds the tables again, at its next start
+  at the latest. A data file's edit is made again at each boot, each stage, shop and pupil written, while its mod is
+  enabled.
+- **Run headless:** [example.amayui-shop-edits](../../../oms/examples/mods/example.amayui-shop-edits/), both its parts,
+  and a stage's, a shop's and a pupil's part, by `ModLuaLinkTests`, on the install's INIT2, SETSTAGE, SHOP and
+  SETDRILL. No edit has been run in the port or on native AGE yet (data files are port-only).
+
+## Patch points and events
+
+The named points ([the patch point reference](../../patch-point-reference-amayui.md) gives each one's description and
+fingerprint) sit after the loaders and handlers the appends' layers run as well, so a fragment or a Lua hook there
+sees every layer's work:
+
+| Point | Script | Where |
+|---|---|---|
+| `amayui.boot.data_layered` | `INIT2.BIN` | after the base tables and the appends' (op `0x143` runs `$1$AUTORUN` to `$5$AUTORUN`) |
+| `amayui.boot.data_ready` | `INIT2.BIN` | INIT2's exit, after its own work on the tables |
+| `amayui.stage.after_loader` | `SETSTAGE.BIN` | after the STINIT chain, for the stage in play: FIELD's floor entry, INIT2's load inside a stage, the stage select and the party screen |
+| `amayui.stage.after_ready_handlers` | `FIELD.BIN` | after the STAGEREADY chain, at a fresh entry to a floor |
+| `amayui.stage.after_round_handlers` | `FIELD.BIN` | after the STAGEROUND chain, as the player's phase of each turn after the first begins |
+| `amayui.stage.after_close_handlers` | `FIELD.BIN` | after the STAGECLOSE chain, once the floor has ended with a result |
+| `amayui.shop.after_loader` | `SHOP.BIN` | after the SHINIT chain, at a shop's visit |
+| `amayui.drill.after_loader` | `SETDRILL.BIN` | SETDRILL's exit, after the DRINIT chain |
+| `amayui.experience.after_calculation` | `ADDEXP.BIN` | before ADDEXP adds an award, after its bonus |
+
+`amayui-base` declares nine game events ([the Lua guide](../lua.md), "Game events"):
+
+| Event | Fields |
+|---|---|
+| `amayui.data.layered`, `amayui.data.ready` | none |
+| `amayui.stage.loaded`, `amayui.stage.ready` | `stage` (`current_stage_id`) |
+| `amayui.stage.round` | `stage`, `turn` (`current_turn`) |
+| `amayui.stage.close` | `stage`, `result` (`stage_result`: 1 a clear, or 探索を終了 from the menu; 2 a defeat, or 試合を放棄 from the menu), `turn` |
+| `amayui.shop.loaded` | `shop` (`shop_in_play`, 1 or 2) |
+| `amayui.drill.loaded` | `character` (`character_in_play`, the pupil) |
+| `amayui.experience.award` | `amount` (`experience_award_amount`, read and write: the experience the award adds, after its bonus), `slot` (`current_battle_slot`), `unit` (`current_unit_id`), `character` (`current_character_id`), `level` and `experience` (the character's, before the award) |
+
+- A fresh boot has no stage, so it does not raise `amayui.stage.loaded`; a load of a save made inside a stage raises
+  it between the two boot events, as INIT2 runs SETSTAGE (`maid.session.restoring` is true).
+- `amayui.stage.ready` comes at a fresh entry to a floor only, not when a floor is resumed from a save or the castle.
+  `amayui.stage.close` does not come when a floor is left for a scene, to come back to.
+- `amayui.experience.award` comes only for a character below its level cap and an amount above 0. Each 100 of
+  experience then makes a level, up to the cap. A handler that changes `amount` changes what is added.
+- `amayui.drill.loaded` comes often: CALCREVISE runs SETDRILL each time it works out a battle unit of a pupil. A
+  handler there should be cheap.
+
+Its helper changes the game through its own script, as the game's own gifts do, and puts back the cells it used:
+
+- `give_item(item, count)` (item 1 to 3999; count 1 to 99, 1 by default) runs `ADDITEM`. It adds the count to the
+  item's stock, kept within 0 and 99, or 1 for an item of category 1 (重要), and sells what goes past that at the
+  item's second price into the money; an item of category 0 gives nothing. It marks the item known (in the save and
+  in the shared profile) and its skills learned, sets cell 9000 + item of `scene_played_flags` for an item of category
+  1, and on a floor counts the item for the stage's missions (CHECKMISSION). It returns the item's new stock.
+
+Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the stage, shop and drill events and
+the helper headless, on the install's INIT2, SETSTAGE, SHOP, SETDRILL and ADDITEM. No event has been raised in a run
+of the port yet: the [amayui-base-events](../../../tools/drive/scenarios/port/amayui-base-events.steps) scenario
+checks the boot's events, the item's new name and the helper's gift at the title. The stage events and the award have
+not been raised by a run of FIELD or ADDEXP.
+
 ## The debug menu
 
 The title builds the developers' デバッグメニュー right after its Quit calls QUIT, which ends the game
@@ -132,3 +267,5 @@ It targets `native`: `omp export` gives a `TITLE.BIN` that opens the same menu o
 | Path | What it shows |
 |---|---|
 | [example.amayui-prologue-line](../../../oms/examples/mods/example.amayui-prologue-line/) | a line inserted before the prologue's first page |
+| [example.amayui-shop-edits](../../../oms/examples/mods/example.amayui-shop-edits/) | a data file with a boot part (an item's name) and a shop's part (an offer) |
+| [example.amayui-event-log](../../../oms/examples/mods/example.amayui-event-log/) | a Lua mod that logs every event of `amayui-base` and gives an item through its helper |

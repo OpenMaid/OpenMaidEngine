@@ -165,6 +165,13 @@ ran the same scenarios on native AGE.
   `amayui.adv`. `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
   `tools/drive/scenarios/amayui-prologue-line.steps` plays it on both targets, native AGE on the exported
   `SC0000.BIN`.
+- `example.amayui-shop-edits` is 天結いキャッスルマイスター's base mod example (M3): a data file of `amayui.tables` with
+  a boot part, which renames item 205 (治癒の水・大) at `amayui.data.layered`, and a shop's part, which has shop 1
+  offer it from the start at `amayui.shop.loaded`. `example.amayui-event-log` logs every event `amayui-base` raises,
+  with its fields, gives one of item 205 at `amayui.data.ready` through the base mod's `give_item`, and keeps the list
+  for the driver's `lua` step. Both target `extended`, so they run in the port only. `ModLuaLinkTests` runs the two
+  headless on INIT2 and SHOP; `tools/drive/scenarios/port/amayui-base-events.steps` checks the boot's part of them at
+  the title.
 
 - `example.amayui-debug-menu` opens the developers' debug menu, which 天結いキャッスルマイスター's title builds but never
   shows, from the title's Quit (deleting the QUIT call at `TITLE@0x548`). It targets `native`; the exported `TITLE.BIN`

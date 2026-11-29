@@ -803,6 +803,26 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **Driver runs:** the first mod on both targets (`amayui-prologue-line.steps`) and the language package in the
       port. Done when each has passed.
     - **The level:** the profile's `support` entry still says `none`; step 11 records it.
+  - **Step 10, M3's parts, are built (2026-11-29, `feature/amayui-step10`).** The survey of the 19 hook chains puts
+    seven new points in `vm-map/patch-points-amayui.toml` (nine with the boot's): after SETSTAGE's walk of STINIT,
+    after FIELD's walks of STAGEREADY, STAGEROUND and STAGECLOSE, after SHOP's walk of SHINIT, at SETDRILL's exit after
+    DRINIT, and in ADDEXP before an award is added. `mods/amayui-base/` declares nine events: `amayui.data.layered`
+    and `.ready`, `amayui.stage.loaded`, `.ready`, `.round` and `.close` (with the result `stage_result`),
+    `amayui.shop.loaded`, `amayui.drill.loaded` and `amayui.experience.award` (its amount `experience_award_amount`,
+    read and write); the registry gains those two names. It accepts `amayui.tables` (the 45 boot tables at
+    `amayui.data.layered`, and through the scopes a stage's objects, enemies and deployment points, a shop's settings
+    and offers and a pupil's drills, each at its loader's event) and gives `give_item` (ADDITEM). `ModLuaLinkTests`
+    binds every event on the install and runs INIT2, SETSTAGE, SHOP and SETDRILL with a data file's three scoped parts,
+    the helper, and the two examples, `example.amayui-shop-edits` and `example.amayui-event-log`. The chains with no
+    point, and why, are in the points file's header. What it leaves open:
+    - **Driver runs:** `port/amayui-base-events.steps` (the boot's events, the item's name and the helper's gift at
+      the title) has not run; and no run reaches a floor, the castle's shop, the training ground or an award, so the
+      stage, shop, drill and experience events have been raised headless only. Done when a port scenario raises each
+      in play (the debug menu, `example.amayui-debug-menu`, may give a route to a battle) and the shop shows the edited
+      offer.
+    - **The on-demand tables without a part:** CDINIT's card lists, CCINIT's class change rules and AMINIT's world
+      area states have no event at their walks (FIELD, CALCCC, ALLMAP), so `amayui.tables` refuses them. Done when
+      each has a point and a scope, or the guide says why not.
 
   Done when it stands at P3 and M3.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:

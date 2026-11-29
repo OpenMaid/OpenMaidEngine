@@ -1,0 +1,47 @@
+# One experience award (Lua scripting spec §9.2). Hand-written: the event names its point and gives each field's cell,
+# by the names layout/globals.json exports.
+
+[[event]]
+name = "amayui.experience.award"
+point = "amayui.experience.after_calculation"
+description = """
+One experience award, after its bonus (half again for a battle slot with skill 50) and before ADDEXP applies it: \
+after a fight (COMMITBTL) and at FIELD's other awards. It comes only for a character below its level cap and an \
+amount above 0. A handler that changes amount changes what is added; each 100 of experience then makes a level, up \
+to the cap, where the experience goes to 0."""
+
+[[event.field]]
+name = "amount"
+at = "experience_award_amount"  # the award the caller set, with ADDEXP's bonus
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "slot"
+at = "current_battle_slot"      # the battle slot the award goes to, 0 to 49
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "unit"
+at = "current_unit_id"          # the slot's EBINIT unit
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "character"
+at = "current_character_id"     # the character whose level and experience the award changes (a dependant's owner)
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "level"
+at = "character_levels[current_character_id]"
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "experience"
+at = "character_exp[current_character_id]"   # before the award, 0 to 99
+type = "int"
+access = "r"

@@ -1,0 +1,31 @@
+# The castle's tables built on demand (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "amayui.shop.loaded"
+point = "amayui.shop.after_loader"
+description = """
+A shop's loaders have run for the shop in play (SHINIT, the base's and each append's): SHINIT has cleared and \
+written the shop's settings (its background, keeper and voices) and offers, at a visit to it, before the shop builds \
+its lists from them. A visit runs them again, so a handler makes the same change each time. The data files' shop \
+parts of amayui.tables are applied here."""
+
+[[event.field]]
+name = "shop"
+at = "shop_in_play"             # 1 or 2
+type = "int"
+
+[[event]]
+name = "amayui.drill.loaded"
+point = "amayui.drill.after_loader"
+description = """
+A training ground pupil's loaders have run (DRINIT, the base's and each append's): SETDRILL has cleared and written \
+the drills of the character in play (50 to 53, the 結騎, or 55 and 56, the 傀). The training ground's screen runs \
+them, and so does working out a battle unit's revisions for a unit of one of those characters, which happens often: \
+a handler here should be cheap, and makes the same change each time. The data files' drill parts of amayui.tables \
+are applied here."""
+
+[[event.field]]
+name = "character"
+at = "character_in_play"
+type = "int"

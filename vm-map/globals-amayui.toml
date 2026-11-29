@@ -5438,7 +5438,7 @@ address = "0x14d716"
 name = "stage_turn_limit_outcome"
 category = "data-table"
 type = "int[2]"
-usage = "STINIT, by cleared row: 1 makes reaching stage_turn_limit a victory, 0 a defeat (FIELD@0xb7c5..0xb7db sets G[0x51004c] to 1 or 2). Row 0 set in 7 stages, row 1 in 103. Not saved."
+usage = "STINIT, by cleared row: 1 makes reaching stage_turn_limit a victory, 0 a defeat (FIELD@0xb7c5..0xb7db sets stage_result to 1 or 2). Row 0 set in 7 stages, row 1 in 103. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -6343,6 +6343,24 @@ source = "investigation"
 confidence = "high"
 
 [[global]]
+address = "0x51004c"
+name = "stage_result"
+category = "index-pointer"
+type = "int"
+usage = "How the floor in play ended: FIELD sets 0 as it enters a floor, then 1 for a clear (the victory conditions met, the turn limit on a stage it wins, or 探索を終了 from the menu) or 2 for a defeat (全滅, 拠点陥落, the turn limit on a stage it loses, or 試合を放棄 from the menu; FIELD@0xb7c5..0xb7db for the turn limit). FIELD's loops test it to leave the floor; the STAGECLOSE chain runs with it (FIELD@0x10ab7..0x10abc) and stage_clear_counts counts a 1 (FIELD@0x10ae5..0x10b01). REIGN, ALLMAP, DEAL and DEBUGFIELD set 1 when they drop a floor left in progress (G[0xb226]), and SC0000 as it resets the stage. Not saved."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x708023"
+name = "experience_award_amount"
+category = "counter"
+type = "int"
+usage = "The experience ADDEXP adds: COMMITBTL sets it after a fight (COMMITBTL@0x329) and FIELD for its other awards (FIELD@0x71e9, @0x8302, @0x837a). ADDEXP makes it half again for a battle slot with skill 50 (ADDEXP@0xc9..0xe2) and adds it to character_exp, a level each 100 up to the cap (ADDEXP@0x16d..). Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
 address = "0xb238"
 name = "stage_availability_bits"
 category = "data-table"
@@ -7077,7 +7095,7 @@ address = "0x25048"
 name = "stage_clear_counts"
 category = "counter"
 type = "int[1000]"
-usage = "By stage: FIELD adds 1 when G[0x51004c] is 1 (FIELD@0x10ae5..0x10b01); mission_required_clears is compared with it (CHECKMISSION@0x255). The array's size is inferred from the stage ids (missions hold 10 a stage in 10000). Saved."
+usage = "By stage: FIELD adds 1 when stage_result is 1 (FIELD@0x10ae5..0x10b01); mission_required_clears is compared with it (CHECKMISSION@0x255). The array's size is inferred from the stage ids (missions hold 10 a stage in 10000). Saved."
 source = "investigation"
 confidence = "med"
 

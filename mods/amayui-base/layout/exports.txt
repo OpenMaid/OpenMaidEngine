@@ -199,6 +199,7 @@ equipment_growth_next_items
 equipment_growth_param_bonuses
 equipment_growth_skills
 equipment_growth_stat_bonuses
+experience_award_amount
 extras_room_active
 facility_animation_lengths
 facility_book_flags
@@ -671,6 +672,7 @@ stage_prerequisite_labyrinth_ids
 stage_progress_costs
 stage_required_party_unit_ids
 stage_required_story_flag_ids
+stage_result
 stage_second_point_difficulty_mask
 stage_second_point_forbidden_story_flags
 stage_second_point_group_flags
