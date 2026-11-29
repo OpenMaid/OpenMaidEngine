@@ -2445,6 +2445,18 @@ SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements 
 - **grounding:** source=investigation, confidence=med
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x2a`; scope=Himegari SYS4422. Ghidra SYS4433 (Kamidori): dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus.
 
+### 0x2b `reveal-surface-in-tiles` (u00418F30, argc 5)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (surface)(interval ms)(tile)(step)(style) - blocking reveal of a captured surface in square tiles, a step of them each timer period, in a random order.
+- **operand access:** `1` read (surface 0..999, untested) · `2` read · `3` read · `4` read · `5` read
+- **control (port handler):** waits may; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x2b`; scope=SYS4450 handler. op_0x2b_handler@0x41da20 records length 11 and fetches operand 5: outside 0..4 it formats 0x51fd58 and traces it. With ctx+0xaab44 & 0x8000000 it calls screen_transition_finalize(operand 1, 0). Otherwise screen_tile_transition_begin@0x445d70(operand 1, operand 3, operand 4, operand 5) and, when that returns 1, ctx+0xaab44 |= 0x80 and sleep_timer_arm(operand 2). Begin refuses a tile of 0 (0x5259b0), a tile dividing neither the region's width nor its height (0x525948), a step of 0 (0x5258e8) and a style past 12 (0x5258b4); in the shipped draw mode it creates surfaces 0x20 and 0x24 blank at the region's size, copies the surface into 0x24 and fills a per-lane count (+0x2034). engine_main_tick@0x412290 services 0x80: interval_timer_poll_elapsed_steps@0x453af0 on ctx+0x68f84, or 0x10000000 for action 4 with system:EffectSkipOnClick, passed to screen_tile_transition_tick@0x447810, whose 0 clears 0x80. The tick counts step x (argument + 1) tiles (IMUL, 32 bits), draws a lane and a cell with _rand, copies the tile 0x24 -> 0x20, then draws the frame and 0x20 over it; screen_tile_transition_finish@0x446ec0 copies the surface into 0x20, draws it and calls gfx_recreate_transition_copy_surfaces. docs/engine-re.md, "The tile transition".
+
+Native ComEfRB, the same code since 4.33G. A style outside 0 to 4 is traced (「関数：ComEfRB エラー：Typeは0から4の間にしてください」) and does nothing; under ADV fast-forward the handler finishes on the surface at once. Otherwise screen_tile_transition_begin cuts the screen into tiles of the given side: it refuses a tile of 0, a tile that divides neither the screen's width nor its height and a step of 0, each with a SetRandomFade trace, and then nothing starts. When it begins, the run state's 0x80 holds the VM and the timer runs at the interval: each period the tick copies step more tiles of the surface over the frame, two rand() draws a tile, and the attempt after the last tile (one more draw) finishes on the surface. Style 4 draws from every column; styles 0 to 3 sweep a window of columns/8 + 1 columns from the left (0) or right (1), or of rows from the top (2) or bottom (3). An effect skip runs the tick with 0x10000000, which counts step x 0x10000001 tiles in 32 bits: a step of 16 copies 16 more. SC2740 runs 2B 2 8 16 16 4 once. Port: VirtualMachine.OpRevealSurfaceInTiles through Graphics.StartSurfaceTileReveal and LegacyTileReveal, which draws the whole order from the game's generator as the transition begins; it halts on a negative tile or step and on a tile that leaves no lane, which native cannot run. Ops 0x2f and 0x30 share the begin (docs/engine-re.md, "The tile transition").
+
 ### 0x2e `legacy-transition-asset-mask` (u004194B0, argc 5)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -4824,15 +4836,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x20`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x2b `u00418F30` (u00418F30, argc 5)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x2c `u00419010` (u00419010, argc 5)
 - **observed by:** none in recorded corpora

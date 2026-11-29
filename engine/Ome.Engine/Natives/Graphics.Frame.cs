@@ -95,6 +95,13 @@ public sealed partial class Graphics
                     screen.Patterned = true;
                     screen.Alpha = screen.Reveal.Count == 0 ? 0 : 256;
                 }
+                else if (transition.Tiles is { } tiles)
+                {
+                    // Op 0x2b: the target shows in the tiles the tick has copied so far.
+                    tiles.Rects(transition.TilesShown, screen.Reveal);
+                    screen.Patterned = true;
+                    screen.Alpha = screen.Reveal.Count == 0 ? 0 : 256;
+                }
                 else screen.Alpha = LegacyScreenTransitionComposite.Alpha(transition.Progress);
                 if (screen.Alpha != 0)
                     LowerObjects(transition.Target, screen.Target, perf, decisions, sceneEffects: true);

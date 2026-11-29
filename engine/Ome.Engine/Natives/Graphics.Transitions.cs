@@ -14,11 +14,13 @@ public readonly record struct BackbufferPublicationPolicy(bool PreserveExistingP
 
 /// <summary>The pending whole-screen transition at one instant: the source and target objects, the progress (0..1) and
 /// the overlay colour the target is flattened over. A running pattern reveal carries its <see cref="Pattern"/> and a
-/// running mosaic transition sets <see cref="Mosaic"/>, each with the timer <see cref="Periods"/> that have passed; at
-/// its end, and when it is forced there, either is the target alone (progress 1).</summary>
+/// running mosaic transition sets <see cref="Mosaic"/>, each with the timer <see cref="Periods"/> that have passed; a
+/// running tile transition carries its <see cref="Tiles"/> and how many of them show (<see cref="TilesShown"/>). At
+/// its end, and when it is forced there, each is the target alone (progress 1).</summary>
 public readonly record struct LegacyScreenTransitionSnapshot(
     IReadOnlyList<RenderObject> Source, IReadOnlyList<RenderObject> Target, double Progress, long OverlayRgb,
-    SurfacePatternTransitionRequest? Pattern = null, long Periods = 0, bool Mosaic = false);
+    SurfacePatternTransitionRequest? Pattern = null, long Periods = 0, bool Mosaic = false,
+    LegacyTileReveal? Tiles = null, int TilesShown = 0);
 
 // Publication and the whole-screen transition: what op 0x222 and op 0x20c publish (a render target's captured objects
 // and pixels, or the backbuffer's range and whether it keeps its pixels), and the 0x21/0x22/0x24/0x25 family's
@@ -272,6 +274,40 @@ public sealed partial class Graphics
             periodMs: LegacyScreenTransitionTiming.PatternPeriodMilliseconds(request.IntervalMilliseconds));
     }
 
+    /// <summary>
+    /// Op 0x2b: show a surface's captured objects (the live ones when it has none) over the live ones a tile at a time,
+    /// <see cref="SurfaceTileTransitionRequest.Step"/> tiles a period in the order the game's generator gives
+    /// (<see cref="LegacyTileReveal"/>), which is drawn here unless the op finishes at once. A negative surface, which
+    /// the op passes only when it finishes at once, is black. The surfaces the transition leaves are left so here, as
+    /// it starts (<see cref="LeaveTileTransitionSurfaces"/>).
+    /// </summary>
+    public ScreenTransitionStart StartSurfaceTileReveal(SurfaceTileTransitionRequest request, bool forceEndpoint)
+    {
+        long start = _clock.NowMs;
+        IReadOnlyList<RenderObject> target = request.Surface < 0 ? System.Array.Empty<RenderObject>()
+            : RenderTargetSnapshot(request.Surface) ?? State.SnapshotVisibleObjects(start);
+        IReadOnlyList<RenderObject> source = State.SnapshotVisibleObjects(start);
+        LegacyTileReveal? tiles = null;
+        long period = LegacyScreenTransitionTiming.PatternPeriodMilliseconds(request.IntervalMilliseconds);
+        long duration = 0;
+        if (!forceEndpoint)
+        {
+            tiles = LegacyTileReveal.Plan(_screenWidth, _screenHeight, request.Tile, request.Step, request.Style,
+                                          GameRandom);
+            duration = System.Math.Clamp(tiles.FinishPeriods(0) * period, 1, 60_000);
+            LeaveTileTransitionSurfaces(request.Surface);
+        }
+        return StartScreenTransition(source, target, start, request.IntervalMilliseconds, forceEndpoint, new()
+        {
+            ["kind"] = "surface-tile-reveal",
+            ["surface"] = request.Surface,
+            ["tile"] = request.Tile,
+            ["step"] = request.Step,
+            ["style"] = request.Style,
+            ["tiles"] = tiles?.Tiles.Count ?? 0,
+        }, durationOverride: duration, periodMs: period, tiles: tiles);
+    }
+
     /// <summary>Op 0x36: the source surface's captured objects break up into growing blocks, then the target's (the
     /// live objects when it has none) come back out of shrinking ones (<see
     /// cref="LegacyScreenTransitionTiming.MosaicAt"/>). A negative target, which the op passes only when it finishes
@@ -301,7 +337,8 @@ public sealed partial class Graphics
         IReadOnlyList<RenderObject> source, IReadOnlyList<RenderObject> target,
         long start, long intervalArgument, bool forceEndpoint,
         Dictionary<string, object?> detail, long overlayRgb = 0, long? durationOverride = null,
-        SurfacePatternTransitionRequest? pattern = null, long periodMs = 1, bool mosaic = false)
+        SurfacePatternTransitionRequest? pattern = null, long periodMs = 1, bool mosaic = false,
+        LegacyTileReveal? tiles = null)
     {
         long duration = durationOverride ?? LegacyScreenTransitionTiming.DurationMilliseconds(intervalArgument);
         _scene.ScreenTransition = new ScreenTransition(source, target, start, duration, overlayRgb)
@@ -310,6 +347,7 @@ public sealed partial class Graphics
             Pattern = pattern,
             PeriodMs = System.Math.Max(1, periodMs),
             Mosaic = mosaic,
+            Tiles = tiles,
         };
         RequestPresentation();
         detail["interval_argument"] = intervalArgument;
@@ -334,11 +372,38 @@ public sealed partial class Graphics
             || nowMs - _scene.ScreenTransition.StartMs >= _scene.ScreenTransition.DurationMs;
     }
 
+    /// <summary>When the screen transition has nothing left to run, on the engine clock; null when there is
+    /// none.</summary>
+    public long? ScreenTransitionDueAtMs
+        => _scene.ScreenTransition is { } transition ? transition.StartMs + transition.DurationMs : null;
+
     /// <summary>Force the pending screen transition to its endpoint; false when there is none.</summary>
     public bool ForceScreenTransition()
     {
         if (_scene.ScreenTransition == null) return false;
         _scene.ScreenTransition.Forced = true;
+        return true;
+    }
+
+    /// <summary>
+    /// An effect skip (action 4 while the transition polls input): native's service runs its tick with
+    /// <see cref="LegacyTileReveal.SkipPeriods"/>, which takes every transition but the tile transition to its
+    /// endpoint. The tile transition's tick copies <see cref="LegacyTileReveal.SkipTiles"/> more tiles and finishes
+    /// only when they reach past the last one. False when there is no transition or the skip copies nothing.
+    /// </summary>
+    public bool SkipScreenTransition()
+    {
+        if (_scene.ScreenTransition is not { Tiles: { } tiles } transition || transition.Forced)
+            return ForceScreenTransition();
+        int count = tiles.SkipTiles;
+        if (count <= 0) return false;
+        long periods = System.Math.Max(0, _clock.NowMs - transition.StartMs) / transition.PeriodMs;
+        int shown = tiles.Shown(periods, transition.SkippedTiles);
+        if (count > tiles.Tiles.Count - shown) return ForceScreenTransition();
+        transition.SkippedTiles += count;
+        transition.DurationMs = System.Math.Clamp(
+            tiles.FinishPeriods(transition.SkippedTiles) * transition.PeriodMs, 1, 60_000);
+        RequestPresentation();
         return true;
     }
 
@@ -355,13 +420,15 @@ public sealed partial class Graphics
         long elapsed = System.Math.Max(0, nowMs - transition.StartMs);
         double progress = transition.Forced ? 1.0
             : System.Math.Clamp(elapsed / (double)transition.DurationMs, 0.0, 1.0);
-        // A pattern or a mosaic counts the timer's periods while it runs. At its end, natural or forced, native's
-        // last tick and screen_transition_finalize show the target alone.
+        // A pattern, a mosaic or the tiles count the timer's periods while they run. At the end, natural or forced,
+        // native's last tick and screen_transition_finalize show the target alone.
         bool counting = !transition.Forced && elapsed < transition.DurationMs;
+        long periods = counting ? elapsed / transition.PeriodMs : 0;
         snapshot = new LegacyScreenTransitionSnapshot(
             transition.Source, transition.Target, progress, transition.OverlayRgb,
-            counting ? transition.Pattern : null, counting ? elapsed / transition.PeriodMs : 0,
-            counting && transition.Mosaic);
+            counting ? transition.Pattern : null, periods, counting && transition.Mosaic,
+            counting ? transition.Tiles : null,
+            counting && transition.Tiles is { } tiles ? tiles.Shown(periods, transition.SkippedTiles) : 0);
         if (transition.Forced) _scene.ScreenTransition = null;
         return true;
     }
@@ -379,12 +446,14 @@ public sealed partial class Graphics
         public IReadOnlyList<RenderObject> Source { get; }
         public IReadOnlyList<RenderObject> Target { get; }
         public long StartMs { get; }
-        public long DurationMs { get; }
+        public long DurationMs { get; set; }                             // a tile skip brings the end nearer
         public long OverlayRgb { get; }
         public bool Forced { get; set; }
         public SurfacePatternTransitionRequest? Pattern { get; init; }   // ops 0x26 to 0x28
         public bool Mosaic { get; init; }                                // op 0x36
-        public long PeriodMs { get; init; } = 1;                         // the interval timer's period for those two
+        public LegacyTileReveal? Tiles { get; init; }                    // op 0x2b
+        public long SkippedTiles { get; set; }                           // the tiles effect skips added
+        public long PeriodMs { get; init; } = 1;                         // the interval timer's period for those three
 
         public ScreenTransition(IReadOnlyList<RenderObject> source, IReadOnlyList<RenderObject> target,
                                 long startMs, long durationMs, long overlayRgb)

@@ -151,6 +151,11 @@ public sealed class IndexBoundsTests
         cases.Add(0x26, 4, 5, Past.Traces, "関数：ComEfWp エラー：Typeは0から1の間にしてください");
         cases.Add(0x27, 4, 5, Past.Traces, "関数：ComEfBl エラー：Typeは0から1の間にしてください");
         cases.Add(0x28, 4, -1, Past.Traces, "関数：ComEfBl2 エラー：Typeは0から1の間にしてください");
+        // Op 0x2b runs with a tile and a step (OtherOperands): its begin sizes the surface and copies it unchecked. Its
+        // style, 0 to 4, signed, is traced before anything is read.
+        cases.Add(0x2b, 1, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
+        cases.Add(0x2b, 5, 5, Past.Traces, "関数：ComEfRB エラー：Typeは0から4の間にしてください");
+        cases.Add(0x2b, 5, -1, Past.Traces, "関数：ComEfRB エラー：Typeは0から4の間にしてください");
         // Op 0x208 reads 0 x 0 with the trace for any slot outside 0..999, -1 (HIDEWIN's op 0x215 answer) too
         // (TheTextureSizeOfASlotPastTheTableIsZero reads the outputs).
         cases.Add(0x208, 1, 1000, Past.Traces, TextureSizeTrace + "1000");
@@ -253,6 +258,10 @@ public sealed class IndexBoundsTests
     /// <summary>One instruction with <paramref name="value"/> at <paramref name="argument"/> and a cell elsewhere,
     /// then a marker and the exit. An op Himegari's table does not have runs on 4.33G's, one that has not either on
     /// 4.38D's, and one 4.38D's has not on 4.60B's.</summary>
+    // The operands an op needs besides the one a case sets, where a global's 0 would stop it first: op 0x2b's begin
+    // refuses a tile or a step of 0 before it reads its surface.
+    private static readonly Dictionary<int, long[]> OtherOperands = new() { [0x2b] = [0, 8, 16, 16, 4] };
+
     private static (VirtualMachine, RecordingWaits) Run(int op, int argument, long value,
                                                        ScriptErrorChoice? answer = null)
     {
@@ -263,7 +272,10 @@ public sealed class IndexBoundsTests
                                                                                              : Amayui.Value;
         int argc = table.Argc(op);
         Assert.InRange(argument, 1, argc);
-        Operand[] operands = Enumerable.Range(0, argc).Select(i => i == argument - 1 ? I(value) : G(0x300 + i))
+        long[]? other = OtherOperands.GetValueOrDefault(op);
+        Operand[] operands = Enumerable.Range(0, argc)
+                                       .Select(i => i == argument - 1 ? I(value)
+                                                    : other is null ? G(0x300 + i) : I(other[i]))
                                        .ToArray();
         var script = ScriptAssembler.Assemble(table, "PAST", new List<(int, Operand[])>
         {

@@ -1481,7 +1481,7 @@ The eleven Live2D ops it uses are in "4.60B's Live2D" below.
 |---|---|---|
 | `0x308` | `op_0x308_set_touch_mode@0x426b20` | (mode): registers the window for touch (`RegisterTouchWindow`, `TWF_WANTPALM`) when bit 0 of the mode and of system:LimitTouch are clear, and unregisters it otherwise (`window_set_touch_registration@0x407b20`, which keeps the mode at `ctx+0x1e88`, read by nothing, only when USER32.DLL does not load). The ADV scripts run `308 1` before a text run and `308 0` after it: 31,279 sites in 345 scripts |
 | `0x30a` | `op_0x30a_set_touch_gesture_entry@0x426b60` | (action, gesture): `ctx+0x1ec4[gesture] = action` with an action below 32 and a gesture below 8, which the poll reads (above); anything else throws 「SetGesKeyの引数が不正です．」. SYSTEM4 runs `30A 6 5` beside its joystick and mouse maps |
-| `0x2b` | `op_0x2b_handler@0x41da20` | (surface, interval, tile, step, style): with a style outside 0 to 4 it traces a script error and does nothing; under fast-forward it finalizes on the surface (`screen_transition_finalize`); otherwise it begins a tile transition (`screen_tile_transition_begin@0x445d70`, which ops `0x2f` and `0x30` share) and, when that begins, sets the run state's `0x80` and arms the sleep timer at the interval. The same code since 4.33G. SC2740 runs `2B 2 8 16 16 4`, once |
+| `0x2b` | `op_0x2b_handler@0x41da20` | (surface, interval, tile, step, style): with a style outside 0 to 4 it traces a script error and does nothing; under fast-forward it finalizes on the surface (`screen_transition_finalize`); otherwise it begins a tile transition (`screen_tile_transition_begin@0x445d70`, which ops `0x2f` and `0x30` share) and, when that begins, sets the run state's `0x80` and arms the sleep timer at the interval. The same code since 4.33G. SC2740 runs `2B 2 8 16 16 4`, once. "The tile transition" has the begin and the tick; the port runs it (`VirtualMachine.OpRevealSurfaceInTiles`) |
 | `0x1d7` | `op_0x1d7_handler@0x42e800` | (out, list): the sound manager's (class `PCM`, `ctx+0xaaa14`) numbered list of sound files, list n at index n - 1, is made, with every list before it, or cut back to its entry 0 (`pcm_sound_list_reset@0x48aa60`), and operand 1 gets the new list count less one when it made lists, 0 when the list existed or is list 0, which changes nothing, and -1 for a negative list. The same code since 4.33G. `$3$AUTORUN` runs `1D7 [0x1396] 1` |
 | `0x1d8` | `op_0x1d8_handler@0x42e850` | (out, list, file): the file goes into the list's first free entry after entry 0, and operand 1 gets the entry's index; with no free entry it goes at the end, and operand 1 gets `list << 24 \| entry`; -1 when the list does not exist (`pcm_sound_list_add@0x48a1b0`). The PCM plays such an id's file on channel 11 (`pcm_play_sound_list_entry@0x48db80`), but only its vtable reaches that, and the image reads the PCM's pointer only in ops `0x1d6` to `0x1d8`, the catalog's load, the engine's start and the sound settings' apply. The same code since 4.33G. `$3$AUTORUN` runs `1D8 [0x70801e] 1 $3$BGM061.OGG`; no script reads `0x70801e`, and `0x1396` is the scripts' scratch result |
 
@@ -1739,6 +1739,72 @@ dispatch the handler calls `screen_transition_finalize(target, 0)` and begins no
 The port keeps the two captured frames as it does for the crossfade, and its reference renderer draws the one
 `LegacyScreenTransitionTiming.MosaicAt` names and breaks it into blocks
 (`LegacyScreenTransitionComposite.Mosaic`). No frame of it has been compared with native's.
+
+#### The tile transition
+
+Op `0x2b` (native `ComEfRB`; `op_0x2b_handler@0x41da20` in `/amayui/4.60B`, the same code since 4.33G) takes the
+surface, the timer period, the tiles' side, the step and the style. A style outside 0 to 4 is traced
+(「関数：ComEfRB エラー：Typeは0から4の間にしてください」) and nothing happens. With fast-forward set at dispatch
+the handler calls `screen_transition_finalize(surface, 0)`. Otherwise it calls
+`screen_tile_transition_begin@0x445d70`, and when that returns 1 it sets run-state `0x80` and arms the sleep timer
+at the period. Ops `0x2f` and `0x30` share the begin, which takes styles up to 12; their handlers and styles 5 to 12
+were not read. Read in the shipped draw mode (`ctx+0xa30d0 == 1`).
+
+**Begin** works on the transition region (`+0x2000` to `+0x200c`), which the port takes to be the screen, as it does
+for the pattern reveals. It makes four tests, each traced, and the op then starts nothing:
+
+- a tile of 0: 「関数：SetRandomFade エラー：ブロックサイズが不正です． 画面の幅および高さで割り切れるようにしてください．」;
+- a tile that divides neither the width nor the height: the same text with 分割サイズ. A tile that divides one side
+  passes, and the other side keeps its whole tiles;
+- a step of 0: 「関数：SetRandomFade エラー：１ループあたりのブロック表示数が不正です． １以上にしてください．」;
+- a style outside 0 to 12, after it sizes the surface: 「関数：SetRandomFade エラー：タイプが不正です．」.
+
+Then it sizes the surface (`gfx_surface_get_size`, which traces a slot past 999) and keeps the grid: columns
+`+0x2038` = W / tile, rows `+0x203c` = H / tile, and a mark per tile (`+0x2030`, zeroed). It creates `0x20` and
+`0x24` blank at the region's size and copies the surface into `0x24` (`gfx_copy_surface_rect`, which tests neither
+slot). Each lane (a column for styles 0, 1 and 4, a row for 2 and 3) gets a count of tiles left (`+0x2034`):
+
+| style | lanes full at begin | the window a lane is drawn from (`+0x2024`) | sweeps |
+|---|---|---|---|
+| 4 | every column | the columns | nothing |
+| 0, 1 | columns 0 to columns / 8 | columns / 8 + 6 | from the left (0) or the right (1) |
+| 2, 3 | rows 0 to rows / 8 | rows / 8 + 6 | from the top (2) or the bottom (3) |
+
+**The tick** (`screen_tile_transition_tick@0x447810`) is run-state `0x80`'s service in `engine_main_tick@0x412290`.
+The service passes the periods missed since the last tick (`interval_timer_poll_elapsed_steps@0x453af0` on
+`ctx+0x68f84`), or `0x10000000` when system:EffectSkipOnClick lets action 4 through, and clears `0x80` when the tick
+returns 0. The tick counts step × (argument + 1) tiles in 32 bits. For each tile:
+
+1. It draws a lane, `(rand() % window + first) % lanes`, where first is `+0x204c`, and walks on, wrapping, to a lane
+   with a tile left. Back at the lane it started from, it calls `screen_tile_transition_finish@0x446ec0` and returns 0.
+2. It counts the lane down, draws a tile of it, `rand() % length`, and walks on, wrapping, to an unmarked tile, which
+   it marks.
+3. It copies the tile from `0x24` into `0x20`. Style 1 counts its columns from the right edge
+   (x = right − (lane + 1) × tile) and style 3 its rows from the bottom.
+4. In styles 0 to 3, when lane first is empty, first moves on by one and the lane lanes / 8 + first fills.
+
+So every tile takes two draws, and the attempt after the last tile takes one more and finishes. Every lane enters
+the window before the last one empties, so every tile of the grid is copied once. After the tiles, the tick draws
+the frame (`FUN_004b4040`) and `0x20` over it at the region's origin, and presents. The finish draws the frame, copies
+the whole surface into `0x20`, draws it and presents, then makes `0x24` and `0x25` again as start-up did
+(`gfx_recreate_transition_copy_surfaces`).
+
+With p the periods since begin, the tick has copied min(N, step × p) of the N tiles and finishes in period
+N / step + 1. SC2740 runs `2B 2 8 16 16 4` once, over the old frame it shows at handle `0x30d40`: 80 × 45 tiles,
+16 a period of 8 ms, which finishes after 226 periods (1,808 ms). An effect skip's count is step × `0x10000001`
+wrapped to 32 bits. A step of 16 copies 16 more tiles; a step of 1 copies them all and finishes; a step whose product
+wraps negative, 8 for one, copies none. The skip also drops the periods its own poll found.
+
+The port computes the order in `LegacyTileReveal`. It draws every tile's two draws and the last one from the game's
+generator (`Graphics.GameRandom`) as the transition begins, so the effects that draw from it in the frames between
+take their draws after the tiles', where native interleaves them. It counts the periods at its own frames, as it
+does for the pattern reveals, and its reference renderer copies the target into the tiles
+(`LegacyScreenTransitionComposite.RevealTargetOverSource`). Begin leaves `0x20` holding the surface and creates 36
+and 37 again, which is what the finish leaves. An effect skip copies the wrapped count (`Graphics.SkipScreenTransition`)
+and keeps the periods native drops. Native cannot run three cases that begin lets through, and the port halts on them
+(`tile-transition-unrunnable`): a negative tile, whose lane counts native cannot allocate; a negative step, which
+never ends; and a tile larger than the side that holds the lanes, which the tick divides by. No frame of it has been
+compared with native's.
 
 ### The kept window position (2026-11-19)
 

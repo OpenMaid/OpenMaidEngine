@@ -282,6 +282,7 @@ public sealed partial class VirtualMachine
             ["reveal-surface-wiped"] = static (vm, ins, pc) => vm.OpRevealSurfaceWiped(ins, pc),
             ["reveal-surface-striped"] = static (vm, ins, pc) => vm.OpRevealSurfaceStriped(ins, pc),
             ["mosaic-transition-surfaces"] = static (vm, ins, pc) => vm.OpMosaicTransitionSurfaces(ins, pc),
+            ["reveal-surface-in-tiles"] = static (vm, ins, pc) => vm.OpRevealSurfaceInTiles(ins, pc),
             ["reveal-surface-staggered-strips"] = static (vm, ins, pc) => vm.OpRevealSurfaceStaggeredStrips(ins, pc),
             ["present-frame"] = static (vm, ins, pc) => vm.OpPresentFrame(ins, pc),
             ["mark-frame-yield"] = static (vm, ins, pc) => vm.OpMarkFrameYield(ins, pc),

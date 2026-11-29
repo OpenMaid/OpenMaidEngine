@@ -39,6 +39,9 @@ public sealed partial class InputAndWaits : IInputAndWaits
         GfxState gfx, SurfacePatternTransitionRequest request, bool forceEndpoint = false)
         => WaitForScreenTransition(_graphics.StartSurfacePatternReveal(request, forceEndpoint));
 
+    public void RevealSurfaceInTiles(GfxState gfx, SurfaceTileTransitionRequest request, bool forceEndpoint = false)
+        => WaitForScreenTransition(_graphics.StartSurfaceTileReveal(request, forceEndpoint));
+
     public void MosaicSurfaces(
         GfxState gfx, int sourceSurface, int targetSurface, long intervalMilliseconds, bool forceEndpoint = false)
         => WaitForScreenTransition(

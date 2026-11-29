@@ -65,9 +65,9 @@ public sealed partial class InputAndWaits
                 return true;
             }
         }
-        if (_scene.TransitionWaiting && _graphics.ForceScreenTransition())
+        if (_scene.TransitionWaiting && _graphics.SkipScreenTransition())
         {
-            _timeline?.State("screen-transition-forced-complete", new()
+            _timeline?.State("screen-transition-skipped", new()
             {
                 ["source"] = source,
             });
@@ -176,8 +176,10 @@ public sealed partial class InputAndWaits
         try
         {
             RequestSynchronizedPresentation();
+            // A tile transition's effect skip can bring its end nearer.
             while (!Stopping && !_graphics.ScreenTransitionDue(_clock.NowMs))
-                WaitAndTick(_frameSignal, _clock.RealMillisecondsUntil(start + duration, 50));
+                WaitAndTick(_frameSignal,
+                            _clock.RealMillisecondsUntil(_graphics.ScreenTransitionDueAtMs ?? start + duration, 50));
             // Publish the exact target endpoint before the following surface releases/root reload.
             _graphics.ForceScreenTransition();
             RequestSynchronizedPresentation();
