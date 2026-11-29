@@ -1532,6 +1532,9 @@ runs ops `0x304` and `0x305` show together. `sankai-save-load.steps` is its save
 its SAVE and LOAD, and `sankai-options.steps` sets eleven options of its 設定 at the title, `wheel-skip` and
 `effect-skip-wheel` among them. The opening, the save round trip and the options pass on both targets, and the
 options leave identical `SYS4REG.INI` files (2026-11-28).
+`amayui-opening.steps` plays 天結いキャッスルマイスター's opening through GAMESTART's settings and ゲーム開始 to the fourth
+page of SN0000, the prologue's narration, the game's P2 gate. Its title and GAMESTART are waited for by position and a
+fixed wait, since their Live2D model keeps native's `settle` from ending. Native AGE passes it (2026-11-29).
 `ladea-antifont-redraw.steps` and `ladea-antifont-history.steps` switch `message:UseAntiFont` off and on again,
 on SC0000's page 3 and with History open. 4.45D draws the text already shown again each time (`engine-re.md`, "The
 settings redraw"). The port's page shots equal native's in the text window, and its History shots equal native's

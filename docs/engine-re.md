@@ -9775,6 +9775,24 @@ WANTED posters along the top, the first the tutorial, selected at first, and 開
 at `SC0700`, the story mode アリツ・グラナドス編 at `SN0000` through NOVEL. The ADV page's right click opens MENU, a ship's
 wheel of buttons, whose SAVE and LOAD open SAVE's slot screen.
 
+**天結いキャッスルマイスター (SYS4450, AGE 4.60B, 2026-11-29).** `tools/drive/amayui.toml` names its own values, each
+found from 珊海王の円環's by its code in the packed executable's dump (`/amayui/4.60B`):
+
+- `g_pEngineCtx` is `0x55e1bc`: `age_win_main` calls the context constructor `0x415640` at `0x4baa2e` and stores the
+  result there at `0x4baa3a`.
+- `cur_ctx_index` is `ctx+0x5d880`, `0x98` on from 4.48I's: op `0x60`'s handler reads it at `0x42ca59` and stores its
+  instruction length at `ctx+0x5d8f4 + curCtx * 0x78`; the frame keeps the other builds' layout.
+- `input_set_polling_enabled` is `0x477080` (the gate is still `ctx+0x1e68`). `age_main_window_proc`'s `WM_ACTIVATE`
+  case calls it at `0x4b95bc` with 4.48I's bytes, and returns to `0x4b95c1`.
+- op `0x60` calls `_rand@0x4e8bf1` at `0x42ca8a` and resumes at `0x42ca8f`.
+
+The title has five round buttons on an arc at the lower right (初めから, 続きから, 回想, 環境設定, ゲームを終了する) and
+draws the heroine's Live2D model, as GAMESTART's settings (基本設定, 引継ぎ設定, 周回プレイ設定) do; the model never
+stops moving, so native's `settle` does not end on those screens. ゲーム開始 starts the prologue's narration at
+`SN0000` through NOVEL. Message skip (the menu bar's ﾒｯｾｰｼﾞｽｷｯﾌﾟ) runs on to `SC4000`'s choice of the castle's
+tutorial (迷宮チュートリアルを受けますか？); declining it opens the first stage in FIELD, where ending a turn draws
+(3000 draws at `FIELD@0xb843` over two turns).
+
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 
 ### ADV right-click/X system-menu path (2026-07-21)
