@@ -314,7 +314,9 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   as template parameters do (OMS spec §13). Open: names that are not identifiers or repeat
   (`牙コウモリ（牙蝙蝠/ニュクテリス）`), qualifying members of different enums that share a name, and translations
   that rename entries. Done when both games' registries generate the enums, the decompiler prints keys and
-  values by name, and both games still rebuild byte-identically.
+  values by name, and both games still rebuild byte-identically. A record that a mod adds would be a name of the
+  same kind whose number the port supplies (`superpowers/specs/2026-11-28-named-records-notes.md` §8; notes, not
+  accepted).
 - **Overlapping registry arrays.** `globals_build.py --lint` reports 2 Himegari pairs of overlapping arrays
   (`attack_element_effectiveness_percent` with `item_tuning_stat_bonus_curves`, and `defense_element_names` with
   `terrain_type_names`). Classify each as a deliberate sub-view or a size error, since element names depend on it
@@ -361,6 +363,15 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `extended` mods, the engine extension notes' port cells would allocate above the banks instead
   (`superpowers/specs/2026-11-25-engine-extension-notes.md` §6; notes, not accepted). Done when the linker allocates
   mod globals per profile from evidenced free cells.
+- **Named records: ids for the records mods add (the user, 2026-11-25).** A data file names a record by number, and
+  nothing hands out free ids between mods (data patches spec §1.5), so two mods that each add a unit must each pick
+  an id by hand. The user proposed that a mod name its record and the port give the name an id, once for a profile.
+  The loader already allocates selectors this way (mod loader spec §6.2). Notes toward a design, not accepted, are
+  `superpowers/specs/2026-11-28-named-records-notes.md`: the name's form, which ids are free, how a data file, a
+  script and a Lua mod use a name, and the open choice between the base mod's Lua, the user's lean, and the loader.
+  Its first step is to show by hand that a new record works at all in one table of one game. Done when a design
+  settles the notes' questions and two mods that each add a record to one table run together, with each record's
+  id kept across launches and saves.
 - **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
   Himegari only (`example.prologue`, gates 4 and 5). Done when a Kamidori scene mod, built on one of its append
   scenes' skeletons, plays and saves on native AGE.
@@ -637,30 +648,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `object_type_interaction_class`. A card's `visual_asset_id` is its animation, a movie FIELD plays when it is dealt,
     which the site cannot show yet.
 - **File formats on the site (the user, 2026-11-26).** The user wants the site to document AGE's file formats apart
-  from modding: the ALF archives, the append catalogs and the rest, for a reader who is not writing a mod. The site's
-  reference section holds the modding guides and the registries' pages today (site design §7,
-  `ome-site/docs/specs/2026-11-21-site-design.md`). What is known of the formats is in working notes, written as
-  dated findings with native addresses and confidence marks:
-  - `sys4-format-notes.md`: the `SYS4INI.BIN` catalog that indexes the ALF archives, and its settings trailer; the
-    script `.BIN` layout; the `.DAT` save container, `SAVE.DAT`, `RT.DAT`, the numbered saves and their `.STH`
-    thumbnails;
-  - `engine-re.md`, "S4AC append catalogs and packed resource ids": the `.AAI` catalogs and their `APPENDnn.ALF`;
-  - `asset-resolution-re.md`: how a resource id reaches a file, loose files and overlays included;
-  - AGF images have no notes of their own: what is known is the decoder, `engine/Ome.Engine/Sys4/AgfDecoder.cs`,
-    ported from GARbro (`THIRD_PARTY_NOTICES.md`).
-
-  What it needs:
-  - pages written for a reader, kept in this repository, since the site edits no page of OME's and reads only the
-    export and the reference bundle (site design §3.2 and §7.1);
-  - the reference bundle carrying them (`tools/reference_bundle.py`; export design §8), and a section of the site
-    for them apart from the guides under `/docs/` (site design §4);
-  - each page saying which engine builds it holds for, since the formats differ by build (`S4IC422`, `S4IC438`),
-    and naming the public research it rests on.
-
-  Open: where the pages' facts live. One fact has one home (`AGENTS.md`), so the pages either become the formats'
-  home, with the notes keeping the evidence, or are written from the notes without restating them. Done when the
-  site has a formats section built from the bundle that covers at least the archives and their catalog, the append
-  catalogs and the script file, and the `AGENTS.md` map names the pages' home.
+  from modding: the ALF archives, the append catalogs and the rest. The site shows the modding guides and the
+  registries' pages today, and what is known of the formats is in working notes written for the port
+  (`sys4-format-notes.md`, `engine-re.md`, `asset-resolution-re.md`). Notes toward it, not a design and not accepted,
+  are `superpowers/specs/2026-11-28-file-format-pages-notes.md`: where each format is written down, what the pages,
+  the reference bundle and the site would each need, and the questions a design would settle, first among them
+  whether the pages become the formats' home. Done when the site has a formats section built from the bundle that
+  covers at least the archives and their catalog, the append catalogs and the script file, and the `AGENTS.md` map
+  names the pages' home.
 
 ## Platform and project
 
