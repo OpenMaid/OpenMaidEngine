@@ -297,7 +297,10 @@ Everything runs on the engine thread, where the frame is lowered. The front end 
   (`live2d_DrawParam_D3D_drawTexture_buffered@0x4c1ea0`) and the motion's elapsed time
   (`live2d_Live2DMotion_updateParamExe@0x4bdb40`). `Ome.Cli live2d-pose` evaluates the same model at those values,
   and at the motion's time blended over the model's previous draw; both must give native's floats bit for bit, as
-  the precision of §2.3 lets them. It does not depend on the moment.
+  the precision of §2.3 lets them. It does not depend on the moment. The motion's time is the last queue entry's, so
+  that part holds while one motion plays, as at amayui's op `0x34e` sites; two motions fading over each other are
+  not checked. A screen of several models is checked one model at a time, its draws told apart by their parameter
+  and mesh counts or by the model context.
 - **The pixels.** `tools/drive.py` shots of the title, a battle and an info screen on both targets. Since a motion's
   moment differs (§4), the shots show different poses: they are compared where the pose does not move, and a
   shift-tolerant difference (each pixel against the other shot's within a few pixels) shows colour, blend and
@@ -414,6 +417,7 @@ What the checks of §5 found, and what the build adds to the design.
   the shots against native are of nearby moments: in the scenario's, 1% of the screen is more than 24 apart, most of
   it in the cut-in that slides over the models, and 0.5% of the models' regions. BTL's timed translations (op `0x349`
   each frame, `0x34d` at the exchange) run in both. The info screen INFOEN draws through the same record and has not
-  been reached on either target.
+  been reached on either target: it shows a model only for a unit seen in battle, and after the debug battle a stage 1
+  save still lists units 20 and 140 as unseen.
 - **A battle's models draw only in its full mode.** BTL loads a unit's model only when a combatant is on side 1 and
   the 戦闘アニメ option is on, besides the Live2D option (`amayui-data-tables.md`, "Live2D `[1000][3]`").
