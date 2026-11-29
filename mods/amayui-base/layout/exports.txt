@@ -315,6 +315,7 @@ item_names
 item_not_carried_flags
 item_outfit_masks
 item_prices
+item_race_masks
 item_ranks
 item_recoveries
 item_refining_stones
@@ -725,7 +726,7 @@ text_effect_offset
 text_render_mode
 trainee_pictures
 trainee_voices
-unit_arm_state_bits
+unit_arm_state_bits = unit_exclusive_slot_masks
 unit_auto_level_divisors
 unit_base_stats
 unit_battle_routines
@@ -744,6 +745,7 @@ unit_drop_minimums
 unit_drop_required_flags
 unit_elements
 unit_equippable_masks
+unit_exclusive_slot_masks
 unit_exp_level_limits
 unit_exp_rewards
 unit_field_object_types
@@ -1023,6 +1025,7 @@ field item.not_carried
 field item.obtained
 field item.outfit_mask
 field item.prices
+field item.race_mask
 field item.rank
 field item.recovery
 field item.refining_stones
@@ -1283,7 +1286,7 @@ field terrain.required_skill_ids
 field terrain.tile_graphic
 field trainee.picture
 field trainee.voices
-field unit.arm_state_bits
+field unit.arm_state_bits = unit.exclusive_slot_mask
 field unit.auto_level_divisor
 field unit.base_stats
 field unit.battle_routine
@@ -1300,6 +1303,7 @@ field unit.drop_excluding_flags
 field unit.drop_items
 field unit.element
 field unit.equippable_mask
+field unit.exclusive_slot_mask
 field unit.exp_level_limit
 field unit.exp_reward
 field unit.field_object_type

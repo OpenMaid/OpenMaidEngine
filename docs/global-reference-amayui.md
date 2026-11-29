@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-amayui.toml by tools/globals_build.py --build -->
 # Global Variable Reference — amayui (generated)
 
-8887 globals (792 curated, 8095 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
+8887 globals (793 curated, 8094 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
 
 ## Tables
 
@@ -204,7 +204,7 @@ EBINIT units keyed by unit id, 1..998 (284 base; $1$ 15, $2$ 18, $3$ 49, $4$ 10,
 | element | unit_elements | `0x52b054` | `int[1000]` | `element` |
 | resistances | unit_resistances | `0x52b43c` | `int[1000][8]` | |
 | default_attack_item | unit_default_attack_items | `0x52d37c` | `int[1000]` | `item` |
-| arm_state_bits | unit_arm_state_bits | `0x52d764` | `int[1000]` | |
+| exclusive_slot_mask (formerly arm_state_bits) | unit_exclusive_slot_masks | `0x52d764` | `int[1000]` | |
 | equippable_mask | unit_equippable_masks | `0x52db4c` | `int[1000]` | |
 | initial_equipment | unit_initial_equipment | `0x52df34` | `int[1000][5]` | `item` |
 | skills | unit_skills | `0x52f2bc` | `int[1000][8]` | `skill` |
@@ -317,7 +317,8 @@ ITINIT items keyed by item id, 1 to 3185 (732 base; 30, 24, 112, 14 and 11 from 
 | greatest_range | item_greatest_ranges | `0x55e505` | `int[4000]` | |
 | element | item_elements | `0x55f4a5` | `int[4000]` | `element` |
 | affinity_changes | item_affinity_changes | `0x5613e5` | `int[4000][8]` | |
-| wearers | item_wearers | `0x5690e5` | `int[4000][5]` | |
+| wearers | item_wearers | `0x5690e5` | `int[4000][5]` | `unit` |
+| race_mask | item_race_masks | `0x56df05` | `int[4000]` | |
 | outfit_mask | item_outfit_masks | `0x56eea5` | `int[4000]` | |
 | cursed | item_cursed_flags | `0x56fe45` | `int[4000]` | |
 | attack_conditions | item_attack_conditions | `0x570de5` | `int[4000][30]` | |
@@ -1025,16 +1026,16 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0xa9c0` | new_game_switch_bits | med | investigation | A bit per new-game switch, ＯＮ when set (GAMESTART@0x659..0x68b, INFOFA@0xe87); GAMESTART clears it while game_cleared_bits is 0 (@0x85a..0x868). DELCH tests bit 0 (@0x144), SETEN bit 2 (@0x276). Saved. |
 | `GS 0x18e3e` | class_change_title_out | high | investigation | CALCCC's block: the title of the rule that set class_change_title_level (鉱床達人 …); CALCCC@0x3ae..0x3b5 writes it to character_titles. Not saved. |
 | `GS 0x18e3f` | class_change_previous_title | med | investigation | The character's title before CALCCC applies a class change (CALCCC@0x62..0x69). Not saved. |
-| `0x5465d4` | class_change_title_level | high | investigation | CALCCC's block: zeroed (CALCCC@0x0), raised by each CCINIT rule that fires to its level (−1 for an event rule) when it beats the level so far; CALCCC applies the block only when it is nonzero (CALCCC@0x5b). Not saved. |
+| `0x5465d4` | class_change_title_level | high | investigation | CALCCC's block: zeroed (CALCCC@0x0), raised by each CCINIT rule that fires to its level (−1 for an event rule) when it beats the level so far; CALCCC applies the block only when it is nonzero (CALCCC@0x5b). Not saved. Values: -1 Event. |
 | `0x5465d5` | class_change_party_cost_delta | high | investigation | CALCCC's block, added to character_party_costs (CALCCC@0x12f..0x13d). Not saved. |
-| `0x5465d6` | class_change_resistance_deltas | high | investigation | CALCCC's block, added to character_resistances (CALCCC@0x249..0x28a). Not saved. |
-| `0x5465de` | class_change_stat_deltas | high | investigation | CALCCC's block, added to character_stats, each stat then held at its cap (CALCCC@0x14c..0x246). Not saved. |
-| `0x5465eb` | class_change_stat_cap_deltas | high | investigation | CALCCC's block, added to character_stat_caps, a cap held at the global row G[0x510015] (CALCCC@0x185..0x1e3). Not saved. |
+| `0x5465d6` | class_change_resistance_deltas | high | investigation | CALCCC's block, added to character_resistances (CALCCC@0x249..0x28a). Not saved. Column names: `element_names`, element 0 naming column 0. |
+| `0x5465de` | class_change_stat_deltas | high | investigation | CALCCC's block, added to character_stats, each stat then held at its cap (CALCCC@0x14c..0x246). Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
+| `0x5465eb` | class_change_stat_cap_deltas | high | investigation | CALCCC's block, added to character_stat_caps, a cap held at the global row G[0x510015] (CALCCC@0x185..0x1e3). Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x5465f8` | class_change_skill_slot_replacements | high | investigation | CALCCC's block: a skill id per skill slot, written to character_skills where nonzero (CALCCC@0x28d..0x2d6). Not saved. |
 | `0x546600` | class_change_skill_learn_flags | high | investigation | CALCCC's block: 1 per skill a rule teaches; CALCCC@0x2d9..0x3a5 sets character_learned_skill_flags and, for a character with a unit in the roster, skill_known_flags; SHOWGROW@0x852 lists them. Not saved. |
 | `0x5469e8` | class_change_previous_level | med | investigation | character_levels before a class change (CALCCC@0x6e..0x75). Not saved. |
 | `0x5469e9` | class_change_previous_party_cost | med | investigation | character_party_costs before a class change (CALCCC@0x7a..0x81). Not saved. |
-| `0x5469ea` | class_change_previous_stats | med | investigation | character_stats before a class change (CALCCC@0x86..0x96); ADDEXP and SHOWGROW read it. Not saved. |
+| `0x5469ea` | class_change_previous_stats | med | investigation | character_stats before a class change (CALCCC@0x86..0x96); ADDEXP and SHOWGROW read it. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x5469f7` | class_change_previous_skill_flags | med | investigation | character_learned_skill_flags before a class change (CALCCC@0x9d..0xad); SHOWGROW@0x860 compares it. Not saved. |
 | `0x703e30` | facility_count_change | high | investigation | ADDPLANT's count, added to facility_owned_counts of facility_in_play (ADDPLANT@0x24). Not saved. |
 
@@ -1118,7 +1119,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x61fc6` | slot_unit_ids | high | investigation | A battle slot's EBINIT unit (SETEN@0x0..0x7); BTL, CALCDMG@0x954, COMMITBTL@0x1a9 and the slot scripts read it. Saved. |
 | `0x61ff8` | slot_stage_enemies | med | investigation | A battle slot's stage enemy record, 0 for none (SETEN@0xc..0x13 into current_slot_stage_enemy); 17 scripts read it. Saved. |
 | `0x62156` | slot_levels | high | investigation | A battle slot's level (SETEN@0x157..0x21e): a unit keeps its own, raised to unit_start_levels; a stage enemy takes the start level, raised by the auto-level step (unit_auto_level_divisors, or the stage enemy's G[0x14dd9a]). COMMITBTL@0x1b5 and DRAWSTATUS read it. Saved. |
-| `0x624da` | slot_stats | high | investigation | A battle slot's stats, from unit_base_stats (SETEN@0x122..0x142). Saved. |
+| `0x624da` | slot_stats | high | investigation | A battle slot's stats, from unit_base_stats (SETEN@0x122..0x142). Saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x629ee` | slot_current_points | high | investigation | A battle slot's current ＨＰ, ＳＰ and ＦＳ, whose greatest values are slot_stats' columns 10..12 (FIELD@0x815e..0x823b). BTL, RECOVER, USEITEM, SETEN and SETCH write it; COMMITBTL tests ＨＰ 0 for battle_outcome_bits (COMMITBTL@0xa, @0x2b). Saved. Columns: 0=hp, 1=sp, 2=fs. |
 | `0x62d72` | slot_skill_flags | high | investigation | A battle slot's skills by skill id, 1 when it has the skill: CALCREVISE clears the row and sets them (CALCREVISE@0x75a..0xa2c). ADDEXP tests 50, 努力家 (ADDEXP@0xc9), COMMITBTL 99 (COMMITBTL@0x64f), MVSEEK and CHECKOBJ the skills a terrain or an object needs. Saved. |
 | `0x6f0c2` | slot_party_costs | med | investigation | A battle slot's party cost, unit_party_costs at SETEN@0x2b..0x39. Saved. |
@@ -1131,8 +1132,8 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x7254c` | character_levels | high | investigation | A character's level, 0 until it first joins (UNITECH@0xb6..0xec); CCINIT's level rules test it. Saved. |
 | `0x725b0` | character_exp | med | investigation | A character's experience, 0 on the first join (UNITECH@0xf1..0xf8); ADDEXP, DRAWSTATUS and FELLOW read it. Saved. |
 | `0x72614` | character_resistances | high | investigation | From unit_resistances on the first join (UNITECH@0x14b..0x16b), changed by class changes. Saved. |
-| `0x72934` | character_stats | high | investigation | From unit_base_stats on the first join (UNITECH@0xfd..0x11d), changed by class changes and growth. Saved. |
-| `0x72e48` | character_stat_caps | high | investigation | From unit_stat_caps on the first join (UNITECH@0x124..0x144); 0 falls back to the global row G[0x510015] (CALCCC@0x1e8..0x218). Saved. |
+| `0x72934` | character_stats | high | investigation | From unit_base_stats on the first join (UNITECH@0xfd..0x11d), changed by class changes and growth. Saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
+| `0x72e48` | character_stat_caps | high | investigation | From unit_stat_caps on the first join (UNITECH@0x124..0x144); 0 falls back to the global row G[0x510015] (CALCCC@0x1e8..0x218). Saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x73870` | character_party_costs | med | investigation | From unit_party_costs on the first join (UNITECH@0xcb..0xd9), changed by class changes; ORGANIZE and SETCH read it. Saved. |
 | `0x738d4` | character_skills | high | investigation | From unit_skills on the first join (UNITECH@0x172..0x192), changed by class changes. Saved. |
 | `0x73bf4` | character_learned_skill_flags | high | investigation | 1 per skill the character has learned: set from character_skills on the first join (UNITECH@0x199..) and by class changes (CALCCC@0x304). Saved. |
@@ -1144,7 +1145,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x920c3` | recipe_made_counts | high | investigation | By recipe: how many times it was made (ALCHEMY@0xda2..0xdb7). GAMESTART loads it from the shared profile unless recipe_not_carried_flags (GAMESTART@0xab4). Saved. |
 | `0x9346d` | castle_resistance_bonuses | high | investigation | COUNTLINK: facility_resistance_bonuses x placed copies, by element (COUNTLINK@0x1b..0x226). Saved, rebuilt on entering REIGN. |
 | `0x93477` | castle_gather_dig_levels | high | investigation | COUNTLINK: 採取LV and 発掘LV, ten times (COUNTLINK@0x11, @0x154..0x198). Saved, rebuilt. Columns: 0=gather, 1=dig. |
-| `0x93479` | castle_link_stat_bonuses | high | investigation | COUNTLINK: LKINIT's thirteen stat bonuses G[0x707dde + 13 x link + k] times each link's count (COUNTLINK@0x4bb..0x4fe). Saved, rebuilt. |
+| `0x93479` | castle_link_stat_bonuses | high | investigation | COUNTLINK: LKINIT's thirteen stat bonuses G[0x707dde + 13 x link + k] times each link's count (COUNTLINK@0x4bb..0x4fe). Saved, rebuilt. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x93488` | castle_link_counts | high | investigation | COUNTLINK, by LKINIT link: the matched 3 x 3 windows (COUNTLINK@0x487..0x495). Saved, rebuilt. |
 | `0x934a6` | castle_region_open_flags | high | investigation | By region: 1 once open. REIGN opens region 1 at once and each other region whose tests hold (REIGN@0x1d05..0x1e17); REIGN and SETREIGNTEX read it. Saved. |
 | `0x934c5` | castle_units | med | investigation | The units standing in the castle: SETREIGNTEX loads each one's picture G[0x523b24 + 17 x unit + 7] as texture 600 + index (SETREIGNTEX@0xda..0x153), and REIGN marks each one's spot slot (REIGN@0x1ebe..0x1f35). Saved. |
@@ -1436,8 +1437,8 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x52b054` | unit_elements | med | investigation | EBINIT: 1..7, an element of the resistance columns 1..7; DRAWSTATUS@0x600 draws icon value − 1, CALCREVISE@0xed, CHECKFIT@0x145 and DRAWSTALL@0x3a7 read it. Not saved. |
 | `0x52b43c` | unit_resistances | high | investigation | EBINIT: resistances in columns 1..7, −5..6; the column labels are GS[0x1f542 + column] (INIT2@0xaf..0xd2: 0 無属, 1 物理, 2 地脈, 3 冷却, 4 火炎, 5 電撃, 6 神聖, 7 暗黒). UNITECH@0x14b copies them to character_resistances on the first join (saved); SETEN@0x541 and INFOEN@0x17e9 read them. Not saved. |
 | `0x52d37c` | unit_default_attack_items | med | investigation | EBINIT: the item (3001..3185) an empty weapon slot holds: EQUIP@0x4a writes it into column 0 of the slot's equipment G[0x6205c] [50][5]; FIELD@0x483, CALCSCOPE@0x52e, DRAWSTATUS@0x9e and FELLOW@0x40dd read it. Not saved. |
-| `0x52d764` | unit_arm_state_bits | low | investigation | EBINIT: 1 for units 20, 22, 23 and 24 only; SETARMSTATE@0xe8 tests bit local 4 of it, DRAWTOOLTIP@0xbc1 reads it. Not decoded further. Not saved. |
-| `0x52db4c` | unit_equippable_masks | med | investigation | EBINIT: a bit mask of equipment kinds, by character (23 units); SETARMSTATE@0x4f, STATUS@0x318 and DRAWTOOLTIP@0x149 read it (Kamidori's equippable-category mask). Not saved. |
+| `0x52d764` | unit_exclusive_slot_masks (formerly unit_arm_state_bits) | high | investigation | EBINIT: a mask over the equipment slots, bit k slot k (item_category_slot_masks: 0 weapon to 4 accessory). An item whose slot's bit is set may go on the unit only when its item_wearers lists the unit's character, so one listing no one is refused (SETARMSTATE@0xbf..0x159, by current_unit_id). 1, the weapon slot, for units 20, 22, 23 and 24 only; DRAWTOOLTIP@0xbc1 reads it too. Not saved. |
+| `0x52db4c` | unit_equippable_masks | high | investigation | EBINIT: a mask over the item categories, bit c category c, by character (23 units): SETARMSTATE@0x4f..0x8d passes over every item whose category's bit is clear, so the character may equip none of them; STATUS@0x318 and DRAWTOOLTIP@0x149 read it (Kamidori's equippable-category mask). Not saved. |
 | `0x52df34` | unit_initial_equipment | med | investigation | EBINIT: five item ids (49 units); SETEN@0x583, UNITECH@0x436 and INFOEN@0x15b3 read them. Not saved. |
 | `0x52f2bc` | unit_skills | high | investigation | EBINIT: eight skill ids (2..801; the skill table, Items, skills and the battle). UNITECH@0x172 copies them to character_skills on the first join and sets their learned flags; SETEN@0x5a4 (+7 sites), INFOEN@0x1578 and FIELD@0xc719 read them. Not saved. |
 | `0x5319cc` | unit_party_costs | med | investigation | EBINIT: 4..50 for the 24 units who join; UNITECH@0xd2 copies it to character_party_costs on the first join and SETEN@0x32 to the slot's slot_party_costs; INFOEN@0x16a9 and ADDEN@0xde read it. Not saved. |
@@ -1445,9 +1446,9 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x53219c` | unit_level_caps | high | investigation | EBINIT: 99 for all 368 units that write it; SETEN@0x186 and ADDEXP@0x73 read it. Not saved. |
 | `0x532584` | unit_auto_level_divisors | high | investigation | EBINIT: 1 for 321 units; SETEN@0x1c5..0x202 raises a slot's level by (G[0x56942] − unit_start_levels) / divisor when G[0x56942] is higher, a stage enemy's own divisor G[0x14dd9a] winning (SETEN@0x1a8). Not saved. |
 | `0x53296c` | unit_exp_level_limits | high | investigation | EBINIT: 8..85; the highest level of the unit a fight counts: COMMITBTL@0x1a9..0x1e7 takes the opponent's slot_levels, lowered to this, as its level in the award's level gap (docs/amayui-data-tables.md, Items, skills and the battle: Experience). $3$AGENCY@0x11b9 reads it. Not saved. |
-| `0x532d54` | unit_base_stats | high | investigation | EBINIT: base stats; columns by REACH's labels (REACH@0x0..0x3c, read by column at REACH@0x261a): 0 命中, 1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. SETEN@0x122 copies them to slot_stats, UNITECH@0xfd to character_stats on the first join; INFOEN draws them (INFOEN@0x1661..0x177d), CALCREVISE@0x320 reads them. Not saved. |
-| `0x53601c` | unit_stat_growth | med | investigation | EBINIT: growth per level, columns 2..12 written (アヴァロ's ＨＰ 130); SETEN@0x321, ADDEXP@0x267 and UNITECH@0x264 apply it; hundredths as in Kamidori. Not saved. |
-| `0x5392e4` | unit_stat_caps | high | investigation | EBINIT: stat caps, columns 0..8, for the 23 units who join; UNITECH@0x124 copies them to character_stat_caps on the first join. Not saved. |
+| `0x532d54` | unit_base_stats | high | investigation | EBINIT: base stats; columns by REACH's labels (REACH@0x0..0x3c, read by column at REACH@0x261a): 0 命中, 1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. SETEN@0x122 copies them to slot_stats, UNITECH@0xfd to character_stats on the first join; INFOEN draws them (INFOEN@0x1661..0x177d), CALCREVISE@0x320 reads them. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
+| `0x53601c` | unit_stat_growth | med | investigation | EBINIT: growth per level, columns 2..12 written (アヴァロ's ＨＰ 130); SETEN@0x321, ADDEXP@0x267 and UNITECH@0x264 apply it; hundredths as in Kamidori. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
+| `0x5392e4` | unit_stat_caps | high | investigation | EBINIT: stat caps, columns 0..8, for the 23 units who join; UNITECH@0x124 copies them to character_stat_caps on the first join. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x53c5ac` | unit_exp_rewards | high | investigation | EBINIT: 10..100; the experience a fight against the unit gives at an equal level, which COMMITBTL scales by the level gap into battle_exp_award (COMMITBTL@0x1a9..0x311) (docs/amayui-data-tables.md, Items, skills and the battle: Experience); INFOEN@0x164d draws it. Not saved. |
 | `0x53cd7c` | unit_drop_items | high | investigation | EBINIT: five drop item ids; COMMITBTL@0x445 rolls them, INFOEN@0xd6b and INFOIT@0x1607 list them, UNITECH@0x4ee reads them. Not saved. |
 | `0x53e104` | unit_drop_chances | med | investigation | EBINIT: each drop's chance, 1..500 (COMMITBTL@0x613, UNITECH@0x4c2). Not saved. |
@@ -1473,13 +1474,14 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x55e505` | item_greatest_ranges | high | investigation | The weapon's greatest range (CALCSCOPE@0x58). ITINIT. Not saved. |
 | `0x55f4a5` | item_elements | high | investigation | The attack's element 1..7 (INFOIT@0xfaa draws element_names). ITINIT. Not saved. |
 | `0x5613e5` | item_affinity_changes | high | investigation | An affinity change per element, in levels (CALCARM@0x0, INFOIT@0x148d, CALCREVISE@0x50b). ITINIT. Not saved. |
-| `0x5690e5` | item_wearers | high | investigation | Up to five characters who may equip it (SETARMSTATE@0x1a3, against the unit's character G[0x546e02]). ITINIT. Not saved. |
-| `0x56eea5` | item_outfit_masks | med | investigation | A mask over the unit's G[0x52a49c + unit], 4 on 12 revealing outfits (SETARMSTATE@0x20d). ITINIT. Not saved. |
+| `0x5690e5` | item_wearers | high | investigation | Up to five characters who may equip it, from column 0: SETARMSTATE compares each with current_character_id (the unit's canonical character, else the unit) and refuses the item to any other (SETARMSTATE@0x168..0x1cd); an item with column 0 empty is open to every character, but in a slot of the unit's unit_exclusive_slot_masks (SETARMSTATE@0xfd..0x156). 74 items, characters 1 to 26, three at most. ITINIT. Not saved. |
+| `0x56df05` | item_race_masks | high | investigation | A mask over the races, bit r race r: SETARMSTATE@0x1d0..0x208 refuses a nonzero mask's item to a unit whose unit_races bit is clear; DRAWTOOLTIP@0xc8d reads it. No ITINIT layer writes it, so no item has one. Not saved. Bits: bit k stands for `race_names` value k. |
+| `0x56eea5` | item_outfit_masks | high | investigation | A mask over the sexes, bit s unit_sexes value s: SETARMSTATE@0x20d..0x245 refuses a nonzero mask's item to a unit whose sex's bit is clear. 4, female only, on 12 revealing outfits; 誘惑の水着鎧's line says 女性専用. ITINIT. Not saved. Bits: bit k stands for `unit_sexes` value k. |
 | `0x56fe45` | item_cursed_flags | high | investigation | 1 on ten items FELLOW will not take off (FELLOW@0x10fd). ITINIT. Not saved. |
 | `0x570de5` | item_attack_conditions | high | investigation | The level of each condition an attack with it gives (USEITEM@0x55c, CALCDMG@0x1438; INFOIT@0x1045). ITINIT. Not saved. |
 | `0x58e2a5` | item_worn_conditions | high | investigation | The level of each condition its wearer has (EQUIP@0xf9, CALCREVISE@0x3d2). ITINIT. Not saved. |
 | `0x5ab765` | item_skills | high | investigation | The skill it gives (INFOIT@0xfc1; CALCARM@0x3a; ADDITEM marks it learned). ITINIT. Not saved. |
-| `0x5ac705` | item_stats | high | investigation | The stat row, 命中 to ＦＳ (CALCARM@0x17; INFOIT). ITINIT. Not saved. |
+| `0x5ac705` | item_stats | high | investigation | The stat row, 命中 to ＦＳ (CALCARM@0x17; INFOIT). ITINIT. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x5b9225` | item_extra_bonuses | med | investigation | One more bonus beside the stat row, into G[0x519af6] (CALCARM@0x2e); likely the critical rate. ITINIT. Not saved. |
 | `0x5ba1c5` | item_recoveries | high | investigation | The ＨＰ, ＳＰ and ＦＳ a use restores (USEITEM@0x332; INFOIT@0x1280). ITINIT. Not saved. |
 | `0x5be045` | item_battle_animations | high | investigation | The weapon's battle animation, into battle_animation_in_play (CALCDMG@0xe6). ITINIT. Not saved. |
@@ -1525,7 +1527,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6c5789` | drill_material_elements | high | investigation | DRINIT, by drill: the units' element when set, matched with G[0x52b054 + unit] (冷却 is 3; CHECKFIT@0x130..0x161). Not saved. |
 | `0x6c57ed` | drill_material_min_ranks | high | investigation | DRINIT, by drill: the units' least rank, G[0x5461ec + unit] at least this (CHECKFIT@0xaf..0xcb); the text's ★n以上 is the value + 1. Not saved. |
 | `0x6c5851` | drill_resistance_bonuses | high | investigation | DRINIT, by drill: resistances it adds, by element 1..7 (REACH@0x265b); CALCREVISE adds a done drill's into G[0x621ba + 8 x unit + k] (CALCREVISE@0x245..0x282). Not saved. |
-| `0x6c5b71` | drill_stat_bonuses | high | investigation | DRINIT, by drill: the thirteen stats it adds (ＨＰ ＳＰ ＦＳ 命中 回避 物攻 物防 魔攻 魔防 敏捷 運 移動 ＣＰ; REACH@0x2608); CALCREVISE adds a done drill's into G[0x624da + 13 x unit + k] (CALCREVISE@0x28d..0x2ca). Not saved. |
+| `0x6c5b71` | drill_stat_bonuses | high | investigation | DRINIT, by drill: the thirteen stats it adds (ＨＰ ＳＰ ＦＳ 命中 回避 物攻 物防 魔攻 魔防 敏捷 運 移動 ＣＰ; REACH@0x2608); CALCREVISE adds a done drill's into G[0x624da + 13 x unit + k] (CALCREVISE@0x28d..0x2ca). Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x6c6085` | drill_skills | high | investigation | DRINIT, by drill: a skill it teaches, named GS[0x1d4f4 + skill] (REACH@0x25c9..0x25ea), given through ADDSKILL when done (REACH@0xdbf..0xe05). Not saved. |
 | `0x6c60ea` | shop_offer_items | high | investigation | SHINIT, by slot of the shop in play: the item offered, slots 1..81 (items 204..2819, the same in shops 1 and 2), gated by goddess rank and story flags as written. SHOP marks them in buy mode, sorts by G[0x558745] and prices by ITINIT's G[0x5befe5 + 3 x item + mode] (SHOP@0xbe9..0xc4e). Not saved. |
 | `0x6c61b2` | shop_keeper_character | med | investigation | SHINIT: the keeper's character, 1 in shop 1, 2 in shop 2; SHOP puts it in character_in_play (SHOP@0x121b). Not saved. |
@@ -1547,7 +1549,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6ca80a` | skill_area_shapes | med | investigation | For an area skill, its area shape 1..5 (BOMBSEEK@0x50, INFOSK@0x130f). SKINIT. Not saved. |
 | `0x6cabf2` | skill_area_sizes | med | investigation | For an area skill, the area's size 2..5 (INFOSK@0x100f, FIELD@0x6b37, SELBOMB). SKINIT. Not saved. |
 | `0x6cb7aa` | skill_conditions | high | investigation | The level of each condition it gives (INFOSK@0xf0a, FIELD@0x705a, CALCDMG). SKINIT. Not saved. |
-| `0x6d2cda` | skill_stats | high | investigation | The stat row while it acts (INFOSK@0x1077..0x1302; CALCDMG, CALCBTPARAM, CALCREVISE, CALCSUPPORT). SKINIT. Not saved. |
+| `0x6d2cda` | skill_stats | high | investigation | The stat row while it acts (INFOSK@0x1077..0x1302; CALCDMG, CALCBTPARAM, CALCREVISE, CALCSUPPORT). SKINIT. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x6d5fa2` | skill_extra_bonuses | med | investigation | One more bonus beside the stat row (INFOSK@0x119d, CALCDMG@0xa02, CALCREVISE, CALCSUPPORT); likely the critical rate. SKINIT. Not saved. |
 | `0x6d638a` | skill_recoveries | high | investigation | ＨＰ healed, the ＳＰ it costs as a negative, ＦＳ (INFOSK@0x111f..0x1190, FIELD@0x3586). SKINIT. Not saved. |
 | `0x6d6f42` | skill_exp_rewards (formerly skill_durations) | high | investigation | SKINIT: 5 on 15 skills of categories 7, 8, 11 and 12 (回復, 支援, 範回, 範支: 401..404, 411..413, 451..454, 731, 732, 802, 803): the experience a use on the field gives its user. Its only readers are FIELD's two skill awards, which set experience_award_amount to it when it is above 0 and the user is on side 1 (FIELD@0x71a5..0x71e9, @0x8336..0x837a). Not saved. |
@@ -1575,7 +1577,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6dfdf7` | outfit_link_attack_conditions | high | investigation | The level of each condition its attacks give (CALCDMG@0x144a, INFOOF@0xe9a). OFINIT. Not saved. |
 | `0x6e7327` | outfit_link_worn_conditions | high | investigation | The level of each condition its wearer has (EQUIP@0x124, CALCREVISE@0x644). OFINIT. Not saved. |
 | `0x6ee857` | outfit_link_skills | high | investigation | The skill it gives, written into the unit's G[0x62ab6 + 14 x unit + 9] (CALCREVISE@0x742, DRAWOUTFITTIP@0x84). OFINIT. Not saved. |
-| `0x6eec3f` | outfit_link_stats | high | investigation | The stat row (INFOOF@0xfe0, CALCREVISE). OFINIT. Not saved. |
+| `0x6eec3f` | outfit_link_stats | high | investigation | The stat row (INFOOF@0xfe0, CALCREVISE). OFINIT. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x6f1f07` | outfit_link_extra_bonuses | med | investigation | One more bonus, added to the unit's G[0x62a84] (CALCREVISE@0x729); likely the critical rate. OFINIT. Not saved. |
 | `0x6f22ef` | affinity_level_percents | high | investigation | The damage percent of each affinity level, 150 down to 0, and -100 for 吸収 (CALCBTPARAM@0x8df, SELACT@0x18e0, the RTN_M providers). AFINIT. Not saved. |
 | `0x6f22fb` | race_condition_percents | high | investigation | A race's percent for a condition group, 10 x race + group, groups 1..7 (the group is condition_groups); ADDILLSUB gives no condition whose entry is 0 (ADDILLSUB@0x13..0x2c, CALCILL@0x90). AFINIT. Not saved. |
@@ -1635,7 +1637,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x707095` | facility_products | high | investigation | PLINIT: the item a placed copy produces, given through ADDITEM (ADDPROG@0xeb). Not saved. |
 | `0x7071c1` | facility_placed_story_flags | med | investigation | PLINIT: never written. A story flag that SETGARDEN would set to whether the facility is placed (SETGARDEN@0x2b6..0x2e7); GAMESTART@0xb07 reads it too. Not saved. |
 | `0x7072ed` | facility_copy_goddess_ranks | high | investigation | PLINIT: the goddess rank copy k needs, column k, 0 for no more: ADDPLANT keeps the owned count within the leading columns at or below the rank (ADDPLANT@0x65..0xdd), ALCHEMY likewise (@0xc2d..0xc89), INFOPL shows them (@0xea1..0xeec). Not saved. |
-| `0x707dde` | formation_link_stats | high | investigation | The stat row (DRAWLINKTIP@0xb1..). LKINIT. Not saved. |
+| `0x707dde` | formation_link_stats | high | investigation | The stat row (DRAWLINKTIP@0xb1..). LKINIT. Not saved. Columns: 0=accuracy, 1=evasion, 2=physical_attack, 3=physical_defense, 4=magic_attack, 5=magic_defense, 6=agility, 7=luck, 8=movement, 9=cp, 10=max_hp, 11=max_sp, 12=max_fs. |
 | `0x707f64` | formation_link_weights | low | investigation | 5 on 雷結陣: COUNTLINK adds it times the formation's count into G[0x93486] (COUNTLINK@0x501..0x516). LKINIT. Not saved. |
 | `0x707f82` | formation_link_patterns | med | investigation | Up to four bit patterns of the shape COUNTLINK matches on the grid (COUNTLINK@0x2c1, @0x3be..0x3f4). LKINIT. Not saved. |
 | `0x708025` | glossary_unlocked_flags | high | investigation | The glossary entries INFO has found open, rebuilt each time it runs (INFO@0x58c..0x684). Not saved. |
@@ -1790,7 +1792,6 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x519ae9` | — | low | auto-shape | array |
 | `0x546de7` | — | low | auto-shape | array |
 | `0x546def` | — | low | auto-shape | array |
-| `0x56df05` | — | low | auto-shape | array |
 | `0x5bd0a5` | — | low | auto-shape | array |
 | `0x5c9bc5` | — | low | auto-shape | array |
 | `0x5cab65` | — | low | auto-shape | array |

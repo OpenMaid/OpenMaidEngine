@@ -25,6 +25,16 @@ INIT2's exit. Every data table is built: the 40 base *INIT scripts, INIT2's cons
 |---|---|
 | `sha256:a4e1670ec2898dd15e11ec1a79614a9849f9fc21c237b409470c0b97f7b5902c` | `0x2f5` |
 
+## `amayui.class_change.rules_run`
+
+Script: `CALCCC.BIN`
+
+Every slot of ccinit_chain_script_ids has run for current_character_id (CCINIT, then the appends' $1$CCINIT to $5$CCINIT; CALCCC@0x23 to 0x58), and CALCCC has applied nothing yet (CALCCC@0x5b): the class change block (class_change_title_level, class_change_title_out, class_change_party_cost_delta and the class_change_*_deltas rows, the skill slot replacements and the skill learn flags) holds the sum of the rules that fired in this call, each of which has set bit 0 of its column of character_class_change_state. A title level of 0 means none fired, and CALCCC exits; otherwise it keeps the character's old title, level, party cost, stats and skill flags, adds the deltas to the character and copies the title into character_titles.
+
+| Revision | Site |
+|---|---|
+| `sha256:4cfc0f5cd8fc712840c5f3dfebdfe67101f993b250eec9f08f0a3a6b463608c2` | `0x5b` |
+
 ## `amayui.drill.after_loader`
 
 Script: `SETDRILL.BIN`

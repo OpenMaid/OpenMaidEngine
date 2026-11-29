@@ -1684,21 +1684,22 @@ confidence = "med"
 
 [[global]]
 address = "0x52d764"
-name = "unit_arm_state_bits"
+name = "unit_exclusive_slot_masks"
+aliases = ["unit_arm_state_bits"]
 category = "data-table"
 type = "int[1000]"
-usage = "EBINIT: 1 for units 20, 22, 23 and 24 only; SETARMSTATE@0xe8 tests bit local 4 of it, DRAWTOOLTIP@0xbc1 reads it. Not decoded further. Not saved."
+usage = "EBINIT: a mask over the equipment slots, bit k slot k (item_category_slot_masks: 0 weapon to 4 accessory). An item whose slot's bit is set may go on the unit only when its item_wearers lists the unit's character, so one listing no one is refused (SETARMSTATE@0xbf..0x159, by current_unit_id). 1, the weapon slot, for units 20, 22, 23 and 24 only; DRAWTOOLTIP@0xbc1 reads it too. Not saved."
 source = "investigation"
-confidence = "low"
+confidence = "high"
 
 [[global]]
 address = "0x52db4c"
 name = "unit_equippable_masks"
 category = "data-table"
 type = "int[1000]"
-usage = "EBINIT: a bit mask of equipment kinds, by character (23 units); SETARMSTATE@0x4f, STATUS@0x318 and DRAWTOOLTIP@0x149 read it (Kamidori's equippable-category mask). Not saved."
+usage = "EBINIT: a mask over the item categories, bit c category c, by character (23 units): SETARMSTATE@0x4f..0x8d passes over every item whose category's bit is clear, so the character may equip none of them; STATUS@0x318 and DRAWTOOLTIP@0x149 read it (Kamidori's equippable-category mask). Not saved."
 source = "investigation"
-confidence = "med"
+confidence = "high"
 
 [[global]]
 address = "0x52df34"
@@ -1771,6 +1772,7 @@ type = "int[1000][13]"
 usage = "EBINIT: base stats; columns by REACH's labels (REACH@0x0..0x3c, read by column at REACH@0x261a): 0 命中, 1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. SETEN@0x122 copies them to slot_stats, UNITECH@0xfd to character_stats on the first join; INFOEN draws them (INFOEN@0x1661..0x177d), CALCREVISE@0x320 reads them. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x53601c"
@@ -1780,6 +1782,7 @@ type = "int[1000][13]"
 usage = "EBINIT: growth per level, columns 2..12 written (アヴァロ's ＨＰ 130); SETEN@0x321, ADDEXP@0x267 and UNITECH@0x264 apply it; hundredths as in Kamidori. Not saved."
 source = "investigation"
 confidence = "med"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x5392e4"
@@ -1789,6 +1792,7 @@ type = "int[1000][13]"
 usage = "EBINIT: stat caps, columns 0..8, for the 23 units who join; UNITECH@0x124 copies them to character_stat_caps on the first join. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x53c5ac"
@@ -2176,6 +2180,8 @@ type = "int"
 usage = "CALCCC's block: zeroed (CALCCC@0x0), raised by each CCINIT rule that fires to its level (−1 for an event rule) when it beats the level so far; CALCCC applies the block only when it is nonzero (CALCCC@0x5b). Not saved."
 source = "investigation"
 confidence = "high"
+value_domain = "0 none; the level of the rule that gave the title; -1 an event rule"
+values = { "-1" = "Event" }
 
 [[global]]
 address = "0x18e3e"
@@ -2203,6 +2209,7 @@ type = "int[8]"
 usage = "CALCCC's block, added to character_resistances (CALCCC@0x249..0x28a). Not saved."
 source = "investigation"
 confidence = "high"
+columns_from = { global = "element_names", first = 0 }
 
 [[global]]
 address = "0x5465de"
@@ -2212,6 +2219,7 @@ type = "int[13]"
 usage = "CALCCC's block, added to character_stats, each stat then held at its cap (CALCCC@0x14c..0x246). Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x5465eb"
@@ -2221,6 +2229,7 @@ type = "int[13]"
 usage = "CALCCC's block, added to character_stat_caps, a cap held at the global row G[0x510015] (CALCCC@0x185..0x1e3). Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x5465f8"
@@ -2275,6 +2284,7 @@ type = "int[13]"
 usage = "character_stats before a class change (CALCCC@0x86..0x96); ADDEXP and SHOWGROW read it. Not saved."
 source = "investigation"
 confidence = "med"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x5469f7"
@@ -2356,6 +2366,7 @@ type = "int[100][13]"
 usage = "From unit_base_stats on the first join (UNITECH@0xfd..0x11d), changed by class changes and growth. Saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x72e48"
@@ -2365,6 +2376,7 @@ type = "int[100][13]"
 usage = "From unit_stat_caps on the first join (UNITECH@0x124..0x144); 0 falls back to the global row G[0x510015] (CALCCC@0x1e8..0x218). Saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x73870"
@@ -2482,6 +2494,7 @@ type = "int[50][13]"
 usage = "A battle slot's stats, from unit_base_stats (SETEN@0x122..0x142). Saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x62156"
@@ -2859,7 +2872,17 @@ address = "0x5690e5"
 name = "item_wearers"
 category = "data-table"
 type = "int[4000][5]"
-usage = "Up to five characters who may equip it (SETARMSTATE@0x1a3, against the unit's character G[0x546e02]). ITINIT. Not saved."
+usage = "Up to five characters who may equip it, from column 0: SETARMSTATE compares each with current_character_id (the unit's canonical character, else the unit) and refuses the item to any other (SETARMSTATE@0x168..0x1cd); an item with column 0 empty is open to every character, but in a slot of the unit's unit_exclusive_slot_masks (SETARMSTATE@0xfd..0x156). 74 items, characters 1 to 26, three at most. ITINIT. Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x56df05"
+name = "item_race_masks"
+category = "data-table"
+type = "int[4000]"
+bits_of = "race_names"
+usage = "A mask over the races, bit r race r: SETARMSTATE@0x1d0..0x208 refuses a nonzero mask's item to a unit whose unit_races bit is clear; DRAWTOOLTIP@0xc8d reads it. No ITINIT layer writes it, so no item has one. Not saved."
 source = "investigation"
 confidence = "high"
 
@@ -2868,9 +2891,10 @@ address = "0x56eea5"
 name = "item_outfit_masks"
 category = "data-table"
 type = "int[4000]"
-usage = "A mask over the unit's G[0x52a49c + unit], 4 on 12 revealing outfits (SETARMSTATE@0x20d). ITINIT. Not saved."
+bits_of = "unit_sexes"
+usage = "A mask over the sexes, bit s unit_sexes value s: SETARMSTATE@0x20d..0x245 refuses a nonzero mask's item to a unit whose sex's bit is clear. 4, female only, on 12 revealing outfits; 誘惑の水着鎧's line says 女性専用. ITINIT. Not saved."
 source = "investigation"
-confidence = "med"
+confidence = "high"
 
 [[global]]
 address = "0x56fe45"
@@ -2916,6 +2940,7 @@ type = "int[4000][13]"
 usage = "The stat row, 命中 to ＦＳ (CALCARM@0x17; INFOIT). ITINIT. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x5b9225"
@@ -3186,6 +3211,7 @@ type = "int[1000][13]"
 usage = "The stat row while it acts (INFOSK@0x1077..0x1302; CALCDMG, CALCBTPARAM, CALCREVISE, CALCSUPPORT). SKINIT. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x6d5fa2"
@@ -3466,6 +3492,7 @@ type = "int[1000][13]"
 usage = "The stat row (INFOOF@0xfe0, CALCREVISE). OFINIT. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x6f1f07"
@@ -3511,6 +3538,7 @@ type = "int[30][13]"
 usage = "The stat row (DRAWLINKTIP@0xb1..). LKINIT. Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x707f64"
@@ -4349,6 +4377,7 @@ type = "int[13]"
 usage = "COUNTLINK: LKINIT's thirteen stat bonuses G[0x707dde + 13 x link + k] times each link's count (COUNTLINK@0x4bb..0x4fe). Saved, rebuilt."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x93486"
@@ -5186,6 +5215,7 @@ type = "int[100][13]"
 usage = "DRINIT, by drill: the thirteen stats it adds (ＨＰ ＳＰ ＦＳ 命中 回避 物攻 物防 魔攻 魔防 敏捷 運 移動 ＣＰ; REACH@0x2608); CALCREVISE adds a done drill's into G[0x624da + 13 x unit + k] (CALCREVISE@0x28d..0x2ca). Not saved."
 source = "investigation"
 confidence = "high"
+columns = { "0" = "accuracy", "1" = "evasion", "2" = "physical_attack", "3" = "physical_defense", "4" = "magic_attack", "5" = "magic_defense", "6" = "agility", "7" = "luck", "8" = "movement", "9" = "cp", "10" = "max_hp", "11" = "max_sp", "12" = "max_fs" }
 
 [[global]]
 address = "0x6c6085"
@@ -7403,7 +7433,7 @@ boss_class = "unit_boss_classes"
 element = "unit_elements"
 resistances = "unit_resistances"
 default_attack_item = "unit_default_attack_items"
-arm_state_bits = "unit_arm_state_bits"
+exclusive_slot_mask = "unit_exclusive_slot_masks"
 equippable_mask = "unit_equippable_masks"
 initial_equipment = "unit_initial_equipment"
 skills = "unit_skills"
@@ -7448,6 +7478,9 @@ dependent_owner = "unit"
 sortie_link = "unit"
 pictures = "picture"
 ct_picture = "picture"
+
+[table.field_aliases]
+arm_state_bits = "exclusive_slot_mask"
 
 [[table]]
 name = "speaker"
@@ -7535,6 +7568,7 @@ greatest_range = "item_greatest_ranges"
 element = "item_elements"
 affinity_changes = "item_affinity_changes"
 wearers = "item_wearers"
+race_mask = "item_race_masks"
 outfit_mask = "item_outfit_masks"
 cursed = "item_cursed_flags"
 attack_conditions = "item_attack_conditions"
@@ -7556,6 +7590,7 @@ element = "element"
 skill = "skill"
 battle_animation = "battle_animation"
 defence_unit = "unit"
+wearers = "unit"
 
 [[table]]
 name = "item_category"

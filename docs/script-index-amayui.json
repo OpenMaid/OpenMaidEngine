@@ -311,7 +311,6 @@
       ],
       "globals": {
         "item_source_bits": [26, 26, 0],
-        "unit_arm_state_bits": [0, 1, 0],
         "unit_auto_level_divisors": [0, 12, 0],
         "unit_base_stats": [0, 155, 0],
         "unit_battle_routines": [0, 12, 0],
@@ -324,6 +323,7 @@
         "unit_drop_items": [0, 29, 0],
         "unit_elements": [0, 14, 0],
         "unit_equippable_masks": [0, 2, 0],
+        "unit_exclusive_slot_masks": [0, 1, 0],
         "unit_exp_level_limits": [0, 12, 0],
         "unit_exp_rewards": [0, 12, 0],
         "unit_initial_equipment": [0, 6, 0],
@@ -12071,7 +12071,10 @@
         "skill_known_flags": [0, 0, 4],
         "unit_character_ids": [0, 0, 2]
       },
-      "unnamed": [6, 2, 3]
+      "unnamed": [6, 2, 3],
+      "patch_points": {
+        "amayui.class_change.rules_run": "0x5b"
+      }
     },
     "CALCDMG.BIN": {
       "id": 14743,
@@ -15259,6 +15262,7 @@
         "item_least_ranges": [0, 0, 1],
         "item_names": [0, 0, 1],
         "item_outfit_masks": [0, 0, 2],
+        "item_race_masks": [0, 0, 2],
         "item_ranks": [0, 0, 1],
         "item_short_lines": [0, 0, 2],
         "item_wearers": [0, 0, 4],
@@ -15267,15 +15271,15 @@
         "roster_flags": [0, 0, 1],
         "roster_unit_ids": [0, 0, 2],
         "skill_names": [0, 0, 1],
-        "unit_arm_state_bits": [0, 0, 1],
         "unit_character_ids": [0, 0, 2],
         "unit_equippable_masks": [0, 0, 2],
+        "unit_exclusive_slot_masks": [0, 0, 1],
         "unit_pictures": [0, 0, 1],
         "unit_races": [0, 0, 1],
         "unit_sexes": [0, 0, 1],
         "unit_sort_keys": [0, 0, 1]
       },
-      "unnamed": [55, 8, 13]
+      "unnamed": [55, 8, 11]
     },
     "DRAWVOL.BIN": {
       "id": 20764,
@@ -15323,7 +15327,6 @@
       ],
       "globals": {
         "item_source_bits": [252, 252, 0],
-        "unit_arm_state_bits": [0, 3, 0],
         "unit_auto_level_divisors": [0, 219, 0],
         "unit_base_stats": [0, 2638, 0],
         "unit_battle_routines": [0, 242, 0],
@@ -15340,6 +15343,7 @@
         "unit_drop_items": [0, 652, 0],
         "unit_elements": [0, 263, 0],
         "unit_equippable_masks": [0, 16, 0],
+        "unit_exclusive_slot_masks": [0, 3, 0],
         "unit_exp_level_limits": [0, 219, 0],
         "unit_exp_rewards": [0, 215, 0],
         "unit_field_object_types": [0, 4, 0],
@@ -35397,16 +35401,17 @@
         "item_categories": [0, 0, 2],
         "item_category_slot_masks": [0, 0, 1],
         "item_outfit_masks": [0, 0, 2],
+        "item_race_masks": [0, 0, 2],
         "item_wearers": [0, 0, 4],
         "roster_flags": [0, 0, 1],
         "roster_unit_ids": [0, 0, 1],
-        "unit_arm_state_bits": [0, 0, 1],
         "unit_character_ids": [0, 0, 2],
         "unit_equippable_masks": [0, 0, 1],
+        "unit_exclusive_slot_masks": [0, 0, 1],
         "unit_races": [0, 0, 1],
         "unit_sexes": [0, 0, 1]
       },
-      "unnamed": [4, 0, 14]
+      "unnamed": [4, 0, 12]
     },
     "SETBOMBTARGET.BIN": {
       "id": 20756,

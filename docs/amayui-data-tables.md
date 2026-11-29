@@ -856,7 +856,7 @@ arrays (`arrays=` in `leaders.py`), which the inference splits otherwise.
 | `G[0x52b054]` | 1 |  | 372 | 1..7, 7 distinct | `unit_elements` (med) |
 | `G[0x52b43c]` | 8 | 1..7 | 311 | -5..6, 11 distinct | `unit_resistances` |
 | `G[0x52d37c]` | 1 |  | 349 | 3001..3185, 150 distinct | `unit_default_attack_items` |
-| `G[0x52d764]` | 1 |  | 4 | 1..1, 1 distinct 1×4 | `unit_arm_state_bits` (low) |
+| `G[0x52d764]` | 1 |  | 4 | 1..1, 1 distinct 1×4 | `unit_exclusive_slot_masks` |
 | `G[0x52db4c]` | 1 |  | 23 | 86784..134217472, 13 distinct | `unit_equippable_masks` |
 | `G[0x52df34]` | 5 | 0..4 | 49 | 1021..3091, 98 distinct | `unit_initial_equipment` |
 | `G[0x52f2bc]` | 8 | 0..7 | 361 | 2..801, 321 distinct | `unit_skills` |
@@ -912,8 +912,9 @@ What the fields are, by their readers:
   copies them to `character_resistances`; SETEN@0x541 and INFOEN@0x17e9 read them.
 - **Equipment.** `unit_default_attack_items` (3001..3185) is the item an empty weapon slot holds: EQUIP@0x4a writes it
   into slot column 0 of `G[0x6205c]`; FIELD@0x483, CALCSCOPE@0x52e, DRAWSTATUS@0x9e and FELLOW@0x40dd read it.
-  `unit_equippable_masks` is a mask of equipment kinds by character (SETARMSTATE@0x4f, STATUS@0x318, DRAWTOOLTIP@0x149).
-  `unit_arm_state_bits` (low) is 1 for units 20, 22, 23 and 24 only; SETARMSTATE@0xe8 tests bit `local 4` of it.
+  `unit_equippable_masks` is a mask of item categories by character (SETARMSTATE@0x4f, STATUS@0x318,
+  DRAWTOOLTIP@0x149), and `unit_exclusive_slot_masks` one of equipment slots, 1 (the weapon slot) for units 20, 22, 23
+  and 24 only: what they do is under ITINIT, "Who may equip an item".
   `unit_initial_equipment` `[1000][5]` holds item ids, read by SETEN@0x583, UNITECH@0x436 and INFOEN@0x15b3.
 - **`unit_skills` `[1000][8]`**: skill ids (the skill table is in "Items, skills and the battle"). UNITECH@0x172 copies
   them to `character_skills` and sets the learned flags; SETEN@0x5a4 (+7 sites), INFOEN@0x1578 and FIELD@0xc719 read
@@ -1117,6 +1118,15 @@ bit 0, takes the title when its level beats the level so far, and adds its delta
 3 to 6 and 10 to 12 seven each, 2 fifteen (all events), 7 to 9 six each, 20 four, 23 and 24 three each; `$1$` ten (21
 and 22 five each), `$3$` four (25), `$5$` three (26).
 
+Every rule is either a level rule or an event rule, and no two share a character and column (columns 1 to 15,
+2026-11-29). So a run of CALCCC for a character and column, with that column's state 2 (bit 1 set, bit 0 clear), the
+character's other columns 1 (taken) and its level 99, fires exactly that column's rule. An event rule whose bit 1 is
+clear jumps to CCINIT's end (`CCINIT@0x734` to `label_5b7a`), so the rules after it in that layer do not run; in such
+a run no column is in that state. A rule's skill slot replacements are also its learn flags: in all 116 rules the
+skills it teaches are the skills it slots. A character's id is its unit's. The registry names the output block as the
+one-record table `class_change`, and the patch point `amayui.class_change.rules_run` (CALCCC@`0x5b`, after the walk
+of `ccinit_chain_script_ids`) is where it is read; the game data export publishes it so, as a unit's title changes.
+
 ### SETL2DMOC (the Live2D models)
 
 SETL2DMOC is a chain of comparisons: for `live2d_model_file_arg` equal to a model file, it loads that `.MOC` into slot
@@ -1184,7 +1194,10 @@ none of their cells and INIT2 rebuilds them at every boot and every load. What a
 below the prefix; it is listed at the end ("What is saved").
 
 Four column orders recur. A stat row has 13 columns in the order REACH draws its labels (`REACH@0x0`..`0x3c`): 0 命中,
-1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. An element row has 8
+1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. The registry names them
+for every stat row in OME's words, as the other games' registries do: `accuracy`, `evasion`, `physical_attack`,
+`physical_defense`, `magic_attack`, `magic_defense`, `agility`, `luck`, `movement`, `cp`, `max_hp`, `max_sp`,
+`max_fs`; what ＣＰ stands for is not known. An element row has 8
 columns, the element ids 0 to 7 of INIT2's `element_names` `GS[0x1f542]`: 無属 物理 地脈 冷却 火炎 電撃 神聖 暗黒
 (`INFOIT@0xfaa`; REACH draws them after "耐性＋", `REACH@0x266d`). A condition row has 30 columns, the condition ids of
 ILINIT. A recovery row has 3 columns: ＨＰ, ＳＰ, ＦＳ.
@@ -1248,7 +1261,7 @@ block of a hundred ids each; some members of a category sit in another's block, 
 | `G[0x55f4a5]` | 1 |  | 246 | 1..7 | The attack's element, 物理 to 暗黒 (INFOIT `@0xfaa` draws `element_names`). |
 | `G[0x5613e5]` | 8 | 1..7 | 49 | −2..3 | An affinity change per element, in affinity levels (CALCARM `@0x0`, INFOIT `@0x148d`, CALCREVISE `@0x50b`). |
 | `G[0x5690e5]` | 5 | 0..2 | 74 | 1..26 | The characters who may equip it, up to five: SETARMSTATE compares each with the unit's character `G[0x546e02]` and sets bit 0 of `G[0x5cbb05 + item]` (`SETARMSTATE@0x1a3`). |
-| `G[0x56eea5]` | 1 |  | 12 | 4 | A mask over the unit's `G[0x52a49c + unit]`, set on 12 revealing outfits (SETARMSTATE `@0x20d`); 誘惑の水着鎧's line says 女性専用 (med). |
+| `G[0x56eea5]` | 1 |  | 12 | 4 | A mask over the unit's sex `G[0x52a49c + unit]`, set on 12 revealing outfits: 4, female only (SETARMSTATE `@0x20d`); 誘惑の水着鎧's line says 女性専用. |
 | `G[0x56fe45]` | 1 |  | 10 | 1 | 1 on ten cursed items: FELLOW refuses to take one off, "は外すことが出来ない" (`FELLOW@0x10fd`). |
 | `G[0x570de5]` | 30 | 1..25 | 152 | −5..5 | The level of each condition an attack with it gives (USEITEM `@0x55c`, CALCDMG `@0x1438`); INFOIT names it `GS[0x1e494 + 5 × condition + level − 1]` (`INFOIT@0x1045`). 26 items have −5 and 8 have −1; what a negative level does is not read. |
 | `G[0x58e2a5]` | 30 | 9..17 | 63 | 1..5 | The level of each condition the wearer has while it is equipped (EQUIP `@0xf9`, CALCREVISE `@0x3d2`). |
@@ -1271,6 +1284,25 @@ reader).
 CALCARM turns an item into a unit's bonus: from the item `G[0x519adf]` and its growth level `G[0x519ae0]` it fills the
 stat row, the bonus, the granted skill and the affinity changes into `G[0x519ae9]`..`G[0x519af8]` (`CALCARM@0x0`..),
 adding IMINIT's growth rows for that level.
+
+Who may equip an item: SETARMSTATE works it out for one party member, roster entry `G[0x546e00]`, into bit 0 of each
+item's `G[0x5cbb05 + item]` (zeroed first, `SETARMSTATE@0x0`). It takes the entry's unit into `current_unit_id` and its
+character, the unit's canonical character or else the unit, into `current_character_id` (`@0x21`..`0x4a`). For each
+item:
+
+- The character's `unit_equippable_masks` must have the bit of the item's category, or the item is passed over
+  (`@0x78`..`0x8d`).
+- The item's slot is the first slot k whose bit 4k its category's `item_category_slot_masks` has (`@0x94`..`0xe5`).
+  When the unit's `unit_exclusive_slot_masks` has bit k, the item is allowed only when its `item_wearers` lists the
+  character, so one that lists no one is refused (`@0xe8`..`0x156`): units 20, 22, 23 and 24 take in their weapon slot
+  only weapons that name them. Otherwise an item with no wearers is allowed, and one with wearers only to the
+  characters it lists (`@0x15c`..`0x1cd`). 74 items list wearers, characters 1 to 26, three at most.
+- A nonzero `item_race_masks` `G[0x56df05 + item]` refuses the item to a unit whose race's bit is clear (`@0x1d0`); no
+  ITINIT layer writes it. A nonzero `item_outfit_masks` refuses it to a unit whose sex's bit is clear (`@0x20d`).
+- Bit 2 copies bit 0 (`@0x24a`); bit 1 marks the entry's five equipped items, `G[0x71de0]` `[100][5]` (`@0x26e`..).
+
+A character id is the unit with the same id (characters 1 to 26 are units 1 to 26), which is how the game data export
+publishes the wearers: an item page names its characters, and a unit's page lists the items only it may equip.
 
 Giving an item: ADDITEM takes the item `G[0x546e03]` and a count `G[0x546e04]`. It gives nothing of category 0. The
 stock is `item_stock` `G[0x8cebb + item]`, at most 99, at most 1 for category 1; what is beyond it is sold at column 1
@@ -2710,11 +2742,11 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
   (an attack, a hit, a level-up …) is not read.
 - **`unit_boss_classes`' values.** 1 is the named story enemies; what 2 (25 units), 3 (two) and −1 (four) mean, and
   the bonus table `G[0x6d2cda]` CALCDMG@0x969 adds from, are not decoded (low).
-- **The low-confidence EBINIT fields.** `unit_arm_state_bits` (SETARMSTATE@0xe8 tests bit `local 4`; what local 4 is),
-  `unit_wide_picture_flags` (BTL's eight reads), `unit_dependent_kinds` and `unit_dependent_owners` (the other path
-  COMMITGROW@0x39 takes), `unit_sortie_links` (STAGEREADY@0xa1f tests for 8 while EBINIT writes 10; its other 71 sites
-  are not read), `unit_field_object_types` (what object type 7 is, "Stages and their maps"), `unit_cut_in_columns`
-  (BTL's local table at `local 0xff7`) and `unit_sounds` (what FIELD does with locals `0x819d`, `0x819e`).
+- **The low-confidence EBINIT fields.** `unit_wide_picture_flags` (BTL's eight reads), `unit_dependent_kinds` and
+  `unit_dependent_owners` (the other path COMMITGROW@0x39 takes), `unit_sortie_links` (STAGEREADY@0xa1f tests for 8
+  while EBINIT writes 10; its other 71 sites are not read), `unit_field_object_types` (what object type 7 is, "Stages
+  and their maps"), `unit_cut_in_columns` (BTL's local table at `local 0xff7`) and `unit_sounds` (what FIELD does with
+  locals `0x819d`, `0x819e`).
 - **Stat growth's unit.** `unit_stat_growth` as hundredths a level is Kamidori's reading; ADDEXP@0x267 and SETEN@0x321
   are not read through.
 - **`unit_ranks` and INIT2's Ｃ … ＵＲ.** INIT2 writes Ｃ, ＵＣ, Ｒ, ＳＲ, ＵＲ at `GS[0x1f5a6]` … (`INIT2@0x82`..), five labels

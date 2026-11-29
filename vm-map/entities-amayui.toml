@@ -10,27 +10,30 @@
 # guessing. A field whose meaning the data document does not state, or states only as likely or inferred, is not
 # published.
 #
-# The registry names no column of the stat rows (13 columns, REACH's labels 命中 … ＦＳ), the element rows (8 columns,
-# INIT2's element names) or the recovery rows (ＨＰ, ＳＰ, ＦＳ) (docs/amayui-data-tables.md, "Items, skills and the
-# battle"), so they are published column by column, each labelled with the game's word. Column 9 (ＣＰ) of an item's,
-# a skill's, a link's and a formation's stat row is 0 in every record (2026-11-29) and is left out; a unit's is not.
+# The registry names the stat rows' 13 columns (REACH's labels 命中 … ＦＳ) in OME's words, as the other games' do
+# (the user, 2026-11-29): accuracy, evasion, physical_attack, physical_defense, magic_attack, magic_defense, agility,
+# luck, movement, cp, max_hp, max_sp, max_fs. It names no column of the element rows (8 columns, INIT2's element
+# names) or the recovery rows (ＨＰ, ＳＰ, ＦＳ) (docs/amayui-data-tables.md, "Items, skills and the battle"), but
+# for the class change's resistances, which take the game's element names. A kind's rows are published column by
+# column, a stat labelled with OME's word and an element's with the game's. Column 9 (ＣＰ) of an item's, a skill's,
+# a link's and a formation's stat row is 0 in every record (2026-11-29) and is left out; a unit's is not.
 #
 # Left out of the kinds that are published, and why:
-# - A unit's boss class, its forms and dependants, its arm state bits, its field object type and its cut-in column
-#   are low; its stat growth is in hundredths only as Kamidori's is, and its drop chances run to 500 on a scale not
-#   read; its level cap is 99 for every unit.
-#   Its equippable mask is a mask of kinds no list names. Its voices, sound, routines and Live2D model are machinery.
+# - A unit's boss class, its forms and dependants, its field object type and its cut-in column are low; its stat growth
+#   is in hundredths only as Kamidori's is, and its drop chances run to 500 on a scale not read; its level cap is 99 for
+#   every unit. Its equippable mask is a mask of item categories and its exclusive slot mask one of slots, which no list
+#   names; the items only it may equip are listed on its page (an item's wearers). Its voices, sound, routines and
+#   Live2D model are machinery.
 #   Of its seventeen pictures the status screen's face (column 5, CA…AB, DRAWSTATUS) and the bestiary's still
 #   (column 13, CB…AA, INFOEN's when there is no Live2D model) are published: columns 0 to 2 (CS…AZA, the 29 party
 #   characters' standing art; the profiles have their own), 4 and 6 (CA…AA, AC, small faces), 7 and 8 (CP…, the map
 #   sprites' sheets), 9 to 12 (CIC…, cut-ins), 16 (CE…, the growth screen's) and the CT face of the speaker grid are
 #   not.
-# - An item's wearers name characters by a number the registry gives no reference, and its category's slots are
-#   AFINIT's; its outfit mask is med; the condition levels its attacks give and its wearer has are rows of 30 by
-#   condition that the registry gives no columns_ref; its extra bonus is likely the critical rate; its battle
-#   animation is machinery. Of its growth (IMINIT) only the skill gained at each growth level is published: the
-#   thirteen stat bonuses a level are a row of 130 whose columns no facet names, and the other growth arrays are
-#   never written or low.
+# - An item's category's slots are AFINIT's, and its race mask is 0 in every item; the condition levels its attacks give
+#   and its wearer has are rows of 30 by condition that the registry gives no columns_ref; its extra bonus is likely the
+#   critical rate; its battle animation is machinery. Of its growth (IMINIT) only the skill gained at each growth level
+#   is published: the thirteen stat bonuses a level are a row of 130 whose columns no facet names, and the other growth
+#   arrays are never written or low.
 # - A skill's rank Ⅰ and capture family are med links between skills; its area target and shape, chance, capture
 #   flag and extra bonus are med or likely; the condition levels it gives are a row with no columns_ref; its
 #   battle animation and area picture are machinery.
@@ -114,13 +117,14 @@ exists = "name"
 title = "name"
 text = ["title"]
 fields = [
-    "race", "sex", "element", "rank", "party_cost", "start_level", "exp_reward", "exp_level_limit",
-    "base_stats.10", "base_stats.11", "base_stats.12", "base_stats.8", "base_stats.0", "base_stats.2", "base_stats.4",
-    "base_stats.6", "base_stats.1", "base_stats.3", "base_stats.5", "base_stats.7", "base_stats.9",
-    "stat_caps.8", "stat_caps.0", "stat_caps.2", "stat_caps.4", "stat_caps.6", "stat_caps.1", "stat_caps.3",
-    "stat_caps.5", "stat_caps.7",
-    "resistances.1", "resistances.2", "resistances.3", "resistances.4", "resistances.5", "resistances.6",
-    "resistances.7", "default_attack_item", "initial_equipment", "skills", "drop_items",
+    "race", "sex", "element", "rank", "party_cost", "start_level", "exp_reward", "exp_level_limit", "base_stats.max_hp",
+    "base_stats.max_sp", "base_stats.max_fs", "base_stats.movement", "base_stats.accuracy",
+    "base_stats.physical_attack", "base_stats.magic_attack", "base_stats.agility", "base_stats.evasion",
+    "base_stats.physical_defense", "base_stats.magic_defense", "base_stats.luck", "base_stats.cp", "stat_caps.movement",
+    "stat_caps.accuracy", "stat_caps.physical_attack", "stat_caps.magic_attack", "stat_caps.agility",
+    "stat_caps.evasion", "stat_caps.physical_defense", "stat_caps.magic_defense", "stat_caps.luck", "resistances.1",
+    "resistances.2", "resistances.3", "resistances.4", "resistances.5", "resistances.6", "resistances.7",
+    "default_attack_item", "initial_equipment", "skills", "drop_items",
 ]
 filters = ["race", "sex", "element", "rank"]
 # Story variants share a name with the character (アヴァロ 1 and 98), and so do an enemy's forms; they differ by title
@@ -134,28 +138,28 @@ party_cost = "Party cost"
 start_level = "Starting level"
 exp_reward = "Experience"
 exp_level_limit = "Experience level limit"
-"base_stats.10" = "ＨＰ"
-"base_stats.11" = "ＳＰ"
-"base_stats.12" = "ＦＳ"
-"base_stats.8" = "移動"
-"base_stats.0" = "命中"
-"base_stats.2" = "物攻"
-"base_stats.4" = "魔攻"
-"base_stats.6" = "敏捷"
-"base_stats.1" = "回避"
-"base_stats.3" = "物防"
-"base_stats.5" = "魔防"
-"base_stats.7" = "運"
-"base_stats.9" = "ＣＰ"
-"stat_caps.8" = "移動上限"
-"stat_caps.0" = "命中上限"
-"stat_caps.2" = "物攻上限"
-"stat_caps.4" = "魔攻上限"
-"stat_caps.6" = "敏捷上限"
-"stat_caps.1" = "回避上限"
-"stat_caps.3" = "物防上限"
-"stat_caps.5" = "魔防上限"
-"stat_caps.7" = "運上限"
+"base_stats.max_hp" = "Max HP"
+"base_stats.max_sp" = "Max SP"
+"base_stats.max_fs" = "Max FS"
+"base_stats.movement" = "Movement"
+"base_stats.accuracy" = "Accuracy"
+"base_stats.physical_attack" = "Physical attack"
+"base_stats.magic_attack" = "Magic attack"
+"base_stats.agility" = "Agility"
+"base_stats.evasion" = "Evasion"
+"base_stats.physical_defense" = "Physical defense"
+"base_stats.magic_defense" = "Magic defense"
+"base_stats.luck" = "Luck"
+"base_stats.cp" = "CP"
+"stat_caps.movement" = "Movement cap"
+"stat_caps.accuracy" = "Accuracy cap"
+"stat_caps.physical_attack" = "Physical attack cap"
+"stat_caps.magic_attack" = "Magic attack cap"
+"stat_caps.agility" = "Agility cap"
+"stat_caps.evasion" = "Evasion cap"
+"stat_caps.physical_defense" = "Physical defense cap"
+"stat_caps.magic_defense" = "Magic defense cap"
+"stat_caps.luck" = "Luck cap"
 "resistances.1" = "物理耐性"
 "resistances.2" = "地脈耐性"
 "resistances.3" = "冷却耐性"
@@ -174,7 +178,7 @@ party_cost = "What the character costs a sortie; only the units who join have on
 exp_reward = "What a fight gives when it goes down at an equal level; a level gap scales it, and a fight it lives through gives less."
 exp_level_limit = "A level above this counts as this one for the experience it gives."
 default_attack_item = "The weapon an empty weapon slot holds."
-"stat_caps.8" = "A joining character's caps, copied when it first joins."
+"stat_caps.movement" = "A joining character's caps, copied when it first joins."
 
 [kind.referenced_as]
 race = "Units of this race"
@@ -183,6 +187,39 @@ skills = "Units that have it"
 drop_items = "Dropped by"
 default_attack_item = "Attack of"
 initial_equipment = "Starting equipment of"
+
+# The class changes: CCINIT's rules (and the appends' $1$, $3$ and $5$), as CALCCC adds them up. A run for each rule
+# column of a character: every other column marked applied (1), this one marked event-given and not applied (2), the
+# character at level 99, so that only that column's rule fires, whether a level or an event gives it (116 rules, each
+# a level rule or an event rule, testing its column for bit 0 clear; no two share a character and column, columns 1
+# to 15; 2026-11-29). An event rule whose bit 1 is clear ends CCINIT's run, which no column of these runs is. A
+# character's id is its unit's (characters 1 to 12 and 20 to 26). What it gives is read before CALCCC applies it
+# (amayui.class_change.rules_run). Its skill slot replacements are also the skills it teaches: every rule's learn
+# flags are its slots' skills. No scope: no data file edits what a class change gives (the registry's class_change
+# table).
+[[loader]]
+keys = "unit"
+key_range = [1, 99]
+steps = 20
+script = "CALCCC"
+seed = [
+    { global = "current_character_id", value = "key" },
+    { global = "character_levels", index = ["key"], value = 99 },
+    { global = "character_class_change_state", index = ["key", "*"], value = 1 },
+    { global = "character_class_change_state", index = ["key", "step"], value = 2 },
+]
+read_at = "amayui.class_change.rules_run"
+# CALCCC zeroes the block before the rules add to it, so a change no rule makes is CALCCC's zero.
+builders = ["CALCCC"]
+
+[loader.tables.title_change]
+table = "class_change"
+exists = "title_level"
+text = ["title"]
+fields = ["title_level", "party_cost_delta", "stat_deltas", "stat_cap_deltas", "resistance_deltas",
+          "skill_slot_replacements"]
+labels = { title_level = "Level", party_cost_delta = "Party cost", stat_deltas = "Stats", stat_cap_deltas = "Stat caps", resistance_deltas = "Resistances", skill_slot_replacements = "Skills" }
+notes = { title_level = "The level the title comes at; an event's comes when the event gives it (フィア's degrees).", skill_slot_replacements = "The skills it puts in the character's skill slots, which it also teaches." }
 
 [[kind]]
 id = "item"
@@ -193,14 +230,13 @@ title = "name"
 joins = ["equipment_growth"]
 text = ["short_line", "book_text"]
 fields = [
-    "category", "rank", "element", "least_range", "greatest_range", "skill", "cursed", "not_carried", "defence_unit",
-    "prices.0", "prices.1", "recovery.0", "recovery.1", "recovery.2",
-    "stats.10", "stats.11", "stats.12", "stats.8", "stats.0", "stats.2", "stats.4", "stats.6", "stats.1", "stats.3",
-    "stats.5", "stats.7",
+    "category", "rank", "element", "least_range", "greatest_range", "skill", "wearers", "outfit_mask", "cursed",
+    "not_carried", "defence_unit", "prices.0", "prices.1", "recovery.0", "recovery.1", "recovery.2", "stats.max_hp",
+    "stats.max_sp", "stats.max_fs", "stats.movement", "stats.accuracy", "stats.physical_attack", "stats.magic_attack",
+    "stats.agility", "stats.evasion", "stats.physical_defense", "stats.magic_defense", "stats.luck",
     "affinity_changes.1", "affinity_changes.2", "affinity_changes.3", "affinity_changes.4", "affinity_changes.5",
-    "affinity_changes.6", "affinity_changes.7",
-    "refining_stones.0", "refining_stones.1", "refining_stones.2", "refining_stones.3", "refining_stones.4",
-    "refining_stones.5", "equipment_growth.skills",
+    "affinity_changes.6", "affinity_changes.7", "refining_stones.0", "refining_stones.1", "refining_stones.2",
+    "refining_stones.3", "refining_stones.4", "refining_stones.5", "equipment_growth.skills",
 ]
 filters = ["category", "rank", "element"]
 # A weapon and the monster's attack of category 0 (基本) that copies it share a name (エルフィンボウ 1203 and 3020).
@@ -216,6 +252,8 @@ book_text = "Book"
 least_range = "Least range"
 greatest_range = "Greatest range"
 skill = "Gives skill"
+wearers = "Characters"
+outfit_mask = "Usable by"
 cursed = "Cursed"
 not_carried = "Not carried over"
 defence_unit = "Sets on the map"
@@ -224,18 +262,18 @@ defence_unit = "Sets on the map"
 "recovery.0" = "ＨＰ回復"
 "recovery.1" = "ＳＰ回復"
 "recovery.2" = "ＦＳ回復"
-"stats.10" = "ＨＰ"
-"stats.11" = "ＳＰ"
-"stats.12" = "ＦＳ"
-"stats.8" = "移動"
-"stats.0" = "命中"
-"stats.2" = "物攻"
-"stats.4" = "魔攻"
-"stats.6" = "敏捷"
-"stats.1" = "回避"
-"stats.3" = "物防"
-"stats.5" = "魔防"
-"stats.7" = "運"
+"stats.max_hp" = "Max HP"
+"stats.max_sp" = "Max SP"
+"stats.max_fs" = "Max FS"
+"stats.movement" = "Movement"
+"stats.accuracy" = "Accuracy"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.agility" = "Agility"
+"stats.evasion" = "Evasion"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+"stats.luck" = "Luck"
 "affinity_changes.1" = "物理耐性"
 "affinity_changes.2" = "地脈耐性"
 "affinity_changes.3" = "冷却耐性"
@@ -254,6 +292,8 @@ defence_unit = "Sets on the map"
 
 [kind.notes]
 rank = "Drawn as stars."
+wearers = "The characters allowed to equip it, up to five; no one else may. Units 20, 22, 23 and 24 take in their weapon slot only a weapon that lists them."
+outfit_mask = "Only units of these sexes may equip it."
 cursed = "Once worn it cannot be taken off."
 not_carried = "A new game started from a cleared one does not carry it over."
 defence_unit = "The unit a 防衛 item sets on the map."
@@ -266,6 +306,7 @@ defence_unit = "The unit a 防衛 item sets on the map."
 category = "Items of this category"
 element = "Items that attack with it"
 skill = "Given by items"
+wearers = "Items only it may equip"
 defence_unit = "Set on the map by"
 "equipment_growth.skills" = "Given by grown items"
 
@@ -285,9 +326,9 @@ title = "name"
 text = ["short_line", "book_text"]
 fields = [
     "category", "cost", "least_range", "greatest_range", "area_size", "exp_reward", "bundled_skills", "recovery.0",
-    "recovery.1",
-    "recovery.2", "stats.10", "stats.11", "stats.12", "stats.8", "stats.0", "stats.2", "stats.4", "stats.6",
-    "stats.1", "stats.3", "stats.5", "stats.7",
+    "recovery.1", "recovery.2", "stats.max_hp", "stats.max_sp", "stats.max_fs", "stats.movement", "stats.accuracy",
+    "stats.physical_attack", "stats.magic_attack", "stats.agility", "stats.evasion", "stats.physical_defense",
+    "stats.magic_defense", "stats.luck",
 ]
 filters = ["category"]
 
@@ -307,18 +348,18 @@ bundled_skills = "Also teaches"
 "recovery.0" = "ＨＰ回復"
 "recovery.1" = "ＳＰ"
 "recovery.2" = "ＦＳ"
-"stats.10" = "ＨＰ"
-"stats.11" = "ＳＰ"
-"stats.12" = "ＦＳ"
-"stats.8" = "移動"
-"stats.0" = "命中"
-"stats.2" = "物攻"
-"stats.4" = "魔攻"
-"stats.6" = "敏捷"
-"stats.1" = "回避"
-"stats.3" = "物防"
-"stats.5" = "魔防"
-"stats.7" = "運"
+"stats.max_hp" = "Max HP"
+"stats.max_sp" = "Max SP"
+"stats.max_fs" = "Max FS"
+"stats.movement" = "Movement"
+"stats.accuracy" = "Accuracy"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.agility" = "Agility"
+"stats.evasion" = "Evasion"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+"stats.luck" = "Luck"
 
 [kind.notes]
 area_size = "For an area skill (範), the size of its area."
@@ -364,6 +405,18 @@ about = "The elements, 無属 to 暗黒: the units of each and the items that at
 exists = "name"
 title = "name"
 
+# The element's badge, its name in colour as the status screen draws it beside the unit's: 30 x 17 from SO020.AGF
+# (resource 0x5101, which STATUS loads into slot 0xc0 with no colour key), element n at 1684, 592 + 19 x (n - 1)
+# (DRAWSTATUS@0x600 to 0x63f, by unit_elements). 無属 has none.
+[kind.pictures.icon]
+sheet = "SO020.AGF"
+first = 1
+last = 7
+columns = 1
+origin = [1684, 592]
+step = [30, 19]
+size = [30, 17]
+
 [[kind]]
 id = "race"
 table = "race"
@@ -405,10 +458,10 @@ exists = "name"
 title = "name"
 text = ["condition_line", "book_text"]
 fields = [
-    "slot_items", "skill", "stats.10", "stats.11", "stats.12", "stats.8", "stats.0", "stats.2", "stats.4", "stats.6",
-    "stats.1", "stats.3", "stats.5", "stats.7",
-    "affinity_changes.1", "affinity_changes.2", "affinity_changes.3", "affinity_changes.4", "affinity_changes.5",
-    "affinity_changes.6", "affinity_changes.7",
+    "slot_items", "skill", "stats.max_hp", "stats.max_sp", "stats.max_fs", "stats.movement", "stats.accuracy",
+    "stats.physical_attack", "stats.magic_attack", "stats.agility", "stats.evasion", "stats.physical_defense",
+    "stats.magic_defense", "stats.luck", "affinity_changes.1", "affinity_changes.2", "affinity_changes.3",
+    "affinity_changes.4", "affinity_changes.5", "affinity_changes.6", "affinity_changes.7",
 ]
 
 [kind.text_blocks.book_text]
@@ -420,18 +473,18 @@ condition_line = "Its attacks"
 book_text = "Book"
 slot_items = "Items to wear"
 skill = "Gives skill"
-"stats.10" = "ＨＰ"
-"stats.11" = "ＳＰ"
-"stats.12" = "ＦＳ"
-"stats.8" = "移動"
-"stats.0" = "命中"
-"stats.2" = "物攻"
-"stats.4" = "魔攻"
-"stats.6" = "敏捷"
-"stats.1" = "回避"
-"stats.3" = "物防"
-"stats.5" = "魔防"
-"stats.7" = "運"
+"stats.max_hp" = "Max HP"
+"stats.max_sp" = "Max SP"
+"stats.max_fs" = "Max FS"
+"stats.movement" = "Movement"
+"stats.accuracy" = "Accuracy"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.agility" = "Agility"
+"stats.evasion" = "Evasion"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+"stats.luck" = "Luck"
 "affinity_changes.1" = "物理耐性"
 "affinity_changes.2" = "地脈耐性"
 "affinity_changes.3" = "冷却耐性"
@@ -456,24 +509,25 @@ exists = "name"
 title = "name"
 text = ["effect"]
 fields = [
-    "stats.10", "stats.11", "stats.12", "stats.8", "stats.0", "stats.2", "stats.4", "stats.6", "stats.1", "stats.3",
-    "stats.5", "stats.7",
+    "stats.max_hp", "stats.max_sp", "stats.max_fs", "stats.movement", "stats.accuracy", "stats.physical_attack",
+    "stats.magic_attack", "stats.agility", "stats.evasion", "stats.physical_defense", "stats.magic_defense",
+    "stats.luck",
 ]
 
 [kind.labels]
 effect = "Raises"
-"stats.10" = "ＨＰ"
-"stats.11" = "ＳＰ"
-"stats.12" = "ＦＳ"
-"stats.8" = "移動"
-"stats.0" = "命中"
-"stats.2" = "物攻"
-"stats.4" = "魔攻"
-"stats.6" = "敏捷"
-"stats.1" = "回避"
-"stats.3" = "物防"
-"stats.5" = "魔防"
-"stats.7" = "運"
+"stats.max_hp" = "Max HP"
+"stats.max_sp" = "Max SP"
+"stats.max_fs" = "Max FS"
+"stats.movement" = "Movement"
+"stats.accuracy" = "Accuracy"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.agility" = "Agility"
+"stats.evasion" = "Evasion"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+"stats.luck" = "Luck"
 
 [[kind]]
 id = "degree"

@@ -155,8 +155,10 @@ item[205].name = "[MOD] 治癒の水・大"
 
 - **Tables and fields** are those of [the global reference](../../global-reference-amayui.md), "Tables", by the names
   in its `field` column. Every table's layout, and what each of its fields holds, is in
-  [天結いキャッスルマイスター's data tables](../../amayui-data-tables.md). A field of several cells without names takes
-  its columns by number.
+  [天結いキャッスルマイスター's data tables](../../amayui-data-tables.md). A field with a row takes its columns by the
+  names the reference gives, and by number only where a column has no name. A stat row's thirteen columns have names:
+  `item[205].stats.max_hp`, `unit[1].base_stats.physical_attack`, from `accuracy` to `max_fs` (the reference lists
+  them); an element row's eight and a recovery row's three take numbers.
 - **Ids.** Items are one id space, 1 to 3999. An item of category 0 is never given; one of category 1 (重要) is held
   once. Units are 1 to 999 (EBINIT's run 1 to 998). The training ground's pupils are characters 50 to 53, 55 and 56.
 - **A stage's tables** are named through the stage: `stage.1.object.1.tile_x` is the column of stage 1's object slot 1
@@ -177,7 +179,8 @@ item[205].name = "[MOD] 治癒の水・大"
 - **Tables a file does not edit:** the ones the game fills for one screen when it needs them: CDINIT's card lists
   (`card_list_entry`, walked by FIELD for a card object), CCINIT's class change rules (`class_change`, walked by
   CALCCC) and AMINIT's world area states (`world_area_setting`, walked by ALLMAP). The kind has no event at those
-  loaders; a fragment or a Lua hook at the loader's script reaches them.
+  loaders; a fragment or a Lua hook at the loader's script reaches them, and `amayui.class_change.rules_run` sits
+  after CALCCC's walk.
 - **The shape.** `amayui-base` ships the kind's shape, `shapes/tables.schema.json` ([data files](../data-files.md),
   "Shapes"), so the link, `omp check` and `omp build` refuse a table, field or column the reference does not name, a
   saved field, an id or a column out of range and a value of the wrong kind, with the file's line. `omp lua-stubs
@@ -212,6 +215,7 @@ sees every layer's work:
 | `amayui.shop.after_loader` | `SHOP.BIN` | after the SHINIT chain, at a shop's visit |
 | `amayui.drill.after_loader` | `SETDRILL.BIN` | SETDRILL's exit, after the DRINIT chain |
 | `amayui.experience.after_calculation` | `ADDEXP.BIN` | before ADDEXP adds an award, after its bonus |
+| `amayui.class_change.rules_run` | `CALCCC.BIN` | after CCINIT's rules for one character, before CALCCC applies what they add |
 
 `amayui-base` declares nine game events ([the Lua guide](../lua.md), "Game events"):
 

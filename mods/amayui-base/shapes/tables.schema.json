@@ -910,18 +910,141 @@
           "maximum": 4294967295
         },
         "stats": {
-          "description": "drill.stats: drill_stat_bonuses, a row of 13 columns by number, 0 to 12; write stats.<number> = ...",
+          "description": "drill.stats: drill_stat_bonuses, a row of 13 columns by name; write stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "drill.stats.accuracy: column 0 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "drill.stats.agility: column 6 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "drill.stats.cp: column 9 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "drill.stats.evasion: column 1 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "drill.stats.luck: column 7 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "drill.stats.magic_attack: column 4 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "drill.stats.magic_defense: column 5 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "drill.stats.max_fs: column 12 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "drill.stats.max_hp: column 10 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "drill.stats.max_sp: column 11 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "drill.stats.movement: column 8 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "drill.stats.physical_attack: column 2 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "drill.stats.physical_defense: column 3 of drill_stat_bonuses, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "drill.stats.<column>: a column of drill_stat_bonuses, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1340,18 +1463,141 @@
           }
         },
         "stats": {
-          "description": "formation_link.stats: formation_link_stats, a row of 13 columns by number, 0 to 12; write stats.<number> = ...",
+          "description": "formation_link.stats: formation_link_stats, a row of 13 columns by name; write stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "formation_link.stats.accuracy: column 0 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "formation_link.stats.agility: column 6 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "formation_link.stats.cp: column 9 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "formation_link.stats.evasion: column 1 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "formation_link.stats.luck: column 7 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "formation_link.stats.magic_attack: column 4 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "formation_link.stats.magic_defense: column 5 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "formation_link.stats.max_fs: column 12 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "formation_link.stats.max_hp: column 10 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "formation_link.stats.max_sp: column 11 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "formation_link.stats.movement: column 8 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "formation_link.stats.physical_attack: column 2 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "formation_link.stats.physical_defense: column 3 of formation_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "formation_link.stats.<column>: a column of formation_link_stats, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "weight": {
           "description": "formation_link.weight: formation_link_weights, a whole number",
@@ -1620,6 +1866,12 @@
             "maximum": 4294967295
           }
         },
+        "race_mask": {
+          "description": "item.race_mask: item_race_masks, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
         "rank": {
           "description": "item.rank: item_ranks, a whole number",
           "type": "integer",
@@ -1671,18 +1923,141 @@
           "maximum": 4294967295
         },
         "stats": {
-          "description": "item.stats: item_stats, a row of 13 columns by number, 0 to 12; write stats.<number> = ...",
+          "description": "item.stats: item_stats, a row of 13 columns by name; write stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "item.stats.accuracy: column 0 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "item.stats.agility: column 6 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "item.stats.cp: column 9 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "item.stats.evasion: column 1 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "item.stats.luck: column 7 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "item.stats.magic_attack: column 4 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "item.stats.magic_defense: column 5 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "item.stats.max_fs: column 12 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "item.stats.max_hp: column 10 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "item.stats.max_sp: column 11 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "item.stats.movement: column 8 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "item.stats.physical_attack: column 2 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "item.stats.physical_defense: column 3 of item_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "item.stats.<column>: a column of item_stats, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "stock": {
           "description": "item.stock is saved state: a load brings the saved value back, so a file does not set it",
@@ -2638,18 +3013,141 @@
           "maximum": 4294967295
         },
         "stats": {
-          "description": "outfit_link.stats: outfit_link_stats, a row of 13 columns by number, 0 to 12; write stats.<number> = ...",
+          "description": "outfit_link.stats: outfit_link_stats, a row of 13 columns by name; write stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "outfit_link.stats.accuracy: column 0 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "outfit_link.stats.agility: column 6 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "outfit_link.stats.cp: column 9 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "outfit_link.stats.evasion: column 1 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "outfit_link.stats.luck: column 7 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "outfit_link.stats.magic_attack: column 4 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "outfit_link.stats.magic_defense: column 5 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "outfit_link.stats.max_fs: column 12 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "outfit_link.stats.max_hp: column 10 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "outfit_link.stats.max_sp: column 11 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "outfit_link.stats.movement: column 8 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "outfit_link.stats.physical_attack: column 2 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "outfit_link.stats.physical_defense: column 3 of outfit_link_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "outfit_link.stats.<column>: a column of outfit_link_stats, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "worn_conditions": {
           "description": "outfit_link.worn_conditions: outfit_link_worn_conditions, a row of 30 columns by number, 0 to 29; write worn_conditions.<number> = ...",
@@ -3351,18 +3849,141 @@
           "maximum": 4294967295
         },
         "stats": {
-          "description": "skill.stats: skill_stats, a row of 13 columns by number, 0 to 12; write stats.<number> = ...",
+          "description": "skill.stats: skill_stats, a row of 13 columns by name; write stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "skill.stats.accuracy: column 0 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "skill.stats.agility: column 6 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "skill.stats.cp: column 9 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "skill.stats.evasion: column 1 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "skill.stats.luck: column 7 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "skill.stats.magic_attack: column 4 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "skill.stats.magic_defense: column 5 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "skill.stats.max_fs: column 12 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "skill.stats.max_hp: column 10 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "skill.stats.max_sp: column 11 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "skill.stats.movement: column 8 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "skill.stats.physical_attack: column 2 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "skill.stats.physical_defense: column 3 of skill_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "skill.stats.<column>: a column of skill_stats, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "transfer_target": {
           "description": "skill.transfer_target: skill_transfer_targets, a whole number",
@@ -3930,7 +4551,7 @@
       "type": "object",
       "properties": {
         "arm_state_bits": {
-          "description": "unit.arm_state_bits: unit_arm_state_bits, a whole number",
+          "description": "unit.arm_state_bits: an old name of unit.exclusive_slot_mask; write exclusive_slot_mask",
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 4294967295
@@ -3942,18 +4563,141 @@
           "maximum": 4294967295
         },
         "base_stats": {
-          "description": "unit.base_stats: unit_base_stats, a row of 13 columns by number, 0 to 12; write base_stats.<number> = ...",
+          "description": "unit.base_stats: unit_base_stats, a row of 13 columns by name; write base_stats.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "unit.base_stats.accuracy: column 0 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "unit.base_stats.agility: column 6 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "unit.base_stats.cp: column 9 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "unit.base_stats.evasion: column 1 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "unit.base_stats.luck: column 7 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "unit.base_stats.magic_attack: column 4 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "unit.base_stats.magic_defense: column 5 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "unit.base_stats.max_fs: column 12 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "unit.base_stats.max_hp: column 10 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "unit.base_stats.max_sp: column 11 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "unit.base_stats.movement: column 8 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "unit.base_stats.physical_attack: column 2 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "unit.base_stats.physical_defense: column 3 of unit_base_stats, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "unit.base_stats.<column>: a column of unit_base_stats, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "battle_routine": {
           "description": "unit.battle_routine: unit_battle_routines, a whole number",
@@ -4059,6 +4803,12 @@
         },
         "equippable_mask": {
           "description": "unit.equippable_mask: unit_equippable_masks, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "exclusive_slot_mask": {
+          "description": "unit.exclusive_slot_mask: unit_exclusive_slot_masks, a whole number",
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 4294967295
@@ -4230,32 +4980,278 @@
           "maximum": 4294967295
         },
         "stat_caps": {
-          "description": "unit.stat_caps: unit_stat_caps, a row of 13 columns by number, 0 to 12; write stat_caps.<number> = ...",
+          "description": "unit.stat_caps: unit_stat_caps, a row of 13 columns by name; write stat_caps.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "unit.stat_caps.accuracy: column 0 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "unit.stat_caps.agility: column 6 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "unit.stat_caps.cp: column 9 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "unit.stat_caps.evasion: column 1 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "unit.stat_caps.luck: column 7 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "unit.stat_caps.magic_attack: column 4 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "unit.stat_caps.magic_defense: column 5 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "unit.stat_caps.max_fs: column 12 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "unit.stat_caps.max_hp: column 10 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "unit.stat_caps.max_sp: column 11 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "unit.stat_caps.movement: column 8 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "unit.stat_caps.physical_attack: column 2 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "unit.stat_caps.physical_defense: column 3 of unit_stat_caps, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "unit.stat_caps.<column>: a column of unit_stat_caps, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "stat_growth": {
-          "description": "unit.stat_growth: unit_stat_growth, a row of 13 columns by number, 0 to 12; write stat_growth.<number> = ...",
+          "description": "unit.stat_growth: unit_stat_growth, a row of 13 columns by name; write stat_growth.<column> = ...",
           "type": "object",
-          "x-ome-decimal-keys": {
-            "minimum": 0,
-            "maximum": 12
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write accuracy",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write evasion",
+              "type": "null"
+            },
+            "10": {
+              "description": "column 10 is named: write max_hp",
+              "type": "null"
+            },
+            "11": {
+              "description": "column 11 is named: write max_sp",
+              "type": "null"
+            },
+            "12": {
+              "description": "column 12 is named: write max_fs",
+              "type": "null"
+            },
+            "2": {
+              "description": "column 2 is named: write physical_attack",
+              "type": "null"
+            },
+            "3": {
+              "description": "column 3 is named: write physical_defense",
+              "type": "null"
+            },
+            "4": {
+              "description": "column 4 is named: write magic_attack",
+              "type": "null"
+            },
+            "5": {
+              "description": "column 5 is named: write magic_defense",
+              "type": "null"
+            },
+            "6": {
+              "description": "column 6 is named: write agility",
+              "type": "null"
+            },
+            "7": {
+              "description": "column 7 is named: write luck",
+              "type": "null"
+            },
+            "8": {
+              "description": "column 8 is named: write movement",
+              "type": "null"
+            },
+            "9": {
+              "description": "column 9 is named: write cp",
+              "type": "null"
+            },
+            "accuracy": {
+              "description": "unit.stat_growth.accuracy: column 0 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "agility": {
+              "description": "unit.stat_growth.agility: column 6 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "cp": {
+              "description": "unit.stat_growth.cp: column 9 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "evasion": {
+              "description": "unit.stat_growth.evasion: column 1 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "luck": {
+              "description": "unit.stat_growth.luck: column 7 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_attack": {
+              "description": "unit.stat_growth.magic_attack: column 4 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "magic_defense": {
+              "description": "unit.stat_growth.magic_defense: column 5 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_fs": {
+              "description": "unit.stat_growth.max_fs: column 12 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_hp": {
+              "description": "unit.stat_growth.max_hp: column 10 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "max_sp": {
+              "description": "unit.stat_growth.max_sp: column 11 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "movement": {
+              "description": "unit.stat_growth.movement: column 8 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_attack": {
+              "description": "unit.stat_growth.physical_attack: column 2 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "physical_defense": {
+              "description": "unit.stat_growth.physical_defense: column 3 of unit_stat_growth, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
           },
-          "additionalProperties": {
-            "description": "unit.stat_growth.<column>: a column of unit_stat_growth, a whole number",
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 4294967295
-          }
+          "additionalProperties": false
         },
         "title": {
           "description": "unit.title: unit_titles, text the save's code page (932) can encode",

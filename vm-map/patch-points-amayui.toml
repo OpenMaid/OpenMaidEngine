@@ -15,11 +15,11 @@
 # walk. The points below sit after the boot's layers and at INIT2's exit; the game data export reads the tables at
 # the second. The base mod's points (step 10, M3) follow: each sits after a walk of one of the 19 chains
 # (docs/amayui-data-tables.md, "Hook chains"), so a fragment or a Lua hook there sees every layer's work: STINIT
-# (SETSTAGE), STAGEREADY, STAGEROUND and STAGECLOSE (FIELD), SHINIT (SHOP) and DRINIT (SETDRILL); and one in ADDEXP,
-# which no chain reaches. The chains without one: CLOSE and START (empty in every layer), SUNSET (a comment), READY
-# and SCJUMP (the scene dispatch), STAGERAID and SETSTAGEFLAG (a floor's scripted events), BTANINIT and SETL2DMOC (the
-# battle's animations and Live2D models), CCINIT (CALCCC's class change rules), AMINIT (ALLMAP's world areas), CDINIT
-# (FIELD's card lists) and MPINIT (SETFIELD's floor map).
+# (SETSTAGE), STAGEREADY, STAGEROUND and STAGECLOSE (FIELD), SHINIT (SHOP), DRINIT (SETDRILL) and CCINIT (CALCCC's
+# class change rules, which the game data export reads there); and one in ADDEXP, which no chain reaches. The chains
+# without one: CLOSE and START (empty in every layer), SUNSET (a comment), READY and SCJUMP (the scene dispatch),
+# STAGERAID and SETSTAGEFLAG (a floor's scripted events), BTANINIT and SETL2DMOC (the battle's animations and Live2D
+# models), AMINIT (ALLMAP's world areas), CDINIT (FIELD's card lists) and MPINIT (SETFIELD's floor map).
 
 [[point]]
 name = "amayui.boot.data_layered"
@@ -148,10 +148,27 @@ One experience award, after its bonus and before it is applied (ADDEXP@0xe9). Th
 experience_award_amount: COMMITBTL after a fight (COMMITBTL@0x329) and FIELD (FIELD@0x71e9, @0x8302, @0x837a). \
 ADDEXP has taken the battle slot's unit (current_battle_slot, current_unit_id) and its character \
 (current_character_id: a dependant's owner for カトリト's forms 11 and 12, else unit_character_ids' character or the \
-unit itself), and comes here only when the character is below its level cap (unit_level_caps) and the amount is above 0 (ADDEXP@0x6c..0x8f); the amount is half \
+unit itself), and comes here only when the character is below its level cap (unit_level_caps) and the amount is \
+above 0 (ADDEXP@0x6c..0x8f); the amount is half \
 again when the slot has skill 50 (G[0x62d72][slot][50], ADDEXP@0xc9..0xe2). ADDEXP then adds the amount to \
 character_exp, a level each 100 up to the cap, with the gauge's animation (ADDEXP@0x16d..)."""
 
 [[point.at]]                    # the install the guide lists
 fingerprint = "sha256:d422e36c6cc3955f68acf42c20590a81046d3d92e7d4ed7c7984efb95503a51e"
 site = 0xe9
+
+[[point]]
+name = "amayui.class_change.rules_run"
+script = "CALCCC.BIN"
+description = """
+Every slot of ccinit_chain_script_ids has run for current_character_id (CCINIT, then the appends' $1$CCINIT to \
+$5$CCINIT; CALCCC@0x23 to 0x58), and CALCCC has applied nothing yet (CALCCC@0x5b): the class change block \
+(class_change_title_level, class_change_title_out, class_change_party_cost_delta and the class_change_*_deltas rows, \
+the skill slot replacements and the skill learn flags) holds the sum of the rules that fired in this call, each of \
+which has set bit 0 of its column of character_class_change_state. A title level of 0 means none fired, and CALCCC \
+exits; otherwise it keeps the character's old title, level, party cost, stats and skill flags, adds the deltas to \
+the character and copies the title into character_titles."""
+
+[[point.at]]                    # the install the guide lists
+fingerprint = "sha256:4cfc0f5cd8fc712840c5f3dfebdfe67101f993b250eec9f08f0a3a6b463608c2"
+site = 0x5b

@@ -101,6 +101,17 @@
           "site": 233
         }
       ]
+    },
+    {
+      "name": "amayui.class_change.rules_run",
+      "script": "CALCCC.BIN",
+      "description": "Every slot of ccinit_chain_script_ids has run for current_character_id (CCINIT, then the appends' $1$CCINIT to $5$CCINIT; CALCCC@0x23 to 0x58), and CALCCC has applied nothing yet (CALCCC@0x5b): the class change block (class_change_title_level, class_change_title_out, class_change_party_cost_delta and the class_change_*_deltas rows, the skill slot replacements and the skill learn flags) holds the sum of the rules that fired in this call, each of which has set bit 0 of its column of character_class_change_state. A title level of 0 means none fired, and CALCCC exits; otherwise it keeps the character's old title, level, party cost, stats and skill flags, adds the deltas to the character and copies the title into character_titles.",
+      "at": [
+        {
+          "fingerprint": "sha256:4cfc0f5cd8fc712840c5f3dfebdfe67101f993b250eec9f08f0a3a6b463608c2",
+          "site": 91
+        }
+      ]
     }
   ]
 }
