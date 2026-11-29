@@ -35,6 +35,7 @@ public sealed class IndexBoundsTests
     private static readonly Lazy<OpcodeTable> Himegari = new(() => OpcodeTableJson.Load(Paths.OpcodesJson));
     private static readonly Lazy<OpcodeTable> Kamidori = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433"));
     private static readonly Lazy<OpcodeTable> Arterial = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4438"));
+    private static readonly Lazy<OpcodeTable> Amayui = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4450"));
 
     private static Operand I(long value) => new(0, value);
     private static Operand G(int address) => new(3, address);
@@ -72,6 +73,15 @@ public sealed class IndexBoundsTests
         cases.Add(0x32a, 1, 1000, Past.Halts, "mesh slot 1000 is outside 0..999");
         cases.Add(0x32e, 1, 10, Past.Halts, "light 10 is outside 0..9");
         cases.Add(0x32f, 1, 10, Past.Halts, "light 10 is outside 0..9");
+        // AGE 4.60B's Live2D slots (manager +0xda04, ten) and a model's ten textures: no test in native. Op 0x344 keeps
+        // its slot as given, and the draw skips a slot that holds no model.
+        foreach ((int op, int argument) in new[] { (0x341, 2), (0x342, 1), (0x345, 2), (0x34e, 2), (0x352, 1) })
+            cases.Add(op, argument, 10, Past.Halts, "Live2D slot 10 is outside 0..9");
+        cases.Add(0x344, 2, 10, Past.Continues, "");
+        cases.Add(0x345, 3, 10, Past.Halts, "Live2D texture 10 is outside 0..9");
+        // Op 0x30a's action, 0 to 31, and touch gesture, 0 to 7 (AGE 4.60B).
+        cases.Add(0x30a, 1, 32, Past.AsksYesNo, "SetGesKeyの引数が不正です．");
+        cases.Add(0x30a, 2, 8, Past.AsksYesNo, "SetGesKeyの引数が不正です．");
         // The DIK-to-VK table, 256 entries, which op 0x10e's worker reads at the operand as it comes.
         cases.Add(0x10e, 2, 256, Past.Halts, "scan code 256 is outside 0..255");
         // Numeric glyph styles, 0 to 9: native's test admits 0 to 10 and traces the rest.
@@ -241,14 +251,16 @@ public sealed class IndexBoundsTests
     }
 
     /// <summary>One instruction with <paramref name="value"/> at <paramref name="argument"/> and a cell elsewhere,
-    /// then a marker and the exit. An op Himegari's table does not have runs on 4.33G's, and one that has not either
-    /// on 4.38D's.</summary>
+    /// then a marker and the exit. An op Himegari's table does not have runs on 4.33G's, one that has not either on
+    /// 4.38D's, and one 4.38D's has not on 4.60B's.</summary>
     private static (VirtualMachine, RecordingWaits) Run(int op, int argument, long value,
                                                        ScriptErrorChoice? answer = null)
     {
         bool himegari = Himegari.Value.Argc(op) >= 0;
         bool kamidori = !himegari && Kamidori.Value.Argc(op) >= 0;
-        OpcodeTable table = himegari ? Himegari.Value : kamidori ? Kamidori.Value : Arterial.Value;
+        bool arterial = !himegari && !kamidori && Arterial.Value.Argc(op) >= 0;
+        OpcodeTable table = himegari ? Himegari.Value : kamidori ? Kamidori.Value : arterial ? Arterial.Value
+                                                                                             : Amayui.Value;
         int argc = table.Argc(op);
         Assert.InRange(argument, 1, argc);
         Operand[] operands = Enumerable.Range(0, argc).Select(i => i == argument - 1 ? I(value) : G(0x300 + i))
@@ -263,7 +275,9 @@ public sealed class IndexBoundsTests
         if (answer is { } choice) host.ScriptErrorAnswers.Enqueue(choice);
         var vm = himegari
             ? new VirtualMachine(script, table, host)
-            : new VirtualMachine(script, table, host, build: kamidori ? EngineBuilds.Age433G : EngineBuilds.Age438D);
+            : new VirtualMachine(script, table, host,
+                                 build: kamidori ? EngineBuilds.Age433G : arterial ? EngineBuilds.Age438D
+                                                                                   : EngineBuilds.Age460B);
         vm.Run();
         return (vm, host);
     }

@@ -87,6 +87,8 @@ public class SceneReloadTests
             "_duckReleaseArmed", "_duckRestoreLevel",
             // Whether anything is timed: the reset works it out again (UpdateTimedWork).
             "_timedWork",
+            // AGE 4.60B's sound lists are the PCM's (ctx+0xaaa14), which no reset touches.
+            "_soundLists",
         ],
         [typeof(EngineTick)] = [],
         [typeof(Graphics)] =
@@ -120,6 +122,8 @@ public class SceneReloadTests
             "TiledSurfaceEdgeLength",
             // AGE 4.48I's cull mode is the device's render state, which lasts the process.
             "CullMode",
+            // AGE 4.60B's Live2D slots: op 0x9 clears the Live2D map and keeps the models loaded.
+            "_live2DSlots",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which
             // keeps the persistent flags and counts the generation on.
             "AnimClockDurationTicks", "AnimClockGeneration", "_animClockStartMs", "AnimationServiceFlags",

@@ -710,7 +710,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
-  stands at **P1** (its manifest's `support`).
+  stands at **P2** (its manifest's `support`).
   - **Step 1, the intake, is done (2026-11-29):** every check passes (`build/games/amayui/intake.json`). 941 scripts
     (565 base, 376 in five appends: `APPEND01.AAI` to `APPEND05.AAI`, selectors 1 to 5, 678, 261, 1,689, 425 and 918
     entries), 2,717,721 instructions, 338 distinct opcodes. Catalog: 21,109 entries in eight archives, none of them
@@ -746,13 +746,24 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     handler, `0x308`, `0x30a`, `0x2b` (a tile transition, SC2740), `0x1d7` and `0x1d8` (the sound manager's
     lists, `$3$AUTORUN`) are read there and the eight Live2D ones in "4.60B's Live2D". The game adds no settings
     key; its new file types, `.MOC`, `.MTN` and the models' `.PNG` textures, are the Live2D runtime's to read.
+  - **Step 5, native driving, is done (2026-11-29):** `tools/drive/amayui.toml` and the scenario `amayui-opening`
+    (`engine-re.md`, "Driving native AGE"). The title's and GAMESTART's Live2D model never stops moving, so native's
+    `settle` cannot end there.
+  - **Step 6, the boot, is done (2026-11-29):** the natural boot reaches SN0000's first page
+    (`NaturalBootIntegrationTests`), and `validate.py --level full --game amayui` has it as its terminal gate. The
+    boot reached `0x308`, `0x1d7`, `0x1d8` and the Live2D ops; those and `0x30a`, twelve in all, have handlers
+    (`Age460BOpsTests`). The Live2D ones keep the slots and records and draw nothing. `catalog-scan`: one opcode
+    without a handler, `0x2b` (SC2740). The opening scenario passes on both targets with the same VM positions. Their
+    screens differ by the Live2D model, and on the title and GAMESTART by the stone pillar at the right, which native
+    draws larger and further left; TITLE draws nothing else there, so it is probably one of the model's layers, to be
+    checked when the model draws. SN0000's sky drifts, so the port's `settle` does not end on its pages.
   - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
     SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
     part of Amayui's look and feel so I wouldnt call us P3 complete without it". No runtime can be shipped or
     obtained for Cubism 2, so the port would have its own (`superpowers/specs/2026-11-29-live2d-notes.md`), built
     from the reverse engineering of `AGE.EXE` (the user's answer, that note's §6). It waits on a design. Meanwhile the
-    onboarding's handlers for the ops would keep their state and draw nothing, and the game's own option draws still
-    pictures in the models' place.
+    handlers for the ops keep their state and draw nothing, and the game's own option draws still pictures in the
+    models' place.
 
   Done when it stands at P3 and M3.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:

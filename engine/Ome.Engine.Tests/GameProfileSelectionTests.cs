@@ -278,8 +278,8 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age448I, build);
     }
 
-    /// <summary>天結いキャッスルマイスター is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing
-    /// it would write, and its build is declared from 4.48I.</summary>
+    /// <summary>天結いキャッスルマイスター is being added (docs/adding-a-game.md): it boots (P2), reads nothing it would
+    /// write, and its build is declared from 4.48I.</summary>
     [Fact]
     public void AmayuiIsAddedFromSankaisBuild()
     {
@@ -289,7 +289,7 @@ public sealed class GameProfileSelectionTests
                      (amayui.SysFrontendId, amayui.EngineBuildId, amayui.EngineAbiId, amayui.NaturalBootScript));
         Assert.Equal(["SYS4450"], amayui.ScriptRevisions);
         Assert.True(amayui.Matches(new GameCatalogIdentity("S4IC450", "天結いキャッスルマイスター")));
-        Assert.Equal(("P1", "none"), (amayui.Support.PlayId, amayui.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (amayui.Support.PlayId, amayui.Support.ModdingId));
         Assert.False(amayui.Support.IsPlayable);
         Assert.False(amayui.PersistenceWritesEnabled);
         Assert.NotNull(amayui.Persistence.ReadOnlyReason);

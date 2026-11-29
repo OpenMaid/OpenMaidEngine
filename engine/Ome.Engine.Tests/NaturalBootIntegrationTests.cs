@@ -440,6 +440,25 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>P2 (docs/adding-a-game.md): 天結いキャッスルマイスター's own boot reaches the prologue's first page with
+    /// no opcode skipped, through the title and GAMESTART's settings; ゲーム開始 starts the narration at SN0000 through
+    /// NOVEL (tools/drive/scenarios/amayui-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "amayui")]
+    public void AmayuiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("amayui");
+        // The title's Game Start entry and GAMESTART's ゲーム開始 (tools/drive/amayui.toml, title.start and start.begin).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("amayui", gameRoot, [gameRoot], 1178, 370, (810, 603),
+                                                          maxSteps: 20_000_000, firstScene: "SN0000.BIN");
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("NOVEL.BIN", entered);
+        Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
+        Assert.Equal("呼ばれる神々の戦いがあった。", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against 珊海王の円環's
     /// tutorial scene through the game's ADV module, and its line is the first ADV page of a natural new game.</summary>
     [Fact]

@@ -1026,6 +1026,30 @@ Op 0x1be with the channel fixed at 12. Without a sound manager it writes 0. 創�
 
 Port status (2026-11-12): the audio native keeps voice_mute_next_flags with the native 0xc4/0x1bd/0x1bc transitions and plays a muted voice on channel 12 at volume 0 (-100 dB), so completion and Auto timing are unchanged; a voice held back under fast-forward keeps the flag. A delayed start (0x2c0) clears the request, promoted or not, and plays audibly, as voice_tick_delayed_playback does (Audio.ServiceDelayedVoices, 2026-11-26). AGE 4.45D keeps one request per voice (ctx+0x14c68[3]; op 0x2f7).
 
+### 0x1d7 `reset-sound-list` (u0041DA80, argc 2)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (out)(list) - reset one of the sound manager's numbered lists of sound files, making it if it does not exist.
+- **operand access:** `1` write · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x1d7`; scope=SYS4450 handler. op_0x1d7_handler@0x42e800 records length 5 and writes operand 1 = the PCM's vtable +0x2c (pcm_sound_list_reset@0x48aa60) of operand 2. For n < 0 that returns -1. When the count (+0x52c - +0x528 >> 4) is at most n - 1 it resizes the lists to n (0x48a9b0), pushes a 0 into each empty one, clears list n through vtable +0x30 (pcm_sound_list_clear@0x48a170, a resize to one entry for 1 <= n <= count) and returns the count less one; otherwise it clears list n and returns 0, so list 0 does nothing (its n == 0 branch is unreachable). The image reads the PCM's pointer only in ops 0x1d6 to 0x1d8, engine_load_sys4ini_catalog (0x414e92), engine_initialize (0x417c8e) and the sound settings' apply 0x40a8a0; the PCM's play (vtable +0x8, 0x48db80: channel 11, an id whose top byte is n names entry id & 0xffffff of list n, else entry id - 2 of the base list at +0x518) has no caller but its vtable. The handler is the same code since 4.33G (tools/ghidra_port_names.py, similarity 1.00).
+
+The sound manager (class PCM, ctx+0xaaa14) keeps numbered lists of sound files at +0x528, list n at index n - 1, each a vector of resource ids whose entry 0 holds 0. A list past the last is made, with every missing list before it, each holding its entry 0, and operand 1 gets the new count less one; a list that exists is cut back to its entry 0 and list 0 is left alone, both giving 0; a negative list gives -1. Native plays a list's file on channel 11 through the PCM's own play, which no op reaches. 天結いキャッスルマイスター's $3$AUTORUN runs 1D7 [0x1396] 1, once; no other supported game runs the op. Port: VirtualMachine.OpResetSoundList through Audio.ResetSoundList, which plays nothing.
+
+### 0x1d8 `add-to-sound-list` (u0041DAD0, argc 3)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (out)(list)(file) - add a sound file to one of the sound manager's numbered lists.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x1d8`; scope=SYS4450 handler. op_0x1d8_handler@0x42e850 records length 7, fetches operand 3 then operand 2, and writes operand 1 = the PCM's vtable +0x3c (pcm_sound_list_add@0x48a1b0) of operands 2 and 3. For 1 <= n <= the count it scans entries 1 to the end for a 0 and stores the file there, returning the bare index; else it appends the file (a vector push_back) and returns (size - 1) | n << 24; otherwise -1. The handler is the same code since 4.33G (tools/ghidra_port_names.py, similarity 1.00).
+
+The sound manager (class PCM, ctx+0xaaa14) keeps numbered lists of sound files at +0x528, list n at index n - 1, each a vector of resource ids whose entry 0 holds 0. The file goes into the list's first entry after entry 0 that holds 0, and operand 1 gets that entry's index; with no such entry it goes at the end, and operand 1 gets list << 24 | its index, the id the PCM's play reads. A list that does not exist gives -1. 天結いキャッスルマイスター's $3$AUTORUN runs 1D8 [0x70801e] 1 $3$BGM061.OGG once, after op 0x1d7 made list 1, and so gets 0x1000001; no script reads 0x70801e, and no other supported game runs the op. Port: VirtualMachine.OpAddToSoundList through Audio.AddToSoundList.
+
 ### 0x2bf `schedule-sfx-start` (schedule-sfx-start, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`
@@ -3799,6 +3823,102 @@ The port keeps both in Scene3DState (EffectBlendMode, LeafColorArgb) and lowers 
 
 AGE 4.48I only. The graphics manager keeps the mode (+0xd9e0, 3 from its constructor) and sets the render state at once; a device reset sets it again. Nothing else changes it, so it lasts the process, through op 0x9's reset and a load. The sprites' draw sets its own cull mode (D3DX's sprite state block), so it decides only the polygons (ops 0x320 to 0x323) and the 3D draws. 珊海王の円環's MAP and SETMAPTEX pass 1 before they build the map's polygons. Port: VirtualMachine.OpSetCullMode, GfxState.CullMode, which the polygons' lowering culls by; a value other than 1 and 2 culls as 3. The title's leaves and the models keep D3DCULL_CCW: no game of the build draws them.
 
+### 0x341 `load-live2d-model` (341, argc 2)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (file)(slot) - load a Live2D model (.MOC) into one of the ten Live2D slots.
+- **operand access:** `1` read · `2` read (Live2D slot 0..9, untested)
+- **control (port handler):** waits never; leaves falls, jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x341`; scope=SYS4450 handler. op_0x341_load_live2d_model@0x427ba0 records length 5, fetches operand 1, opens and locks its catalog record, fetches operand 2 and calls gfx_live2d_slot_load_model@0x4a1860(file, data, size, slot), which releases the slot's wrapper (manager +0xda04 + slot * 4, no test), reads the record, makes a wrapper (age_live2d_model_ctor@0x478270) and loads the moc; a result other than 1 formats 0x5203ac with the record's name and throws it with flags 0x10007. docs/engine-re.md, "4.60B's Live2D".
+
+AGE 4.60B only. The slot releases the model it held, then loads the file; a file that does not load throws 「L2Dモデルファイル %s の読み込みに失敗しました」 (flags 0x10007), the slot left empty. The slot is indexed unchecked. SETL2DMOC and its append copies load the model their caller names in global 0xf8c46, with its textures, into the slot of global 0xf8c47. Port: VirtualMachine.OpLoadLive2DModel through Graphics.LoadLive2DModel, which finds the .MOC record and keeps its id in the slot (GfxState.Live2D.cs). The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x342 `release-live2d-model` (342, argc 1)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (slot) - release a Live2D slot's model.
+- **operand access:** `1` read (Live2D slot 0..9, untested)
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x342`; scope=SYS4450 handler. op_0x342_release_live2d_model@0x427c70 records length 3 and calls gfx_live2d_slot_release@0x4a1a60(operand 1), which with a wrapper at +0xda04 + slot * 4 releases it (age_live2d_model_release; the last one calls Live2D::dispose), deletes it and zeroes the slot.
+
+AGE 4.60B only. The slot's wrapper is released and the slot left empty; an empty slot stays empty. The slot is indexed unchecked. Port: VirtualMachine.OpReleaseLive2DModel through GfxState.ReleaseLive2DSlot. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x344 `attach-live2d-model` (344, argc 2)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (handle)(slot) - the handle's Live2D record draws the model in a Live2D slot.
+- **operand access:** `1` read · `2` read (Live2D slot 0..9, untested)
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x344`; scope=SYS4450 handler. op_0x344_attach_live2d_model@0x427cb0 records length 5, fetches operand 2 then operand 1, and calls gfx_model_set_live2d_slot@0x4afbf0(handle, slot): gfx_live2d_model_get_or_create@0x4aaca0, flags |= 1, +0x4 = the slot, manager +0xb5ac = 1. docs/engine-re.md, "4.60B's Live2D".
+
+AGE 4.60B only. The record, in the graphics manager's fourth map (+0x448, beside the objects', the polygons' and 4.43B's models'; made when the handle has none), gets flags bit 0 and the slot, unchecked; the frame walk draws it in handle order when the slot holds a model. TITLE runs 344 0x14 0. Port: VirtualMachine.OpAttachLive2DModel through GfxState.SetLive2DModelSlot. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x345 `load-live2d-texture` (345, argc 3)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (file)(slot)(number) - load a .PNG as a Live2D model's texture of that number.
+- **operand access:** `1` read · `2` read (Live2D slot 0..9, untested) · `3` read (Live2D texture 0..9, untested)
+- **control (port handler):** waits never; leaves falls, jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x345`; scope=SYS4450 handler. op_0x345_load_live2d_texture@0x427cf0 records length 7, fetches operand 1 and opens its record, then operands 3 and 2, and calls gfx_live2d_slot_load_texture@0x4a1970, which reads the record and calls age_live2d_model_load_texture@0x478370: false with no model (+0x0), else a D3DX texture from the data into the wrapper's dword 9 + number and ALive2DModel::setTexture(number, texture); a result other than 1 formats 0x5203dc and throws it with flags 0x10007.
+
+AGE 4.60B only. A file that does not load, or a slot that holds no model, throws 「L2Dテクスチャファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot and the number (the wrapper's ten textures) are indexed unchecked. Port: VirtualMachine.OpLoadLive2DTexture through Graphics.LoadLive2DTexture. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x349 `set-live2d-translation` (349, argc 4)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (handle)(x)(y)(z) - the Live2D record's translation.
+- **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x349`; scope=SYS4450 handler. op_0x349_set_live2d_object_translation@0x427f30 records length 9, fetches operands 2 to 4 as floats and operand 1, and calls gfx_model_set_translation@0x4aff80 on the Live2D map: gfx_live2d_model_get_or_create, +0x4c = 1, D3DXMatrixTranslation at +0x150, manager +0xb5ac = 1.
+
+AGE 4.60B only; op 0x337 on the Live2D map. The record (made when the handle has none) gets D3DXMatrixTranslation at +0x150 and its transform flag (+0x4c). BTL, INFOEN and RTN_M017 place their models with it. Port: VirtualMachine.OpSetLive2DTranslation through GfxState.SetLive2DModelTranslation. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x34d `start-live2d-translation-tween` (34D, argc 6)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (handle)(delay)(duration)(x)(y)(z) - a timed translation of a Live2D record.
+- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34d`; scope=SYS4450 handler. op_0x34d_start_live2d_object_translation_tween@0x428170 records length 13, fetches operands 4 to 6 as floats, then 3, 2 and 1, and calls gfx_model_start_translation_tween@0x4b0280: gfx_live2d_model_get_or_create, then with flags bit 0 set flags |= 2, +0x18 = 0, +0x28 = the delay, +0x3c = the duration, +0x4c = 1, D3DXMatrixTranslation at +0x190, manager +0xb5ac = 1 and +0xb5b4 = 1. gfx_model_compose_world_matrix@0x4a07f0 steps it (docs/engine-re.md, "4.60B's Live2D").
+
+AGE 4.60B only; as 4.43B's op 0x33a on the Live2D map. The record is made when the handle has none, and only one with a slot (flags bit 0) starts: flags bit 1, the start (+0x18) back to 0, the delay (+0x28) and the duration (+0x3c) in milliseconds, and the target translation (+0x190); the frame walk blends to it on the manager's clock. BTL slides its models with it. Port: VirtualMachine.OpStartLive2DTranslationTween through GfxState.StartLive2DModelTranslationTween. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x34e `load-live2d-motion` (34E, argc 4)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (file)(slot)(which)(loop) - load a Live2D motion (.MTN) into a slot and start it.
+- **operand access:** `1` read · `2` read (Live2D slot 0..9, untested) · `3` read · `4` read
+- **control (port handler):** waits never; leaves falls, jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x34e`; scope=SYS4450 handler. op_0x34e_load_live2d_motion@0x428200 records length 9, fetches operand 1 and opens its record, then operands 4, 3 and 2, and calls gfx_live2d_slot_load_motion@0x4a19f0, which reads the record and calls age_live2d_model_load_motion@0x478640(which, data, size, loop): 0 with no model; else Live2DMotion::loadMotion into +0x4 (which 0) or +0x8, and with no Live2D error the pending fade-in (+0x18 flag, +0x1c value) and fade-out (+0x19, +0x20) go to the motion's +0x4 and +0x8 and are cleared, MotionQueueManager::startMotion(motion, 1), and for motion A age_live2d_model_set_loop@0x4784d0 (+0x14 = loop > 0, signed, copied to the motion's +0x24) and +0x15 = 1, for motion B +0x16 = 1. A result other than 1 formats 0x520410 and throws it with flags 0x10007.
+
+AGE 4.60B only. Which 0 loads the looping motion A, which loops when the loop operand is above 0; any other value the one-shot motion B. A pending fade-in or fade-out of op 0x352 goes to the motion and is cleared, and the slot's motion queue starts it. A file that does not load, or a slot that holds no model, throws 「L2Dモーションファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot is indexed unchecked. Port: VirtualMachine.OpLoadLive2DMotion through Graphics.LoadLive2DMotion. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
+### 0x352 `set-live2d-fade-override` (352, argc 3)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (slot)(which)(milliseconds) - the fade-in or fade-out of the next motion a slot loads.
+- **operand access:** `1` read (Live2D slot 0..9, untested) · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x352`; scope=SYS4450 handler. op_0x352_set_live2d_fade_override@0x4283b0 records length 7, fetches operands 3, 2 and 1, and calls gfx_live2d_slot_set_fade_override@0x4a1ac0 on the slot's wrapper: which 0 age_live2d_model_set_fade_in_override (+0x18 = 1, +0x1c = the milliseconds), else the fade-out one (+0x19, +0x20).
+
+AGE 4.60B only. Which 0 sets the fade-in, any other value the fade-out; the next op 0x34e into the slot takes it in place of the motion file's own and clears it. The slot is indexed unchecked, and a slot with no model is written through a null wrapper. Port: VirtualMachine.OpSetLive2DFadeOverride through GfxState.SetLive2DFadeOverride; the port halts on a slot with no model. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item).
+
 ## input
 
 ### 0x86 `set-cursor-resource` (u0041B210, argc 1)
@@ -4469,6 +4589,30 @@ AGE 4.48I only. AGE:reg's read of the setting by which a click skips an effect a
 - **evidence:** method=native-re; confidence=high; profiles=sankai; revisions=SYS4448; artifact=`珊海王の円環 SYS4448 Ghidra /sankai/4.48I and the complete 珊海王の円環 catalog`; site=`vm-map/opcodes.toml opcode 0x307`; scope=SYS4448 handler. op_0x307_write_effect_skip_on_click@0x426300 records length 3 and calls AGE:reg's write with "system:EffectSkipOnClick" and operand 1.
 
 AGE 4.48I only. AGE:reg's write of the setting, which the effect waits read on each trigger; AGE writes SYS4REG.INI when it quits, the port's store at once. 珊海王の円環's CONFIG1 writes its check box (2 sites) and INITREGINPUT writes 1. Port: VirtualMachine.OpSetEffectSkipOnClick through SavesAndSettings.WriteSetting.
+
+### 0x308 `set-touch-registration` (308, argc 1)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (mode) - register the window for touch input, or unregister it.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x308`; scope=SYS4450 handler. op_0x308_set_touch_mode@0x426b20 records length 3 and calls window_set_touch_registration@0x407b20(hwnd ctx+0x5eb54, operand 1). That loads USER32.DLL (on failure it stores the mode at ctx+0x1e88, which no code reads, and returns); with bit 0 of the mode clear and bit 0 of AGE:reg's "system:LimitTouch" clear it calls RegisterTouchWindow(hwnd, 2), else UnregisterTouchWindow(hwnd). The op is new in 4.60B: 4.48I's dispatch has none (build/revision-diff/sankai-amayui.md).
+
+AGE 4.60B only. Native registers the window (RegisterTouchWindow, TWF_WANTPALM) when bit 0 of the mode and of system:LimitTouch are clear, and unregisters it otherwise. 天結いキャッスルマイスター's ADV scripts run 308 1 before a text run and 308 0 after it (31,279 sites in 345 scripts). Port: VirtualMachine.OpSetTouchRegistration reads the mode and does nothing, since the port has no touch input.
+
+### 0x30a `map-touch-gesture` (30A, argc 2)
+- **observed by:** amayui (SYS4450)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
+- **semantic status:** investigated
+- **summary:** (action)(gesture) - map a touch gesture to an input action.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x30a`; scope=SYS4450 handler. op_0x30a_set_touch_gesture_entry@0x426b60 records length 5, fetches operand 2 then operand 1, and with operand 1 below 0x20 and operand 2 below 8 (unsigned) stores ctx+0x1ec4 + operand 2 * 4 = operand 1 (the input manager at ctx+0x408, so its +0x1abc); otherwise it throws 「SetGesKeyの引数が不正です．」 (0x520360) with flags 0x10005. input_manager_initialize_defaults@0x477dd0 sets the eight entries to -1 at 0x477fa5 to 0x477fcf; input_touch_gesture_action_bit@0x477c50 is the only reader. The op and the reader are new in 4.60B (build/revision-diff/sankai-amayui.md).
+
+AGE 4.60B only. Native keeps the action in the input manager's table of eight gestures (+0x1abc, each -1 at first), and while input is polled its action-mask poll ORs in the current gesture's action (input_touch_gesture_action_bit@0x477c50). An action of 32 or more or a gesture of 8 or more, unsigned, throws SetGesKey's argument error. SYSTEM4 runs 30A 6 5, beside its joystick and mouse maps. Port: VirtualMachine.OpMapTouchGesture through InputBindings.MapTouchGesture, which keeps the table; with no touch input no gesture is ever current.
 
 ## marker
 
@@ -5340,24 +5484,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1d6`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x1d7 `u0041DA80` (u0041DA80, argc 2)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1d7`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1d8 `u0041DAD0` (u0041DAD0, argc 3)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1d8`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x1d9 `u0041DB20` (u0041DB20, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5526,24 +5652,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2d9`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x308 `308` (308, argc 1)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x308`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x30a `30A` (30A, argc 2)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x30a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x30c `30C` (30C, argc 1)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5551,78 +5659,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=med
 - **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x30c`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x341 `341` (341, argc 2)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x341`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x342 `342` (342, argc 1)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x342`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x344 `344` (344, argc 2)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x344`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x345 `345` (345, argc 3)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x345`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x349 `349` (349, argc 4)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x349`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x34d `34D` (34D, argc 6)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x34d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x34e `34E` (34E, argc 4)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x34e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x352 `352` (352, argc 3)
-- **observed by:** amayui (SYS4450)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4450`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x352`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x353 `353` (353, argc 2)
 - **observed by:** none in recorded corpora

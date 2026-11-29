@@ -8,13 +8,22 @@ namespace Ome.Engine.Model;
 // (docs/backlog.md, "The models are not drawn (AGE 4.43B)").
 public sealed partial class GfxState
 {
-    /// <summary>A model record (native's 143 dwords; gfx_model_record_init@0x48cd50 gives the defaults).</summary>
+    /// <summary>A model record (native's 143 dwords; gfx_model_record_init@0x48cd50 gives the defaults). AGE 4.60B's
+    /// Live2D map holds the same records (GfxState.Live2D.cs).</summary>
     public sealed class GfxModel
     {
-        /// <summary>Flags bit 0: op 0x330 has given the model a mesh slot.</summary>
+        /// <summary>Flags bit 0: op 0x330 has given the model a mesh slot, or op 0x344 a Live2D slot.</summary>
         public bool Made;
-        /// <summary>The mesh slot op 0x329 loaded (+0x4).</summary>
+        /// <summary>The mesh slot op 0x329 loaded, or in the Live2D map op 0x341's Live2D slot (+0x4).</summary>
         public int MeshSlot;
+        /// <summary>Flags bit 1: a timed transform runs (AGE 4.60B's op 0x34d).</summary>
+        public bool Tweening;
+        /// <summary>The timed transforms' start (+0x18), 0 until the frame walk first steps them.</summary>
+        public long TweenStartMs;
+        /// <summary>The timed translation's delay (+0x28) and duration (+0x3c), in milliseconds.</summary>
+        public long TranslationDelayMs, TranslationDurationMs;
+        /// <summary>The timed translation's target (+0x190).</summary>
+        public Matrix4x4 TranslationTarget = Matrix4x4.Identity;
         /// <summary>Op 0x33b's three floats (+0x8 to +0x10), which only the frame walk's model draw reads.</summary>
         public Vector3 Vector8;
         /// <summary>Op 0x332's blend mode (+0x14).</summary>

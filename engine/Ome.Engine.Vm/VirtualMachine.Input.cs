@@ -344,6 +344,27 @@ public sealed partial class VirtualMachine : IInterpreterInput
         return StepResult.Next;
     }
 
+    // 0x308 (mode): AGE 4.60B registers the window for touch (RegisterTouchWindow, TWF_WANTPALM) when bit 0 of the
+    // mode and of system:LimitTouch are clear, and unregisters it otherwise (op_0x308_set_touch_mode@0x426b20 over
+    // window_set_touch_registration@0x407b20). 天結いキャッスルマイスター's ADV scripts run 308 1 before a text run and
+    // 308 0 after it. The port has no touch input, so there is nothing to register.
+    private StepResult OpSetTouchRegistration(Instruction ins, int pc)
+    {
+        _ = Read(ins.Args[0]);
+        return StepResult.Next;
+    }
+
+    // 0x30a (action)(gesture): a touch gesture's action (op_0x30a_set_touch_gesture_entry@0x426b60 of AGE 4.60B, into
+    // the input manager's +0x1abc). An action of 32 or more or a gesture of 8 or more, unsigned, throws SetGesKey's
+    // argument error with flags 0x10005.
+    private StepResult OpMapTouchGesture(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (!InputBindings.MapTouchGesture(unchecked((int)Read(a[0])), unchecked((int)Read(a[1]))))
+            return YesNoScriptError(BadArgument("SetGesKey"), pc);
+        return StepResult.Next;
+    }
+
     // 0x2fa (flags): the input manager's +0x1a74 (op_0x2fa_set_joystick_axes_ignored@0x425e40 of AGE 4.45D). With
     // bit 0 set the axes make no directions; the POV still does.
     private StepResult OpSetJoystickAxesIgnored(Instruction ins, int pc)

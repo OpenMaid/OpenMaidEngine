@@ -49,6 +49,12 @@ public sealed class ResourceMap
         => ResolveTypedPacked(resourceId, "mesh", "an X record",
             entry => entry.Name.EndsWith(".X", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>AGE 4.60B's Live2D files: op 0x341's <c>.MOC</c>, op 0x345's <c>.PNG</c> and op 0x34e's <c>.MTN</c>, by
+    /// <paramref name="extension"/>.</summary>
+    public AssetEntry? ResolveLive2DFile(long resourceId, string extension)
+        => ResolveTypedPacked(resourceId, "Live2D", $"a {extension} record",
+            entry => entry.Name.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Decode a Direct3D .X record (<see cref="XMeshDecoder"/>). Throws <see cref="XMeshFormatException"/> for
     /// bytes that are no text .X file, as D3DX's load fails for a file it cannot read.</summary>
     public XMesh DecodeMesh(AssetEntry entry) => XMeshDecoder.Decode(_store.ReadAll(entry), entry.Name);

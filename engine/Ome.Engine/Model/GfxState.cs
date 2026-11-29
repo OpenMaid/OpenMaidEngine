@@ -39,6 +39,8 @@ public sealed partial class GfxState
         public readonly List<long> OrderedPolygonHandles = new();
         // AGE 4.43B's models: a third map keyed by the same handles (native owner +0x43c; GfxState.Models.cs).
         public readonly Dictionary<long, GfxModel> Models = new();
+        // AGE 4.60B's Live2D models: a fourth map keyed by the same handles (native owner +0x44c; GfxState.Live2D.cs).
+        public readonly Dictionary<long, GfxModel> Live2DModels = new();
         // Ops 0x229-0x22e address one embedded gfx-object record outside the ordinary object map. Its sampled
         // matrix is post-multiplied onto only the selected handle range during native composition. FIELD uses
         // this as its map camera while the surrounding dungeon UI remains screen-fixed.
