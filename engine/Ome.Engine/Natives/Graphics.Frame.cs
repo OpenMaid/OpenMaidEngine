@@ -140,6 +140,15 @@ public sealed partial class Graphics
             RenderObject v = visible[index];
             effects.At(v.Handle, items);
             perf?.RecordObject(v.TimeVarying);
+            if (v.Live2D is { } model)
+            {
+                // A model in a blur's source range is drawn here, unblurred, as a polygon is (docs/backlog.md).
+                int drawn = LowerLive2D(model, 1f, items);
+                if (drawn == 0) perf?.RecordSkippedLayer();
+                if (decisions != null) decisions[v.Handle] = $"z{z} LIVE2D meshes={drawn}";
+                z++;
+                continue;
+            }
             if (v.Polygon is { } polygon)
             {
                 // A polygon in a blur's source range is drawn here, unblurred (docs/backlog.md).
@@ -310,6 +319,12 @@ public sealed partial class Graphics
                 if (LowerPolygon(polygon, (float)transition.Progress, items)) lowered++;
                 continue;
             }
+            if (source.Live2D is { } model)
+            {
+                // And its Live2D models, which the same walk draws (live2d design §2.1).
+                if (LowerLive2D(model, (float)transition.Progress, items) > 0) lowered++;
+                continue;
+            }
             Affine2D matrix = ObjectMatrix(source);
             float opacity = source.Alpha / 255f * (float)transition.Progress;
             int? rawSlot = State.TryGetSourceSlot(source.Handle, out int slot) ? slot : null;
@@ -376,7 +391,7 @@ public sealed partial class Graphics
             RenderObject source = visible[index];
             bool contains = directional?.Contains(source.Handle) ?? radial!.Value.Contains(source.Handle);
             if (!contains || source.DirectionalBlurTransition != null || source.RadialBlurTransition != null
-                || source.Polygon != null)
+                || source.Polygon != null || source.Live2D != null)
                 continue;
             perf?.RecordObject(source.TimeVarying);
             Affine2D baseMatrix = ObjectMatrix(source);
@@ -465,6 +480,12 @@ public sealed partial class Graphics
                 if (LowerPolygon(polygon, 1f, items)) lowered++;
                 continue;
             }
+            if (item.Live2D is { } model)
+            {
+                // gfx_present_object_range@0x4b4460 walks the Live2D map with the objects (live2d design §2.1).
+                if (LowerLive2D(model, 1f, items) > 0) lowered++;
+                continue;
+            }
             Affine2D matrix = ObjectMatrix(item);
             int? rawSlot = State.TryGetSourceSlot(item.Handle, out int slot) ? slot : null;
             SurfaceTexture? texture = rawSlot != null
@@ -545,6 +566,25 @@ public sealed partial class Graphics
 
         SurfaceTexture? PolygonTexture(PolygonTextureState state)
             => state.Slot < 0 ? null : ResolveSurfaceTexture(state.Slot, state.ResourceId);
+    }
+
+    // A Live2D model as one textured polygon item for each mesh, in draw order (live2d design §3.4), at an opacity the
+    // caller gives (a transition's progress, else 1). A mesh whose picture is missing is drawn untextured, as Direct3D
+    // draws a mesh with no texture bound: its vertex colour alone.
+    private int LowerLive2D(Live2DRenderState model, float opacity, List<FrameItem> items)
+    {
+        int drawn = 0;
+        foreach (Live2DMeshRenderState mesh in model.Meshes)
+        {
+            if (mesh.Geometry.Vertices.Length == 0) continue;
+            SurfaceTexture? texture = mesh.TextureResourceId >= 0 ? ResolveLive2DTexture(mesh.TextureResourceId) : null;
+            items.Add(texture is { } picture
+                ? FrameItem.PolygonItem(mesh.Geometry, opacity, picture.Image, picture.AssetId, picture.IsDynamic,
+                                        picture.AssetId, -1)
+                : FrameItem.PolygonItem(mesh.Geometry, opacity));
+            drawn++;
+        }
+        return drawn;
     }
 
     private static Affine2D ObjectMatrix(in RenderObject item)

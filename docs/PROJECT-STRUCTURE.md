@@ -210,6 +210,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   │                                       --control channel
     │   ├── frida_runtime.py                    `frida` with shutdown at exit (removes its %TEMP% folder);
     │   │                                       every Frida tool imports Frida through it
+    │   ├── live2d_check.py                     the Live2D check against a running native AGE 4.60B: its
+    │   │                                       parameters and mesh points against Ome.Cli live2d-pose's
     │   ├── drive_mcp.py (+ test_drive_mcp.py)  MCP server: the driver's operations as five agent tools
     │   ├── drive/                              the driver's data: <game>.toml (points, sandbox settings,
     │   │                                       native engine pointer / polling / dialog policy, hook values
@@ -372,6 +374,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       decoders, the language-asset store, and resource facade; the opcode
     │                                       table loader, including the embedded build/opcodes.json every linker
     │                                       reads (OpcodeTableJson.LoadEmbedded; launcher spec §5.9)
+    │   ├── Ome.Engine/Moc/                  the Live2D runtime (docs/superpowers/specs/2026-11-29-live2d-
+    │                                       design.md): the .MOC and .MTN readers, a model's parameters and
+    │                                       evaluation (MocPose: pivots, deformers, meshes, parts, draw order),
+    │                                       the motions and their queue; no engine dependency
     │   ├── Ome.Engine/Text/                 deterministic AGE compositor/layout, retained live/History glyph
     │                                       and wait-atlas publication, bounded font/glyph cache primitives (the
     │                                       cache narrows masks), and presented text's line breaking, alignment

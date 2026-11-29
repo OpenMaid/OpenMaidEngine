@@ -986,7 +986,7 @@ scoped to SYS4443, when it is implemented. Operand indexes count from 1.
 | `0x334` | `op_0x334_reset_model_transform@0x426080` | the model's matrices back to identity |
 | `0x335` | `op_0x335_set_model_scale@0x4260c0` | scaling in percent (float operands) |
 | `0x337` | `op_0x337_set_model_translation@0x4261e0` | a translation |
-| `0x33b` | `op_0x33b_set_model_vector_8@0x426430` | three floats at the model's `+0x8`, whose reader is the frame walk's model draw, not read yet |
+| `0x33b` | `op_0x33b_set_model_vector_8@0x426430` | three floats at the model's `+0x8`: the pivot the world matrix scales and turns about (`gfx_model_compose_world_matrix`, read in 4.60B, "4.60B's Live2D") |
 | `0x33e` | `op_0x33e_rotate_model_axis@0x426560` | multiplies the model's rotation by a rotation about an axis, in degrees |
 | `0x33d` | `op_0x33d_set_projection@0x426510` | the projection's field of view in degrees, near and far, which the display's effects take at once |
 | `0x33f` | `op_0x33f_set_scene_effect_blend_color@0x4265f0` | the scene effect's blend mode and colour |
@@ -1554,7 +1554,7 @@ The classes' fields, in the order read:
 | `ParamDefFloat` (`0x83`) | minimum, maximum and default, then its `ParamID` |
 | `PartsData` (`0x85`) | two bits, its `PartsDataID`, its deformers, its meshes |
 | `BDAffine` (`0x44`), the rotation deformer | its id and its target's, a `PivotManager`, an `AffineEnt` for each pivot (`0x45`: origin, scale, rotation in degrees and, from version 10, two reflect bytes), and from version 10 each pivot's opacity |
-| `BDBoxGrid` (`0x41`), the warp deformer | its id and its target's, columns and rows, a `PivotManager`, each pivot's grid points (a float array), each pivot's opacity |
+| `BDBoxGrid` (`0x41`), the warp deformer | its id and its target's, rows and columns, a `PivotManager`, each pivot's grid points (a float array), each pivot's opacity |
 | `PivotManager` (`0x42`) | an array of `ParamPivots` (`0x43`: a `ParamID`, a count and the parameter's pivot values) |
 | `DDTexture` (`0x46`), the art mesh | its id and its target deformer's, a `PivotManager`, its average draw order, each pivot's draw order and opacity; then its texture, point and polygon counts, the indices, each pivot's points, the UVs and, from version 8, option flags (bit 0: an int follows; bits 1 to 4: the blend, 0 normal, 1 additive, 2 multiply; bit 5 clears the mesh's `+0x44`) |
 
@@ -1570,31 +1570,122 @@ PNGs, one to three to a model. The 330 `.MTN` motions are Live2D Animator's text
 0x4be490`): `# Live2D Animator Motion Data`, `$fps=30`, `$fadein=` and `$fadeout=` in milliseconds, then a line of
 comma-separated values, one for each frame, for each parameter.
 
-The evaluation is in a few functions: each deformer's slots `setupInterpolate`, `setupTransform` and
-`transformPoints` (`live2d_BDAffine_setupInterpolate@0x4ccfb0` is 2,940 bytes, the warp's
-`live2d_BDBoxGrid_transform_points_impl@0x4ce040` 3,265), the point interpolation over pivots
-(`live2d_interpolate_points@0x4cba60`, 2,148), the pivot manager (`0x4caa80` to `0x4caf00`), the mesh's slots
-(`0x4c8320` to `0x4c8bc0`) and the draw (`0x4c1ea0`, 1,814). Their bodies are not read yet.
+**The evaluation (read 2026-11-29).** `live2d_ModelContext_init@0x4c5050` runs once the model is read. It takes the
+parts in the file's order, and gives each deformer and mesh a context that records its part. It sorts the deformers so
+that each comes after its target. Pass after pass, it appends every deformer whose target is the canvas (`DST_BASE`) or
+a deformer already appended, and a deformer whose target never appears is dropped. Then it adds each parameter with its
+default, minimum and maximum.
 
-**The slots.** The graphics manager (`ctx+0xa609c`) keeps ten at `+0xda04`. Each is AGE's wrapper of 0x4c bytes
+Each frame, after the motions write the parameters, `live2d_ModelContext_update@0x4c4c40` marks a parameter changed when
+its value differs from the last update's. It then runs `setupInterpolate` and `setupTransform` for each deformer in
+sorted order, then for each mesh. It files each mesh in a bucket by its interpolated draw order. The update clamps
+nothing; the setter does (see "The motions"). A deformer or mesh none of whose own parameters changed skips
+`setupInterpolate` and keeps the last frame's values. `setupTransform` always runs, and the first update after the load
+interpolates everything.
+
+A deformer or mesh keys its values to up to five parameters, each with a rising list of pivot values. It stores one
+value set for each combination of pivots, with the first parameter varying fastest. For each parameter,
+`live2d_PivotManager_calcPivotValue@0x4cab10` finds the pivots around its value, with a tolerance of `1e-4f`:
+
+- within the tolerance of a pivot, it takes that pivot alone;
+- between two pivots, it takes the lower one and the fraction t;
+- below the first pivot or above the last, it takes the end pivot and marks the object outside.
+
+`live2d_PivotManager_calcPivotIndexies@0x4cad50` turns the n parameters that lie between pivots into 2^n corners. The
+interpolators blend those corners multilinearly:
+
+- `live2d_interpolate_int@0x4caf40` for the draw order, truncating to an integer after each pairwise blend;
+- `live2d_interpolate_float@0x4cb570` for opacities;
+- `live2d_interpolate_points@0x4cba60` for points.
+
+From five parameters on, they sum weighted corners instead (the orders are below).
+
+`live2d_BDAffine_setupInterpolate@0x4ccfb0` blends the rotation deformer's origin, its two scales and its rotation in
+degrees, with no wrapping. Its reflect flags come from the first corner's pivot.
+`live2d_BDAffine_transformPoints@0x4ccc60` maps a point by the rotation, the reflections, one scale and the origin. That
+scale is the total scale, the deformer's x scale times its parent's total scale; the y scale is never used.
+
+Under a parent deformer, `live2d_BDAffine_setupTransform@0x4cdb40` maps the origin through the parent. It turns the
+rotation by the angle through which the parent turns a short probe pointing up the canvas
+(`live2d_BDAffine_getDirectionOnDst@0x4ccd40`). The probe is 10 units long under a rotation parent and 0.1 under a warp.
+When the probe maps to no movement it is shortened tenfold, up to ten times. The deformer's total opacity is its own
+times its parent's.
+
+`live2d_BDBoxGrid_transform_points_impl@0x4ce040` maps a point of the unit square onto the warp deformer's grid of W by
+H cells (`+0x14` and `+0x18`). It splits the point's cell along a diagonal into two triangles and blends the three
+points of the triangle that holds it.
+
+Outside the square it fits an affine map to the grid's four corners. Beyond -2 or 3 on either axis, a point follows that
+map alone. Between the grid and those lines, the band is cut into cells whose outer corners come from the map and whose
+inner corners come from the grid's edge, each split into triangles the same way.
+
+A point inside the square that the cell test misses through rounding is left unwritten. The deformer has no scale of its
+own: its total scale is its parent's.
+
+**The orders.** The evaluation runs at the x87's single precision ("The precision" below), so each
+operation rounds to a float and a sum's order changes its result. These are native's orders, read from the
+instructions' bytes on 2026-11-29 (Ghidra prints `D8 C8+i` and `DC C8+i` both as `FMUL STi`); `u` is `1 - t`:
+
+- **The draw order**, up to four parameters: pairs along `t0`, then the results' pairs along `t1`, and so on, each
+  `(int)((b - a) × t + a)`, truncated.
+- **The opacities**, up to four: each pair `a + (b - a) × t0`; with two parameters `u1 × pair0 + t1 × pair2`, and with
+  three and four the same nesting along `t2`, then `t3`.
+- **The points**, with one parameter `p1 × t0 + p0 × u0`. With two, `((p3 w3 + p2 w2) + p1 w1) + p0 w0`, where
+  `w0 = u1 u0`, `w1 = u1 t0`, `w2 = u0 t1` and `w3 = t1 t0`. With three, the weights `(u2 u1) u0`, `(u2 u1) t0`,
+  `(u2 u0) t1`, `(u2 t1) t0`, `(u1 u0) t2`, `(u1 t2) t0`, `(u0 t2) t1` and `t0 (t1 t2)`, summed from the last corner
+  down. With four, nested: each pair `p(b) u0 + p(b+1) t0`, then the pairs' pairs `x u1 + y t1`, then along `t2`, and
+  the result `x u3 + y t3`.
+- **From five parameters**, every interpolator, the rotation deformer's included, weighs each corner by the product of
+  its `t` or `u`, multiplied from the first parameter. It sums the even corners and the odd ones apart, in corner
+  order, adds the odd sum to the even, then adds the tail it keeps for an odd count of corners: 0 here, which turns a
+  `-0` into `+0`. The draw order truncates that.
+- **The warp's cells.** With `(tx, ty)` the point's place in its cell `(ix, iy)`, the lower triangle (`tx + ty < 1`)
+  is `(P(ix, iy+1) ty + P(ix+1, iy) tx) + P(ix, iy) a`, with `a = (1 - tx) - ty`. The upper one is
+  `(P(ix+1, iy+1) a + P(ix, iy+1) b) + P(ix+1, iy) c`, with `a = (tx - 1) + ty`, `b = 1 - tx` and `c = 1 - ty`.
+- **The warp's fit.** `d1 = P(W, H) - P(0, 0)` and `d2 = P(W, 0) - P(0, H)` give `a = (d1 + d2) × 0.5` and
+  `b = (d1 - d2) × 0.5`. Then `c = s × 0.25 - (a + b) × 0.5`, where x sums its corners as
+  `((P(W, 0) + P(0, 0)) + P(W, H)) + P(0, H)` and y as `((P(W, H) + P(W, 0)) + P(0, H)) + P(0, 0)`. Beyond the band a
+  point is `(a x + b y) + c`.
+- **The band's cells.** A cell's lower triangle (`u + v ≤ 1`) is `(u (c10 - c00) + v (c01 - c00)) + c00`, and its
+  upper one `((1 - v)(c10 - c11) + (1 - u)(c01 - c11)) + c11`. Native computes each corner of the fit in its own
+  order, from `L = c - (a + a)`, the fit at `x = -2`. For instance, `(-2, -2)` is `L - (b + b)`, `(-2, y)` is
+  `y b + L`, `(1, -2)` is `(a + c) - (b + b)`, `(3, y)` is `(y b + 3a) + c`, and `(3, 3)` is `(3a + 3b) + c`. The
+  port's `Warp.Transform` (`engine/Ome.Engine/Moc/MocPose.Deformers.cs`) keeps all twelve.
+
+`live2d_DDTexture_setupInterpolate@0x4c85a0` interpolates a mesh's draw order, then its opacity and points when it is
+not outside. Only the draw order's interpolation sets the mesh's outside flag.
+`live2d_DDTexture_setupTransform@0x4c8bc0` maps the points through the target deformer, and takes the deformer's total
+opacity as the mesh's own.
+
+A mesh is drawn when neither it nor its own deformer is outside. A deformer that is unavailable, because an ancestor is
+outside or missing, does not hide its meshes: they draw through its last transform. The SDK's double-buffer flag
+(`0x55e2f4`) is 0, and nothing writes it.
+
+A part's opacity starts at 1 when its visible bit is set, and at 0 otherwise. Nothing in the update changes it. Op
+`0x351` sets it through `live2d_ALive2DModel_setPartsOpacity@0x4bd4d0`, unclamped; an unknown name does nothing. The
+draw multiplies a part's opacity into each of its meshes, not into its deformers.
+
+**The slots.** The graphics manager (`ctx+0x4ed10`, `ECX` of the slot workers; the handlers pass the asset manager
+`ctx+0xa609c`, which opened the file, first) keeps ten at `+0xda04`. Each is AGE's wrapper of 0x4c bytes
 (`age_live2d_model_ctor@0x478270`): the `ALive2DModel` (`+0x0`), a looping motion A (`+0x4`) and a one-shot motion B
 (`+0x8`), a `MotionQueueManager` (`+0xc`), an `EyeBlinkMotion` (`+0x10`), the loop flag (`+0x14`), motion A's and B's
-playing flags (`+0x15`, `+0x16`), the eye-blink flag (`+0x17`), the fade-in and fade-out overrides (`+0x18` and
-`+0x1c`, `+0x19` and `+0x20`) and ten textures (`+0x24`). The first wrapper calls `Live2D::init` and the last one's
-release `Live2D::dispose`. A load (the numbered load ops `0xab`, `0x190`, `0x19f`, `0x1a1`) releases the ten slots
-and clears the Live2D map, which the revision diff above shows as a loop to 10 and `Live2D::dispose()`'s two
-messages; clearing the objects (`retained_gfx_objects_clear`, op `0x9`) clears the map and keeps the slots, and
-erasing or cloning an object erases or copies its record ("珊海王の円環 against 天結いキャッスルマイスター, triaged" above).
+playing flags (`+0x15`, `+0x16`), the eye-blink flag (`+0x17`), the fade-in and fade-out overrides (`+0x18` and `+0x1c`,
+`+0x19` and `+0x20`) and ten textures (`+0x24`). The first wrapper calls `Live2D::init` and the last one's release
+`Live2D::dispose`. A load (the numbered load ops `0xab`, `0x190`, `0x19f`, `0x1a1`) releases the ten slots and clears
+the Live2D map when `set:CreateObject` has bit 1, as it clears the polygon map, which the revision diff above shows as a
+loop to 10 and `Live2D::dispose()`'s two messages; clearing the objects (`retained_gfx_objects_clear`, op `0x9`) clears
+the map and keeps the slots, and erasing or cloning an object erases or copies its record ("珊海王の円環 against
+天結いキャッスルマイスター, triaged" above).
 
 | Op | Operands | What it does |
 |---|---|---|
 | `0x341` | file, slot | loads a `.MOC` into the slot, releasing what it held (`gfx_live2d_slot_load_model@0x4a1860`); a failure throws `0x5203ac` with the file's name |
 | `0x345` | file, slot, number | loads a `.PNG` as the model's texture of that number (`age_live2d_model_load_texture@0x478370`); a failure throws `0x5203dc` |
-| `0x34e` | file, slot, which, loop | loads a `.MTN` as motion A (which 0, looping when the loop operand is above 0, signed: `age_live2d_model_set_loop@0x4784d0`) or B (any other), gives it each pending fade override and clears them, and starts it (`age_live2d_model_load_motion@0x478640`); a failure throws `0x520410` |
+| `0x34e` | file, which, slot, loop | loads a `.MTN` as motion A (which 0, looping when the loop operand is above 0, signed: `age_live2d_model_set_loop@0x4784d0`) or B (any other), gives it each pending fade override and clears them, and starts it (`age_live2d_model_load_motion@0x478640`); a failure throws `0x520410` |
 | `0x352` | slot, which, milliseconds | the fade-in (which 0) or fade-out (any other) of the next motion `0x34e` loads (`gfx_live2d_slot_set_fade_override@0x4a1ac0`) |
 | `0x350` | slot | stops the motions (`MotionQueueManager::stopAllMotions`) |
 | `0x34f` | slot, colour | each loaded texture's colour, RGB over 255; a negative colour takes the colour of the object of that number |
-| `0x351` | slot, name, opacity | a part's opacity by its name, 0 to 255 over 255 (probably `setPartsOpacity`) |
+| `0x351` | slot, name, opacity | a part's opacity by its name, 0 to 255 over 255 (`live2d_ALive2DModel_setPartsOpacity@0x4bd4d0`) |
 | `0x342`, `0x343` | slot; none | releases a slot; all ten |
 | `0x344` | object, slot | the object's record in the Live2D map gets flag bit 0 and the slot at `+0x4`, as op `0x330` gives a mesh slot (`gfx_model_set_live2d_slot@0x4afbf0`). The map is the graphics manager's fourth (`+0x448`, head `+0x44c`, `gfx_live2d_model_get_or_create@0x4aaca0`), apart from 4.43B's model map (`+0x438`, "The models" above) and of the same 143-dword record |
 | `0x346` to `0x34a` | object, … | the Live2D record's transforms, as ops `0x334` to `0x337` and `0x33b`: reset; scale in percent (`+0x50`); rotation about an axis in degrees (`+0xd0`); translation (`+0x150`); the pivot (`+0x8`) |
@@ -1607,33 +1698,127 @@ three models (slots 0 to 2) on objects and slides them with `0x349` and `0x34d` 
 INFOEN shows one.
 
 No handler or worker tests a slot, a texture number or op `0x344`'s slot: each indexes `+0xda04` and the wrapper's
-textures as it comes. A texture or motion load into a slot that holds no model fails, and its handler throws the load
-error; op `0x352` there writes through the null wrapper. The port keeps the slots and the Live2D map
-(`GfxState.Live2D.cs`, the handlers in `VirtualMachine.Live2D.cs`) and halts on a slot outside 0 to 9 and on op
-`0x352` with no model; it draws nothing of them yet (`backlog.md`, the amayui item).
+textures as it comes. A texture or motion load and op `0x352` read through the slot's wrapper, so an empty slot
+faults. A motion load into a wrapper with no model returns 0 and its handler throws the load error; a texture load's
+result is not looked at (`gfx_live2d_slot_load_texture@0x4a1970` returns 1 once the file is read), so it fails
+silently there. The port keeps the slots and the Live2D map (`GfxState.Live2D.cs`, the handlers in
+`VirtualMachine.Live2D.cs`), halts on a slot outside 0 to 9 and on op `0x352` with no model, and raises the load
+error for a texture or motion load into a slot with no model, in place of native's fault.
 
-**The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, merge the Live2D
-map with the objects', the polygons' and 4.43B's models' in handle order, and draw a Live2D record
-(`gfx_model_draw_live2d@0x4b0360`) when it has a model and its slot is loaded. The
-projection is an orthographic one of the screen (width by -height, -1 to 1), the view the identity, and the world
+**The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, merge the Live2D map
+with the objects', the polygons' and 4.43B's models' in handle order, and draw a Live2D record
+(`gfx_model_draw_live2d@0x4b0360`) when it has a model and its slot is loaded. The projection is an orthographic one of
+the screen (width by -height, -1 to 1), the view the identity, and the world
 `T(-canvas width × 0.5, screen height × 0.5 - canvas height, 0)`, times the 3D camera's three matrices (`+0xa448`,
-`+0xa488`, `+0xa4c8`) when `+0xa5c8` is set, times the record's world matrix. That one
+`+0xa488`, `+0xa4c8`) when `+0xa5c8` is set,
+times the record's world matrix. Nothing in 4.60B sets `+0xa5c8`: the manager's constructor
+(`gfx_manager_init_transform_state@0x49dd70`) and `gfx_transform_state_push_identity` write 0 to it, and
+`gfx_transform_state_pop` restores the push's copy, so the camera path never runs. That one
 (`gfx_model_compose_world_matrix@0x4a07f0`) steps the timed colour, scale, rotation and translation on the manager's
-clock (`+0xb5a4`) after their delays: the colour by channel, the scaling and the translation as a linear blend of
-the start and target matrices, the rotation rebuilt from the blended axis and angle. They finish at once while
-`+0xb5b0` is 1, unless op `0x242`'s `+0x1f8` holds them. It multiplies `T(-pivot)`, the axis rotations (`+0x1fc`),
-the scaling, the rotation, the translation and `T(pivot)`, in that order. Then
-`age_live2d_model_update_and_draw@0x4783d0`: when the motion queue has finished, motion B ends, or motion A restarts
-if it loops; `MotionQueueManager::updateParam`; the eye blink when `+0x17` is set; then the model's `update` and
-`draw`. `live2d_DrawParam_D3D_drawTexture@0x4c3290` draws each mesh: culling counter-clockwise or none, its texture
-modulated by `TEXTUREFACTOR` (the opacity in alpha, the texture's colour in RGB), and one of three blends: normal
-(`SRCALPHA` or, premultiplied, `ONE`; `INVSRCALPHA`), additive (`SRCALPHA`, `ONE`) and multiply (`ZERO`, `SRCCOLOR`;
-premultiplied `DESTCOLOR`, `INVSRCALPHA`). It sets `SRCBLENDALPHA` by the mode and `DESTBLENDALPHA` to `ONE`, and
-draws an indexed triangle list. Whether AGE draws premultiplied is not read yet.
+clock (`+0xb5a4`) after their delays: the colour by channel, the scaling and the translation as a linear blend of the
+start and target matrices, `(elapsed × target + remaining × current) × (1 / duration)` element by element, the rotation
+rebuilt from the blended axis and angle. They finish at once while `+0xb5b0` is 1, unless the record is held: op
+`0x242`'s `+0x1f8` bit 0 is set and the manager's `+0xb5c0` bit 2 clear. It multiplies `T(-pivot)`, the axis rotations
+(`+0x1fc`), the scaling, the rotation, the translation and `T(pivot)`, in that order. Then
+`age_live2d_model_update_and_draw@0x4783d0`: when the motion queue has finished, motion B ends, or motion A restarts if
+it loops; `MotionQueueManager::updateParam`; the eye blink when `+0x17` is set; then the model's `update` and `draw`.
+
+`live2d_ModelContext_draw@0x4c4320` sets the device up once (`live2d_DrawParam_D3D_setupDraw@0x4c19e0`), with:
+
+- linear minification, magnification and mip filtering;
+- alpha blending with a separate alpha blend;
+- a vertex declaration of a position stream and a texture coordinate stream.
+
+It draws the meshes in ascending draw order, ties in part and mesh order. `live2d_DDTexture_draw@0x4c87b0` multiplies
+the mesh's opacity by its part's and by its deformer chain's.
+
+For AGE's `DrawParam_D3D`, it draws through `live2d_DrawParam_D3D_drawTexture_buffered@0x4c1ea0`, which keeps each
+mesh's UVs and indices in buffers of its own. The UVs go there as the file stores them, with no V flip.
+`live2d_DrawParam_D3D_drawTexture@0x4c3290` is the virtual draw for other draw params and does not run in AGE.
+
+The draw culls counter-clockwise triangles while the mesh's `+0x44` is set. Bit 5 of the option flags clears it, so no
+amayui mesh is culled. The texture is modulated by `TEXTUREFACTOR`:
+
+- the alpha is the opacity times 255, truncated and clamped to 0 to 255;
+- each RGB channel is the texture's colour times 255, truncated.
+
+There are three blends: normal (`SRCALPHA`, or `ONE` premultiplied; then `INVSRCALPHA`), additive (`SRCALPHA`, `ONE`)
+and multiply (`ZERO`, `SRCCOLOR`, or `DESTCOLOR`, `INVSRCALPHA` premultiplied). `SRCBLENDALPHA` is `SRCALPHA` for the
+normal blend and `ZERO` for the others, and `DESTBLENDALPHA` is `ONE`. The mesh is drawn as an indexed triangle list.
+
+AGE draws non-premultiplied. `live2d_DrawParam_D3D_ctor@0x4c2960` clears the flag its base sets, and nothing else in the
+image stores to it. The texture colour's mode is always 0 and the base colour 1. Each blend writes the destination alpha
+as well: the normal blend adds the source alpha squared to it, and the additive and multiply blends keep it.
+
+The vertices are the canvas units the deformers produce, at z 0, through AGE's transforms above. With the record's
+matrix at identity, a vertex lands at its canvas position, centred across the screen and with the canvas's bottom on the
+screen's bottom. `age_live2d_model_update_and_draw` captures the device's state in a state block before the update and
+applies it again after the draw. Live2D leaves the texture address mode and the depth states as AGE has them, which is
+not read.
+
+**The precision.** `gfx_create_d3d9_device@0x497ee0` creates this build's device without `D3DCREATE_FPU_PRESERVE` too,
+so the evaluation runs at the x87's single precision ("The x87 runs at single precision" below). Float arithmetic in the
+code's order reproduces it, except for the sines, cosines and arc tangents, which stay unrounded until the next
+operation.
+
+**The motions.** `live2d_Live2DMotion_loadMotion@0x4be490` reads a `.MTN` a character at a time. A CR or LF is
+skipped, `#` skips to the line's end, `$` starts a key line and a letter or `_` a parameter line; any other
+character is skipped alone, and the next one is tried as a line's start. A key line's value is the last number after
+its `=`. `$fps=` sets the frame rate when it lies strictly between 5 and 121 (default 30), and `$fadein=` and
+`$fadeout=` set the motion's fades in milliseconds when they are not negative (default 1,000 each); `$fadein:NAME=`
+and `$fadeout:NAME=` give one track its own fade, and other keys are ignored. A parameter line's name is its text
+before `=`, and each number after it, with commas, spaces and tabs between, is one frame's value. `VISIBLE:` lines
+keep the prefix in the name, and `LAYOUT:` lines (`X`, `Y`, `SCALE_X`, `SCALE_Y`, `ANCHOR_X`, `ANCHOR_Y`) are typed
+`0x64` to `0x69`. The numbers (`live2d_parse_float@0x4c8d70`) have an optional minus sign, digits and a fraction and
+no exponent, and the fraction's digits are scaled by repeated multiplication by `0.1f`. The motion's length is the
+largest value count of any line, and its duration that times 1,000 over the frame rate, truncated. A motion's
+update (`live2d_Live2DMotion_updateParamExe@0x4bdb40`) takes the milliseconds since its start times the frame rate
+times `0.001f`, truncated to a frame, and blends each parameter track linearly from that frame's value to the next
+one's. When the two differ by more than 40% of the parameter's range it holds the first instead. A track shorter
+than the motion holds its last value. It writes `value + (track − value) × weight` through
+`live2d_ModelContext_setParamFloat@0x4c43d0`, which turns NaN into 0 and clamps to the parameter's range. A track
+that names a parameter the model lacks adds one, with a range of ±1,000,000
+(`live2d_ModelContext_getParamIndex@0x4c4fd0`), and so do `VISIBLE:` tracks, which therefore change nothing on
+screen. `LAYOUT:` tracks are never applied. Once the frame reaches the motion's length a looping motion starts again
+at frame 0 on the next update, its fade-in started again too, and a one-shot motion ends. A track's own fade
+combines the motion's weight with its own fades, `(fade-out × weight) × fade-in`, and leaves out the queue's weight,
+and it takes the motion's fades truncated to integers.
+
+**The motion queue.** `live2d_MotionQueueManager_startMotion@0x4bca20` gives every entry already queued an end
+time of now plus its motion's fade-out, or keeps an earlier end, and appends the new entry. It stops nothing. An
+entry's start and fade-in start are taken at its first update (`live2d_AMotion_updateParam@0x4bfff0`), and so is
+its end, from the motion's duration, unless the motion loops or a fade-out has set one already. The weight is the
+fade-out times the fade-in times the motion's weight. Each fade is `0.5 − 0.5 cos(3.1415 t)` of the elapsed share
+(`live2d_ease_sine@0x4c8d00`): the fade-in runs from the start and the fade-out ends at the end time. An entry
+finishes when its end time has passed or a one-shot motion reaches its length.
+`live2d_MotionQueueManager_updateParam@0x4bcb50` updates the entries oldest first, so a newer motion blends over the
+older ones, and deletes an entry in the update that finishes it. AGE starts every motion with auto-delete set, so
+that deletes AGE's motion object too (`live2d_MotionQueueEnt_dtor@0x4bfed0`). On AGE's path
+`live2d_MotionQueueManager_isFinished@0x4bcca0` is therefore true only when the queue is empty.
+`live2d_MotionQueueManager_stopAllMotions@0x4bcd40` deletes every entry at once, with no fade.
+
+**The wrapper's motions.** Op `0x34e` (`age_live2d_model_load_motion@0x478640`) parses the file, puts any pending
+op `0x352` fade over the file's own and clears it, and starts the motion on the queue, fading out whatever plays. A
+motion A also takes the loop flag (`age_live2d_model_set_loop@0x4784d0`, loop above 0) before its first update, so a
+looping A has no end and never fades out by itself. Each draw of the record (`age_live2d_model_update_and_draw@
+0x4783d0`) acts while motion A or B plays. When the queue is empty, B's playing flag is cleared; otherwise a looping
+A is started again; otherwise A's flag is cleared. Then it updates the queue. Nothing saves or restores the
+parameters around this, so each keeps the last value written and every blend starts from the previous draw's pose.
+A looping A restarts inside `updateParamExe` and keeps the queue full, so AGE's own restart runs only after a motion
+B. B has faded A out by then, and the deleted entry has freed A's object: native restarts a freed motion (a pure
+virtual call, most likely). Op `0x350` (`age_live2d_model_stop_motions@0x478500`) stops the queue and clears both
+flags and the loop. amayui's four `0x34e` sites (TITLE, INFOEN, BTL twice) load a looping motion A after
+`352 <slot> 0 0`, so its motions play at full weight from their first draw. Its 330 `.MTN` files have `$fadein=1000`,
+`$fadeout=1000`, a frame rate of 30 (nine 60), 119 to 2,880 frames, and one-value `VISIBLE:` and `LAYOUT:` lines.
 
 **The clock and the blink.** `UtSystem::getUserTimeMSec` (`live2d_UtSystem_getUserTimeMSec@0x4bf8d0`) returns the
-user time when one is set (`0x551e28`), else the system time; nothing in the image sets it, so motions and fades run
-on the wall clock, not AGE's frame clock. Nothing in the wrapper sets `+0x17`, so the models do not blink.
+user time when one is set (`0x551e28`, -1 until then), else `crt_clock_msec@0x4ee040`. That function has the CRT's
+`clock()` shape: an 8-byte system time less the one taken at startup, over 10,000, as 32-bit milliseconds. Its
+import is outside the dump. Nothing in the image sets the user time, so motions and fades run on the wall clock in
+whole milliseconds, not on AGE's frame clock. The time is read for each queue entry at each update and for each
+fade-out a new motion starts, not once a frame. A record that is not drawn does not pause its motion. Nothing sets
+the wrapper's `+0x17`, so the models do not blink (`live2d_EyeBlinkMotion_ctor@0x4bc3e0`: every 4,000 ms on
+`PARAM_EYE_L_OPEN` and `PARAM_EYE_R_OPEN`).
 
 **The game's switch.** OPINIT1's option "Ｌｉｖｅ２Ｄ" ("Ｌｉｖｅ２Ｄによるキャラクターモーションの使用を変更", "ＯＦＦで静止画を表示")
 is global `0xa9d0`: CONFIG1 writes 1 - the selection, INITCONFIG0 writes 0 (on), and both keep it in the shared

@@ -227,7 +227,7 @@ SEMANTICS: dict[int, dict] = {
     0x345: dict(name='load-live2d-texture', category='draw', noop=False, confidence='high', source='investigation', summary="(file)(slot)(number) - load a .PNG as a Live2D model's texture of that number."),
     0x349: dict(name='set-live2d-translation', category='draw', noop=False, confidence='high', source='investigation', summary="(handle)(x)(y)(z) - the Live2D record's translation."),
     0x34d: dict(name='start-live2d-translation-tween', category='draw', noop=False, confidence='high', source='investigation', summary='(handle)(delay)(duration)(x)(y)(z) - a timed translation of a Live2D record.'),
-    0x34e: dict(name='load-live2d-motion', category='draw', noop=False, confidence='high', source='investigation', summary='(file)(slot)(which)(loop) - load a Live2D motion (.MTN) into a slot and start it.'),
+    0x34e: dict(name='load-live2d-motion', category='draw', noop=False, confidence='high', source='investigation', summary='(file)(which)(slot)(loop) - load a Live2D motion (.MTN) into a slot and start it.'),
     0x352: dict(name='set-live2d-fade-override', category='draw', noop=False, confidence='high', source='investigation', summary='(slot)(which)(milliseconds) - the fade-in or fade-out of the next motion a slot loads.'),
 }
 INFERRED = SEMANTICS  # compatibility alias for older external tooling

@@ -752,11 +752,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 6, the boot, is done (2026-11-29):** the natural boot reaches SN0000's first page
     (`NaturalBootIntegrationTests`), and `validate.py --level full --game amayui` has it as its terminal gate. The
     boot reached `0x308`, `0x1d7`, `0x1d8` and the Live2D ops; those and `0x30a`, twelve in all, have handlers
-    (`Age460BOpsTests`). The Live2D ones keep the slots and records and draw nothing. `catalog-scan`: one opcode
-    without a handler, `0x2b` (SC2740). The opening scenario passes on both targets with the same VM positions. Their
-    screens differ by the Live2D model, and on the title and GAMESTART by the stone pillar at the right, which native
-    draws larger and further left; TITLE draws nothing else there, so it is probably one of the model's layers, to be
-    checked when the model draws. SN0000's sky drifts, so the port's `settle` does not end on its pages.
+    (`Age460BOpsTests`). `catalog-scan`: one opcode without a handler, `0x2b` (SC2740). The opening scenario passes on
+    both targets with the same VM positions. Their screens differed by the Live2D model, and on the title and
+    GAMESTART by the stone pillar at the right, which is one of the title model's layers: since the model draws, the
+    port's pillar matches native's. SN0000's sky drifts, so the port's `settle` does not end on its pages.
   - **Step 7, the handlers, the build rules, settings, the shell and saves, is done but for Live2D (2026-11-29):** op
     `0x2b`, the tile transition, has its handler (`engine-re.md`, "The tile transition"; `TileTransitionTests`), so
     `catalog-scan` finds no opcode without one; its frames have not been compared with native's. The DLL's one new
@@ -766,13 +765,24 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`engine-re.md`, step 7 in "珊海王の円環 against 天結いキャッスルマイスター, triaged").
   - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
     SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
-    part of Amayui's look and feel so I wouldnt call us P3 complete without it". No runtime can be shipped or
-    obtained for Cubism 2, so the port would have its own (`superpowers/specs/2026-11-29-live2d-notes.md`), built
-    from the reverse engineering of `AGE.EXE` (the user's answer, that note's §6). It waits on a design. Meanwhile the
-    handlers for the ops keep their state and draw nothing, and the game's own option draws still pictures in the
-    models' place.
+    part of Amayui's look and feel so I wouldnt call us P3 complete without it". The port has its own runtime
+    (`superpowers/specs/2026-11-29-live2d-design.md`), built from the reverse engineering of `AGE.EXE`: its M0 to M2
+    are built, and the title's model draws and moves, equal to native's floats bit for bit (`tools/live2d_check.py`;
+    the design's §10). Left: its M3, the battle's and the info screens' models against native.
 
   Done when it stands at P3 and M3.
+- **What the Live2D runtime leaves out** (`superpowers/specs/2026-11-29-live2d-design.md` §4):
+  - **Nine ops no amayui script runs have no handler:** `0x343` (release all ten slots), `0x346` to `0x348` (the
+    record's reset, scaling and rotation about an axis), `0x34a` (the pivot), `0x34b` and `0x34c` (the timed scaling
+    and rotation), `0x34f` (the textures' colour), `0x350` (stop the motions) and `0x351` (a part's opacity). Their
+    native workers are read (`engine-re.md`, "4.60B's Live2D"), and each lands on state the port has: the record's
+    fields (`GfxModel`), `MocMotionQueue` and `MocPose.SetPartOpacity`. Done when each has a handler and a test, and
+    the timed scaling and rotation step in `GfxModel.ComposeWorldMatrix` as native's compose does (the design's §2.2).
+  - **The GPU renderer rebuilds every model's meshes every frame.** Each lowering makes new geometry, a still pose's
+    too, so `GpuRetainedRenderer.BuildMesh` clears and refills each mesh's `ArrayMesh` at each frame: about 190 surfaces
+    a frame for three models, each from newly allocated arrays. The cost is not measured. Done when the title's frame
+    time and allocations are measured (`--perf-log`) and, if a model's meshes cost a frame's budget, a mesh keeps its
+    surface and updates only its vertices.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work
@@ -1531,9 +1541,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     Native AGE drew it, exported, equal to the reference renderer to one level; the GPU renderer counted a texture
     twice under the replace blend and with two textures until then. Native shows its screen's colour without the
     alpha the replace blend writes there, and the port's screen view does so too since. Open:
-    - **A polygon in a blur's source range is drawn unblurred.** `Graphics.LowerObjects` draws it in its place and
-      `LowerBlurRange` skips it; native's pre-pass draws a range's polygons into the blur's surface. No use of one
-      is known.
+    - **A polygon or a Live2D model in a blur's source range is drawn unblurred.** `Graphics.LowerObjects` draws it
+      in its place and `LowerBlurRange` skips it; native's pre-pass draws a range's polygons and models into the
+      blur's surface. No use of one is known.
     - **Polygons are not depth-tested.** Native's frame walk tests a polygon's depth against the polygons drawn before
       it (`LESSEQUAL`, writes on), and the depth carries from frame to frame until op `0x20e`, op `0x252`'s bit 0 or an
       engine path clears it; sprites take no part (`engine-re.md`, "Polygon objects: winding, depth, texture size and

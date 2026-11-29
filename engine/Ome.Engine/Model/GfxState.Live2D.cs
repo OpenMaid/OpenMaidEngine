@@ -1,11 +1,14 @@
 using System.Numerics;
+using Ome.Engine.Devices;
+using Ome.Engine.Moc;
 
 namespace Ome.Engine.Model;
 
 // AGE 4.60B's Live2D models (ops 0x341 to 0x352; docs/engine-re.md, "4.60B's Live2D"): ten slots of loaded models, and
 // a fourth map beside the retained objects', the polygons' and 4.43B's models', keyed by the same handles (manager
-// +0x448, head +0x44c), whose records are 4.43B's model records with a Live2D slot in place of a mesh slot. The port
-// keeps what the ops write; it does not draw the models yet (docs/backlog.md, the amayui item).
+// +0x448, head +0x44c), whose records are 4.43B's model records with a Live2D slot in place of a mesh slot. A snapshot
+// plays each drawn record's motions, evaluates its model and lowers its meshes into polygon items
+// (docs/superpowers/specs/2026-11-29-live2d-design.md).
 public sealed partial class GfxState
 {
     /// <summary>The graphics manager's Live2D slots (<c>+0xda04</c>, ten).</summary>
@@ -15,11 +18,21 @@ public sealed partial class GfxState
     public const int Live2DTextureCount = 10;
 
     /// <summary>A Live2D slot: AGE's wrapper of 0x4c bytes (age_live2d_model_ctor@0x478270) around the model it
-    /// loaded. The port keeps the files' resource ids.</summary>
+    /// loaded. The port keeps the files' resource ids, the model it read and the model's pose.</summary>
     public sealed class Live2DSlot
     {
         /// <summary>Op 0x341's <c>.MOC</c>.</summary>
         public long ModelFile;
+        /// <summary>The model the file holds, shared by every slot that loads the file; null where the port read no
+        /// file (a run with no catalog).</summary>
+        public MocModel? Model;
+        /// <summary>The model's parameters and evaluation, with <see cref="Model"/>.</summary>
+        public MocPose? Pose;
+        /// <summary>The motion queue (<c>+0xc</c>).</summary>
+        public readonly MocMotionQueue Queue = new();
+        /// <summary>The motions op 0x34e last loaded as A and B, with the fades and loop flag the load gave them; null
+        /// where the port read no file.</summary>
+        public MocMotion? LoadedMotionA, LoadedMotionB;
         /// <summary>Op 0x345's <c>.PNG</c> for each texture number, or -1 (the wrapper's <c>+0x24</c>).</summary>
         public readonly long[] Textures = Enumerable.Repeat(-1L, Live2DTextureCount).ToArray();
         /// <summary>Op 0x34e's motion A, the looping one (<c>+0x4</c>), and motion B, the one-shot (<c>+0x8</c>); -1
@@ -35,9 +48,16 @@ public sealed partial class GfxState
         /// <summary>The fade-in and fade-out each motion took from a pending override when it loaded, else null: the
         /// motion's own (its file's <c>$fadein</c> and <c>$fadeout</c>).</summary>
         public int? MotionAFadeIn, MotionAFadeOut, MotionBFadeIn, MotionBFadeOut;
+        /// <summary>The clock at which the slot's motions last stepped: a snapshot at that moment or before it does not
+        /// step them again (<see cref="UpdateLive2DMotions"/>).</summary>
+        public long LastStepMs = long.MinValue;
     }
 
     private readonly Live2DSlot?[] _live2DSlots = new Live2DSlot?[Live2DSlotCount];
+
+    /// <summary>The screen a model is drawn on (the device's back buffer, which gfx_model_draw_live2d@0x4b0360 reads for
+    /// its projection and canvas offset); the graphics native sets it. 0 by 0 draws no model.</summary>
+    public (int Width, int Height) Live2DScreen { get; internal set; }
 
     /// <summary>A Live2D slot's model, or null when the slot holds none. Slots outlive op 0x9's reset; a numbered load
     /// and ops 0x342 and 0x343 release them.</summary>
@@ -45,9 +65,9 @@ public sealed partial class GfxState
 
     /// <summary>Op 0x341 (gfx_live2d_slot_load_model@0x4a1860): the slot releases what it held and holds a new model
     /// read from <paramref name="file"/>.</summary>
-    public void LoadLive2DModel(int slot, long file)
+    public void LoadLive2DModel(int slot, long file, MocModel? model = null)
     {
-        _live2DSlots[slot] = new Live2DSlot { ModelFile = file };
+        _live2DSlots[slot] = new Live2DSlot { ModelFile = file, Model = model, Pose = model != null ? new MocPose(model) : null };
         MarkRetainedMutation();
     }
 
@@ -78,14 +98,25 @@ public sealed partial class GfxState
     }
 
     /// <summary>Op 0x34e (gfx_live2d_slot_load_motion@0x4a19f0, age_live2d_model_load_motion@0x478640): motion A
-    /// (<paramref name="which"/> 0, which takes <paramref name="loop"/>) or B (any other) from <paramref name="file"/>.
-    /// Each pending fade override goes to the motion and is cleared, and the motion starts. False when the slot holds
-    /// no model, which native reports as a failed load.</summary>
-    public bool LoadLive2DMotion(int slot, long file, long which, bool loop)
+    /// (<paramref name="which"/> 0, which takes <paramref name="loop"/>) or B (any other) from <paramref name="file"/>,
+    /// read as <paramref name="data"/>. Each pending fade override replaces the file's fade and is cleared, and the
+    /// motion joins the slot's queue at <paramref name="nowMs"/>, every motion queued before it fading out. False when
+    /// the slot holds no model, which native reports as a failed load.</summary>
+    public bool LoadLive2DMotion(int slot, long file, long which, bool loop, MtnMotion? data = null, long nowMs = 0)
     {
         if (_live2DSlots[slot] is not { } model) return false;
         int? fadeIn = model.PendingFadeIn, fadeOut = model.PendingFadeOut;
         model.PendingFadeIn = model.PendingFadeOut = null;
+        if (data != null)
+        {
+            var motion = new MocMotion(data);
+            if (fadeIn is { } inMs) motion.FadeInMs = inMs;
+            if (fadeOut is { } outMs) motion.FadeOutMs = outMs;
+            if (which == 0) model.LoadedMotionA = motion;
+            else model.LoadedMotionB = motion;
+            model.Queue.Start(motion, nowMs);
+            if (which == 0) motion.Loop = loop;         // age_live2d_model_set_loop@0x4784d0; B keeps no loop
+        }
         if (which == 0)
         {
             model.MotionA = file;
@@ -164,6 +195,143 @@ public sealed partial class GfxState
         model.TransformSet = true;
         model.TranslationTarget = Matrix4x4.CreateTranslation(x, y, z);
         MarkRetainedMutation();
+    }
+
+    // gfx_model_draw_live2d@0x4b0360 composes, and so steps, only a made record whose slot holds a model. Op 0x242
+    // (gfx_object_set_animation_control_and_model@0x4ad9a0) writes the +0x1f8 of 4.43B's map (+0x438), never this
+    // one's, so no Live2D record is held from the force-complete request.
+    private bool Live2DRecordDrawn(GfxModel record) => record.Made && TryGetLive2DSlot(record.MeshSlot) is not null;
+
+    private bool Live2DTimedTranslationRunning(long nowMs)
+    {
+        foreach (GfxModel record in _scene.Live2DModels.Values)
+            if (Live2DRecordDrawn(record) && record.TimedTranslationRunning(nowMs)) return true;
+        return false;
+    }
+
+    // The force-complete request (+0xb5b0 in 4.60B), which the next compose of each drawn record takes: its timed
+    // translation ends at its target.
+    private int ForceCompleteLive2DTimedTranslations()
+    {
+        int completed = 0;
+        foreach (GfxModel record in _scene.Live2DModels.Values)
+            if (Live2DRecordDrawn(record) && record.CompleteTimedTranslation()) completed++;
+        return completed;
+    }
+
+    private readonly List<long> _live2DOrder = new();
+
+    // The Live2D map's handles in ascending order, for a snapshot's walk; the list is reused.
+    private List<long> OrderedLive2DHandles()
+    {
+        _live2DOrder.Clear();
+        if (_scene.Live2DModels.Count == 0) return _live2DOrder;
+        _live2DOrder.AddRange(_scene.Live2DModels.Keys);
+        _live2DOrder.Sort();
+        return _live2DOrder;
+    }
+
+    // The Live2D record of a handle in a snapshot, in its turn of the walk (gfx_model_draw_live2d@0x4b0360): a made
+    // record whose slot holds a model composes its world matrix, which steps its timed translation, and its model is
+    // drawn (live2d design §3.4).
+    private void SnapshotLive2D(long handle, long nowMs, List<RenderObject> list)
+    {
+        GfxModel record = _scene.Live2DModels[handle];
+        if (!Live2DRecordDrawn(record)) return;
+        bool tweening = record.Tweening;
+        Matrix4x4 recordMatrix = record.ComposeWorldMatrix(nowMs);
+        Live2DSlot slot = _live2DSlots[record.MeshSlot]!;
+        if (slot.Pose is not { } pose) return;
+        bool moving = slot.MotionAPlaying || slot.MotionBPlaying;
+        UpdateLive2DMotions(slot, pose, nowMs);
+        pose.Update();
+        // The world: the canvas centred on the screen, its bottom on the screen's, then the record's matrix only once
+        // a transform op has set it.
+        Matrix4x4 world = Matrix4x4.CreateTranslation(-pose.Model.CanvasWidth * 0.5f,
+                                                      Live2DScreen.Height * 0.5f - pose.Model.CanvasHeight, 0f);
+        if (record.TransformSet) world *= recordMatrix;
+        var state = new Live2DRenderState(LowerLive2DMeshes(slot, pose, world));
+        // To code that knows no Live2D models this is an object that draws nothing, as a polygon is.
+        list.Add(new RenderObject(handle, 0, -1, 0, 0, 0, 0, 0, 0, default, default, 255, 0xffffff, 0,
+                                  BlendKind.Opaque, false, TimeVarying: moving || tweening, Live2D: state));
+    }
+
+    /// <summary>True while a drawn Live2D record's model moves or its timed transform runs: each frame then differs.
+    /// </summary>
+    private bool Live2DAnimating()
+    {
+        foreach (GfxModel record in _scene.Live2DModels.Values)
+            if (Live2DRecordDrawn(record) &&
+                (record.Tweening || _live2DSlots[record.MeshSlot] is { Pose: not null } slot &&
+                 (slot.MotionAPlaying || slot.MotionBPlaying)))
+                return true;
+        return false;
+    }
+
+    // Each mesh to draw, in draw order (live2d_DrawParam_D3D_drawTexture_buffered@0x4c1ea0): its triangles in screen
+    // pixels, a point at p × world + (width, height) / 2, plus half a pixel so the renderers' pixel-centre rule lands
+    // it where Direct3D 9's does; counter-clockwise triangles dropped when the mesh culls; each vertex coloured with
+    // the TEXTUREFACTOR native modulates the texture by (the opacity in alpha, truncated; the texture colour, white,
+    // in RGB); the normal blend as Alpha, additive as Additive, multiply (no amayui mesh) as Alpha.
+    private Live2DMeshRenderState[] LowerLive2DMeshes(Live2DSlot slot, MocPose pose, Matrix4x4 world)
+    {
+        IReadOnlyList<MocMeshDraw> draws = pose.Draws;
+        var meshes = new Live2DMeshRenderState[draws.Count];
+        float offsetX = Live2DScreen.Width * 0.5f + 0.5f, offsetY = Live2DScreen.Height * 0.5f + 0.5f;
+        for (int m = 0; m < draws.Count; m++)
+        {
+            MocMeshDraw draw = draws[m];
+            MocMesh mesh = draw.Mesh;
+            uint alpha = (uint)System.Math.Clamp((int)(draw.Opacity * 255f), 0, 255);
+            uint argb = alpha << 24 | 0xffffffu;
+            IReadOnlyList<int> indices = mesh.Indices;
+            IReadOnlyList<float> uvs = mesh.Uvs;
+            var vertices = new List<FramePolygonVertex>(indices.Count);
+            for (int i = 0; i + 2 < indices.Count; i += 3)
+            {
+                FramePolygonVertex a = Vertex(indices[i]), b = Vertex(indices[i + 1]), c = Vertex(indices[i + 2]);
+                // D3DCULL_CCW on a y-down screen: a negative signed area is counter-clockwise.
+                if (draw.Culling && (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X) < 0) continue;
+                vertices.Add(a);
+                vertices.Add(b);
+                vertices.Add(c);
+            }
+            FramePolygonBlend blend = mesh.Blend == MocBlend.Additive ? FramePolygonBlend.Additive : FramePolygonBlend.Alpha;
+            long texture = draw.Texture < Live2DTextureCount ? slot.Textures[draw.Texture] : -1;
+            meshes[m] = new Live2DMeshRenderState(new FramePolygonGeometry(vertices.ToArray(), blend), texture);
+
+            FramePolygonVertex Vertex(int index)
+            {
+                Vector3 p = Vector3.Transform(new Vector3(draw.Points[2 * index], draw.Points[2 * index + 1], 0f), world);
+                return new FramePolygonVertex(p.X + offsetX, p.Y + offsetY, argb, uvs[2 * index], uvs[2 * index + 1]);
+            }
+        }
+        return meshes;
+    }
+
+    // age_live2d_model_update_and_draw@0x4783d0's motions, at each draw of a record on the slot: when the queue has
+    // emptied, motion B ends, or else a looping motion A starts again, or else A ends; then the queue writes the
+    // parameters. Native restarts A even after B faded it out and freed it; the port restarts the same motion.
+    // Native steps a slot's motions at each draw of a record on it, blending over the values the last step left (live2d
+    // design §2.4). A port snapshot is not always a draw (the driver's queries, a transition's samples, some at the
+    // transition's start), and a step repeated at one moment blends a fading motion twice, so a slot steps at most once
+    // per clock value, and never back in time. Where native draws a slot twice at one moment (two records on it, or a
+    // capture and the frame in one tick) it steps twice; the port once (§4).
+    private static void UpdateLive2DMotions(Live2DSlot slot, MocPose pose, long nowMs)
+    {
+        if (!slot.MotionAPlaying && !slot.MotionBPlaying) return;
+        if (nowMs <= slot.LastStepMs) return;
+        slot.LastStepMs = nowMs;
+        if (slot.Queue.IsFinished)
+        {
+            if (slot.MotionBPlaying) slot.MotionBPlaying = false;
+            else if (slot.Loop)
+            {
+                if (slot.LoadedMotionA is { } motion) slot.Queue.Start(motion, nowMs);
+            }
+            else slot.MotionAPlaying = false;
+        }
+        slot.Queue.Update(pose.Parameters, nowMs);
     }
 
     /// <summary>gfx_model_map_clear@0x4a9d10 on the Live2D map: a numbered load (under set:CreateObject bit 1) and

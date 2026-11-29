@@ -105,8 +105,8 @@ public class Age460BOpsTests
             (LoadTexture, [I(0x4f9b), I(2), I(1)]),
             (FadeOverride, [I(2), I(0), I(0)]),                   // TITLE: 352 0 0 0, then its motion
             (FadeOverride, [I(2), I(1), I(300)]),
-            (LoadMotion, [I(0x5274), I(2), I(0), I(1)]),
-            (LoadMotion, [I(0x5275), I(2), I(1), I(1)]));         // the overrides went to motion A
+            (LoadMotion, [I(0x5274), I(0), I(2), I(1)]),          // file, which, slot, loop
+            (LoadMotion, [I(0x5275), I(1), I(2), I(1)]));         // the overrides went to motion A
 
         Assert.Equal("exit", vm.HaltReason);
         Assert.Empty(host.Diagnostics);
@@ -125,7 +125,7 @@ public class Age460BOpsTests
             (LoadModel, [I(0x4c8e), I(2)]),
             (ReleaseModel, [I(2)]), (ReleaseModel, [I(2)]),       // an empty slot stays empty
             (LoadModel, [I(0x395f), I(4)]), (LoadTexture, [I(0x4f9c), I(4), I(0)]),
-            (LoadMotion, [I(0x5274), I(4), I(0), I(1)]),
+            (LoadMotion, [I(0x5274), I(0), I(4), I(1)]),
             (LoadModel, [I(0x4f9e), I(4)]));                      // the slot's model and all it held are replaced
         Assert.Equal("exit", vm.HaltReason);
         Assert.Null(vm.Gfx.TryGetLive2DSlot(2));
@@ -133,7 +133,7 @@ public class Age460BOpsTests
         Assert.Equal((0x4f9eL, -1L, -1L, false), (slot.ModelFile, slot.Textures[0], slot.MotionA, slot.Loop));
 
         // age_live2d_model_set_loop@0x4784d0 tests the operand signed: -1 does not loop.
-        (vm, _) = Run(null, (LoadModel, [I(0x4c8e), I(2)]), (LoadMotion, [I(0x5274), I(2), I(0), I(-1)]));
+        (vm, _) = Run(null, (LoadModel, [I(0x4c8e), I(2)]), (LoadMotion, [I(0x5274), I(0), I(2), I(-1)]));
         Assert.False(vm.Gfx.TryGetLive2DSlot(2)!.Loop);
     }
 
@@ -142,9 +142,9 @@ public class Age460BOpsTests
     [InlineData(LoadMotion, "L2Dモーションファイル 9 の読み込みに失敗しました")]
     public void ATextureOrMotionForASlotWithNoModelRaisesNativesBox(int op, string text)
     {
-        // age_live2d_model_load_texture@0x478370 and _load_motion@0x478640 fail with no model, and the handler throws
-        // its load error with flags 0x10007.
-        Operand[] operands = op == LoadTexture ? [I(9), I(4), I(0)] : [I(9), I(4), I(0), I(1)];
+        // age_live2d_model_load_texture@0x478370 and _load_motion@0x478640 read through the slot's wrapper, which an
+        // empty slot does not have: native faults, and the port raises the op's load error (flags 0x10007) instead.
+        Operand[] operands = op == LoadTexture ? [I(9), I(4), I(0)] : [I(9), I(0), I(4), I(1)];
         var (vm, host) = Run(null, (op, operands));
 
         Assert.StartsWith("script-error: ", vm.HaltReason);

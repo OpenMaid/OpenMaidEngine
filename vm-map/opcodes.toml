@@ -16439,7 +16439,7 @@ abi_source = "kelebek"
 name = "set-model-vector-8"
 category = "draw"
 summary = "(handle)(a)(b)(c) - three floats at the model's +0x8, which only the frame walk's model draw reads (not read yet)."
-details = "Port: VirtualMachine.OpSetModelVector8, GfxState.SetModelVector8. The port keeps the model in the graphics native's model map (Model/GfxState.Models.cs) and does not draw it (docs/backlog.md, 'The models are not drawn (AGE 4.43B)'). docs/engine-re.md, 'The models'."
+details = "Port: VirtualMachine.OpSetModelVector8, GfxState.SetModelPivot: the three floats are the pivot the world matrix scales and turns about (gfx_model_compose_world_matrix, read in AGE 4.60B; docs/engine-re.md, the Live2D section of 天結いキャッスルマイスター). The port keeps the model in the graphics native's model map (Model/GfxState.Models.cs) and does not draw it (docs/backlog.md, 'The models are not drawn (AGE 4.43B)'). docs/engine-re.md, 'The models'."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -16640,7 +16640,7 @@ abi_source = "kelebek"
 name = "load-live2d-model"
 category = "draw"
 summary = "(file)(slot) - load a Live2D model (.MOC) into one of the ten Live2D slots."
-details = "AGE 4.60B only. The slot releases the model it held, then loads the file; a file that does not load throws 「L2Dモデルファイル %s の読み込みに失敗しました」 (flags 0x10007), the slot left empty. The slot is indexed unchecked. SETL2DMOC and its append copies load the model their caller names in global 0xf8c46, with its textures, into the slot of global 0xf8c47. Port: VirtualMachine.OpLoadLive2DModel through Graphics.LoadLive2DModel, which finds the .MOC record and keeps its id in the slot (GfxState.Live2D.cs). The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only. The slot releases the model it held, then loads the file; a file that does not load throws 「L2Dモデルファイル %s の読み込みに失敗しました」 (flags 0x10007), the slot left empty. The slot is indexed unchecked. SETL2DMOC and its append copies load the model their caller names in global 0xf8c46, with its textures, into the slot of global 0xf8c47. Port: VirtualMachine.OpLoadLive2DModel through Graphics.LoadLive2DModel, which reads the .MOC record (Moc/MocReader.cs, once a run) and gives the slot a new pose and motion queue (GfxState.Live2D.cs); a model that does not read fails the load. A drawn record evaluates and lowers the slot's model (docs/superpowers/specs/2026-11-29-live2d-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls", "jumps"]
@@ -16674,7 +16674,7 @@ abi_source = "kelebek"
 name = "release-live2d-model"
 category = "draw"
 summary = "(slot) - release a Live2D slot's model."
-details = "AGE 4.60B only. The slot's wrapper is released and the slot left empty; an empty slot stays empty. The slot is indexed unchecked. Port: VirtualMachine.OpReleaseLive2DModel through GfxState.ReleaseLive2DSlot. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only. The slot's wrapper is released and the slot left empty; an empty slot stays empty. The slot is indexed unchecked. Port: VirtualMachine.OpReleaseLive2DModel through GfxState.ReleaseLive2DSlot, which drops the slot's pose, motions and textures."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -16702,7 +16702,7 @@ abi_source = "kelebek"
 name = "attach-live2d-model"
 category = "draw"
 summary = "(handle)(slot) - the handle's Live2D record draws the model in a Live2D slot."
-details = "AGE 4.60B only. The record, in the graphics manager's fourth map (+0x448, beside the objects', the polygons' and 4.43B's models'; made when the handle has none), gets flags bit 0 and the slot, unchecked; the frame walk draws it in handle order when the slot holds a model. TITLE runs 344 0x14 0. Port: VirtualMachine.OpAttachLive2DModel through GfxState.SetLive2DModelSlot. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only. The record, in the graphics manager's fourth map (+0x448, beside the objects', the polygons' and 4.43B's models'; made when the handle has none), gets flags bit 0 and the slot, unchecked; the frame walk draws it in handle order when the slot holds a model. TITLE runs 344 0x14 0. Port: VirtualMachine.OpAttachLive2DModel through GfxState.SetLive2DModelSlot; the frame lowering draws the record in native's order (docs/superpowers/specs/2026-11-29-live2d-design.md §3.4)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -16736,7 +16736,7 @@ abi_source = "kelebek"
 name = "load-live2d-texture"
 category = "draw"
 summary = "(file)(slot)(number) - load a .PNG as a Live2D model's texture of that number."
-details = "AGE 4.60B only. A file that does not load, or a slot that holds no model, throws 「L2Dテクスチャファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot and the number (the wrapper's ten textures) are indexed unchecked. Port: VirtualMachine.OpLoadLive2DTexture through Graphics.LoadLive2DTexture. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only. A file that does not load, or a slot that holds no model, throws 「L2Dテクスチャファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot and the number (the wrapper's ten textures) are indexed unchecked. Port: VirtualMachine.OpLoadLive2DTexture through Graphics.LoadLive2DTexture, which keeps the texture's id; the frame lowering decodes the PNG into the picture cache (docs/superpowers/specs/2026-11-29-live2d-design.md §3.2)."
 noop_headless = false
 waits = "never"
 leaves = ["falls", "jumps"]
@@ -16777,7 +16777,7 @@ abi_source = "kelebek"
 name = "set-live2d-translation"
 category = "draw"
 summary = "(handle)(x)(y)(z) - the Live2D record's translation."
-details = "AGE 4.60B only; op 0x337 on the Live2D map. The record (made when the handle has none) gets D3DXMatrixTranslation at +0x150 and its transform flag (+0x4c). BTL, INFOEN and RTN_M017 place their models with it. Port: VirtualMachine.OpSetLive2DTranslation through GfxState.SetLive2DModelTranslation. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only; op 0x337 on the Live2D map. The record (made when the handle has none) gets D3DXMatrixTranslation at +0x150 and its transform flag (+0x4c). BTL, INFOEN and RTN_M017 place their models with it. Port: VirtualMachine.OpSetLive2DTranslation through GfxState.SetLive2DModelTranslation; the record's world matrix applies it once the transform flag is set (docs/superpowers/specs/2026-11-29-live2d-design.md §3.3)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -16822,7 +16822,7 @@ abi_source = "kelebek"
 name = "start-live2d-translation-tween"
 category = "draw"
 summary = "(handle)(delay)(duration)(x)(y)(z) - a timed translation of a Live2D record."
-details = "AGE 4.60B only; as 4.43B's op 0x33a on the Live2D map. The record is made when the handle has none, and only one with a slot (flags bit 0) starts: flags bit 1, the start (+0x18) back to 0, the delay (+0x28) and the duration (+0x3c) in milliseconds, and the target translation (+0x190); the frame walk blends to it on the manager's clock. BTL slides its models with it. Port: VirtualMachine.OpStartLive2DTranslationTween through GfxState.StartLive2DModelTranslationTween. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only; as 4.43B's op 0x33a on the Live2D map. The record is made when the handle has none, and only one with a slot (flags bit 0) starts: flags bit 1, the start (+0x18) back to 0, the delay (+0x28) and the duration (+0x3c) in milliseconds, and the target translation (+0x190); the frame walk blends to it on the manager's clock. BTL slides its models with it. Port: VirtualMachine.OpStartLive2DTranslationTween through GfxState.StartLive2DModelTranslationTween; the record's world matrix steps it on the frame clock (docs/superpowers/specs/2026-11-29-live2d-design.md §3.3)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -16878,8 +16878,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "load-live2d-motion"
 category = "draw"
-summary = "(file)(slot)(which)(loop) - load a Live2D motion (.MTN) into a slot and start it."
-details = "AGE 4.60B only. Which 0 loads the looping motion A, which loops when the loop operand is above 0; any other value the one-shot motion B. A pending fade-in or fade-out of op 0x352 goes to the motion and is cleared, and the slot's motion queue starts it. A file that does not load, or a slot that holds no model, throws 「L2Dモーションファイル %s の読み込みに失敗しました」 (flags 0x10007). The slot is indexed unchecked. Port: VirtualMachine.OpLoadLive2DMotion through Graphics.LoadLive2DMotion. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+summary = "(file)(which)(slot)(loop) - load a Live2D motion (.MTN) into a slot and start it."
+details = "AGE 4.60B only. Which 0 loads the looping motion A, which loops when the loop operand is above 0; any other value the one-shot motion B. A pending fade-in or fade-out of op 0x352 goes to the motion and is cleared, and the slot's motion queue starts it. A file that does not load throws 「L2Dモーションファイル %s の読み込みに失敗しました」 (flags 0x10007); a slot that holds no model faults on its null wrapper, where the port raises the same error. The slot is indexed unchecked. Port: VirtualMachine.OpLoadLive2DMotion through Graphics.LoadLive2DMotion, which reads the .MTN (Moc/MtnReader.cs, once a run) and starts a motion on the slot's queue at the frame clock; each draw of the record plays it (docs/superpowers/specs/2026-11-29-live2d-design.md §2.4)."
 noop_headless = false
 waits = "never"
 leaves = ["falls", "jumps"]
@@ -16887,7 +16887,7 @@ source = "investigation"
 confidence = "high"
 depends_on = []
 evidence = [
-  { method = "native-re", artifact = "天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog", scope = "SYS4450 handler", profile_ids = ["amayui"], engine_revisions = ["SYS4450"], confidence = "high", text = "op_0x34e_load_live2d_motion@0x428200 records length 9, fetches operand 1 and opens its record, then operands 4, 3 and 2, and calls gfx_live2d_slot_load_motion@0x4a19f0, which reads the record and calls age_live2d_model_load_motion@0x478640(which, data, size, loop): 0 with no model; else Live2DMotion::loadMotion into +0x4 (which 0) or +0x8, and with no Live2D error the pending fade-in (+0x18 flag, +0x1c value) and fade-out (+0x19, +0x20) go to the motion's +0x4 and +0x8 and are cleared, MotionQueueManager::startMotion(motion, 1), and for motion A age_live2d_model_set_loop@0x4784d0 (+0x14 = loop > 0, signed, copied to the motion's +0x24) and +0x15 = 1, for motion B +0x16 = 1. A result other than 1 formats 0x520410 and throws it with flags 0x10007." },
+  { method = "native-re", artifact = "天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog", scope = "SYS4450 handler", profile_ids = ["amayui"], engine_revisions = ["SYS4450"], confidence = "high", text = "op_0x34e_load_live2d_motion@0x428200 records length 9, fetches operand 1 and opens its record, then operands 4, 3 and 2, and calls gfx_live2d_slot_load_motion@0x4a19f0 (ECX the slots' owner ctx+0x4ed10) with operand 2 as its fifth argument, which, and operand 3 as its sixth, the slot index into +0xda04 (read again 2026-11-29: BTL's 352 (local 0xd) 0 0 is followed by 34E file 0 (local 0xd) 1); the worker reads the record and calls age_live2d_model_load_motion@0x478640(which, data, size, loop): 0 with no model; else Live2DMotion::loadMotion into +0x4 (which 0) or +0x8, and with no Live2D error the pending fade-in (+0x18 flag, +0x1c value) and fade-out (+0x19, +0x20) go to the motion's +0x4 and +0x8 and are cleared, MotionQueueManager::startMotion(motion, 1), and for motion A age_live2d_model_set_loop@0x4784d0 (+0x14 = loop > 0, signed, copied to the motion's +0x24) and +0x15 = 1, for motion B +0x16 = 1. A result other than 1 formats 0x520410 and throws it with flags 0x10007." },
 ]
 
 [[opcode.semantics.args]]
@@ -16898,16 +16898,16 @@ access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = "the slot, 0 to 9"
+role = "0 for motion A, else motion B"
 observed_types = ["imm"]
 access = ["read"]
-unchecked_index = { table = "Live2D slot", count = 10 }
 
 [[opcode.semantics.args]]
 i = 3
-role = "0 for motion A, else motion B"
+role = "the slot, 0 to 9"
 observed_types = ["imm", "l-int"]
 access = ["read"]
+unchecked_index = { table = "Live2D slot", count = 10 }
 
 [[opcode.semantics.args]]
 i = 4
@@ -16925,7 +16925,7 @@ abi_source = "kelebek"
 name = "set-live2d-fade-override"
 category = "draw"
 summary = "(slot)(which)(milliseconds) - the fade-in or fade-out of the next motion a slot loads."
-details = "AGE 4.60B only. Which 0 sets the fade-in, any other value the fade-out; the next op 0x34e into the slot takes it in place of the motion file's own and clears it. The slot is indexed unchecked, and a slot with no model is written through a null wrapper. Port: VirtualMachine.OpSetLive2DFadeOverride through GfxState.SetLive2DFadeOverride; the port halts on a slot with no model. The port keeps the state and does not draw the models yet (docs/backlog.md, the amayui item)."
+details = "AGE 4.60B only. Which 0 sets the fade-in, any other value the fade-out; the next op 0x34e into the slot takes it in place of the motion file's own and clears it. The slot is indexed unchecked, and a slot with no model is written through a null wrapper. Port: VirtualMachine.OpSetLive2DFadeOverride through GfxState.SetLive2DFadeOverride; the port halts on a slot with no model."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]

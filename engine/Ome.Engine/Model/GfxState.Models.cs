@@ -24,8 +24,9 @@ public sealed partial class GfxState
         public long TranslationDelayMs, TranslationDurationMs;
         /// <summary>The timed translation's target (+0x190).</summary>
         public Matrix4x4 TranslationTarget = Matrix4x4.Identity;
-        /// <summary>Op 0x33b's three floats (+0x8 to +0x10), which only the frame walk's model draw reads.</summary>
-        public Vector3 Vector8;
+        /// <summary>The pivot (+0x8 to +0x10), op 0x33b's three floats (AGE 4.60B's op 0x34a): the world matrix scales
+        /// and turns the model about it (<see cref="ComposeWorldMatrix"/>).</summary>
+        public Vector3 Pivot;
         /// <summary>Op 0x332's blend mode (+0x14).</summary>
         public long BlendMode;
         /// <summary>Op 0x332's colour, 0xAARRGGBB (+0x44); opaque white until set.</summary>
@@ -40,6 +41,100 @@ public sealed partial class GfxState
         public Matrix4x4 AxisRotation = Matrix4x4.Identity;
 
         public GfxModel Clone() => (GfxModel)MemberwiseClone();
+
+        /// <summary>
+        /// gfx_model_compose_world_matrix (AGE 4.60B's 0x4a07f0, read 2026-11-29): steps the timed translation on the
+        /// clock at <paramref name="nowMs"/> and returns the world matrix, <c>T(-pivot)</c> times the axis rotations,
+        /// the scaling, the translation and <c>T(pivot)</c>, in that order. Native also steps a timed colour, scale and
+        /// rotation and multiplies op 0x336's rotation after the scaling; no op the port runs writes them, so they are
+        /// the identity here.
+        /// </summary>
+        /// <remarks>The start takes the clock at the first compose after the op, when it is 0. Before the delay ends
+        /// the translation holds; during the duration it is <c>(elapsed × target + remaining × current) × (1 /
+        /// duration)</c>, element by element in floats with integer milliseconds, as native's x87 at single precision
+        /// rounds each step; at or past the end the target becomes the translation and the channel clears
+        /// (<see cref="CompleteTimedTranslation"/>). A record with no channel left stops tweening. The force-complete
+        /// request ends the channel through <see cref="CompleteTimedTranslation"/>, as native's <c>+0xb5b0</c> does at
+        /// the next compose.</remarks>
+        public Matrix4x4 ComposeWorldMatrix(long nowMs)
+        {
+            Matrix4x4 translation = Translation;
+            if (Tweening)
+            {
+                if (TweenStartMs == 0) TweenStartMs = unchecked((uint)nowMs);
+                bool running = false;
+                int duration = unchecked((int)TranslationDurationMs);
+                if (duration > 0)
+                {
+                    uint now = unchecked((uint)nowMs), start = unchecked((uint)TweenStartMs);
+                    uint delay = unchecked((uint)TranslationDelayMs);
+                    if (now < unchecked(start + delay + (uint)duration))
+                    {
+                        if (unchecked(start + delay) < now)
+                        {
+                            float elapsed = unchecked((int)(now - delay - start));
+                            float remaining = unchecked((int)(start + delay + (uint)duration - now));
+                            translation = Blend(Translation, TranslationTarget, elapsed, remaining, 1f / duration);
+                        }
+                        running = true;
+                    }
+                    else
+                    {
+                        CompleteTimedTranslation();
+                        translation = Translation;
+                    }
+                }
+                if (!running)
+                {
+                    Tweening = false;
+                    TweenStartMs = 0;
+                }
+            }
+            return Matrix4x4.CreateTranslation(-Pivot) * AxisRotation * Scale * translation *
+                   Matrix4x4.CreateTranslation(Pivot);
+        }
+
+        /// <summary>Whether the timed translation runs at <paramref name="nowMs"/>: what native's compose reports in
+        /// the manager's animation word (<c>+0xb5b4</c>), which the presentation waits poll. A channel whose start is
+        /// not taken yet runs.</summary>
+        public bool TimedTranslationRunning(long nowMs)
+        {
+            int duration = unchecked((int)TranslationDurationMs);
+            if (!Tweening || duration <= 0) return false;
+            if (TweenStartMs == 0) return true;
+            uint start = unchecked((uint)TweenStartMs), delay = unchecked((uint)TranslationDelayMs);
+            return unchecked((uint)nowMs) < unchecked(start + delay + (uint)duration);
+        }
+
+        /// <summary>The timed translation's end, as the compose takes it at or past the end and under the
+        /// force-complete request: the target becomes the translation, the target goes back to the identity, and the
+        /// delay and duration to 0; with no channel left the record stops tweening. False when none ran.</summary>
+        public bool CompleteTimedTranslation()
+        {
+            if (!Tweening || unchecked((int)TranslationDurationMs) <= 0) return false;
+            Translation = TranslationTarget;
+            TranslationTarget = Matrix4x4.Identity;
+            TranslationDelayMs = TranslationDurationMs = 0;
+            Tweening = false;
+            TweenStartMs = 0;
+            return true;
+        }
+
+        // Native blends all sixteen elements, the identity's included, so a 1 can come out a float step off it.
+        private static Matrix4x4 Blend(Matrix4x4 current, Matrix4x4 target, float elapsed, float remaining,
+                                       float inverse)
+        {
+            float At(float c, float t) => (elapsed * t + remaining * c) * inverse;
+            return new Matrix4x4(
+                At(current.M11, target.M11), At(current.M12, target.M12), At(current.M13, target.M13),
+                At(current.M14, target.M14),
+                At(current.M21, target.M21), At(current.M22, target.M22), At(current.M23, target.M23),
+                At(current.M24, target.M24),
+                At(current.M31, target.M31), At(current.M32, target.M32), At(current.M33, target.M33),
+                At(current.M34, target.M34),
+                At(current.M41, target.M41), At(current.M42, target.M42), At(current.M43, target.M43),
+                At(current.M44, target.M44));
+        }
     }
 
     /// <summary>The model record of a handle, or null.</summary>
@@ -111,10 +206,10 @@ public sealed partial class GfxState
         MarkRetainedMutation();
     }
 
-    /// <summary>Op 0x33b (gfx_model_set_vector_8@0x49d0f0): three floats, as given.</summary>
-    public void SetModelVector8(long handle, float a, float b, float c)
+    /// <summary>Op 0x33b (gfx_model_set_vector_8@0x49d0f0): the pivot's three floats, as given.</summary>
+    public void SetModelPivot(long handle, float x, float y, float z)
     {
-        GetOrCreateModel(handle).Vector8 = new Vector3(a, b, c);
+        GetOrCreateModel(handle).Pivot = new Vector3(x, y, z);
         MarkRetainedMutation();
     }
 

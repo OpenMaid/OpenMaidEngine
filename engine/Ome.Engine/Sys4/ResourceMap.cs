@@ -55,6 +55,24 @@ public sealed class ResourceMap
         => ResolveTypedPacked(resourceId, "Live2D", $"a {extension} record",
             entry => entry.Name.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Read a Live2D model record (<see cref="Moc.MocReader"/>). Throws <see cref="Moc.MocFormatException"/>
+    /// for bytes that do not read to their end, where native's load fails.</summary>
+    public Moc.MocModel DecodeLive2DModel(AssetEntry entry) => Moc.MocReader.Read(_store.ReadAll(entry), entry.Name);
+
+    /// <summary>Decode a Live2D texture record: a PNG, which age_live2d_model_load_texture@0x478370 hands to D3DX (a
+    /// picture load's AGF reader never sees it). Throws <see cref="InvalidDataException"/> for bytes that are no
+    /// PNG.</summary>
+    public RgbaImage DecodeLive2DTexture(AssetEntry entry)
+    {
+        byte[] bytes = _store.ReadAll(entry);
+        if (!bytes.AsSpan().StartsWith(PngSignature))
+            throw new InvalidDataException($"{entry.Name}: a Live2D texture the port reads is a PNG");
+        return PngDecoder.Decode(bytes, entry.Name);
+    }
+
+    /// <summary>Read a Live2D motion record (<see cref="Moc.MtnReader"/>), which always reads.</summary>
+    public Moc.MtnMotion DecodeLive2DMotion(AssetEntry entry) => Moc.MtnReader.Read(_store.ReadAll(entry));
+
     /// <summary>Decode a Direct3D .X record (<see cref="XMeshDecoder"/>). Throws <see cref="XMeshFormatException"/> for
     /// bytes that are no text .X file, as D3DX's load fails for a file it cannot read.</summary>
     public XMesh DecodeMesh(AssetEntry entry) => XMeshDecoder.Decode(_store.ReadAll(entry), entry.Name);

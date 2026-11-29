@@ -91,14 +91,16 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x34e (file)(slot)(which)(loop): load a .MTN as motion A (which 0, which loops when the loop operand is above 0,
-    // age_live2d_model_set_loop@0x4784d0) or B, and start it (op_0x34e_load_live2d_motion@0x428200). A file that does
-    // not load, or a slot with no model, throws 「L2Dモーションファイル %s の読み込みに失敗しました」 with flags 0x10007.
+    // 0x34e (file)(which)(slot)(loop): load a .MTN as motion A (which 0, which loops when the loop operand is above 0,
+    // age_live2d_model_set_loop@0x4784d0) or B, and start it (op_0x34e_load_live2d_motion@0x428200, which passes
+    // operand 2 to gfx_live2d_slot_load_motion@0x4a19f0 as which and operand 3 as the slot). A file that does not load
+    // throws 「L2Dモーションファイル %s の読み込みに失敗しました」 with flags 0x10007; so does a slot with no model, where
+    // native faults on the null wrapper.
     private StepResult OpLoadLive2DMotion(Instruction ins, int pc)
     {
         var a = ins.Args;
         long file = Read(a[0]);
-        long loop = Read(a[3]), which = Read(a[2]), slot = Read(a[1]);
+        long loop = Read(a[3]), slot = Read(a[2]), which = Read(a[1]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
         if (!_graphics.LoadLive2DMotion((int)slot, file, which, unchecked((int)loop) > 0, out string name))
             return StepResult.Jump(RaiseInstructionScriptError(
