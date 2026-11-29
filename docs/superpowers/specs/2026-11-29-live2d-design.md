@@ -444,3 +444,8 @@ What the checks of §5 found, and what the build adds to the design.
   no model, where native faults. Tests: `Age460BOpsTests`, `Live2DRecordTests`, `Live2DLoweringTests`.
 - **A battle's models draw only in its full mode.** BTL loads a unit's model only when a combatant is on side 1 and
   the 戦闘アニメ option is on, besides the Live2D option (`amayui-data-tables.md`, "Live2D `[1000][3]`").
+- **A retail battle (2026-11-29).** The sweep (P4) reached the second floor's fights from a new game. In two of
+  them, against a 牙コウモリ and a 雷蝶, `live2d_check.py` compared native's draws of Avalo's model `BM001A` (13
+  meshes, 962 coordinates, no warp): 8 and 12 draws, equal to native's bit for bit at native's parameters and with
+  the motion played to native's time. The model stays drawn under REWARD, where the check can start without racing
+  the fight.

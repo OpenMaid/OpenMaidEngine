@@ -816,14 +816,33 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     events, the item's name and the helper's gift at the title, and `port/amayui-base-events-play.steps` raises
     `amayui.stage.loaded`, `.ready` and `.round` and `amayui.drill.loaded` on a floor reached from the debug menu's
     castle. What it leaves open:
-    - **Events not yet raised in play:** `amayui.stage.close`, `amayui.shop.loaded` and `amayui.experience.award`,
-      and the shop's edited offer on screen. A floor's end, the castle's shop and a won fight need a longer route than
-      the debug menu gives: a defeat that plays a scene leaves FIELD without the close chains, the floor's 探索を終了
-      button (FIELD's button 10) was not found on screen, and COMMITBTL awards experience only in game mode 5. Done
-      when a port scenario raises each (the sweep, P4, plays them).
+    - **The event not yet raised in play:** `amayui.shop.loaded`, and the shop's edited offer on screen, which need
+      the castle's shop. `amayui.stage.close` and `amayui.experience.award` were raised in play on 2026-11-29 from
+      the sweep's saves (the port with `example.amayui-event-log`): `stage=1 result=1 turn=19` as the first floor
+      was cleared, and `slot=1 unit=1 character=1 level=1 experience=0 amount=20` after the second floor's first
+      fight. Neither has a committed scenario: the route to them is the story's first floors. Done when a port run
+      raises `amayui.shop.loaded` and the shop shows the edited offer.
     - **The on-demand tables without a part:** CDINIT's card lists, CCINIT's class change rules and AMINIT's world
       area states have no event at their walks (FIELD, CALCCC, ALLMAP), so `amayui.tables` refuses them. Done when
       each has a point and a scope, or the guide says why not.
+  - **Step 8, the sweep (P4), started 2026-11-29.** It drives native AGE and the port with `rand-seed 13` and
+    compares screenshots, VM positions and decoded saves; the route, save slots and click points are in the
+    checkpoint memory. No difference has been found. Covered at parity:
+    - a new game: the title, GAMESTART, SN0000, and SC0000's prologue with its two background pans
+      (`SC0000@0x39f1`, `@0x879c`), which run within a pixel of native's and end equal;
+    - the labyrinth tutorial and the first floor, 遺跡地下の調査区域, to its clear on turn 19: the three tablets, the
+      出撃門, a chest, the gathering point, every item drawn under the seed, STAGECLEAR, its reward and the appraisal;
+    - SC0000's next part, the battle tutorial, and the second floor, 調査区域の奥, to turn 30: three fights (BTL,
+      COMMITBTL, ADDEXP, REWARD) with the same damage, experience and drops, the defeat by the turn limit, GAME
+      OVER and the title's load;
+    - three saves, each written by both targets, whose decoded payloads differ only in the clocks (the play time and
+      the cyclic starts `+0x20c` to `+0x21c`);
+    - a retail battle's Live2D model: Avalo's `BM001A`, 20 draws in two fights equal to native's bit for bit, with
+      the motion played to native's time (`tools/live2d_check.py`).
+    - **Where the sweep stands (2026-11-29):** at the title after the second floor's defeat, with slot 1 at the
+      battle tutorial's choice. The floor's victory is the wild monsters (black flags); the green-flagged unit is
+      another side, beyond a pit. Next: win the second floor from slot 1 through the rooms not yet explored, then
+      the castle. Done when the story is driven to its ending on both targets, with each difference fixed or listed.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work

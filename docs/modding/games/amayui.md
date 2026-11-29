@@ -249,9 +249,13 @@ the item's new name and the helper's gift at the title, and
 [amayui-base-events-play](../../../tools/drive/scenarios/port/amayui-base-events-play.steps) goes from the debug
 menu's castle to a floor (2026-11-29): `amayui.stage.loaded` as the stage select shows the floor and again as FIELD
 builds it, `amayui.stage.ready`, `amayui.drill.loaded` and, after the first ターン終了, `amayui.stage.round` with turn
-2. `amayui.stage.close`, `amayui.shop.loaded` and `amayui.experience.award` have not been raised in a run: they need a
-floor's end, the castle's shop and a won fight. A defeat that plays a scene (a story unit beaten) leaves FIELD without
-the close chains, and COMMITBTL awards experience only in game mode 5, which the debug battle does not run.
+2. Played from a new game (2026-11-29), the first floor's clear raises `amayui.stage.close` with `stage=1 result=1
+turn=19`, and the second floor's first fight `amayui.experience.award` with `amount=20`; no committed scenario takes
+that route yet. `amayui.shop.loaded` has not been raised in a run: it needs the castle's shop. A defeat that plays a
+scene (a story unit beaten) leaves FIELD without the close chains, and COMMITBTL awards experience only in game mode
+5, which the debug battle does not run. `amayui.stage.ready` comes on a fresh entry to a floor only: FIELD runs the
+floor's entry scene first (ENTERMAP), so a save made in that scene loads into a floor that raises no
+`amayui.stage.ready`.
 
 ## The debug menu
 
