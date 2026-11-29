@@ -15,7 +15,7 @@ address = "0x0"
 name = "system_mode"
 category = "index-pointer"
 type = "int"
-usage = "The mode SYSTEM4 runs a pass of (SYSTEM4@0x2c5..0x79e): 1 a scene, 2 ALLMAP (the world map), 3 REIGN (the castle), 4 FIELD (a stage), 6 NOVEL, 7 STUDIO, 8 DEAL; any other value shows 不正な実行モード and asks to exit. Saved."
+usage = "The mode SYSTEM4 runs a pass of (SYSTEM4@0x2c5..0x79e): 1 a scene, 2 ALLMAP (the world map), 3 REIGN (the castle), 4 FIELD (a stage), 6 NOVEL, 7 STUDIO, 8 DEAL; any other value shows 不正な実行モード and asks to exit. BTL sets 5 for the fight it runs and 4 again as it ends (BTL@0x438, @0x686d), so the loop never sees 5; COMMITBTL@0x316 and ADDEXP@0xa0 test it. Saved."
 source = "investigation"
 confidence = "high"
 
@@ -1759,9 +1759,9 @@ address = "0x53296c"
 name = "unit_exp_level_limits"
 category = "data-table"
 type = "int[1000]"
-usage = "EBINIT: 8..85; COMMITBTL@0x1bc compares the slot's level slot_levels with it, $3$AGENCY@0x11b9 reads it. Named after Kamidori's column in the same place (the level up to which a kill gives experience); not read further. Not saved."
+usage = "EBINIT: 8..85; the highest level of the unit a fight counts: COMMITBTL@0x1a9..0x1e7 takes the opponent's slot_levels, lowered to this, as its level in the award's level gap (docs/amayui-data-tables.md, Items, skills and the battle: Experience). $3$AGENCY@0x11b9 reads it. Not saved."
 source = "investigation"
-confidence = "low"
+confidence = "high"
 
 [[global]]
 address = "0x532d54"
@@ -1795,9 +1795,9 @@ address = "0x53c5ac"
 name = "unit_exp_rewards"
 category = "data-table"
 type = "int[1000]"
-usage = "EBINIT: 10..100; COMMITBTL@0x2ee writes value × local 6 / 100 to G[0x6f341a]; INFOEN@0x164d draws it. Not saved."
+usage = "EBINIT: 10..100; the experience a fight against the unit gives at an equal level, which COMMITBTL scales by the level gap into battle_exp_award (COMMITBTL@0x1a9..0x311) (docs/amayui-data-tables.md, Items, skills and the battle: Experience); INFOEN@0x164d draws it. Not saved."
 source = "investigation"
-confidence = "med"
+confidence = "high"
 
 [[global]]
 address = "0x53cd7c"
@@ -3207,12 +3207,13 @@ confidence = "high"
 
 [[global]]
 address = "0x6d6f42"
-name = "skill_durations"
+name = "skill_exp_rewards"
+aliases = ["skill_durations"]
 category = "data-table"
 type = "int[1000]"
-usage = "5 on 15 support skills whose line says T5: the turns it lasts (FIELD@0x71ba). SKINIT. Not saved."
+usage = "SKINIT: 5 on 15 skills of categories 7, 8, 11 and 12 (回復, 支援, 範回, 範支: 401..404, 411..413, 451..454, 731, 732, 802, 803): the experience a use on the field gives its user. Its only readers are FIELD's two skill awards, which set experience_award_amount to it when it is above 0 and the user is on side 1 (FIELD@0x71a5..0x71e9, @0x8336..0x837a). Not saved."
 source = "investigation"
-confidence = "med"
+confidence = "high"
 
 [[global]]
 address = "0x6d732a"
@@ -6356,7 +6357,80 @@ address = "0x708023"
 name = "experience_award_amount"
 category = "counter"
 type = "int"
-usage = "The experience ADDEXP adds: COMMITBTL sets it after a fight (COMMITBTL@0x329) and FIELD for its other awards (FIELD@0x71e9, @0x8302, @0x837a). ADDEXP makes it half again for a battle slot with skill 50 (ADDEXP@0xc9..0xe2) and adds it to character_exp, a level each 100 up to the cap (ADDEXP@0x16d..). Not saved."
+usage = "The experience ADDEXP adds, which its four callers set just before it (docs/amayui-data-tables.md, Items, skills and the battle: Experience): after a fight, battle_exp_award (COMMITBTL@0x329, system_mode 5); on the field (system_mode 4), an area attack's sum over its targets (FIELD@0x8302) or a skill's skill_exp_rewards (FIELD@0x71e9, @0x837a). ADDEXP goes on only for a character below its unit_level_caps and an amount above 0 (ADDEXP@0x6c..0x8f; a dependant's owner gets it), makes it half again for a battle slot with skill 50, 努力家 (ADDEXP@0xc9..0xe2), adds it to character_exp a level each 100 up to the cap, where the rest is lost (ADDEXP@0x16d..0x3d3), and sets it to 0 (ADDEXP@0x4b5). Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f341a"
+name = "battle_exp_award"
+category = "counter"
+type = "int"
+usage = "The experience COMMITBTL works out for the fight it commits: 0 first (COMMITBTL@0x5), then, unless it leaves before, the opponent's unit_exp_rewards × a percentage by the level gap / 100, at least 1 (COMMITBTL@0x1a9..0x311) (docs/amayui-data-tables.md, Items, skills and the battle: Experience). In a fight COMMITBTL passes it to experience_award_amount (COMMITBTL@0x329); FIELD's area attack adds (value − 1) / 2 + 1 of each target's (FIELD@0x82c2..0x82de). It is before ADDEXP's 努力家 bonus. Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x928a6"
+name = "battle_outcome_bits"
+category = "index-pointer"
+type = "int"
+usage = "How the fight COMMITBTL commits ended (COMMITBTL@0x0..0x4c): 1 when battle_target_slot's ＨＰ is 0, else 2 when battle_actor_slot's is, else 4. COMMITBTL's experience and drops go by it (COMMITBTL@0x12f, @0x16a, @0x1ff, @0x331); the SCJUMP chains test 1 with the target's unit to start a scene ($1$SCJUMP@0x87c..0x8a6); FIELD zeroes it and sets it for its own actions (FIELD@0x633d, @0x83a4..0x83d1). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x61c72"
+name = "battle_actor_slot"
+category = "index-pointer"
+type = "int"
+usage = "The battle slot that acts: a fight's attacker, a skill's user (SELACT@0xea9, @0x13ec; FIELD@0x1328, @0x3529; ADDEN). In a fight an enemy starts, it is the enemy (2026-11-29, the port). COMMITBTL tests its ＨＰ (COMMITBTL@0x2b); FIELD gives a skill's experience to it (FIELD@0x71a5..0x71ee, @0x82e8..0x8307, @0x8336..0x837f). Saved."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x61c73"
+name = "battle_target_slot"
+category = "index-pointer"
+type = "int"
+usage = "The battle slot battle_actor_slot acts on: a fight's defender, each target of an area attack in turn (FIELD@0x82ba); FIELD, DEBUGBTL and the battle routines set it. COMMITBTL tests its ＨＰ (COMMITBTL@0xa). Saved."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x629ee"
+name = "slot_current_points"
+category = "data-table"
+type = "int[50][3]"
+columns = { "0" = "hp", "1" = "sp", "2" = "fs" }
+usage = "A battle slot's current ＨＰ, ＳＰ and ＦＳ, whose greatest values are slot_stats' columns 10..12 (FIELD@0x815e..0x823b). BTL, RECOVER, USEITEM, SETEN and SETCH write it; COMMITBTL tests ＨＰ 0 for battle_outcome_bits (COMMITBTL@0xa, @0x2b). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f158"
+name = "slot_sides"
+category = "data-table"
+type = "int[50]"
+usage = "A battle slot's side, the sides of stage_side_alliances: 1 is the player's (FIELD@0x53a sets slot 0's). FIELD, FELLOW, CALCOCC and DEBUGBTL write it. Experience goes only to a slot of side 1 (COMMITBTL@0x51..0xac, FIELD@0x71a5, @0x82e8, @0x8336). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f0f4"
+name = "slot_action_skill_ids"
+category = "data-table"
+type = "int[50]"
+usage = "The skill a battle slot acts with, as SELACT sets it (SELACT@0x1a3, @0x6b9, @0xf08); 防御 is skill 1, and an attack with the weapon is 0 (アヴァロ's counter with 機軸鎚, 2026-11-29, the port). FIELD tests it for 強制転送 (416), 転送救助 (419) and 憑依融合 (421) (FIELD@0x709b..0x70b0, @0x7173) and gives an area attack's experience by its skill_categories 9 and 10 (FIELD@0x8259..0x828a); CALCBTPARAM and the battle routines read it. Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x62d72"
+name = "slot_skill_flags"
+category = "data-table"
+type = "int[50][1000]"
+usage = "A battle slot's skills by skill id, 1 when it has the skill: CALCREVISE clears the row and sets them (CALCREVISE@0x75a..0xa2c). ADDEXP tests 50, 努力家 (ADDEXP@0xc9), COMMITBTL 99 (COMMITBTL@0x64f), MVSEEK and CHECKOBJ the skills a terrain or an object needs. Saved."
 source = "investigation"
 confidence = "high"
 
@@ -7522,7 +7596,7 @@ conditions = "skill_conditions"
 stats = "skill_stats"
 extra_bonus = "skill_extra_bonuses"
 recovery = "skill_recoveries"
-duration = "skill_durations"
+exp_reward = "skill_exp_rewards"
 chance = "skill_chances"
 battle_animation = "skill_battle_animations"
 capture = "skill_capture_flags"
@@ -7535,6 +7609,9 @@ capture_family = "skill"
 category = "skill_category"
 bundled_skills = "skill"
 battle_animation = "battle_animation"
+
+[table.field_aliases]
+duration = "exp_reward"
 
 [[table]]
 name = "skill_category"

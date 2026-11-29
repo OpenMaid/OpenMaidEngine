@@ -11,14 +11,18 @@ aminit_chain_script_ids
 autosave_off
 background_sound_off
 background_voice_off
+battle_actor_slot
 battle_animation_in_play
 battle_animation_lengths
 battle_animation_part_effects
 battle_animation_part_times
+battle_exp_award
 battle_info_lines
 battle_info_names
 battle_info_pictures
 battle_info_sort_keys
+battle_outcome_bits
+battle_target_slot
 btaninit_chain_script_ids
 card_condition_levels
 card_damage_maximums
@@ -573,7 +577,8 @@ skill_category_names
 skill_chances
 skill_conditions
 skill_costs
-skill_durations
+skill_durations = skill_exp_rewards
+skill_exp_rewards
 skill_extra_bonuses
 skill_greatest_ranges
 skill_known_flags
@@ -586,11 +591,15 @@ skill_short_lines
 skill_sort_keys
 skill_stats
 skill_transfer_targets
+slot_action_skill_ids
 slot_battle_routines
+slot_current_points
 slot_levels
 slot_move_routines
 slot_party_costs
 slot_pictures
+slot_sides
+slot_skill_flags
 slot_stage_enemies
 slot_stats
 slot_titles
@@ -1197,7 +1206,8 @@ field skill.category
 field skill.chance
 field skill.conditions
 field skill.cost
-field skill.duration
+field skill.duration = skill.exp_reward
+field skill.exp_reward
 field skill.extra_bonus
 field skill.greatest_range
 field skill.learned

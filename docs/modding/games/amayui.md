@@ -223,14 +223,27 @@ sees every layer's work:
 | `amayui.stage.close` | `stage`, `result` (`stage_result`: 1 a clear, or 探索を終了 from the menu; 2 a defeat, or 試合を放棄 from the menu), `turn` |
 | `amayui.shop.loaded` | `shop` (`shop_in_play`, 1 or 2) |
 | `amayui.drill.loaded` | `character` (`character_in_play`, the pupil) |
-| `amayui.experience.award` | `amount` (`experience_award_amount`, read and write: the experience the award adds, after its bonus), `slot` (`current_battle_slot`), `unit` (`current_unit_id`), `character` (`current_character_id`), `level` and `experience` (the character's, before the award) |
+| `amayui.experience.award` | `amount` (`experience_award_amount`, read and write: the experience the award adds, after its bonus), `slot` (`current_battle_slot`), `unit` (`current_unit_id`), `character` (`current_character_id`), `level` and `experience` (the character's, before the award), `mode` (`system_mode`: 5 after a fight, 4 for a skill used in the stage itself), `skill` (`slot_action_skill_ids[current_battle_slot]`, the skill the slot acted with: in a stage the skill used; after a fight 0 for its weapon, 1 for 防御) |
 
 - A fresh boot has no stage, so it does not raise `amayui.stage.loaded`; a load of a save made inside a stage raises
   it between the two boot events, as INIT2 runs SETSTAGE (`maid.session.restoring` is true).
 - `amayui.stage.ready` comes at a fresh entry to a floor only, not when a floor is resumed from a save or the castle.
   `amayui.stage.close` does not come when a floor is left for a scene, to come back to.
-- `amayui.experience.award` comes only for a character below its level cap and an amount above 0. Each 100 of
-  experience then makes a level, up to the cap. A handler that changes `amount` changes what is added.
+- `amayui.experience.award` comes once for each award, to a battle slot of side 1, and only for a character below its
+  level cap and an amount above 0. `amount` is already worked out when it comes:
+  - After a fight (`mode` 5) it is the other unit's `unit_exp_rewards` × a percentage of the level gap, the other
+    slot's level (at most its unit's `unit_exp_level_limits`) less the slot's: from 250% (3 or more) to 20% (−3 or
+    less) when the other went down, from 40% to 10% when neither did, rounded down and at least 1. The slot gets it
+    whether it attacked or was attacked, and gets none when it went down.
+  - In the stage itself (`mode` 4) it is either an area attack's sum, half each target's fight award rounded up (a
+    `skill` of `skill_categories` 9 or 10), or the `skill_exp_rewards` of the skill used, 5 for fifteen support
+    skills.
+  - It has the half again of skill 50, 努力家, already in it.
+
+  A handler that changes `amount` changes what is added. Each 100 of experience makes a level, up to the cap, where
+  the rest is lost. The window that shows it counts the character's experience up a point at a time, so a number seen
+  on screen mid-count is not the amount. The rule and its sources are in
+  [the data tables](../../amayui-data-tables.md#experience-commitbtl-field-and-addexp), "Experience".
 - `amayui.drill.loaded` comes often: CALCREVISE runs SETDRILL each time it works out a battle unit of a pupil. A
   handler there should be cheap.
 
@@ -250,12 +263,12 @@ the item's new name and the helper's gift at the title, and
 castle to a floor (2026-11-29): `amayui.stage.loaded` as the stage select shows the floor and again as FIELD builds it,
 `amayui.stage.ready`, `amayui.drill.loaded` and, after the first ターン終了, `amayui.stage.round` with turn 2. Played from a
 new game (2026-11-29), the first floor's clear raises `amayui.stage.close` with `stage=1 result=1 turn=19` (the second
-floor's, `stage=2 result=1`), and each won fight `amayui.experience.award`, 15 or 20 a fight; no committed scenario
-takes that route yet. `amayui.shop.loaded` has not been raised in a run: it needs the castle's shop. A defeat that plays
-a scene (a story unit beaten) leaves FIELD without the close chains, and COMMITBTL awards experience only in game mode
-5, which the debug battle does not run. `amayui.stage.ready` comes on a fresh entry to a floor only: FIELD runs the
-floor's entry scene first (ENTERMAP), so a save made in that scene loads into a floor that raises no
-`amayui.stage.ready`.
+floor's, `stage=2 result=1`), and each fight アヴァロ came through `amayui.experience.award`: 15 or 20 for these kills, 3
+for a fight both lived; no committed scenario takes that route yet. `amayui.shop.loaded` has not been raised in a run:
+it needs the castle's shop. A defeat that plays a scene (a story unit beaten) leaves FIELD without the close chains, and
+COMMITBTL awards experience only in game mode 5, which the debug battle does not run. `amayui.stage.ready` comes on a
+fresh entry to a floor only: FIELD runs the floor's entry scene first (ENTERMAP), so a save made in that scene loads
+into a floor that raises no `amayui.stage.ready`.
 
 ## The debug menu
 

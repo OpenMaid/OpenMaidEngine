@@ -2569,8 +2569,10 @@ public sealed class ModLuaLinkTests : IDisposable
                      Assert.Single(linked.Lua.Stack.Event("amayui.shop.loaded")!.Fields).Location);
         Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xf8c44, "character_in_play"),
                      Assert.Single(linked.Lua.Stack.Event("amayui.drill.loaded")!.Fields).Location);
-        Assert.Equal(["amount", "slot", "unit", "character", "level", "experience"],
-                     linked.Lua.Stack.Event("amayui.experience.award")!.Fields.Select(item => item.Name));
+        GameEvent award = linked.Lua.Stack.Event("amayui.experience.award")!;
+        Assert.Equal(["amount", "slot", "unit", "character", "level", "experience", "mode", "skill"],
+                     award.Fields.Select(item => item.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x0, "system_mode"), award.Field("mode")!.Location);
 
         // At a fresh boot each data event comes once, and no stage is rebuilt: INIT2 runs SETSTAGE only on a load made
         // inside a stage.

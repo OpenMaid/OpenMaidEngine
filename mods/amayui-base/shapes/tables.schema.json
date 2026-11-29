@@ -3277,7 +3277,13 @@
           "maximum": 4294967295
         },
         "duration": {
-          "description": "skill.duration: skill_durations, a whole number",
+          "description": "skill.duration: an old name of skill.exp_reward; write exp_reward",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "exp_reward": {
+          "description": "skill.exp_reward: skill_exp_rewards, a whole number",
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 4294967295

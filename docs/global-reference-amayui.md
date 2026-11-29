@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-amayui.toml by tools/globals_build.py --build -->
 # Global Variable Reference — amayui (generated)
 
-8885 globals (784 curated, 8101 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
+8887 globals (792 curated, 8095 auto shape-inferred). Source of truth: `vm-map/globals-amayui.toml`.
 
 ## Tables
 
@@ -374,7 +374,7 @@ SKINIT skills keyed by skill id, 1 to 803 (388 base; 13, 2, 22, 14 and 11 from $
 | stats | skill_stats | `0x6d2cda` | `int[1000][13]` | |
 | extra_bonus | skill_extra_bonuses | `0x6d5fa2` | `int[1000]` | |
 | recovery | skill_recoveries | `0x6d638a` | `int[1000][3]` | |
-| duration | skill_durations | `0x6d6f42` | `int[1000]` | |
+| exp_reward (formerly duration) | skill_exp_rewards | `0x6d6f42` | `int[1000]` | |
 | chance | skill_chances | `0x6d732a` | `int[1000]` | |
 | battle_animation | skill_battle_animations | `0x6d7712` | `int[1000]` | `battle_animation` |
 | capture | skill_capture_flags | `0x6d926a` | `int[1000]` | |
@@ -1085,8 +1085,9 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x546e04` | item_count_in_work | high | investigation | The count ADDITEM gives of item_in_work; the scenes set it (ADDITEM, SC1800). Not saved. |
 | `0x6c477e` | drill_fitting_units | high | investigation | CHECKFIT: the stock of units that fit drill_in_play (CHECKFIT@0x5, @0x93..0x9a). Not saved. |
 | `0x6da5f3` | condition_level_in_work | med | investigation | The level ADDILLSUB adds of condition_in_work (ADDILLSUB@0x4c, @0x77; CALCILL@0x4a). Not saved. |
+| `0x6f341a` | battle_exp_award | high | investigation | The experience COMMITBTL works out for the fight it commits: 0 first (COMMITBTL@0x5), then, unless it leaves before, the opponent's unit_exp_rewards × a percentage by the level gap / 100, at least 1 (COMMITBTL@0x1a9..0x311) (docs/amayui-data-tables.md, Items, skills and the battle: Experience). In a fight COMMITBTL passes it to experience_award_amount (COMMITBTL@0x329); FIELD's area attack adds (value − 1) / 2 + 1 of each target's (FIELD@0x82c2..0x82de). It is before ADDEXP's 努力家 bonus. Not saved. |
 | `0x70154a` | castle_slot_count | high | investigation | REIGN: the castle cells numbered as slots (REIGN@0x1c5d..0x1cfd, comment BlockTotal=). Not saved. |
-| `0x708023` | experience_award_amount | high | investigation | The experience ADDEXP adds: COMMITBTL sets it after a fight (COMMITBTL@0x329) and FIELD for its other awards (FIELD@0x71e9, @0x8302, @0x837a). ADDEXP makes it half again for a battle slot with skill 50 (ADDEXP@0xc9..0xe2) and adds it to character_exp, a level each 100 up to the cap (ADDEXP@0x16d..). Not saved. |
+| `0x708023` | experience_award_amount | high | investigation | The experience ADDEXP adds, which its four callers set just before it (docs/amayui-data-tables.md, Items, skills and the battle: Experience): after a fight, battle_exp_award (COMMITBTL@0x329, system_mode 5); on the field (system_mode 4), an area attack's sum over its targets (FIELD@0x8302) or a skill's skill_exp_rewards (FIELD@0x71e9, @0x837a). ADDEXP goes on only for a character below its unit_level_caps and an amount above 0 (ADDEXP@0x6c..0x8f; a dependant's owner gets it), makes it half again for a battle slot with skill 50, 努力家 (ADDEXP@0xc9..0xe2), adds it to character_exp a level each 100 up to the cap, where the rest is lost (ADDEXP@0x16d..0x3d3), and sets it to 0 (ADDEXP@0x4b5). Not saved. |
 
 ## data-table
 
@@ -1118,7 +1119,11 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x61ff8` | slot_stage_enemies | med | investigation | A battle slot's stage enemy record, 0 for none (SETEN@0xc..0x13 into current_slot_stage_enemy); 17 scripts read it. Saved. |
 | `0x62156` | slot_levels | high | investigation | A battle slot's level (SETEN@0x157..0x21e): a unit keeps its own, raised to unit_start_levels; a stage enemy takes the start level, raised by the auto-level step (unit_auto_level_divisors, or the stage enemy's G[0x14dd9a]). COMMITBTL@0x1b5 and DRAWSTATUS read it. Saved. |
 | `0x624da` | slot_stats | high | investigation | A battle slot's stats, from unit_base_stats (SETEN@0x122..0x142). Saved. |
+| `0x629ee` | slot_current_points | high | investigation | A battle slot's current ＨＰ, ＳＰ and ＦＳ, whose greatest values are slot_stats' columns 10..12 (FIELD@0x815e..0x823b). BTL, RECOVER, USEITEM, SETEN and SETCH write it; COMMITBTL tests ＨＰ 0 for battle_outcome_bits (COMMITBTL@0xa, @0x2b). Saved. Columns: 0=hp, 1=sp, 2=fs. |
+| `0x62d72` | slot_skill_flags | high | investigation | A battle slot's skills by skill id, 1 when it has the skill: CALCREVISE clears the row and sets them (CALCREVISE@0x75a..0xa2c). ADDEXP tests 50, 努力家 (ADDEXP@0xc9), COMMITBTL 99 (COMMITBTL@0x64f), MVSEEK and CHECKOBJ the skills a terrain or an object needs. Saved. |
 | `0x6f0c2` | slot_party_costs | med | investigation | A battle slot's party cost, unit_party_costs at SETEN@0x2b..0x39. Saved. |
+| `0x6f0f4` | slot_action_skill_ids | high | investigation | The skill a battle slot acts with, as SELACT sets it (SELACT@0x1a3, @0x6b9, @0xf08); 防御 is skill 1, and an attack with the weapon is 0 (アヴァロ's counter with 機軸鎚, 2026-11-29, the port). FIELD tests it for 強制転送 (416), 転送救助 (419) and 憑依融合 (421) (FIELD@0x709b..0x70b0, @0x7173) and gives an area attack's experience by its skill_categories 9 and 10 (FIELD@0x8259..0x828a); CALCBTPARAM and the battle routines read it. Saved. |
+| `0x6f158` | slot_sides | high | investigation | A battle slot's side, the sides of stage_side_alliances: 1 is the player's (FIELD@0x53a sets slot 0's). FIELD, FELLOW, CALCOCC and DEBUGBTL write it. Experience goes only to a slot of side 1 (COMMITBTL@0x51..0xac, FIELD@0x71a5, @0x82e8, @0x8336). Saved. |
 | `0x70382` | slot_move_routines | med | investigation | A battle slot's three move routines, unit_move_routines or the stage enemy's G[0x14ddb8] (SETEN@0x3e..0xc6); MVRTN and FIELD read them. Saved. |
 | `0x70418` | slot_battle_routines | med | investigation | A battle slot's three battle routines, unit_battle_routines or the stage enemy's G[0x14de12] (SETEN@0x5c..0xf3); BTRTN and FIELD read them. Saved. |
 | `0x71d7c` | roster_unit_ids | low | investigation | A roster entry's unit; CALCCC@0xeb walks entries 1..99 whose roster_flags bit 0 is set. Saved. |
@@ -1439,11 +1444,11 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x531db4` | unit_start_levels | high | investigation | EBINIT: 1..80; UNITECH@0xe5 sets character_levels from it on the first join, SETEN@0x157..0x1a3 sets or raises the slot's level to it, GAMESTART@0xe53, INFOEN@0x1639 and FIELD@0x5eec read it. Not saved. |
 | `0x53219c` | unit_level_caps | high | investigation | EBINIT: 99 for all 368 units that write it; SETEN@0x186 and ADDEXP@0x73 read it. Not saved. |
 | `0x532584` | unit_auto_level_divisors | high | investigation | EBINIT: 1 for 321 units; SETEN@0x1c5..0x202 raises a slot's level by (G[0x56942] − unit_start_levels) / divisor when G[0x56942] is higher, a stage enemy's own divisor G[0x14dd9a] winning (SETEN@0x1a8). Not saved. |
-| `0x53296c` | unit_exp_level_limits | low | investigation | EBINIT: 8..85; COMMITBTL@0x1bc compares the slot's level slot_levels with it, $3$AGENCY@0x11b9 reads it. Named after Kamidori's column in the same place (the level up to which a kill gives experience); not read further. Not saved. |
+| `0x53296c` | unit_exp_level_limits | high | investigation | EBINIT: 8..85; the highest level of the unit a fight counts: COMMITBTL@0x1a9..0x1e7 takes the opponent's slot_levels, lowered to this, as its level in the award's level gap (docs/amayui-data-tables.md, Items, skills and the battle: Experience). $3$AGENCY@0x11b9 reads it. Not saved. |
 | `0x532d54` | unit_base_stats | high | investigation | EBINIT: base stats; columns by REACH's labels (REACH@0x0..0x3c, read by column at REACH@0x261a): 0 命中, 1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. SETEN@0x122 copies them to slot_stats, UNITECH@0xfd to character_stats on the first join; INFOEN draws them (INFOEN@0x1661..0x177d), CALCREVISE@0x320 reads them. Not saved. |
 | `0x53601c` | unit_stat_growth | med | investigation | EBINIT: growth per level, columns 2..12 written (アヴァロ's ＨＰ 130); SETEN@0x321, ADDEXP@0x267 and UNITECH@0x264 apply it; hundredths as in Kamidori. Not saved. |
 | `0x5392e4` | unit_stat_caps | high | investigation | EBINIT: stat caps, columns 0..8, for the 23 units who join; UNITECH@0x124 copies them to character_stat_caps on the first join. Not saved. |
-| `0x53c5ac` | unit_exp_rewards | med | investigation | EBINIT: 10..100; COMMITBTL@0x2ee writes value × local 6 / 100 to G[0x6f341a]; INFOEN@0x164d draws it. Not saved. |
+| `0x53c5ac` | unit_exp_rewards | high | investigation | EBINIT: 10..100; the experience a fight against the unit gives at an equal level, which COMMITBTL scales by the level gap into battle_exp_award (COMMITBTL@0x1a9..0x311) (docs/amayui-data-tables.md, Items, skills and the battle: Experience); INFOEN@0x164d draws it. Not saved. |
 | `0x53cd7c` | unit_drop_items | high | investigation | EBINIT: five drop item ids; COMMITBTL@0x445 rolls them, INFOEN@0xd6b and INFOIT@0x1607 list them, UNITECH@0x4ee reads them. Not saved. |
 | `0x53e104` | unit_drop_chances | med | investigation | EBINIT: each drop's chance, 1..500 (COMMITBTL@0x613, UNITECH@0x4c2). Not saved. |
 | `0x53f48c` | unit_drop_minimums | low | investigation | EBINIT's grid, never written (so 0): a drop counts only when it is at most G[0x928a7 + …] (COMMITBTL@0x457..0x469). Not saved. |
@@ -1545,7 +1550,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6d2cda` | skill_stats | high | investigation | The stat row while it acts (INFOSK@0x1077..0x1302; CALCDMG, CALCBTPARAM, CALCREVISE, CALCSUPPORT). SKINIT. Not saved. |
 | `0x6d5fa2` | skill_extra_bonuses | med | investigation | One more bonus beside the stat row (INFOSK@0x119d, CALCDMG@0xa02, CALCREVISE, CALCSUPPORT); likely the critical rate. SKINIT. Not saved. |
 | `0x6d638a` | skill_recoveries | high | investigation | ＨＰ healed, the ＳＰ it costs as a negative, ＦＳ (INFOSK@0x111f..0x1190, FIELD@0x3586). SKINIT. Not saved. |
-| `0x6d6f42` | skill_durations | med | investigation | 5 on 15 support skills whose line says T5: the turns it lasts (FIELD@0x71ba). SKINIT. Not saved. |
+| `0x6d6f42` | skill_exp_rewards (formerly skill_durations) | high | investigation | SKINIT: 5 on 15 skills of categories 7, 8, 11 and 12 (回復, 支援, 範回, 範支: 401..404, 411..413, 451..454, 731, 732, 802, 803): the experience a use on the field gives its user. Its only readers are FIELD's two skill awards, which set experience_award_amount to it when it is above 0 and the user is on side 1 (FIELD@0x71a5..0x71e9, @0x8336..0x837a). Not saved. |
 | `0x6d732a` | skill_chances | low | investigation | A percent drawn as 100 when 0 (INFOSK@0x1031..0x1056, CALCDMG@0x764, BTL@0xb14); likely the chance it works. SKINIT. Not saved. |
 | `0x6d7712` | skill_battle_animations | high | investigation | The battle animation, into battle_animation_in_play (BTL@0x13a0, CALCDMG@0xc0). SKINIT. Not saved. |
 | `0x6d926a` | skill_capture_flags | med | investigation | 1 on the three capturing attacks (BTRTN@0xfe, FIELD@0xb381). SKINIT. Not saved. |
@@ -1706,9 +1711,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x6202a` | — | low | auto-shape | array |
 | `0x62188` | — | low | auto-shape | array |
 | `0x62a84` | — | low | auto-shape | array |
-| `0x6f0f4` | — | low | auto-shape | array |
 | `0x6f126` | — | low | auto-shape | array |
-| `0x6f158` | — | low | auto-shape | array |
 | `0x6f18a` | — | low | auto-shape | array |
 | `0x6f1bc` | — | low | auto-shape | array |
 | `0x71c1e` | — | low | auto-shape | array |
@@ -1840,7 +1843,7 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 
 | address | name | conf | source | usage |
 |---|---|---|---|---|
-| `0x0` | system_mode | high | investigation | The mode SYSTEM4 runs a pass of (SYSTEM4@0x2c5..0x79e): 1 a scene, 2 ALLMAP (the world map), 3 REIGN (the castle), 4 FIELD (a stage), 6 NOVEL, 7 STUDIO, 8 DEAL; any other value shows 不正な実行モード and asks to exit. Saved. |
+| `0x0` | system_mode | high | investigation | The mode SYSTEM4 runs a pass of (SYSTEM4@0x2c5..0x79e): 1 a scene, 2 ALLMAP (the world map), 3 REIGN (the castle), 4 FIELD (a stage), 6 NOVEL, 7 STUDIO, 8 DEAL; any other value shows 不正な実行モード and asks to exit. BTL sets 5 for the fight it runs and 4 again as it ends (BTL@0x438, @0x686d), so the loop never sees 5; COMMITBTL@0x316 and ADDEXP@0xa0 test it. Saved. |
 | `0x1` | system_next_mode | high | investigation | The mode after a scene: SYSTEM4 takes it at the queue's end and after a pass when it is above 0 (SYSTEM4@0x2ff..0x30d, @0x707..0x715); ALLMAP sets 2, REIGN 3, FIELD 4 when their walk chose a scene (ALLMAP@0x18a9, REIGN@0x3d14, FIELD@0x10d2e). Saved. |
 | `0x2` | system_base_mode | med | investigation | The mode a SCJUMP walker copies in when it is not 1 (ALLMAP@0x84..0x92, REIGN@0x84..0x92); REIGN sets 3 before it plays a facility's scene (REIGN@0x1007). Its readers are not traced. Saved. |
 | `0x1394` | current_scene_script_id | high | investigation | The script the scene pass calls (SYSTEM4@0x546): scene_script_ids[current_scene_id] unless scene_run_mode is set (SYSTEM4@0x320..0x335), SC0000 (0x73) when 0 (@0x33a..0x348). TITLE writes DEBUGADV and DEBUGADV2 into it (TITLE@0x74e, @0x76c) and keeps it in the shared profile for its debug start (@0x726..0x732); NOVEL uses it. Saved. |
@@ -1857,6 +1860,9 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0xb229` | current_floor_number | high | investigation | The floor in play: FIELD@0x1a sets it from stage_floor_numbers; MPINIT, HAINIT and the stage chains branch on it. Saved. |
 | `0xb22a` | floor_resume_state | med | investigation | 0 on a fresh entry to a floor: FIELD@0x5da and @0x6a7 then take the stage's BGM and texts and copy floor_map_template into floor_map; nonzero keeps the saved ones. FIELD, ALLMAP and DEAL write it. Saved. |
 | `0xb22b` | current_stage_second_point_flag | med | investigation | FIELD@0x64f: stage_second_point_group_flags of the stage in play; FIELD@0x66b and @0x3268 test it. Saved. |
+| `0x61c72` | battle_actor_slot | med | investigation | The battle slot that acts: a fight's attacker, a skill's user (SELACT@0xea9, @0x13ec; FIELD@0x1328, @0x3529; ADDEN). In a fight an enemy starts, it is the enemy (2026-11-29, the port). COMMITBTL tests its ＨＰ (COMMITBTL@0x2b); FIELD gives a skill's experience to it (FIELD@0x71a5..0x71ee, @0x82e8..0x8307, @0x8336..0x837f). Saved. |
+| `0x61c73` | battle_target_slot | med | investigation | The battle slot battle_actor_slot acts on: a fight's defender, each target of an area attack in turn (FIELD@0x82ba); FIELD, DEBUGBTL and the battle routines set it. COMMITBTL tests its ＨＰ (COMMITBTL@0xa). Saved. |
+| `0x928a6` | battle_outcome_bits | high | investigation | How the fight COMMITBTL commits ended (COMMITBTL@0x0..0x4c): 1 when battle_target_slot's ＨＰ is 0, else 2 when battle_actor_slot's is, else 4. COMMITBTL's experience and drops go by it (COMMITBTL@0x12f, @0x16a, @0x1ff, @0x331); the SCJUMP chains test 1 with the target's unit to start a scene ($1$SCJUMP@0x87c..0x8a6); FIELD zeroes it and sets it for its own actions (FIELD@0x633d, @0x83a4..0x83d1). Saved. |
 | `0x9358d` | castle_layout_in_play | med | investigation | The castle layout in use, a row of castle_layouts (SETGARDEN@0x6a, @0x12c). Saved. |
 | `0xa40e1` | current_degree | high | investigation | The 女神's degree, 1..16 (DGINIT), set by CALCDR@0x72; CHECKDEGREE@0x36, ORGANIZE@0x197 and the degree_thresholds readers index by it. Saved. |
 | `0xdeb8f` | deal_facility | high | investigation | The facility whose kind script DEAL runs (REIGN@0x10af, DEAL@0xa2). Saved. |
@@ -9880,15 +9886,11 @@ A stage, by current_stage_id. STINIT's branches are stages 1 to 918 in the base 
 | `0x5a7df` | — | med | auto-shape | record-table[stride 32] |
 | `0x5abe2` | — | med | auto-shape | record-table[stride 32] |
 | `0x5b8cb` | — | med | auto-shape | record-table[stride 32] |
-| `0x61c72` | — | low | auto-shape | index/counter? |
-| `0x61c73` | — | low | auto-shape | index/counter? |
 | `0x6205c` | — | med | auto-shape | record-table[stride 5] |
 | `0x621ba` | — | med | auto-shape | record-table[stride 8] |
 | `0x6234a` | — | med | auto-shape | record-table[stride 8] |
 | `0x62764` | — | med | auto-shape | record-table[stride 13] |
-| `0x629ee` | — | med | auto-shape | record-table[stride 3] |
 | `0x62ab6` | — | med | auto-shape | record-table[stride 14] |
-| `0x62d72` | — | med | auto-shape | record-table[stride 1000] |
 | `0x6f1ee` | — | med | auto-shape | record-table[stride 30] |
 | `0x6f7ca` | — | med | auto-shape | record-table[stride 30] |
 | `0x6fda6` | — | med | auto-shape | record-table[stride 30] |

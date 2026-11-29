@@ -614,7 +614,7 @@ return {
                 chance = { global = "skill_chances", kind = "integer" },
                 conditions = { global = "skill_conditions", kind = "integer", width = 30 },
                 cost = { global = "skill_costs", kind = "integer" },
-                duration = { global = "skill_durations", kind = "integer" },
+                exp_reward = { global = "skill_exp_rewards", kind = "integer" },
                 extra_bonus = { global = "skill_extra_bonuses", kind = "integer" },
                 greatest_range = { global = "skill_greatest_ranges", kind = "integer" },
                 learned = { global = "skill_known_flags", kind = "integer", state = true },
@@ -628,6 +628,7 @@ return {
                 stats = { global = "skill_stats", kind = "integer", width = 13 },
                 transfer_target = { global = "skill_transfer_targets", kind = "integer" },
             },
+            old_fields = { duration = "exp_reward" },
         },
         skill_category = {
             records = 14,

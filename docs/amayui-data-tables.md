@@ -199,7 +199,8 @@ SYSTEM4 runs these steps on each root run:
 8. It loops on `system_mode` `G[0x0]` (`SYSTEM4@0x2c5`..`0x79e`): 1 a scene (`@0x312`, "Scenes, extras and
    progression" below), 2 ALLMAP (`@0x72b`), 3 REIGN (`@0x73f`), 4 FIELD (`@0x753`), 6 NOVEL (`@0x767`), 7 STUDIO
    (`@0x77b`) and 8 DEAL (`@0x78f`); any other value shows 不正な実行モード with the mode and asks to exit
-   (`@0x795`..`0x79d`). There is no mode 5.
+   (`@0x795`..`0x79d`). The loop has no mode 5: BTL sets 5 for the fight it runs and 4 again as it ends
+   (`BTL@0x438`, `@0x686d`).
 
 ### INITCONFIG (the options)
 
@@ -409,9 +410,9 @@ queued scene: while `scene_queue_index` `G[0x76f1]` is below `scene_queue_count`
 and `current_scene_id` `G[0x3f3c]` to `scene_queue[index]`, `G[0x4fe0 + index]` (`@0x2cc`..`0x2f2`). At the end of the
 queue it clears both and takes `system_next_mode` `G[0x1]` if that is above 0 (`@0x2f5`..`0x30d`). Mode 1 is the scene
 pass; 2 runs ALLMAP, 3 REIGN, 4 FIELD, 6 NOVEL, 7 STUDIO and 8 DEAL (`@0x71d`..`0x792`). Any other value ends the game
-(`throw-exit-request`, `@0x79d`); no script sets 5. The world map's tables are under "The field: digging, cards,
-missions and the world map", a stage's under "Stages and their maps" and the castle's under "The castle, alchemy and the
-shops"; this part keeps to what those modes do with SCJUMP.
+(`throw-exit-request`, `@0x79d`); only BTL sets 5, for the fight it runs. The world map's tables are under "The field:
+digging, cards, missions and the world map", a stage's under "Stages and their maps" and the castle's under "The castle,
+alchemy and the shops"; this part keeps to what those modes do with SCJUMP.
 
 A scene pass (`SYSTEM4@0x312`..`0x71a`):
 
@@ -922,9 +923,9 @@ What the fields are, by their readers:
   it. `unit_start_levels` (1..80): UNITECH@0xe5 sets the character's level from it on the first join; SETEN@0x157..0x1a3
   raises a slot's level to it. `unit_level_caps` (99 everywhere): SETEN@0x186, ADDEXP@0x73. `unit_auto_level_divisors`
   (1): SETEN@0x1c5..0x202 raises an enemy's level by (`G[0x56942]` − start level) / divisor when `G[0x56942]` is higher;
-  a stage enemy's own divisor `G[0x14dd9a]` wins (SETEN@0x1a8; "Stages and their maps"). `unit_exp_level_limits` (low):
-  COMMITBTL@0x1bc compares the slot's level `slot_levels` with it; Kamidori's same column is the level up to which a
-  kill gives experience.
+  a stage enemy's own divisor `G[0x14dd9a]` wins (SETEN@0x1a8; "Stages and their maps"). `unit_exp_level_limits`
+  (8..85): the highest level of the unit that a fight counts toward experience (COMMITBTL@0x1a9..0x1e7, "Experience"
+  below).
 - **Stats `[1000][13]`.** The columns are named by REACH's labels (`REACH@0x0`..`0x3c`, read by column at REACH@0x261a):
   0 命中, 1 回避, 2 物攻, 3 物防, 4 魔攻, 5 魔防, 6 敏捷, 7 運, 8 移動, 9 ＣＰ, 10 ＨＰ, 11 ＳＰ, 12 ＦＳ. INFOEN draws them in the order 10, 11,
   12, 8, 0, 2, 4, 6, 1, 3, 5, 7 (INFOEN@0x1661..0x177d). `unit_base_stats` are copied to the slot (SETEN@0x122 into
@@ -932,12 +933,13 @@ What the fields are, by their readers:
   growth per level SETEN@0x321, ADDEXP@0x267 and UNITECH@0x264 apply (アヴァロ's ＨＰ 130); hundredths as in Kamidori (med).
   `unit_stat_caps` (the 23 units who join, columns 0..8) are copied to `character_stat_caps` (UNITECH@0x124); CALCCC
   clamps a cap above the global row `G[0x510015]` and takes that row where a cap is 0 (CALCCC@0x1b4..0x218).
-- **Rewards.** `unit_exp_rewards` (10..100): COMMITBTL@0x2ee writes `value × local 6 / 100` to `G[0x6f341a]`;
-  INFOEN@0x164d draws it. `unit_drop_items` `[1000][5]` are item ids; `unit_drop_chances` `[1000][5]` their chances
-  (COMMITBTL@0x613, UNITECH@0x4c2). A drop counts only when `G[0x53f48c]` `[1000][5]` (never written, so 0) is at most
-  `G[0x928a7 + …]` (COMMITBTL@0x457), when both story flags of `G[0x540814]` `[1000][10]` (two a drop, flag + 1, never
-  written) are set in `G[0x13d7]` (COMMITBTL@0x4ae..0x4f5) and when the story flag of `unit_drop_excluding_flags` (flag
-  + 1; five units write column 0) is not (COMMITBTL@0x4fd..0x536). INFOEN@0xd6b and INFOIT@0x1607 list the drops.
+- **Rewards.** `unit_exp_rewards` (10..100): the experience a fight against the unit gives at an equal level, which the
+  level gap scales ("Experience" below); INFOEN@0x164d draws it. `unit_drop_items` `[1000][5]` are item ids;
+  `unit_drop_chances` `[1000][5]` their chances (COMMITBTL@0x613, UNITECH@0x4c2). A drop counts only when `G[0x53f48c]`
+  `[1000][5]` (never written, so 0) is at most `G[0x928a7 + …]` (COMMITBTL@0x457), when both story flags of
+  `G[0x540814]` `[1000][10]` (two a drop, flag + 1, never written) are set in `G[0x13d7]` (COMMITBTL@0x4ae..0x4f5) and
+  when the story flag of `unit_drop_excluding_flags` (flag + 1; five units write column 0) is not
+  (COMMITBTL@0x4fd..0x536). INFOEN@0xd6b and INFOIT@0x1607 list the drops.
 - **Pictures `[1000][17]`.** By the files each column names in the boot image: 0..2 CS###AZA..AZC, 3 never written, 4..6
   CA###AA..AC, 7 and 8 CP###AA and AB, 9..12 CIC###A..D, 13..15 CB###AA (the same file three times), 16 CE###A. Columns
   5, 7, 8 and 13 to 16 are written for nearly every unit (344 to 374), 9 and 10 for 63, and 0 to 2, 4, 6, 11 and 12 for
@@ -970,8 +972,9 @@ What the fields are, by their readers:
   CHECKFIT@0xb6 and `$3$AGENCY@0xc8a` read it (med). INIT2's labels Ｃ, ＵＣ, Ｒ, ＳＲ, ＵＲ (`GS[0x1f5a6]`..) have no indexed
   reader, so they are not tied to it.
 - **The forms and dependants** (low). `unit_dependent_kinds` and `unit_dependent_owners`: 11 and 12 (カトリト's forms) are
-  kind 2 of owner 10; 50 to 53 (the 結騎) kind 1 of owner 2 フィア; 55 and 56 (the 傀) kind 1 of owner 7 ロズリーヌ. ADDEXP@0x2e
-  and COMMITGROW@0x0 take another path for kind 2 with an owner; FELLOW, FIELD, REACH and DRAWSTATUS read them too.
+  kind 2 of owner 10; 50 to 53 (the 結騎) kind 1 of owner 2 フィア; 55 and 56 (the 傀) kind 1 of owner 7 ロズリーヌ. ADDEXP gives a
+  kind-2 unit's experience to its owner, and a level the owner gains to its kind-2 units (ADDEXP@0x2e..0x67,
+  @0x4c1..0x537); COMMITGROW@0x0 takes another path for them; FELLOW, FIELD, REACH and DRAWSTATUS read them too.
   `unit_sortie_links`: STAGEREADY@0xa1f marks a unit in `G[0xea732]` when it is unit 8 or its link is 8.
 - **`unit_field_object_types`** (low): 7 for the eight 捕食箱 units (725..728, `$2$` 769..772), read by DRAWOBJ@0x1e0,
   SETMAPTEX@0x1cf, FIELD@0xc50, SELSTAGE@0xddc and STATUS@0x256; an object type of "Stages and their maps".
@@ -1311,7 +1314,7 @@ fields (`G[0x6ca422]`..`G[0x6cabf2]`, `G[0x6d9a3a]`, `G[0x6d9e22]`).
 | `G[0x6d2cda]` | 13 | 0..12 | 306 | −30..100 | The stat row while it acts (防御: 回避 10, 物防 3, 魔防 3); INFOSK draws twelve columns (`@0x1077`..`0x1302`), CALCDMG, CALCBTPARAM, CALCREVISE, CALCSUPPORT add them. |
 | `G[0x6d5fa2]` | 1 |  | 62 | −10..50 | One more bonus beside the stat row (INFOSK `@0x119d`, CALCDMG `@0xa02`, CALCREVISE, CALCSUPPORT); likely the critical rate, as ITINIT's (med). |
 | `G[0x6d638a]` | 3 | 0..2 | 278 | −50..200 | The recovery row of a use: ＨＰ healed (7 skills), the ＳＰ it costs as a negative (278), ＦＳ (4) (INFOSK `@0x111f`..`0x1190`, FIELD `@0x3586`). |
-| `G[0x6d6f42]` | 1 |  | 15 | 5 | 5 on 15 support skills whose line ends "T5": the turns it lasts (FIELD `@0x71ba`); med. |
+| `G[0x6d6f42]` | 1 |  | 15 | 5 | `skill_exp_rewards`: the experience a use in a stage gives its user (FIELD `@0x71e2`, `@0x8373`; "Experience" below). The fifteen are skills of 回復, 支援, 範回 and 範支, not only those whose line ends "T5". |
 | `G[0x6d732a]` | 1 |  | 58 | 5..100 | A percent, drawn as 100 when 0 (INFOSK `@0x1031`..`0x1056`; CALCDMG `@0x764`, BTL `@0xb14`); likely the chance it works (med). |
 | `G[0x6d7712]` | 1 |  | 251 | 1..744 | The battle animation, a BTANINIT2 id (BTL `@0x13a0`, CALCDMG `@0xc0` into `battle_animation_in_play`). |
 | `G[0x6d7afa]` | 4 | 0 | 5 | −1, 2 | Column 0 on the cover skills 援護防御Ⅰ..Ⅲ and お助けメイド (−1) and 女神援護 (2) (BTL `@0x214`, CALCDMG `@0x3ac`); undecoded. |
@@ -1464,6 +1467,56 @@ against the unit's next pre-rolled number `G[0x5697a + 20 × unit + step]` (`BTR
 Read and never written: the move half's `G[0x2b8daa]` (five a step) and the battle half's `G[0x34b56a]`, `G[0x37c2aa]`,
 `G[0x3a0c9a]`, `G[0x3ddd2a]` (BTRTN `@0x2e9`..`0x3d4`). The move half's seventh array (`G[0x21a29a]`) and the battle
 half's fourth to seventh (`G[0x31a82a]`..`G[0x33f21a]`) are neither written nor read.
+
+### Experience (COMMITBTL, FIELD and ADDEXP)
+
+ADDEXP adds `experience_award_amount` `G[0x708023]` to a character. Its four callers set the amount just before calling
+it, all in a stage:
+
+- **A fight.** BTL sets `system_mode` to 5 for the fight it runs (`BTL@0x438`) and calls COMMITBTL as it ends
+  (`BTL@0x662d`). COMMITBTL first sets `battle_outcome_bits` `G[0x928a6]`: 1 when the ＨＰ (`slot_current_points`
+  `G[0x629ee]`) of `battle_target_slot` `G[0x61c73]` is 0, else 2 when that of `battle_actor_slot` `G[0x61c72]` is,
+  else 4 (`COMMITBTL@0x0`..`0x4c`). It gives nothing when neither slot is on side 1 (`slot_sides` `G[0x6f158]`), when
+  the other slot's side is not hostile to side 1 (`stage_side_alliances`, `@0x51`..`0xfa`), or when the side-1 slot is
+  the one that went down (`@0x12f`..`0x167`). Otherwise the side-1 slot gets the experience, whether it attacked or
+  defended. The level gap is the other slot's `slot_levels`, lowered to its unit's `unit_exp_level_limits`, less the
+  side-1 slot's (`@0x1a9`..`0x1fa`), and it picks a percentage (`@0x1ff`..`0x2e9`):
+
+  | Level gap | 3 or more | 2 | 1 | 0 | −1 | −2 | −3 or less |
+  |---|---|---|---|---|---|---|---|
+  | The other slot went down | 250 | 200 | 150 | 100 | 75 | 40 | 20 |
+  | Neither went down | 40 | 30 | 20 | 10 | 10 | 10 | 10 |
+
+  `battle_exp_award` `G[0x6f341a]` is the other unit's `unit_exp_rewards` × the percentage / 100, rounded down and at
+  least 1 (`@0x2ee`..`0x311`). In mode 5, COMMITBTL sets `current_battle_slot` to the side-1 slot and calls ADDEXP with
+  it (`@0x316`..`0x32e`). Played in the port on 2026-11-29, with a mod reading the cells at the base mod's event:
+  アヴァロ, at level 1, got 20 from a 牙コウモリ of level 3 (reward 10) that attacked him and fell to his counter, and
+  3 from a 雷蝶 of level 3 when both lived.
+- **An area attack**, a skill of `skill_categories` 9 or 10 (範必, 範魔) used in the stage itself (mode 4). FIELD runs
+  COMMITBTL once for each target, setting `battle_target_slot` from `G[0x5bccb]` (`G[0x5bcfd]` targets). In mode 4,
+  COMMITBTL does not call ADDEXP. FIELD adds up `(battle_exp_award − 1) / 2 + 1`, half of each target's rounded up,
+  for every target that gave any. When the user is on side 1, the user gets the sum (`FIELD@0x8259`..`0x8307`). An
+  enemy's area attack gives its targets nothing.
+- **Another skill used in the stage**: its `skill_exp_rewards` `G[0x6d6f42]`, when that is above 0 and the user is on
+  side 1 (`FIELD@0x71a5`..`0x71ee` for one target, `@0x8336`..`0x837f` for an area). Fifteen skills have it, 5 each:
+  401..404 and 411..413 (支援), 451..454 (回復), 731 and 732 (範回), and 802 and 803 (範支, the transformations).
+
+ADDEXP (`ADDEXP@0x0`..`0x564`) then works on the slot `current_battle_slot`:
+
+1. It takes the slot's unit (`slot_unit_ids`) and that unit's `unit_character_ids`, or the unit itself. For a unit of
+   `unit_dependent_kinds` 2 with a `unit_dependent_owners`, it takes the owner (`@0x0`..`0x67`).
+2. It goes on only when that character's `character_levels` is below its `unit_level_caps` (99 for every unit) and the
+   amount is above 0 (`@0x6c`..`0x8f`).
+3. For a slot with skill 50, 努力家 ("獲得経験値1.5倍"), it makes the amount × 150 / 100 (`slot_skill_flags`
+   `G[0x62d72]`, `@0xc9`..`0xe2`). The base mod's event `amayui.experience.award` comes next, at `@0xe9`.
+4. It counts `character_exp` up one point each 33 ms (`@0x172`..`0x1f6` and `label_488`). At 100, the character gains
+   a level, its experience goes back to 0, and the level's stat growth follows (`@0x20e`..`0x3a3`, then SHOWGROW).
+   The count stops when the amount runs out, or at the cap, where the rest is lost. Its window draws the gauge and
+   `character_exp` as it counts (`@0x3f2`..`0x487`), so a number caught on screen is a point of the count, not the
+   amount.
+5. It sets the amount to 0 (`@0x4b5`). When a level was gained, each kind-2 dependant of the character takes its new
+   level; CALCCC runs for them and for the character (SHOWCC when the character's class changed), and then COMMITGROW
+   (`@0x4ba`..`0x561`).
 
 ### What is saved
 
@@ -2658,11 +2711,10 @@ Saved, all below `G[0xf7ff0]` (none in the shared profile):
 - **`unit_boss_classes`' values.** 1 is the named story enemies; what 2 (25 units), 3 (two) and −1 (four) mean, and
   the bonus table `G[0x6d2cda]` CALCDMG@0x969 adds from, are not decoded (low).
 - **The low-confidence EBINIT fields.** `unit_arm_state_bits` (SETARMSTATE@0xe8 tests bit `local 4`; what local 4 is),
-  `unit_exp_level_limits` (what COMMITBTL does after the comparison at @0x1bc), `unit_wide_picture_flags` (BTL's eight
-  reads), `unit_dependent_kinds` and `unit_dependent_owners` (the other path ADDEXP@0x67 and COMMITGROW@0x39 take),
-  `unit_sortie_links` (STAGEREADY@0xa1f tests for 8 while EBINIT writes 10; its other 71 sites are not read),
-  `unit_field_object_types` (what object type 7 is, "Stages and their maps"), `unit_cut_in_columns` (BTL's local
-  table at `local 0xff7`) and `unit_sounds` (what FIELD does with locals `0x819d`, `0x819e`).
+  `unit_wide_picture_flags` (BTL's eight reads), `unit_dependent_kinds` and `unit_dependent_owners` (the other path
+  COMMITGROW@0x39 takes), `unit_sortie_links` (STAGEREADY@0xa1f tests for 8 while EBINIT writes 10; its other 71 sites
+  are not read), `unit_field_object_types` (what object type 7 is, "Stages and their maps"), `unit_cut_in_columns`
+  (BTL's local table at `local 0xff7`) and `unit_sounds` (what FIELD does with locals `0x819d`, `0x819e`).
 - **Stat growth's unit.** `unit_stat_growth` as hundredths a level is Kamidori's reading; ADDEXP@0x267 and SETEN@0x321
   are not read through.
 - **`unit_ranks` and INIT2's Ｃ … ＵＲ.** INIT2 writes Ｃ, ＵＣ, Ｒ, ＳＲ, ＵＲ at `GS[0x1f5a6]` … (`INIT2@0x82`..), five labels

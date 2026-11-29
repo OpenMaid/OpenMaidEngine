@@ -1255,6 +1255,22 @@ summary = """Runs a unit's battle routine: for each step it compares the step's 
 the step and calls the provider RTN_B<p> the step names."""
 source = "docs/amayui-data-tables.md (Items, skills and the battle; RTINIT)"
 
+[[script]]
+name = "COMMITBTL"
+summary = """Settles a fight, called by BTL as the fight ends and by FIELD for each target of an area attack. It sets battle_outcome_bits from the two slots' ＨＰ (1 the target down, 2 the actor, 4 neither). When one slot is on side 1, the other's side is hostile and the side-1 slot did not go down, it works out battle_exp_award from the other unit's unit_exp_rewards and the level gap, and in a fight (system_mode 5) gives it to the side-1 slot through ADDEXP. For a kill it then rolls the unit's drops."""
+source = "docs/amayui-data-tables.md (Items, skills and the battle; Experience; People: units, speakers, voices, class changes and degrees; EBINIT)"
+[script.arguments]
+battle_actor_slot = "the battle slot that acted"
+battle_target_slot = "the battle slot it acted on"
+
+[[script]]
+name = "ADDEXP"
+summary = """Adds experience to the character of a battle slot, or to the owner of a kind-2 dependant, when the character is below its level cap and the amount above 0. It makes the amount half again for a slot with skill 50 (努力家), counts the character's experience up a point each 33 ms on its gauge, with a level and its stat growth (SHOWGROW) each 100, up to the cap, and sets the amount to 0. After a level it gives the level to the character's kind-2 dependants and runs CALCCC, SHOWCC and COMMITGROW. COMMITBTL calls it after a fight, FIELD for an area attack's sum and for a skill's skill_exp_rewards; the patch point amayui.experience.after_calculation is just before the count."""
+source = "docs/amayui-data-tables.md (Items, skills and the battle; Experience)"
+[script.arguments]
+current_battle_slot = "the battle slot the experience goes to"
+experience_award_amount = "the experience to add"
+
 # ---- the castle, alchemy and the shops
 
 [[script]]

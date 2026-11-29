@@ -15,7 +15,7 @@ local FIELDS = {
   ["amayui.stage.close"] = {"stage", "result", "turn"},
   ["amayui.shop.loaded"] = {"shop"},
   ["amayui.drill.loaded"] = {"character"},
-  ["amayui.experience.award"] = {"slot", "unit", "character", "level", "experience", "amount"},
+  ["amayui.experience.award"] = {"slot", "unit", "character", "level", "experience", "amount", "mode", "skill"},
 }
 
 seen = {}

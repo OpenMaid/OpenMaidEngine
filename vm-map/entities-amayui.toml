@@ -16,9 +16,9 @@
 # a skill's, a link's and a formation's stat row is 0 in every record (2026-11-29) and is left out; a unit's is not.
 #
 # Left out of the kinds that are published, and why:
-# - A unit's boss class, its experience level limit, its forms and dependants, its arm state bits, its field object
-#   type and its cut-in column are low; its stat growth is in hundredths only as Kamidori's is, its drop chances run
-#   to 500 on a scale not read, and its experience reward is drawn but not named; its level cap is 99 for every unit.
+# - A unit's boss class, its forms and dependants, its arm state bits, its field object type and its cut-in column
+#   are low; its stat growth is in hundredths only as Kamidori's is, and its drop chances run to 500 on a scale not
+#   read; its level cap is 99 for every unit.
 #   Its equippable mask is a mask of kinds no list names. Its voices, sound, routines and Live2D model are machinery.
 #   Of its seventeen pictures the status screen's face (column 5, CA…AB, DRAWSTATUS) and the bestiary's still
 #   (column 13, CB…AA, INFOEN's when there is no Live2D model) are published: columns 0 to 2 (CS…AZA, the 29 party
@@ -31,8 +31,8 @@
 #   animation is machinery. Of its growth (IMINIT) only the skill gained at each growth level is published: the
 #   thirteen stat bonuses a level are a row of 130 whose columns no facet names, and the other growth arrays are
 #   never written or low.
-# - A skill's rank Ⅰ and capture family are med links between skills; its area target and shape, duration, chance,
-#   capture flag and extra bonus are med or likely; the condition levels it gives are a row with no columns_ref; its
+# - A skill's rank Ⅰ and capture family are med links between skills; its area target and shape, chance, capture
+#   flag and extra bonus are med or likely; the condition levels it gives are a row with no columns_ref; its
 #   battle animation and area picture are machinery.
 # - A condition's icon is a frame of a sheet whose cells the document does not give; its turns are likely; its
 #   per-level stat changes (9 a level) and turn recoveries (3 a level) are rows whose columns no facet names; the
@@ -114,7 +114,7 @@ exists = "name"
 title = "name"
 text = ["title"]
 fields = [
-    "race", "sex", "element", "rank", "party_cost", "start_level",
+    "race", "sex", "element", "rank", "party_cost", "start_level", "exp_reward", "exp_level_limit",
     "base_stats.10", "base_stats.11", "base_stats.12", "base_stats.8", "base_stats.0", "base_stats.2", "base_stats.4",
     "base_stats.6", "base_stats.1", "base_stats.3", "base_stats.5", "base_stats.7", "base_stats.9",
     "stat_caps.8", "stat_caps.0", "stat_caps.2", "stat_caps.4", "stat_caps.6", "stat_caps.1", "stat_caps.3",
@@ -132,6 +132,8 @@ pictures = { portrait = "pictures.5", figure = "pictures.13" }
 title = "Title"
 party_cost = "Party cost"
 start_level = "Starting level"
+exp_reward = "Experience"
+exp_level_limit = "Experience level limit"
 "base_stats.10" = "ＨＰ"
 "base_stats.11" = "ＳＰ"
 "base_stats.12" = "ＦＳ"
@@ -169,6 +171,8 @@ drop_items = "Drops"
 [kind.notes]
 rank = "The status screens draw this many marks."
 party_cost = "What the character costs a sortie; only the units who join have one."
+exp_reward = "What a fight gives when it goes down at an equal level; a level gap scales it, and a fight it lives through gives less."
+exp_level_limit = "A level above this counts as this one for the experience it gives."
 default_attack_item = "The weapon an empty weapon slot holds."
 "stat_caps.8" = "A joining character's caps, copied when it first joins."
 
@@ -280,7 +284,8 @@ exists = "name"
 title = "name"
 text = ["short_line", "book_text"]
 fields = [
-    "category", "cost", "least_range", "greatest_range", "area_size", "bundled_skills", "recovery.0", "recovery.1",
+    "category", "cost", "least_range", "greatest_range", "area_size", "exp_reward", "bundled_skills", "recovery.0",
+    "recovery.1",
     "recovery.2", "stats.10", "stats.11", "stats.12", "stats.8", "stats.0", "stats.2", "stats.4", "stats.6",
     "stats.1", "stats.3", "stats.5", "stats.7",
 ]
@@ -297,6 +302,7 @@ cost = "Cost to set"
 least_range = "Least range"
 greatest_range = "Greatest range"
 area_size = "Area size"
+exp_reward = "Experience"
 bundled_skills = "Also teaches"
 "recovery.0" = "ＨＰ回復"
 "recovery.1" = "ＳＰ"
@@ -316,6 +322,7 @@ bundled_skills = "Also teaches"
 
 [kind.notes]
 area_size = "For an area skill (範), the size of its area."
+exp_reward = "What a use in a stage gives its user, when the user is the player's."
 "recovery.1" = "What a use costs, as a negative."
 
 [kind.referenced_as]

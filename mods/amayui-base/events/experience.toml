@@ -5,10 +5,13 @@
 name = "amayui.experience.award"
 point = "amayui.experience.after_calculation"
 description = """
-One experience award, after its bonus (half again for a battle slot with skill 50) and before ADDEXP applies it: \
-after a fight (COMMITBTL) and at FIELD's other awards. It comes only for a character below its level cap and an \
-amount above 0. A handler that changes amount changes what is added; each 100 of experience then makes a level, up \
-to the cap, where the experience goes to 0."""
+One experience award, once for each, just before ADDEXP applies it. It goes to a battle slot of side 1, and comes \
+only for a character below its level cap and an amount above 0. mode tells where it comes from. In a fight (mode \
+5), amount is the other unit's unit_exp_rewards scaled by the level gap: 20% to 250% when the other went down, \
+10% to 40% when neither did; a fight the slot went down in gives none. In a stage itself (mode 4), skill is the \
+skill used: an area attack (skill_categories 9 or 10) gives the sum of half each target's award, rounded up, and \
+another skill its skill_exp_rewards. Every amount already has the half again of skill 50, 努力家. A handler that \
+changes amount changes what is added; each 100 of experience makes a level, up to the cap, where the rest is lost."""
 
 [[event.field]]
 name = "amount"
@@ -43,5 +46,17 @@ access = "r"
 [[event.field]]
 name = "experience"
 at = "character_exp[current_character_id]"   # before the award, 0 to 99
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "mode"
+at = "system_mode"              # 5 after a fight (BTL sets it), 4 for a skill used in the stage itself
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "skill"
+at = "slot_action_skill_ids[current_battle_slot]"   # the skill the slot acted with: 0 for its weapon, 1 for 防御
 type = "int"
 access = "r"
