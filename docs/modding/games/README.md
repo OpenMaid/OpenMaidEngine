@@ -15,7 +15,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 
 | Game | Id | Engine ABI | Play | Modding | Guide |
 |---|---|---|---|---|---|
-| Amayui Castle Meister | `amayui` | `SYS4450` | P2 (boots) | none | none yet |
+| Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | none | none yet |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
@@ -32,7 +32,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `amayui` (`--game amayui`) |
 | Title | Amayui Castle Meister (天結いキャッスルマイスター) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `4.60B` |
 | Engine ABI | `SYS4450` |
 | Catalog revision | `S4IC450` |

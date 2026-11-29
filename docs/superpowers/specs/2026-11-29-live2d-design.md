@@ -398,5 +398,22 @@ What the checks of §5 found, and what the build adds to the design.
   model, which has 21 rotation deformers and no warp. So the title's check reaches neither a warp nor the points' sums
   from four parameters, and M3's check is on battle models.
 - **The orders (2026-11-29).** The review's first finding (§9) changed the points' sums from two parameters on, the
-  warp's cells, fit and band, and the tail added from five parameters. The title's check is run again on the changed
-  code (below, M3).
+  warp's cells, fit and band, and the tail added from five parameters. The title's check was run again on the changed
+  code: three draws, every coordinate and parameter equal to native's.
+- **M3, the battle (2026-11-29).** No retail run reaches a battle before stage 2: stage 1 has no enemy, and the info
+  screens draw a unit's model only once it has been seen in battle. The title's debug menu, which
+  `example.amayui-debug-menu` opens, runs a battle (`tools/drive/scenarios/amayui-debug-battle.steps`) on both
+  targets, native AGE on the exported `TITLE.BIN`. Native draws the two units' models for about six seconds of it,
+  and `live2d_check.py` started right after BTL begins compares each one's draws: `BM140A` (32 meshes, 1,768
+  coordinates) and `BM020A` (60 meshes, 1,568), eight draws each, equal to native's bit for bit at native's parameters,
+  and with the motion played to native's time. Neither has a warp. A scratch variant of `DEBUGBTL` (not committed)
+  set the units to イオル (`BM003A`, three warp deformers) and unit 410 (`BM410A`, a keyed object over five
+  parameters): eight draws each, equal again, the warps' cells, fit and band and the sums from five parameters
+  included. In that battle the port's GPU renderer drew what the reference renderer draws (`reference-diff`: 26
+  textured mesh items, no pixel over the tolerance, the largest difference 1). The battle moves on its own clock, so
+  the shots against native are of nearby moments: in the scenario's, 1% of the screen is more than 24 apart, most of
+  it in the cut-in that slides over the models, and 0.5% of the models' regions. BTL's timed translations (op `0x349`
+  each frame, `0x34d` at the exchange) run in both. The info screen INFOEN draws through the same record and has not
+  been reached on either target.
+- **A battle's models draw only in its full mode.** BTL loads a unit's model only when a combatant is on side 1 and
+  the 戦闘アニメ option is on, besides the Live2D option (`amayui-data-tables.md`, "Live2D `[1000][3]`").

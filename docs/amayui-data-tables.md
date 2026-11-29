@@ -950,7 +950,9 @@ What the fields are, by their readers:
   (`INFOEN@0xae0`) load a unit's model only while `live2d_off` is 0 and column 0 is set: they write the file to
   `live2d_model_file_arg` and the slot (0 to 2 in battle) to `live2d_slot_arg`, walk `setl2dmoc_chain_script_ids`
   (BTL@0x1f17..0x1f3a), set the fade (`0x352`) and load the motion from `unit_live2d_motions` column 0 into that slot,
-  looping (BTL@0x1f47..0x1f52). Else BTL and INFOEN draw a still: INFOEN column 13 of `unit_pictures`
+  looping (BTL@0x1f47..0x1f52). BTL does so only in its full mode, its local `0xfc9` 1 (BTL@0x1e7e): one of the two
+  combatants (`G[0x61c72]`, `G[0x61c73]`) of side 1 (`G[0x6f158]`) and `effects_off_bits` bit 0, 戦闘アニメ, clear
+  (BTL@0xa06..0xa4e); else the mode is 2. Else BTL and INFOEN draw a still: INFOEN column 13 of `unit_pictures`
   (INFOEN@0xb0d..0xb31). `unit_wide_picture_flags` (low, 85 units) moves that still: INFOEN@0xb3f puts it at x 720 when
   it is 1; BTL@0x218a reads it at eight sites.
 - **Voices `[1000][40]`.** 182 units are voiced, columns 0 to 33 written (unit 1: AVA0001.OGG at column 0 … AVA0029.OGG

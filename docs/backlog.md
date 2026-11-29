@@ -710,7 +710,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
-  stands at **P2** (its manifest's `support`).
+  stands at **P3** (its manifest's `support`, 2026-11-29), with its models drawn.
   - **Step 1, the intake, is done (2026-11-29):** every check passes (`build/games/amayui/intake.json`). 941 scripts
     (565 base, 376 in five appends: `APPEND01.AAI` to `APPEND05.AAI`, selectors 1 to 5, 678, 261, 1,689, 425 and 918
     entries), 2,717,721 instructions, 338 distinct opcodes. Catalog: 21,109 entries in eight archives, none of them
@@ -766,9 +766,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
     SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
     part of Amayui's look and feel so I wouldnt call us P3 complete without it". The port has its own runtime
-    (`superpowers/specs/2026-11-29-live2d-design.md`), built from the reverse engineering of `AGE.EXE`: its M0 to M2
-    are built, and the title's model draws and moves, equal to native's floats bit for bit (`tools/live2d_check.py`;
-    the design's §10). Left: its M3, the battle's and the info screens' models against native.
+    (`superpowers/specs/2026-11-29-live2d-design.md`), built from the reverse engineering of `AGE.EXE`, M0 to M3. The
+    title's model and four battle models, two of them with warp deformers or a keyed object over five parameters,
+    draw and move equal to native's floats bit for bit (`tools/live2d_check.py`; the design's §10). The battle is the
+    title's debug battle (`example.amayui-debug-menu`, `amayui-debug-battle.steps`): stage 1 has no enemy. Not yet
+    seen: a model on the info screen INFOEN, which shows one only for a unit seen in battle, and a retail battle.
+    What the runtime leaves out is the next item.
   - **Step 9 is done: M2 (2026-11-29).** The data document `amayui-data-tables.md` (the boot and its options, the 40
     tables INIT2 calls, the five appends' AUTORUN, the 19 hook chains and the 9 tables run on demand), the registry
     `vm-map/globals-amayui.toml` with 782 names, 54 record tables and the scopes `shop` (1 to 2), `drill_trainee` (50 to

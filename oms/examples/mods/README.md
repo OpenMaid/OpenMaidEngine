@@ -160,6 +160,11 @@ ran the same scenarios on native AGE.
   `tools/drive/scenarios/port/sankai-debug-battle.steps` runs the three: 戦闘１, a battle on field 79 won to its
   RESULT, then 全体マップ, a save on world 1's sea map and its load, which rebuilds the world with the changed zone.
 
+- `example.amayui-debug-menu` opens the developers' debug menu, which 天結いキャッスルマイスター's title builds but never
+  shows, from the title's Quit (deleting the QUIT call at `TITLE@0x548`). It targets `native`; the exported `TITLE.BIN`
+  opens the same menu on native AGE. `tools/drive/scenarios/amayui-debug-battle.steps` runs its 戦闘 on both targets,
+  a battle that draws two units' Live2D models (the live2d design's §10).
+
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs
   `ADDEXP.BIN` with it and with the guide's OMS patch, and both leave the same state. It targets `extended`, so it
