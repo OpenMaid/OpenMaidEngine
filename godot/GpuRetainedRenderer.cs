@@ -51,6 +51,13 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         public required ArrayMesh Mesh;
         // The geometry the mesh was built from: a frame's geometry object is replaced when the polygon changes.
         public FramePolygonGeometry? Geometry;
+        // The arrays the mesh is built from, kept for the next build of as many vertices: a Live2D model's meshes are
+        // built each frame its pose moves, and new arrays each time made garbage enough for a collection every
+        // second or so (the live2d design's §10).
+        public Vector2[] Points = [];
+        public Color[] Colors = [];
+        public Vector2[] Uvs = [];
+        public Godot.Collections.Array? Arrays;
         // A polygon a shader draws (the replace blend, or two textures) has a material of its own, which holds its
         // textures, and the shader it was made with.
         public ShaderMaterial? ShaderMaterial;
@@ -61,6 +68,10 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     private readonly ByteBudgetCache<(long Tint, int Strength, BlendKind Blend), ShaderMaterial> _lerpMaterials =
         new(MaterialBudget, (_, material) => material.Dispose());
     private readonly CanvasItemMaterial _alphaMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Mix };
+    // A surface's blend shapes and levels of detail, none: Godot's binding makes a new array and dictionary for each
+    // call that leaves them out, and their finalizers keep them past the youngest collection.
+    private static readonly Godot.Collections.Array<Godot.Collections.Array> NoBlendShapes = new();
+    private static readonly Godot.Collections.Dictionary NoLods = new();
     private readonly CanvasItemMaterial _additiveMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
     private readonly CanvasItemMaterial _subtractiveMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Sub };
     private readonly Dictionary<(FramePolygonBlend Blend, bool TwoTextures), Shader> _polygonShaders = new();
@@ -277,7 +288,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         PolygonNode polygon = NextPolygon();
         if (!ReferenceEquals(polygon.Geometry, geometry))
         {
-            BuildMesh(polygon.Mesh, geometry.Vertices);
+            BuildMesh(polygon, geometry.Vertices);
             polygon.Geometry = geometry;
         }
         MeshInstance2D node = polygon.Node;
@@ -305,12 +316,19 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         return true;
     }
 
-    private static void BuildMesh(ArrayMesh mesh, FramePolygonVertex[] vertices)
+    // The surface is made again from the node's arrays, which Godot copies; they are made new only when the vertex
+    // count changes.
+    private static void BuildMesh(PolygonNode polygon, FramePolygonVertex[] vertices)
     {
         int count = vertices.Length - vertices.Length % 3;
-        var points = new Vector2[count];
-        var colors = new Color[count];
-        var uvs = new Vector2[count];
+        if (polygon.Points.Length != count)
+        {
+            polygon.Points = new Vector2[count];
+            polygon.Colors = new Color[count];
+            polygon.Uvs = new Vector2[count];
+        }
+        Vector2[] points = polygon.Points, uvs = polygon.Uvs;
+        Color[] colors = polygon.Colors;
         for (int index = 0; index < count; index++)
         {
             FramePolygonVertex vertex = vertices[index];
@@ -319,13 +337,17 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
                                       (vertex.Argb & 0xff) / 255f, (vertex.Argb >> 24) / 255f);
             uvs[index] = new Vector2(vertex.U, vertex.V);
         }
-        using var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
+        if (polygon.Arrays == null)
+        {
+            polygon.Arrays = new Godot.Collections.Array();
+            polygon.Arrays.Resize((int)Mesh.ArrayType.Max);
+        }
+        Godot.Collections.Array arrays = polygon.Arrays;
         arrays[(int)Mesh.ArrayType.Vertex] = points;
         arrays[(int)Mesh.ArrayType.Color] = colors;
         arrays[(int)Mesh.ArrayType.TexUV] = uvs;
-        mesh.ClearSurfaces();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        polygon.Mesh.ClearSurfaces();
+        polygon.Mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, NoBlendShapes, NoLods);
     }
 
     // The textures are shader parameters, so a polygon a shader draws has a material of its own; the shaders are
@@ -543,6 +565,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
             polygon.Node.Texture = null;
             polygon.Node.Material = null;
             polygon.ShaderMaterial?.Dispose();
+            polygon.Arrays?.Dispose();
             polygon.Mesh.Dispose();
         }
         _polygons.Clear();

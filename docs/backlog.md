@@ -802,11 +802,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     native workers are read (`engine-re.md`, "4.60B's Live2D"), and each lands on state the port has: the record's
     fields (`GfxModel`), `MocMotionQueue` and `MocPose.SetPartOpacity`. Done when each has a handler and a test, and
     the timed scaling and rotation step in `GfxModel.ComposeWorldMatrix` as native's compose does (the design's §2.2).
-  - **The GPU renderer rebuilds every model's meshes every frame.** Each lowering makes new geometry, a still pose's
-    too, so `GpuRetainedRenderer.BuildMesh` clears and refills each mesh's `ArrayMesh` at each frame: about 190 surfaces
-    a frame for three models, each from newly allocated arrays. The cost is not measured. Done when the title's frame
-    time and allocations are measured (`--perf-log`) and, if a model's meshes cost a frame's budget, a mesh keeps its
-    surface and updates only its vertices.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work

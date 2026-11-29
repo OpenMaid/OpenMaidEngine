@@ -273,6 +273,10 @@ public sealed partial class GfxState
     // it where Direct3D 9's does; counter-clockwise triangles dropped when the mesh culls; each vertex coloured with
     // the TEXTUREFACTOR native modulates the texture by (the opacity in alpha, truncated; the texture colour, white,
     // in RGB); the normal blend as Alpha, additive as Additive, multiply (no amayui mesh) as Alpha.
+    // The triangles are gathered in one list kept for every mesh, and each mesh gets an array of its own: a frame's
+    // geometry is never changed once made, since a held snapshot (a transition's) draws it again.
+    private readonly List<FramePolygonVertex> _live2DVertices = new();
+
     private Live2DMeshRenderState[] LowerLive2DMeshes(Live2DSlot slot, MocPose pose, Matrix4x4 world)
     {
         IReadOnlyList<MocMeshDraw> draws = pose.Draws;
@@ -286,7 +290,8 @@ public sealed partial class GfxState
             uint argb = alpha << 24 | 0xffffffu;
             IReadOnlyList<int> indices = mesh.Indices;
             IReadOnlyList<float> uvs = mesh.Uvs;
-            var vertices = new List<FramePolygonVertex>(indices.Count);
+            List<FramePolygonVertex> vertices = _live2DVertices;
+            vertices.Clear();
             for (int i = 0; i + 2 < indices.Count; i += 3)
             {
                 FramePolygonVertex a = Vertex(indices[i]), b = Vertex(indices[i + 1]), c = Vertex(indices[i + 2]);

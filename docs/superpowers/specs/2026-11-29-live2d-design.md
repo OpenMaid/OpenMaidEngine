@@ -269,7 +269,8 @@ Everything runs on the engine thread, where the frame is lowered. The front end 
   draw (the driver's queries, a transition's samples), so the port steps a slot at most once per clock value
   (`Live2DSlot.LastStepMs`). Whether a script draws one slot twice at one moment is not known.
 - **The GPU renderer's meshes.** Each frame's lowering makes new geometry, so the GPU renderer rebuilds every
-  model's meshes every frame, a still pose's too: about 190 surfaces for three models. A backlog item measures it.
+  model's meshes every frame, a still pose's too: about 190 surfaces for three models. Measured in §10 ("The frame's
+  cost"): well inside a frame.
 - **The eye blink.** AGE never turns it on (`engine-re.md`), so the runtime has none.
 - **Device loss.** The port has none.
 - **Mods' own models.** The runtime reads any model of the format, not only the game's, and a mod's loose files
@@ -419,5 +420,17 @@ What the checks of §5 found, and what the build adds to the design.
   each frame, `0x34d` at the exchange) run in both. The info screen INFOEN draws through the same record and has not
   been reached on either target: it shows a model only for a unit seen in battle, and after the debug battle a stage 1
   save still lists units 20 and 140 as unseen.
+- **The frame's cost (2026-11-29).** The title, its model moving, in an optimized port (`drive.py port start
+  --optimize`, `--perf-log`, 22 s past the fade-in; its one model has more points than the battle's two together):
+  the GPU renderer's polygon work took 0.70 ms a frame at the median and 0.97 ms at the 95th percentile, of a 10 ms
+  frame, but each lowering made new arrays on both sides, 341 KB a frame on the front end and 380 KB on the engine
+  thread (the logo without a model, 128 bytes), and every frame over 8.9 ms fell on a collection: 32 in the 22 s, the
+  slowest frame 11.7 ms. A mesh now keeps its arrays and the arguments Godot's binding would make new for each surface,
+  and the engine gathers a mesh's triangles in one kept list: 20 KB a frame on the front end and 191 KB, the frame's
+  own geometry, on the engine thread, which a held snapshot may draw again, so it is never reused. Then 11
+  collections in 22 s, 10 frames over 5 ms (31 before) and 3 over 10 ms (1 before; each collection is now of the
+  older generation too, about 14 ms), the polygon work 0.66 ms at the median. The meshes do not cost a frame's budget,
+  so a surface is still made again for each frame. `reference-diff` at the title after the change: no pixel over the
+  tolerance, the largest difference 3.
 - **A battle's models draw only in its full mode.** BTL loads a unit's model only when a combatant is on side 1 and
   the 戦闘アニメ option is on, besides the Live2D option (`amayui-data-tables.md`, "Live2D `[1000][3]`").
