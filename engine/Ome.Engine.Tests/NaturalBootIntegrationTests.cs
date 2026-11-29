@@ -498,6 +498,48 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
+    /// 天結いキャッスルマイスター's prologue through the game's ADV module, and its line is the first page of SC0000, the
+    /// first ADV scene a natural new game plays once SN0000's narration is done.</summary>
+    [Fact]
+    [Trait("Profile", "amayui")]
+    public void AmayuiPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("amayui");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"amayui install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("amayui")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("amayui", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("amayui"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.amayui-prologue-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-amayui-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC0000.BIN"), link.Scripts["SC0000.BIN"].Bytes);
+            // The title's Game Start entry and GAMESTART's ゲーム開始, as the boot test above. SC0000's first step only
+            // selects SN0000 and returns (NOVEL plays it); its second entry plays the prologue's first page.
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage("amayui", gameRoot, [layer, gameRoot], 1178, 370,
+                                                                 (810, 603), maxSteps: 40_000_000,
+                                                                 firstScene: "SC0000.BIN", firstSceneEntry: 2);
+            Assert.Contains("SN0000.BIN", entered);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the prologue's first page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天秤のLa DEA。's opening scene through the game's ADV module, and its line is the first ADV page of a natural
     /// new game.</summary>
     [Fact]
@@ -822,7 +864,8 @@ public class NaturalBootIntegrationTests
 
     private static (ReachedKamidoriAdvPageException Reached, List<string> Entered) RunNewGameToFirstAdvPage(
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
-        (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN")
+        (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN",
+        int firstSceneEntry = 1)
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
@@ -847,7 +890,9 @@ public class NaturalBootIntegrationTests
         sink.OnEnter = name =>
         {
             if (name.Equals("GAMESTART.BIN", StringComparison.OrdinalIgnoreCase)) host.BeginGameStart();
-            if (name.Equals(firstScene, StringComparison.OrdinalIgnoreCase)) host.StopAtKamidoriAdvPage(firstScene);
+            // The scene's firstSceneEntry-th entry arms the stop (a scene that a dispatcher enters more than once).
+            if (name.Equals(firstScene, StringComparison.OrdinalIgnoreCase) && --firstSceneEntry == 0)
+                host.StopAtKamidoriAdvPage(firstScene);
         };
 
         Exception? exception = Record.Exception(() => vm.Run());

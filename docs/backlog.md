@@ -792,6 +792,17 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       and 7 topics' the game's NO IMAGE placeholder, which the exporter cannot skip. The lamias' figures (scales and
       claws over the breasts and groin) are not listed as explicit, as 珊海王の円環's leaf covers are not; a reviewer may
       decide otherwise.
+  - **Step 10, M1, is built (2026-11-29, `feature/amayui-step10`):** every script gate passes (941 scripts; 206 of 206
+    scenes equivalent in the core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `amayui-base`
+    has its manifest, `layout/` and the ADV module `oms/adv.oms` (70 speakers, the line template, the header's
+    handlers and 41 library subs; lift coverage 69.2%, 25,260 of the scenes' 30,079 pages, the rest nearly all
+    furigana). The text catalogs export (343 files, 38,099 entries) and a small language package checks clean. The
+    first mod, `example.amayui-prologue-line`, is SC0000's first page in a headless new game
+    (`NaturalBootIntegrationTests`). `docs/modding/games/amayui.md` and the launcher's art are written. What it leaves
+    open:
+    - **Driver runs:** the first mod on both targets (`amayui-prologue-line.steps`) and the language package in the
+      port. Done when each has passed.
+    - **The level:** the profile's `support` entry still says `none`; step 11 records it.
 
   Done when it stands at P3 and M3.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:

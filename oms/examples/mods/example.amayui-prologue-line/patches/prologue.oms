@@ -1,0 +1,11 @@
+oms 1
+// A line before the first page of 天結いキャッスルマイスター's prologue (SC0000), the first ADV scene of a new game,
+// after SN0000's narration. A page of this game starts at the instruction that tests the game mode (G[0x0] == 6,
+// NOVEL), before it resets the text layouts: 0x1a81 is that instruction of the first page, after the scene has shown
+// the message window.
+patch "SC0000.BIN" fingerprint "sha256:6a3907c8265f3f19d92434c0d355006f970b52b7da487196b6b5d36a4405130f"
+use amayui.adv
+
+before site 0x1a81 {
+    "[OMS] A mod inserted this line before the prologue's first page."
+}

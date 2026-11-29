@@ -160,6 +160,12 @@ ran the same scenarios on native AGE.
   `tools/drive/scenarios/port/sankai-debug-battle.steps` runs the three: 戦闘１, a battle on field 79 won to its
   RESULT, then 全体マップ, a save on world 1's sea map and its load, which rebuilds the world with the changed zone.
 
+- `example.amayui-prologue-line` is 天結いキャッスルマイスター's first mod (`docs/modding/games/amayui.md`): a line
+  before the first page of its prologue, SC0000 (site 0x1a81, the instruction that tests the game mode), through
+  `amayui.adv`. `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
+  `tools/drive/scenarios/amayui-prologue-line.steps` plays it on both targets, native AGE on the exported
+  `SC0000.BIN`.
+
 - `example.amayui-debug-menu` opens the developers' debug menu, which 天結いキャッスルマイスター's title builds but never
   shows, from the title's Quit (deleting the QUIT call at `TITLE@0x548`). It targets `native`; the exported `TITLE.BIN`
   opens the same menu on native AGE. `tools/drive/scenarios/amayui-debug-battle.steps` runs its 戦闘 on both targets,

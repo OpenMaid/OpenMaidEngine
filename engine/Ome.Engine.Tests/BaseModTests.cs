@@ -61,8 +61,8 @@ public sealed class BaseModTests : IDisposable
     public void TheEngineShipsABaseModForEachGameWithARegistryAndItIsTheRepositorysFolder()
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
-        Assert.Equal(["arterial-base", "bg0-base", "himegari-base", "kamidori-base", "koukaku-base", "ladea-base",
-            "ome-records", "rhapsody-base", "sankai-base", "verita-base"], ShippedPackages.Ids);
+        Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "himegari-base", "kamidori-base", "koukaku-base",
+            "ladea-base", "ome-records", "rhapsody-base", "sankai-base", "verita-base"], ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))
         {
             using ModPackage shipped = ShippedPackages.Open(id)!;
@@ -80,18 +80,17 @@ public sealed class BaseModTests : IDisposable
             Assert.Equal(ModManifest.ToolchainOmpVersion, shipped.Manifest.OmpVersion);
             Assert.NotNull(shipped.Layout.Toolchain!.Globals);
             Assert.Equal(["adv.oms"], shipped.Layout.Toolchain.Modules.Select(module => module.Name));
-            // A game below M3 has no Lua parts yet (docs/adding-a-game.md, step 10): it requires nothing and accepts no
-            // data file. Below M2 it has its toolchain alone, since its registry waits for step 9, so its layout names
-            // nothing; from M2 the layout names the registry's cells.
+            // A recorded level is a floor (docs/adding-a-game.md, section 1): from M2 the layout names the registry's
+            // cells, and at M3 the base mod has its Lua parts. Step 10 may build a level's parts before step 11
+            // records it (M3's wait for P3), so a game below M3 that has them is held to M3's checks below; one that
+            // has none yet requires nothing.
             ModdingLevel modding = GameProfileRegistry.BuiltIn.Find(game)!.Support.Modding;
-            if (modding < ModdingLevel.BaseMod)
+            if (modding >= ModdingLevel.Data)
+                Assert.NotEmpty(shipped.BaseLayout.Globals);
+            if (shipped.Manifest.Accepts.Count == 0)
             {
-                if (modding < ModdingLevel.Data)
-                    Assert.Empty(shipped.BaseLayout.Globals);
-                else
-                    Assert.NotEmpty(shipped.BaseLayout.Globals);
+                Assert.True(modding < ModdingLevel.BaseMod, $"{id} is at M3 and accepts no data kind");
                 Assert.Empty(shipped.Manifest.Requires);
-                Assert.Empty(shipped.Manifest.Accepts);
                 continue;
             }
             // Each requires the library, which the engine ships too.

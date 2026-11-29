@@ -1,0 +1,1518 @@
+# DO NOT EDIT -- generated from vm-map/globals-amayui.toml by tools/base_mod_build.py --build
+# The names amayui-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+affinity_level_names
+affinity_level_percents
+aminit_chain_script_ids
+autosave_off
+background_sound_off
+background_voice_off
+battle_animation_in_play
+battle_animation_lengths
+battle_animation_part_effects
+battle_animation_part_times
+battle_info_lines
+battle_info_names
+battle_info_pictures
+battle_info_sort_keys
+btaninit_chain_script_ids
+card_condition_levels
+card_damage_maximums
+card_damage_minimums
+card_forbidden_story_flags
+card_in_play
+card_item_counts
+card_item_ids
+card_list_card_ids
+card_list_in_play
+card_list_weights
+card_money_maximums
+card_money_minimums
+card_movie_ids
+card_names
+card_recovery_maximums
+card_recovery_minimums
+card_required_story_flags
+card_result_messages
+card_types
+carry_over_data_stored
+castle_area_in_play
+castle_capture_bonus
+castle_cell_facilities
+castle_cell_facility_slots
+castle_cell_fixed_facilities
+castle_cell_flags
+castle_cell_kinds
+castle_cell_link_marks
+castle_cell_regions
+castle_cell_slot_indexes
+castle_cell_unit_spots
+castle_command_power
+castle_defense_level
+castle_gather_dig_levels
+castle_income
+castle_layout_flags
+castle_layout_in_play
+castle_layouts
+castle_link_bonus
+castle_link_counts
+castle_link_stat_bonuses
+castle_recovery_percents
+castle_region_min_goddess_ranks
+castle_region_open_flags
+castle_region_orders
+castle_region_pictures
+castle_region_required_facilities
+castle_region_required_items
+castle_region_x
+castle_region_y
+castle_resistance_bonuses
+castle_skill_magic_bonus
+castle_skill_physical_bonus
+castle_skill_rate_bonus
+castle_slot_count
+castle_slot_x
+castle_slot_y
+castle_unit_count
+castle_unit_slots
+castle_units
+castle_unwritten_bonus
+castle_view_top
+ccinit_chain_script_ids
+cdinit_chain_script_ids
+cg_entry_count
+cg_gallery_alt_unlocks
+cg_gallery_grid
+cg_gallery_pages
+cg_gallery_pictures
+cg_gallery_slots
+cg_gallery_tabs
+cg_page_entry_counts
+cg_page_seen_counts
+cg_seen_count
+cg_seen_percent
+cg_tab_sheets
+cg_view_offset_x
+cg_view_offset_y
+chapter_subtitle
+chapter_title
+character_class_change_state
+character_exp
+character_in_play
+character_learned_skill_flags
+character_levels
+character_party_costs
+character_resistances
+character_skills
+character_stat_caps
+character_stats
+character_titles
+choice_cursor_follow
+class_change_party_cost_delta
+class_change_previous_level
+class_change_previous_party_cost
+class_change_previous_skill_flags
+class_change_previous_stats
+class_change_previous_title
+class_change_resistance_deltas
+class_change_skill_learn_flags
+class_change_skill_slot_replacements
+class_change_stat_cap_deltas
+class_change_stat_deltas
+class_change_title_level
+class_change_title_out
+close_chain_script_ids
+condition_critical_steps
+condition_groups
+condition_icons
+condition_in_work
+condition_level_in_work
+condition_level_names
+condition_recover_flags
+condition_stat_changes
+condition_turn_recoveries
+condition_turns
+condition_unrestricted_flags
+condition_ward_skills
+config_open_tab
+confirm_commands
+confirm_save_load
+current_battle_slot
+current_character_id
+current_degree
+current_floor_number
+current_labyrinth_id
+current_scene_id
+current_scene_script_id
+current_slot_stage_enemy
+current_speaker_sex
+current_stage_id
+current_stage_second_point_flag
+current_turn
+current_unit_id
+current_voice_muted
+current_voice_setting
+deal_facility
+debug_battle_active
+debug_reign_active
+degree_class_change_columns
+degree_cost_limits
+degree_names
+degree_points
+degree_story_flags
+degree_thresholds
+description_font_name
+dig_table_forbidden_story_flags
+dig_table_item_ids
+dig_table_pending_rolls
+dig_table_required_story_flags
+dig_table_roll_thresholds
+direction_step_x
+direction_step_y
+drag_to_move
+drill_fitting_units
+drill_in_play
+drill_material_counts
+drill_material_elements
+drill_material_min_ranks
+drill_material_races
+drill_material_sexes
+drill_material_texts
+drill_orders
+drill_prerequisites
+drill_resistance_bonuses
+drill_skills
+drill_stat_bonuses
+drill_states
+drinit_chain_script_ids
+effects_off_bits
+element_names
+equipment_growth_extra_values
+equipment_growth_levels
+equipment_growth_levels_reached
+equipment_growth_next_flags
+equipment_growth_next_items
+equipment_growth_param_bonuses
+equipment_growth_skills
+equipment_growth_stat_bonuses
+extras_room_active
+facility_animation_lengths
+facility_book_flags
+facility_capture_bonuses
+facility_command_bonuses
+facility_copy_goddess_ranks
+facility_count_change
+facility_defense_bonuses
+facility_depths
+facility_draw_heights
+facility_draw_widths
+facility_effect_lines
+facility_fixed_flags
+facility_frame_columns
+facility_frame_counts
+facility_frame_rows
+facility_gather_dig_bonuses
+facility_grades
+facility_ground_flags
+facility_heading_lines
+facility_in_play
+facility_incomes
+facility_kind_actions
+facility_kind_arguments
+facility_kind_names
+facility_kind_scripts
+facility_kind_values
+facility_kinds
+facility_link_bits
+facility_names
+facility_orders
+facility_owned_counts
+facility_pictures
+facility_placed_counts
+facility_placed_story_flags
+facility_production_periods
+facility_production_progress
+facility_products
+facility_recovery_bonuses
+facility_resistance_bonuses
+facility_seen_flags
+facility_skill_magic_bonuses
+facility_skill_physical_bonuses
+facility_skill_rate_bonuses
+facility_unwritten_bonuses
+facility_upkeep
+facility_widths
+field_bgm_default_id
+field_bgm_id
+field_keys_off
+field_object_state_bits
+field_object_type_ids
+floor_cell_hall_art_ids
+floor_height
+floor_map
+floor_map_template
+floor_resume_state
+floor_room_count
+floor_room_hall_art_ids
+floor_room_map
+floor_width
+font_setup_state
+formation_link_effects
+formation_link_in_work
+formation_link_names
+formation_link_patterns
+formation_link_stats
+formation_link_weights
+game_clear_count
+game_cleared_bits
+glossary_line_conditions
+glossary_lines
+glossary_pictures
+glossary_sort_keys
+glossary_titles
+glossary_unlocked_flags
+hall_art_cell_only
+hall_art_centered
+hall_art_floor_numbers
+hall_art_forbidden_story_flags
+hall_art_labyrinth_ids
+hall_art_picture_ids
+hall_art_required_story_flags
+hall_art_tile_x
+hall_art_tile_y
+hp_gauge_ticks_off
+installed_appends_mask
+item_affinity_changes
+item_attack_conditions
+item_battle_animations
+item_book_flags
+item_book_tab_names
+item_book_texts
+item_categories
+item_category_icons
+item_category_names
+item_category_slot_masks
+item_category_tabs
+item_count_in_work
+item_cursed_flags
+item_defence_units
+item_elements
+item_extra_bonuses
+item_greatest_ranges
+item_in_work
+item_known_flags
+item_least_ranges
+item_names
+item_not_carried_flags
+item_outfit_masks
+item_prices
+item_ranks
+item_recoveries
+item_refining_stones
+item_short_lines
+item_skills
+item_sort_keys
+item_source_bits
+item_stats
+item_stock
+item_wearers
+item_worn_conditions
+join_count
+join_unit_ids
+joystick_buttons
+labyrinth_names
+live2d_model_file_arg
+live2d_off
+live2d_slot_arg
+male_voice_off
+map_switches_off
+message_font_name
+message_window_alpha
+message_window_alpha_cg
+message_window_colour
+mission_all_achieved_flags
+mission_counted_item_ids
+mission_counted_object_kinds
+mission_dp_rewards
+mission_forbidden_story_flags
+mission_kinds
+mission_money_rewards
+mission_names
+mission_open_forbidden_story_flags
+mission_open_required_items
+mission_open_required_plants
+mission_open_required_story_flags
+mission_open_required_units
+mission_open_unit_minimums
+mission_progress
+mission_required_clears
+mission_required_defeats
+mission_required_item_progress
+mission_required_object_progress
+mission_required_occupation
+mission_required_story_flags
+mission_reward_item_counts
+mission_reward_item_ids
+mission_reward_plant_counts
+mission_reward_plant_ids
+mission_reward_story_flags
+mission_sort_keys
+mission_states
+money
+mpinit_chain_script_ids
+music_bgm_numbers
+music_page_sheet
+music_titles
+music_track_count
+music_unlock_resources
+music_unlocked_count
+music_unlocked_percent
+music_unlocked_tracks
+new_game_carry_over_bits
+new_game_cursor_option
+new_game_cursor_value
+new_game_difficulty
+new_game_option_help_scripts
+new_game_option_kinds
+new_game_option_names
+new_game_switch_bits
+novel_background_alpha
+number_font_name
+object_type_allowed_unit_ids
+object_type_barriers
+object_type_description_lines
+object_type_draw_modes
+object_type_frame_counts
+object_type_holder_points
+object_type_modes
+object_type_names
+object_type_picture_heights
+object_type_picture_ids
+object_type_picture_widths
+object_type_required_skill_id
+object_type_required_story_flag
+object_type_side_1_only
+object_type_sparing_skill_ids
+object_type_state_picture_ids
+object_type_turn_hp_sp_fs
+object_type_unit_bonuses
+object_type_use_limits
+object_type_uses_reset_each_visit
+objective_bit1_forbidding_flags
+objective_bit1_required_flags
+objective_bit2_forbidding_flags
+objective_bit2_required_flags
+objective_forbidding_flags
+objective_names
+objective_read_flags
+objective_required_flags
+objective_sort_keys
+objective_states
+option_item_controls
+option_item_descriptions
+option_item_gauge_styles
+option_item_maximums
+option_item_minimums
+option_item_names
+option_item_sort_codes
+option_item_steps
+option_item_tabs
+option_page_orders
+options_stored
+ornament_animation_lengths
+ornament_barring_flags
+ornament_draw_modes
+ornament_frame_columns
+ornament_frame_counts
+ornament_frame_rows
+ornament_heights
+ornament_layer_flags
+ornament_list
+ornament_list_count
+ornament_move_lengths
+ornament_move_x
+ornament_move_y
+ornament_orders
+ornament_pauses
+ornament_pictures
+ornament_required_flags
+ornament_scales
+ornament_timers
+ornament_widths
+ornament_x
+ornament_y
+outfit_link_affinity_changes
+outfit_link_attack_conditions
+outfit_link_book_texts
+outfit_link_condition_lines
+outfit_link_extra_bonuses
+outfit_link_in_work
+outfit_link_names
+outfit_link_skills
+outfit_link_slot_items
+outfit_link_slot_masks
+outfit_link_sort_keys
+outfit_link_stats
+outfit_link_worn_conditions
+parameter_font_name
+profile_labels
+profile_line_characters
+profile_line_conditions
+profile_lines
+profile_names
+profile_pictures
+profile_sort_keys
+profile_unlocked_flags
+quad_alphas
+quad_colours
+race_condition_percents
+race_names
+rarity_labels
+ready_chain_script_ids
+recipe_barring_flags
+recipe_counter_ids
+recipe_counter_minimums
+recipe_first_make_goddess_power
+recipe_ingredient_counts
+recipe_ingredient_items
+recipe_kinds
+recipe_listed_first_flags
+recipe_made_counts
+recipe_made_snapshot
+recipe_min_goddess_ranks
+recipe_mutation_barring_flags
+recipe_mutation_chances
+recipe_mutation_kinds
+recipe_mutation_outputs
+recipe_mutation_required_flags
+recipe_not_carried_flags
+recipe_outputs
+recipe_required_facilities
+recipe_required_flags
+recipe_required_items
+recipe_unlock_chances
+recipe_unlock_notice
+recipe_unlocked_flags
+recipe_unlocked_snapshot
+recipe_unlocked_when_left
+recipe_unread_values
+recipes_made_total
+recipes_unlocked_and_made
+replay_entries
+replay_entry_count
+replay_kinds
+replay_page_sheets
+replay_seen_count
+replay_seen_flags
+replay_seen_percent
+room_guide_character_ids
+room_guide_pictures
+room_guide_voices
+room_guide_weights
+roster_flags
+roster_unit_ids
+routine_battle_chances
+routine_battle_providers
+routine_battle_skills
+routine_in_work
+routine_move_chances
+routine_move_first_params
+routine_move_providers
+routine_move_second_params
+routine_move_third_params
+routine_step_in_work
+ruby_font_name
+save_comment_kept
+scene_graphic_element_numbers
+scene_marks
+scene_offer_contexts
+scene_over_screen
+scene_over_screen_flags
+scene_played_flags
+scene_queue
+scene_queue_count
+scene_queue_index
+scene_run_mode
+scene_script_ids
+scene_seen_flags
+scjump_chain_index
+scjump_chain_script_ids
+scjump_character_priorities
+scjump_character_scenes
+scjump_context_id
+scjump_facility_priorities
+scjump_facility_scenes
+scjump_priority
+setl2dmoc_chain_script_ids
+setstageflag_chain_script_ids
+shinit_chain_script_ids
+shop_background
+shop_in_play
+shop_keeper_character
+shop_keeper_picture
+shop_keeper_voices
+shop_offer_items
+skill_area_pictures
+skill_area_shapes
+skill_area_sizes
+skill_area_targets
+skill_battle_animations
+skill_book_flags
+skill_book_texts
+skill_bundled_skills
+skill_capture_families
+skill_capture_flags
+skill_categories
+skill_category_icons
+skill_category_names
+skill_chances
+skill_conditions
+skill_costs
+skill_durations
+skill_extra_bonuses
+skill_greatest_ranges
+skill_known_flags
+skill_least_ranges
+skill_names
+skill_rank_one_ids
+skill_recoveries
+skill_set_on_learn_flags
+skill_short_lines
+skill_sort_keys
+skill_stats
+skill_transfer_targets
+slot_battle_routines
+slot_levels
+slot_move_routines
+slot_party_costs
+slot_pictures
+slot_stage_enemies
+slot_stats
+slot_titles
+slot_unit_ids
+sound_channels
+speaker_colour_bits
+speaker_full_name_option
+speaker_full_names
+speaker_history_pictures
+speaker_id
+speaker_name_form
+speaker_name_forms
+speaker_name_half_length
+speaker_name_plate
+speaker_named_flags
+speaker_voice_characters
+stage_availability_bits
+stage_background_picture_id
+stage_bgm_id
+stage_cell_alpha
+stage_cell_color
+stage_clear_counts
+stage_cleared_flags
+stage_condition_texts
+stage_condition_texts_in_force
+stage_defeat_base_loss_mode
+stage_defeat_counts
+stage_defeat_story_flag
+stage_deploy_point_first_visit_only
+stage_deploy_point_forbidden_story_flags
+stage_deploy_point_required_story_flags
+stage_deploy_point_tile_x
+stage_deploy_point_tile_y
+stage_deploy_point_unit_ids
+stage_display_names
+stage_enemy_auto_level_scale_divisor
+stage_enemy_battle_routine_ids
+stage_enemy_defeated
+stage_enemy_difficulty_mask
+stage_enemy_excluded_runs_mask
+stage_enemy_forbidden_story_flags
+stage_enemy_max_level
+stage_enemy_min_level
+stage_enemy_movement_routine_ids
+stage_enemy_random_selection_weight
+stage_enemy_required_story_flags
+stage_enemy_side_ids
+stage_enemy_spawn_object_slot
+stage_enemy_spawn_tile_x
+stage_enemy_spawn_tile_y
+stage_enemy_unit_id
+stage_event_entry_flags
+stage_first_visit_party_rule
+stage_floor_numbers
+stage_forbidden_story_flag_ids
+stage_hidden_cells_found
+stage_labyrinth_ids
+stage_map_tint_color
+stage_map_y_offset
+stage_missions_achieved
+stage_object_base_value
+stage_object_difficulty_mask
+stage_object_forbidden_story_flags
+stage_object_owner_sides
+stage_object_primary_param
+stage_object_reinforcement_interval_turns
+stage_object_reinforcement_spawn_limit
+stage_object_required_story_flags
+stage_object_secondary_param
+stage_object_tile_x
+stage_object_tile_y
+stage_object_type_ids
+stage_object_use_counts
+stage_object_use_story_flags_by_side
+stage_objective_voice_id
+stage_occupation
+stage_prerequisite_floor_numbers
+stage_prerequisite_labyrinth_ids
+stage_progress_costs
+stage_required_party_unit_ids
+stage_required_story_flag_ids
+stage_second_point_difficulty_mask
+stage_second_point_forbidden_story_flags
+stage_second_point_group_flags
+stage_second_point_required_story_flags
+stage_second_point_tile_x
+stage_second_point_tile_y
+stage_select_numbers
+stage_select_picture_ids
+stage_side_alliances
+stage_sort_keys
+stage_tile_picture_ids
+stage_treat_as_cleared_flags
+stage_turn_limit
+stage_turn_limit_outcome
+stage_victory_capture_object_slots
+stage_victory_defeat_unit
+stage_victory_story_flag
+stage_visited_flags
+stageclose_chain_script_ids
+stageraid_chain_script_ids
+stageready_chain_script_ids
+stageround_chain_script_ids
+start_chain_script_ids
+stinit_chain_script_ids
+sunset_chain_script_ids
+system_base_mode
+system_mode
+system_next_mode
+terrain_battle_picture_draw_modes
+terrain_battle_picture_ids
+terrain_layers
+terrain_movement_costs
+terrain_names
+terrain_required_skill_ids
+terrain_tile_default_picture_ids
+terrain_tile_graphics
+text_colour
+text_edge_on
+text_effect_colour
+text_effect_offset
+text_render_mode
+trainee_pictures
+trainee_voices
+unit_arm_state_bits
+unit_auto_level_divisors
+unit_base_stats
+unit_battle_routines
+unit_bestiary_listed
+unit_boss_classes
+unit_character_ids
+unit_ct_pictures
+unit_cut_in_columns
+unit_default_attack_items
+unit_dependent_kinds
+unit_dependent_owners
+unit_drop_chances
+unit_drop_excluding_flags
+unit_drop_items
+unit_drop_minimums
+unit_drop_required_flags
+unit_elements
+unit_equippable_masks
+unit_exp_level_limits
+unit_exp_rewards
+unit_field_object_types
+unit_initial_equipment
+unit_level_caps
+unit_live2d_models
+unit_live2d_motions
+unit_move_routines
+unit_names
+unit_party_costs
+unit_pictures
+unit_races
+unit_ranks
+unit_resistances
+unit_seen_flags
+unit_sexes
+unit_skills
+unit_sort_keys
+unit_sortie_links
+unit_sounds
+unit_stage_appearance_flags
+unit_start_levels
+unit_stat_caps
+unit_stat_growth
+unit_titles
+unit_voices
+unit_wide_picture_flags
+voice_continues_past_page
+voice_mute_switches
+voice_name_colors
+voice_setting_descriptions
+voice_setting_labels
+voice_setting_name_colors
+voice_setting_pictures
+voice_setting_sample_voices
+voice_setting_sort_keys
+voice_setting_speakers
+voice_settings_by_character
+voice_volumes
+world_area_destinations
+world_area_in_play
+world_area_kinds
+world_area_map_x
+world_area_map_y
+world_area_names
+world_area_pictures
+world_area_sort_keys
+world_area_states
+world_area_unused_values
+world_map_listed_areas
+world_map_listed_count
+world_map_scroll_x
+world_map_scroll_y
+world_map_selected_entry
+table affinity_level
+table battle_animation
+table battle_info
+table card
+table card_list_entry
+table castle_cell
+table castle_region
+table cg_gallery_entry
+table character_profile
+table class_change
+table condition
+table degree
+table dig_table
+table drill
+table element
+table equipment_growth
+table facility
+table formation_link
+table glossary_entry
+table hall_art
+table item
+table item_category
+table labyrinth
+table mission
+table music
+table new_game_option
+table object_type
+table objective
+table option_control
+table option_item
+table option_page
+table ornament
+table outfit_link
+table race
+table recipe
+table replay
+table room_guide
+table routine
+table scene
+table shop_offer
+table shop_setting
+table skill
+table skill_category
+table speaker
+table stage_catalog
+table stage_deploy_point
+table stage_enemy
+table stage_object
+table terrain
+table trainee
+table unit
+table voice_setting
+table world_area
+table world_area_setting
+field affinity_level.name
+field affinity_level.percent
+field battle_animation.length
+field battle_animation.part_effects
+field battle_animation.part_times
+field battle_info.lines
+field battle_info.name
+field battle_info.picture
+field battle_info.sort_key
+field card.condition_levels
+field card.damage_maximums
+field card.damage_minimums
+field card.forbidden_story_flags
+field card.item_count
+field card.item_id
+field card.money_maximum
+field card.money_minimum
+field card.movie_id
+field card.name
+field card.recovery_maximums
+field card.recovery_minimums
+field card.required_story_flags
+field card.result_message
+field card.type_id
+field card_list_entry.card_id
+field card_list_entry.weights
+field castle_cell.fixed_facility
+field castle_cell.kind
+field castle_cell.region
+field castle_cell.unit_spot
+field castle_region.min_goddess_rank
+field castle_region.open
+field castle_region.order
+field castle_region.picture
+field castle_region.required_facility
+field castle_region.required_item
+field castle_region.x
+field castle_region.y
+field cg_gallery_entry.alt_unlock
+field cg_gallery_entry.page
+field cg_gallery_entry.pictures
+field cg_gallery_entry.slot
+field cg_gallery_entry.tab
+field cg_gallery_entry.view_offset_x
+field cg_gallery_entry.view_offset_y
+field character_profile.labels
+field character_profile.line_characters
+field character_profile.line_conditions
+field character_profile.lines
+field character_profile.name
+field character_profile.picture
+field character_profile.sort_key
+field class_change.party_cost_delta
+field class_change.resistance_deltas
+field class_change.skill_learn_flags
+field class_change.skill_slot_replacements
+field class_change.stat_cap_deltas
+field class_change.stat_deltas
+field class_change.title
+field class_change.title_level
+field condition.critical_step
+field condition.group
+field condition.icon
+field condition.level_names
+field condition.recover
+field condition.stat_changes
+field condition.turn_recoveries
+field condition.turns
+field condition.unrestricted
+field condition.ward_skill
+field degree.class_change_column
+field degree.cost_limit
+field degree.name
+field degree.story_flag
+field degree.threshold
+field dig_table.forbidden_story_flags
+field dig_table.item_ids
+field dig_table.pending_rolls
+field dig_table.required_story_flags
+field dig_table.roll_thresholds
+field drill.material_count
+field drill.material_element
+field drill.material_min_rank
+field drill.material_race
+field drill.material_sex
+field drill.order
+field drill.prerequisite
+field drill.resistances
+field drill.skill
+field drill.stats
+field element.name
+field equipment_growth.extra_values
+field equipment_growth.level_reached
+field equipment_growth.levels
+field equipment_growth.next_flag
+field equipment_growth.next_item
+field equipment_growth.param_bonuses
+field equipment_growth.skills
+field equipment_growth.stat_bonuses
+field facility.animation_length
+field facility.book
+field facility.capture
+field facility.command
+field facility.copy_goddess_ranks
+field facility.defense
+field facility.depth
+field facility.draw_height
+field facility.draw_width
+field facility.fixed
+field facility.frame_columns
+field facility.frame_count
+field facility.frame_rows
+field facility.gather_dig
+field facility.grade
+field facility.ground
+field facility.income
+field facility.kind
+field facility.kind_argument
+field facility.link_bits
+field facility.order
+field facility.owned
+field facility.picture
+field facility.placed
+field facility.placed_flag
+field facility.product
+field facility.production_period
+field facility.production_progress
+field facility.recovery
+field facility.resistances
+field facility.seen
+field facility.skill_magic
+field facility.skill_physical
+field facility.skill_rate
+field facility.upkeep
+field facility.width
+field formation_link.effect
+field formation_link.name
+field formation_link.patterns
+field formation_link.stats
+field formation_link.weight
+field glossary_entry.line_conditions
+field glossary_entry.lines
+field glossary_entry.picture
+field glossary_entry.sort_key
+field glossary_entry.title
+field hall_art.cell_only
+field hall_art.centered
+field hall_art.floor_number
+field hall_art.forbidden_story_flags
+field hall_art.labyrinth_id
+field hall_art.picture
+field hall_art.required_story_flags
+field hall_art.tile_x
+field hall_art.tile_y
+field item.affinity_changes
+field item.attack_conditions
+field item.battle_animation
+field item.book
+field item.book_text
+field item.category
+field item.cursed
+field item.defence_unit
+field item.element
+field item.extra_bonus
+field item.greatest_range
+field item.least_range
+field item.name
+field item.not_carried
+field item.obtained
+field item.outfit_mask
+field item.prices
+field item.rank
+field item.recovery
+field item.refining_stones
+field item.short_line
+field item.skill
+field item.sort_key
+field item.stats
+field item.stock
+field item.wearers
+field item.worn_conditions
+field item_category.icon
+field item_category.name
+field item_category.slot_mask
+field labyrinth.name
+field mission.all_achieved
+field mission.counted_item_id
+field mission.counted_object_kind
+field mission.dp_reward
+field mission.forbidden_story_flags
+field mission.kind
+field mission.money_reward
+field mission.name
+field mission.open_forbidden_story_flags
+field mission.open_required_item
+field mission.open_required_plant
+field mission.open_required_story_flags
+field mission.open_required_units
+field mission.open_unit_minimums
+field mission.progress
+field mission.required_clears
+field mission.required_defeats
+field mission.required_item_progress
+field mission.required_object_progress
+field mission.required_occupation
+field mission.required_story_flags
+field mission.reward_item_count
+field mission.reward_item_id
+field mission.reward_plant_count
+field mission.reward_plant_id
+field mission.reward_story_flag
+field mission.sort_key
+field mission.state
+field music.bgm
+field music.title
+field music.unlock
+field new_game_option.help_script
+field new_game_option.kind
+field new_game_option.name
+field object_type.allowed_unit_ids
+field object_type.barrier
+field object_type.description_lines
+field object_type.draw_mode
+field object_type.frame_count
+field object_type.holder_points
+field object_type.mode
+field object_type.name
+field object_type.picture
+field object_type.picture_height
+field object_type.picture_width
+field object_type.required_skill_id
+field object_type.required_story_flag
+field object_type.side_1_only
+field object_type.sparing_skill_ids
+field object_type.state_pictures
+field object_type.turn_hp_sp_fs
+field object_type.unit_bonuses
+field object_type.use_limit
+field object_type.uses_reset_each_visit
+field objective.bit1_forbidding_flags
+field objective.bit1_required_flags
+field objective.bit2_forbidding_flags
+field objective.bit2_required_flags
+field objective.forbidding_flags
+field objective.name
+field objective.read
+field objective.required_flags
+field objective.sort_key
+field objective.state
+field option_control.control
+field option_control.gauge_style
+field option_control.maximum
+field option_control.minimum
+field option_control.step
+field option_item.descriptions
+field option_item.name
+field option_item.sort_code
+field option_item.tab
+field option_page.order
+field ornament.animation_length
+field ornament.barring_flags
+field ornament.draw_mode
+field ornament.frame_columns
+field ornament.frame_count
+field ornament.frame_rows
+field ornament.height
+field ornament.layer
+field ornament.move_length
+field ornament.move_x
+field ornament.move_y
+field ornament.order
+field ornament.pauses
+field ornament.picture
+field ornament.required_flags
+field ornament.scale
+field ornament.width
+field ornament.x
+field ornament.y
+field outfit_link.affinity_changes
+field outfit_link.attack_conditions
+field outfit_link.book_text
+field outfit_link.condition_line
+field outfit_link.extra_bonus
+field outfit_link.name
+field outfit_link.skill
+field outfit_link.slot_items
+field outfit_link.slot_masks
+field outfit_link.sort_key
+field outfit_link.stats
+field outfit_link.worn_conditions
+field race.condition_percents
+field race.name
+field recipe.barring_flags
+field recipe.counter
+field recipe.counter_minimum
+field recipe.first_make_goddess_power
+field recipe.ingredient_counts
+field recipe.ingredient_items
+field recipe.kind
+field recipe.listed_first
+field recipe.made
+field recipe.min_goddess_rank
+field recipe.mutation_barring_flag
+field recipe.mutation_chance
+field recipe.mutation_kind
+field recipe.mutation_output
+field recipe.mutation_required_flags
+field recipe.not_carried
+field recipe.output
+field recipe.required_facilities
+field recipe.required_flags
+field recipe.required_items
+field recipe.unlock_chance
+field recipe.unlocked
+field replay.entry
+field replay.kind
+field replay.seen
+field room_guide.character
+field room_guide.picture
+field room_guide.voices
+field room_guide.weight
+field routine.battle_chances
+field routine.battle_providers
+field routine.battle_skills
+field routine.move_chances
+field routine.move_first_params
+field routine.move_providers
+field routine.move_second_params
+field routine.move_third_params
+field scene.marks
+field scene.offer_context
+field scene.over_screen
+field scene.played
+field scene.script
+field scene.seen
+field shop_offer.item
+field shop_setting.background
+field shop_setting.keeper
+field shop_setting.keeper_picture
+field shop_setting.keeper_voices
+field skill.area_picture
+field skill.area_shape
+field skill.area_size
+field skill.area_target
+field skill.battle_animation
+field skill.book
+field skill.book_text
+field skill.bundled_skills
+field skill.capture
+field skill.capture_family
+field skill.category
+field skill.chance
+field skill.conditions
+field skill.cost
+field skill.duration
+field skill.extra_bonus
+field skill.greatest_range
+field skill.learned
+field skill.least_range
+field skill.name
+field skill.rank_one
+field skill.recovery
+field skill.set_on_learn
+field skill.short_line
+field skill.sort_key
+field skill.stats
+field skill.transfer_target
+field skill_category.icon
+field skill_category.name
+field speaker.full_name
+field speaker.history_pictures
+field speaker.name_forms
+field speaker.voice_character
+field stage_catalog.event_entry_flag
+field stage_catalog.floor_number
+field stage_catalog.forbidden_story_flags
+field stage_catalog.labyrinth_id
+field stage_catalog.name
+field stage_catalog.prerequisite_floor_number
+field stage_catalog.prerequisite_labyrinth_id
+field stage_catalog.progress_cost
+field stage_catalog.required_party_unit_ids
+field stage_catalog.required_story_flags
+field stage_catalog.second_point_group_flag
+field stage_catalog.select_number
+field stage_catalog.select_picture
+field stage_catalog.sort_key
+field stage_catalog.treat_as_cleared
+field stage_deploy_point.first_visit_only
+field stage_deploy_point.forbidden_story_flags
+field stage_deploy_point.required_story_flags
+field stage_deploy_point.tile_x
+field stage_deploy_point.tile_y
+field stage_deploy_point.unit_id
+field stage_enemy.auto_level_scale_divisor
+field stage_enemy.battle_routine_ids
+field stage_enemy.difficulty_mask
+field stage_enemy.excluded_runs_mask
+field stage_enemy.forbidden_story_flags
+field stage_enemy.max_level
+field stage_enemy.min_level
+field stage_enemy.movement_routine_ids
+field stage_enemy.random_selection_weight
+field stage_enemy.required_story_flags
+field stage_enemy.side_id
+field stage_enemy.spawn_object_slot
+field stage_enemy.spawn_tile_x
+field stage_enemy.spawn_tile_y
+field stage_enemy.unit_id
+field stage_object.base_value
+field stage_object.difficulty_mask
+field stage_object.forbidden_story_flags
+field stage_object.primary_param
+field stage_object.reinforcement_interval_turns
+field stage_object.reinforcement_spawn_limit
+field stage_object.required_story_flags
+field stage_object.secondary_param
+field stage_object.tile_x
+field stage_object.tile_y
+field stage_object.type_id
+field stage_object.use_story_flags_by_side
+field terrain.battle_picture
+field terrain.battle_picture_draw_mode
+field terrain.layer
+field terrain.movement_cost
+field terrain.name
+field terrain.required_skill_ids
+field terrain.tile_graphic
+field trainee.picture
+field trainee.voices
+field unit.arm_state_bits
+field unit.auto_level_divisor
+field unit.base_stats
+field unit.battle_routine
+field unit.bestiary_listed
+field unit.boss_class
+field unit.character
+field unit.ct_picture
+field unit.cut_in_column
+field unit.default_attack_item
+field unit.dependent_kind
+field unit.dependent_owner
+field unit.drop_chances
+field unit.drop_excluding_flags
+field unit.drop_items
+field unit.element
+field unit.equippable_mask
+field unit.exp_level_limit
+field unit.exp_reward
+field unit.field_object_type
+field unit.initial_equipment
+field unit.level_cap
+field unit.live2d_models
+field unit.live2d_motions
+field unit.move_routine
+field unit.name
+field unit.party_cost
+field unit.pictures
+field unit.race
+field unit.rank
+field unit.resistances
+field unit.sex
+field unit.skills
+field unit.sort_key
+field unit.sortie_link
+field unit.sound
+field unit.start_level
+field unit.stat_caps
+field unit.stat_growth
+field unit.title
+field unit.voices
+field unit.wide_picture
+field voice_setting.description
+field voice_setting.labels
+field voice_setting.name_color
+field voice_setting.pictures
+field voice_setting.sample_voice
+field voice_setting.sort_key
+field voice_setting.speaker
+field world_area.kind
+field world_area.map_x
+field world_area.map_y
+field world_area.name
+field world_area.picture
+field world_area_setting.destination
+field world_area_setting.sort_key
+field world_area_setting.state
+scope drill_trainee
+scope drill_trainee.drill
+scope shop
+scope shop.offer
+scope shop.setting
+scope stage
+scope stage.deploy_point
+scope stage.enemy
+scope stage.object
+module amayui.adv.add_money
+module amayui.adv.adv_hide_window_handler
+module amayui.adv.adv_show_window_handler
+module amayui.adv.apply_speaker_text_style
+module amayui.adv.begin_page_voice
+module amayui.adv.begin_window_transition
+module amayui.adv.begin_window_transition_2
+module amayui.adv.begin_window_transition_3
+module amayui.adv.begin_window_transition_5
+module amayui.adv.center_voice_pans
+module amayui.adv.charm_edit_button_click
+module amayui.adv.charm_edit_button_enter
+module amayui.adv.charm_edit_button_leave
+module amayui.adv.clear_button_hover
+module amayui.adv.clear_layers_0_to_10
+module amayui.adv.clear_layers_2_to_10
+module amayui.adv.clear_message_layer
+module amayui.adv.clear_message_text
+module amayui.adv.clear_speaker
+module amayui.adv.clear_speaker_1
+module amayui.adv.clear_weather
+module amayui.adv.collapse_button_bar
+module amayui.adv.collapse_button_bar_1
+module amayui.adv.cursor_key_0
+module amayui.adv.cursor_key_1
+module amayui.adv.cursor_key_2
+module amayui.adv.cursor_key_3
+module amayui.adv.cursor_key_7
+module amayui.adv.cursor_key_8
+module amayui.adv.draw_message_window
+module amayui.adv.draw_nameplate
+module amayui.adv.draw_nameplate_1
+module amayui.adv.draw_nameplate_2
+module amayui.adv.draw_speaker_name
+module amayui.adv.expand_button_bar
+module amayui.adv.fade_in_600ms_and_show_message_window_500ms
+module amayui.adv.fade_message_window
+module amayui.adv.fade_out_bgm_and_hide_message_window_and_fade_to_black_1600ms
+module amayui.adv.fade_out_layers_2_to_4_and_hide_message_window_300ms
+module amayui.adv.find_first_slot_button
+module amayui.adv.find_next_slot_button
+module amayui.adv.find_previous_slot_button
+module amayui.adv.get_layer_anchor
+module amayui.adv.get_layer_anchor_1
+module amayui.adv.hide_message_window_150ms
+module amayui.adv.hide_message_window_500ms_and_fade_to_black_600ms
+module amayui.adv.ignore_button_bar
+module amayui.adv.init_adv_layer_slots
+module amayui.adv.line
+module amayui.adv.move_layer_10_to_bottom_centre_and_fade_out_1800ms
+module amayui.adv.pin_button_click
+module amayui.adv.pin_button_enter
+module amayui.adv.pin_button_leave
+module amayui.adv.place_layer_graphic
+module amayui.adv.present_window_transition
+module amayui.adv.publish_message_text
+module amayui.adv.publish_message_text_1
+module amayui.adv.redraw_message_window
+module amayui.adv.register_adv_hotspots
+module amayui.adv.resume_adv_after_screen
+module amayui.adv.resume_adv_skip_service_nested
+module amayui.adv.rewipe_layer_graphic
+module amayui.adv.run_slot_button_command
+module amayui.adv.run_slot_button_command_1
+module amayui.adv.save_slot_with_thumbnail
+module amayui.adv.save_slot_with_thumbnail_1
+module amayui.adv.set_message_window_opacity
+module amayui.adv.show_layer_graphic
+module amayui.adv.show_message_window_150ms
+module amayui.adv.show_speaker
+module amayui.adv.show_speaker_1
+module amayui.adv.slide_out_layers_9_and_10_down_400ms
+module amayui.adv.slide_out_layers_9_and_10_left_500ms
+module amayui.adv.slide_out_layers_9_and_10_right_500ms
+module amayui.adv.slide_out_layers_9_and_10_up_400ms
+module amayui.adv.slot_button_0_click
+module amayui.adv.slot_button_0_enter
+module amayui.adv.slot_button_0_leave
+module amayui.adv.slot_button_1_click
+module amayui.adv.slot_button_1_enter
+module amayui.adv.slot_button_1_leave
+module amayui.adv.slot_button_2_click
+module amayui.adv.slot_button_2_enter
+module amayui.adv.slot_button_2_leave
+module amayui.adv.slot_button_3_click
+module amayui.adv.slot_button_3_enter
+module amayui.adv.slot_button_3_leave
+module amayui.adv.slot_button_4_click
+module amayui.adv.slot_button_4_enter
+module amayui.adv.slot_button_4_leave
+module amayui.adv.slot_button_5_click
+module amayui.adv.slot_button_5_enter
+module amayui.adv.slot_button_5_leave
+module amayui.adv.slot_button_6_click
+module amayui.adv.slot_button_6_enter
+module amayui.adv.slot_button_6_leave
+module amayui.adv.slot_button_7_click
+module amayui.adv.slot_button_7_enter
+module amayui.adv.slot_button_7_leave
+module amayui.adv.slot_button_8_click
+module amayui.adv.slot_button_8_enter
+module amayui.adv.slot_button_8_leave
+module amayui.adv.speaker
+module amayui.adv.speaker_0x170
+module amayui.adv.speaker_0x2
+module amayui.adv.speaker_0xa
+module amayui.adv.speaker_0xb
+module amayui.adv.speaker_0xc
+module amayui.adv.start_background_voice
+module amayui.adv.start_background_voice_1
+module amayui.adv.suspend_adv_for_screen
+module amayui.adv.suspend_adv_skip_service_nested
+module amayui.adv.wipe_layer_graphic
+module amayui.adv.wipe_layer_graphic_1
+module amayui.adv.あご髭の親父
+module amayui.adv.べリアル
+module amayui.adv.まおーさま
+module amayui.adv.アヴァロ
+module amayui.adv.イオル
+module amayui.adv.イブラム
+module amayui.adv.インフルース騎士
+module amayui.adv.エウシュリーちゃん
+module amayui.adv.エルフの女将
+module amayui.adv.カルメルグ
+module amayui.adv.ガイダル
+module amayui.adv.キスニル
+module amayui.adv.ギルシュ
+module amayui.adv.クードヴァンス
+module amayui.adv.グバルッカ
+module amayui.adv.グラセス
+module amayui.adv.ディートヘルム
+module amayui.adv.トランキロの住民
+module amayui.adv.パライア
+module amayui.adv.ファーブル
+module amayui.adv.フィユシア神殿兵
+module amayui.adv.フォルネウス
+module amayui.adv.ミクシュアナ
+module amayui.adv.ミケユ
+module amayui.adv.ユエラ
+module amayui.adv.ラウロソ騎士
+module amayui.adv.リシュエンツェーリ
+module amayui.adv.リリィ
+module amayui.adv.ロズリーヌ
+module amayui.adv.ヴァレフォル
+module amayui.adv.上級悪魔カノン
+module amayui.adv.体格の良い男
+module amayui.adv.元気な女の子
+module amayui.adv.元気な男の子
+module amayui.adv.口髭の親父
+module amayui.adv.大人しい女の子
+module amayui.adv.天枯の飢狼王
+module amayui.adv.太った坑夫
+module amayui.adv.嫌らしい顔の男
+module amayui.adv.嵐燐結騎
+module amayui.adv.年老いた女性
+module amayui.adv.年老いた技師
+module amayui.adv.年老いた獣人
+module amayui.adv.強面の獣人族
+module amayui.adv.怪訝な顔の青年
+module amayui.adv.愛ヲ模リ咲ヒメル傀
+module amayui.adv.権天使シュトラエル
+module amayui.adv.母親
+module amayui.adv.気難しそうな青年
+module amayui.adv.流燐結騎
+module amayui.adv.溶燐結騎
+module amayui.adv.獅峰騎士団
+module amayui.adv.獣人族の青年
+module amayui.adv.目つきの悪い男
+module amayui.adv.絶天縁
+module amayui.adv.華燐結騎
+module amayui.adv.虎顎騎士団
+module amayui.adv.蜥竜兵
+module amayui.adv.通りすがりの娘
+module amayui.adv.通りすがりの青年
+module amayui.adv.野良犬
+module amayui.adv.錯縛の水精
+module amayui.adv.雷府の蜥竜兵
+module amayui.adv.霊虚二舞イ人ノ傀
+module amayui.adv.頭巾の男

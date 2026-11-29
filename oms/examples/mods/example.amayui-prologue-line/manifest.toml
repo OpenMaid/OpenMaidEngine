@@ -1,0 +1,9 @@
+omp = 1
+id = "example.amayui-prologue-line"
+name = "天結いキャッスルマイスター prologue line"
+version = "1.0.0"
+description = "Inserts a line before the first page of 天結いキャッスルマイスター's prologue, the first ADV scene of a new game."
+
+[game]
+profile = "amayui"
+target = "native"
