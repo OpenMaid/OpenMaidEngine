@@ -15,7 +15,7 @@ Every read-only install sits in `games/`, each under a name of its own. A game's
 then name those folders. Himegari's legacy extracted archive tree is `extracted/`; Kamidori's is
 `extracted-kamidori/`, Arterial's `extracted-arterial/`, Verita's `extracted-verita/`, 戦女神ZERO's
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
-`extracted-rhapsody/` and 珊海王の円環's `extracted-sankai/` (needed by the Python
+`extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/` and 天結いキャッスルマイスター's `extracted-amayui/` (needed by the Python
 data-table tooling; production catalog scans read archives directly).
 Additional extracted roots may be selected explicitly.
 
@@ -65,11 +65,17 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         (seven `$1$` append records among them), `SYS4INI.BIN` and five .WAV
 │   │                                         files sit loose in its root, beside `DATA1.ALF` to `DATA7.ALF` and the
 │   │                                         two appends (`APPEND01.AAI`, `APPEND02.AAI`, with their `.ALF`).
-│   └── sankai/                               珊海王の円環 (AGE 4.48I, catalog `S4IC448`), the `sankai` profile's
-│                                             install, being added (backlog "Onboard 珊海王の円環"). 45 .BIN scripts
-│                                             (four `$1$` append records among them), `SYS4INI.BIN` and eight .AGF
-│                                             files sit loose in its root, beside `DATA1.ALF` to `DATA6.ALF` and the
-│                                             three appends (`APPEND01.AAI` to `APPEND03.AAI`, with their `.ALF`).
+│   ├── sankai/                               珊海王の円環 (AGE 4.48I, catalog `S4IC448`), the `sankai` profile's
+│   │                                         install, being added (backlog "Onboard 珊海王の円環"). 45 .BIN scripts
+│   │                                         (four `$1$` append records among them), `SYS4INI.BIN` and eight .AGF
+│   │                                         files sit loose in its root, beside `DATA1.ALF` to `DATA6.ALF` and the
+│   │                                         three appends (`APPEND01.AAI` to `APPEND03.AAI`, with their `.ALF`).
+│   └── amayui/                               天結いキャッスルマイスター (AGE 4.60B, catalog `S4IC450`), the `amayui`
+│                                             profile's install, being added (backlog "Onboard 天結いキャッスルマイスター").
+│                                             104 .BIN scripts (15 `$1$` to `$3$` append records among them),
+│                                             `SYS4INI.BIN` and eight .AGF files sit loose in its root, beside
+│                                             `DATA1.ALF` to `DATA8.ALF` and the five appends (`APPEND01.AAI` to
+│                                             `APPEND05.AAI`, with their `.ALF`).
 │
 ├── extracted/                               ← DERIVED (game-side) — extracted ALF contents,
 │   │                                          ~3.9 GB, regenerable with a local archive extractor.
@@ -109,6 +115,11 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 ├── extracted-sankai/                        ← DERIVED — 珊海王の円環 archives, regenerable the same way
 │   ├── DATA1/ … DATA6/                         DATA1 = the base .BIN scripts
 │   └── APPEND01/ … APPEND03/                   append catalogs, records flat
+├── extracted-amayui/                        ← DERIVED — 天結いキャッスルマイスター archives (~7.5 GB), regenerable the
+│   │                                          same way
+│   ├── DATA1/ … DATA8/                         DATA1 = the 565 base .BIN scripts
+│   └── APPEND01/ … APPEND05/                   append catalogs, records moved up flat from BinExtractALF's nested
+│                                               APPENDnn/APPENDnn/ (left empty)
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

@@ -15,6 +15,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 
 | Game | Id | Engine ABI | Play | Modding | Guide |
 |---|---|---|---|---|---|
+| Amayui Castle Meister | `amayui` | `SYS4450` | P1 (recognized) | none | none yet |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
@@ -24,6 +25,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
+
+## Amayui Castle Meister
+
+| Fact | Value |
+|---|---|
+| Game id | `amayui` (`--game amayui`) |
+| Title | Amayui Castle Meister (天結いキャッスルマイスター) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.60B` |
+| Engine ABI | `SYS4450` |
+| Catalog revision | `S4IC450` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/amayui/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `amayui.scripts` (generated; no `amayui.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Soukoku no Arterial
 

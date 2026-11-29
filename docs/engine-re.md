@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Ten builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Eleven builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -194,6 +194,7 @@ revision changes; a sweep then checks the rows that matter. Ten builds have dump
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
 | `sankai` | 珊海王の円環, being added | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
+| `amayui` | 天結いキャッスルマイスター, being added | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -474,7 +475,24 @@ functions (356 of them by a unique string) and ported 831 of `/rhapsody/4.46E`'s
 with the eleven handlers named from the registry and the 15 accessors, the image carries the names the triage below
 uses. Its packer sites are not restored and its imports not typed.
 
-**Himegari against Verita (2026-11-24).** 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
+**天結いキャッスルマイスター (`amayui`).** `games/amayui/` was taken in on 2026-11-29 (`Ome.Cli intake`; the report is
+`build/games/amayui/intake.json`). Its `AGE.EXE` (1,007,104 bytes, dated 2017-04-05, SHA-256
+`ba74f6b6eae11525ff21d312c46badd1c45b3b85a28df729e8ecf04ed4e73cff`) reads `FileVersion` `4.60B`, and its product
+version is 4.60.2.0. Its catalog is `S4IC450` and its scripts are `SYS4450`, newer than any build in the table, with
+five appends (`APPEND01.AAI` to `APPEND05.AAI`). It is packed as 4.48I is: eight sections, five unnamed, the entry at
+`0x401000`, and no base relocations. `dump_engine.py --game amayui --spawn` dumped it from a scratch copy, and the
+install checked unchanged; the module spans 2,551,808 bytes (`build/games/amayui/engine-dump/`), 1,175,552 fewer than
+4.48I's. The table fill (`lea edi, [esi+0xa509c]; mov ecx, 0x400; mov eax, 0x418e30; rep stosd` at `0x415df6`) found
+the constructor at `0x415640`, the table at `ctx+0xa509c`, and the table holds 544 handlers: 4.48I's 523 and the 21
+ops `0x308` to `0x30a` and `0x341` to `0x352`. `operand_access.py --align-accessors` aligned 4.48I's 15 accessors
+against 珊海王の円環 and against 神のラプソディ, every alignment unanimous. The C runtime starts at the `operator new` thunk
+`0x4e6db8`, whose 16 bytes before match 4.48I's `0x5f4aa8`'s. The Ghidra image is `/amayui/4.60B/range_00400000.bin`.
+`tools/ghidra_port_names.py sankai amayui` paired 1,936 functions (177 of them by a unique string) and ported 849 of
+`/sankai/4.48I`'s 1,264 named or commented functions; with the 21 handlers named from the registry and the 15
+accessors, 885 functions got a name and plate, 70 of them new functions, and the image has 5,911. Its packer sites are
+not restored and its imports not typed.
+
+**Himegari against Verita (2026-11-24). 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
 - the Direct3D device code under `0x2cf`, `0x20c`, `0x222`, `0x20d` and `0x25b`: 4.24N reads
@@ -566,6 +584,25 @@ helpers 99 / 29 / 4, none unpaired. Eleven opcodes are only 4.48I's (`0x2fe` to 
   `0x71`.
 
 The triage is below ("神のラプソディ against 珊海王の円環, triaged").
+
+**珊海王の円環 against 天結いキャッスルマイスター (2026-11-29).** 4.48I against 4.60B: 417 `same`, 70 `minor`, 36
+`differs`; helpers 110 / 19 / 6, one unpaired (`0x4b194d`). 21 opcodes are only 4.60B's (`0x308` to `0x30a`, `0x341`
+to `0x352`), and none only 4.48I's (`build/revision-diff/sankai-amayui.md`). The differences:
+- the Direct3D device code under `0x326`, `0x222` and `0x20c`, which loses 4.48I's error constants
+  (`D3DERR_INVALIDCALL`, `E_OUTOFMEMORY`) and bit tests;
+- the movie plays `0x240`, `0x24d`, `0x20f`, `0x241` and `0x236`, which gain a read of operand 1, the string `MP4` and
+  Media Foundation's start-up errors;
+- the numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`), which lose the loop to 1000 and gain
+  `Live2D::dispose()`'s message;
+- `0x2cf`, `0x9`, `0x82`, `0x1a5` and `0x2fe`, whose vertical font name is formatted with `@%s` in place of a stored
+  address;
+- the text ops `0x6e`, `0x196`, `0x7d` and `0x82` (the constant `0x9bc`), `0x21d` (two new calls), `0x211`, `0x245`,
+  `0x23e` and `0x23f` (bit masks), `0x329` and `0x33d` (constants), and one or two context fields each in `0xae`,
+  `0x2`, `0x305`, `0x71`, `0x72`, `0xfa`, `0xff`, `0x13b` and `0x23b`;
+- the helper pair `0x57b554=0x40ed40` under 62 opcodes, where only 4.60B's side names a check of the
+  ARCGameEngine's version ("ARCGameEngineのバージョンが古すぎます").
+
+The triage is below ("珊海王の円環 against 天結いキャッスルマイスター, triaged").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 
@@ -1413,6 +1450,116 @@ indicator's frame. BUNKI's choice idles in a sleep loop, whose sleep reads `0x2a
   the choice and loads it back (LOAD), on both targets. `save-diff` of the two targets' saves shows only the time.
   Loaded the other way round, each target's save resumes page 4 on the other, and the two
   targets' saves of the loaded page differ only in the time and the play seconds.
+
+### 4.60B's Live2D (2026-11-29)
+
+天結いキャッスルマイスター draws its characters with Live2D on the title, in battle and on the info screens. AGE 4.60B
+links the Live2D Cubism SDK 2.0.06 statically ("Live2D version %s for %s" at `0x52e414`, `2.0.06` at `0x52e430`),
+with its Direct3D 9 back end (`live2d::Live2DModelD3D`); the install has no Live2D library of its own. The SDK's 62
+`live2d::` classes are named by their RTTI, and its code spans about `0x4bc000` to `0x4cf200` (490 functions, 72,231
+bytes). The names below are in `/amayui/4.60B` with plates: AGE's own code by what it does, the SDK's functions by
+their class and by what they do, or, where a body is not read yet, by their slot in the class's vtable (the plate
+says so). What the port could do with it is in `superpowers/specs/2026-11-29-live2d-notes.md`.
+
+**The models.** A `.MOC` is `moc`, a version byte (at most 10; 10 in every amayui model), one object stream and,
+from version 8, the int `0x88888888` (`live2d_moc_load@0x4bd560`). Its numbers are big-endian. In the stream
+(`live2d_BReader_readObject@0x4c7220`) each object starts with its type, a number of up to four bytes, seven bits
+each, most significant first (`live2d_BReader_readNum@0x4c1000`). Every object but a reference is appended to a table
+once read, its contents first, and type `0x21` refers back to one by its index (a 4-byte int).
+
+| Type | What follows |
+|---|---|
+| `0`, `0x10`; `1` | null; a string (its length, then UTF-8) |
+| `10` to `0x17` | `LDColor`; `LDRectF` and `LDPointF` of doubles (`0xb`, `0xd`) or floats (`0xc`, `0xe`); an object array (`0xf`: a count, then objects); `LDAffineTransform`; `LDRect`; `LDPoint`; `Arrays2D` |
+| `0x19` to `0x1b` | an int, double or float array (a count, then values) |
+| `0x32`, `0x33`, `0x3c`, `0x86` | a `DrawDataID`, `BaseDataID`, `ParamID` or `PartsDataID` (a string) |
+| `0x30` and up | a model class (`live2d_breader_create_serializable@0x4ca280`), then its fields (its `readV2`) |
+
+The classes' fields, in the order read:
+
+| Class (type) | Fields |
+|---|---|
+| `ModelImpl` (`0x88`) | the `ParamDefSet` (`0x89`: an array of `ParamDefFloat`), the parts, the canvas width and height |
+| `ParamDefFloat` (`0x83`) | minimum, maximum and default, then its `ParamID` |
+| `PartsData` (`0x85`) | two bits, its `PartsDataID`, its deformers, its meshes |
+| `BDAffine` (`0x44`), the rotation deformer | its id and its target's, a `PivotManager`, an `AffineEnt` for each pivot (`0x45`: origin, scale, rotation in degrees and, from version 10, two reflect bytes), and from version 10 each pivot's opacity |
+| `BDBoxGrid` (`0x41`), the warp deformer | its id and its target's, columns and rows, a `PivotManager`, each pivot's grid points (a float array), each pivot's opacity |
+| `PivotManager` (`0x42`) | an array of `ParamPivots` (`0x43`: a `ParamID`, a count and the parameter's pivot values) |
+| `DDTexture` (`0x46`), the art mesh | its id and its target deformer's, a `PivotManager`, its average draw order, each pivot's draw order and opacity; then its texture, point and polygon counts, the indices, each pivot's points, the UVs and, from version 8, option flags (bit 0: an int follows; bits 1 to 4: the blend, 0 normal, 1 additive, 2 multiply; bit 5 clears the mesh's `+0x44`) |
+
+A deformer or mesh has a pivot for each combination of its parameters' pivot values. A parser written to these
+rules (a scratch prototype) reads all 335 of amayui's models to the end marker with no byte left over. Together they
+have 3,576 parts, 4,085 rotation deformers, 20 warp deformers (at most 3 in a model, grids up to 9 by 9) and 6,686
+meshes (227,191 points, 303,897 triangles; at most 2,930 points in a model). A deformer has up to five parameters and
+243 pivots, a mesh up to two and 63. 166 meshes key their draw order and 438 their opacity. 6,509 meshes blend
+normally and 177 additively; none multiplies, none has bit 0 and all have bit 5. 331 canvases are 2,048 by 1,024,
+three 2,048 by 1,028 and one 1,280 by 720. The 546 parameter names are the game's own (`PARAM_KAKUSYUKU` in 223
+models, `PARAM_BODY` in 165, `PARAM_ARM_RIGHT`, `KAKUSYUKU`, `PARAM_HEAD`, …). The 437 textures are 2,048 by 2,048
+PNGs, one to three to a model. The 330 `.MTN` motions are Live2D Animator's text (`live2d_Live2DMotion_loadMotion@
+0x4be490`): `# Live2D Animator Motion Data`, `$fps=30`, `$fadein=` and `$fadeout=` in milliseconds, then a line of
+comma-separated values, one for each frame, for each parameter.
+
+The evaluation is in a few functions: each deformer's slots `setupInterpolate`, `setupTransform` and
+`transformPoints` (`live2d_BDAffine_setupInterpolate@0x4ccfb0` is 2,940 bytes, the warp's
+`live2d_BDBoxGrid_transform_points_impl@0x4ce040` 3,265), the point interpolation over pivots
+(`live2d_interpolate_points@0x4cba60`, 2,148), the pivot manager (`0x4caa80` to `0x4caf00`), the mesh's slots
+(`0x4c8320` to `0x4c8bc0`) and the draw (`0x4c1ea0`, 1,814). Their bodies are not read yet.
+
+**The slots.** The graphics manager (`ctx+0xa609c`) keeps ten at `+0xda04`. Each is AGE's wrapper of 0x4c bytes
+(`age_live2d_model_ctor@0x478270`): the `ALive2DModel` (`+0x0`), a looping motion A (`+0x4`) and a one-shot motion B
+(`+0x8`), a `MotionQueueManager` (`+0xc`), an `EyeBlinkMotion` (`+0x10`), the loop flag (`+0x14`), motion A's and B's
+playing flags (`+0x15`, `+0x16`), the eye-blink flag (`+0x17`), the fade-in and fade-out overrides (`+0x18` and
+`+0x1c`, `+0x19` and `+0x20`) and ten textures (`+0x24`). The first wrapper calls `Live2D::init` and the last one's
+release `Live2D::dispose`. The numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`) release the ten slots, which
+the revision diff above shows as a loop to 10 and `Live2D::dispose()`'s two messages.
+
+| Op | Operands | What it does |
+|---|---|---|
+| `0x341` | file, slot | loads a `.MOC` into the slot, releasing what it held (`gfx_live2d_slot_load_model@0x4a1860`); a failure throws `0x5203ac` with the file's name |
+| `0x345` | file, slot, number | loads a `.PNG` as the model's texture of that number (`age_live2d_model_load_texture@0x478370`); a failure throws `0x5203dc` |
+| `0x34e` | file, slot, which, loop | loads a `.MTN` as motion A (which 0, taking the loop flag) or B (1), applies a pending fade override and starts it (`age_live2d_model_load_motion@0x478640`); a failure throws `0x520410` |
+| `0x352` | slot, which, milliseconds | the fade-in (which 0) or fade-out (1) of the next motion `0x34e` loads |
+| `0x350` | slot | stops the motions (`MotionQueueManager::stopAllMotions`) |
+| `0x34f` | slot, colour | each loaded texture's colour, RGB over 255; a negative colour takes the colour of the object of that number |
+| `0x351` | slot, name, opacity | a part's opacity by its name, 0 to 255 over 255 (probably `setPartsOpacity`) |
+| `0x342`, `0x343` | slot; none | releases a slot; all ten |
+| `0x344` | object, slot | the object's model record (4.43B's map, "The models" above) gets flag bit 0 and the slot at `+0x4`, as op `0x330` gives a mesh slot |
+| `0x346` to `0x34a` | object, … | the record's transforms, as ops `0x334` to `0x337` and `0x33b`: reset; scale in percent (`+0x50`); rotation about an axis in degrees (`+0xd0`); translation (`+0x150`); the pivot (`+0x8`) |
+| `0x34b` to `0x34d` | object, delay, duration, … | the timed scale, rotation and translation, as ops `0x338` to `0x33a`: flag bit 1, start `+0x18` = 0, the delay, the duration and the target |
+
+amayui's scripts use `0x341`, `0x342`, `0x344`, `0x345`, `0x349`, `0x34d`, `0x34e` and `0x352`, and none of 4.43B's
+mesh model ops `0x330` to `0x33e`. SETL2DMOC (and its five append copies) loads the model of file global `0xf8c46` into
+slot global `0xf8c47` with its textures. TITLE runs `352 0 0 0`, `34E TITLE.MTN 0 0 1` and `344 0x14 0`. BTL puts up to
+three models (slots 0 to 2) on objects and slides them with `0x349` and `0x34d` (delay 0 or 400, duration 200 or 500).
+INFOEN shows one.
+
+**The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, draw an object's
+model in the objects' order (`gfx_model_draw_live2d@0x4b0360`) when its record has a model and its slot is loaded. The
+projection is an orthographic one of the screen (width by -height, -1 to 1), the view the identity, and the world
+`T(-canvas width × 0.5, screen height × 0.5 - canvas height, 0)`, times the 3D camera's three matrices (`+0xa448`,
+`+0xa488`, `+0xa4c8`) when `+0xa5c8` is set, times the record's world matrix. That one
+(`gfx_model_compose_world_matrix@0x4a07f0`) steps the timed colour, scale, rotation and translation on the manager's
+clock (`+0xb5a4`) after their delays: the colour by channel, the scaling and the translation as a linear blend of
+the start and target matrices, the rotation rebuilt from the blended axis and angle. They finish at once while
+`+0xb5b0` is 1, unless op `0x242`'s `+0x1f8` holds them. It multiplies `T(-pivot)`, the axis rotations (`+0x1fc`),
+the scaling, the rotation, the translation and `T(pivot)`, in that order. Then
+`age_live2d_model_update_and_draw@0x4783d0`: when the motion queue has finished, motion B ends, or motion A restarts
+if it loops; `MotionQueueManager::updateParam`; the eye blink when `+0x17` is set; then the model's `update` and
+`draw`. `live2d_DrawParam_D3D_drawTexture@0x4c3290` draws each mesh: culling counter-clockwise or none, its texture
+modulated by `TEXTUREFACTOR` (the opacity in alpha, the texture's colour in RGB), and one of three blends: normal
+(`SRCALPHA` or, premultiplied, `ONE`; `INVSRCALPHA`), additive (`SRCALPHA`, `ONE`) and multiply (`ZERO`, `SRCCOLOR`;
+premultiplied `DESTCOLOR`, `INVSRCALPHA`). It sets `SRCBLENDALPHA` by the mode and `DESTBLENDALPHA` to `ONE`, and
+draws an indexed triangle list. Whether AGE draws premultiplied is not read yet.
+
+**The clock and the blink.** `UtSystem::getUserTimeMSec` (`live2d_UtSystem_getUserTimeMSec@0x4bf8d0`) returns the
+user time when one is set (`0x551e28`), else the system time; nothing in the image sets it, so motions and fades run
+on the wall clock, not AGE's frame clock. Nothing in the wrapper sets `+0x17`, so the models do not blink.
+
+**The game's switch.** OPINIT1's option "Ｌｉｖｅ２Ｄ" ("Ｌｉｖｅ２Ｄによるキャラクターモーションの使用を変更", "ＯＦＦで静止画を表示")
+is global `0xa9d0`: CONFIG1 writes 1 - the selection, INITCONFIG0 writes 0 (on), and both keep it in the shared
+profile, which LOADCONFIG reads. TITLE, BTL (six tests) and INFOEN (one) read it, and nothing else: the title draws a
+still picture (`set-texture 0x5273`) when it is 1, and BTL and INFOEN load a model only when it is 0 and the unit's
+row of table `0x527d8c` names one, and draw a still picture otherwise (INFOEN's from table `0x523b24`).
 
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 

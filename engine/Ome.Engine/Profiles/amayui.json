@@ -1,0 +1,33 @@
+{
+  "id": "amayui",
+  "displayTitle": "Amayui Castle Meister",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S4IC450",
+      "title": "天結いキャッスルマイスター"
+    }
+  ],
+  "scriptRevisions": ["SYS4450"],
+  "sysFrontendId": "SYS4",
+  "engineBuild": "4.60B",
+  "engineAbiId": "SYS4450",
+  "naturalBootScript": "SYSTEM4.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "amayui",
+    "writesEnabled": false,
+    "readOnlyReason": "天結いキャッスルマイスター is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "magic": "S4SD",
+    "gameId": "天結いキャッスルマイスター",
+    "expectedPackedSaveVersion": 320,
+    "bankDimensions": {
+      "integerGlobals": 1015792,
+      "floatGlobals": 1,
+      "stringGlobals": 3421,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

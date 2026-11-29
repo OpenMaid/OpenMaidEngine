@@ -222,7 +222,9 @@ it; git history keeps the record.
   runs, with op `0x242`'s write to the model (`+0x1f8`) and op `0x244`'s restart of a model's one-shots. Done when the
   model draw is read (its world matrix's order, the `+0x8` floats, the lights and the blend), lowered into a frame item as
   the title's leaves are (`superpowers/specs/2026-11-20-title-leaves-design.md`), and FIELD's models match native's
-  pixels.
+  pixels. 4.60B's record shares the map and the transform ops, and its world matrix is read
+  (`gfx_model_compose_world_matrix@0x4a07f0`, `engine-re.md`, "4.60B's Live2D"): the `+0x8` floats are a pivot.
+  4.43B's code is not compared with it yet.
 - **GDI's 64-bit curve flattener.** AGE 4.43B's region tests (ops `0x2f0` to `0x2f2`) take an ellipse from
   `CreateEllipticRgnIndirect`, which flattens it with GDI's 32-bit forward-differencing flattener; the port has that
   one exactly (`engine-re.md`, "The region tests"). A quarter whose bounds reach `0x4000` in 28.4, an ellipse 2048
@@ -705,6 +707,46 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
+  "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
+  It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
+  stands at **P1** (its manifest's `support`).
+  - **Step 1, the intake, is done (2026-11-29):** every check passes (`build/games/amayui/intake.json`). 941 scripts
+    (565 base, 376 in five appends: `APPEND01.AAI` to `APPEND05.AAI`, selectors 1 to 5, 678, 261, 1,689, 425 and 918
+    entries), 2,717,721 instructions, 338 distinct opcodes. Catalog: 21,109 entries in eight archives, none of them
+    placeholders; it ships the font AGE Extend (`AGE-EXTEND.TTF`, file 44), `AGERC.DLL` and one model, `SAKURA1.X`.
+    Saved prefix `[1015792, 1, 3421, 1, 1, 1]`, full banks `[7375580, 30, 130205, 2, 2, 2]`. 51 settings pairs, no
+    key the other games lack; its screen is 1280 by 720 and `SAVEVERSION` is 320. Three file types no other game
+    has: `.MOC` (335) and `.MTN` (330), Live2D models and motions, which `SETL2DMOC` names, and `.PNG` (437). The
+    install has no Live2D library of its own. Its 180 movies (171 base, 9 in the appends) are all `.MPG`, MPEG-1
+    program streams with MPEG-1 video and MPEG audio of layer I or II, which the port's FFmpeg build decodes
+    (`native/ome_movie_ffmpeg/ffmpeg-source.json`). No catalog entry or script names an MP4, so 4.60B's MP4 path
+    through Media Foundation (`engine-re.md`, "珊海王の円環 against 天結いキャッスルマイスター") goes unused.
+    - **13 opcodes have no handler, at 32,094 sites:** `0x308` (31,279 sites in 345 scripts), `0x345` and `0x341`
+      (437 and 335, in the six `SETL2DMOC` scripts), `0x34d` (12, in BTL), `0x349`, `0x342`, `0x344`, `0x34e` and
+      `0x352` (4 to 7 each, in BTL, INFOEN, INFOIT and TITLE), and `0x2b` (SC2740), `0x1d7` and `0x1d8`
+      (`$3$AUTORUN`) and `0x30a` (SYSTEM4), one each. No supported game uses any of them.
+    - **Opcodes it uses that a supported game never does:** 珊海王の円環 26, 神のラプソディ 37, 天秤のLa DEA。 46, 魔導巧殻
+      48, 創刻のアテリアル 58, Kamidori 89, Verita 95, Himegari 101, 戦女神ZERO 107.
+  - **Step 2, the dump, is done (2026-11-29):** its `AGE.EXE` is packed, as 4.48I's is, and loads at `0x400000`. The
+    build is pinned in `operand_access.py` `ENGINES` with 4.48I's 15 accessors, aligned against 珊海王の円環 and
+    神のラプソディ unanimously. The Ghidra image `/amayui/4.60B` has its names ported from `/sankai/4.48I` and the
+    registry. The revision diff against 珊海王の円環 has 36 rows that differ (`engine-re.md`, "珊海王の円環 against
+    天結いキャッスルマイスター"); 21 opcodes are only 4.60B's. Its packer API sites are not restored and its imports not
+    typed, as for the other packed games.
+  - **Step 3, the profile, is done (2026-11-29):** `Profiles/amayui.json`, the engine build `Age460B` declared from
+    4.48I, the registry's observation and `SYS4450` snapshot, and operand access for the opcodes its scripts use. Its
+    outputs are in `build/games/amayui/` and its archives in `../extracted-amayui/`. `validate.py --level workspace
+    --game amayui` passes.
+  - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
+    SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
+    part of Amayui's look and feel so I wouldnt call us P3 complete without it". No runtime can be shipped or
+    obtained for Cubism 2, so the port would have its own (`superpowers/specs/2026-11-29-live2d-notes.md`), built
+    from the reverse engineering of `AGE.EXE` (the user's answer, that note's §6). It waits on a design. Meanwhile the
+    onboarding's handlers for the ops would keep their state and draw nothing, and the game's own option draws still
+    pictures in the models' place.
+
+  Done when it stands at P3 and M3.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work
