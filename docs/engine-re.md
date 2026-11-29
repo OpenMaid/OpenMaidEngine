@@ -588,19 +588,20 @@ The triage is below ("神のラプソディ against 珊海王の円環, triaged"
 **珊海王の円環 against 天結いキャッスルマイスター (2026-11-29).** 4.48I against 4.60B: 417 `same`, 70 `minor`, 36
 `differs`; helpers 110 / 19 / 6, one unpaired (`0x4b194d`). 21 opcodes are only 4.60B's (`0x308` to `0x30a`, `0x341`
 to `0x352`), and none only 4.48I's (`build/revision-diff/sankai-amayui.md`). The differences:
-- the Direct3D device code under `0x326`, `0x222` and `0x20c`, which loses 4.48I's error constants
-  (`D3DERR_INVALIDCALL`, `E_OUTOFMEMORY`) and bit tests;
+- the Direct3D device code under `0x326`, `0x222` and `0x20c`, where 4.48I's error constants
+  (`D3DERR_INVALIDCALL`, `E_OUTOFMEMORY`) and bit tests have no counterpart, two of them through a function the report
+  paired wrongly;
 - the movie plays `0x240`, `0x24d`, `0x20f`, `0x241` and `0x236`, which gain a read of operand 1, the string `MP4` and
   Media Foundation's start-up errors;
-- the numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`), which lose the loop to 1000 and gain
-  `Live2D::dispose()`'s message;
+- the numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`), which gain a loop to 10 and `Live2D::dispose()`'s
+  message, and lose a comparison with 1000 that both builds' loop over the surfaces makes;
 - `0x2cf`, `0x9`, `0x82`, `0x1a5` and `0x2fe`, whose vertical font name is formatted with `@%s` in place of a stored
   address;
 - the text ops `0x6e`, `0x196`, `0x7d` and `0x82` (the constant `0x9bc`), `0x21d` (two new calls), `0x211`, `0x245`,
   `0x23e` and `0x23f` (bit masks), `0x329` and `0x33d` (constants), and one or two context fields each in `0xae`,
   `0x2`, `0x305`, `0x71`, `0x72`, `0xfa`, `0xff`, `0x13b` and `0x23b`;
 - the helper pair `0x57b554=0x40ed40` under 62 opcodes, where only 4.60B's side names a check of the
-  ARCGameEngine's version ("ARCGameEngineのバージョンが古すぎます").
+  ARCGameEngine's version ("ARCGameEngineのバージョンが古すぎます"): a pair the report got wrong (below).
 
 The triage is below ("珊海王の円環 against 天結いキャッスルマイスター, triaged").
 
@@ -1451,6 +1452,43 @@ indicator's frame. BUNKI's choice idles in a sleep loop, whose sleep reads `0x2a
   Loaded the other way round, each target's save resumes page 4 on the other, and the two
   targets' saves of the loaded page differ only in the time and the play seconds.
 
+### 珊海王の円環 against 天結いキャッスルマイスター, triaged (2026-11-29)
+
+Every one of the report's 36 differing opcodes and its six differing helpers has a disposition (`adding-a-game.md`,
+step 4). Each pair was decompiled from `/sankai/4.48I` and `/amayui/4.60B` (90 function pairs: the handlers and every
+function a row localizes to, and the pairs the report got wrong, re-paired by hand) and compared. Addresses are
+4.48I's first, then 4.60B's; the names are in the 4.60B image, with plates.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The Live2D models ("4.60B's Live2D" below) are a fourth map of model records, at the graphics manager's `+0x448` (head `+0x44c`), beside 4.43B's model map at `+0x438`, keyed by the same handles and of the same 143-dword record. The frame walks merge it with the other three in handle order and draw its records (`gfx_model_draw_live2d@0x4b0360`), marking each drawn record with bit `0x10000` as they mark the others; erasing an object erases its record, cloning one copies it, and clearing the objects clears it | `0x20c`, `0x222` and `0x2cf` through the frame walks (`0x4a3f20`=`0x4b4040`, `0x4a0a40`=`0x4b06d0`) and `gfx_present_object_range` (`0x4a4300`=`0x4b4460`); `0x21d` through `gfx_object_clone` (`0x49cff0`=`0x4ac0d0`; 143 is the record's size); `0x72` through `gfx_object_erase` (`0x49c960`=`0x4ab950`); `0x9` through `retained_gfx_objects_clear` (`0x49c7c0`=`0x4ab7a0`), which clears both model maps and leaves the slots loaded | real: the Live2D design |
+| A load releases the slots: `save_data_deserialize_and_begin_restore` (`0x40fd10`=`0x410160`) clears the fourth map with the others and releases the ten slots (`gfx_live2d_slot_release`, whose last release calls `Live2D::dispose`). The loop to 1000 is the surfaces' and is in both builds; the loop to 10 is the slots' | the numbered load ops `0xab`, `0x190`, `0x19f` and `0x1a1` | real: the Live2D design |
+| The context grew by 152 bytes before the save data | the same four ops (constants 152 lower) | noise: the save layout is checked in step 7 |
+| Device loss: `gfx_on_device_lost` (`0x48c1a0`=`0x499c30`) also releases the ten slots' device objects, and calls the effect's `OnLostDevice` through another vtable slot (`+0x11c` becomes `+0x114`) | `0x2cf`, the helper `0x48aee0=0x498aa0` (its constant 10) | not modelled: the port has no device loss |
+| A mis-pairing: the report paired 4.48I's `gfx_render_polygon@0x49ffe0` with 4.60B's Live2D draw. 4.60B's `gfx_render_polygon` is `0x4af1c0` and the same code, as the model draw `0x4a0380`=`0x4af560` is; the Direct3D error constants (`D3DERR_INVALIDCALL`, `E_OUTOFMEMORY`, `E_FAIL`) were `gfx_render_polygon`'s | `0x20c`, `0x222` | noise |
+| The same code with the graphics manager's fields 16 bytes on: `gfx_set_3d_effect_snow` (`0x417c60`=`0x418340`), `gfx_build_projection` (`0x48c6d0`=`0x49a180`) and its caller (`0x48c780`=`0x49a230`), `gfx_mesh_slot_load` (`0x492b90`=`0x4a0640`). The bit tests and constants the report counts are deeper; 4.60B calls D3DX through its own import thunks (`D3DXCreateEffectFromResource@0x4bc2ba`, 4.48I's `0x4ac06d`) | `0x326`, `0x33d`, `0x329` | noise |
+| Movies through Media Foundation: a movie picks its back end by its catalog name, which the ops now pass from operand 1 (`movie_select_backend_by_name@0x487a80`: Media Foundation for a name that contains `MP4` or `WMV`, DirectShow otherwise), and its play, pause, volume, position, stop time and seek go to that back end; the movie object grew from `0x478` to `0x480` bytes. The DirectShow side is 4.48I's code | the plays `0x20f`, `0x236`, `0x240`, `0x241` and `0x24d`; `0x211` (`movie_toggle_pause@0x4884c0`), `0x23e`, `0x23f` and `0x245` (`movie_get_current_position@0x408130`, `movie_get_stop_time@0x4080b0`, `movie_put_current_position@0x4081b0`); the helper `0x47a120=0x4879e0` (`movie_put_volume`, its division by 10); `0x2cf` through `0x4051f0`=`0x4052b0` | not modelled: none of the game's 180 movie names contains either string, and all are MPEG-1 (`backlog.md`) |
+| A user-defined character measured in AGE Extend: where the appenders (`adv_text_append_horizontal_glyph_records` `0x46a3f0`=`0x46be30`, `adv_text_append_vertical_glyph_records` `0x469870`=`0x46b100`), op `0x82`'s redraws (`text_redraw_retained_group` `0x464a80`=`0x466000`, the vertical `0x460b40`=`0x462040`) and the settings redraw (`adv_text_redraw_live_records` `0x467b60`=`0x469260`, the vertical `0x45eb10`=`0x45ff00`) measure a character with `GetTextExtentPoint32A`, 4.60B first selects AGE Extend (text manager `+0x3963c`; vertical, `@AGE Extend` at `+0x39644`) for a code `0xF040` to `0xF9FC` (`(code + 0xfc0) < 0x9bd`, the constant `0x9bc`); 4.48I measures it in the text's font. Most of these measures are in the branches for display:VirtualFullScreenType 2 | `0x6e`, `0x196`, `0x7d`, `0x82`, `0x2cf` | the same in practice: the port gives such a character the extended face's cell in every path (`ExtendedFaceGlyphRasterizer`), which is 4.60B's measure |
+| Touch gestures: the input poll ORs a bit into its action mask while touch is on (input manager `+0x1a60`) and the current gesture (`+0x1a90`) has an entry in the table op `0x30a` fills (`+0x1abc`, `ctx+0x1ec4`; `input_touch_gesture_action_bit@0x477c50`) | `0x72`, `0xfa`, `0xff` (the fields `+0x1a90`, `+0x1abc`) | not modelled: the port has no touch input, so no gesture is current; op `0x30a` keeps its table (below) |
+| The vertical face's name is formatted with `@%s`, which 4.48I's image holds as a pointer the report reads as an address | `0x9` through `text_manager_initialize` (`0x463e20`=`0x465390`), `0x1a5` and `0x2fe` through `text_set_font_face` and `text_set_ruby_font_face`, `0x82` | noise: the same call |
+| The same code, compiled differently: the script frame record's fields addressed in another order, a strsafe copy and concatenation that check their sizes (`0x7fffffff`), and the full-width conversion op `0x7d` uses (`0x41a060`=`0x41a6c0`), which drops a size test the copy now makes | `0x2`, `0xae` and `0x71` through `script_frame_restore_saved_layout` (`0x40f300`=`0x40f750`), `0x305`, `0x6e`, `0x72`, `0x13b`, `0x23b`; the helpers `0x405020=0x407f60`, `0x407da0=0x407fd0` and `0x40e5b0=0x40ea00` | noise |
+| A mis-pairing: the report paired 4.60B's `script_frame_load_resource@0x40ed40` with a five-line thunk of 4.48I's; 4.48I's loader is `0x40e8f0`, the same code with the same ARCGameEngine version check and messages | the helper `0x57b554=0x40ed40` under 62 opcodes; the unpaired `0x4b194d` is inside the frame walk `0x4b06d0` | noise |
+
+**The opcodes it adds, and those no supported game used.** Read in `/amayui/4.60B`, each named there with a plate.
+The eleven Live2D ops it uses are in "4.60B's Live2D" below.
+
+| Op | Handler | What it does |
+|---|---|---|
+| `0x308` | `op_0x308_set_touch_mode@0x426b20` | (mode): registers the window for touch (`RegisterTouchWindow`, `TWF_WANTPALM`) when bit 0 of the mode and of system:LimitTouch are clear, and unregisters it otherwise (`window_set_touch_registration`); it keeps the mode at `ctx+0x1e88`, which nothing reads. The ADV scripts run `308 1` before a text run and `308 0` after it: 31,279 sites in 345 scripts |
+| `0x30a` | `op_0x30a_set_touch_gesture_entry@0x426b60` | (bit, gesture): `ctx+0x1ec4[gesture] = bit` with a bit below 32 and a gesture below 8, which the poll reads (above); anything else throws `0x520360`. SYSTEM4 runs `30A 6 5` beside its joystick and mouse maps |
+| `0x2b` | `op_0x2b_handler@0x41da20` | (surface, interval, tile, step, style): with a style outside 0 to 4 it traces a script error and does nothing; under fast-forward it finalizes on the surface (`screen_transition_finalize`); otherwise it begins a tile transition (`screen_tile_transition_begin@0x445d70`, which ops `0x2f` and `0x30` share) and, when that begins, sets the run state's `0x80` and arms the sleep timer at the interval. The same code since 4.33G. SC2740 runs `2B 2 8 16 16 4`, once |
+| `0x1d7` | `op_0x1d7_handler@0x42e800` | (out, list): the sound manager's (class `PCM`, `ctx+0xaaa14`) numbered list of sound files is created, with every list before it, or reset to its one entry (`pcm_sound_list_reset@0x48aa60`), and operand 1 gets the new list count less one when it created lists, 0 when the list existed and -1 for a negative list. The same code since 4.33G. `$3$AUTORUN` runs `1D7 [0x1396] 1` |
+| `0x1d8` | `op_0x1d8_handler@0x42e850` | (out, list, file): the file goes into the list's first free entry after entry 0, or at its end, and operand 1 gets `list << 24 \| entry`, or -1 when the list does not exist (`pcm_sound_list_add@0x48a1b0`). The same code since 4.33G. `$3$AUTORUN` runs `1D8 [0x70801e] 1 $3$BGM061.OGG`; no script reads `0x70801e`, and `0x1396` is the scripts' scratch result |
+
+`0x309` (`op_0x309_read_touch_gesture@0x432000`: the current gesture's point, mapped as the cursor is, and its id) is
+4.60B's too, and no script of the game uses it.
+None of these has a port handler yet (`backlog.md`, the amayui item).
+
 ### 4.60B's Live2D (2026-11-29)
 
 天結いキャッスルマイスター draws its characters with Live2D on the title, in battle and on the info screens. AGE 4.60B
@@ -1510,8 +1548,10 @@ The evaluation is in a few functions: each deformer's slots `setupInterpolate`, 
 (`+0x8`), a `MotionQueueManager` (`+0xc`), an `EyeBlinkMotion` (`+0x10`), the loop flag (`+0x14`), motion A's and B's
 playing flags (`+0x15`, `+0x16`), the eye-blink flag (`+0x17`), the fade-in and fade-out overrides (`+0x18` and
 `+0x1c`, `+0x19` and `+0x20`) and ten textures (`+0x24`). The first wrapper calls `Live2D::init` and the last one's
-release `Live2D::dispose`. The numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`) release the ten slots, which
-the revision diff above shows as a loop to 10 and `Live2D::dispose()`'s two messages.
+release `Live2D::dispose`. A load (the numbered load ops `0xab`, `0x190`, `0x19f`, `0x1a1`) releases the ten slots
+and clears the Live2D map, which the revision diff above shows as a loop to 10 and `Live2D::dispose()`'s two
+messages; clearing the objects (`retained_gfx_objects_clear`, op `0x9`) clears the map and keeps the slots, and
+erasing or cloning an object erases or copies its record ("珊海王の円環 against 天結いキャッスルマイスター, triaged" above).
 
 | Op | Operands | What it does |
 |---|---|---|
@@ -1523,8 +1563,8 @@ the revision diff above shows as a loop to 10 and `Live2D::dispose()`'s two mess
 | `0x34f` | slot, colour | each loaded texture's colour, RGB over 255; a negative colour takes the colour of the object of that number |
 | `0x351` | slot, name, opacity | a part's opacity by its name, 0 to 255 over 255 (probably `setPartsOpacity`) |
 | `0x342`, `0x343` | slot; none | releases a slot; all ten |
-| `0x344` | object, slot | the object's model record (4.43B's map, "The models" above) gets flag bit 0 and the slot at `+0x4`, as op `0x330` gives a mesh slot |
-| `0x346` to `0x34a` | object, … | the record's transforms, as ops `0x334` to `0x337` and `0x33b`: reset; scale in percent (`+0x50`); rotation about an axis in degrees (`+0xd0`); translation (`+0x150`); the pivot (`+0x8`) |
+| `0x344` | object, slot | the object's record in the Live2D map gets flag bit 0 and the slot at `+0x4`, as op `0x330` gives a mesh slot (`gfx_model_set_live2d_slot@0x4afbf0`). The map is the graphics manager's fourth (`+0x448`, head `+0x44c`, `gfx_live2d_model_get_or_create@0x4aaca0`), apart from 4.43B's model map (`+0x438`, "The models" above) and of the same 143-dword record |
+| `0x346` to `0x34a` | object, … | the Live2D record's transforms, as ops `0x334` to `0x337` and `0x33b`: reset; scale in percent (`+0x50`); rotation about an axis in degrees (`+0xd0`); translation (`+0x150`); the pivot (`+0x8`) |
 | `0x34b` to `0x34d` | object, delay, duration, … | the timed scale, rotation and translation, as ops `0x338` to `0x33a`: flag bit 1, start `+0x18` = 0, the delay, the duration and the target |
 
 amayui's scripts use `0x341`, `0x342`, `0x344`, `0x345`, `0x349`, `0x34d`, `0x34e` and `0x352`, and none of 4.43B's
@@ -1533,8 +1573,9 @@ slot global `0xf8c47` with its textures. TITLE runs `352 0 0 0`, `34E TITLE.MTN 
 three models (slots 0 to 2) on objects and slides them with `0x349` and `0x34d` (delay 0 or 400, duration 200 or 500).
 INFOEN shows one.
 
-**The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, draw an object's
-model in the objects' order (`gfx_model_draw_live2d@0x4b0360`) when its record has a model and its slot is loaded. The
+**The draw.** `gfx_present_object_range@0x4b4460`, and the frame walks `0x4b06d0` and `0x4b4040`, merge the Live2D
+map with the objects', the polygons' and 4.43B's models' in handle order, and draw a Live2D record
+(`gfx_model_draw_live2d@0x4b0360`) when it has a model and its slot is loaded. The
 projection is an orthographic one of the screen (width by -height, -1 to 1), the view the identity, and the world
 `T(-canvas width × 0.5, screen height × 0.5 - canvas height, 0)`, times the 3D camera's three matrices (`+0xa448`,
 `+0xa488`, `+0xa4c8`) when `+0xa5c8` is set, times the record's world matrix. That one

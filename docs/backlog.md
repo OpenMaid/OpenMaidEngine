@@ -738,6 +738,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     4.48I, the registry's observation and `SYS4450` snapshot, and operand access for the opcodes its scripts use. Its
     outputs are in `build/games/amayui/` and its archives in `../extracted-amayui/`. `validate.py --level workspace
     --game amayui` passes.
+  - **Step 4, the triage, is done (2026-11-29):** every row of the revision diff has a disposition (`engine-re.md`,
+    "珊海王の円環 against 天結いキャッスルマイスター, triaged"). The real ones are Live2D's: its records are a fourth map
+    that the frame walks draw in handle order, that erasing, cloning and clearing objects take with them, and that a
+    load clears after releasing the ten slots. The movies' Media Foundation path, device loss and touch gestures are
+    not modelled; a user-defined character's measure in AGE Extend is the port's already. Of the 13 opcodes without a
+    handler, `0x308`, `0x30a`, `0x2b` (a tile transition, SC2740), `0x1d7` and `0x1d8` (the sound manager's
+    lists, `$3$AUTORUN`) are read there and the eight Live2D ones in "4.60B's Live2D". The game adds no settings
+    key; its new file types, `.MOC`, `.MTN` and the models' `.PNG` textures, are the Live2D runtime's to read.
   - **Live2D (2026-11-29).** The 11 ops `0x341` to `0x352` load and draw Live2D Cubism 2 models, through Live2D's
     SDK 2.0.06 linked into `AGE.EXE` (`engine-re.md`, "4.60B's Live2D"). The user, the same day: "It's a pretty core
     part of Amayui's look and feel so I wouldnt call us P3 complete without it". No runtime can be shipped or
