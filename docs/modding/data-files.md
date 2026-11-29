@@ -108,7 +108,8 @@ experience_reward = 999      # a field with one value for each record
 - **The top level names a record table** of the game, or a scope (below), and the keys below it are the table's
   fields, by the names the global reference's "Tables" section gives. They are the names OMS uses:
   `unit[12].stats.max_hp` is `unit.12.stats.max_hp`.
-- **The record id is decimal,** with no sign and no leading zero, and inside the table.
+- **The record id is decimal,** with no sign and no leading zero, and inside the table. A table of one record (a
+  stage's goals, say) has the one id 0, and its fields are the game's single cells: `stage.1.goal.0.victory_condition_1`.
 - **A field with a row takes its columns,** by name where the reference names the column, and by number only where it
   has none.
 - **Each cell has one spelling.** A hexadecimal id (`unit.0xc`), a named column given by its number
@@ -135,7 +136,9 @@ experience_reward = 999      # a field with one value for each record
   `<game>.stage.loaded` each time that event is raised for stage 12: at the stage's start, before the game places
   the enemies, and each time the game runs the stage's loaders again during it, so the edit holds through the stage.
   A game's base mod may write the part at another event too, where a screen runs a stage's loaders to show the stage
-  without playing it; the game's guide names such events. A boot's part and a stage's may share a file.
+  without playing it; the game's guide names such events. A boot's part and a stage's may share a file. A game whose
+  tables are written for something other than a stage (a world, a battle field) has a scope of that name instead,
+  named the same way; the game's guide gives its ids and its events.
 - **A file with a part at an event this install does not raise is refused whole,** rather than applied in part. When
   `<game>.stage.loaded` is not raised (a script revision its point does not name), a file with a stage part applies
   nothing, and says why: `stage.12.enemy: stage_enemy is applied at <game>.stage.loaded, which this install does not

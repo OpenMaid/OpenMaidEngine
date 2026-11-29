@@ -31,6 +31,11 @@ public sealed class RetainedAdvTextLayoutPresentation
     }
 
     public AdvTextLayoutPresentationBinding Binding { get; }
+
+    /// <summary>The layout's row alignment as it stands when a glyph is bound (AGE 4.48I's op 0x303,
+    /// <see cref="AdvTextRowAlignment"/>); none when null.</summary>
+    public Func<AdvTextRowAlignment>? RowAlignment { get; init; }
+
     public IReadOnlyList<AdvRetainedGlyphPlacement> Glyphs => _glyphs;
     public int PublishedGlyphCount { get; private set; }
     public int PublishableGlyphCount
@@ -239,7 +244,8 @@ public sealed class RetainedAdvTextLayoutPresentation
                                   publications.Primary);
             var bound = new RecordObject(handle++, glyph, entry.GlyphCount, empty);
             _recordObjects.Add(bound);
-            BindRecordObject(gfx, bound);
+            if (BindRecordObject(gfx, bound) && entry.RowOffset is int offset)
+                gfx.SetCurrentTranslation(bound.Handle, (offset, 0, 0));
         }
         return PublishedGlyphCount;
     }
@@ -265,8 +271,9 @@ public sealed class RetainedAdvTextLayoutPresentation
                 BindRecordObject(gfx, bound);
     }
 
-    // A text record's object spans its glyphs, each grown as its first glyph was published.
-    private void BindRecordObject(GfxState gfx, RecordObject bound)
+    // A text record's object spans its glyphs, each grown as its first glyph was published. False for one with no area,
+    // which the port leaves unbound.
+    private bool BindRecordObject(GfxState gfx, RecordObject bound)
     {
         AdvRetainedGlyphPlacement placement;
         if (bound.Empty is { } empty) placement = empty;
@@ -286,9 +293,10 @@ public sealed class RetainedAdvTextLayoutPresentation
             };
         }
         (int x, int y, int width, int height) = placement.SourceRect;
-        if (width <= 0 || height <= 0) return;
+        if (width <= 0 || height <= 0) return false;
         gfx.BindDraw(bound.Handle, Binding.SourceSurfaceSlot, x, y, width, height,
                      placement.ObjectPosition.X, placement.ObjectPosition.Y);
+        return true;
     }
 
     /// <summary>AGE 4.43B's fade of a glyph its timed publisher binds (adv_text_publish_next_glyph@0x459440): the object's
@@ -359,8 +367,9 @@ public sealed class RetainedAdvTextLayoutPresentation
             return published;
         }
         GlyphPublication pendingPublication = every ?? default;
-        BindPending(gfx, Binding.FirstObjectHandle + published, Binding.SourceSurfaceSlot,
-                    Pending(cursor, pendingPublication));
+        AdvRetainedGlyphPlacement pending = Pending(cursor, pendingPublication);
+        BindPending(gfx, Binding.FirstObjectHandle + published, Binding.SourceSurfaceSlot, pending);
+        AlignRow(gfx, Binding.FirstObjectHandle + published, pending.Row, pendingLeft: cursor.X);
         _pendingBound = (_glyphs.Count, pendingPublication);
         return published;
     }
@@ -469,6 +478,47 @@ public sealed class RetainedAdvTextLayoutPresentation
         _pendingBound = null;
     }
 
+    /// <summary>AGE 4.48I's op 0x301 (adv_text_layout_clear_published@0x404fb0): the glyphs are erased and none counts as
+    /// published, so the next publication binds them from the first again. The glyphs stay.</summary>
+    public void RewindPublication(GfxState gfx)
+    {
+        ErasePublished(gfx);
+        PublishedGlyphCount = 0;
+    }
+
+    /// <summary>
+    /// The x AGE 4.48I's publishers move an object of row <paramref name="row"/> by (adv_text_row_alignment_offset@0x455f30;
+    /// <see cref="AdvTextRowAlignment"/>): the row's extent is taken over the layout's glyphs that are not ruby, and over
+    /// the pending record (left <paramref name="pendingLeft"/>, right 0) when it is on the row, which native's record
+    /// vector ends with. A row that has a glyph extends past the pending record's left, so the glyphs' own offset leaves
+    /// it out.
+    /// </summary>
+    public int RowOffset(AdvTextRowAlignment alignment, int row, int? pendingLeft = null)
+    {
+        int left = alignment.StartLeft, right = alignment.StartRight;
+        foreach (AdvRetainedGlyphPlacement glyph in _glyphs)
+        {
+            if (glyph.Record.PublicationChainFlag != 0 || glyph.Row != row) continue;
+            left = Math.Min(left, glyph.Record.Left);
+            right = Math.Max(right, glyph.Record.Right);
+        }
+        if (pendingLeft is int pending)
+        {
+            left = Math.Min(left, pending);
+            right = Math.Max(right, 0);
+        }
+        return alignment.Offset(left, right);
+    }
+
+    // AGE 4.48I's timed and layout publishers (adv_text_publish_next_glyph@0x45aab0, adv_text_publish_layout@0x4599c0)
+    // set each object's current translation to its row's offset as they bind it, a ruby character's and the pending
+    // record's too, while the layout aligns its rows (gfx_object_set_current_translation@0x49d620, op 0x1ff's worker).
+    private void AlignRow(GfxState gfx, long handle, int row, int? pendingLeft = null)
+    {
+        if (RowAlignment?.Invoke() is not { Aligns: true } alignment) return;
+        gfx.SetCurrentTranslation(handle, (RowOffset(alignment, row, pendingLeft), 0, 0));
+    }
+
     // Bind glyph index's object; false for an empty cell, which the port leaves unbound, and for a glyph History bound
     // as part of a record (PublishRecordObjects).
     private bool Bind(GfxState gfx, int index)
@@ -487,6 +537,7 @@ public sealed class RetainedAdvTextLayoutPresentation
             height,
             placement.ObjectPosition.X,
             placement.ObjectPosition.Y);
+        AlignRow(gfx, checked(Binding.FirstObjectHandle + index), placement.Row);
         return true;
     }
 }

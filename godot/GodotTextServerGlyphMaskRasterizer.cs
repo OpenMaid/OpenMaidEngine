@@ -130,6 +130,11 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            // TextServer has no vertical font: the horizontal glyph is turned or moved as GDI's vertical font would
+            // draw it (VerticalGlyphs.FromHorizontal).
+            if (request.Vertical)
+                return VerticalGlyphs.FromHorizontal(Realize(request with { Vertical = false }, languageFonts: true).Mask,
+                                                     request);
             return Realize(request, languageFonts: true).Mask;
         }
     }

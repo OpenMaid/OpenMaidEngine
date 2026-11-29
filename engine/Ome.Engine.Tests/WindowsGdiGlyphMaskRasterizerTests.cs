@@ -277,6 +277,24 @@ public class WindowsGdiGlyphMaskRasterizerTests
             () => rasterizer.Rasterize(NativeRequest("ＭＳ 明朝", 24, -12, 700, 0x3042)));
     }
 
+    [Fact]
+    public void TheVerticalFontStandsAFullWidthGlyphUprightAndTurnsAHalfWidthOne()
+    {
+        if (!WindowsGdiGlyphMaskRasterizer.TryGetAvailability(out _)) return;
+        using var rasterizer = new WindowsGdiGlyphMaskRasterizer();
+        GlyphRasterRequest katakana = NativeRequest("ＭＳ ゴシック", 16, -8, 0, 'ア');
+        GlyphMask horizontal = rasterizer.Rasterize(katakana);
+        GlyphMask upright = rasterizer.Rasterize(katakana with { Vertical = true });
+        GlyphMask turned = rasterizer.Rasterize(NativeRequest("ＭＳ ゴシック", 16, -8, 0, 'A') with { Vertical = true });
+
+        // "@ＭＳ ゴシック" at escapement 2700: ア keeps its bitmap, and the increments run down the column, so native's
+        // plain vertical draw, which advances by gmCellIncX, piles its glyphs (docs/engine-re.md, "Vertical strings").
+        Assert.Equal(horizontal.Coverage.ToArray(), upright.Coverage.ToArray());
+        Assert.Equal((14, 13, -1, -2, 0, 16), (upright.Width, upright.Height, upright.OriginX, upright.OriginY,
+                                               upright.CellAdvanceX, upright.CellAdvanceY));
+        Assert.Equal((13, 8, 0, 8), (turned.Width, turned.Height, turned.CellAdvanceX, turned.CellAdvanceY));
+    }
+
     private static GlyphRasterRequest NativeRequest(
         string face, int height, int width, int weight, int scalar, bool antialias = true)
     {

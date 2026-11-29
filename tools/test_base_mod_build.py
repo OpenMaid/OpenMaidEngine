@@ -345,9 +345,10 @@ stats = "bonus_stats"
         files, errors = generate(mods, source)
         check(not errors, f"a one-record table over a scalar and a 1-D array generates ({errors})")
         lines = [line.strip() for line in record_map(files).splitlines() if line.startswith("                ")]
-        check(lines == ['level = { global = "bonus_level", kind = "integer" },',
-                        'stats = { global = "bonus_stats", kind = "integer", width = 3, columns = { attack = 0 } },'],
-              f"the scalar is a cell and the 1-D array a row of its width ({lines})")
+        check(lines == ['level = { global = "bonus_level", kind = "integer", one = "cell" },',
+                        'stats = { global = "bonus_stats", kind = "integer", width = 3, columns = { attack = 0 }, '
+                        'one = "row" },'],
+              f"the scalar is a cell and the 1-D array a row of its width, each marked as the record itself ({lines})")
         check("            records = 1," in record_map(files), "the table has its one record")
         shape = json.loads(next(text for path, text in files.items() if path.name == build.SHAPE_FILE))
         check(shape["properties"]["bonus"] == {"$ref": "#/definitions/records.bonus"},

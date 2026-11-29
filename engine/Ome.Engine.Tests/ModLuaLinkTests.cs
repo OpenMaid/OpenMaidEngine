@@ -1416,7 +1416,7 @@ public sealed class ModLuaLinkTests : IDisposable
             end
             """), []);
         Assert.True(result.Succeeded, result.Report.Render());
-        Assert.Contains(result.Report.Lua, line => line.StartsWith("mod himegari-base 1.3.0: ", StringComparison.Ordinal)
+        Assert.Contains(result.Report.Lua, line => line.StartsWith("mod himegari-base 1.3.1: ", StringComparison.Ordinal)
                                                    && line.EndsWith("; calls ADDITEM", StringComparison.Ordinal));
 
         using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
@@ -2398,5 +2398,138 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(0x10003, session.Globals[LayoutAddress(Rhapsody, "character_flags") + 5] & 0x30007);   // joined, in the party
         Assert.Equal(3, session.Globals[LayoutAddress(Rhapsody, "character_levels") + 5]);
         Assert.Equal(1, session.Globals[LayoutAddress(Rhapsody, "character_recruited_flags") + 5]);
+    }
+
+    // ----------------------------------------------------------------------------------------------- 珊海王の円環
+
+    private static readonly InstalledGame Sankai =
+        new("sankai", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4448"), EngineBuilds.Age448I);
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "sankai")]
+    public void SankaisBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, scripts) = InstallBase(Sankai);
+        string[] events = ["data.layered", "data.ready", "world.loaded", "field.loaded", "battle.close", "experience.award"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Sankai, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The boot's two points; the `ret`s after SETWORLD's two walks of the world's chains, a new world's and a load's.
+        Assert.Equal([0x2a2, 0x326], Offsets(linked, "INIT2"));
+        Assert.Equal([0x4e5, 0x563], Offsets(linked, "SETWORLD"));
+        // The other walks of a world chain: the sea map's prompt for another world, and two debug screens'.
+        Assert.Equal([0x153], Offsets(linked, "DEBUGMAP"));
+        Assert.Equal([0x7a], Offsets(linked, "DEBUGFIELD"));
+        // After the field chains' walks: the battle's, the briefing's, and the sea map's (with its world prompt's).
+        Assert.Equal([0x72e], Offsets(linked, "FIELD"));
+        Assert.Equal([0x1e79], Offsets(linked, "BRIEF"));
+        Assert.Equal([0x12ff0, 0x16d9f], Offsets(linked, "MAP").Order());
+        // AFTERMATH as it starts, and before it adds a unit's experience.
+        Assert.Equal([0x0, 0x9a], Offsets(linked, "AFTERMATH"));
+
+        GameEvent world = linked.Lua.Stack.Event("sankai.world.loaded")!;
+        Assert.Equal(["world"], world.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x107f7, "current_world"), world.Field("world")!.Location);
+        GameEvent field = linked.Lua.Stack.Event("sankai.field.loaded")!;
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x10805, "field_id"), Assert.Single(field.Fields).Location);
+        GameEvent close = linked.Lua.Stack.Event("sankai.battle.close")!;
+        Assert.Equal(["winner", "mode", "field", "first_force", "second_force"], close.Fields.Select(item => item.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x346160, "battle_winner"), close.Field("winner")!.Location);
+        Assert.Equal(["amount", "legion", "slot", "class", "level", "experience"],
+                     linked.Lua.Stack.Event("sankai.experience.award")!.Fields.Select(item => item.Name));
+
+        // At a fresh boot each data event comes once, and no world is built: current_world is 0 when INIT2 calls SETWORLD.
+        var (_, log) = RunInit2(Sankai, linked, scripts);
+        Assert.Equal(["sankai.data.layered", "sankai.data.ready"],
+                     log.Where(text => text.StartsWith("sankai.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "sankai")]
+    public void SankaisWorldPartIsWrittenAfterTheWorldsLoadersOnALoad()
+    {
+        // INIT2 as a load of a save made in world 1: current_world is the save's, so INIT2's SETWORLD (mode 1) clears the
+        // world's arrays and walks the WRINIT, ZOINIT and MOINIT chains for it (SETWORLD@0x4e6..0x563). A first run with
+        // no data file gives the loaders' own cells; the world part holds only if it comes after them. world_map is a
+        // table of one record whose globals are the record itself: a scalar name and a row of tiles.
+        var (linkBase, scripts) = InstallBase(Sankai);
+        int zones = LayoutAddress(Sankai, "zone_names"), name = LayoutAddress(Sankai, "world_map_name");
+        int tiles = LayoutAddress(Sankai, "world_map_tiles");
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+            {
+                Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+            });
+            var session = new GameSession();
+            session.Globals[0x107f7] = 1;                               // current_world
+            SceneResult result = session.RunScene(scripts.RequireByName("INIT2.BIN"), Sankai.Table, new HeadlessWaits(),
+                                                  provider: scripts, build: Sankai.Build, scripting: scripting);
+            Assert.True(result.Halt is null or "exit" or "end", result.Halt);
+            Assert.DoesNotContain(scripting.RecentLog, line => line.Contains(" error ", StringComparison.Ordinal));
+            log.AddRange(scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..])
+                                            .Where(text => text.StartsWith("sankai.", StringComparison.Ordinal)));
+            return session;
+        }
+
+        string[] events = ["data.layered", "data.ready", "world.loaded"];
+        const string body = "maid.log.info(e.event .. (e.event == \"sankai.world.loaded\" and \" \" .. e.world or \"\"))";
+        GameSession control = Run(Subscriber(Sankai, events, body), []);
+        Assert.Equal("水の谷３", control.GlobalStrings[zones + 75]);       // ZOINIT wrote the zone's name
+        string world = control.GlobalStrings[name];
+        Assert.NotEmpty(world);                                         // WRINIT wrote the world's
+        long first = control.Globals.GetValueOrDefault(tiles), second = control.Globals.GetValueOrDefault(tiles + 1);
+
+        List<string> log = [];
+        ModPackage file = DataFile(Sankai, "[world.1.zone.75]\nname = \"[MOD] zone\"\n\n[world.1.world_map.0]\n"
+                                           + $"name = \"[MOD] world\"\n\n[world.1.world_map.0.tiles]\n1 = {second + 1}\n");
+        GameSession edited = Run([file, .. Subscriber(Sankai, events, body)], log);
+        Assert.Equal(["sankai.data.layered", "sankai.world.loaded 1", "sankai.data.ready"], log);
+        Assert.Equal("[MOD] zone", edited.GlobalStrings[zones + 75]);
+        Assert.Equal("[MOD] world", edited.GlobalStrings[name]);
+        Assert.Equal(second + 1, edited.Globals[tiles + 1]);
+        Assert.Equal(first, edited.Globals.GetValueOrDefault(tiles));   // WRINIT's own, unchanged
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "sankai")]
+    public void SankaisHelperRunsTheGamesAddItemAndPutsItsCellsBack()
+    {
+        // Item 101, 水神の鉾, is equipment (kind 2): two gifts of 600 keep 999. Item 1, a ring, is held by one force:
+        // giving it to force 3 takes it from force 2, and each force's ring count follows. Item 1001, a material (kind 5),
+        // adds twice its yields to the force's resources and stocks nothing. No force is in play at boot, so no flag is set.
+        var (linkBase, scripts) = InstallBase(Sankai);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Sankai, ["data.ready"], """
+            local names = { "item_in_work", "item_count_in_work", "item_force_in_work" }
+            local before = {}
+            for i, name in ipairs(names) do before[i] = game.g[name] end
+            local first, second = game.give_item(101, 600, 1), game.give_item(101, 600, 1)
+            local ring, again = game.give_item(1, 1, 2), game.give_item(1, 1, 3)
+            maid.log.info("stocks " .. first .. " " .. second .. " ring " .. ring .. " " .. again
+                          .. " material " .. game.give_item(1001, 2, 1))
+            for i, name in ipairs(names) do
+                if game.g[name] ~= before[i] then error(name .. " changed") end
+            end
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var (session, log) = RunInit2(Sankai, linked, scripts);
+        Assert.Contains("stocks 600 999 ring 1 1 material 0", log);
+        int stocks = LayoutAddress(Sankai, "force_item_stocks"), rings = LayoutAddress(Sankai, "force_ring_counts");
+        Assert.Equal(0, session.Globals.GetValueOrDefault(stocks + 2 * 1000 + 1));   // force 2 lost the ring
+        Assert.Equal(1, session.Globals[stocks + 3 * 1000 + 1]);
+        Assert.Equal(0, session.Globals.GetValueOrDefault(rings + 2));
+        Assert.Equal(1, session.Globals[rings + 3]);
+        int yields = LayoutAddress(Sankai, "item_resource_yields"), resources = LayoutAddress(Sankai, "force_resources");
+        long[] gained = Enumerable.Range(0, 7).Select(k => session.Globals.GetValueOrDefault(resources + 7 + k)).ToArray();
+        long[] expected = Enumerable.Range(0, 7).Select(k => 2 * session.Globals.GetValueOrDefault(yields + 1001 * 7 + k)).ToArray();
+        Assert.Contains(expected, value => value != 0);                 // the material yields something
+        Assert.Equal(expected, gained);
     }
 }

@@ -295,9 +295,45 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.48I, 珊海王の円環's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
+    /// changes are the real rows of the revision diff against 4.46E (docs/engine-re.md, "神のラプソディ against
+    /// 珊海王の円環"); each joins this definition as it is ported, and the ones the port does not have yet are in the
+    /// game's item in docs/backlog.md. The opcodes it adds need no rule: no older build's script runs them.</summary>
+    public static EngineBuild Age448I { get; } = Age446E with
+    {
+        Id = "4.48I",
+        AbiId = "SYS4448",
+        Rules = Age446E.Rules with
+        {
+            Saves = new SaveRules(versionStamp: "448I", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
+                                  floatSectionsFromMinor: 20),
+            // message:AdvanceMesOnWheel's bit 0 advances and bit 1 fast-forwards to the next page
+            // (adv_input_service_poll@0x411750 and the reveal service 0x408da0 test the bits), and
+            // system:EffectSkipOnClick's bit 0 lets a click skip an effect and bit 1 a wheel turn down (engine_main_tick
+            // @0x411e30; docs/engine-re.md, "神のラプソディ against 珊海王の円環, triaged").
+            Input = Age446E.Rules.Input with { WheelAdvanceBits = true, EffectSkipBits = true },
+            // Op 0x320's flags bit 1 draws a triangle list (gfx_render_polygon@0x49ffe0).
+            Gfx = Age446E.Rules.Gfx with { PolygonTriangleLists = true },
+            // The delay after a voice's end adds AutoMessagePitch0 per character and floors at 100 ms
+            // (adv_input_service_poll@0x411750, at 0x411d13).
+            Auto = Age446E.Rules.Auto with { PostVoicePitch = true },
+            // The SYS4REG.INI loader (0x4850f0) and writer (0x4829c0) bind [system] LimitJoy and LimitTouch after
+            // OutErrorLog, registered as 0 (engine_settings_register_defaults@0x483cc0). At 1 the input manager asks for
+            // no joystick and the window does not register for touch; the port has neither. Only the start-up settings
+            // dialog's page sets them (AGERC's checks 0x3eb and 0x3ec), which the in-game 設定 never creates.
+            Settings = Age446E.Rules.Settings
+                .BindingAfter("OutErrorLog", new Sys4RegIniKey("system", "LimitJoy", "0"))
+                .BindingAfter("LimitJoy", new Sys4RegIniKey("system", "LimitTouch", "0")),
+            // 設定's ﾒｯｾｰｼﾞ page has no opacity trackbar and adds the wheel's skip check, その他 the wheel's effect
+            // skip; both are bit 1 of the keys above (AGERC's page procedures 0x6fe94b60 and 0x6fe957b0 and the apply
+            // 0x6fe95e00 in the running game; docs/engine-re.md, the same triage, the shell).
+            Shell = Age446E.Rules.Shell with { MessageWindowOpacity = false, WheelSkipChecks = true },
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E];
+        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

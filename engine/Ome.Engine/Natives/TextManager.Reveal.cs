@@ -26,6 +26,46 @@ public sealed partial class TextManager
         public int Ticks;
     }
 
+    /// <summary>AGE 4.48I's text batch (ctx+0x7796c): whether a run was appended since op 0x304 (bit 0x10000) and the
+    /// layout the last one was (ctx+0x77774).</summary>
+    private sealed class TextBatchState
+    {
+        public bool Appended;
+        public int LayoutSlot;
+    }
+
+    /// <summary>Op 0x304 (op_0x304_begin_text_batch@0x419d60, AGE 4.48I): until op 0x305, ops 0x6e and 0x196 draw and
+    /// append their runs but publish nothing, test no ReadTextSkip and arm no timer. Native also keeps the current
+    /// layout's reveal index (window +0x128 = +0x84), which op 0x305 reveals from; the port's is the layout's published
+    /// count, which nothing moves in a batch.</summary>
+    public void BeginTextBatch() => _scene.TextBatch = new TextBatchState();
+
+    /// <summary>Whether ops 0x6e and 0x196 append to a batch (<see cref="BeginTextBatch"/>).</summary>
+    public bool TextBatchOpen => _scene.TextBatch != null;
+
+    /// <summary>Whether the open batch has a run appended: op 0x305 then tests ReadTextSkip and reveals.</summary>
+    public bool TextBatchAppended => _scene.TextBatch is { Appended: true };
+
+    /// <summary>
+    /// Op 0x305 (op_0x305_end_text_batch@0x41ab70, AGE 4.48I): the batch ends, and with a run appended its layout's
+    /// glyphs from the reveal index on are revealed as one run's: at once with no glyph delay or under fast-forward,
+    /// else on the glyph timer, armed here (run-state 0x20000000), which the input and waits native's reveal wait
+    /// services. The caller has tested ReadTextSkip, as native's does before it.
+    /// </summary>
+    public void EndTextBatch(GfxState gfx)
+    {
+        TextBatchState? batch = _scene.TextBatch;
+        _scene.TextBatch = null;
+        if (batch is not { Appended: true }
+            || !_scene.RetainedTextLayouts.TryGetValue(batch.LayoutSlot, out RetainedAdvTextLayoutPresentation? presentation))
+            return;
+        int first = presentation.PublishedGlyphCount;
+        int delay = RevealDelay(null, _presenter);
+        IsRevealing = delay > 0 && !_skip.FastForwardActive && !TextRevealsFinishedUntilWait;
+        StartReveal(gfx, presentation, first, Math.Max(0, presentation.PublishableGlyphCount - first),
+                    batch.LayoutSlot, delay, armsGlyphTimer: true, offset: null);
+    }
+
     /// <summary>
     /// Run-state 0x20000000: a run is revealing. Set as a run that may reveal starts (a delay, no fast-forward, and the
     /// page's reveals not finished), so a click or a held skip key during its layout reaches the reveal as it reaches
@@ -57,7 +97,7 @@ public sealed partial class TextManager
         TextPresenter? presenter = _presenter;
         if (lookup is { } asked && presenter != null) History.BeginLookupSpan(asked, presenter.Language.Tag);
         int delay = RevealDelay(run.Presented, presenter);
-        IsRevealing = delay > 0 && !_skip.FastForwardActive && !TextRevealsFinishedUntilWait;
+        IsRevealing = _scene.TextBatch == null && delay > 0 && !_skip.FastForwardActive && !TextRevealsFinishedUntilWait;
         foreach (ITextListener listener in _listeners) listener.RunShown(run, delay);
         AdvRetainedTextRunResult? retained = _sourceText != null
             ? DrawRun(gfx, History.GetLayoutObjectBinding(run.Layout.Slot), run, delay)
@@ -118,47 +158,69 @@ public sealed partial class TextManager
 
         _locator?.Text(run.SourceOffset, run.Text, PresentsText ? run.Presented?.Text ?? run.Text : null, _runGeometry,
                        _runCut);
+        _scene.ActiveRunLayout = run.Layout.Slot;
+        _lastRunLayout = run.Layout.Slot;
+        // In AGE 4.48I's batch the run is appended with the blocking builder and nothing is published (op 0x304).
+        if (_scene.TextBatch is { } batch)
+        {
+            if (result.GlyphCount > 0) (batch.Appended, batch.LayoutSlot) = (true, run.Layout.Slot);
+            _timeline?.State("text-batch-append", new()
+            {
+                ["offset"] = $"0x{run.SourceOffset:x}",
+                ["layout"] = run.Layout.Slot,
+                ["records"] = result.GlyphCount,
+            });
+            return result;
+        }
         int revealGlyphCount = Math.Max(
             0, Math.Min(
                 result.GlyphCount,
                 presentation.PublishableGlyphCount - result.FirstGlyphIndex));
+        StartReveal(gfx, presentation, result.FirstGlyphIndex, revealGlyphCount, run.Layout.Slot, delay,
+                    run.ArmsGlyphTimer, run.SourceOffset, run.Layout, result.GlyphCount);
+        return result;
+    }
+
+    /// <summary>A run's reveal, or a batch's (op 0x305): glyphs [<paramref name="firstGlyph"/>,
+    /// +<paramref name="glyphCount"/>) of the layout publish at once, or are armed for the glyph timer.</summary>
+    private void StartReveal(GfxState gfx, RetainedAdvTextLayoutPresentation presentation, int firstGlyph, int glyphCount,
+                             int layoutSlot, int delay, bool armsGlyphTimer, int? offset,
+                             AdvTextLayoutSnapshot? layout = null, int? records = null)
+    {
         // A tick publishes one record, or a chained group after a ruby (adv_text_publish_next_glyph@0x451220).
-        int revealTicks = presentation.PublicationTicks(result.FirstGlyphIndex, revealGlyphCount);
-        _scene.ActiveRunLayout = run.Layout.Slot;
-        _lastRunLayout = run.Layout.Slot;
+        int revealTicks = presentation.PublicationTicks(firstGlyph, glyphCount);
         // Read skip takes the blocking builder (no timer); a finished-until-wait reveal still arms it.
-        bool incremental = revealGlyphCount > 0 && delay > 0 && !_skip.FastForwardActive;
-        if (incremental && run.ArmsGlyphTimer) _glyphTimer.Arm(_clock.NowMs, delay);
+        bool incremental = glyphCount > 0 && delay > 0 && !_skip.FastForwardActive;
+        if (incremental && armsGlyphTimer) _glyphTimer.Arm(_clock.NowMs, delay);
         _scene.AdvTextForceComplete = _skip.FastForwardActive || _scene.RevealsFinishedUntilWait;
         _scene.Reveal = new RevealState
         {
             Presentation = presentation,
-            FirstGlyphIndex = result.FirstGlyphIndex,
-            GlyphCount = revealGlyphCount,
+            FirstGlyphIndex = firstGlyph,
+            GlyphCount = glyphCount,
             TickCount = revealTicks,
         };
         IsRevealing = incremental && !_scene.AdvTextForceComplete;
         _timeline?.State("text-reveal", new()
         {
-            ["offset"] = $"0x{run.SourceOffset:x}",
-            ["layout"] = run.Layout.Slot,
-            ["x"] = run.Layout.OriginX + run.Layout.CursorX,
-            ["y"] = run.Layout.OriginY + run.Layout.CursorY,
-            ["glyphs"] = revealGlyphCount,
-            ["records"] = result.GlyphCount,
+            ["offset"] = offset is int at ? $"0x{at:x}" : null,
+            ["layout"] = layoutSlot,
+            ["x"] = layout is { } drawn ? drawn.OriginX + drawn.CursorX : null,
+            ["y"] = layout is { } drawnY ? drawnY.OriginY + drawnY.CursorY : null,
+            ["glyphs"] = glyphCount,
+            ["records"] = records ?? glyphCount,
             ["delay_ms"] = delay,
-            ["presentation"] = "retained-glyphs",
+            ["presentation"] = offset == null ? "retained-glyphs-batch" : "retained-glyphs",
         });
 
         if (!IsRevealing)
         {
             _scene.Reveal = null;
-            presentation.PublishThrough(gfx, checked(result.FirstGlyphIndex + revealGlyphCount), TimedPublication);
+            presentation.PublishThrough(gfx, checked(firstGlyph + glyphCount), TimedPublication);
             BindLineImages(gfx, presentation, animate: true);
             _graphics.RequestPresentation();
             _timeline?.State("running", new() { ["text_reveal_complete"] = true });
         }
-        return result;
     }
 
     /// <summary>What adv_text_publish_next_glyph does to each glyph, from the style and the paddings the text manager

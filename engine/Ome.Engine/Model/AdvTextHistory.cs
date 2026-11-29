@@ -42,6 +42,11 @@ public readonly record struct AdvTextStyle(
     /// </summary>
     public int AspectMode { get; init; }
 
+    /// <summary>The ruby font's face, which AGE 4.48I's op 0x2fe sets (text_set_ruby_font_face@0x431b50, window
+    /// <c>+0x528</c>); null is the face text_manager_initialize gives it, <see cref="Text.RubyTextLayout.FontFace"/>.
+    /// </summary>
+    public string? RubyFontFace { get; init; }
+
     public static AdvTextStyle Default => new(0, 0, false, 0, 0, 0, 0, 0, 6, "");
 }
 
@@ -184,7 +189,14 @@ public readonly record struct AdvTextRubyAnnotation(int BaseFirstGlyph, int Base
 /// <summary>A text record of a History batch that is not ruby: glyphs [<see cref="FirstGlyph"/>, +
 /// <see cref="GlyphCount"/>) of the batch's text, none for an empty record; whether it is a line break, which starts the
 /// next row; and the ruby run over it, an index into <see cref="AdvTextHistoryRenderBatch.Ruby"/>, or -1.</summary>
-public readonly record struct AdvTextHistoryRenderRecord(int FirstGlyph, int GlyphCount, bool LineBreak, int Ruby = -1);
+public readonly record struct AdvTextHistoryRenderRecord(int FirstGlyph, int GlyphCount, bool LineBreak, int Ruby = -1)
+{
+    /// <summary>The record's index in <see cref="AdvTextHistory.Records"/>; -1 for one built apart from a history.</summary>
+    public int HistoryIndex { get; init; } = -1;
+
+    /// <summary>The indexes of the ruby records over it, one per ruby character; null with none.</summary>
+    public IReadOnlyList<int>? RubyHistoryIndexes { get; init; }
+}
 
 /// <summary>One retained record that op 0x82 draws again: <see cref="Text"/> from the cell at <see cref="Rect"/>'s
 /// top-left, in <see cref="Style"/>. A ruby record is one ruby character, drawn plain with the ruby font. A line-break
@@ -251,6 +263,9 @@ public sealed class AdvTextHistory
         public long TextObjectRangeFirst = -1;
         public long TextObjectRangeCount;
         public AdvTextLineImages LineImages = AdvTextLineImages.None;
+        // AGE 4.48I's row alignment (op 0x303; window +0x120, +0x124). Not saved: SYSTEM4 sets it as it boots.
+        public int RowAlignmentMode;
+        public int RowAlignmentX;
         // What the layout drew since its last reset, whether History recorded it or not (LiveRecords).
         public readonly List<AdvTextLiveRecord> LiveRecords = new();
     }
@@ -463,6 +478,101 @@ public sealed class AdvTextHistory
         LayoutState layout = GetOrCreateLayout(ResolveLayout(requestedSlot));
         layout.LineImages = layout.LineImages with { BlendMode = blendMode, Color = color };
     }
+
+    /// <summary>Op 0x303 (adv_text_layout_set_row_alignment@0x4552a0, AGE 4.48I): the layout's row alignment. Slot 0 is
+    /// the current layout.</summary>
+    public void SetRowAlignment(int requestedSlot, int mode, int x)
+    {
+        LayoutState layout = GetOrCreateLayout(ResolveLayout(requestedSlot));
+        layout.RowAlignmentMode = mode;
+        layout.RowAlignmentX = x;
+    }
+
+    /// <summary>Layout object <paramref name="slot"/>'s row alignment, with the bounds right and reset x a row's extent
+    /// starts from as native reads them when it publishes (no current-layout selection).</summary>
+    public AdvTextRowAlignment GetRowAlignment(int slot)
+    {
+        if (!_layouts.TryGetValue(slot, out LayoutState? layout)) return default;
+        return new AdvTextRowAlignment(layout.RowAlignmentMode, layout.RowAlignmentX, layout.Right, layout.ResetCursorX);
+    }
+
+    /// <summary>
+    /// AGE 4.48I's History form of the row alignment (text_history_row_alignment_offset@0x456350): the x op 0x82's
+    /// redraw and History's renderer move record <paramref name="recordIndex"/>'s object by as they bind it, while layout
+    /// object <paramref name="slot"/> aligns its rows (op 0x303); null while it does not. The row's least left runs back
+    /// from the record to its group's start (the record with <see cref="AdvTextHistoryRecordFlags.GroupStart"/>, over
+    /// line breaks), starting from the layout's width (window +0x14); its greatest right runs on from the record to the
+    /// one before the next group start or line break, starting from 0. Navigation-filtered, ruby, line-break, metadata
+    /// and voice records (flags 0x6000000e) count in neither. The rectangles are the records' as they stand, so a redraw
+    /// sees its earlier records' new rights and its later ones' old.
+    /// </summary>
+    public int? RecordRowOffset(int slot, int recordIndex)
+    {
+        if (!_layouts.TryGetValue(slot, out LayoutState? layout) || layout.RowAlignmentMode == 0
+            || (uint)recordIndex >= (uint)_records.Count)
+            return null;
+        const AdvTextHistoryRecordFlags leftOut = RowAlignmentLeavesOut;
+        const AdvTextHistoryRecordFlags rowEnd = AdvTextHistoryRecordFlags.GroupStart | AdvTextHistoryRecordFlags.LineBreak;
+        int left = layout.Width, right = 0;
+        for (int index = recordIndex; index >= 0; index--)
+        {
+            AdvTextHistoryRecord record = _records[index];
+            if ((record.Flags & leftOut) == 0) left = Math.Min(left, record.Rect.Left);
+            if (record.Flags.HasFlag(AdvTextHistoryRecordFlags.GroupStart)) break;
+        }
+        for (int index = recordIndex; index < _records.Count; index++)
+        {
+            AdvTextHistoryRecord record = _records[index];
+            if ((record.Flags & leftOut) == 0) right = Math.Max(right, record.Rect.Right);
+            if (index < _records.Count - 1 && (_records[index + 1].Flags & rowEnd) != 0) break;
+        }
+        return new AdvTextRowAlignment(layout.RowAlignmentMode, layout.RowAlignmentX).Offset(left, right);
+    }
+
+    /// <summary>
+    /// AGE 4.48I's live-record form of the row alignment (FUN_00456130), which the settings redraw
+    /// (adv_text_redraw_live_records@0x467b60) calls after it binds each object: the x the object of live record
+    /// <paramref name="liveIndex"/> of layout object <paramref name="slot"/> moves by while the layout aligns its rows;
+    /// null while it does not. The row's extent is the least left and the greatest right of the layout's live records on
+    /// the record's row (segment +0x74, the window's row counter +0x11c as the record was appended), starting from the
+    /// bounds right (+0x24) and the reset x (+0x1c) as the publishers' form does (<see cref="GetRowAlignment"/>);
+    /// navigation-filtered, ruby, line-break, metadata and voice records count in none. A layout reset empties the live
+    /// records and starts the counter again, and each wrap and op 0x6f append a line break as the counter moves on, so a
+    /// record's row is the number of line breaks before it; a line break is taken to end its row.
+    /// </summary>
+    public int? LiveRecordRowOffset(int slot, int liveIndex)
+    {
+        if (!_layouts.TryGetValue(slot, out LayoutState? layout) || layout.RowAlignmentMode == 0
+            || (uint)liveIndex >= (uint)layout.LiveRecords.Count)
+            return null;
+        List<AdvTextLiveRecord> live = layout.LiveRecords;
+        int RowOf(int index)
+        {
+            int row = 0;
+            for (int before = 0; before < index; before++)
+                if (live[before].Record.Flags.HasFlag(AdvTextHistoryRecordFlags.LineBreak)) row++;
+            return row;
+        }
+        int target = RowOf(liveIndex);
+        AdvTextRowAlignment alignment = GetRowAlignment(slot);
+        int left = alignment.StartLeft, right = alignment.StartRight, current = 0;
+        for (int index = 0; index < live.Count; index++)
+        {
+            AdvTextHistoryRecord record = live[index].Record;
+            if (current == target && (record.Flags & RowAlignmentLeavesOut) == 0)
+            {
+                left = Math.Min(left, record.Rect.Left);
+                right = Math.Max(right, record.Rect.Right);
+            }
+            if (record.Flags.HasFlag(AdvTextHistoryRecordFlags.LineBreak)) current++;
+        }
+        return alignment.Offset(left, right);
+    }
+
+    // The records the row alignment's History and live-record forms leave out: flags 0x6000000e.
+    private const AdvTextHistoryRecordFlags RowAlignmentLeavesOut = AdvTextHistoryRecordFlags.NavigationFiltered
+        | AdvTextHistoryRecordFlags.Ruby | AdvTextHistoryRecordFlags.LineBreak
+        | AdvTextHistoryRecordFlags.TypedMetadata | AdvTextHistoryRecordFlags.VoicePair;
 
     /// <summary>Layout object <paramref name="slot"/>'s line images (no current-layout selection).</summary>
     public AdvTextLineImages GetLineImages(int slot) => GetOrCreateLayout(slot).LineImages;
@@ -831,24 +941,29 @@ public sealed class AdvTextHistory
         var ruby = new List<AdvTextRubyAnnotation>();
         var records = new List<AdvTextHistoryRenderRecord>();
         var pendingRuby = new System.Text.StringBuilder();
+        var pendingRubyIndexes = new List<int>();
         int glyphs = 0, baseFirst = -1, baseCount = 0;
         void FlushRuby()
         {
             if (pendingRuby.Length > 0 && baseFirst >= 0)
             {
                 ruby.Add(new AdvTextRubyAnnotation(baseFirst, baseCount, pendingRuby.ToString()));
-                records[^1] = records[^1] with { Ruby = ruby.Count - 1 };
+                records[^1] = records[^1] with { Ruby = ruby.Count - 1, RubyHistoryIndexes = pendingRubyIndexes.ToArray() };
             }
             pendingRuby.Clear();
+            pendingRubyIndexes.Clear();
         }
+        int index = firstRecordIndex;
         foreach (var record in EnumerateGroup(firstRecordIndex))
         {
+            int at = index++;
             if (record.Flags.HasFlag(AdvTextHistoryRecordFlags.NavigationFiltered) && (flags & 1) == 0)
                 break;
             if (record.Kind != AdvTextHistoryRecordKind.Text) continue;
             if (record.Flags.HasFlag(AdvTextHistoryRecordFlags.Ruby))
             {
                 pendingRuby.Append(record.Text);
+                foreach (System.Text.Rune _ in record.Text.EnumerateRunes()) pendingRubyIndexes.Add(at);
                 continue;
             }
             FlushRuby();
@@ -856,7 +971,7 @@ public sealed class AdvTextHistory
             if (lineBreak) lineBreaks.Add(glyphs);
             int count = 0;
             foreach (System.Text.Rune _ in record.Text.EnumerateRunes()) count++;
-            records.Add(new AdvTextHistoryRenderRecord(glyphs, count, lineBreak));
+            records.Add(new AdvTextHistoryRenderRecord(glyphs, count, lineBreak) { HistoryIndex = at });
             text.Append(record.Text);
             baseFirst = glyphs;
             baseCount = count;

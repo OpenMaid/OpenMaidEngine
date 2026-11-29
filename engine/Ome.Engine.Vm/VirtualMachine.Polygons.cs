@@ -35,11 +35,19 @@ public sealed partial class VirtualMachine
                 FloatAt(xs, index), FloatAt(ys, index), FloatAt(zs, index),
                 (alpha << 24) | (color & 0xffffff), FloatAt(us, index), FloatAt(vs, index));
         }
-        Gfx.CreatePolygon(Read(a[0]), vertices, Read(a[9]));
+        Gfx.CreatePolygon(Read(a[0]), vertices, Read(a[9]), _rules.Gfx.PolygonTriangleLists);
         return StepResult.Next;
 
         float FloatAt(VmAddress array, int index)
             => BitConverter.Int32BitsToSingle(unchecked((int)ReadFloatCell(array.Offset(index))));
+    }
+
+    // 0x340 (mode): the device's cull mode (op_0x340_set_cull_mode@0x4272d0, AGE 4.48I). 珊海王の円環's MAP and SETMAPTEX
+    // pass 1, D3DCULL_NONE, before they build the map's polygons.
+    private StepResult OpSetCullMode(Instruction ins, int pc)
+    {
+        Gfx.SetCullMode(unchecked((int)Read(ins.Args[0])));
+        return StepResult.Next;
     }
 
     // 0x321 (handle)(stage)(surface slot): the surface of texture stage 0 or 1; a negative slot is none. Native

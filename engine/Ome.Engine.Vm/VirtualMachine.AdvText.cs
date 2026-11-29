@@ -120,22 +120,70 @@ public sealed partial class VirtualMachine
             _text.ShowHiddenRun(liveRun, layoutSlot, _cur.Script.Name, endsLookupSpan: _scene.PresentedMessage == null);
             return true;
         }
-        // A reveal runs (run-state 0x20000000) unless fast-forward or a finished-until-wait page publishes at once. Its
-        // tick tests a held action 6 before it polls the latch.
+        // In AGE 4.48I's text batch (op 0x304) the run is only appended: op 0x305 reveals the batch.
+        if (_text.TextBatchOpen)
+        {
+            _text.ShowRun(Gfx, liveRun, layoutSlot, _cur.Script.Name, lookup,
+                          endsLookupSpan: _scene.PresentedMessage == null);
+            return true;
+        }
+        StartRevealService();
+        _text.ShowRun(Gfx, liveRun, layoutSlot, _cur.Script.Name, lookup, endsLookupSpan: _scene.PresentedMessage == null);
+        if (_text.IsRevealing) _waits.WaitForTextReveal(Gfx, _text);
+        return true;
+    }
+
+    // A reveal runs (run-state 0x20000000) unless fast-forward or a finished-until-wait page publishes at once. Its tick
+    // tests a held action 6 before it polls the latch.
+    private void StartRevealService()
+    {
         bool reveals = _text.MessageGlyphDelayMilliseconds > 0 && !AdvFastForwardActive
                        && !_text.TextRevealsFinishedUntilWait;
         if (reveals) _skip.ServiceRevealStart(InputBindings);
         OfferHeldTriggersToReveal();
-        _text.ShowRun(Gfx, liveRun, layoutSlot, _cur.Script.Name, lookup, endsLookupSpan: _scene.PresentedMessage == null);
+    }
+
+    // 0x304: begin a text batch (AGE 4.48I's op_0x304_begin_text_batch@0x419d60): until op 0x305, ops 0x6e and 0x196
+    // append their runs and publish nothing.
+    private StepResult OpBeginAdvTextBatch(Instruction ins, int pc)
+    {
+        _text.BeginTextBatch();
+        return StepResult.Next;
+    }
+
+    // 0x305: end the batch (op_0x305_end_text_batch@0x41ab70). With a run appended it tests message:ReadTextSkip as op
+    // 0x6e does, then reveals the batch's glyphs as one run, which the reveal wait services.
+    private StepResult OpEndAdvTextBatch(Instruction ins, int pc)
+    {
+        if (!_text.TextBatchAppended)
+        {
+            _text.EndTextBatch(Gfx);
+            return StepResult.Next;
+        }
+        ApplyReadTextSkip();
+        StartRevealService();
+        _text.EndTextBatch(Gfx);
         if (_text.IsRevealing) _waits.WaitForTextReveal(Gfx, _text);
-        return true;
+        return StepResult.Next;
+    }
+
+    // 0x303 (layout, mode, x): the layout's row alignment (AGE 4.48I's op_0x303_set_layout_row_alignment@0x4262b0 over
+    // adv_text_layout_set_row_alignment@0x4552a0): mode 1 centres each row at x, 2 puts its right edge there, 0 leaves
+    // it. The publishers move each glyph by its row's offset as they bind it. Layout 0 is the current one.
+    private StepResult OpSetAdvTextRowAlignment(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        _text.History.SetRowAlignment((int)Read(a[0]), unchecked((int)Read(a[1])), unchecked((int)Read(a[2])));
+        return StepResult.Next;
     }
 
     private StepResult OpShowText(Instruction ins, int pc)
     {
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
-        ApplyReadTextSkip();
+        // AGE 4.48I's op 0x6e tests no ReadTextSkip in a batch: op 0x305 does.
+        if (!_text.TextBatchOpen) ApplyReadTextSkip();
         foreach (var o in a)
         {
             if (!IsStr(o)) continue;
@@ -188,6 +236,8 @@ public sealed partial class VirtualMachine
         Gfx.SnapshotSurfaceRecords();   // native page snapshot that numbered saves write
         _saves.Profile.ReadText.CommitPending();
         ApplyReadTextSkip();
+        // AGE 4.48I's op 0x71 clears ctx+0x77968, which ends a wheel advance's fast-forward.
+        _skip.EndWheelFastForward();
         return StepResult.Next;
     }
 
@@ -280,6 +330,19 @@ public sealed partial class VirtualMachine
         int surface = (int)Read(a[0]), x = (int)Read(a[1]), y = (int)Read(a[2]);
         string text = ReadStr(a[3]);
         _text.DrawStringToSurface(surface, x, y, text, _text.Style, Present(text, ins, a[3]));
+        return StepResult.Next;
+    }
+
+    // 0x221 (surface slot, x, y, string): the string down a column of the surface in the vertical font
+    // (op_0x221_draw_vertical_text_to_surface@0x4237b0 in 4.48I, the same since 4.33G; docs/engine-re.md, "Vertical
+    // strings").
+    private StepResult OpDrawVerticalString(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (DrawSurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        int surface = (int)Read(a[0]), x = (int)Read(a[1]), y = (int)Read(a[2]);
+        string text = ReadStr(a[3]);
+        _text.DrawVerticalStringToSurface(surface, x, y, text, _text.Style, Present(text, ins, a[3]));
         return StepResult.Next;
     }
 
@@ -526,6 +589,39 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         _text.Style = _text.Style with { FontFace = ReadStr(a[0]) }; return StepResult.Next;
+    }
+
+    // 0x300 (layout, a, b): AGE 4.48I's op_0x300_set_layout_pair@0x4261b0 writes ctx+0x778f0[layout] = (its bit 0x10000)
+    // | a and ctx+0x77918[layout] = b, unchecked, which nothing in the build reads and op 0x9's reset zeroes; 珊海王の円環's
+    // CONFIG passes (9, 1, 1000) before its sample text and (9, 0, 0) as it leaves. The two arrays have ten entries,
+    // so the port halts past layout 9 as for the layout ops (LayoutSlotRefused); it reads the other operands and keeps
+    // nothing.
+    private StepResult OpStoreLayoutPair(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        _ = Read(a[1]);
+        _ = Read(a[2]);
+        return StepResult.Next;
+    }
+
+    // 0x301 (layout): AGE 4.48I's op_0x301_clear_layout_glyphs@0x426210 zeroes ctx+0x77940[layout], which nothing reads,
+    // and rewinds the layout's publication (TextManager.RewindPublishedAdvTextLayout), both unchecked: the port halts
+    // past layout 9 (LayoutSlotRefused).
+    private StepResult OpRewindAdvTextLayout(Instruction ins, int pc)
+    {
+        if (LayoutSlotRefused(ins, Read(ins.Args[0])) is { } refused) return refused;
+        _text.RewindPublishedAdvTextLayout(Gfx, unchecked((int)Read(ins.Args[0])));
+        return StepResult.Next;
+    }
+
+    // 0x2fe (face): the ruby font's face (AGE 4.48I's op_0x2fe_set_ruby_font_face@0x432050, text_set_ruby_font_face
+    // @0x431b50), as op 0x1a5 sets the primary one. Native traces a face its font list does not have, unless it is
+    // "AGE Extend", and uses it all the same; the port's raster backend resolves the face as it resolves op 0x1a5's.
+    private StepResult OpSetRubyFont(Instruction ins, int pc)
+    {
+        _text.Style = _text.Style with { RubyFontFace = ReadStr(ins.Args[0]) };
+        return StepResult.Next;
     }
 
     private StepResult OpComment(Instruction ins, int pc)

@@ -81,6 +81,7 @@
   "option.auto-wait-voice-end": "音声終了まで待つ",
   "option.smooth-text": "文字の縁をなめらかにする",
   "option.wheel-advance": "ﾏｳｽﾎｲｰﾙでﾒｯｾｰｼﾞを進める",
+  "option.wheel-skip": "ﾏｳｽﾎｲｰﾙでﾒｯｾｰｼﾞを進めたとき、次のﾒｯｾｰｼﾞまでｽｷｯﾌﾟ",
   "option.master-volume": "主音量",
   "option.bgm-volume": "BGM",
   "option.se-volume": "効果音",
@@ -91,6 +92,7 @@
   "option.lower-bgm-on-voice": "音声再生時にBGMﾎﾞﾘｭｰﾑを下げる",
   "option.lower-bgm-level": "音声再生時のBGMﾎﾞﾘｭｰﾑ",
   "option.effect-skip": "エフェクト中にキー入力でエフェクトをスキップ",
+  "option.effect-skip-wheel": "ｴﾌｪｸﾄ中にﾏｳｽﾎｲｰﾙでｴﾌｪｸﾄをｽｷｯﾌﾟ",
 
   "option.language": "表示言語",
   "option.window-size": "ｳｲﾝﾄﾞｳｻｲｽﾞ",

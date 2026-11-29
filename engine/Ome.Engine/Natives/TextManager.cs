@@ -163,6 +163,8 @@ public sealed partial class TextManager : ISurfaceListener
         public bool RevealsFinishedUntilWait;
         public RevealState? Reveal;
         public bool IsRevealing;
+        // AGE 4.48I's text batch (ops 0x304 and 0x305; ctx+0x7796c, which scene_context_init_reset@0x40dac0 clears).
+        public TextBatchState? TextBatch;
         public readonly Dictionary<int, AdvWaitIndicatorConfig> WaitIndicators = new();
         public readonly Dictionary<int, (AdvTextLayoutPresentationBinding Binding, AdvTextLayoutSnapshot Layout)> WaitIndicatorBindings = new();
         public readonly Dictionary<int, RetainedAdvWaitIndicatorPresentation> RetainedWaitIndicators = new();

@@ -810,6 +810,95 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   The onboarding target, P3 and M3 (`adding-a-game.md`), was reached on 2026-11-28. The item stays for the open points
   above, each with its own end; the sweep (P4) is the next target by the plan, unless the user sets another.
+- **Onboard 珊海王の円環 (sankai, AGE 4.48I, catalog `S4IC448`, scripts `SYS4448`).** The user, 2026-11-28: "Let's
+  start on the next game, sankai, and get it to P3/M3". The id is `sankai`, the install `games/sankai/`
+  (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 神のラプソディ's 4.46E. Work
+  is on `feature/sankai`. It stands at **P3** since 2026-11-28 and **M3** since 2026-11-29 (its manifest's
+  `support`).
+  - **Step 1, the intake, is done (2026-11-28):** every check passes (`build/games/sankai/intake.json`). 664 scripts
+    (469 base, 195 in three appends: `APPEND01.AAI` to `APPEND03.AAI`, selectors 1 to 3, 427, 135 and 531 entries),
+    2,007,370 instructions, 328 distinct opcodes. Catalog: 16,062 entries in six archives, 46 of them placeholders; it
+    ships the font AGE Extend (`AGE-EXTEND.TTF`, file 60). Saved prefix `[3469570, 1, 1008, 1, 1, 1]`, full banks
+    `[8198951, 30, 114261, 2, 2, 2]`. 50 settings pairs, no key and no file type the other games lack; its screen is
+    1280 by 720.
+    - **16 opcodes had no handler, at 11,381 sites:** `0x2ff` (10,036 sites in 205 scripts), `0x2fe` (1,189 in 220),
+      `0x304` and `0x305` (60 each, in SN0000, SN0010, SN0718 and SN5718), and `0x2c9`, `0x2cc`, `0x2cd`, `0x300` to
+      `0x303`, `0x306`, `0x307`, `0x221`, `0x257` and `0x340` (1 to 10 each). No supported game uses any of them.
+    - **Opcodes it uses that a supported game never does:** 魔導巧殻 and 神のラプソディ 33, 天秤のLa DEA。 40,
+      創刻のアテリアル 48, Kamidori 88, Verita 95, Himegari 101, 戦女神ZERO 106.
+  - **Step 2, the dump, is done (2026-11-28):** its `AGE.EXE` is packed, as 4.46E's is, and loads at `0x400000`. The
+    build is pinned in `operand_access.py` `ENGINES` with 4.46E's 15 accessors, aligned against 神のラプソディ and La DEA
+    unanimously. The Ghidra image `/sankai/4.48I` has its names ported from `/rhapsody/4.46E` and the registry. The
+    revision diff against 神のラプソディ has 24 rows that differ (`engine-re.md`, "神のラプソディ against 珊海王の円環"); eleven
+    opcodes are only 4.48I's. Its packer API sites are not restored and its imports not typed, as for the other packed
+    games.
+  - **Step 3, the profile, is done (2026-11-28):** `Profiles/sankai.json`, the engine build `Age448I` declared from
+    4.46E, the registry's observation and `SYS4448` snapshot, and operand access for the opcodes its scripts use. Its
+    outputs are in `build/games/sankai/` and its archives in `../extracted-sankai/`.
+  - **Step 4, the triage, is done (2026-11-28):** every differing row has a disposition (`engine-re.md`, "神のラプソディ
+    against 珊海王の円環, triaged"). Ported: the text batch, the row alignment of the publishers and History, the
+    per-voice volume, the wheel's and the effect skip's two bits, Auto's per-character delay after a voice, and the
+    polygon draw's triangle lists. All 16 opcodes are implemented. `catalog-scan`: no opcode without a handler.
+  - **Left out of step 4:** vertical text's finer points (`engine-re.md`, "Vertical strings"). Op `0x221`'s strings
+    are drawn, but not the dash joins of the two vertical drawers (`0xF041` to `0xF043` and `0xF151` to `0xF153`), the
+    escapement-1800 font and the drop of `0xF040` to `0xF044`, or the vertical calibration of a face that aspect mode
+    calibrates, which measures the face's vertical font where the port takes the horizontal widths; the portable
+    backend's vertical glyphs are made from the horizontal ones. And History's vertical row alignment
+    (`text_history_column_alignment_offset@0x456490`), which only a vertical History would use. Each is done when the
+    port draws it as native does, or when it is dropped with the user's word because no supported game shows it:
+    珊海王の円環's vertical strings are BRIEF's two.
+  - **Step 5, native driving, is done (2026-11-28):** `tools/drive/sankai.toml` (the packed 4.48I's `[native.*]`
+    values, found by code from 4.46E's; `engine-re.md`, "Driving native AGE") and the opening scenario
+    `sankai-opening.steps`.
+  - **Step 6, the boot, is done (2026-11-28):** the natural boot reaches SC0700's first page with no opcode skipped,
+    and the opening scenario passes on both targets.
+  - **Step 7, the shell, the settings and the saves, is done (2026-11-28): P3.** `engine-re.md`, "神のラプソディ
+    against 珊海王の円環, triaged", step 7. AGERC's ﾒｯｾｰｼﾞ page loses the window's opacity and gains the wheel's skip check, its その他 page
+    the wheel's effect skip (`ShellRules` in `Age448I`), and dialog 10 its widths (the profile's `textEntry`). The
+    settings, two new keys among them, and the saves match native both ways (`sankai-options.steps`,
+    `sankai-save-load.steps`), and the profile writes.
+  - **Step 10's scripts are done (2026-11-28): M1.** All 664 scripts round-trip at both levels and at their fixed
+    points, and the 190 scenes the rebuild gate lists, the appends' nine among them, rebuild equivalent from core and
+    from idiomatic source and pass the patch probe. `mods/sankai-base` carries `sankai.adv` (66 speakers from CNINIT's
+    names, the scene header's 32 units, 37 library subs, La DEA's names where the two share a sub), which lifts 13,898
+    of the scenes' 14,287 pages, 72.1% of the instructions. Its example `example.sankai-tutorial-line` runs on both
+    targets (`sankai-tutorial-line.steps`); an English test package ran in the port; the guide is
+    `docs/modding/games/sankai.md`, and the launcher's art is `eu17/`. The rebuild gate now runs every lettered SP
+    scene (`SP0051A.BIN`, 28 of them in five games) and 珊海王の円環's four story-mode SN scenes as well, which its
+    pattern had skipped: 珊海王の円環's 199 scenes and the other 28 rebuild equivalent from core and from idiomatic
+    source and pass the patch probe.
+  - **Step 9 is done: M2 (2026-11-29).** The data document `sankai-data-tables.md` (the 41 boot tables INIT2 calls,
+    the three appends' AUTORUN, the hook chains of 32 slots, the world's and the battle field's chains and the 19
+    scripts run on demand), the registry `vm-map/globals-sankai.toml` with 717 names, 53 record tables and the scopes
+    `world` (1 to 29) and `battle_field` (0 to 373), the script index (664 scripts), 280 script notes
+    (`vm-map/scripts-sankai.toml`) and the entity declarations (21 kinds, the relation `given_in`; 13 of the export's
+    951 pictures are explicit: 灰淵の海姫's four and the second append's magazine covers). The layout tool gained
+    珊海王の円環's 40 leaders. What M2 leaves open:
+    - **The data document's "What is not decoded":** arrays with no reader or no writer, fields read but not
+      understood (CLINIT's requirements and seven of its nine stats, the factions' AI fields, SETSSBONUS's cases past
+      4), and the routines (`RTN_*`) and the 43 scripts the notes leave out because the document does not describe
+      them. Each is done when that document and the registry say it.
+    - **What the export leaves out:** 1,356 cells the builders write with no name (most of them the map objects' and
+      magics'), and 10 ADDITEM calls whose item is computed. Two of its findings are the game's own: legion set 980,
+      which LBINIT writes without the marker SETLEG looks for, and the map objects 111 and 112, whose pictures are
+      smaller than their frame.
+  - **The base mod level, M3, is reached (2026-11-29).** `mods/sankai-base/` declares six events at twelve named
+    points (`vm-map/patch-points-sankai.toml`): the boot's data layered and ready (INIT2), a world's tables written
+    (`sankai.world.loaded`: SETWORLD for a new world and on a load, the sea map's second walk after its 「…に移動しますか？」
+    and two debug screens), a battle field's (`sankai.field.loaded`: FIELD, BRIEF and MAP), a battle's close and each
+    unit's experience award (AFTERMATH). It accepts `sankai.tables` (boot tables at `sankai.data.layered`, a world's
+    settings, zones and sea areas through the scope `world`, a field's settings, walls, exit areas, objects and grid
+    through the scope `battle_field`) and gives `give_item` (ADDITEM). `ome-records` 1.1.0 writes a one-record table's
+    single cells through the base mod's scalars (`one = "cell"` or `"row"` in the record map), which world_map and
+    field_setting need; it fixed 姫狩りダンジョンマイスター's stage goals too, which wrote nothing before (`himegari-base`
+    1.3.1). `ModLuaLinkTests` binds every event on the install and runs INIT2 with the boot events, with a world part
+    on a load, and the helper. In the port, `port/sankai-debug-battle.steps` runs the three examples through the debug
+    menu: 戦闘１'s battle on field 79 with the field part, won to its RESULT with six awards and the close, then
+    全体マップ, a save and its load, which rebuilds world 1 with the world part. What M3 leaves open:
+    - **Loaders without an event:** BTANINIT's effects, SETUN's battle units, FRINIT's force growth, DCINIT's dock
+      investments, SHINIT's offers and DDINIT's deeds. Done when a mod needs one and it is added, or never.
+    - **A lost battle** has not been played to its end in a run, so `sankai.battle.close` has been raised only with
+      winner 0. Done when a run loses one (the sweep, P4).
 - **Onboard 天秤のLa DEA。 (ladea, AGE 4.45D, catalog `S4IC445`, scripts `SYS4445`).** The user, 2026-11-26: "Let's
   get ladea added and brought up to p3/m3 next". The id is `ladea`, the install `games/ladea/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 魔導巧殻's 4.43B. Work is on

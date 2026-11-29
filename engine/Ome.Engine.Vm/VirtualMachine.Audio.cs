@@ -157,6 +157,25 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x2ff (voice, scale): voice N's next play is at the scale, hundredths of a percent of its level (AGE 4.48I's
+    // op_0x2ff_arm_next_voice_volume@0x426160). Native indexes its arrays with the voice unchecked.
+    private StepResult OpArmNextVoiceVolume(Instruction ins, int pc)
+    {
+        long voice = Read(ins.Args[0]);
+        if (VoiceRefused(ins, voice) is { } refused) return refused;
+        _audio.ArmNextVoiceVolume((int)voice, unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
+    // 0x302 (voice, scale): the voice playing on voice N goes to the scale now (op_0x302_set_voice_volume_now@0x426250).
+    private StepResult OpSetVoiceVolume(Instruction ins, int pc)
+    {
+        long voice = Read(ins.Args[0]);
+        if (VoiceRefused(ins, voice) is { } refused) return refused;
+        _audio.SetVoiceVolume((int)voice, unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
     // 0x2f8 (4.45D): voice N's pan (op_0x2f8_set_voice_n_pan@0x425e00 calls the channel worker on 12 + N, which traces
     // a channel past 14 and skips it; a negative voice reaches another channel or outside the table).
     private StepResult OpSetVoicePan(Instruction ins, int pc)

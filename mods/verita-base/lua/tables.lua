@@ -11,6 +11,8 @@ local g = maid.names.g
 local applier = records.applier {
     map = require("generated.tables"),
     table = maid.names.table,
+    -- A one-record table's single cell is written through the base mod's scalars.
+    g = maid.names.g,
     labels = { "boot", "map" },
     -- The event each label is applied at: a document with a part at an event this install does not raise is refused
     -- whole, rather than applied in part (spec §6.2).

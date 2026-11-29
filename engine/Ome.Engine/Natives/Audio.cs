@@ -62,6 +62,11 @@ public sealed partial class Audio : IFastForwardListener
         public int DuckControl;                // op 0x1cf: bit 0 suppresses the duck and its release; 0x10000 one-shot
         public readonly DelayedStart?[] DelayedStarts = new DelayedStart?[SoundEffectChannelCount];
         public readonly int[] VoiceMuteFlags = new int[MaxVoices];
+        // AGE 4.48I's per-voice volume (ctx+0x14cb8[N] and +0x14cc4[N]): op 0x2ff arms the voice's next play at a scale
+        // (bit 0), which the play promotes as it promotes a mute request; op 0x302 sets 0x10000 and applies its scale to
+        // the voice playing. Ops 0x1bc and 0x2f6 clear the flags.
+        public readonly int[] VoiceVolumeFlags = new int[MaxVoices];
+        public readonly int[] VoiceVolumeScales = new int[MaxVoices];
         // message_skip_queued_voice_id/arg, one per voice: the last voice started while fast-forward ran, played when it
         // ends.
         public readonly VoiceStart?[] HeldVoices = new VoiceStart?[MaxVoices];

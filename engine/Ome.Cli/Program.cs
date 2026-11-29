@@ -203,13 +203,13 @@ if (command == "oms-append")
 if (command == "oms-rebuild")
 {
     // Open Maid Script gate 3: canonical rebuild (no sidecar) must be VM-trace-equivalent on the scenes.
-    // Scenes default to every SC/SP scene, an append's ($1$SC6000.BIN) among them, walked page by page
-    // (--halt-at-wait stops at the first prompt); --boot starts them from the profile's data-table bootstrap, itself run
-    // on both catalogs.
+    // Scenes default to every SC/SP/SN scene, an append's ($1$SC6000.BIN) and a lettered part (SP0051A.BIN) among
+    // them, walked page by page (--halt-at-wait stops at the first prompt); --boot starts them from the profile's
+    // data-table bootstrap, itself run on both catalogs. SN is 珊海王の円環's story mode (NOVEL's scenes).
     var rebuildScenes = OptionValue("--scene") is { } onlyScene
         ? new List<string> { onlyScene }
         : catalog.EnumerateScripts().Select(packed => packed.Asset.Name.ToUpperInvariant())
-            .Where(n => Regex.IsMatch(n, @"^(\$\d+\$)?S[CP]\d{4}\.BIN$")).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+            .Where(n => Regex.IsMatch(n, @"^(\$\d+\$)?S[CPN]\d{4}[A-Z]?\.BIN$")).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
     IReadOnlyList<string> bootScripts = [];
     if (args.Contains("--boot"))
     {

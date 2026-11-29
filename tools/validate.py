@@ -597,6 +597,22 @@ def build_gate_plan(
                     low_memory_profile_environment,
                 )
             )
+        elif context.profile_id == "sankai":
+            gates.append(
+                Gate(
+                    "natural-boot-acceptance",
+                    f"C# natural boot/ADV acceptance ({context.profile_id})",
+                    (
+                        "dotnet", "test", "engine/Ome.Engine.Tests/Ome.Engine.Tests.csproj",
+                        "--no-restore", "--nologo", "--verbosity", "minimal",
+                        "--filter",
+                        "FullyQualifiedName=NaturalBootIntegrationTests."
+                        "SankaiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage",
+                    ),
+                    600,
+                    low_memory_profile_environment,
+                )
+            )
         else:
             raise ValueError(
                 f"Profile {context.profile_id!r} has no full-validation terminal gate"

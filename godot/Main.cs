@@ -727,6 +727,9 @@ public partial class Main : Godot.Control
         {
             SleepScale = sleepScale,
             ClickOnUp = _catalog.StartupSettings.ClickOnUp,
+            WheelAdvanceBits = engineBuild.Rules.Input.WheelAdvanceBits,
+            EffectSkipBits = engineBuild.Rules.Input.EffectSkipBits,
+            WheelKeyDownAction = _catalog.StartupSettings.WheelKeyDownAction,
         };
         // The Auto delays come from SYS4REG.INI's [message] (the save native writes them back at shutdown).
         if (_saves.Settings is { } messageSettings) skipAndAuto.ReadSettings(messageSettings);

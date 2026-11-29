@@ -59,6 +59,15 @@ public sealed partial class VirtualMachine
         Gfx.SetObjectAnchor(Read(a[0]), (ReadNumber(ins, 1), ReadNumber(ins, 2), ReadNumber(ins, 3))); return StepResult.Next;
     }
 
+    // 0x257 (first handle)(count)(x)(y)(z): op 0x217's anchor for every object in the range
+    // (op_0x257_set_object_range_anchor@0x425510 in AGE 4.48I, which reads the three as floats).
+    private StepResult OpGfxSetAnchorRange(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        Gfx.SetObjectAnchorRange(Read(a[0]), Read(a[1]), (ReadNumber(ins, 2), ReadNumber(ins, 3), ReadNumber(ins, 4)));
+        return StepResult.Next;
+    }
+
     // 0x219 (handle)(a)(b)(c) -> V24
     private StepResult OpSetGfxGeom3B(Instruction ins, int pc)
     {

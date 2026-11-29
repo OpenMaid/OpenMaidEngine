@@ -83,8 +83,16 @@ public sealed partial class TextManager
         // the pending record at the cursor, just past the last glyph.
         int anchorX = 0;
         int anchorY = 0;
+        int? rowOffset = null;
         if (_scene.WaitIndicatorFollowLastGlyph && _scene.LayoutCursors.TryGetValue(layoutSlot, out var cursor))
+        {
             (anchorX, anchorY) = cursor;
+            // AGE 4.48I moves it by the row offset of the record at the reveal index, which at a wait is the pending
+            // record, on the layout's current row.
+            if (History.GetRowAlignment(layoutSlot) is { Aligns: true } alignment
+                && _scene.RetainedTextLayouts.TryGetValue(layoutSlot, out RetainedAdvTextLayoutPresentation? text))
+                rowOffset = text.RowOffset(alignment, LayoutRow(layoutSlot), pendingLeft: cursor.X);
+        }
         // The marker the previous projection left at the same handle is the new one's to move or erase.
         int publishedFrame = _scene.RetainedWaitIndicators.GetValueOrDefault(layoutSlot) is { IsPublished: true } previous
                              && previous.Binding.WaitIndicatorObjectHandle == retained.Binding.WaitIndicatorObjectHandle
@@ -98,7 +106,7 @@ public sealed partial class TextManager
                 retained.Layout.OriginY,
                 anchorX,
                 anchorY,
-                publishedFrame);
+                publishedFrame) { RowOffsetX = rowOffset };
     }
 
     /// <summary>Op 0x1ce. Stopping erases the marker at once, as native's handler does (4.43B 0x41f4b0: frame -2 while

@@ -19,5 +19,9 @@ namespace Ome.Engine.Model;
 /// and the world at once, as AGE 4.43B's camera (0x48a050) does whenever the display exists; older builds' hand them
 /// only at the next device setup. Only the snow projects with the transforms it was handed (docs/engine-re.md, "Arterial
 /// against 魔導巧殻, triaged").</param>
+/// <param name="PolygonTriangleLists">Whether bit 1 of op 0x320's flags makes a polygon a triangle list, its vertices
+/// taken three at a time, when bit 0 (a fan) is clear. AGE 4.48I's gfx_render_polygon (<c>0x49ffe0</c>) draws
+/// D3DPT_TRIANGLELIST for it; older builds draw a strip whatever bit 1 is (docs/engine-re.md, "神のラプソディ against
+/// 珊海王の円環, triaged").</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
-                              bool CameraHandsEffectsTheView = false);
+                              bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false);

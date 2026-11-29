@@ -56,6 +56,18 @@ VERIFIED_IGNORED = {
     (0x1A7, 1),   # comment: handler only sets the instruction length (SYS4422 0x416630, SYS4433 4.33G 0x416dd0)
 }
 
+# Operands a handler reaches only in the cases of a switch, through a jump table the walk does not follow. Each
+# handler is read by hand in every build that has it; an operand the walk does find keeps the walk's kinds.
+# {(op, operand): kinds}.
+SWITCH_CASES = {
+    # op_0x2c9_handler (4.24J /v2 0x42c650, 4.46E 0x432170, 4.48I 0x433210; the same code in every build from 4.24J,
+    # ported at similarity 1.00): switches on operand 2's type, an int array (0x8003, 0x8009) or a string array
+    # (0x8005, 0x800b), resolves it with vm_operand_resolve_address(2) and grows it to operand 3 + 1 elements, then
+    # binds operand 1 to that element with vm_pointer_operand_bind_element(1, ...).
+    (0x2C9, 1): ["bind"],
+    (0x2C9, 2): ["address"],
+}
+
 # Operands a handler reaches through a loop's computed index, which the backward argument scan cannot resolve. Each
 # handler is read by hand, and build() checks the entry against the walk: the call sites it leaves unresolved, each run
 # once per iteration, must make the entry's accesses exactly, as many of each kind, or the report stops.
@@ -78,6 +90,11 @@ LOOP_INDEXED = {
     ("rhapsody", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                               7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("rhapsody", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 4.48I's op_0x2ef_handler@0x430140 and op_0x2f1_handler@0x4305b0 are 4.46E's: the revision diff calls both
+    # "same" (build/revision-diff/rhapsody-sankai.json).
+    ("sankai", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                            7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("sankai", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -275,6 +292,26 @@ _RHAPSODY_ACCESSORS = {
     0x42A250: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 珊海王の円環 AGE 4.48I, from --align-accessors against rhapsody and ladea (the same fifteen, every alignment
+# unanimous, 2026-11-29).
+_SANKAI_ACCESSORS = {
+    0x41B8C0: Accessor("read", 1, "vm_operand_fetch"),
+    0x41BC60: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x41AFB0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x429210: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x41B320: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x42A360: Accessor("write", 1, "vm_operand_write"),
+    0x432090: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x42A8B0: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x4185D0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x4184A0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x429D50: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x4183F0: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x4182C0: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x418340: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x42AE10: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -313,6 +350,11 @@ ENGINES: dict[str, EngineFacts] = {
     # (default handler 0x418090). The C runtime starts at the operator new thunk 0x5f2d18, whose bytes match La DEA's
     # 0x5f3058.
     "rhapsody": EngineFacts(0x414B60, 0xA4F24, _RHAPSODY_ACCESSORS, runtime_start=0x5F2D18, version="4.46E"),
+    # 珊海王の円環, AGE 4.48I, dumped 2026-11-29 (a profile since the same day). The ctx constructor at 0x415150, with
+    # 神のラプソディ's 0x414b60's prologue and its table fill 0x79d bytes in, fills the opcode table at ctx+0xa5004
+    # (default handler 0x418740; 523 handlers, 4.46E's and 0x2fe to 0x307 and 0x340). The C runtime starts at the
+    # operator new thunk 0x5f4aa8, whose bytes and the 32 before them match 神のラプソディ's 0x5f2d18.
+    "sankai": EngineFacts(0x415150, 0xA5004, _SANKAI_ACCESSORS, runtime_start=0x5F4AA8, version="4.48I"),
 }
 
 
@@ -629,6 +671,8 @@ def registry_contracts(model: M.Model, reports: dict[str, dict]) -> dict[int, di
                 kinds = record["args"].get(str(index))
                 if kinds is None and (op, index) in VERIFIED_IGNORED:
                     kinds = ["ignored"]
+                if kinds is None and (op, index) in SWITCH_CASES:
+                    kinds = list(SWITCH_CASES[(op, index)])
                 if kinds is None:
                     missing.append(f"0x{op:x} operand {index}: no {abi} native access")
                     continue

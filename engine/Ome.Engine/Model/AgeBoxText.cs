@@ -73,6 +73,8 @@ public static class AgeBoxText
     /// <summary>A resource id past its append catalog: <c>{0}</c> is the name native gives it (ERROR), <c>{1}</c> the
     /// index.</summary>
     public const string AppendFileOpenFailed = "error.append-open";
+    /// <summary>AGE 4.48I's op 0x2c9 was given a negative vector index: <c>{0}</c> is the index.</summary>
+    public const string VectorIndexInvalid = "error.vector-index";
 
     /// <summary>AGE's wording, by key. <see cref="DebugLocation"/> takes the file, the address in hex, the source
     /// line, the command name, the opcode and the depth.</summary>
@@ -113,6 +115,7 @@ public static class AgeBoxText
         [AgercExportMissing] = "{0}のアドレス取得に失敗しました．\n\nERRORCODE = {1}",
         [AppendCatalogMissing] = "拡張ファイル情報ファイル {0} は読み込まれていません．",
         [AppendFileOpenFailed] = "拡張ファイル {0} を開くことが出来ません．{1}",
+        [VectorIndexInvalid] = "可変配列のインデックス {0} は不正です",
     };
 
     /// <summary>A box's buttons' keys, in its order: 中止, 再試行, 無視 (mode 7); はい, いいえ (mode 5); 再試行, キャンセル

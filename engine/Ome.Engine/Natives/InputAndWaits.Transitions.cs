@@ -20,16 +20,30 @@ public sealed partial class InputAndWaits
     /// effect's endpoint. A run-state-0x400 effect does not poll while service-flags bit 0 is set. False when the
     /// service does not poll: the trigger stays in the latch (VirtualMachine.HoldTriggers) for the next service that
     /// does.</summary>
-    public bool TryPollEffectTriggers(int actionMask, bool effectSkipOnClick)
+    /// <param name="actionMask">The triggered actions.</param>
+    /// <param name="effectSkipOnClick">Whether the services poll (system:EffectSkipOnClick).</param>
+    /// <param name="clickSkips">Whether action 4 forces the effect: always before AGE 4.48I, which needs the setting's
+    /// bit 0.</param>
+    /// <param name="wheelSkipAction">AGE 4.48I with the setting's bit 1: set:WheelKeyDown's action, which forces the
+    /// effect too; -1 for none.</param>
+    public bool TryPollEffectTriggers(int actionMask, bool effectSkipOnClick, bool clickSkips = true,
+                                      int wheelSkipAction = -1)
     {
-        if (!effectSkipOnClick || !_scene.TransitionWaiting) return false;
-        bool polls;
-        if (_scene.ForegroundGfx is { } foreground) polls = (foreground.AnimationServiceFlags & 1) == 0;
-        else polls = _graphics.ScreenTransitionPending;
-        if (!polls) return false;
+        if (!effectSkipOnClick || !EffectServicePolls()) return false;
         _timeline?.State("effect-input-polled", new() { ["actions"] = actionMask });
-        if ((actionMask & (1 << InputBindings.AdvanceAction)) != 0) TryForceActiveTransition("advance");
+        bool click = clickSkips && (actionMask & (1 << InputBindings.AdvanceAction)) != 0;
+        bool wheel = wheelSkipAction is >= 0 and < 32 && (actionMask & (1 << wheelSkipAction)) != 0;
+        if (click || wheel) TryForceActiveTransition(click ? "advance" : "wheel");
         return true;
+    }
+
+    // Whether the effect service parking the VM polls input: a run-state-0x400 effect unless service-flags bit 0 is set,
+    // a legacy screen transition while it is pending.
+    private bool EffectServicePolls()
+    {
+        if (!_scene.TransitionWaiting) return false;
+        if (_scene.ForegroundGfx is { } foreground) return (foreground.AnimationServiceFlags & 1) == 0;
+        return _graphics.ScreenTransitionPending;
     }
 
     private bool TryForceActiveTransition(string source)

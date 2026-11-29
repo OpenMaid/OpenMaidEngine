@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Nine builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Ten builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -193,6 +193,7 @@ revision changes; a sweep then checks the rows that matter. Nine builds have dum
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
+| `sankai` | 珊海王の円環, being added | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -458,6 +459,21 @@ match La DEA's `0x5f3058`. The Ghidra image is `/rhapsody/4.46E/range_00400000.b
 accessors, 858 functions got a name and plate, 67 of them new functions. Its packer sites are not restored and its
 imports not typed.
 
+**珊海王の円環 (`sankai`).** `games/sankai/` was taken in on 2026-11-28 (`Ome.Cli intake`; the report is
+`build/games/sankai/intake.json`). Its `AGE.EXE` (1,422,848 bytes, dated 2016-06-06, SHA-256
+`52790e105fa37236e2d724496a7e080c621001cab4f75e12e44fd0ccfc140a7e`) reads `FileVersion` `4.48I`, and its product
+version is 4.48.9.0. Its catalog is `S4IC448` and its scripts are `SYS4448`, newer than any build in the table, with
+three appends (`APPEND01.AAI` to `APPEND03.AAI`, 427, 135 and 531 entries). It is packed as 4.46E is: eight sections,
+five unnamed, the entry at `0x401000`, and no base relocations. `dump_engine.py --game sankai --spawn` dumped it from a
+scratch copy, and the install checked unchanged; the module spans 3,727,360 bytes (`build/games/sankai/engine-dump/`).
+The table fill found the constructor at `0x415150`, the table at `ctx+0xa5004`, and the table holds 523 handlers:
+4.46E's 512 and the eleven ops `0x2fe` to `0x307` and `0x340`. `operand_access.py --align-accessors` aligned 4.46E's
+15 accessors against 神のラプソディ and against La DEA, every alignment unanimous. The C runtime starts at `0x5f4aa8`. The
+Ghidra image is `/sankai/4.48I/range_00400000.bin`. `tools/ghidra_port_names.py rhapsody sankai` paired 3,469
+functions (356 of them by a unique string) and ported 831 of `/rhapsody/4.46E`'s 1,252 named or commented functions;
+with the eleven handlers named from the registry and the 15 accessors, the image carries the names the triage below
+uses. Its packer sites are not restored and its imports not typed.
+
 **Himegari against Verita (2026-11-24).** 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
@@ -535,6 +551,21 @@ helpers 126 / 2 / 1, 9 unpaired. Two opcodes are only 4.46E's (`0x2fc`, `0x2fd`)
 - four rows whose only fact is one context field (`0x2` and `0xae` through `0x40f8d0=0x40f110`, `0x216`, `0x7d`).
 
 The triage is below ("天秤のLa DEA。 against 神のラプソディ, triaged").
+
+**神のラプソディ against 珊海王の円環 (2026-11-28).** 4.46E against 4.48I: 423 `same`, 65 `minor`, 24 `differs`;
+helpers 99 / 29 / 4, none unpaired. Eleven opcodes are only 4.48I's (`0x2fe` to `0x307`, `0x340`), and none only
+4.46E's (`build/revision-diff/rhapsody-sankai.md`). The differences:
+- `0x6e`, `0x196`, `0x7d` and `0x1d1`, whose text records grow from `0x74` to `0x78` bytes, and the first two gain a
+  test of bit `0x10000` (the text batch);
+- `0x1d1`, `0x82` and `0x2cf`, which gain the mask `0x6000000e` and the bits 9 (the row alignment);
+- the voice plays `0xc4`, `0x2f4` and `0x1bd` (bits 1 and `0x10000`), and `0x1bc` and `0x9` (two new fields);
+- `0x20c` and `0x222` (bit 2 in the polygon draw), `0xfa` (bit 1), and `0x2cf` with the helper `0x4892d0=0x48aee0`
+  (the constant 22, `D3DRS_CULLMODE`);
+- the numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`), with constants 220 lower;
+- `0x1ff`, whose two calls moved into a helper, and one context field each in `0xae`, `0x72`, `0x2`, `0x216` and
+  `0x71`.
+
+The triage is below ("神のラプソディ against 珊海王の円環, triaged").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 
@@ -631,7 +662,8 @@ cell's blank rows clear that ink, and the black box's leave it. No text of 天�
 dash in its strings follows a dash. The port takes the rule from `TextRules.DashStrip` (`DashStripRows.BlackBox` in
 `Age445D`, `Cell` before it) wherever it joins; `ExtendedGlyphTests` draws a kanji and a `0xF043` under both.
 
-Both 4.43B and 4.45D also join dashes in two vertical drawers, and the port has neither, as it has no vertical text.
+Both 4.43B and 4.45D also join dashes in two vertical drawers. The port draws vertical strings since 珊海王の円環
+("Vertical strings", in "神のラプソディ against 珊海王の円環, triaged") but has neither join (`backlog.md`).
 4.45D's `text_draw_glyph_string_vertical@0x46b5c0` records where the ink of a `0xF041` or `0xF042` ends. After the next
 `0xF042` or `0xF043` it fills the gap from there. `text_draw_glyph_string_vertical_effect@0x4706c0` does the same for
 `0xF151` to `0xF153`. 4.43B's are `0x46b070` and `0x4701b0`.
@@ -1242,6 +1274,146 @@ sizes"): until then each glyph was a pixel narrower than native's.
   round, each target's save resumes page 4 on the other, with the same frame but for the page-wait indicator, and the
   two targets' saves of the loaded page differ only in the time and the play seconds.
 
+### 神のラプソディ against 珊海王の円環, triaged (2026-11-28)
+
+Every one of the report's 24 differing opcodes and its four differing helpers has a disposition (`adding-a-game.md`,
+step 4). Each pair was decompiled from `/rhapsody/4.46E` and `/sankai/4.48I` (45 function pairs: the handlers and
+every function a row localizes to, and the input poll) and compared by hand. Addresses are 4.46E's first, then
+4.48I's; the names are in the 4.48I image, with plates.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The text batch: ops `0x304` and `0x305` (below) bracket show-texts that append their runs and publish nothing; in a batch op `0x6e` tests no `ReadTextSkip`, arms no timer and sets the layout's flag `0x10000` | `op_0x6e_show_text` (`0x41dba0`=`0x41e480`), `op_0x196_display_furigana` (`0x41ec40`=`0x41f5a0`) | real, ported: `TextManager.BeginTextBatch` and `EndTextBatch` |
+| The text record grows by a dword: `+0x74` is the layout's row count (`+0x11c`) when the record was made, which History's row alignment reads | `0x6e`, `0x196`, `0x7d`, `0x1d1` through `adv_text_publish_next_glyph` (`0x4597a0`=`0x45aab0`), `adv_text_draw_ruby_over_row` (`0x462e20`=`0x4644b0`) and `adv_text_publish_next_glyph_vertical` (`0x458cd0`=`0x459f40`) | real, ported: a record's row in `AdvTextHistory` |
+| The row alignment (op `0x303`, "Row alignment" below): every publisher, History and the redraws move a glyph by its row's offset; they skip the records flagged `0x6000000e` and end a row at the flags 9 | `op_0x1d1_render_text_history` (`text_history_render_records@0x465fa0`), op `0x82` (`text_redraw_retained_group@0x464a80`, the vertical `0x460b40`), op `0x2cf` (`adv_text_redraw_live_records@0x467b60`) | real, ported: `AdvTextHistory.RecordRowOffset` and `LiveRecordRowOffset`; the vertical History form (`text_history_column_alignment_offset@0x456490`) is not (`backlog.md`) |
+| Per-voice volume (ops `0x2ff` and `0x302`, below): a play promotes the armed scale (bit 0 to `0x10001`) and `voice_play_indexed_asset` (`0x4a97f0`=`0x4ab4e0`) gives the channel the scale; op `0x1bc` and the scene reset clear the flags (`ctx+0x7799c`, `+0x779a0`) | `op_0xc4_play_voice`, `op_0x2f4_play_voice_n`, `op_0x1bd_play_history_voice`; `op_0x1bc_handler` (`0x418a00`=`0x4190e0`), op `0x9` through `scene_context_init_reset` (`0x40d9a0`=`0x40dac0`) | real, ported: `Audio.ArmNextVoiceVolume` and `SetVoiceVolume` |
+| The wheel: message:AdvanceMesOnWheel's bit 0 advances (4.46E: the value 1) and bit 1 fast-forwards to the next page: the poll sets the fast-forward run state (`0x8000000`), clears the input bits and `ctx+0x77968`, which op `0x72` then leaves on and op `0x71` clears | `0xfa` and `0x72` through `adv_input_service_poll@0x411750` (at `0x411a8d`) and the reveal service `0x408da0` | real, ported: `InputRules.WheelAdvanceBits` in `Age448I` |
+| Effect skip: system:EffectSkipOnClick's bit 0 lets a click skip an effect and bit 1 a wheel turn down (4.46E: the value 1, a click) | the effect services through `engine_main_tick@0x411e30` | real, ported: `InputRules.EffectSkipBits` |
+| Auto: the delay after a voice's end adds AutoMessagePitch0 per character counted from op `0x2e9`'s count and floors below 101 ms at 100; 4.46E's is AutoMessageTime0 alone, 0 run as 100 | `0x72` through `adv_input_service_poll` (at `0x411d13`) | real, ported: `AutoRules.PostVoicePitch` |
+| The polygon draw: op `0x320`'s flags bit 1, with bit 0 clear, draw a triangle list; 4.46E draws a fan for bit 0 and a strip otherwise | `0x20c` and `0x222` through `gfx_render_polygon` (`0x49e1d0`=`0x49ffe0`) | real, ported: `GfxRules.PolygonTriangleLists` |
+| The cull mode: `gfx_device_apply_render_states` (`0x491170`=`0x492f20`) sets `D3DRS_CULLMODE` from op `0x340`'s value after a device reset | `0x2cf` and the helper `0x4892d0=0x48aee0` | not modelled: the port has no device resets; op `0x340` is ported |
+| Screen mode: `0x2cf`'s path under set:CreateObject bit 2 | `0x2cf` | not modelled: 珊海王の円環's CreateObject is 2, and the port's screen switch keeps its device |
+| A helper: op `0x1ff`'s body moved into `gfx_object_set_current_translation@0x49d620`, which op `0x303`'s alignment calls too | `0x1ff` (`0x422040`=`0x422a50`) | noise: the same code |
+| The context grew by 220 bytes before the save data | the numbered load ops (`0xab`, `0x190`, `0x19f`, `0x1a1`, constants 220 lower) through `save_data_deserialize_and_begin_restore` (`0x40fb00`=`0x40fd10`); the loop to 1000 is in both builds | noise: native's 4.48I save decodes as 4.46E's layout (step 7 below) |
+| One context field each | `0xae`, `0x2` through `script_frame_restore_saved_layout` (`0x40f110`=`0x40f300`), `0x72`, `0x71`, `0x216`; the helper `0x40e3c0=0x40e5b0` | noise: the frame fields moved with the context |
+| New error texts | the helpers `0x439570=0x43a6b0` and `0x4a5800=0x4a7630` (E_NOINTERFACE, 未定義のエラー状態) | noise: the HRESULT messages of a failed call |
+
+**The opcodes it adds, and those no supported game used.** Read in `/sankai/4.48I`, each named there with a plate.
+
+| Op | Handler | What it does |
+|---|---|---|
+| `0x2fe` | `op_0x2fe_set_ruby_font_face@0x432050` | the ruby font's face, as op `0x1a5` sets the primary one (`text_set_ruby_font_face@0x431b50`); a face the font list lacks traces, unless it is "AGE Extend", and is used all the same. 1,189 sites |
+| `0x2ff` | `op_0x2ff_arm_next_voice_volume@0x426160` | (voice, scale): voice N's next play is at the scale, hundredths of a percent of its level; the play promotes it and the channel keeps it. 10,036 sites, each before a play |
+| `0x300` | `op_0x300_set_layout_pair@0x4261b0` | (layout, a, b): `ctx+0x778f0[layout]` = its bit `0x10000` \| a and `ctx+0x77918[layout]` = b, which nothing reads and the scene reset zeroes. CONFIG |
+| `0x301` | `op_0x301_clear_layout_glyphs@0x426210` | (layout): zeroes `ctx+0x77940[layout]` and rewinds the layout's publication (`adv_text_layout_clear_published@0x404fb0`): its publish index 0, its glyphs and line images erased. CONFIG, CONFIG1 and CONFIG2 on layout 9 |
+| `0x302` | `op_0x302_set_voice_volume_now@0x426250` | (voice, scale): the playing voice N goes to the scale at once (`sound_channel_set_volume`). CONFIGCV, once |
+| `0x303` | `op_0x303_set_layout_row_alignment@0x4262b0` | (layout, mode, x): the layout's row alignment ("Row alignment" below). SYSTEM4 sets layout 8 to mode 1 at 500 |
+| `0x304` | `op_0x304_begin_text_batch@0x419d60` | the batch's start: the layout's flags 1 and its batch start (`+0x128`) = its publish index (`+0x84`) |
+| `0x305` | `op_0x305_end_text_batch@0x41ab70` | the batch's end: with a run appended (flags `0x10001`), publication resumes at the batch start, `ReadTextSkip` is tested as op `0x6e` tests it, and the batch reveals as one run, at once with no glyph delay or in fast-forward. SN0000, SN0010, SN0718 and SN5718, 60 each, on layout 8 |
+| `0x306` | `op_0x306_read_effect_skip_on_click@0x430e90` | (out): system:EffectSkipOnClick |
+| `0x307` | `op_0x307_write_effect_skip_on_click@0x426300` | (value): writes it |
+| `0x340` | `op_0x340_set_cull_mode@0x4272d0` | (mode): `gfx+0xd9e0` and `SetRenderState(D3DRS_CULLMODE, mode)`. MAP and SETMAPTEX pass 1, `D3DCULL_NONE`, before they build the map's polygons |
+| `0x221` | `op_0x221_draw_vertical_text_to_surface@0x4237b0` | a string down a column of a surface ("Vertical strings" below). The same code since 4.33G; BRIEF, twice |
+| `0x257` | `op_0x257_set_object_range_anchor@0x425510` | (first, count, x, y, z): op `0x217`'s anchor for every object in the range, the three read as floats. MATTER, once |
+| `0x2c9` | `op_0x2c9_bind_array_element_growing@0x433210` | the same code since 4.24J |
+| `0x2cc`, `0x2cd` | `op_0x2cc_read_advance_mes_on_wheel@0x42f8b0`, `op_0x2cd_write_advance_mes_on_wheel@0x425bb0` | read and write message:AdvanceMesOnWheel. INITREGMES writes 3 |
+
+All are implemented, and tested in `Age448IOpsTests` and `Age448IInputAndAudioTests`; ops `0x300` and `0x301` index
+ten-entry arrays unchecked, so the port halts past layout 9 ("Indices outside their tables").
+
+#### Row alignment
+
+Op `0x303` keeps a mode at the window's `+0x120` and an x at `+0x124`. Mode 1 centres a row at x, mode 2 puts its right
+edge at x, and any other nonzero mode moves a row by 0 but still moves it. The offset of a row whose ink runs from
+`left` to `right` is `x - (right - left) / 2` in mode 1 and `x - right + left` in mode 2, and
+`gfx_object_set_current_translation@0x49d620` (op `0x1ff`'s worker) gives the glyph's object that translation. Three
+functions compute it, each skipping the records flagged `0x6000000e` (navigation-filtered 2, ruby 4, line break 8,
+typed metadata `0x20000000`, voice pair `0x40000000`):
+
+| Form | Function | Used by | A row is | Least left starts at | Greatest right starts at |
+|---|---|---|---|---|---|
+| Live | `adv_text_row_alignment_offset@0x455f30` | the glyph publishers (ruby too) and the wait indicator when it follows the last glyph | the live glyphs of the row | the window's `+0x24` | `+0x1c` |
+| History | `text_history_row_alignment_offset@0x456350` | `text_history_render_records`, op `0x82`'s redraw | back to the group's start, over line breaks, and on until the next record that starts a group or breaks a line | `+0x14`, the layout's width | 0 |
+| Live record | `adv_text_live_record_row_alignment_offset@0x456130` | `adv_text_redraw_live_records` (the settings redraw) | the live records with the same row (`+0x74`) | `+0x24` | `+0x1c` |
+
+The window's fields are its origin (`+0xc`, `+0x10`), its size (`+0x14`, `+0x18`), its bounds (`+0x24`, `+0x28`, at
+first its size) and its reset x (`+0x1c`). The port's History computes the second and third forms
+(`AdvTextHistory.RecordRowOffset`, `LiveRecordRowOffset`), and the publishers the first; each glyph object, ruby
+included, takes its row's translation as it is bound. The vertical History form, `0x456490`, moves a column down by
+the same rules; the port has none (`backlog.md`).
+
+#### Vertical strings
+
+Op `0x221` draws a string down a column of a surface (`text_draw_vertical_string_to_surface@0x455820`) in the face's
+vertical font: `@face` at escapement and orientation 2700, as `text_set_font_face` makes it. Render mode 0 draws with
+`text_draw_glyph_string_vertical@0x46c870`, any other with `text_draw_glyph_string_vertical_effect@0x471980`. Both
+place a glyph in its column by its class (`text_classify_vertical_glyph@0x46b330`, over the lists
+`text_manager_initialize` fills at `0x463cc2` to `0x463d55`):
+
+| Class | Characters | Place in the column |
+|---|---|---|
+| 1 | 、。，． | right of the middle |
+| 2 | the small kana | its right edge at the column's |
+| 3, 4, 5 | 」』, 「『, the opening brackets | centred |
+| 6, 7 | `~･=*+-ｰ`, `^ﾞﾟ` | turned; the baseline at the size less the ascent |
+| 8, 0 | any other single-byte, any other double-byte character | as 6, or centred |
+
+The plain draw measures the column with `-lfWidth` (`tmAveCharWidth`) and advances by the glyph's `gmCellIncX`, which
+GDI's vertical font reports as 0, so its glyphs fall on one another; the effect draw takes half the size and advances
+in aspect modes 1 and 2 by the size (halved for one byte), and otherwise by `gmCellIncY`. A blank advances by
+`-lfWidth`, twice that for `0x8140`, or under `BLANKEXTENTMODE` by its extent. The port draws the same way
+(`ImmediateSurfaceTextRenderer.RenderVertical`, `VerticalGlyphs`): the Windows backend asks GDI for the `@face` font,
+and the portable one turns or places the horizontal glyph (`VerticalGlyphs.FromHorizontal`), which is near GDI's forms,
+not theirs. Not modelled (`backlog.md`): the dash joins of `0xF151` to `0xF153`, the escapement-1800 font and the drop
+of `0xF040` to `0xF044`, and the vertical calibration of a face that aspect mode calibrates.
+
+**Step 6, the boot (2026-11-28).** The natural boot goes `SYSTEM4` > `LOGO` > `TITLE` > `GAMESTART`, whose first
+scenario (チュートリアル編, selected at first) its 開始 starts at `SC0700`; its first page (アナスタシア「おかえりなさいませ、
+ご主人様。…」) is reached with no opcode skipped (`NaturalBootIntegrationTests`, the game's terminal gate in `validate.py
+--level full`). The opening scenario (`tools/drive/scenarios/sankai-opening.steps`: the title, GAMESTART, SC0700's
+pages up to its choice) passes on both targets at the same positions, and its shots match native but for the page-wait
+indicator's frame. BUNKI's choice idles in a sleep loop, whose sleep reads `0x2ac` natively and `0x2af` on the port
+(`tools-reference.md`, "VM position"), so the scenario checks it by script.
+
+**Step 7, the shell, the settings and the saves (2026-11-28).** Every opcode the scripts use has a handler
+(`catalog-scan`: `unsupported=0`).
+- **The shell.** 珊海王の円環's `AGERC.DLL` is packed; dumped from the running game as 神のラプソディ's was, at the same
+  base (`build/games/sankai/agerc-dump/agerc_6fe90000.bin`, `/sankai/4.48I/agerc_6fe90000.bin`). Menus 110 and 124
+  and dialogs 3 to 6, 8, 9, 101, 102, 105, 134 and 136 are 神のラプソディ's; dialog 2 differs only in its copyright year
+  (2015 to 2016). The code, compared as two instruction streams with addresses normalized and the packer's stub calls
+  left out, is 神のラプソディ's but for these:
+  - The ﾒｯｾｰｼﾞ page (dialog 100, `agerc_message_page_proc@0x6fe94b60`) has no ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳの透過 and its OK writes no
+    MesWinAlpha; the menu bar's 透過 submenu, where SYS4INI keeps it, still sets it. A third check,
+    ﾏｳｽﾎｲｰﾙでﾒｯｾｰｼﾞを進めたとき、次のﾒｯｾｰｼﾞまでｽｷｯﾌﾟ (`0x3ea`), is message:AdvanceMesOnWheel's bit 1 and the wheel check
+    `0x3e9` its bit 0; `0x3ea` is enabled only while `0x3e9` is checked, at the page's init and on the check's click.
+  - その他 (dialog 104, `agerc_other_page_proc@0x6fe957b0`) adds ｴﾌｪｸﾄ中にﾏｳｽﾎｲｰﾙでｴﾌｪｸﾄをｽｷｯﾌﾟ (`0x3e9`),
+    system:EffectSkipOnClick's bit 1, beside check 1000, its bit 0, and its texts are in half-width kana. 神のラプソディ's
+    page procedure set a check `0x3e9`, which its template does not have, from mk:mksh, and its OK wrote mk:mksh;
+    4.48I's does neither.
+  - `agerc_settings_apply@0x6fe95e00` writes each of the two keys once, both bits together.
+  - The start-up settings dialog's page 103 adds ｹﾞｰﾑﾊﾟｯﾄﾞ入力を無視する (`0x3eb`, system:LimitJoy) and
+    ﾀｯﾁ操作制御を抑制する (`0x3ec`, system:LimitTouch) (`agerc_startup_page_proc@0x6fe94640`,
+    `agerc_startup_settings_dialog_proc@0x6fe961a0`); the in-game 設定 never creates that page.
+  - Dialog 10's widths and prompt ("AGERC's dialog 10 in each game").
+  - Two compares of string lengths turn from unsigned to signed (`0x6fe924a1`, `0x6fe9252b`), the same for any
+    length.
+  The port: `ShellRules.MessageWindowOpacity` false and `WheelSkipChecks` in `Age448I`, the options `wheel-skip` and
+  `effect-skip-wheel`, and the profile's `textEntry`. The live menu bar, read with `GetMenuString`, is 神のラプソディ's
+  pruned bar item for item, and the two installs' `Menu_*` keys are the same.
+- **The settings.** `engine_settings_register_defaults@0x483cc0` registers 4.46E's keys and two more after OutErrorLog,
+  system:LimitJoy and LimitTouch, both 0; `engine_settings_load_sys4reg_ini@0x4850f0` and
+  `engine_settings_write_sys4reg_ini@0x4829c0` read and write them in [system]. At 1, `input_query_joystick@0x4752e0`
+  asks for no joystick and the window does not register for touch; the port has neither, and binds the keys
+  (`Age448I`'s `Settings`). `tools/drive/scenarios/sankai-options.steps` sets eleven options at the title, among them
+  `wheel-skip` once `wheel-advance` is on and `effect-skip-wheel`; both targets list the same values at each `options`
+  and leave byte-identical `SYS4REG.INI` files (AdvanceMesOnWheel=3, EffectSkipOnClick=2).
+- **The saves.** Native's 4.48I save decodes as 4.46E's layout with the stamp `448I` (`Age448I`'s `Saves`), the
+  port's save round-trips in its codec, and the profile writes. `tools/drive/scenarios/sankai-save-load.steps`
+  saves on SC0700's page 4 from MENU, the ship's wheel the page's right click opens (SAVE, slot 000, はい), reads on to
+  the choice and loads it back (LOAD), on both targets. `save-diff` of the two targets' saves shows only the time.
+  Loaded the other way round, each target's save resumes page 4 on the other, and the two
+  targets' saves of the loaded page differ only in the time and the play seconds.
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,
@@ -1523,6 +1695,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 魔導巧殻 | コメント編集: "コメントを入力してください。" | `GetDlgItemTextA` of 255, then the longest prefix whose width is at most 564, at 15 for a double-byte character (`agerc_is_double_byte_at@0x6ff21100`, `_mbbtype` lead then trail) and 8 for any other byte; no error (`agerc_comment_entry_dialog_proc@0x6ff217c0`) | `SAVE@0x4f8`, a save's comment (コメント編集 on a saved slot) |
 | 天秤のLa DEA。 | 魔導巧殻's | 魔導巧殻's, the same procedure at `+0x21d0` (`0x6fea21d0` in the running game) | `SAVE@0x838`, a save's comment |
 | 神のラプソディ | 魔導巧殻's | La DEA's procedure (`0x6fe921d0`) with narrower widths: 14 for a double-byte character, 7 for any other byte, at most 310 | `SAVE@0x83e`, a save's comment |
+| 珊海王の円環 | コメント編集: "コメントを入力してください。（最大全角18文字）" | 神のラプソディ's procedure (`0x6fe921d0`) with 18 for a double-byte character, 9 for any other byte, at most 324 | `SAVE@0x887`, a save's comment |
 | 戦女神ZERO | コメントの入力 | not read | no script |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
@@ -9397,6 +9570,22 @@ appear after a clear), and its ゲーム開始 to `SYSTEM4@0x4d0 > SC0000`, whos
 ADV page shows the game's own buttons at the bottom right (Q・セーブ, Q・ロード, the skips, Auto, 音声リプレイ, 履歴,
 ウィンドウオフ) and メニューパレット at the top right. No registration box appeared on the scratch copy; `rhapsody.toml`
 keeps the other games' answer to it.
+
+**珊海王の円環 (SYS4448, AGE 4.48I, 2026-11-28).** `tools/drive/sankai.toml` names its own values, each found from
+神のラプソディ's by its code in the packed executable's dump (`/sankai/4.48I`):
+
+- `g_pEngineCtx` is `0x6729b8`: the main routine calls `engine_ctx_construct@0x415150` at `0x4aa7ae` and stores the
+  result there at `0x4aa7ba`.
+- `cur_ctx_index` is `ctx+0x5d7e8`: `vm_operand_fetch@0x41b8c0` reads it there, and every handler stores its
+  instruction length at `ctx+0x5d85c + curCtx * 0x78`; the frame keeps the other builds' layout (codebase `+0x14`, pc
+  `+0x18`, resource id `+0x50`).
+- `input_set_polling_enabled` is `0x475520` (the gate `ctx+0x1e68`). `age_main_window_proc`'s `WM_ACTIVATE` case
+  calls it at `0x4a93fc`, as 4.46E's does, and returns to `0x4a9401`.
+
+The title has six scrolls in two rows (初めから, 続きから, 環境設定; 回想, 情報, ゲームを終了する). GAMESTART shows seven
+WANTED posters along the top, the first the tutorial, selected at first, and 開始 starts the selected one: the tutorial
+at `SC0700`, the story mode アリツ・グラナドス編 at `SN0000` through NOVEL. The ADV page's right click opens MENU, a ship's
+wheel of buttons, whose SAVE and LOAD open SAVE's slot screen.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

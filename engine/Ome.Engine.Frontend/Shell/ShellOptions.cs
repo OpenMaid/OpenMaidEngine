@@ -1,3 +1,4 @@
+using Ome.Engine.Natives;
 using Ome.Engine.Persistence;
 using Ome.Engine.Sys4;
 
@@ -31,6 +32,9 @@ public sealed record ShellOption(string Name, ShellSection Section, string Regis
     /// <summary>Whether the profile shows the option; by default every profile does.</summary>
     public Func<Sys4StartupSettings, bool> VisibleRule { get; init; } = _ => true;
 
+    /// <summary>Whether the engine build's 設定 has the option's control; by default every build's does.</summary>
+    public Func<ShellRules, bool> BuildRule { get; init; } = _ => true;
+
     /// <summary>An option only 設定's ｵｰﾄﾒｯｾｰｼﾞ page has (<c>ShellRules.AutoMessagePage</c>).</summary>
     public bool AutoPageOnly { get; init; }
 
@@ -42,12 +46,24 @@ public sealed record ShellOption(string Name, ShellSection Section, string Regis
     /// 文字単位時間.</summary>
     public string? DisabledWhile { get; init; }
 
-    /// <summary>Whether a profile on a build with or without the ｵｰﾄﾒｯｾｰｼﾞ page shows the option, and on a build with
+    /// <summary>A switch option that disables this one while it is off, as AGE 4.48I's wheel check disables the check
+    /// under it.</summary>
+    public string? EnabledWhile { get; init; }
+
+    /// <summary>The bit of the key a check is, on a build with <c>ShellRules.WheelSkipChecks</c>: the two checks of
+    /// one key are its bits 0 and 1 there (AGE 4.48I). 0 is the whole key, as on every other build.</summary>
+    public int Bit { get; init; }
+
+    /// <summary>Whether a profile on an engine build with <paramref name="shell"/> (its <c>ShellRules</c>; null is a
+    /// build without the ｵｰﾄﾒｯｾｰｼﾞ page and with every older control) shows the option, and on a build with
     /// <paramref name="boundKeys"/> (its <c>SettingsRules</c>) only if they bind the option's key: AGE 4.15D binds no
     /// message:AdvanceMesOnWheel, and its 設定 has no wheel check. Null checks no binding.</summary>
-    public bool IsVisible(Sys4StartupSettings settings, bool autoMessagePage = false, SettingsRules? boundKeys = null) =>
-        (!AutoPageOnly || autoMessagePage) && VisibleRule(settings)
-        && (boundKeys is null || boundKeys.Binds(RegistrySection, RegistryKey));
+    public bool IsVisible(Sys4StartupSettings settings, ShellRules? shell = null, SettingsRules? boundKeys = null)
+    {
+        ShellRules rules = shell ?? ShellOptions.OldestShell;
+        return (!AutoPageOnly || rules.AutoMessagePage) && BuildRule(rules) && VisibleRule(settings)
+               && (boundKeys is null || boundKeys.Binds(RegistrySection, RegistryKey));
+    }
 
     /// <summary>The section that shows the option.</summary>
     public ShellSection SectionWith(bool autoMessagePage) =>
@@ -67,13 +83,20 @@ public static class ShellOptions
 {
     private const ShellOptionApply OnOk = ShellOptionApply.OnOk, Live = ShellOptionApply.Live;
 
+    /// <summary>The shell rules of a build without the ｵｰﾄﾒｯｾｰｼﾞ page and with none of the later controls, which
+    /// <see cref="ShellOption.IsVisible"/> and the draft take when given none.</summary>
+    public static ShellRules OldestShell { get; } = new(AutoMessagePage: false);
+
     /// <summary>Every option, in the panel's order within each section.</summary>
     public static IReadOnlyList<ShellOption> All { get; } =
     [
         // ﾒｯｾｰｼﾞ (page 100). MessageSpeed is ms per glyph, trackbar 0x414 at 100 - v; MesWinAlpha 0..16, 0x415 at
         // 16 - v; the Auto delays are trackbars 0x416/0x417 at ms / 100.
         new("message-speed", ShellSection.Message, "message", Sys4RegIniStore.MessageSpeedKey, 0, 100, 1, OnOk),
-        new("window-opacity", ShellSection.Message, "message", Sys4RegIniStore.MesWinAlphaKey, 0, 16, 1, OnOk),
+        new("window-opacity", ShellSection.Message, "message", Sys4RegIniStore.MesWinAlphaKey, 0, 16, 1, OnOk)
+        {
+            BuildRule = shell => shell.MessageWindowOpacity,
+        },
         new("auto-wait-voice", ShellSection.Message, "message", Sys4RegIniStore.AutoMessageTime0Key, 0, 10000, 100,
             OnOk) { AutoPageSection = ShellSection.Auto },
         new("auto-wait-text", ShellSection.Message, "message", Sys4RegIniStore.AutoMessageTime1Key, 0, 10000, 100,
@@ -98,8 +121,16 @@ public static class ShellOptions
         {
             VisibleRule = Sys4RegIniStore.BindsAntiFont,
         },
-        // Check 0x3e9, which AGE 4.15D's page lacks, as its settings lack the key.
-        new("wheel-advance", ShellSection.Message, "message", Sys4RegIniStore.AdvanceMesOnWheelKey, 0, 1, 1, OnOk),
+        // Check 0x3e9, which AGE 4.15D's page lacks, as its settings lack the key; AGE 4.48I's check 0x3ea under it is
+        // the key's bit 1, and the two are enabled only while the first is on.
+        new("wheel-advance", ShellSection.Message, "message", Sys4RegIniStore.AdvanceMesOnWheelKey, 0, 1, 1, OnOk)
+        {
+            Bit = 1,
+        },
+        new("wheel-skip", ShellSection.Message, "message", Sys4RegIniStore.AdvanceMesOnWheelKey, 0, 1, 1, OnOk)
+        {
+            BuildRule = shell => shell.WheelSkipChecks, Bit = 2, EnabledWhile = "wheel-advance",
+        },
         // ｻｳﾝﾄﾞ (page 102, as set:NoSetMusic nonzero picks it). The volumes are basis points, trackbars at
         // 100 - v / 100.
         new("master-volume", ShellSection.Sound, "sound", "Volume0", 0, 10000, 100, Live),
@@ -111,23 +142,29 @@ public static class ShellOptions
         new("voice", ShellSection.Sound, "sound", "Voice", 0, 1, 1, Live),
         new("lower-bgm-on-voice", ShellSection.Sound, "sound", "MusicFadeOnVoicePlaying", 0, 1, 1, OnOk),
         new("lower-bgm-level", ShellSection.Sound, "sound", "MusicFadeOnVoicePlayingVolume", 0, 100, 1, OnOk),
-        // その他 (page 104).
-        new("effect-skip", ShellSection.Other, "system", "EffectSkipOnClick", 0, 1, 1, OnOk),
+        // その他 (page 104): check 1000, and AGE 4.48I's check 0x3e9, the key's bit 1.
+        new("effect-skip", ShellSection.Other, "system", "EffectSkipOnClick", 0, 1, 1, OnOk) { Bit = 1 },
+        new("effect-skip-wheel", ShellSection.Other, "system", "EffectSkipOnClick", 0, 1, 1, OnOk)
+        {
+            BuildRule = shell => shell.WheelSkipChecks, Bit = 2,
+        },
     ];
 
     /// <summary>agerc_settings_apply's order: MessageSpeed, MesWinAlpha, the Auto delays, UseAntiFont,
     /// AdvanceMesOnWheel, the three route enables, MusicFadeOnVoicePlaying, the four volumes, then
     /// MusicFadeOnVoicePlayingVolume and EffectSkipOnClick. (Its last write, mk:mksh, comes from a control page 104
-    /// lacks, so it is always 0 and not persisted; the panel leaves it out.) The ｵｰﾄﾒｯｾｰｼﾞ page's three follow the
-    /// delays; 4.38D's own order was not read, and they go to the engine in one message-settings request.</summary>
+    /// lacks, so it is always 0 and not persisted; the panel leaves it out, and AGE 4.48I's apply has no such write.)
+    /// The ｵｰﾄﾒｯｾｰｼﾞ page's three follow the delays; 4.38D's own order was not read, and they go to the engine in one
+    /// message-settings request. Where two checks are one key's bits (AGE 4.48I) the second follows the first and is
+    /// written with it, the key once.</summary>
     public static IReadOnlyList<ShellOption> ApplyOrder { get; } =
     [
         .. new[]
         {
             "message-speed", "window-opacity", "auto-wait-voice", "auto-wait-text", "auto-pitch-voice",
-            "auto-pitch-text", "auto-wait-voice-end", "smooth-text", "wheel-advance",
+            "auto-pitch-text", "auto-wait-voice-end", "smooth-text", "wheel-advance", "wheel-skip",
             "bgm", "se", "voice", "lower-bgm-on-voice", "master-volume", "bgm-volume", "se-volume", "voice-volume",
-            "lower-bgm-level", "effect-skip",
+            "lower-bgm-level", "effect-skip", "effect-skip-wheel",
         }.Select(name => Find(name)!),
     ];
 

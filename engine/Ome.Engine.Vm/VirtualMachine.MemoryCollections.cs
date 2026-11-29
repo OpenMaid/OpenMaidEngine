@@ -27,6 +27,37 @@ public sealed partial class VirtualMachine
         LookupStore(a[0], BaseAddr(a[1]).Offset(Read(a[2]) * Read(a[3]) + Read(a[4])), pc); return StepResult.Next;
     }
 
+    // An operand type's vector flag: types 0x8003, 0x8005, 0x8009 and 0x800b name a global or local int or string cell as
+    // a vector (AGE 4.48I, vm_operand_resolve_address@0x429d50).
+    private const int VectorOperandFlag = 0x8000;
+
+    // 0x2c9 (pointer, vector, index): bind the pointer to the vector's element, the vector grown to hold it
+    // (op_0x2c9_bind_array_element_growing@0x433210, the same code since 4.24J). A negative index throws 「可変配列の
+    // インデックス %d は不正です」. The port has the local int vector (0x8009), the only one 珊海王の円環 uses (HISTORY);
+    // the other vector types halt.
+    private StepResult OpBindVectorElement(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        long index = Read(a[2]);
+        if (index < 0)
+            return YesNoScriptError(AgeBoxMessage.Keyed(AgeBoxText.VectorIndexInvalid,
+                                                        index.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                                    pc);
+        if (a[1].Type != (VectorOperandFlag | T_LINT) || index >= Frame.VectorStride)
+        {
+            HaltReason ??= $"bind-vector-element:type=0x{a[1].Type:x},index={index}";
+            return StepResult.Halt;
+        }
+        List<long> elements = _cur.Locals.IntegerVector((int)a[1].Value, out int vector);
+        while (elements.Count <= index) elements.Add(0);   // new ints are 0 (native's encoded zero)
+        if (!TryStoreAddress(a[0], VmAddress.LocalIntegerVector(vector, (int)index)))
+        {
+            HaltReason ??= $"bind-vector-element-destination-type:{a[0].Type}";
+            return StepResult.Halt;
+        }
+        return StepResult.Next;
+    }
+
     // 0x63: pointer destination <- underlying address of operand 2
     private StepResult OpTakeAddress(Instruction ins, int pc)
     {

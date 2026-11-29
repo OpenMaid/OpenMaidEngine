@@ -49,6 +49,10 @@ public sealed class RetainedAdvWaitIndicatorPresentation
     public int LayoutOriginY { get; }
     public int AnchorOffsetX { get; }
     public int AnchorOffsetY { get; }
+    /// <summary>The x AGE 4.48I moves the marker by in follow mode, its row's offset while the layout aligns its rows
+    /// (adv_wait_indicator_draw_frame@0x4595d0 with adv_text_row_alignment_offset); null when it does not.</summary>
+    public int? RowOffsetX { get; init; }
+
     public int PublishedFrame => _publishedFrame;
     public bool IsPublished => _publishedFrame >= 0;
 
@@ -105,6 +109,7 @@ public sealed class RetainedAdvWaitIndicatorPresentation
             Config.CellHeight,
             checked(LayoutOriginX + AnchorOffsetX + Config.X),
             checked(LayoutOriginY + AnchorOffsetY + Config.Y));
+        if (RowOffsetX is int offset) gfx.SetCurrentTranslation(Binding.WaitIndicatorObjectHandle, (offset, 0, 0));
         _publishedFrame = frame;
     }
 }

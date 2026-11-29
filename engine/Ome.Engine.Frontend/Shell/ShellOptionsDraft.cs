@@ -64,19 +64,17 @@ public sealed class ShellOptionsDraft
 
     /// <param name="settings">The profile's SYS4INI keys, which decide the visible options.</param>
     /// <param name="readOnly">True while op 0x142's gate is 0.</param>
-    /// <param name="autoMessagePage">The engine build's <c>ShellRules.AutoMessagePage</c>.</param>
+    /// <param name="shell">The engine build's <c>ShellRules</c>: the pages and controls its 設定 has. Null is
+    /// <see cref="ShellOptions.OldestShell"/>.</param>
     /// <param name="boundKeys">The engine build's <c>SettingsRules</c>: an option whose key they do not bind is not
     /// shown. Null shows it.</param>
-    /// <param name="voiceEndDisablesVoicePitch">The engine build's <c>ShellRules.VoiceEndDisablesVoicePitch</c>.</param>
     public ShellOptionsDraft(IShellSettingsHost host, Sys4StartupSettings settings, bool readOnly,
-                             bool autoMessagePage = false, SettingsRules? boundKeys = null,
-                             bool voiceEndDisablesVoicePitch = true)
+                             ShellRules? shell = null, SettingsRules? boundKeys = null)
     {
         _host = host;
         ReadOnly = readOnly;
-        AutoMessagePage = autoMessagePage;
-        VoiceEndDisablesVoicePitch = voiceEndDisablesVoicePitch;
-        Visible = ShellOptions.All.Where(o => o.IsVisible(settings, autoMessagePage, boundKeys)).ToArray();
+        Shell = shell ?? ShellOptions.OldestShell;
+        Visible = ShellOptions.All.Where(o => o.IsVisible(settings, Shell, boundKeys)).ToArray();
         for (int category = 0; category < 4; category++) _openedVolumes[category] = host.Volume(category);
         for (int category = 1; category < 4; category++) _openedRoutes[category] = host.RouteEnabled(category);
         foreach (ShellOption option in ShellOptions.All)
@@ -89,20 +87,49 @@ public sealed class ShellOptionsDraft
 
     public bool ReadOnly { get; }
 
+    /// <summary>The engine build's shell rules.</summary>
+    public ShellRules Shell { get; }
+
     /// <summary>Whether the build's 設定 has the ｵｰﾄﾒｯｾｰｼﾞ page.</summary>
-    public bool AutoMessagePage { get; }
+    public bool AutoMessagePage => Shell.AutoMessagePage;
 
     /// <summary>The options the profile shows, in the panel's order.</summary>
     public IReadOnlyList<ShellOption> Visible { get; }
 
     /// <summary>Whether 音声終了まで待つ checked disables the voice group's 文字単位時間 on this build.</summary>
-    public bool VoiceEndDisablesVoicePitch { get; }
+    public bool VoiceEndDisablesVoicePitch => Shell.VoiceEndDisablesVoicePitch;
 
     /// <summary>Whether a switch that is on disables <paramref name="option"/> (<see cref="ShellOption.DisabledWhile"/>),
-    /// on a build whose page does so.</summary>
+    /// on a build whose page does so, or a switch that is off (<see cref="ShellOption.EnabledWhile"/>).</summary>
     public bool Disabled(ShellOption option) =>
         option.DisabledWhile is { } name && (name != "auto-wait-voice-end" || VoiceEndDisablesVoicePitch)
-        && ShellOptions.Find(name) is { } by && Visible.Contains(by) && _values[by] != 0;
+        && SwitchOn(name) == true
+        || option.EnabledWhile is { } needed && SwitchOn(needed) == false;
+
+    /// <summary>A shown switch's value as a check, or null when the profile does not show it.</summary>
+    private bool? SwitchOn(string name) =>
+        ShellOptions.Find(name) is { } by && Visible.Contains(by) ? _values[by] != 0 : null;
+
+    /// <summary>Whether <paramref name="option"/> is one bit of its key on this build.</summary>
+    private bool IsBit(ShellOption option) => Shell.WheelSkipChecks && option.Bit != 0;
+
+    /// <summary>A check's opening state from its key: the bit on a build whose checks are bits, else any nonzero value.
+    /// </summary>
+    private int Check(ShellOption option, int defaultValue)
+    {
+        int value = _host.LoadInt(option.RegistrySection, option.RegistryKey, defaultValue);
+        return (IsBit(option) ? value & option.Bit : value) != 0 ? 1 : 0;
+    }
+
+    /// <summary>The value OK writes to a check's key: the check, or on a build whose checks are bits every shown check
+    /// of the key at its bit.</summary>
+    private int KeyValue(ShellOption option)
+    {
+        if (!IsBit(option)) return _values[option];
+        return Visible.Where(o => IsBit(o) && o.RegistrySection == option.RegistrySection
+                                  && o.RegistryKey == option.RegistryKey)
+                      .Aggregate(0, (key, o) => _values[o] != 0 ? key | o.Bit : key);
+    }
 
     public int Value(ShellOption option) => _values[option];
 
@@ -139,10 +166,9 @@ public sealed class ShellOptionsDraft
             // The check is on while the option's bit 0 is clear: the page waits for its voice.
             "auto-wait-voice-end" => (message.AutoMessageOption & 1) == 0 ? 1 : 0,
             "smooth-text" => _host.LoadInt("message", Sys4RegIniStore.UseAntiFontKey, 1) != 0 ? 1 : 0,
-            "wheel-advance" => _host.LoadInt("message", Sys4RegIniStore.AdvanceMesOnWheelKey, 0) != 0 ? 1 : 0,
+            "wheel-advance" or "wheel-skip" or "effect-skip" or "effect-skip-wheel" => Check(option, 0),
             "lower-bgm-on-voice" => _host.LoadInt("sound", "MusicFadeOnVoicePlaying", 1) != 0 ? 1 : 0,
             "lower-bgm-level" => _host.LoadInt("sound", "MusicFadeOnVoicePlayingVolume", 50),
-            "effect-skip" => _host.LoadInt("system", "EffectSkipOnClick", 0) != 0 ? 1 : 0,
             _ when VolumeCategory(option) is >= 0 and int volume => _openedVolumes[volume],
             _ when RouteCategory(option) is > 0 and int route => _openedRoutes[route] ? 1 : 0,
             _ => throw new InvalidOperationException($"no engine value for option {option.Name}"),
@@ -184,8 +210,11 @@ public sealed class ShellOptionsDraft
                 case "wheel-advance":
                     // Shown only where the build binds the key: AGE 4.15D's 設定 has no wheel check, and its settings
                     // writer no such key (docs/engine-re.md, "戦女神ZERO's settings and 設定").
-                    if (Visible.Contains(option)) _host.SaveInt("message", Sys4RegIniStore.AdvanceMesOnWheelKey, value);
+                    if (Visible.Contains(option))
+                        _host.SaveInt("message", Sys4RegIniStore.AdvanceMesOnWheelKey, KeyValue(option));
                     break;
+                case "wheel-skip" or "effect-skip-wheel":
+                    break;   // a bit of the key its partner writes
                 case "lower-bgm-on-voice":
                     _host.SaveInt("sound", "MusicFadeOnVoicePlaying", value);
                     break;
@@ -193,7 +222,7 @@ public sealed class ShellOptionsDraft
                     _host.SaveInt("sound", "MusicFadeOnVoicePlayingVolume", value);
                     break;
                 case "effect-skip":
-                    _host.SaveInt("system", "EffectSkipOnClick", value);
+                    _host.SaveInt("system", "EffectSkipOnClick", KeyValue(option));
                     break;
                 default:
                     if (RouteCategory(option) is > 0 and int route) _host.SetRouteEnabled(route, value != 0);
@@ -205,7 +234,7 @@ public sealed class ShellOptionsDraft
         _host.ApplyMessageSettings(new MessageSettings(
             Value("message-speed"), Value("window-opacity"), Value("auto-wait-voice"), Value("auto-wait-text"),
             Value("auto-pitch-voice"), Value("auto-pitch-text"), Value("auto-wait-voice-end") != 0 ? 0 : 1,
-            CommitsAutoPitch: AutoMessagePage));
+            CommitsAutoPitch: AutoMessagePage, CommitsWindowAlpha: Shell.MessageWindowOpacity));
         foreach (ShellOption option in ShellOptions.All) _opened[option] = _values[option];
         return true;
     }

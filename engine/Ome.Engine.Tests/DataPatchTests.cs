@@ -157,6 +157,34 @@ public sealed partial class DataPatchTests : IDisposable
         Assert.Equal(3, native.Memory.Integers.Count);
     }
 
+    [Theory]
+    [InlineData("himegari", "apply_stage", "{ stage = 1 }",
+                "{ stage = { [\"1\"] = { goal = { [\"0\"] = { victory_condition_1 = \"[MOD] 勝利\" } } } } }")]
+    [InlineData("sankai", "apply_field", "{ field = 79 }",
+                "{ battle_field = { [\"79\"] = { setting = { [\"0\"] = { name = \"[MOD] 勝利\", bgm = 20, pictures = { [\"1\"] = 7 } } } } } }")]
+    public void TheShippedBaseModsWriteAOneRecordTablesCellsThroughTheirScalars(string profile, string handler, string scopeEvent,
+                                                                              string document)
+    {
+        // himegari's stage_goal and sankai's field_setting are tables of one record whose globals are the record
+        // itself: their single cells are written through the base mod's maid.names.g, a row through its array.
+        Scripting native = Started(profile);
+        string text = Chunk(native, $"{profile}-base", """
+            require("tables")
+            return HANDLER(EVENT, { mod = "example.data", file = "data/one.toml", data = DOCUMENT })
+            """.Replace("HANDLER", handler).Replace("EVENT", scopeEvent).Replace("DOCUMENT", document));
+        if (profile == "himegari")
+        {
+            Assert.Equal("1", text);
+            Assert.Equal("[MOD] 勝利", native.Memory.String(Address("himegari", "stage_victory_condition_1")));
+            return;
+        }
+        Assert.Equal("3", text);
+        Assert.Equal("[MOD] 勝利", native.Memory.String(Address("sankai", "field_name")));
+        Assert.Equal(20, native.Memory.Integer(Address("sankai", "field_bgm")));
+        Assert.Equal(7, native.Memory.Integer(Address("sankai", "field_pictures", 1)));
+        Assert.Equal(2, native.Memory.Integers.Count);
+    }
+
     [Fact]
     public void ValuesAtTheEdgesOfA32BitCellAreTakenAsTheWriteTakesThem()
     {
@@ -250,8 +278,8 @@ public sealed partial class DataPatchTests : IDisposable
     // ------------------------------------------------------------------------------------------------- the library
 
     /// <summary>A base mod with each kind of field: a 1-D integer, a row with a named and an unnamed column and a
-    /// column named like a Lua keyword, a string, a float, state, and a table another part of the game builds; and the
-    /// arrays of ScopedMap's foe.</summary>
+    /// column named like a Lua keyword, a string, a float, state, and a table another part of the game builds; the
+    /// arrays of ScopedMap's foe; and OneRecordMap's goal, a scalar of each bank and a 1-D row.</summary>
     private static readonly GameLayout HeroLayout = GameLayout.Parse("""
         {"layout": 1, "profile": "test", "globals": [
         {"name": "hero_levels", "bank": "G", "address": "0x100", "dims": [4]},
@@ -261,7 +289,10 @@ public sealed partial class DataPatchTests : IDisposable
         {"name": "hero_seen", "bank": "G", "address": "0x40", "dims": [4]},
         {"name": "wave_sizes", "bank": "G", "address": "0x300", "dims": [2]},
         {"name": "foe_units", "bank": "G", "address": "0x400", "dims": [3]},
-        {"name": "foe_routines", "bank": "G", "address": "0x410", "dims": [3, 2]}
+        {"name": "foe_routines", "bank": "G", "address": "0x410", "dims": [3, 2]},
+        {"name": "goal_turn_limit", "bank": "G", "address": "0x500", "dims": []},
+        {"name": "goal_text", "bank": "GS", "address": "0x30", "dims": []},
+        {"name": "goal_rewards", "bank": "G", "address": "0x510", "dims": [3], "columns": {"gold": 0}}
         ]}
         """);
 
@@ -354,6 +385,41 @@ public sealed partial class DataPatchTests : IDisposable
               wave: wave is built by stage, which this format does not edit
             """.ReplaceLineEndings("\n").TrimEnd('\n'), text);
         Assert.Empty(native.Memory.Integers);
+    }
+
+    /// <summary>A table of one record whose globals are the record itself, as base_mod_build.py writes it: two scalars
+    /// (one = "cell") and a 1-D array of the record's columns (one = "row").</summary>
+    private const string OneRecordMap = """
+        return { format = 1, tables = {
+            goal = { records = 1, built_by = "boot", fields = {
+                turn_limit = { global = "goal_turn_limit", kind = "integer", one = "cell" },
+                text = { global = "goal_text", kind = "string", one = "cell" },
+                rewards = { global = "goal_rewards", kind = "integer", width = 3, columns = { gold = 0 }, one = "row" },
+            } },
+        } }
+        """;
+
+    [Fact]
+    public void AOneRecordTablesCellsAreWrittenThroughTheScalarsAndItsRowThroughItsArray()
+    {
+        Scripting native = Library("return { goal = { goal = { [\"0\"] = { turn_limit = 30, text = \"勝利\", rewards = { gold = 500, [\"2\"] = 7 } } } } }",
+                                   OneRecordMap);
+        string text = Chunk(native, "test-base", """
+            local records = require("ome-records")
+            local built, refused = pcall(records.applier, { map = require("generated.tables"), table = maid.names.table, labels = { "boot" } })
+            local applier = records.applier { map = require("generated.tables"), table = maid.names.table, g = maid.names.g, labels = { "boot" } }
+            local written = applier:apply({ mod = "docs", file = "data/goal.toml", data = require("docs").goal }, { built_by = "boot" })
+            return tostring(built), refused, written
+            """);
+        string[] parts = text.Split('	');
+        Assert.Equal("false", parts[0]);
+        Assert.EndsWith("records.applier: g is the caller's scalar globals by name, such as maid.names.g, which goal.text "
+                        + "(goal_text, one cell) is written through", parts[1]);
+        Assert.Equal("4", parts[2]);
+        ScriptMemory memory = native.Memory;
+        Assert.Equal(30, memory.Integer(0x500));
+        Assert.Equal("勝利", memory.String(0x30));
+        Assert.Equal((500, 0, 7), (memory.Integer(0x510), memory.Integer(0x511), memory.Integer(0x512)));
     }
 
     // ------------------------------------------------------------------------------------------------- scopes

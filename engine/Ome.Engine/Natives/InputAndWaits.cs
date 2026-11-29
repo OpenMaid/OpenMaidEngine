@@ -202,7 +202,12 @@ public sealed partial class InputAndWaits : IFastForwardListener
         _timeline?.State("message-skip", new()
         {
             ["enabled"] = active,
-            ["source"] = channel == FastForwardChannel.Physical ? "logical-action-6" : "script",
+            ["source"] = channel switch
+            {
+                FastForwardChannel.Physical => "logical-action-6",
+                FastForwardChannel.Wheel => "wheel",
+                _ => "script",
+            },
         });
         if (active)
         {

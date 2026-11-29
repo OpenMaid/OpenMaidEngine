@@ -11,7 +11,11 @@ public sealed partial class Audio
     private const int VoiceMuteRequested = 0x1;
     private const int VoiceMutePromoted = 0x10000;
 
-    private sealed record VoiceStart(AudioClip Clip, int PlaybackVariant, bool Muted);
+    private const int VoiceVolumeArmed = 0x1;
+    private const int VoiceVolumeApplied = 0x10000;
+
+    // A voice start: its clip and variant, whether it is muted, and AGE 4.48I's volume scale for it (null: none).
+    private sealed record VoiceStart(AudioClip Clip, int PlaybackVariant, bool Muted, int? Scale = null);
 
     // A voice's delayed start (ops 0x2c0 and 0x2f5): the voice facade's +0x41c..+0x42c, in AGE 4.45D its per-voice
     // arrays +0x424..+0x454. The start disarms it but keeps it: its variant stays the voice's until op 0x2f6 stops the
@@ -32,6 +36,8 @@ public sealed partial class Audio
     // muted.
     private readonly bool[] _voiceLoaded = new bool[MaxVoices];
     private readonly int[] _voiceChannelLevels = [FullLevel, FullLevel, FullLevel];
+    // Whether the voice the channel holds was muted: native's channel mute (+0x564), which a volume change leaves.
+    private readonly bool[] _voiceChannelMuted = new bool[MaxVoices];
 
     /// <summary>The playback variant voice 0's channel last started with: 0 for a line (op 0xc4), 1 for a History replay
     /// (op 0x1bd). Its audible meaning is unproven; the port only keeps it.</summary>
@@ -44,12 +50,53 @@ public sealed partial class Audio
     /// of the voice is promoted and the voice plays muted, at volume 0, so its completion keeps Auto's timing.</summary>
     public void PlayVoice(long voiceId, int playbackVariant = 0, int voice = 0)
     {
-        int flags = _scene.VoiceMuteFlags[voice];
-        if ((flags & VoiceMutePromoted) != 0) flags = 0;
-        else if ((flags & VoiceMuteRequested) != 0) flags |= VoiceMutePromoted;
+        int flags = Promoted(_scene.VoiceMuteFlags[voice]);
         _scene.VoiceMuteFlags[voice] = flags;
-        StartVoice(voice, voiceId, playbackVariant, muted: (flags & VoiceMuteRequested) != 0);
+        _scene.VoiceVolumeFlags[voice] = Promoted(_scene.VoiceVolumeFlags[voice]);
+        StartVoice(voice, voiceId, playbackVariant, muted: (flags & VoiceMuteRequested) != 0, ArmedScale(voice));
         UpdateTimedWork();
+    }
+
+    // A play takes a request that a play before it promoted (0x10000) for that play's, and promotes one that is only
+    // requested (bit 0): the mute flags, and AGE 4.48I's volume flags alike.
+    private static int Promoted(int flags)
+    {
+        if ((flags & VoiceMutePromoted) != 0) return 0;
+        if ((flags & VoiceMuteRequested) != 0) return flags | VoiceMutePromoted;
+        return flags;
+    }
+
+    // The scale voice_play_indexed_asset@0x4ab4e0 gives the voice's channel (+0x618[12 + N]): op 0x2ff's while the voice's
+    // volume flag has bit 0, else none (-1).
+    private int? ArmedScale(int voice)
+        => (_scene.VoiceVolumeFlags[voice] & VoiceVolumeArmed) != 0 ? _scene.VoiceVolumeScales[voice] : null;
+
+    // sound_channel_set_volume@0x4a6060: the channel's level times its scale over 10000 when it has one. Native's level is
+    // the master volume times the route's over 10000 first; the port's bus applies those. A level above full is full.
+    private static int ScaledLevel(int? scale)
+        => scale is int factor && factor >= 0
+            ? (int)Math.Clamp((long)FullLevel * factor / 10_000, 0, FullLevel)
+            : FullLevel;
+
+    /// <summary>Op 0x2ff (AGE 4.48I): voice <paramref name="voice"/>'s next play (op 0xc4, 0x2f4 or 0x1bd) is at
+    /// <paramref name="scale"/> hundredths of a percent of its level.</summary>
+    public void ArmNextVoiceVolume(int voice, int scale)
+    {
+        _scene.VoiceVolumeFlags[voice] = VoiceVolumeArmed;
+        _scene.VoiceVolumeScales[voice] = scale;
+    }
+
+    /// <summary>Op 0x302 (AGE 4.48I): the voice playing on <paramref name="voice"/>'s channel goes to
+    /// <paramref name="scale"/> hundredths of a percent of its level now (voice_apply_volume_scale_now@0x4ab8d0), unless
+    /// it was muted; the voice's next play takes the flag back.</summary>
+    public void SetVoiceVolume(int voice, int scale)
+    {
+        _scene.VoiceVolumeFlags[voice] = VoiceVolumeApplied;
+        _scene.VoiceVolumeScales[voice] = scale;
+        _timeline?.Event("voice-volume", new() { ["voice"] = voice, ["scale"] = scale });
+        if (!_voiceLoaded[voice] || _voiceChannelMuted[voice]) return;
+        _voiceChannelLevels[voice] = ScaledLevel(scale);
+        _device.SetVolume(VoiceChannel + voice, NativeAudioVolume.ToDecibels(_voiceChannelLevels[voice]));
     }
 
     /// <summary>Op 0x1bd: a voice replayed from History, on voice 0 with playback variant 1. It plays audibly and
@@ -57,7 +104,9 @@ public sealed partial class Audio
     public void PlayHistoryVoice(long voiceId)
     {
         if ((_scene.VoiceMuteFlags[0] & (VoiceMuteRequested | VoiceMutePromoted)) != 0) _scene.VoiceMuteFlags[0] = 0;
-        StartVoice(0, voiceId, 1, muted: false);
+        // AGE 4.48I's op_0x1bd_play_history_voice@0x420c30 promotes the volume flag as a line's play does.
+        _scene.VoiceVolumeFlags[0] = Promoted(_scene.VoiceVolumeFlags[0]);
+        StartVoice(0, voiceId, 1, muted: false, ArmedScale(0));
         UpdateTimedWork();
     }
 
@@ -76,6 +125,7 @@ public sealed partial class Audio
         {
             _scene.HeldVoices[voice] = null;
             _scene.VoiceMuteFlags[voice] = 0;
+            _scene.VoiceVolumeFlags[voice] = 0;
             StopChannel(VoiceChannel + voice);
         }
         UpdateTimedWork();
@@ -89,6 +139,7 @@ public sealed partial class Audio
         _scene.ScheduledVoices[voice] = null;
         _scene.HeldVoices[voice] = null;
         _scene.VoiceMuteFlags[voice] = 0;
+        _scene.VoiceVolumeFlags[voice] = 0;
         _voiceLoaded[voice] = false;
         _voicePlaybackVariants[voice] = 0;
         UnloadChannel(VoiceChannel + voice);
@@ -129,18 +180,18 @@ public sealed partial class Audio
         {
             if (_scene.HeldVoices[voice] is not { } held) continue;
             _scene.HeldVoices[voice] = null;
-            DispatchVoice(voice, held.Clip, held.PlaybackVariant, held.Muted, duck: true);
+            DispatchVoice(voice, held.Clip, held.PlaybackVariant, held.Muted, duck: true, held.Scale);
         }
         UpdateTimedWork();
     }
 
-    private void StartVoice(int voice, long voiceId, int playbackVariant, bool muted)
+    private void StartVoice(int voice, long voiceId, int playbackVariant, bool muted, int? scale = null)
     {
         AudioClip? clip = _assets.Voice(voiceId);
         _timeline?.Event("voice", new() { ["id"] = voiceId, ["file"] = clip?.Name,
-            ["playback_variant"] = playbackVariant, ["muted"] = muted, ["voice"] = voice });
+            ["playback_variant"] = playbackVariant, ["muted"] = muted, ["voice"] = voice, ["scale"] = scale });
         if (clip == null) return;
-        var start = new VoiceStart(clip, playbackVariant, muted);
+        var start = new VoiceStart(clip, playbackVariant, muted, scale);
         // A voice requested while fast-forward runs is held and played by the notice of its end; otherwise it plays
         // now.
         bool first = false;
@@ -153,10 +204,10 @@ public sealed partial class Audio
             if (first) StopChannel(VoiceChannel + voice);
             return;
         }
-        DispatchVoice(voice, clip, playbackVariant, muted, duck: true);
+        DispatchVoice(voice, clip, playbackVariant, muted, duck: true, scale);
     }
 
-    private void DispatchVoice(int voice, AudioClip clip, int playbackVariant, bool muted, bool duck)
+    private void DispatchVoice(int voice, AudioClip clip, int playbackVariant, bool muted, bool duck, int? scale = null)
     {
         // voice_bgm_duck_begin reads sound:MusicFadeOnVoicePlaying and its volume (percent) at each voice start; the
         // 設定 dialog's ｻｳﾝﾄﾞ page sets both. It ducks whenever op 0x1cf bit 0 is clear, muted voices included; a
@@ -168,7 +219,8 @@ public sealed partial class Audio
         }
         _voicePlaybackVariants[voice] = playbackVariant;
         _voiceLoaded[voice] = true;
-        _voiceChannelLevels[voice] = muted ? 0 : FullLevel;
+        _voiceChannelLevels[voice] = muted ? 0 : ScaledLevel(scale);
+        _voiceChannelMuted[voice] = muted;
         _device.Load(VoiceChannel + voice, AudioBus.Voice, clip);
         PlayChannel(VoiceChannel + voice, loop: false, NativeAudioVolume.ToDecibels(_voiceChannelLevels[voice]));
     }
@@ -239,7 +291,8 @@ public sealed partial class Audio
             {
                 ["file"] = request.Clip.Name, ["playback_variant"] = playbackVariant, ["voice"] = voice,
             });
-            DispatchVoice(voice, request.Clip, playbackVariant, muted: false, duck: !background);
+            // voice_play_indexed_asset reads the volume flag as it starts the voice.
+            DispatchVoice(voice, request.Clip, playbackVariant, muted: false, duck: !background, ArmedScale(voice));
             if (!background) started = true;
         }
         if (!started) return;

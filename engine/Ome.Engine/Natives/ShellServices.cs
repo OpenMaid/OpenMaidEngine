@@ -15,15 +15,27 @@ namespace Ome.Engine.Natives;
 /// WM_INITDIALOG and on the check's click (4.43B's AGERC `0x6ff24880`); 4.45D's (`0x6fea4d60`) has no WM_COMMAND
 /// branch and only sets the check, so the row stays enabled (docs/engine-re.md, "魔導巧殻 against 天秤のLa DEA。,
 /// triaged", the shell).</param>
-public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true);
+/// <param name="MessageWindowOpacity">Whether the ﾒｯｾｰｼﾞ page has ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳの透過 (trackbar `0x415`,
+/// message:MesWinAlpha), which its OK writes. AGE 4.48I's page has none and its OK writes no MesWinAlpha; the menu bar's
+/// 透過 submenu, where SYS4INI keeps it, still sets it (docs/engine-re.md, "神のラプソディ against 珊海王の円環,
+/// triaged", the shell).</param>
+/// <param name="WheelSkipChecks">Whether 設定 has AGE 4.48I's two wheel checks: on the ﾒｯｾｰｼﾞ page
+/// ﾏｳｽﾎｲｰﾙでﾒｯｾｰｼﾞを進めたとき、次のﾒｯｾｰｼﾞまでｽｷｯﾌﾟ (`0x3ea`, message:AdvanceMesOnWheel's bit 1, enabled while the wheel
+/// check `0x3e9` is on), and on その他 ｴﾌｪｸﾄ中にﾏｳｽﾎｲｰﾙでｴﾌｪｸﾄをｽｷｯﾌﾟ (`0x3e9`, system:EffectSkipOnClick's bit 1).
+/// With them the older two checks read and write their key's bit 0, and OK writes each key once, both bits
+/// together.</param>
+public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true,
+                                bool MessageWindowOpacity = true, bool WheelSkipChecks = false);
 
 /// <summary>message:MessageSpeed, MesWinAlpha and AutoMessageTime0/1, as the 設定 dialog reads and commits them, and
 /// on a build with the ｵｰﾄﾒｯｾｰｼﾞ page message:AutoMessagePitch0/1 and AutoMessageOption too. A commit applies the
-/// last three only with <paramref name="CommitsAutoPitch"/>, which the page's dialog sets.</summary>
+/// last three only with <paramref name="CommitsAutoPitch"/>, which the page's dialog sets, and MesWinAlpha only with
+/// <paramref name="CommitsWindowAlpha"/>, which a ﾒｯｾｰｼﾞ page without the opacity trackbar clears
+/// (<c>ShellRules.MessageWindowOpacity</c>).</summary>
 public readonly record struct MessageSettings(int MessageSpeed, int MesWinAlpha, long AutoMessageTime0,
                                               long AutoMessageTime1, int AutoMessagePitch0 = 0,
                                               int AutoMessagePitch1 = 0, int AutoMessageOption = 0,
-                                              bool CommitsAutoPitch = false);
+                                              bool CommitsAutoPitch = false, bool CommitsWindowAlpha = true);
 
 /// <summary>A menu command the interpreter applies at its next safe point.</summary>
 public enum ShellMenuRequestKind

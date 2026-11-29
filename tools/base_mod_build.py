@@ -323,15 +323,19 @@ def record_tables(tables: list[dict], values: list[dict], prefixes: dict[str, in
                 continue
             dims = value["dims"]
             # A table of one record may name a scalar (its one cell) or a 1-D array (its one row), as
-            # globals_build.record_dims allows.
+            # globals_build.record_dims allows. `one` tells ome-records that the global is the record itself, which
+            # it writes through the base mod's scalars or the array, not by the record's id.
+            one = None
             if table["records"] == 1 and len(dims) == 0:
-                dims = [1]
+                dims, one = [1], "cell"
             elif table["records"] == 1 and len(dims) == 1 and dims[0] != 1:
-                dims = [1, dims[0]]
+                dims, one = [1, dims[0]], "row"
             if not dims or dims[0] != table["records"] or len(dims) not in (1, 2):
                 errors.append(f"{where}: {global_name} is not {table['records']} records of one cell or one row")
                 continue
             entry: dict = {"global": global_name, "kind": KINDS[value["bank"]]}
+            if one:
+                entry["one"] = one
             if len(dims) == 2:
                 entry["width"] = dims[1]
                 if value.get("columns"):
@@ -405,15 +409,19 @@ def render_record_map(profile_id: str, tables: list[dict], source: str, manifest
                          + " }")
         if entry.get("state"):
             parts.append("state = true")
+        if entry.get("one"):
+            parts.append(f"one = {json.dumps(entry['one'])}")
         return f"                {_lua_key(name)} = {{ " + ", ".join(parts) + " },"
     lines = [f"-- DO NOT EDIT -- generated from {source} and {manifest} by tools/base_mod_build.py --build",
              f"-- The record tables of {base_mod_id(profile_id)} (data patches spec §6.3), for its tables.lua: each "
              f"table's",
              "-- record count and the part of the game that builds it (the registry's built_by), and for each field its",
              "-- global, its kind, a row's width and named columns (from 0), and state = true where the field's array",
-             "-- lies in its bank's saved prefix, so that a load brings the saved value back. old_fields and old_tables",
-             "-- give each old name of a field or a table its current one. scopes gives each scope's ids (first to",
-             "-- last) and its tables by short name, which a document reaches as scope.<id>.<short name>.",
+             "-- lies in its bank's saved prefix, so that a load brings the saved value back. one marks a one-record",
+             "-- table's field whose global is the record itself: \"cell\" a scalar, \"row\" a 1-D array of its columns.",
+             "-- old_fields and old_tables give each old name of a field or a table its current one. scopes gives each",
+             "-- scope's ids (first to last) and its tables by short name, which a document reaches as",
+             "-- scope.<id>.<short name>.",
              "return {",
              f"    format = {RECORD_MAP_FORMAT},",
              "    tables = {"]

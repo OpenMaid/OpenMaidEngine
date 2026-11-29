@@ -203,6 +203,113 @@ public sealed class ImmediateSurfaceTextRenderer
         };
     }
 
+    /// <summary>
+    /// Op 0x221's vertical string (text_draw_vertical_string_to_surface@0x455820 in 4.48I, the same since 4.33G;
+    /// docs/engine-re.md, "Vertical strings"): each glyph in the face's vertical font
+    /// (<see cref="GlyphRasterRequest.Vertical"/>) down a column whose left edge is <paramref name="x"/>, from the pen at
+    /// <paramref name="y"/>, which is the glyph's top less its <c>OriginY</c>. Render mode 0 draws with
+    /// text_draw_glyph_string_vertical@0x46c870, any other with text_draw_glyph_string_vertical_effect@0x471980, which
+    /// differ in two ways:
+    /// <list type="bullet">
+    /// <item>A glyph's column position comes from its class (<see cref="VerticalGlyphs.Class"/>): 、。，． start right
+    /// of the middle, a small kana ends at the column's right edge, a single-byte glyph (turned) has its baseline at
+    /// the size less the ascent, and any other is centred. The plain draw measures the column with <c>-lfWidth</c>
+    /// (<c>tmAveCharWidth</c>, which GDI makes the font's width) where the effect draw takes half the size.</item>
+    /// <item>The plain draw advances by the glyph's <c>gmCellIncX</c>, which GDI's vertical font reports as 0, so its
+    /// glyphs fall on one another; the effect draw advances in aspect modes 1 and 2 by the size, halved for one byte,
+    /// and otherwise by <c>gmCellIncY</c>.</item>
+    /// </list>
+    /// A blank (a space, 0x8140 or a control byte) advances by <c>-lfWidth</c>, twice that for 0x8140; under
+    /// <c>BLANKEXTENTMODE</c> a space or 0x8140 advances instead by its extent (text_measure_blank_extent, in the reference
+    /// ＭＳ ゴシック in aspect mode): its width for a space, its height for 0x8140. Not modelled: the dash joins of
+    /// 0xF151 to 0xF153, the escapement-1800 font and the drop of 0xF040 to 0xF044, and the vertical calibration of a
+    /// face aspect mode calibrates, which measures the face's vertical font where the port takes the horizontal widths
+    /// (docs/backlog.md).
+    /// </summary>
+    public ImmediateSurfaceTextResult RenderVertical(
+        RgbaImage? destination,
+        int x,
+        int y,
+        string text,
+        AdvTextStyle style,
+        bool antialias = true,
+        AspectFontRealization? realization = null,
+        bool blankExtentMode = false)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        GlyphRasterRequest[] requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes)
+            .Select(request => request with { Vertical = true }).ToArray();
+        if (requests.Length == 0) return new ImmediateSurfaceTextResult(0, x, y);
+        // The size as op 0x75 wrote it (+0x313d4), the vertical font's lfWidth (+0x18e58) and its ascent, which the
+        // drawers' GetTextMetrics give.
+        int size = style.PrimaryFontSize > 0 ? style.PrimaryFontSize : FontSizes.Unset;
+        GlyphRasterRequest font = CreateRequests("激", style, _policy, antialias, realization, _fontSizes)[0]
+            with { Vertical = true };
+        int width = font.RequestedWidth;
+        int ascent = AgeGlyphMaskCompositor.CellTopToBaseline(_rasterizer.Rasterize(font), font.PixelHeight);
+        bool effect = style.RenderMode != 0;
+        int pen = y;
+        foreach (GlyphRasterRequest request in requests)
+        {
+            bool singleByte = CharacterCells.HalfCells(request) == 1;
+            if (IsVerticalBlank(request))
+            {
+                int advance = singleByte ? -width : -2 * width;
+                if (blankExtentMode && request.UnicodeScalar is 0x20 or 0x3000)
+                {
+                    GlyphRasterRequest blank = style.AspectMode != 0
+                        ? CreateRequests(char.ConvertFromUtf32(request.UnicodeScalar),
+                                         style with { FontFace = AspectFontRealization.ReferenceFace }, _policy, antialias,
+                                         fontSizes: _fontSizes)[0]
+                        : request;
+                    GlyphMask extent = _rasterizer.Rasterize(blank);
+                    advance = singleByte ? extent.CellWidth : extent.CellHeight;
+                }
+                pen = checked(pen + advance);
+                continue;
+            }
+            GlyphMask mask = _rasterizer.Rasterize(request);
+            int boxWidth = mask.Width;
+            int left;
+            if (effect)
+            {
+                int half = size / 2;
+                left = VerticalGlyphs.Class(request) switch
+                {
+                    1 => half + (boxWidth >> 1) - mask.OriginX + x,
+                    2 => size - mask.OriginX - boxWidth + x,
+                    7 or 8 => size - ascent + x,
+                    _ => half - (boxWidth >> 1) - mask.OriginX + x,
+                };
+            }
+            else
+            {
+                int average = -width;
+                left = VerticalGlyphs.Class(request) switch
+                {
+                    1 => (boxWidth >> 1) + average - mask.OriginX + x,
+                    2 => 2 * average - mask.OriginX - boxWidth + x,
+                    7 or 8 => size - ascent + x,
+                    _ => average - (boxWidth >> 1) - mask.OriginX + x,
+                };
+            }
+            if (destination != null)
+                AgeGlyphMaskCompositor.DrawGlyph(destination, mask, left, pen, 0, style, _coverageAlpha);
+            int step = !effect ? mask.CellAdvanceX
+                : style.AspectMode is 1 or 2 ? size / (singleByte ? 2 : 1)
+                : mask.CellAdvanceY;
+            pen = checked(pen + step);
+        }
+        return new ImmediateSurfaceTextResult(requests.Length, x, pen);
+    }
+
+    /// <summary>The characters the vertical drawers skip as blanks: a space, the full-width space and the control bytes
+    /// (0x7F among them).</summary>
+    private static bool IsVerticalBlank(GlyphRasterRequest request)
+        => request.Cp932Code is { } code
+            ? code is < 0x21 or 0x7f or 0x8140
+            : request.UnicodeScalar is < 0x21 or 0x7f or 0x3000;
+
     /// <summary>text_draw_glyph_string_effect's aspect-mode advance outside the ADV layout: the reference 激's
     /// <c>gmCellIncX</c>, halved for one byte, rounded half up (<c>_ftol</c> of <c>cell / 2.0f + 0.5</c>).</summary>
     private static int EffectAdvance(GlyphMask reference, bool singleByte) =>

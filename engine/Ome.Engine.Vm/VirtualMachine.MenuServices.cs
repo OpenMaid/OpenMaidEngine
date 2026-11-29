@@ -84,11 +84,11 @@ public sealed partial class VirtualMachine : IVmMenuServices
     }
 
     /// <summary>The 設定 dialog's OK: MessageSpeed as op 0x1b5 sets it (IAGEService +0x10 writes ctx+0x14e9c),
-    /// MesWinAlpha as op 0x141 and the Auto delays as op 0x1b9.</summary>
+    /// MesWinAlpha as op 0x141 where the page has its trackbar, and the Auto delays as op 0x1b9.</summary>
     private void ApplyMessageSettings(MessageSettings settings)
     {
         _text.SetMessageGlyphDelayMilliseconds(settings.MessageSpeed);
-        _text.SetMessageWindowAlphaSetting(settings.MesWinAlpha);
+        if (settings.CommitsWindowAlpha) _text.SetMessageWindowAlphaSetting(settings.MesWinAlpha);
         _skip.SetAutoMessageTime(0, settings.AutoMessageTime0);
         _skip.SetAutoMessageTime(1, settings.AutoMessageTime1);
         if (!settings.CommitsAutoPitch) return;

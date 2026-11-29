@@ -64,7 +64,8 @@ Applier.__index = Applier
 
 --- The applier for one record map: what a base mod builds once, when its tables.lua loads.
 ---@param config table map: a record map (format 1); table: a global's name to its accessor (maid.names.table);
----  labels: the built_by labels the caller applies at an event of its own; events (optional): each label to the event
+---  g (optional): the caller's scalar globals by name (maid.names.g), which a field of a one-record table that is a
+---  single cell (one = "cell" in the map) is written through; labels: the built_by labels the caller applies at an event of its own; events (optional): each label to the event
 ---  the caller applies it at, so that a document with a part whose event the install does not raise (the
 ---  contribution's unraised) is refused whole; log (optional): a function that takes the line naming an old name a
 ---  file used, such as maid.log.warn
@@ -80,6 +81,9 @@ function records.applier(config)
     end
     if type(config.labels) ~= "table" or config.labels[1] == nil then
         error("records.applier: labels lists the built_by labels the caller applies, such as { \"boot\" }", 2)
+    end
+    if config.g ~= nil and type(config.g) ~= "table" and type(config.g) ~= "userdata" then
+        error("records.applier: g is the caller's scalar globals by name, such as maid.names.g", 2)
     end
     if config.log ~= nil and type(config.log) ~= "function" then
         error("records.applier: log is a function that takes a line, such as maid.log.warn", 2)
@@ -98,6 +102,21 @@ function records.applier(config)
     end
     local labels = {}
     for _, label in ipairs(config.labels) do labels[label] = true end
+    -- A one-record table's field that is a single cell is written through g: one the caller applies needs it.
+    if config.g == nil then
+        for _, name in ipairs(sorted_names(map.tables)) do
+            local spec = map.tables[name]
+            if labels[spec.built_by] then
+                for _, field in ipairs(sorted_names(spec.fields)) do
+                    local field_spec = spec.fields[field]
+                    if field_spec.one == "cell" then
+                        error("records.applier: g is the caller's scalar globals by name, such as maid.names.g, which "
+                              .. name .. "." .. field .. " (" .. field_spec.global .. ", one cell) is written through", 2)
+                    end
+                end
+            end
+        end
+    end
     -- Each row field's column names by index, so a named column given by its number can be refused with its name.
     local named = {}
     for name, spec in pairs(map.tables) do
@@ -123,7 +142,8 @@ function records.applier(config)
     table.sort(top)
     local top_names = "tables: " .. table.concat(top, ", ")
     if next(scopes) ~= nil then top_names = top_names .. "; scopes: " .. table.concat(sorted_names(scopes), ", ") end
-    return setmetatable({ map = map, access = config.table, labels = labels, events = config.events, named = named,
+    return setmetatable({ map = map, access = config.table, scalars = config.g, labels = labels, events = config.events,
+                          named = named,
                           scopes = scopes, scoped = scoped, top_names = top_names, views = {}, results = {},
                           log = config.log }, Applier)
 end
@@ -411,19 +431,24 @@ function Applier:view(global)
     return view
 end
 
--- Write one table's records of a checked document; the number of cells written.
+-- Write one table's records of a checked document; the number of cells written. A one-record table's field may be
+-- the global itself: a single cell (one = "cell"), written through the caller's scalars, or a 1-D array that is the
+-- record's row (one = "row").
 function Applier:write(spec, records_of)
     local written = 0
     for key, record in pairs(records_of) do
         local id = tonumber(key)
         for field, value in pairs(record) do
             local field_spec = field_of(spec, field)
-            local view = self:view(field_spec.global)
-            if field_spec.width == nil then
-                view[id] = value
+            if field_spec.one == "cell" then
+                self.scalars[field_spec.global] = value
+                written = written + 1
+            elseif field_spec.width == nil then
+                self:view(field_spec.global)[id] = value
                 written = written + 1
             else
-                local row = view[id]
+                local row = self:view(field_spec.global)
+                if field_spec.one ~= "row" then row = row[id] end
                 local columns = field_spec.columns
                 for column, cell in pairs(value) do
                     row[(columns and columns[column]) or tonumber(column)] = cell

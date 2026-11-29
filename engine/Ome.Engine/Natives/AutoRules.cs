@@ -11,7 +11,12 @@ namespace Ome.Engine.Natives;
 /// only a delay of 0 runs as 100 ms (<see cref="Hosting.AdvAutoAdvanceTimer"/>). The delay after a voice's end,
 /// AutoMessageTime0 alone, still runs 0 as 100 ms and keeps the rest (docs/engine-re.md, "天秤のLa DEA。 against
 /// 神のラプソディ, triaged").</param>
-public sealed record AutoRules(bool TimedDelaysFloorAt100 = false)
+/// <param name="PostVoicePitch">Whether the delay after a voice's end has the per-character part too: AGE 4.48I's
+/// adv_input_service_poll@0x411750 arms AutoMessageTime0 + AutoMessagePitch0 × (the page's characters - op 0x2e9's
+/// count) when the pending voice ends, and runs one below 101 ms as 100 ms (0x411d13), where 4.46E's arms
+/// AutoMessageTime0 alone. Op 0x72 and the Auto toggle arm no delay after a voice in either build (docs/engine-re.md,
+/// "神のラプソディ against 珊海王の円環, triaged").</param>
+public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();

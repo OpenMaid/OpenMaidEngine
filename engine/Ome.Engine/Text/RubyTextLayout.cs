@@ -13,7 +13,7 @@ public static class RubyTextLayout
 {
     /// <summary>adv_text_manager_initialize copies the initial primary LOGFONT into the ruby one (+0x508), then
     /// sets the face to MS Gothic (0x577f60). Op 0x1a5 changes only the primary face, so the ruby stays MS Gothic at
-    /// the default weight.</summary>
+    /// the default weight, unless AGE 4.48I's op 0x2fe names another (<see cref="AdvTextStyle.RubyFontFace"/>).</summary>
     public const string FontFace = "ＭＳ ゴシック";
 
     /// <summary>The ruby LOGFONT's initial height (lfHeight -8, lfWidth -4).</summary>
@@ -40,7 +40,7 @@ public static class RubyTextLayout
             {
                 PrimaryFontSize = style.RubyFontSize > 0 ? style.RubyFontSize : DefaultSize,
                 Bold = false,
-                FontFace = FontFace,
+                FontFace = style.RubyFontFace ?? FontFace,
             },
             policy,
             antialias,

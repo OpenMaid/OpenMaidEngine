@@ -329,8 +329,85 @@ RHAPSODY: dict[str, Leader] = {
     #   attacker's two frame times lead
 }
 
+SANKAI: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0x351c14, 10000),   # scene ids start at 0 (SC0000); 602 scenes, 0 to 5734, 16 from $1$, 16
+    #   from $3$; the third array (G[0x356a34]) is neither written nor read
+    "CHINIT": Leader("GS", 0x12b07, 1000),   # characters 1..921: the name; 36 nameless ids start at the sort key
+    "CNINIT": Leader("GS", 0x1000f, 1000),   # the speakers' names and voices, keyed by character id: the full name
+    "CLINIT": Leader("GS", 0x12eef, 10000, arrays=(   # classes, 10 x character + k: the name
+        ("G", 0x4dfb5e, 19),)),   # the class voices, columns 3..18 written; else two pieces off the grid
+    # AFINIT: no leader. Three short lists (attack types 1..3, races 1..15) and FOINIT's two grids G[0x795807] and
+    #   G[0x79586b], written cell by cell (AFINIT@0x0..0xbe); its cells are reported alone
+    "SKINIT": Leader("GS", 0x155ff, 100),   # unit skills: the name first; 23 base, 24..34 from $3$
+    "MNINIT": Leader("GS", 0x16a4f, 100),   # personalities 1..99: the name
+    "ITINIT": Leader("GS", 0x15aaf, 2000, arrays=(   # items, ids 1..1707: the name first
+        ("G", 0x514fc3, 1),)),   # the magic taught: 14 records, too few to win its place
+    "RTINIT": Leader("G", 0x5168c8, 100000, group=100),   # routine × 100 + step: the step's order leads
+    "CAINIT": Leader("GS", 0x16e9b, 1000, arrays=(   # world map events 1..806: the title, written before the order
+        ("G", 0x5fa174, 1), ("G", 0x5fa55c, 1))),   # the first turn (ids 701, 702) and a one-record flag, off the grid
+    "STINIT": Leader("G", 0x42a37b, 30),   # scenarios: the starting world first; 15 records, ids 1..29 (base 1..10,
+    #   $1$ 21, $3$ 26..29)
+    "FBINIT": Leader("GS", 0x1863b, 200, arrays=(   # factions: the name first; 100 records, ids 0..103
+        ("G", 0x7859f3, 21),)),   # the voices: 21 cells a faction (lookup-array-2d … 0x15 at MAP@0xbc7,
+    #   FIELD@0x22b3); the inference takes stride 20 and adds a stray array at G[0x785a1a]. G[0x782b13] (10 an id,
+    #   between the legion sets and the items) is never written, so it is not reported
+    "LBINIT": Leader("G", 0x787bf1, 2000, stride=6),   # legion sets: a set writes its six class and rank pairs
+    #   before G[0x787421] (id × 10, which SETLEG tests), so the first slot's class leads; 582 records with the
+    #   stray id 980 (LBINIT@0x61e9, a class and a rank and no G[0x787421]); G[0x78e181] [2000] is never written
+    "SBINIT": Leader("GS", 0x18703, 100),   # ship types 1..96: the name
+    "ELINIT": Leader("G", 0x7909be, 100),   # encounters: the special fleet first; 51 from $3$
+    "DVINIT": Leader("GS", 0x15857, 100),   # ship devices 1..18: the name first
+    "DUINIT": Leader("GS", 0x18d1c, 10000, group=100),   # ruin floors, id = 100 x dungeon row + floor: the name
+    #   first; 274 records, rows 1..99
+    "RUINIT": Leader("GS", 0x1b42c, 1000),   # ruins: the name first; 126 records, ids 1..141 (base 83, $1$ 42, $2$ 1)
+    "RSINIT": Leader("GS", 0x1bbfc, 100, arrays=(   # ruses: the name first; 23 ids 1..47
+        ("G", 0x7bd71a, 1), ("G", 0x7bd9d6, 1))),   # the draw mode (2 records) and the x offset (1)
+    "REINIT": Leader("G", 0x7bed06, 1000, also=(0x7bf4d6, 0x7c0c46)),   # reinforcements: the side first, else a
+    #   legion's set, else G[0x7c0c46] (55, 112 and 6 of the base's records); 206 records, ids 1..251
+    "BLINIT": Leader("G", 0x7c855e, 1000),   # blockades: the world first; 4 records (base 1..3, $3$ 4)
+    "RFINIT": Leader("G", 0x7cbc0f, 1000),   # sea obstacles: the kind first; 18 records (base 1..6, $3$ 7..18); id
+    #   6's start flag G[0x7cd779] is the one cell outside
+    "DBINIT": Leader("G", 0x7d0a30, 100),   # obstacle markers: the frame count first; arrays 100 apart
+    #   (MAP@0x1752b..0x175b6); 4 records
+    "EBINIT": Leader("G", 0x79112b, 100),   # special fleets: the unit first; 36 from $1$, 37..43 from $3$
+    "FOINIT": Leader("GS", 0x18767, 10, arrays=(   # formations 1..6: the name first
+        ("G", 0x7957cb, 6),)),   # the idle motions, read otherwise as G[0x7957d1] stride 5; formation 0 has no
+    #   name, so each fragment's 77 writes of it come before a layer's first record (231 in all)
+    "OBINIT": Leader("GS", 0x188cf, 1000),   # field objects: the name first; 103 records, ids 1..141, base only; 3
+    #   cells outside: id 42 of three arrays at G[0x79c2ec], G[0x79c6d4], G[0x79cabc] (OBINIT@0x7b7..0x7c1)
+    "MAINIT": Leader("GS", 0x18771, 100, arrays=(   # magics: the name first; each fragment writes G[0x7958c9]
+        ("G", 0x796355, 1), ("G", 0x796a5d, 1), ("G", 0x796ac1, 1), ("G", 0x796d19, 1),   # (its append) before
+        ("G", 0x797165, 2), ("G", 0x79722d, 2), ("G", 0x7972f5, 2), ("G", 0x79754d, 2))),   # the name: 3 writes
+    #   before a layer's first record. The arrays declared have 1 to 18 records: G[0x79722d] reads as G[0x79721e]
+    #   stride 7 otherwise, the rest fall outside every array
+    "ESINIT": Leader("GS", 0x18839, 50),   # battle results: the name first; CALCEST sorts 50 ids (CALCEST@0x22)
+    "DLINIT": Leader("GS", 0x1886b, 100),   # duels 1..6, base only: the name first; the inference finds all eleven
+    #   integer arrays with it (G[0x79784e]..G[0x798081], 100 cells per column, the factions, legion sets and
+    #   formations two a duel, the scenes four, the flags three)
+    "CVINIT": Leader("G", 0x42acd1, 1000, arrays=(   # voice settings 0..24: the name colour
+        ("G", 0x42b4a4, 1),)),   # each character's setting, keyed by character id
+    "OPINIT1": Leader("G", 0x375c0a, 4000, group=100),   # options items, 100 x page + item: the tab first; the five
+    #   control arrays from G[0x377b4a] are keyed 200 x page + item (CONFIG1@0x12d5), which no stride expresses, so
+    #   the tool lists them off the grid
+    "OPINIT2": Leader("G", 0x38178a, 40),   # the option pages' order, pages 1 to 13 (CONFIG1@0x115e)
+    "CGINIT": Leader("G", 0x362d84, 3000, stride=3),   # an entry writes its CG, thumbnail and save picture first
+    #   (CGVIEWER, SAVE@0xfee); 1120 entries, 12 from $1$
+    "SPINIT": Leader("G", 0x375669, 360, group=9),   # 40 pages of 9 (HMODE@0x870, SETMEMOIR@0x17a)
+    "MUINIT": Leader("G", 0x375acc, 100),   # 31 tracks; SETMEMOIR loops ids 1 to 99 (SETMEMOIR@0x245)
+    "VIINIT": Leader("G", 0x3817b2, 1000, arrays=(   # the glossary: the sort key
+        ("G", 0x381b9a, 36),)),   # six conditions for each of six lines; else read at stride 24
+    "CIINIT": Leader("G", 0x38ac23, 1000, arrays=(   # the 人物 book's profiles, keyed by character id: the sort key
+        ("G", 0x38cb63, 21),)),   # three conditions for each of seven lines (sparse)
+    "CFINIT": Leader("GS", 0x9697, 1000, stride=20, arrays=(   # character forms, 20 a character: the name
+        ("G", 0x3a07cc, 20), ("G", 0x3aa40c, 500))),   # the picture's y offset (3 ids) and the gallery, 25 a form
+    "TUINIT": Leader("G", 0x429b1c, 1000),   # 45 tutorials: the text box's x first (TUTORIAL@0x41)
+    "TIINIT": Leader("G", 0x42934c, 1000),   # 64 tips: the sort key first (INFOTU@0x910 sorts 1000)
+    "BTANINIT2": Leader("G", 0x601edd, 1000, stride=7),   # battle animations, seven effect slots an id: the effects
+    #   lead
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
-                               "ladea": LADEA, "rhapsody": RHAPSODY}.get(paths.CONTEXT.profile_id, {})
+                               "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

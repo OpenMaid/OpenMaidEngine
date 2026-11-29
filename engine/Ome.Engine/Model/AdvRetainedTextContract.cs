@@ -24,6 +24,28 @@ public readonly record struct AdvRetainedGlyphRecord(
     public bool PublishesNextInSameTick => PublicationChainFlag == 1;
 }
 
+/// <summary>
+/// AGE 4.48I's row alignment of a layout (op 0x303; window <c>+0x120</c> and <c>+0x124</c>, which
+/// adv_text_layout_set_row_alignment@0x4552a0 writes): <see cref="Mode"/> 1 centres each row at <see cref="X"/>, 2 puts
+/// its right edge there, 0 leaves it. A row's extent is the least left and the greatest right of the layout's records
+/// that are not ruby on that row, starting from <see cref="StartLeft"/> (the layout's bounds right, window <c>+0x24</c>)
+/// and <see cref="StartRight"/> (its reset x, <c>+0x1c</c>); the publisher moves each object of the row by
+/// <see cref="Offset"/> (adv_text_row_alignment_offset@0x455f30), which takes the row to begin at 0.
+/// </summary>
+public readonly record struct AdvTextRowAlignment(int Mode, int X, int StartLeft = 0, int StartRight = 0)
+{
+    public bool Aligns => Mode != 0;
+
+    /// <summary>The x a row spanning [<paramref name="left"/>, <paramref name="right"/>] moves by: x less half its
+    /// width (mode 1), x less its width (mode 2), else 0. The halving truncates toward 0, as native's does.</summary>
+    public int Offset(int left, int right) => Mode switch
+    {
+        1 => unchecked(X - (right - left) / 2),
+        2 => unchecked(X - right + left),
+        _ => 0,
+    };
+}
+
 /// <summary>The script-owned retained-object binding associated with one live ADV layout.</summary>
 public readonly record struct AdvTextLayoutPresentationBinding(
     int LayoutSlot,
@@ -109,6 +131,10 @@ public readonly record struct GlyphPublication(int CellGrowth, int ShiftX = 0, i
 public readonly record struct AdvTextRecordObject(int FirstGlyph, int GlyphCount)
 {
     public AdvRetainedGlyphRecord? Empty { get; init; }
+
+    /// <summary>The x the object moves by as it is bound, while History's layout aligns its rows (AGE 4.48I;
+    /// <see cref="AdvTextHistory.RecordRowOffset"/>); null leaves it.</summary>
+    public int? RowOffset { get; init; }
 }
 
 /// <summary>What a publisher does to the glyphs it binds: <see cref="Primary"/> to a record that is not ruby (chain flag

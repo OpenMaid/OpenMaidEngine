@@ -4,6 +4,38 @@ namespace Ome.Engine.Vm;
 
 public sealed partial class VirtualMachine
 {
+    // 0x2cc (out): message:AdvanceMesOnWheel (op_0x2cc_read_advance_mes_on_wheel@0x42f8b0, AGE:reg's read)
+    private StepResult OpGetAdvanceMesOnWheel(Instruction ins, int pc)
+    {
+        Write(ins.Args[0], _saves.ReadSetting(Persistence.Sys4RegIniStore.MessageSection,
+                                              Persistence.Sys4RegIniStore.AdvanceMesOnWheelKey, 0));
+        return StepResult.Next;
+    }
+
+    // 0x2cd (value): write message:AdvanceMesOnWheel (op_0x2cd_write_advance_mes_on_wheel@0x425bb0); the wheel's input
+    // routing reads it on each turn.
+    private StepResult OpSetAdvanceMesOnWheel(Instruction ins, int pc)
+    {
+        _saves.WriteSetting(Persistence.Sys4RegIniStore.MessageSection, Persistence.Sys4RegIniStore.AdvanceMesOnWheelKey,
+                            unchecked((int)Read(ins.Args[0])));
+        return StepResult.Next;
+    }
+
+    // 0x306 (out): system:EffectSkipOnClick (AGE 4.48I's op_0x306_read_effect_skip_on_click@0x430e90)
+    private StepResult OpGetEffectSkipOnClick(Instruction ins, int pc)
+    {
+        Write(ins.Args[0], _saves.ReadSetting("system", "EffectSkipOnClick", 0));
+        return StepResult.Next;
+    }
+
+    // 0x307 (value): write system:EffectSkipOnClick (op_0x307_write_effect_skip_on_click@0x426300); the effect waits read
+    // it on each trigger.
+    private StepResult OpSetEffectSkipOnClick(Instruction ins, int pc)
+    {
+        _saves.WriteSetting("system", "EffectSkipOnClick", unchecked((int)Read(ins.Args[0])));
+        return StepResult.Next;
+    }
+
     // 0x131: process-owned message:MesWinAlpha setting
     private StepResult OpGetMessageWindowAlpha(Instruction ins, int pc)
     {

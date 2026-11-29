@@ -26,6 +26,8 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     public readonly List<(int Offset, string Text)> Lines = new();
     public readonly List<(int Slot, int X, int Y)> TextCursors = new();
     public readonly List<(int Surface, int X, int Y, string Text)> SurfaceStrings = new();
+    /// <summary>Op 0x221's strings, drawn down a column.</summary>
+    public readonly List<(int Surface, int X, int Y, string Text)> VerticalSurfaceStrings = new();
     public readonly List<AdvTextHistoryRenderBatch> HistoryRenders = new();
     public readonly List<(AdvTextLayoutPresentationBinding Binding, AdvTextHistoryRenderBatch Batch)>
         RetainedHistoryRenders = new();
@@ -100,6 +102,9 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     public void StringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
                             Ome.Engine.Localization.PresentedText? presented)
         => SurfaceStrings.Add((surfaceSlot, x, y, presented?.Text ?? text));
+    public void VerticalStringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
+                                    Ome.Engine.Localization.PresentedText? presented)
+        => VerticalSurfaceStrings.Add((surfaceSlot, x, y, presented?.Text ?? text));
     public void HistoryGroupDrawn(AdvTextLayoutPresentationBinding binding, AdvTextHistoryRenderBatch batch)
     {
         RetainedHistoryRenders.Add((binding, batch));
@@ -443,13 +448,14 @@ internal static class TestText
         => new(Square(), GlyphCoverageAlpha.Sixteenths,
                FontFamilies: () => [.. faces.Select(face => new EnumeratedFontFamily(face, 0))]);
 
-    /// <summary>A VM whose text native draws with <paramref name="devices"/>, over a headless graphics native.</summary>
+    /// <summary>A VM whose text native draws with <paramref name="devices"/>, over a headless graphics native, and whose
+    /// skip and auto native is <paramref name="skipAndAuto"/> (a new one by default).</summary>
     public static Ome.Engine.Vm.VirtualMachine Vm(Script script, OpcodeTable table, IInputAndWaits host,
                                                   TextDevices devices, Ome.Engine.Vm.EngineBuild? build = null,
-                                                  IScriptProvider? provider = null)
+                                                  IScriptProvider? provider = null, SkipAndAuto? skipAndAuto = null)
     {
         var clock = new FrameClock();
-        SkipAndAuto skip = SkipAndAuto.WithSystemClock();
+        SkipAndAuto skip = skipAndAuto ?? SkipAndAuto.WithSystemClock();
         var graphics = new Graphics(null, clock, new Sys4LogicalCanvas(0, 0));
         var text = new TextManager(graphics, skip, clock, devices, RubyLayoutRules.FixedOffsets);
         return new Ome.Engine.Vm.VirtualMachine(script, table, host, provider: provider, build: build,

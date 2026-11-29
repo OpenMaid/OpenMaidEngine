@@ -257,6 +257,27 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age446E, build);
     }
 
+    /// <summary>珊海王の円環 is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it would
+    /// write, and its build is declared from 4.46E.</summary>
+    [Fact]
+    public void SankaiIsAddedFromRhapsodysBuild()
+    {
+        GameProfileManifest sankai = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("sankai"));
+
+        Assert.Equal(("SYS4", "4.48I", "SYS4448", "SYSTEM4.BIN"),
+                     (sankai.SysFrontendId, sankai.EngineBuildId, sankai.EngineAbiId, sankai.NaturalBootScript));
+        Assert.Equal(["SYS4448"], sankai.ScriptRevisions);
+        Assert.True(sankai.Matches(new GameCatalogIdentity("S4IC448", "珊海王の円環")));
+        Assert.Equal(("P3", "M3"), (sankai.Support.PlayId, sankai.Support.ModdingId));
+        Assert.True(sankai.Support.IsPlayable);
+        // Its saves load on native AGE and the port alike (sankai-save-load.steps, 2026-11-28).
+        Assert.True(sankai.PersistenceWritesEnabled);
+        Assert.Null(sankai.Persistence.ReadOnlyReason);
+        Assert.Equal(320, sankai.Persistence.ExpectedPackedSaveVersion);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(sankai);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age448I, build);
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -514,6 +535,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("rhapsody");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("rhapsody");
+    }
+
+    /// <summary>珊海王の円環's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "sankai")]
+    public void InstalledSankaiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("sankai");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("sankai");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

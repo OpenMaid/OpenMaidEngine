@@ -549,6 +549,8 @@ MENU_COMMANDS = {
 # live option applies while 設定 is open (the ｻｳﾝﾄﾞ volumes and routes); the rest apply on OK. The "auto" options are
 # those of the ｵｰﾄﾒｯｾｰｼﾞ page, which only AGE 4.38D's 設定 has (docs/engine-re.md, "4.38D's menu bar and 設定
 # dialog"): the per-character times in ms and the 音声終了まで待つ check, on while message:AutoMessageOption is 0.
+# wheel-skip and effect-skip-wheel are AGE 4.48I's second checks of message:AdvanceMesOnWheel and
+# system:EffectSkipOnClick, their bit 1; that 設定 has no window-opacity.
 OPTIONS = {
     "message-speed": ("message", 0, 100, 1, False),
     "window-opacity": ("message", 0, 16, 1, False),
@@ -559,6 +561,7 @@ OPTIONS = {
     "auto-pitch-text": ("auto", 0, 1000, 10, False),
     "smooth-text": ("message", 0, 1, 1, False),
     "wheel-advance": ("message", 0, 1, 1, False),
+    "wheel-skip": ("message", 0, 1, 1, False),
     "master-volume": ("sound", 0, 10000, 100, True),
     "bgm-volume": ("sound", 0, 10000, 100, True),
     "se-volume": ("sound", 0, 10000, 100, True),
@@ -569,6 +572,7 @@ OPTIONS = {
     "lower-bgm-on-voice": ("sound", 0, 1, 1, False),
     "lower-bgm-level": ("sound", 0, 100, 1, False),
     "effect-skip": ("other", 0, 1, 1, False),
+    "effect-skip-wheel": ("other", 0, 1, 1, False),
 }
 
 # The options a 設定 with the ｵｰﾄﾒｯｾｰｼﾞ page shows on that page instead of ﾒｯｾｰｼﾞ.

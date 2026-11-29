@@ -109,7 +109,11 @@ public static class ShellPanel
                 new ShellPanelSlider("auto-wait-voice", "range.short", "range.long", ShellValueFormat.Seconds),
                 new ShellPanelSlider("auto-wait-text", "range.short", "range.long", ShellValueFormat.Seconds),
             ]) { WithoutAutoPage = true },
-            new("group.message-options", [new ShellPanelSwitch("smooth-text"), new ShellPanelSwitch("wheel-advance")]),
+            new("group.message-options",
+            [
+                new ShellPanelSwitch("smooth-text"), new ShellPanelSwitch("wheel-advance"),
+                new ShellPanelSwitch("wheel-skip"),
+            ]),
         ]),
         // AGE 4.38D's page, in its groups' order: the per-character time, the delay, and for a voiced page the check.
         new(ShellSection.Auto,
@@ -146,7 +150,8 @@ public static class ShellPanel
                 new ShellPanelSlider("lower-bgm-level", "range.quiet", "range.loud", ShellValueFormat.Percent),
             ]),
         ]),
-        new(ShellSection.Other, [new("group.effects", [new ShellPanelSwitch("effect-skip")])]),
+        new(ShellSection.Other,
+            [new("group.effects", [new ShellPanelSwitch("effect-skip"), new ShellPanelSwitch("effect-skip-wheel")])]),
         new(ShellSection.Screen,
         [
             new("group.screen-mode", [new ShellPanelScreenMode()]),

@@ -284,8 +284,10 @@ public partial class OptionsPanel : Control
         {
             if (!_context.Draft.Visible.Contains(option)) return null;
             check.SetPressedNoSignal(_context.Draft.Value(option) != 0);
-            check.Disabled = locked;
-            bool disablesOthers = ShellOptions.All.Any(other => other.DisabledWhile == option.Name);
+            // A switch another disables, as AGE 4.48I's wheel check disables the check under it.
+            check.Disabled = locked || _context.Draft.Disabled(option);
+            bool disablesOthers = ShellOptions.All.Any(other => other.DisabledWhile == option.Name
+                                                                || other.EnabledWhile == option.Name);
             check.Toggled += on =>
             {
                 _context.Draft.Set(option, on ? 1 : 0);

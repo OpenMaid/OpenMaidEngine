@@ -461,7 +461,9 @@ TBM_GETPOS, TBM_SETPOS, BM_GETCHECK, IDOK, IDCANCEL, GWL_STYLE = 0x400, 0x405, 0
 # 設定's control for each `option` (dialog 9; docs/engine-re.md, "設定"): its page, its control id and, for a
 # trackbar, the position a value sits at and the value a position reads as. The ﾒｯｾｰｼﾞ page's trackbars are
 # horizontal and the ｻｳﾝﾄﾞ page's vertical; a check box's checked state is the value. The "auto" page is AGE
-# 4.38D's ｵｰﾄﾒｯｾｰｼﾞ (docs/engine-re.md, "4.38D's menu bar and 設定 dialog").
+# 4.38D's ｵｰﾄﾒｯｾｰｼﾞ (docs/engine-re.md, "4.38D's menu bar and 設定 dialog"). AGE 4.48I's ﾒｯｾｰｼﾞ page has no
+# trackbar 0x415 and adds check 0x3ea, and its その他 check 0x3e9 (docs/engine-re.md, "神のラプソディ against
+# 珊海王の円環, triaged").
 SETTINGS_CONTROLS = {
     "message-speed": ("message", 0x414, lambda v: 100 - v, lambda p: 100 - p),
     "window-opacity": ("message", 0x415, lambda v: 16 - v, lambda p: 16 - p),
@@ -472,6 +474,7 @@ SETTINGS_CONTROLS = {
     "auto-pitch-text": ("auto", 0x416, lambda v: v // 10, lambda p: p * 10),
     "smooth-text": ("message", 1000, None, None),
     "wheel-advance": ("message", 0x3E9, None, None),
+    "wheel-skip": ("message", 0x3EA, None, None),
     "master-volume": ("sound", 0x414, lambda v: 100 - v // 100, lambda p: (100 - p) * 100),
     "bgm-volume": ("sound", 0x415, lambda v: 100 - v // 100, lambda p: (100 - p) * 100),
     "se-volume": ("sound", 0x416, lambda v: 100 - v // 100, lambda p: (100 - p) * 100),
@@ -482,6 +485,7 @@ SETTINGS_CONTROLS = {
     "lower-bgm-on-voice": ("sound", 0x3EA, None, None),
     "lower-bgm-level": ("sound", 0x418, lambda v: v, lambda p: p),
     "effect-skip": ("other", 1000, None, None),
+    "effect-skip-wheel": ("other", 0x3E9, None, None),
 }
 
 # Where 設定 has the ｵｰﾄﾒｯｾｰｼﾞ page, the two delays are on it, at other ids (core.AUTO_PAGE_MOVED).
@@ -1092,15 +1096,16 @@ class Daemon:
     @staticmethod
     def settings_pages(dialog: int, auto_page: bool) -> dict[str, int]:
         """設定's pages by the controls each has, tested in this order: 動作環境's copy button 0x419, ｻｳﾝﾄﾞ's
-        trackbar 0x418, ﾒｯｾｰｼﾞ's wheel check 0x3e9, trackbar 0x415 (ﾒｯｾｰｼﾞ and ｻｳﾝﾄﾞ have one too), and その他's
-        lone check 1000. Where 設定 has 4.38D's ｵｰﾄﾒｯｾｰｼﾞ page (`auto_page`), the page left with trackbar 0x415 is that
-        one; otherwise it is ﾒｯｾｰｼﾞ, which in AGE 4.15D has no wheel check. The two pages have the same control ids
-        (docs/engine-re.md, "戦女神ZERO's settings and 設定")."""
+        trackbar 0x418, ﾒｯｾｰｼﾞ's wheel check 0x3e9 with its speed trackbar 0x414 (AGE 4.48I's その他 has a check
+        0x3e9 too), trackbar 0x415 (ﾒｯｾｰｼﾞ and ｻｳﾝﾄﾞ have one too), and その他's check 1000. Where 設定 has 4.38D's
+        ｵｰﾄﾒｯｾｰｼﾞ page (`auto_page`), the page left with trackbar 0x415 is that one; otherwise it is ﾒｯｾｰｼﾞ, which in
+        AGE 4.15D has no wheel check. The two pages have the same control ids (docs/engine-re.md, "戦女神ZERO's
+        settings and 設定")."""
         pages = {}
         for page in win32().child_dialogs(dialog):
-            for kind, control in (("system", 0x419), ("sound", 0x418), ("message", 0x3E9),
-                                  ("auto" if auto_page else "message", 0x415), ("other", 1000)):
-                if win32().dialog_item(page, control):
+            for kind, controls in (("system", (0x419,)), ("sound", (0x418,)), ("message", (0x3E9, 0x414)),
+                                   ("auto" if auto_page else "message", (0x415,)), ("other", (1000,))):
+                if all(win32().dialog_item(page, control) for control in controls):
                     pages.setdefault(kind, page)
                     break
         return pages

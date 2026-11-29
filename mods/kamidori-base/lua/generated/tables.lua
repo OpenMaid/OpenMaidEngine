@@ -2,9 +2,11 @@
 -- The record tables of kamidori-base (data patches spec §6.3), for its tables.lua: each table's
 -- record count and the part of the game that builds it (the registry's built_by), and for each field its
 -- global, its kind, a row's width and named columns (from 0), and state = true where the field's array
--- lies in its bank's saved prefix, so that a load brings the saved value back. old_fields and old_tables
--- give each old name of a field or a table its current one. scopes gives each scope's ids (first to
--- last) and its tables by short name, which a document reaches as scope.<id>.<short name>.
+-- lies in its bank's saved prefix, so that a load brings the saved value back. one marks a one-record
+-- table's field whose global is the record itself: "cell" a scalar, "row" a 1-D array of its columns.
+-- old_fields and old_tables give each old name of a field or a table its current one. scopes gives each
+-- scope's ids (first to last) and its tables by short name, which a document reaches as
+-- scope.<id>.<short name>.
 return {
     format = 1,
     tables = {
@@ -49,15 +51,15 @@ return {
             records = 1,
             built_by = "class_change",
             fields = {
-                party_capacity_delta = { global = "class_change_party_capacity_delta", kind = "integer" },
-                party_cost_delta = { global = "class_change_party_cost_delta", kind = "integer" },
-                resistance_deltas = { global = "class_change_resistance_deltas", kind = "integer", width = 8, columns = { physical = 1, earth = 2, ice = 3, fire = 4, lightning = 5, holy = 6, dark = 7 } },
-                skill_learn_flags = { global = "class_change_skill_learn_flags", kind = "integer", width = 1000 },
-                skill_slot_replacements = { global = "class_change_skill_slot_replacements", kind = "integer", width = 8 },
-                stat_cap_deltas = { global = "class_change_stat_cap_deltas", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, agility = 6, luck = 7, movement = 8, customer_service = 9, max_hp = 10, max_sp = 11, max_fs = 12, capacity = 13 } },
-                stat_deltas = { global = "class_change_stat_deltas", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, agility = 6, luck = 7, movement = 8, customer_service = 9, max_hp = 10, max_sp = 11, max_fs = 12, capacity = 13 } },
-                title = { global = "class_change_title_out", kind = "string" },
-                title_level = { global = "class_change_title_priority", kind = "integer" },
+                party_capacity_delta = { global = "class_change_party_capacity_delta", kind = "integer", one = "cell" },
+                party_cost_delta = { global = "class_change_party_cost_delta", kind = "integer", one = "cell" },
+                resistance_deltas = { global = "class_change_resistance_deltas", kind = "integer", width = 8, columns = { physical = 1, earth = 2, ice = 3, fire = 4, lightning = 5, holy = 6, dark = 7 }, one = "row" },
+                skill_learn_flags = { global = "class_change_skill_learn_flags", kind = "integer", width = 1000, one = "row" },
+                skill_slot_replacements = { global = "class_change_skill_slot_replacements", kind = "integer", width = 8, one = "row" },
+                stat_cap_deltas = { global = "class_change_stat_cap_deltas", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, agility = 6, luck = 7, movement = 8, customer_service = 9, max_hp = 10, max_sp = 11, max_fs = 12, capacity = 13 }, one = "row" },
+                stat_deltas = { global = "class_change_stat_deltas", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, agility = 6, luck = 7, movement = 8, customer_service = 9, max_hp = 10, max_sp = 11, max_fs = 12, capacity = 13 }, one = "row" },
+                title = { global = "class_change_title_out", kind = "string", one = "cell" },
+                title_level = { global = "class_change_title_priority", kind = "integer", one = "cell" },
             },
         },
         condition = {

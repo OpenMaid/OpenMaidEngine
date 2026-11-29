@@ -15,6 +15,7 @@ mod passes its record map and its own access in. The engine mounts it when a mou
   local applier = records.applier {
       map = require("generated.tables"),  -- the base mod's record map (tools/base_mod_build.py)
       table = maid.names.table,           -- the base mod's own accessors
+      g = maid.names.g,                   -- optional: its scalars, for a one-record table's single cells
       labels = { "boot", "stage" },       -- the built_by labels the base mod applies at an event of its own
       events = {                          -- optional: the event each label is applied at
           boot = "<game>.data.layered", stage = "<game>.stage.loaded",
@@ -43,6 +44,10 @@ mod passes its record map and its own access in. The engine mounts it when a mou
 - **Events.** With `events`, a part whose table's label is applied at an event the contribution's `unraised` lists is
   a problem at its path, `stage.12.enemy: stage_enemy is applied at <game>.stage.loaded, which this install does not
   raise`, so the document is refused whole rather than applied in part. A document without such a part is applied.
+- **One record.** A table of one record may name its globals themselves: the record map marks a field whose global
+  is a scalar `one = "cell"` and one whose global is a 1-D array of the record's columns `one = "row"`. The applier
+  writes a cell through `g` and a row through the array, not by the record's id, and refuses to be built without `g`
+  when a table it applies has a cell field.
 - A document may be a Lua table or a read-only view of one (a userdata): the library walks it with `pairs` and
   indexing only.
 - **Old names.** A record map may give old names of its tables (`old_tables = { old = "current" }` beside `tables`)

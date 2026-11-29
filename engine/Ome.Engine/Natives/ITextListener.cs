@@ -30,6 +30,11 @@ public interface ITextListener
     /// replaced it.</summary>
     void StringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style, PresentedText? presented) { }
 
+    /// <summary>Op 0x221: a string drawn down a column of a surface; <paramref name="presented"/> when the presenter
+    /// replaced it.</summary>
+    void VerticalStringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
+                             PresentedText? presented) { }
+
     /// <summary>Op 0x1d1: a History group drawn into its target layout.</summary>
     void HistoryGroupDrawn(AdvTextLayoutPresentationBinding binding, AdvTextHistoryRenderBatch batch) { }
 

@@ -62,7 +62,7 @@ public sealed class BaseModTests : IDisposable
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
         Assert.Equal(["arterial-base", "bg0-base", "himegari-base", "kamidori-base", "koukaku-base", "ladea-base",
-            "ome-records", "rhapsody-base", "verita-base"], ShippedPackages.Ids);
+            "ome-records", "rhapsody-base", "sankai-base", "verita-base"], ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))
         {
             using ModPackage shipped = ShippedPackages.Open(id)!;
@@ -103,7 +103,8 @@ public sealed class BaseModTests : IDisposable
             // 戦女神ZERO's scopes are the world map, a town and a field map, each at its own loaded event, and a field
             // map's part after a load of a save made in a scene after it at data.ready. 魔導巧殻's scope is a
             // battlefield map, whose part comes at battlefield.loaded. 天秤のLa DEA。's are a dungeon floor and a town
-            // place, whose parts come at floor.loaded and town.place_loaded.
+            // place, whose parts come at floor.loaded and town.place_loaded. 珊海王の円環's are a world and a battle
+            // field, whose parts come at world.loaded and field.loaded.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -118,6 +119,8 @@ public sealed class BaseModTests : IDisposable
                               ("koukaku.battlefield.loaded", "tables.lua:apply_battlefield")],
                 "ladea" => [("ladea.data.layered", "tables.lua:apply_boot"), ("ladea.floor.loaded", "tables.lua:apply_floor"),
                             ("ladea.town.place_loaded", "tables.lua:apply_place")],
+                "sankai" => [("sankai.data.layered", "tables.lua:apply_boot"), ("sankai.world.loaded", "tables.lua:apply_world"),
+                             ("sankai.field.loaded", "tables.lua:apply_field")],
                 _ => [($"{game}.data.layered", "tables.lua:apply_boot"), ($"{game}.stage.loaded", "tables.lua:apply_stage")],
             };
             if (game == "kamidori") at = [.. at, ("kamidori.stage.previewed", "tables.lua:apply_stage")];
@@ -174,7 +177,7 @@ public sealed class BaseModTests : IDisposable
         ModDiscovery with = ModLaunch.Discover(mods, [], report);
         ModPackage shipped = Assert.Single(with.Packages, package => package.Id == "himegari-base");
         Assert.Equal(ShippedPackages.LocationOf("himegari-base"), shipped.Location);
-        Assert.Contains(report.Lines, line => line.Message.Contains("the engine's own himegari-base 1.3.0 is mounted: needs-base requires it"));
+        Assert.Contains(report.Lines, line => line.Message.Contains("the engine's own himegari-base 1.3.1 is mounted: needs-base requires it"));
         // The resolver finds the requirement met, and the base mod loads before the mod that requires it.
         var order = new ModLinkReport();
         IReadOnlyList<ModPackage> resolved = StackResolver.Resolve(with.Packages, SyntheticBase(), with.UserOrder, order);
@@ -194,12 +197,12 @@ public sealed class BaseModTests : IDisposable
         Directory.CreateDirectory(mods);
         Directory.Move(Folder("needs-base", Manifest("needs-base", extra: RequiresBase)), Path.Combine(mods, "needs-base"));
         string installed = Path.Combine(mods, "himegari-base");
-        Directory.Move(Folder("himegari-base", Manifest("himegari-base", "1.3.0"), new Dictionary<string, string> { ["layout/globals.json"] = Layout }),
+        Directory.Move(Folder("himegari-base", Manifest("himegari-base", "1.3.1"), new Dictionary<string, string> { ["layout/globals.json"] = Layout }),
                   installed);
         var report = new ModLinkReport();
         ModDiscovery discovery = ModLaunch.Discover(mods, [], report);
         ModPackage used = Assert.Single(discovery.Packages, package => package.Id == "himegari-base");
-        Assert.Equal("1.3.0", used.Manifest.Version.ToString());
+        Assert.Equal("1.3.1", used.Manifest.Version.ToString());
         Assert.Contains(report.Lines, line => line.Message.Contains("is used instead of the engine's own himegari-base"));
     }
 

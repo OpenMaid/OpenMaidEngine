@@ -137,6 +137,21 @@ public class AutoMessagePitchTests
     }
 
     [Fact]
+    public void Age448IAddsTheCharacterPartToTheDelayAfterAVoiceAndFloorsIt()
+    {
+        // adv_input_service_poll@0x411750 arms AutoMessageTime0 + AutoMessagePitch0 × (characters - op 0x2e9's count)
+        // at the voice's end, below 101 ms as 100 (docs/engine-re.md, "神のラプソディ against 珊海王の円環, triaged").
+        var (vm, _) = Run(
+            (SetAutoTime, [I(0), I(400)]), (SetPitch, [I(0), I(30)]), (CountOffset, [I(2)]));
+        AutoRules rules = EngineBuilds.Age448I.Rules.Auto;
+        Assert.True(rules is { PostVoicePitch: true, TimedDelaysFloorAt100: true });
+
+        Assert.Equal(400, vm.SkipAndAuto.AutoWaitStateFor(12, EngineBuilds.Age446E.Rules.Auto).PostVoiceDelayMs);
+        Assert.Equal(400 + 30 * (12 - 2), vm.SkipAndAuto.AutoWaitStateFor(12, rules).PostVoiceDelayMs);
+        Assert.Equal(100, vm.SkipAndAuto.AutoWaitStateFor(-10, rules).PostVoiceDelayMs);   // 400 - 360
+    }
+
+    [Fact]
     public void AVoicedTimerRunsFromTheWaitsStartWhetherOrNotTheVoicePlays()
     {
         var timer = new AdvAutoAdvanceTimer();

@@ -145,6 +145,21 @@ ran the same scenarios on native AGE.
   `tools/drive/scenarios/port/rhapsody-debug-stage.steps` runs the three: 全体マップ, stage 41's briefing and battle
   (the stage event at each, with the changed cell), and 戦場から撤退, which ends the stage.
 
+- `example.sankai-tutorial-line` is 珊海王の円環's first mod (`docs/modding/games/sankai.md`): a line before the first
+  page of its tutorial, SC0700 (site 0x150e, the instruction that tests the game mode), through `sankai.adv`.
+  `tools/drive/scenarios/sankai-tutorial-line.steps` plays it on both targets, native AGE on the exported
+  `SC0700.BIN`.
+- `example.sankai-debug-menu` opens the developers' debug menu, which 珊海王の円環's title builds but never shows, from
+  the title's Quit (`docs/modding/games/sankai.md`, "The debug menu"). It targets `native`; the exported `TITLE.BIN`
+  opens the same menu on native AGE.
+- `example.sankai-sea-edits` is 珊海王の円環's base mod example (M3): a data file of `sankai.tables` with a world's part,
+  which renames zone 75 of world 1 (水の谷３) at `sankai.world.loaded`, and a battle field's part, which gives field 79
+  BGM 20 at `sankai.field.loaded`. `example.sankai-event-log` logs every event `sankai-base` raises, with its fields,
+  gives one 水神の鉾 to the first side's force at `sankai.battle.close` through the base mod's `give_item`, and keeps
+  the list for the driver's `lua` step. Both target `extended`, so they run in the port only.
+  `tools/drive/scenarios/port/sankai-debug-battle.steps` runs the three: 戦闘１, a battle on field 79 won to its
+  RESULT, then 全体マップ, a save on world 1's sea map and its load, which rebuilds the world with the changed zone.
+
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs
   `ADDEXP.BIN` with it and with the guide's OMS patch, and both leave the same state. It targets `extended`, so it

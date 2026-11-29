@@ -30,8 +30,13 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     private readonly List<IntPtr> _gameFonts = [];
     private bool _disposed;
 
+    // Vertical: the face's vertical font, "@face" at escapement and orientation 2700, as AGE creates it.
     private readonly record struct FontKey(
-        string Face, int PixelHeight, int RequestedWidth, int Weight);
+        string Face, int PixelHeight, int RequestedWidth, int Weight, bool Vertical = false);
+
+    /// <summary>The escapement and orientation of AGE's vertical font, in tenths of a degree: text_manager_initialize
+    /// sets them at +0x18e5c and +0x18e60 (0xa8c, 0x463f97 in 4.48I).</summary>
+    private const int VerticalEscapement = 2700;
 
     public WindowsGdiGlyphMaskRasterizer(int fontCacheCapacity = 16)
     {
@@ -113,7 +118,7 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             SafeGdiObjectHandle font = GetOrCreateFont(new FontKey(
-                request.FontFace, request.PixelHeight, request.RequestedWidth, request.Weight));
+                request.FontFace, request.PixelHeight, request.RequestedWidth, request.Weight, request.Vertical));
             IntPtr previous = NativeMethods.SelectObject(
                 _displayIc.DangerousGetHandle(), font.DangerousGetHandle());
             if (previous == IntPtr.Zero || previous == new IntPtr(-1))
@@ -268,13 +273,16 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     {
         if (_fonts.TryGetValue(key, out SafeGdiObjectHandle? cached)) return cached;
 
+        // AGE names the vertical font "@%s" of the face (op 0x2fe's handler, 0x43174e in 4.48I).
         var logFont = new LogFontA
         {
             Height = -key.PixelHeight,
             Width = key.RequestedWidth,
+            Escapement = key.Vertical ? VerticalEscapement : 0,
+            Orientation = key.Vertical ? VerticalEscapement : 0,
             Weight = key.Weight,
             CharSet = DefaultCharset,
-            FaceName = EncodeFaceName(key.Face),
+            FaceName = EncodeFaceName(key.Vertical && !key.Face.StartsWith('@') ? "@" + key.Face : key.Face),
         };
         IntPtr raw = NativeMethods.CreateFontIndirectA(ref logFont);
         if (raw == IntPtr.Zero)

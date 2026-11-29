@@ -38,6 +38,18 @@ public sealed partial class InputAndWaits
     /// <summary>SYS4INI CLICKONUP: a mouse click triggers on its release (Himegari), not on its press.</summary>
     public bool ClickOnUp { get; init; }
 
+    /// <summary>The engine build's <see cref="InputRules.WheelAdvanceBits"/>: message:AdvanceMesOnWheel's bit 0
+    /// advances, and bit 1 makes a text wait's wheel advance fast-forward to the next page.</summary>
+    public bool WheelAdvanceBits { get; init; }
+
+    /// <summary>The engine build's <see cref="InputRules.EffectSkipBits"/>: system:EffectSkipOnClick's bit 0 lets a click
+    /// skip an effect, bit 1 a wheel turn down.</summary>
+    public bool EffectSkipBits { get; init; }
+
+    /// <summary>SYS4INI WHEELKEYDOWN (set:WheelKeyDown, registered default 1): the action a wheel turn down raises,
+    /// which skips an effect under <see cref="EffectSkipBits"/> with system:EffectSkipOnClick bit 1.</summary>
+    public int WheelKeyDownAction { get; init; } = 1;
+
     /// <summary>The interpreter whose hotspots, callbacks and coroutine yield the routed input reaches. The VM gives
     /// itself when it is constructed with this native.</summary>
     public void RouteInputTo(IInterpreterInput interpreter)
@@ -184,11 +196,18 @@ public sealed partial class InputAndWaits
     // The routing, on the engine thread. Each returns true when the game took the input, which the tests read.
     private bool RouteMouseWheel(int delta)
     {
+        if (TryWheelSkipEffect(delta)) return true;
         // A build that binds no message:AdvanceMesOnWheel (AGE 4.15D) has no wheel-down advance at all.
-        bool advanceOnWheel = _settings is { } settings
-                              && settings.Binds(Sys4RegIniStore.MessageSection, Sys4RegIniStore.AdvanceMesOnWheelKey)
-                              && settings.LoadMessageInt(Sys4RegIniStore.AdvanceMesOnWheelKey, 0) == 1;
+        int wheelSetting = _settings is { } settings
+                           && settings.Binds(Sys4RegIniStore.MessageSection, Sys4RegIniStore.AdvanceMesOnWheelKey)
+            ? settings.LoadMessageInt(Sys4RegIniStore.AdvanceMesOnWheelKey, 0)
+            : 0;
+        bool advanceOnWheel = WheelAdvanceBits ? (wheelSetting & 1) != 0 : wheelSetting == 1;
+        bool textWaitPolling = _interpreter.IsAdvTextWaitPolling;
         MouseWheelOutcome outcome = _interpreter.ApplyMouseWheel(delta, advanceOnWheel, _text.IsRevealing);
+        // AGE 4.48I: a text wait's wheel advance with bit 1 fast-forwards up to the next page, set before the advance.
+        if (outcome == MouseWheelOutcome.Advance && textWaitPolling && WheelAdvanceBits && (wheelSetting & 2) != 0)
+            _skip.StartWheelFastForward();
         if (outcome == MouseWheelOutcome.Advance
             && !_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive)
             Advance();
@@ -304,15 +323,37 @@ public sealed partial class InputAndWaits
     private static bool HasAdvanceAction(int mask) => (mask & (1 << AdvanceAction)) != 0;
 
     /// <summary>system:EffectSkipOnClick, read on each trigger: the options panel's その他 page writes it.</summary>
-    private bool EffectSkipOnClick => _settings?.LoadInt("system", "EffectSkipOnClick", 0) == 1;
+    private int EffectSkipSetting => _settings?.LoadInt("system", "EffectSkipOnClick", 0) ?? 0;
+
+    /// <summary>Whether the effect services poll input: the setting 1, or under <see cref="EffectSkipBits"/> any
+    /// nonzero value.</summary>
+    private bool EffectSkipPolls(int setting) => EffectSkipBits ? setting != 0 : setting == 1;
 
     /// <summary>A trigger while an effect service parks the VM. With EffectSkipOnClick 1 the effect polls it (action 4
     /// skips the effect, anything else is dropped); otherwise native's input latch holds it for the next service that
     /// polls, such as the next text reveal, which a held click finishes (docs/engine-re.md, "Effect skipping and the
-    /// input latch").</summary>
+    /// input latch"). Under <see cref="EffectSkipBits"/> the click skips only with bit 0, and set:WheelKeyDown's action
+    /// skips with bit 1.</summary>
     private void RouteEffectTrigger(int actionMask)
     {
-        if (!TryPollEffectTriggers(actionMask, EffectSkipOnClick)) _interpreter.HoldTriggers(actionMask);
+        int setting = EffectSkipSetting;
+        bool clickSkips = !EffectSkipBits || (setting & 1) != 0;
+        int wheelAction = EffectSkipBits && (setting & 2) != 0 ? WheelKeyDownAction : -1;
+        if (!TryPollEffectTriggers(actionMask, EffectSkipPolls(setting), clickSkips, wheelAction))
+            _interpreter.HoldTriggers(actionMask);
+    }
+
+    /// <summary>AGE 4.48I's effect services with system:EffectSkipOnClick bit 1 read and clear the wheel accumulator
+    /// (ctx+0x1e74) each tick and force the effect when it is below 0 (engine_main_tick@0x411e30). False when they do not
+    /// poll it: the delta goes on as before. The port takes each turn as it comes; a delta accumulated before the effect
+    /// began is left for op 0x10d.</summary>
+    private bool TryWheelSkipEffect(int delta)
+    {
+        if (!EffectSkipBits || !_scene.TransitionWaiting) return false;
+        int setting = EffectSkipSetting;
+        if ((setting & 2) == 0 || !EffectServicePolls()) return false;
+        if (delta < 0) TryForceActiveTransition("wheel");
+        return true;
     }
 
     /// <summary>A trigger during op 0x20f's modal movie (run-state 0x2000), when no other service runs. The service

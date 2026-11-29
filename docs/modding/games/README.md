@@ -22,6 +22,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
+| Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
 ## Soukoku no Arterial
@@ -163,6 +164,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `rhapsody.boot.data_layered`, `rhapsody.boot.data_ready`, `rhapsody.stage.after_map_loaders_field`, `rhapsody.stage.after_map_loaders_briefing`, `rhapsody.stage.after_map_loaders_restore`, `rhapsody.stage.before_contracts` ([reference](../../patch-point-reference-rhapsody.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Kami no Rhapsody's guide](rhapsody.md) |
+
+## Sankaiou no Yubiwa
+
+| Fact | Value |
+|---|---|
+| Game id | `sankai` (`--game sankai`) |
+| Title | Sankaiou no Yubiwa (珊海王の円環) |
+| Support | play P3 (complete); modding M3 (base mod) |
+| Engine build | AGE `4.48I` |
+| Engine ABI | `SYS4448` |
+| Catalog revision | `S4IC448` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/sankai/` beside the repository by default |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/sankai/` of the engine's data folder) |
+| OMS modules | `sankai.globals`, `sankai.scripts` (generated); `sankai.adv` ([its source in `sankai-base`](../../../mods/sankai-base/oms/adv.oms)) |
+| Speakers | 66 in `sankai.adv`'s `enum speaker` |
+| Tables | `scene[10000]` (5 fields), `cg_gallery_entry[3000]` (7 fields), `replay[360]` (3 fields), `music[100]` (3 fields), `option_item[4000]` (4 fields), `option_control[8000]` (5 fields), `option_page[40]` (1 fields), `tutorial[1000]` (3 fields), `tip[1000]` (4 fields), `character[1000]` (8 fields), `voice_setting[1000]` (7 fields), `class[10000]` (33 fields), `personality[100]` (6 fields), `ship_type[100]` (15 fields), `glossary[1000]` (5 fields), `profile[1000]` (11 fields), `map_event[1000]` (38 fields), `skill[100]` (7 fields), `device[100]` (4 fields), `item[2000]` (10 fields), `magic[100]` (18 fields), `ruse[100]` (25 fields), `formation[10]` (7 fields), `encounter[100]` (12 fields), `special_fleet[100]` (6 fields), `battle_result[50]` (3 fields), `routine[1000]` (2 fields), `battle_animation[1000]` (3 fields), `battle_effect[7]` (14 fields), `battle_unit[40]` (14 fields), `faction[200]` (22 fields), `legion_set[2000]` (5 fields), `field_setting[1]` (11 fields), `field_wall[10]` (3 fields), `field_exit_area[10]` (4 fields), `field_object[10]` (3 fields), `field_cell[380]` (1 fields), `scenario[30]` (5 fields), `world_map[1]` (5 fields), `zone[1000]` (9 fields), `sea_area[1000]` (22 fields), `blockade[1000]` (6 fields), `sea_obstacle[1000]` (14 fields), `obstacle_marker[100]` (3 fields), `ruin[1000]` (14 fields), `ruin_floor[10000]` (5 fields), `reinforcement[1000]` (21 fields), `object_kind[1000]` (5 fields), `duel[100]` (12 fields), `dock_investment[100]` (18 fields), `force_growth[100]` (4 fields), `shop_offer[1000]` (15 fields), `deed[1000]` (10 fields) ([reference](../../global-reference-sankai.md)) |
+| Named patch points | `sankai.boot.data_layered`, `sankai.boot.data_ready`, `sankai.world.after_loaders_new`, `sankai.world.after_loaders_restore`, `sankai.world.after_loaders_prompt`, `sankai.world.after_loaders_debug_map`, `sankai.world.after_loaders_debug_field`, `sankai.field.after_loaders_battle`, `sankai.field.after_loaders_briefing`, `sankai.field.after_loaders_map`, `sankai.battle.aftermath`, `sankai.experience.before_add` ([reference](../../patch-point-reference-sankai.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Sankaiou no Yubiwa's guide](sankai.md) |
 
 ## Ikusa Megami VERITA
 

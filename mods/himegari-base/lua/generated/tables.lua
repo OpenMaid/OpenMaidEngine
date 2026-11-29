@@ -2,9 +2,11 @@
 -- The record tables of himegari-base (data patches spec §6.3), for its tables.lua: each table's
 -- record count and the part of the game that builds it (the registry's built_by), and for each field its
 -- global, its kind, a row's width and named columns (from 0), and state = true where the field's array
--- lies in its bank's saved prefix, so that a load brings the saved value back. old_fields and old_tables
--- give each old name of a field or a table its current one. scopes gives each scope's ids (first to
--- last) and its tables by short name, which a document reaches as scope.<id>.<short name>.
+-- lies in its bank's saved prefix, so that a load brings the saved value back. one marks a one-record
+-- table's field whose global is the record itself: "cell" a scalar, "row" a 1-D array of its columns.
+-- old_fields and old_tables give each old name of a field or a table its current one. scopes gives each
+-- scope's ids (first to last) and its tables by short name, which a document reaches as
+-- scope.<id>.<short name>.
 return {
     format = 1,
     tables = {
@@ -54,11 +56,11 @@ return {
             records = 1,
             built_by = "class_change",
             fields = {
-                deployment_cost_delta = { global = "class_change_deployment_cost_delta", kind = "integer" },
-                skill_awards = { global = "class_change_skill_awards", kind = "integer", width = 4, columns = { skill_slot_1 = 0, skill_slot_2 = 1, skill_slot_3 = 2, skill_slot_4 = 3 } },
-                stat_bonuses = { global = "class_change_stat_bonuses", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, speed = 6, luck = 7, critical_chance = 8, capture_power = 9, movement = 10, max_hp = 11, max_sp = 12, max_fs = 13 } },
-                title = { global = "class_change_title_output", kind = "string" },
-                title_level = { global = "class_change_selected_level", kind = "integer" },
+                deployment_cost_delta = { global = "class_change_deployment_cost_delta", kind = "integer", one = "cell" },
+                skill_awards = { global = "class_change_skill_awards", kind = "integer", width = 4, columns = { skill_slot_1 = 0, skill_slot_2 = 1, skill_slot_3 = 2, skill_slot_4 = 3 }, one = "row" },
+                stat_bonuses = { global = "class_change_stat_bonuses", kind = "integer", width = 14, columns = { accuracy = 0, evasion = 1, physical_attack = 2, physical_defense = 3, magic_attack = 4, magic_defense = 5, speed = 6, luck = 7, critical_chance = 8, capture_power = 9, movement = 10, max_hp = 11, max_sp = 12, max_fs = 13 }, one = "row" },
+                title = { global = "class_change_title_output", kind = "string", one = "cell" },
+                title_level = { global = "class_change_selected_level", kind = "integer", one = "cell" },
             },
         },
         condition = {
@@ -252,10 +254,10 @@ return {
             records = 1,
             built_by = "stage",
             fields = {
-                defeat_condition_1 = { global = "stage_defeat_condition_1", kind = "string" },
-                defeat_condition_2 = { global = "stage_defeat_condition_2", kind = "string" },
-                victory_condition_1 = { global = "stage_victory_condition_1", kind = "string" },
-                victory_condition_2 = { global = "stage_victory_condition_2", kind = "string" },
+                defeat_condition_1 = { global = "stage_defeat_condition_1", kind = "string", one = "cell" },
+                defeat_condition_2 = { global = "stage_defeat_condition_2", kind = "string", one = "cell" },
+                victory_condition_1 = { global = "stage_victory_condition_1", kind = "string", one = "cell" },
+                victory_condition_2 = { global = "stage_victory_condition_2", kind = "string", one = "cell" },
             },
         },
         stage_map_texture = {

@@ -82,7 +82,7 @@ public class SceneReloadTests
             // retained track, pause flag and start mode are the scene's: the reset zeroes them. A buffer op 0xc1 held
             // stays held, as the reset zeroes the flag without telling the backend.
             "_playing", "_playIds", "_lastPlayId", "_soundEffectNames", "_soundEffectResourceIds", "_voicePlaybackVariants",
-            "_voiceLoaded", "_voiceChannelLevels", "_bgmLoaded", "_bgmChannelClip",
+            "_voiceLoaded", "_voiceChannelLevels", "_voiceChannelMuted", "_bgmLoaded", "_bgmChannelClip",
             "_bgmChannelLoaded", "_bgmChannelHeld", "_bgmLevel", "_bgmChannelLevel", "_fade", "_duckActive",
             "_duckReleaseArmed", "_duckRestoreLevel",
             // Whether anything is timed: the reset works it out again (UpdateTimedWork).
@@ -118,6 +118,8 @@ public class SceneReloadTests
             // process's.
             "_surfaces", "_createdSurfaces", "DisplayBackgroundColor", "DisplayBackgroundPicture",
             "TiledSurfaceEdgeLength",
+            // AGE 4.48I's cull mode is the device's render state, which lasts the process.
+            "CullMode",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which
             // keeps the persistent flags and counts the generation on.
             "AnimClockDurationTicks", "AnimClockGeneration", "_animClockStartMs", "AnimationServiceFlags",
@@ -147,6 +149,8 @@ public class SceneReloadTests
         [
             // A full load's state until its frames are restored, the last load's records, and the run's shutdown.
             "_loaded", "_retained", "_shutdownHandled",
+            // The settings a script wrote in a run with no SYS4REG.INI, which AGE:reg keeps while the game runs.
+            "_unstoredSettings",
         ],
         [typeof(ShellServices)] =
         [
@@ -158,7 +162,7 @@ public class SceneReloadTests
         [typeof(SkipAndAuto)] =
         [
             // The fast-forward channels: the reset ends them through their setters, which tell the listeners.
-            "_scriptFastForward", "_physicalFastForward", "_fastForward", "_listeners",
+            "_scriptFastForward", "_physicalFastForward", "_wheelFastForward", "_fastForward", "_listeners",
             // The pace and the action-6 history are kept, as are the Auto delays (settings).
             "_fastForwardPacing", "_fastForwardStartMs", "_fastForwardOwedMs", "_fastForwardPagePassed",
             "_physicalSkipActionHeld", "_revealPhysicalSkipSuppressed", "_autoMessageTime0Ms", "_autoMessageTime1Ms",

@@ -97,6 +97,7 @@ public class NaturalBootIntegrationTests
         private bool _inGameStart;
         private bool _stopAtKamidoriAdvPage;
         private int _kamidoriAdvLineBaseline;
+        private string _kamidoriAdvScene = "SC0000.BIN";
         private int _kamidoriAdvAudioBaseline;
         private int _gameStartPollSleeps;
         /// <summary>Stop the run at the next sleep of a frame or less, as TITLE's menu loop polls.</summary>
@@ -123,9 +124,10 @@ public class NaturalBootIntegrationTests
             Vm.QueueInputCallback(10);
         }
 
-        public void StopAtKamidoriAdvPage()
+        public void StopAtKamidoriAdvPage(string scene = "SC0000.BIN")
         {
             _stopAtKamidoriAdvPage = true;
+            _kamidoriAdvScene = scene;
             _kamidoriAdvLineBaseline = Lines.Count;
             _kamidoriAdvAudioBaseline = AudioRequestCount;
         }
@@ -138,7 +140,7 @@ public class NaturalBootIntegrationTests
         {
             if (_stopAtKamidoriAdvPage && Lines.Count > _kamidoriAdvLineBaseline)
                 throw new ReachedKamidoriAdvPageException(
-                    "SC0000.BIN", Lines[^1].Text,
+                    _kamidoriAdvScene, Lines[^1].Text,
                     Vm.Gfx.SnapshotVisibleObjects().Count,
                     AudioRequestCount - _kamidoriAdvAudioBaseline);
             base.WaitForInput(serviceInputCallback);
@@ -417,6 +419,63 @@ public class NaturalBootIntegrationTests
         Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
         Assert.Equal("", reachedAdv.Text);
         Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>P2 (docs/adding-a-game.md): 珊海王の円環's own boot reaches the tutorial's first page with no opcode
+    /// skipped, through the title and GAMESTART's scenario posters, whose first, チュートリアル編, is selected at first;
+    /// 開始 starts it at SC0700 (tools/drive/scenarios/sankai-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "sankai")]
+    public void SankaiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("sankai");
+        // The title's Game Start entry and GAMESTART's 開始 (tools/drive/sankai.toml, title.start and start.begin).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("sankai", gameRoot, [gameRoot], 418, 405, (1010, 675),
+                                                          maxSteps: 20_000_000, firstScene: "SC0700.BIN");
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Equal("SC0700.BIN", reachedAdv.ScriptName);
+        Assert.Equal("「おかえりなさいませ、ご主人様。ボクの名前はアナスタシア。ここからはゲームのチュートリアルなのです」",
+                     reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against 珊海王の円環's
+    /// tutorial scene through the game's ADV module, and its line is the first ADV page of a natural new game.</summary>
+    [Fact]
+    [Trait("Profile", "sankai")]
+    public void SankaiTutorialFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("sankai");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"sankai install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("sankai")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("sankai", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("sankai"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.sankai-tutorial-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-sankai-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC0700.BIN"), link.Scripts["SC0700.BIN"].Bytes);
+            // The title's Game Start entry and GAMESTART's 開始, as the boot test above.
+            var (reachedAdv, _) = RunNewGameToFirstAdvPage("sankai", gameRoot, [layer, gameRoot], 418, 405,
+                                                           (1010, 675), maxSteps: 20_000_000, firstScene: "SC0700.BIN");
+            Assert.Equal("SC0700.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the tutorial's first page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
     }
 
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
@@ -744,7 +803,7 @@ public class NaturalBootIntegrationTests
 
     private static (ReachedKamidoriAdvPageException Reached, List<string> Entered) RunNewGameToFirstAdvPage(
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
-        (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000)
+        (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN")
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
@@ -769,7 +828,7 @@ public class NaturalBootIntegrationTests
         sink.OnEnter = name =>
         {
             if (name.Equals("GAMESTART.BIN", StringComparison.OrdinalIgnoreCase)) host.BeginGameStart();
-            if (name.Equals("SC0000.BIN", StringComparison.OrdinalIgnoreCase)) host.StopAtKamidoriAdvPage();
+            if (name.Equals(firstScene, StringComparison.OrdinalIgnoreCase)) host.StopAtKamidoriAdvPage(firstScene);
         };
 
         Exception? exception = Record.Exception(() => vm.Run());

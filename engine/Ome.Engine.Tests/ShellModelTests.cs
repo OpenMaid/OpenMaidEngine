@@ -519,9 +519,10 @@ public class ShellModelTests
         // delays, in the order SYS4REG.INI keeps them; 4.38D's own apply order was not read.
         Assert.Equal(["message:MessageSpeed", "message:MesWinAlpha", "message:AutoMessageTime0",
                       "message:AutoMessageTime1", "message:AutoMessagePitch0", "message:AutoMessagePitch1",
-                      "message:AutoMessageOption", "message:UseAntiFont", "message:AdvanceMesOnWheel", "sound:Music",
-                      "sound:SE", "sound:Voice", "sound:MusicFadeOnVoicePlaying", "sound:Volume0", "sound:Volume1",
-                      "sound:Volume2", "sound:Volume3", "sound:MusicFadeOnVoicePlayingVolume",
+                      "message:AutoMessageOption", "message:UseAntiFont", "message:AdvanceMesOnWheel",
+                      "message:AdvanceMesOnWheel", "sound:Music", "sound:SE", "sound:Voice",
+                      "sound:MusicFadeOnVoicePlaying", "sound:Volume0", "sound:Volume1", "sound:Volume2",
+                      "sound:Volume3", "sound:MusicFadeOnVoicePlayingVolume", "system:EffectSkipOnClick",
                       "system:EffectSkipOnClick"],
                      ShellOptions.ApplyOrder.Select(o => $"{o.RegistrySection}:{o.RegistryKey}"));
         Assert.Equal(ShellOptions.All.Select(o => o.Name).Order(), ShellOptions.ApplyOrder.Select(o => o.Name).Order());
@@ -542,7 +543,7 @@ public class ShellModelTests
         Assert.True(Option("auto-wait-voice-end").IsSwitch);
         Assert.Equal("auto-wait-voice-end", Option("auto-pitch-voice").DisabledWhile);
         Assert.False(Option("auto-pitch-voice").IsVisible(Sys4StartupSettings.Empty));
-        Assert.True(Option("auto-pitch-voice").IsVisible(Sys4StartupSettings.Empty, autoMessagePage: true));
+        Assert.True(Option("auto-pitch-voice").IsVisible(Sys4StartupSettings.Empty, new ShellRules(AutoMessagePage: true)));
         Assert.Equal(10000, Option("master-volume").Snap(12345));
         Assert.Equal(0, Option("bgm-volume").Snap(-1));
         Assert.True(Option("effect-skip").IsSwitch);
@@ -560,7 +561,8 @@ public class ShellModelTests
         Assert.True(Option("wheel-advance").IsVisible(Sys4StartupSettings.Empty, boundKeys: EngineBuilds.Age424J.Rules.Settings));
         Assert.False(Option("wheel-advance").IsVisible(Sys4StartupSettings.Empty, boundKeys: EngineBuilds.Age415D.Rules.Settings));
         Assert.Equal(["wheel-advance"],
-            ShellOptions.All.Where(o => !o.AutoPageOnly && !EngineBuilds.Age415D.Rules.Settings.Binds(o.RegistrySection, o.RegistryKey))
+            ShellOptions.All.Where(o => !o.AutoPageOnly && o.BuildRule(EngineBuilds.Age415D.Rules.Shell)
+                                        && !EngineBuilds.Age415D.Rules.Settings.Binds(o.RegistrySection, o.RegistryKey))
                 .Select(o => o.Name));
     }
 

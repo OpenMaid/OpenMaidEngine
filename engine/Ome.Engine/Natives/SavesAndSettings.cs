@@ -76,6 +76,27 @@ public sealed partial class SavesAndSettings
     /// <summary>SYS4REG.INI, or null when the run has none.</summary>
     public Sys4RegIniStore? Settings => _settings;
 
+    // Settings a script wrote in a run with no SYS4REG.INI: AGE:reg keeps its values while the game runs, so a read
+    // gives the last write back.
+    private readonly Dictionary<(string Section, string Key), int> _unstoredSettings = new();
+
+    /// <summary>An integer setting a script reads through AGE:reg (ctx+0xaa47c, vtable +4): ops 0x2cc and 0x306. With no
+    /// SYS4REG.INI, the run's last write, else <paramref name="registeredDefault"/>.</summary>
+    public int ReadSetting(string section, string key, int registeredDefault)
+    {
+        if (_settings is { } store) return store.LoadInt(section, key, registeredDefault);
+        return _unstoredSettings.TryGetValue((section, key), out int value) ? value : registeredDefault;
+    }
+
+    /// <summary>An integer setting a script writes through AGE:reg (vtable +0xc): ops 0x2cd and 0x307. AGE writes
+    /// SYS4REG.INI when it quits; the port's store writes it at once, as its options panel writes the same keys
+    /// (docs/engine-re.md, "Native menu bar — AGERC menu 110").</summary>
+    public void WriteSetting(string section, string key, int value)
+    {
+        if (_settings is { } store) store.SaveInt(section, key, value);
+        else _unstoredSettings[(section, key)] = value;
+    }
+
     /// <summary>The save store, or null when the run writes no saves.</summary>
     public INativeDatStore? Store => _store;
 

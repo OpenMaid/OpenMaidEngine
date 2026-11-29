@@ -1,6 +1,6 @@
 namespace Ome.Engine.Natives;
 
-/// <summary>The two inputs of run-state 0x08000000, ADV fast-forward. Either one sets it.</summary>
+/// <summary>The inputs of run-state 0x08000000, ADV fast-forward. Any one sets it.</summary>
 public enum FastForwardChannel
 {
     /// <summary>Persistent Skip, read skip and the ops and services that set or clear the bit: ops 0x88, 0x19b,
@@ -10,6 +10,10 @@ public enum FastForwardChannel
     /// <summary>Logical action 6 held (Ctrl, C and Backspace in both games; <see cref="SkipAndAuto"/>'s physical
     /// input).</summary>
     Physical,
+
+    /// <summary>AGE 4.48I's wheel advance with message:AdvanceMesOnWheel bit 1: from the wheel turn to the next page's
+    /// op 0x71 (<see cref="SkipAndAuto.StartWheelFastForward"/>).</summary>
+    Wheel,
 }
 
 /// <summary>
@@ -23,7 +27,7 @@ public interface IFastForwardListener
 {
     /// <param name="channel">The channel that was set.</param>
     /// <param name="value">The channel's new value.</param>
-    /// <param name="active">Run-state 0x08000000 after the set: either channel.</param>
+    /// <param name="active">Run-state 0x08000000 after the set: any channel.</param>
     /// <param name="changed">Whether <paramref name="active"/> changed.</param>
     void FastForwardChannelSet(FastForwardChannel channel, bool value, bool active, bool changed);
 }

@@ -72,6 +72,15 @@ public sealed record GlyphRasterRequest
             ? value
             : throw new ArgumentOutOfRangeException(nameof(WidthPercent), value, "A glyph's width is 1 to 100 percent.");
     }
+
+    /// <summary>Whether the glyph is drawn in the face's vertical font: AGE's <c>@face</c> at escapement and orientation
+    /// 2700, which op 0x221 draws with (text_draw_vertical_string_to_surface@0x455820 in 4.48I). GDI draws a full-width
+    /// character upright, some in a vertical form (、 and 。 at the upper right, ー and the brackets turned), and a
+    /// half-width one turned 90 degrees clockwise about its baseline; the cell increments run down the column
+    /// (<c>gmCellIncX</c> 0, <c>gmCellIncY</c> the advance). <c>OriginX</c> is then the black box's left edge from the
+    /// baseline, which runs down the column, and <c>OriginY</c> its top from the pen, both as GDI reports them.
+    /// </summary>
+    public bool Vertical { get; init; }
 }
 
 /// <summary>The height and weight of the font a ruby's user-defined character is drawn in

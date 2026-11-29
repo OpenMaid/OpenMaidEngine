@@ -99,6 +99,7 @@
   "error.agerc-export": "Could not get the address of {0}.\n\nERRORCODE = {1}",
   "error.append-catalog": "Extension file information file {0} is not loaded.",
   "error.append-open": "Cannot open the extension file {0}. {1}",
+  "error.vector-index": "The vector index {0} is not valid",
 
   "section.message": "Text",
   "section.auto": "Auto mode",
@@ -117,6 +118,7 @@
   "option.auto-wait-voice-end": "Wait until the voice ends",
   "option.smooth-text": "Smooth text edges",
   "option.wheel-advance": "Advance text with the mouse wheel",
+  "option.wheel-skip": "When the wheel advances text, skip to the next message",
   "option.master-volume": "Master volume",
   "option.bgm-volume": "Music volume",
   "option.se-volume": "Sound effects volume",
@@ -127,6 +129,7 @@
   "option.lower-bgm-on-voice": "Lower the music while a voice plays",
   "option.lower-bgm-level": "Music level during voices",
   "option.effect-skip": "Skip effects with a key press",
+  "option.effect-skip-wheel": "Skip effects with the mouse wheel",
 
   "option.language": "Language",
   "option.window-size": "Window size",

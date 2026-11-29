@@ -22,6 +22,10 @@ public sealed partial class TextManager
     private PageTextGeometry? _runGeometry;
     private bool _runCut;
 
+    // A layout's retained glyphs, which AGE 4.48I's publishers move by their row's offset (op 0x303).
+    private RetainedAdvTextLayoutPresentation NewRetainedLayout(AdvTextLayoutPresentationBinding binding)
+        => new(binding) { RowAlignment = () => History.GetRowAlignment(binding.LayoutSlot) };
+
     /// <summary>
     /// A later run of a presented message (localization spec §6.2): the message's first run drew the whole presented
     /// sentence, so this run draws nothing. The page map and the locator keep its source text (§14), and its source
@@ -45,7 +49,7 @@ public sealed partial class TextManager
             return source;
         if (!_scene.RetainedTextLayouts.TryGetValue(binding.LayoutSlot, out RetainedAdvTextLayoutPresentation? presentation))
         {
-            presentation = new RetainedAdvTextLayoutPresentation(binding);
+            presentation = NewRetainedLayout(binding);
             _scene.RetainedTextLayouts.Add(binding.LayoutSlot, presentation);
         }
         // Drawn by the message's first run; a save binds what the source-language run would have drawn.
@@ -337,7 +341,7 @@ public sealed partial class TextManager
         if (!_scene.RetainedTextLayouts.TryGetValue(
                 binding.LayoutSlot, out presentation!))
         {
-            presentation = new RetainedAdvTextLayoutPresentation(binding);
+            presentation = NewRetainedLayout(binding);
             _scene.RetainedTextLayouts.Add(binding.LayoutSlot, presentation);
         }
         else if (presentation.Binding != binding)
@@ -404,6 +408,44 @@ public sealed partial class TextManager
             ["presented"] = presented?.Text,
             ["placement"] = placed,
             ["presentation"] = "rgba-glyph-mask",
+            ["backend"] = pipeline.Info.Id,
+        });
+    }
+
+    /// <summary>Op 0x221 (text_draw_vertical_string_to_surface@0x455820 in 4.48I): <paramref name="text"/> down a column
+    /// of the surface (<see cref="ImmediateSurfaceTextRenderer.RenderVertical"/>). Native draws nothing for an empty
+    /// string or a slot with no surface, and neither does this. A presented string draws down the column as the source
+    /// would, with no rows, alignment or fit (localization spec §7 places horizontal strings only).</summary>
+    public void DrawVerticalStringToSurface(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
+                                            Ome.Engine.Localization.PresentedText? presented = null)
+    {
+        if (text.Length == 0) return;
+        foreach (ITextListener listener in _listeners)
+            listener.VerticalStringDrawn(surfaceSlot, x, y, text, style, presented);
+        if (_sourceText == null) return;
+        RgbaImage? destination = _graphics.SurfacePixels(surfaceSlot);
+        if (destination == null
+            && _graphics.TryGetSurfaceSize(surfaceSlot, out var dimensions)
+            && dimensions.W > 0
+            && dimensions.H > 0)
+            destination = new RgbaImage(
+                dimensions.W, dimensions.H,
+                new byte[checked(dimensions.W * dimensions.H * 4)]);
+        if (destination == null || destination.Width <= 0 || destination.Height <= 0) return;
+        TextPipeline pipeline = presented != null ? _presentedText!.Value : ActiveText;
+        var updated = new RgbaImage(
+            destination.Width, destination.Height, (byte[])destination.Pixels.Clone());
+        pipeline.Pixels.RenderVertical(updated, x, y, presented?.Text ?? text, style, _textAntialias,
+                                       pipeline.Realization, _blankExtentMode);
+        _graphics.PublishSurfacePixels(surfaceSlot, updated, updateSize: false);
+        _graphics.RequestPresentation();
+        _timeline?.Event("draw-vertical-string", new()
+        {
+            ["surface"] = surfaceSlot,
+            ["x"] = x,
+            ["y"] = y,
+            ["text"] = text,
+            ["presented"] = presented?.Text,
             ["backend"] = pipeline.Info.Id,
         });
     }
@@ -489,6 +531,31 @@ public sealed partial class TextManager
         foreach (ITextListener listener in _listeners) listener.LayoutCleared(layoutSlot);
     }
 
+    /// <summary>
+    /// AGE 4.48I's op 0x301 (adv_text_layout_clear_published@0x404fb0; layout 0 is the current one): the layout's glyph
+    /// objects and line images are erased and its publish index (window <c>+0x84</c>) goes back to 0, its records
+    /// staying. The timed publisher publishes the record at that index on each tick, so a reveal in progress starts
+    /// again from the layout's first glyph; one that has ended publishes nothing more. 珊海王の円環's CONFIG pages call it
+    /// after the sample text, while the glyph delay is above 0.
+    /// </summary>
+    public void RewindPublishedAdvTextLayout(GfxState gfx, int layoutSlot)
+    {
+        int slot = layoutSlot == 0 ? History.CurrentLayoutSlot : layoutSlot;
+        if (!_scene.RetainedTextLayouts.TryGetValue(slot, out RetainedAdvTextLayoutPresentation? presentation)) return;
+        presentation.RewindPublication(gfx);
+        EraseLineImages(gfx, History.GetLineImages(slot));
+        if (_scene.Reveal is { } reveal && ReferenceEquals(reveal.Presentation, presentation))
+        {
+            int end = checked(reveal.FirstGlyphIndex + reveal.GlyphCount);
+            reveal.FirstGlyphIndex = 0;
+            reveal.GlyphCount = end;
+            reveal.TickCount = presentation.PublicationTicks(0, end);
+            reveal.Ticks = 0;
+        }
+        _graphics.RequestPresentation();
+        _timeline?.Event("adv-text-layout-rewound", new() { ["layout"] = slot });
+    }
+
     /// <summary>Op 0x71: a layout's retained glyphs and History binding go, and its surface is cleared. Its line images
     /// (AGE 4.43B) are erased and its rows count from 1 again.</summary>
     public void ResetRenderedAdvTextLayout(GfxState gfx, AdvTextLayoutPresentationBinding binding)
@@ -562,7 +629,8 @@ public sealed partial class TextManager
         presentation.PublishRecordObjects(
             gfx,
             result.FirstGlyphIndex,
-            HistoryObjects(batch, binding, presentation, result, rubyGlyphs),
+            HistoryObjects(batch, binding, presentation, result, rubyGlyphs,
+                           record => History.RecordRowOffset(batch.LayoutSlot, record)),
             HistoryPublication(batch.Style),
             batch.Layout.OriginX,
             batch.Layout.OriginY);
@@ -593,14 +661,17 @@ public sealed partial class TextManager
     /// over it. An empty record, a line break's among them, gets one too, at the pen: from its x (the last glyph's right)
     /// and the row's top to the bottom the record before it reached, the layout's height before the first. So a line
     /// break's, whose row starts below that bottom, is empty and draws nothing. A group presented in another language
-    /// (localization spec §8) has no records to its glyphs, and each row it draws gets one object.
+    /// (localization spec §8) has no records to its glyphs, and each row it draws gets one object. Under AGE 4.48I's row
+    /// alignment each record's object moves by its row's offset (<paramref name="rowOffset"/> of the record's index;
+    /// text_history_render_records@0x465fa0 calls text_history_row_alignment_offset after each bind).
     /// </summary>
     private static List<AdvTextRecordObject> HistoryObjects(
         AdvTextHistoryRenderBatch batch,
         AdvTextLayoutPresentationBinding binding,
         RetainedAdvTextLayoutPresentation presentation,
         AdvRetainedTextRunResult result,
-        IReadOnlyList<(int First, int Count)> rubyGlyphs)
+        IReadOnlyList<(int First, int Count)> rubyGlyphs,
+        Func<int, int?> rowOffset)
     {
         var objects = new List<AdvTextRecordObject>();
         if (batch.Presented != null)
@@ -615,14 +686,16 @@ public sealed partial class TextManager
         foreach (AdvTextHistoryRenderRecord record in batch.Records)
         {
             if (record.LineBreak) (penX, top) = (binding.ResetCursorX, checked(top + lineAdvance));
+            int? offset = rowOffset(record.HistoryIndex);
             if (record.GlyphCount == 0)
                 objects.Add(new AdvTextRecordObject(record.FirstGlyph, 0)
                 {
                     Empty = new AdvRetainedGlyphRecord(0, penX, top, penX, bottom),
+                    RowOffset = offset,
                 });
             else if (record.FirstGlyph + record.GlyphCount <= drawnBase)
             {
-                objects.Add(new AdvTextRecordObject(record.FirstGlyph, record.GlyphCount));
+                objects.Add(new AdvTextRecordObject(record.FirstGlyph, record.GlyphCount) { RowOffset = offset });
                 int first = result.FirstGlyphIndex + record.FirstGlyph;
                 AdvRetainedGlyphRecord last = presentation.Glyphs[first + record.GlyphCount - 1].Record;
                 (penX, top, bottom) = (last.Right, presentation.Glyphs[first].Record.Top, last.Bottom);
@@ -630,7 +703,14 @@ public sealed partial class TextManager
             if (record.Ruby >= 0 && record.Ruby < rubyGlyphs.Count)
             {
                 (int start, int count) = rubyGlyphs[record.Ruby];
-                for (int glyph = start; glyph < start + count; glyph++) objects.Add(new AdvTextRecordObject(glyph, 1));
+                for (int glyph = start; glyph < start + count; glyph++)
+                {
+                    int character = glyph - start;
+                    int? rubyOffset = record.RubyHistoryIndexes is { } indexes && character < indexes.Count
+                        ? rowOffset(indexes[character])
+                        : null;
+                    objects.Add(new AdvTextRecordObject(glyph, 1) { RowOffset = rubyOffset });
+                }
             }
         }
         return objects;
@@ -669,7 +749,7 @@ public sealed partial class TextManager
             ? RedrawPresented(updated, binding, batch, presented, text)
             : text.Layout.RenderRedraw(
                 updated, batch.Records, text.Policy, _textAntialias, LiveRubyRules, text.Realization, penRights);
-        IReadOnlyList<(AdvRetainedGlyphRecord Record, GlyphPublication Publication)>? redrawnRecords =
+        IReadOnlyList<(AdvRetainedGlyphRecord Record, GlyphPublication Publication, int? RowOffset)>? redrawnRecords =
             penRights != null ? RedrawnRecords(batch, penRights) : null;
 
         bool bind = (batch.Flags & 4) == 0;
@@ -677,7 +757,7 @@ public sealed partial class TextManager
         // A layout with no live text yet takes the drawn cells as its glyphs.
         if (!_scene.RetainedTextLayouts.TryGetValue(binding.LayoutSlot, out presentation) && bind)
         {
-            presentation = new RetainedAdvTextLayoutPresentation(binding);
+            presentation = NewRetainedLayout(binding);
             _scene.RetainedTextLayouts.Add(binding.LayoutSlot, presentation);
             presentation.AppendRun(
                 cells.Select(cell => cell.Cell).ToArray(),
@@ -701,10 +781,14 @@ public sealed partial class TextManager
                 presentation.RedrawnAsRecords(redrawn);
                 int bound = (int)Math.Min(redrawnRecords.Count, binding.ObjectCapacity);
                 for (int index = 0; index < bound; index++)
+                {
+                    long handle = checked(binding.FirstObjectHandle + index);
                     RetainedAdvTextLayoutPresentation.BindRecord(
-                        gfx, checked(binding.FirstObjectHandle + index), binding.SourceSurfaceSlot,
+                        gfx, handle, binding.SourceSurfaceSlot,
                         redrawnRecords[index].Record, batch.Layout.OriginX, batch.Layout.OriginY,
                         redrawnRecords[index].Publication);
+                    if (redrawnRecords[index].RowOffset is int offset) gfx.SetCurrentTranslation(handle, (offset, 0, 0));
+                }
             }
             else if (presentation.PublishedGlyphCount == 0)
                 presentation.PublishThrough(gfx, presentation.Glyphs.Count, redrawn ?? default);
@@ -733,14 +817,16 @@ public sealed partial class TextManager
     /// the offset and the ruby records after it do not. A record with no text, a line break, keeps its bottom, and its
     /// right becomes its left. The history keeps what is written back (a later redraw, History and a save read it).
     /// Each record is then bound with what the layout publisher does to a record of its kind in the mode the walk
-    /// left: a ruby record its raise, any other the rows under the cell, the paddings and the move.
+    /// left: a ruby record its raise, any other the rows under the cell, the paddings and the move. Under AGE 4.48I's
+    /// row alignment the object then moves by its row's offset, taken once the record's own rectangle is written back
+    /// (text_redraw_retained_group@0x464a80; <see cref="AdvTextHistory.RecordRowOffset"/>).
     /// </summary>
-    private List<(AdvRetainedGlyphRecord Record, GlyphPublication Publication)> RedrawnRecords(
+    private List<(AdvRetainedGlyphRecord Record, GlyphPublication Publication, int? RowOffset)> RedrawnRecords(
         AdvTextRedrawBatch batch, IReadOnlyList<int> penRights)
     {
         int entryMode = Style.RenderMode;
         int mode = entryMode;
-        var redrawn = new List<(AdvRetainedGlyphRecord, GlyphPublication)>(batch.Records.Count);
+        var redrawn = new List<(AdvRetainedGlyphRecord, GlyphPublication, int?)>(batch.Records.Count);
         for (int index = 0; index < batch.Records.Count; index++)
         {
             AdvTextRedrawRecord record = batch.Records[index];
@@ -757,12 +843,17 @@ public sealed partial class TextManager
             }
             else
                 rect = rect with { Right = rect.Left };
-            if (record.HistoryIndex >= 0) History.SetRedrawnRect(record.HistoryIndex, rect);
+            int? rowOffset = null;
+            if (record.HistoryIndex >= 0)
+            {
+                History.SetRedrawnRect(record.HistoryIndex, rect);
+                rowOffset = History.RecordRowOffset(batch.LayoutSlot, record.HistoryIndex);
+            }
             GlyphPublication publication = !_publisherGrowsGlyphCells ? default
                 : record.IsRuby ? RubyPublication
                 : PrimaryPublication(Style with { RenderMode = mode }, extraModeThreeGrowth: !_layoutPublishersGrowOnce);
             redrawn.Add((new AdvRetainedGlyphRecord(record.IsRuby ? 1 : 0, rect.Left, rect.Top, rect.Right, rect.Bottom),
-                         publication));
+                         publication, rowOffset));
         }
         return redrawn;
     }
@@ -829,7 +920,8 @@ public sealed partial class TextManager
             ? History.GetLayoutObjectBinding(slot)
             : new AdvTextLayoutPresentationBinding(slot, checked(slot + 0x14), -1, 0, -1, 0, 0);
 
-        IReadOnlyList<AdvTextRedrawRecord> records = LiveRedrawRecords(live);
+        var liveIndexes = new List<int>();
+        IReadOnlyList<AdvTextRedrawRecord> records = LiveRedrawRecords(live, liveIndexes);
         var updated = new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]);
         _scene.RetainedTextLayouts.TryGetValue(slot, out RetainedAdvTextLayoutPresentation? presentation);
         // gfx_object_query_bound_source_slot: native binds nothing unless the first object shows the layout's surface.
@@ -859,11 +951,14 @@ public sealed partial class TextManager
         else
         {
             TextPipeline text = ActiveText;
-            var shown = new List<(AdvRetainedGlyphRecord Record, GlyphPublication Publication)>();
+            var shown = new List<(AdvRetainedGlyphRecord Record, GlyphPublication Publication, int? RowOffset)>();
             int drawn = 0;
             var pen = new List<int>(1);
-            foreach (AdvTextRedrawRecord record in records)
+            for (int at = 0; at < records.Count; at++)
             {
+                AdvTextRedrawRecord record = records[at];
+                // AGE 4.48I moves each object it binds by its row's offset (History.LiveRecordRowOffset).
+                int? rowOffset = History.LiveRecordRowOffset(slot, liveIndexes[at]);
                 pen.Clear();
                 IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> cells = text.Layout.RenderRedraw(
                     updated, [record], text.Policy, _textAntialias, LiveRubyRules, text.Realization, pen);
@@ -878,7 +973,8 @@ public sealed partial class TextManager
                         if (drawn >= published) continue;
                         int right = index + 1 < cells.Count ? cells[index + 1].Cell.Left : pen[0];
                         int left = index < cells.Count ? cells[index].Cell.Left : rect.Left;
-                        shown.Add((new AdvRetainedGlyphRecord(1, left, rect.Top, right, rect.Bottom), RubyPublication));
+                        shown.Add((new AdvRetainedGlyphRecord(1, left, rect.Top, right, rect.Bottom), RubyPublication,
+                                   rowOffset));
                     }
                     continue;
                 }
@@ -887,7 +983,7 @@ public sealed partial class TextManager
                     int count = Math.Min(characters, published - drawn);
                     int right = count >= characters ? pen[0] : count < cells.Count ? cells[count].Cell.Left : pen[0];
                     shown.Add((new AdvRetainedGlyphRecord(0, rect.Left, rect.Top, right, rect.Bottom),
-                               LiveRedrawPublication(record.Style)));
+                               LiveRedrawPublication(record.Style), rowOffset));
                 }
                 drawn += characters;
             }
@@ -899,9 +995,13 @@ public sealed partial class TextManager
                 bound = (int)Math.Min(shown.Count, binding.ObjectCapacity);
                 AdvTextLayoutSnapshot layout = History.GetLayoutObjectSnapshot(slot);
                 for (int index = 0; index < bound; index++)
+                {
+                    long handle = checked(binding.FirstObjectHandle + index);
                     RetainedAdvTextLayoutPresentation.BindRecord(
-                        gfx, checked(binding.FirstObjectHandle + index), binding.SourceSurfaceSlot, shown[index].Record,
+                        gfx, handle, binding.SourceSurfaceSlot, shown[index].Record,
                         layout.OriginX, layout.OriginY, shown[index].Publication);
+                    if (shown[index].RowOffset is int offset) gfx.SetCurrentTranslation(handle, (offset, 0, 0));
+                }
             }
         }
         _timeline?.Event("text-live-redraw", new()
@@ -921,9 +1021,10 @@ public sealed partial class TextManager
     /// window's style, which is the last text record's that is not ruby (<see cref="LiveTextRedraw.WindowStyle"/>), or in
     /// its own (<see cref="LiveTextRedraw.RecordStyle"/>). A ruby record draws in the ruby font at its own size in mode
     /// 0, with the colors of the window, or of the text record before it: 4.38D's redraw sets the ruby font once, from
-    /// the window.
+    /// the window. <paramref name="liveIndexes"/> takes each record's index among the live records.
     /// </summary>
-    private IReadOnlyList<AdvTextRedrawRecord> LiveRedrawRecords(IReadOnlyList<AdvTextLiveRecord> live)
+    private IReadOnlyList<AdvTextRedrawRecord> LiveRedrawRecords(IReadOnlyList<AdvTextLiveRecord> live,
+                                                                 List<int>? liveIndexes = null)
     {
         AdvTextStyle? window = null;
         foreach (AdvTextLiveRecord entry in live)
@@ -953,6 +1054,7 @@ public sealed partial class TextManager
                         RenderMode = 0,
                     };
                 records.Add(new AdvTextRedrawRecord(record.Text, record.Rect, style, ruby));
+                liveIndexes?.Add(index);
             }
             if (index + 1 < live.Count && live[index + 1].Record.Flags.HasFlag(AdvTextHistoryRecordFlags.GroupStart))
                 break;

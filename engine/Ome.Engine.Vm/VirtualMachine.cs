@@ -898,6 +898,7 @@ public sealed partial class VirtualMachine
         VmAddressSpace.LocalInteger => Gi(_cur.Locals.I, address.Address),
         VmAddressSpace.LocalFloat => Gi(_cur.Locals.F, address.Address),
         VmAddressSpace.GlobalFloat => _memory.Float(address.Address),
+        VmAddressSpace.LocalIntegerVector => _cur.Locals.VectorElement(address.Address),
         _ => _memory.Integer(address.Address),
     };
 
@@ -908,6 +909,7 @@ public sealed partial class VirtualMachine
             case VmAddressSpace.LocalInteger: _cur.Locals.SetInteger(address.Address, value); break;
             case VmAddressSpace.LocalFloat: _cur.Locals.F[address.Address] = value; break;
             case VmAddressSpace.GlobalFloat: _memory.SetFloat(address.Address, value); break;
+            case VmAddressSpace.LocalIntegerVector: _cur.Locals.SetVectorElement(address.Address, value); break;
             default: _memory.SetInteger(address.Address, value); break;
         }
     }

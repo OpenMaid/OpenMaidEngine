@@ -66,10 +66,12 @@ public sealed partial class SkipAndAuto
         if (!FastForwardActionHeld(input)) SetPhysicalFastForward(false);
     }
 
-    /// <summary>An op or service that clears run-state 0x08000000 whatever the input holds.</summary>
+    /// <summary>An op or service that clears run-state 0x08000000 whatever the input holds: action 6's channel and
+    /// AGE 4.48I's wheel channel end.</summary>
     public void EndPhysicalFastForward()
     {
         SetPhysicalFastForward(false);
+        EndWheelFastForward();
     }
 
     /// <summary>A text wait took a latched action-6 trigger (op 0x7c resumed it): native sets run-state 0x08000000 and

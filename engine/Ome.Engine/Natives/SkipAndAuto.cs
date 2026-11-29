@@ -44,7 +44,8 @@ public sealed partial class SkipAndAuto
     // The fast-forward channels outlive a scene: the reset ends them through their setters, which tell the listeners.
     private bool _scriptFastForward;             // run-state 0x08000000 as scripts and the Skip toggles set it
     private bool _physicalFastForward;           // run-state 0x08000000 from logical action 6
-    private bool _fastForward;                   // run-state 0x08000000: either channel
+    private bool _wheelFastForward;              // run-state 0x08000000 from AGE 4.48I's wheel advance
+    private bool _fastForward;                   // run-state 0x08000000: any channel
     // message:AutoMessageTime0/1 (registered defaults 500/2000 ms): ops 0x1b8/0x1b9 and the 設定 dialog read and write
     // them, and SYS4REG.INI keeps them (ReadSettings, and the save native's shutdown write).
     private long _autoMessageTime0Ms = Sys4RegIniStore.DefaultAutoMessageTime0;
@@ -105,8 +106,9 @@ public sealed partial class SkipAndAuto
         bool active;
         bool changed;
         if (channel == FastForwardChannel.Physical) _physicalFastForward = value;
+        else if (channel == FastForwardChannel.Wheel) _wheelFastForward = value;
         else _scriptFastForward = value;
-        active = _scriptFastForward || _physicalFastForward;
+        active = _scriptFastForward || _physicalFastForward || _wheelFastForward;
         changed = active != _fastForward;
         _fastForward = active;
         foreach (IFastForwardListener listener in _listeners)
@@ -212,7 +214,28 @@ public sealed partial class SkipAndAuto
     public void RefreshAdvSkipInputState(InputBindings input)
     {
         ReconcilePhysicalFastForward(input);
-        if (!FastForwardActionHeld(input)) SetScriptFastForward(false);
+        if (FastForwardActionHeld(input)) return;
+        SetScriptFastForward(false);
+        EndWheelFastForward();   // AGE 4.48I's op 0xfa clears the bit with ctx+0x77968 set as well
+    }
+
+    /// <summary>AGE 4.48I's wheel advance at a polling text wait with message:AdvanceMesOnWheel bit 1
+    /// (adv_input_service_poll@0x411750, at 0x411a8d): unless the triggered mask holds a click or action 6, it sets run-state
+    /// 0x08000000 and ctx+0x77968, clears the mask and goes on to advance. While ctx+0x77968 is set,
+    /// adv_interpreter_tick@0x411490 and op_0x72_wait_for_input@0x41e860 leave the bit, so the ops up to the next page
+    /// (its transitions, sleeps and waits) run fast-forwarded. The next page's op 0x71 clears the flag, and the next
+    /// tick the bit (<see cref="EndWheelFastForward"/>); the ops that clear the bit whatever the input holds end it
+    /// too.</summary>
+    public void StartWheelFastForward()
+    {
+        SetChannel(FastForwardChannel.Wheel, true);
+    }
+
+    /// <summary>Op 0x71 clears ctx+0x77968 (op_0x71_reset_adv_text_layout@0x41e6f0), and the next interpreter tick ends
+    /// the wheel's fast-forward. The port ends it at the op, one instruction before native's tick.</summary>
+    public void EndWheelFastForward()
+    {
+        if (_wheelFastForward) SetChannel(FastForwardChannel.Wheel, false);
     }
 
     /// <summary>adv_toggle_skip_mode@0x406c20 (menu 0x9c63): flip persistent Skip (enabling clears Auto unless
@@ -347,7 +370,8 @@ public sealed partial class SkipAndAuto
     /// AutoMessageTime0 + AutoMessagePitch0 × the same count instead of waiting for its voice. With the pitches and
     /// the option 0, which is all 4.24J and 4.33G have, this is their delay. The build's <paramref name="rules"/> say
     /// how it runs a short one (<see cref="AutoRules.TimedDelay"/>); the delay after a voice is AutoMessageTime0 as it
-    /// is.
+    /// is, or under <see cref="AutoRules.PostVoicePitch"/> AutoMessageTime0 + AutoMessagePitch0 × the count, run as a
+    /// timed delay.
     /// </summary>
     public AdvAutoWaitState AutoWaitStateFor(int characters, AutoRules? rules = null)
     {
@@ -357,7 +381,10 @@ public sealed partial class SkipAndAuto
         long? voicedTimer = (_autoMessageOption & 1) != 0
             ? rules.TimedDelay(unchecked((int)AutoMessageTime0Ms + _autoMessagePitch0Ms * counted))
             : null;
-        return new AdvAutoWaitState(_scene.AutoMessageEnabled, _scene.AutoVoicePending, AutoMessageTime0Ms,
+        long postVoice = rules.PostVoicePitch
+            ? rules.TimedDelay(unchecked((int)AutoMessageTime0Ms + _autoMessagePitch0Ms * counted))
+            : AutoMessageTime0Ms;
+        return new AdvAutoWaitState(_scene.AutoMessageEnabled, _scene.AutoVoicePending, postVoice,
                                     rules.TimedDelay(_autoMessagePitch1Ms == 0 ? AutoMessageTime1Ms : unvoiced),
                                     voicedTimer);
     }
@@ -376,5 +403,6 @@ public sealed partial class SkipAndAuto
         _scene = new();
         SetScriptFastForward(false);
         EndPhysicalFastForward();
+        EndWheelFastForward();
     }
 }

@@ -134,6 +134,15 @@ public sealed partial class GfxState
         GetOrCreate(handle).V18 = anchor;
     }
 
+    /// <summary>Op 0x257 (gfx_object_range_set_anchor@0x49de80 in AGE 4.48I, the same code since 4.38D): the anchor
+    /// of every object that exists in [<paramref name="first"/>, <paramref name="first"/> + <paramref name="count"/>),
+    /// as op 0x217 sets one; it makes none.</summary>
+    public void SetObjectAnchorRange(long first, long count, (double X, double Y, double Z) anchor)
+    {
+        foreach (GfxObject o in ObjectsInRange(first, count)) o.V18 = anchor;
+        MarkRetainedMutation();
+    }
+
     public void SetObjectPosition(long handle, (double X, double Y, double Z) position)
     {
         GetOrCreate(handle).V24 = position;

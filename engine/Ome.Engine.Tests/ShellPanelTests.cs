@@ -59,7 +59,8 @@ public class ShellPanelTests
             string auto = settings.CommitsAutoPitch
                 ? $" auto {settings.AutoMessagePitch0} {settings.AutoMessagePitch1} {settings.AutoMessageOption}"
                 : "";
-            Calls.Add($"message {settings.MessageSpeed} {settings.MesWinAlpha} {settings.AutoMessageTime0} " +
+            string alpha = settings.CommitsWindowAlpha ? $"{settings.MesWinAlpha}" : "-";
+            Calls.Add($"message {settings.MessageSpeed} {alpha} {settings.AutoMessageTime0} " +
                       $"{settings.AutoMessageTime1}{auto}; CALLBACK_SETTING");
         }
     }
@@ -84,7 +85,9 @@ public class ShellPanelTests
                 else if (item is ShellPanelChoice choice) rows.Add((choice.Option, section.Section));
             }
 
-        ShellOption[] options = ShellOptions.All.Where(o => o.IsVisible(AntiFont, autoMessagePage)).ToArray();
+        // The rows hold every option of the build's sections; the panel draws one only where the build's 設定 has
+        // its control (ShellOption.BuildRule), as the draft's Visible says.
+        ShellOption[] options = ShellOptions.All.Where(o => !o.AutoPageOnly || autoMessagePage).ToArray();
         Assert.Equal(rows.Count, rows.Select(r => r.Option).Distinct().Count());
         Assert.Equal(options.Select(o => o.Name).Concat(ShellPanel.PortSwitches).Concat(ShellPanel.PortChoices).Order(),
                      rows.Select(r => r.Option).Order());
@@ -235,9 +238,7 @@ public class ShellPanelTests
         // AGE 4.45D's ｵｰﾄﾒｯｾｰｼﾞ page procedure (0x6fea4d60 in 天秤のLa DEA。's running AGERC) sets the check and
         // disables nothing; native lists auto-pitch-voice with the check on.
         var host = new Host { MessageSettings = new MessageSettings(5, 8, 500, 2000, 0, 15, 0) };
-        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, autoMessagePage: true,
-                                          voiceEndDisablesVoicePitch:
-                                              EngineBuilds.Age445D.Rules.Shell.VoiceEndDisablesVoicePitch);
+        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, EngineBuilds.Age445D.Rules.Shell);
         ShellOption voicePitch = ShellOptions.Find("auto-pitch-voice")!;
 
         Assert.Equal(1, draft.Value("auto-wait-voice-end"));
@@ -253,7 +254,7 @@ public class ShellPanelTests
         // with the check off wrote AutoMessagePitch0=230, AutoMessageTime0=900, AutoMessagePitch1=370,
         // AutoMessageTime1=1200 and AutoMessageOption=1.
         var host = new Host { MessageSettings = new MessageSettings(5, 8, 500, 2000, 0, 15, 0) };
-        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, autoMessagePage: true);
+        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, new ShellRules(AutoMessagePage: true));
         ShellOption voicePitch = ShellOptions.Find("auto-pitch-voice")!;
 
         Assert.Contains(voicePitch, draft.Visible);
@@ -301,6 +302,58 @@ public class ShellPanelTests
         Assert.True(draft.Commit());
         Assert.DoesNotContain(host.Calls, c => c.Contains("AdvanceMesOnWheel"));
         Assert.Contains("save system:EffectSkipOnClick=0", host.Calls);
+    }
+
+    /// <summary>AGE 4.48I's 設定 (docs/engine-re.md, "神のラプソディ against 珊海王の円環, triaged", the shell): the
+    /// ﾒｯｾｰｼﾞ page has no opacity trackbar and its OK writes no MesWinAlpha; the wheel's two checks are
+    /// message:AdvanceMesOnWheel's bits 0 and 1, the second enabled only while the first is on, and その他's two
+    /// system:EffectSkipOnClick's; OK writes each key once.</summary>
+    [Fact]
+    public void Age448IsWheelChecksAreBitsOfTheirKeysAndItsPageHasNoOpacity()
+    {
+        var host = new Host();
+        host.Registry[("message", "AdvanceMesOnWheel")] = 2;   // the skip bit alone: the page shows it unchecked
+        host.Registry[("system", "EffectSkipOnClick")] = 3;
+        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, EngineBuilds.Age448I.Rules.Shell,
+                                          EngineBuilds.Age448I.Rules.Settings);
+        ShellOption skip = ShellOptions.Find("wheel-skip")!;
+
+        Assert.DoesNotContain(draft.Visible, o => o.Name == "window-opacity");
+        Assert.False(draft.Set("window-opacity", 4));
+        Assert.Equal((0, 1), (draft.Value("wheel-advance"), draft.Value("wheel-skip")));
+        Assert.Equal((1, 1), (draft.Value("effect-skip"), draft.Value("effect-skip-wheel")));
+        // Check 0x3ea is enabled only while 0x3e9 is on; a disabled check keeps its state, and OK writes it.
+        Assert.True(draft.Disabled(skip));
+        Assert.False(draft.Set(skip, 0));
+        Assert.True(draft.Set("wheel-advance", 1));
+        Assert.False(draft.Disabled(skip));
+        Assert.True(draft.Set("effect-skip", 0));
+
+        Assert.True(draft.Commit());
+
+        Assert.Single(host.Calls, c => c.StartsWith("save message:AdvanceMesOnWheel"));
+        Assert.Contains("save message:AdvanceMesOnWheel=3", host.Calls);
+        Assert.Single(host.Calls, c => c.StartsWith("save system:EffectSkipOnClick"));
+        Assert.Contains("save system:EffectSkipOnClick=2", host.Calls);
+        Assert.Equal("message 5 - 500 2000 auto 0 0 0; CALLBACK_SETTING", host.Calls[^1]);
+    }
+
+    /// <summary>Before 4.48I the two checks are each a whole key, and the second checks are not there.</summary>
+    [Fact]
+    public void BeforeAge448ITheWheelAndEffectChecksAreWholeKeys()
+    {
+        var host = new Host();
+        host.Registry[("message", "AdvanceMesOnWheel")] = 2;
+        var draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, EngineBuilds.Age446E.Rules.Shell);
+
+        Assert.DoesNotContain(draft.Visible, o => o.Name is "wheel-skip" or "effect-skip-wheel");
+        Assert.Contains(draft.Visible, o => o.Name == "window-opacity");
+        Assert.Equal(1, draft.Value("wheel-advance"));
+        Assert.True(draft.Set("effect-skip", 1));
+        Assert.True(draft.Commit());
+        Assert.Contains("save message:AdvanceMesOnWheel=1", host.Calls);
+        Assert.Contains("save system:EffectSkipOnClick=1", host.Calls);
+        Assert.Equal("message 5 8 500 2000 auto 0 0 0; CALLBACK_SETTING", host.Calls[^1]);
     }
 
     [Fact]
