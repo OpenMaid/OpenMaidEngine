@@ -846,10 +846,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       bookkeeping"): saves compare equal only between sessions that took the same path since boot;
     - a retail battle's Live2D model: Avalo's `BM001A`, 20 draws in two fights equal to native's bit for bit, with
       the motion played to native's time (`tools/live2d_check.py`).
-    - **Where the sweep stands (2026-11-29):** in the castle on day 0, after the second floor, saved on both. Next:
-      the castle's first stage, 堆積した砦路樹, and on to a shop (`amayui.shop.loaded`): a castle facility of kind 3,
-      or a SELSTAGE entry of kind 4, a town (`amayui-data-tables.md`, "How a facility is used"). Done when the story
-      is driven to its ending on both targets, with each difference fixed or listed.
+    - **Where the sweep stands (2026-11-29):** at the start of the castle's first stage, 堆積した砦路樹, saved on
+      both, after the castle's SELSTAGE and ORGANIZE screens, SC0500 and SC4010's tutorial, all at parity. Next: that
+      stage, then on to the shop (`amayui.shop.loaded`): ディートヘルムの店, facility 11 of kind 3, which SC3090 gives
+      (`SC3090@0x72c8`, ADDPLANT; `amayui-data-tables.md`, "How a facility is used"). Done when the story is driven
+      to its ending on both targets, with each difference fixed or listed.
 - **Onboard 神のラプソディ (rhapsody, AGE 4.46E, catalog `S4IC446`, scripts `SYS4446`).** The user, 2026-11-28:
   "Let's get rhapsody up to P3/M3 now as the next game". The id is `rhapsody`, the install `games/rhapsody/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天秤のLa DEA。's 4.45D. Work
