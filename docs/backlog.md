@@ -823,8 +823,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       fight. Neither has a committed scenario: the route to them is the story's first floors. Done when a port run
       raises `amayui.shop.loaded` and the shop shows the edited offer.
     - **The on-demand tables without a part:** CDINIT's card lists, CCINIT's class change rules and AMINIT's world
-      area states have no event at their walks (FIELD, CALCCC, ALLMAP), so `amayui.tables` refuses them. Done when
-      each has a point and a scope, or the guide says why not.
+      area states have no event at their walks (FIELD, CALCCC, ALLMAP), so `amayui.tables` refuses them. CCINIT's walk
+      has a point since 2026-11-29, `amayui.class_change.rules_run` (CALCCC@0x5b, for the site's class changes), but no
+      event or scope yet. Done when each has a point and a scope, or the guide says why not.
   - **Step 8, the sweep (P4), started 2026-11-29.** It drives native AGE and the port with `rand-seed 13` and
     compares screenshots, VM positions and decoded saves; the route, save slots and click points are in the
     checkpoint memory. No difference has been found. Covered at parity:
