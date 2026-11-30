@@ -753,7 +753,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     records (ops `0x19e`, `0x1a1`), `system:LimitInactiveInput` and the pads' gate, a movie's linear volume (op
     `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the untinted
     leaves (ops `0x329`, `0x32d` to `0x32f`, `0x33f`), and the clone's copy of a drawing (op `0x21d`, built with the
-    Direct2D drawing).
+    Direct2D drawing). The first three are built (2026-11-30, `Age482J`'s rules, `Age482JSavesInputAndAudioTests`).
   - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is
     ASF with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
     the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a

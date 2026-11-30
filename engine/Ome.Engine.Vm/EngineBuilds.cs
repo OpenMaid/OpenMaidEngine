@@ -419,8 +419,22 @@ public static class EngineBuilds
         AbiId = "SYS4482",
         Rules = Age472.Rules with
         {
-            Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
+            // A numbered save's graphics block holds 0x300-byte records (tag 0x300 from context_state_serialize@0x439cf0,
+            // whose allocation is 0x570d dwords for 1000 objects; save_data_deserialize_and_begin_restore@0x4353d0 copies
+            // the tag's bytes and steps the tag's dwords): 4.72's fields with the matrices aligned to 16 bytes, as
+            // gfx_object_init_default@0x4caed0 lays them out (NativeGfxSaveLayout.AlignedMatrixRecordSize).
+            Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects),
+            // The SYS4REG.INI loader (0x4ac440) and writer (0x4adf90) bind system:LimitInactiveInput after LimitTouch,
+            // registered 0 (0x4a8100): the 57 keys a native run writes. Its bit 0 and LimitJoy gate the pads (below).
+            Settings = Age472.Rules.Settings
+                .BindingAfter("LimitTouch", new Sys4RegIniKey("system", "LimitInactiveInput", "0")),
+            // Its four pad polls read no pad while system:LimitJoy is 1, or while LimitInactiveInput's bit 0 is set and
+            // the application is inactive (ctx+0xab5fd, from WM_ACTIVATEAPP in age_main_window_proc@0x4e35b0).
+            Input = Age472.Rules.Input with { PadLimits = true },
+            // Its movies play through Media Foundation's media engine, which movie_put_volume@0x4a0b00 gives the level as
+            // a linear amplitude, v / 10⁴, the master once.
+            Audio = Age472.Rules.Audio with { LinearMovieVolume = true },
         },
     };
 

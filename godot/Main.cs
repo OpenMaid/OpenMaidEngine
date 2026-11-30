@@ -830,6 +830,8 @@ public partial class Main : Godot.Control
             foreach (var (addr, val) in seeds) _vm.SeedGlobal(addr, val);   // --seed: initial global state
         if (holdMessageSkip)
             _waits.HoldKeyFromLaunch(0x11); // Ctrl; bindings resolve it to logical action 6.
+        // A window that starts without focus gets no focus-out; the focus-in that may follow says so (Main.Exit.cs).
+        if (!DisplayServer.WindowIsFocused()) _waits.ApplicationActivated(false);
         if (!ApplyGameLanguage(_portOptions.Effective.Language, startup: true))
         {
             GetTree().Quit(2);

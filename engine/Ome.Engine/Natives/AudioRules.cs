@@ -33,6 +33,11 @@ namespace Ome.Engine.Natives;
 /// <param name="ChannelFades">Whether a channel's fade and play range run as AGE 4.72's XAudio2 wrapper runs them (ops
 /// 0x35b to 0x360; <see cref="Audio.FadeInChannel"/>). Without it those ops do nothing, as native's do without
 /// XAudio2.</param>
+/// <param name="LinearMovieVolume">Under <paramref name="LinearVolume"/>, whether a movie's level is a linear amplitude
+/// too, as in AGE 4.82J: movie_put_volume@0x4a0b00 gives Media Foundation's media engine v / 10⁴, v being the route's
+/// volume × master / 10⁴, and 0 for v at 0 or below, where 4.72's movie_put_volume@0x4e2fb0 gave DirectShow its
+/// attenuation curve. The master still counts once (docs/engine-re.md, "封緘のグラセスタ against 天冥のコンキスタ,
+/// triaged"; <see cref="Audio.MovieStreamVolumeDb"/>).</param>
 /// <param name="BackgroundVoices">Whether a delayed voice whose playback variant has bits 0 and 1 set is a background
 /// voice: AGE 4.45D's tick (0x4a9dc0) loops it, pauses it while another voice plays and starts it again its delay
 /// after they end, and voice_any_playing@0x404c70 does not count it. The tick of 4.43B and before (4.43B 0x4a9110,
@@ -42,7 +47,8 @@ public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsT
                                 int SoundEffectChannels = AudioRules.ClassicSoundEffectChannels,
                                 bool LinearVolume = false,
                                 bool BgmTrackList = false,
-                                bool ChannelFades = false)
+                                bool ChannelFades = false,
+                                bool LinearMovieVolume = false)
 {
     /// <summary>The sound-effect channels of every build through 4.60B.</summary>
     public const int ClassicSoundEffectChannels = 10;

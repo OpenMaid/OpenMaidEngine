@@ -19,8 +19,15 @@ namespace Ome.Engine.Model;
 /// and on a wheel turn down (set:WheelKeyDown's action, or the accumulated wheel delta below 0) with bit 1; 4.46E's and
 /// older poll only while it is 1, and only the click skips (docs/engine-re.md, "神のラプソディ against 珊海王の円環,
 /// triaged").</param>
+/// <param name="PadLimits">Whether system:LimitJoy and system:LimitInactiveInput gate every read of the pads. AGE 4.82J's
+/// four polls (the actions' level poll <c>input_poll_xinput_actions@0x49a670</c> and edge poll <c>0x499ee0</c>, op
+/// 0x2f9's <c>input_read_xinput_axes@0x499720</c> and op 0x2fb's <c>input_read_xinput_buttons@0x49aac0</c>) read no pad,
+/// XInput's or WinMM's, while LimitJoy is 1, or while LimitInactiveInput's bit 0 is set and the application is inactive
+/// (<c>ctx+0xab5fd</c>, which the window procedure's WM_ACTIVATEAPP sets); a gated op 0x2f9 reports no pad and op 0x2fb
+/// no button. The builds before it read neither key there (docs/engine-re.md, "封緘のグラセスタ against 天冥のコンキスタ,
+/// triaged"; <see cref="InputBindings.PadsReadable"/>).</param>
 public sealed record InputRules(bool JoystickPovDirections = false, bool WheelAdvanceBits = false,
-                                bool EffectSkipBits = false)
+                                bool EffectSkipBits = false, bool PadLimits = false)
 {
     /// <summary>The rules of every build before AGE 4.45D.</summary>
     public static InputRules AxesOnly { get; } = new();

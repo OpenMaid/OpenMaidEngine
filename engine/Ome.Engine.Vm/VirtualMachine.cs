@@ -259,6 +259,9 @@ public sealed partial class VirtualMachine
         _sink = sink ?? NullTraceSink.Instance;
         // Without composition there is no save store: a numbered save fails, and the shared profile starts empty.
         _saves = saves ?? new SavesAndSettings();
+        // AGE 4.82J's pad polls ask the settings store for both keys each time (InputRules.PadLimits).
+        InputBindings.PadLimitSettings = () => (_saves.ReadSetting("system", "LimitJoy", 0),
+                                                _saves.ReadSetting("system", "LimitInactiveInput", 0));
         // Without composition the shell native has no window and no dialogs, and a menu request wakes this VM's waits.
         if (shell == null)
         {
@@ -478,6 +481,8 @@ public sealed partial class VirtualMachine
         InputBindings.UpdateJoystickPov(hundredthsOfDegree);
         _waits.WakeInputCallbackService();
     }
+
+    public void UpdateApplicationActive(bool active) => InputBindings.ApplicationActive = active;
 
     /// <summary>Queue a one-shot logical action for diagnostics/tests. The native no-input callback is
     /// table index ActionCount and is selected automatically when polling returns an empty mask.</summary>

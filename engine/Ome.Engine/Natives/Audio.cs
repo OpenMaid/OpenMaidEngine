@@ -55,8 +55,9 @@ public sealed partial class Audio : IFastForwardListener
     private readonly TimelineLog? _timeline;
     private readonly bool _settleFadesAtOnce;
     private readonly bool _linearVolume;
-    // Each mixer category's movie stream volume (AudioRules.LinearVolume), as float bits: written on the engine thread,
-    // read on the front end's (MovieStreamVolumeDb).
+    private readonly bool _linearMovieVolume;
+    // Each mixer category's movie stream volume (AudioRules.LinearVolume, AudioRules.LinearMovieVolume), as float bits:
+    // written on the engine thread, read on the front end's (MovieStreamVolumeDb).
     private readonly int[] _movieStreamDbBits = new int[AudioMixerSettings.CategoryCount];
 
     private readonly bool[] _playing = new bool[MaxChannelCount];
@@ -127,6 +128,7 @@ public sealed partial class Audio : IFastForwardListener
         _scene = new Scene(soundEffects);
         BackgroundVoices = rules?.BackgroundVoices ?? false;
         _linearVolume = rules?.LinearVolume ?? false;
+        _linearMovieVolume = rules?.LinearMovieVolume ?? false;
         _bgmTrackList = rules?.BgmTrackList ?? false;
         _channelFades = rules?.ChannelFades ?? false;
         _fades = new ChannelFade?[MaxChannelCount];
