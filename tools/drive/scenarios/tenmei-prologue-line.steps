@@ -10,7 +10,7 @@
 # The route is tenmei-opening.steps'. The line waits at SC2000@0xf84 and the game's first page after it, クラウス's
 # 「来るべき時が来たか……」, at SC2000@0xfc4 (0xf71 unpatched). Written 2026-11-30 from a port run and the headless test
 # NaturalBootIntegrationTests.TenmeiPrologueFragmentIsTheFirstAdvPage; the port draws both at those positions
-# (2026-11-30). Not yet run on native AGE.
+# (2026-11-30), and so does native AGE on the exported SC2000.BIN in its scratch copy (2026-11-30).
 
 rand-seed 13
 wait-state script=TITLE timeout=120 click=adv.next every=3

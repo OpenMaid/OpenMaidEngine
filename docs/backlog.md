@@ -720,7 +720,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is
-  封緘のグラセスタ's 4.72. Work is on `feature/tenmei`. It stands at **P1** since 2026-11-30 (its manifest's `support`).
+  封緘のグラセスタ's 4.72. Work is on `feature/tenmei`. It stands at **P3** and **M3** since 2026-11-30 (its manifest's
+  `support`).
   - **Step 1, the intake, is done (2026-11-30):** every check passes (`build/games/tenmei/intake.json`). 605 scripts
     (336 base, 269 in four appends: `APPEND01.AAI` to `APPEND03.AAI` and `APPEND11.AAI`, selectors 1 to 3 and 11, with
     362, 5,565, 6,674 and 263 entries; `APPEND03.AAI`'s records are in two archives), 2,303,692 instructions, 343
@@ -766,14 +767,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     no driven run has reached; the leaves were looked at only lowered offline from HAPPA.CMO and FIRE.CMO. Done when
     a stage with weather 3 or 4 is compared with native, and the leaves are depth-tested as native's are unless that
     comparison shows the difference cannot be seen.
-  - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is
-    ASF with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
-    the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a
-    new `deps-ffmpeg` release, which the workflow publishes only when dispatched, and H.264 and AAC are the user's
-    decision. The resource map takes only `.AGF` and `.MPG` as movies too (`ResourceMap.IsMovie`; `ReadMovie` wants
-    an MPEG program stream), so the port never opens LOGO.WMV and its `SAVE.DAT` never marks it seen (unlock
-    `0x200e`), as native's does once LOGO has played it (`engine-re.md`, the triage's step 7). Done when the shim
-    opens all nine and decodes a frame and audio of each, and a run marks LOGO.WMV seen.
+  - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is ASF
+    with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
+    the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a new
+    `deps-ffmpeg` release, which the workflow publishes only when dispatched, and H.264 and AAC are the user's decision.
+    The resource map takes only `.AGF` and `.MPG` as movies too (`ResourceMap.IsMovie`; `ReadMovie` wants an MPEG
+    program stream), so the port never opens LOGO.WMV and its `SAVE.DAT` never marks it seen (unlock `0x200e`), as
+    native's does once LOGO has played it (`engine-re.md`, the triage's step 7). Done when the shim opens all nine and
+    decodes a frame and audio of each, and a run marks LOGO.WMV seen.
   - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
     a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
     a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
@@ -783,21 +784,23 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     "Driving native AGE"). Since op `0x30c` (the pad mode, `Age482JPadModeTests`) and the Direct2D drawing
     (`superpowers/specs/2026-11-30-direct2d-drawing-design.md`, its §9) the port's natural boot reaches SN0000's first
     page, and the scenario passes on the port too; the natural boot test and the full level's terminal gate check it.
-  - **Step 7's settings, shell and saves are done (2026-11-30, on `feature/tenmei-p3`):** the shell needs no
-    `ShellRules` change, `tenmei-options.steps` leaves byte-identical `SYS4REG.INI` files on both targets, and each
-    target loads the other's saves with only the time differing (`tenmei-save-load.steps`); the profile writes
-    (`engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
-  - **Step 9 is done (2026-11-30), M2's work** (on `feature/tenmei-m2`; the manifest's `support` entry is left to the
-    branch that raises it). The data document `tenmei-data-tables.md` (the boot and its options, the 30 tables INIT2
-    calls, the four appends' AUTORUN, the 9 hook chains and the 4 tables run on demand, laid out on the executed boot
-    image), the registry `vm-map/globals-tenmei.toml` with 579 names, 35 record tables and the scopes `look_class` (11
-    to 973), `battle_effect` (10 to 713) and `map` (1 to 503), the boot's two patch points (`tenmei.boot.data_layered`,
-    `tenmei.boot.data_ready`), the script index (605 scripts), 286 script notes (`vm-map/scripts-tenmei.toml`) and the
-    entity declarations (`vm-map/entities-tenmei.toml`: 10 kinds and the relations `given_in` and `joins_in`; none of
-    the export's 18 pictures is explicit). The layout tool gained 天冥のコンキスタ's 29 leaders and reads a selector of
-    two digits (`$11$`). No boot table needs an opcode the port lacks; SYSTEM4 runs op `0x30c` on every boot and load
-    (`SYSTEM4@0x230`), and SETMAPTEX, which INIT2 runs on a load in the field, ends with `0x384`, `0x387` and `0x388`
-    (`SETMAPTEX@0x367`..`0x386`). What M2 leaves open:
+  - **Step 6, the boot, is done (2026-11-30):** the natural boot reaches SN0000's first page
+    (`NaturalBootIntegrationTests`), and `validate.py --level full --game tenmei` has it as its terminal gate: 111 of
+    111 gates passed on `b79cde23`.
+  - **Step 7's settings, shell and saves are done (2026-11-30):** the shell needs no `ShellRules` change,
+    `tenmei-options.steps` leaves byte-identical `SYS4REG.INI` files on both targets, and each target loads the other's
+    saves with only the time differing (`tenmei-save-load.steps`); the profile writes (`engine-re.md`, "封緘のグラセスタ against
+    天冥のコンキスタ, triaged", step 7).
+  - **Step 9 is done (2026-11-30), M2's work.** The data document `tenmei-data-tables.md` (the boot and its options, the
+    30 tables INIT2 calls, the four appends' AUTORUN, the 9 hook chains and the 4 tables run on demand, laid out on the
+    executed boot image), the registry `vm-map/globals-tenmei.toml` with 579 names, 35 record tables and the scopes
+    `look_class` (11 to 973), `battle_effect` (10 to 713) and `map` (1 to 503), the boot's two patch points
+    (`tenmei.boot.data_layered`, `tenmei.boot.data_ready`), the script index (605 scripts), 286 script notes
+    (`vm-map/scripts-tenmei.toml`) and the entity declarations (`vm-map/entities-tenmei.toml`: 10 kinds and the
+    relations `given_in` and `joins_in`; none of the export's 18 pictures is explicit). The layout tool gained
+    天冥のコンキスタ's 29 leaders and reads a selector of two digits (`$11$`). No boot table needs an opcode the port lacks;
+    SYSTEM4 runs op `0x30c` on every boot and load (`SYSTEM4@0x230`), and SETMAPTEX, which INIT2 runs on a load in the
+    field, ends with `0x384`, `0x387` and `0x388` (`SETMAPTEX@0x367`..`0x386`). What M2 leaves open:
     - **The data document's "What is not decoded":** fields read but not understood (the scene pass's five state cells,
       CLINIT's `G[0x1371e0]`, the battle gauge, the area shapes, the army counts, stat column 6), whether a load adds
       the appends' cap bonuses a second time, why FIELD copies the item and unit routine arrays and back, the SCJUMP
@@ -808,33 +811,29 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       on-demand MPINIT and USINIT (so a stage lists no enemies), the briefings and the missions' texts (strings of
       tables keyed by the stage, which the export publishes only as a kind's own text), the class pictures (the screen
       that shows them is not decoded) and the field's object kinds.
-  - **Step 10's M1 is done (2026-11-30)** (on `feature/tenmei-mod`; the manifest's `support` entry is left to the
-    branch that raises it): every script gate passes (605 scripts; 185 of 185 scenes equivalent in the core,
-    idiomatic and patch-probe rebuilds), with no toolchain fault found. `tenmei-base` has its manifest, `layout/` and
-    the ADV module `oms/adv.oms` (62 speakers, the line template, the header's 31 handlers and 37 library subs; it
+  - **Step 10's M1 is done (2026-11-30)**: every script gate passes (605 scripts; 185 of 185 scenes equivalent in the
+    core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `tenmei-base` has its manifest, `layout/`
+    and the ADV module `oms/adv.oms` (62 speakers, the line template, the header's 31 handlers and 37 library subs; it
     lifts 26,707 of the scenes' 29,078 pages, and 2,326 of the rest carry furigana). The text catalogs export (191
-    files, 32,974 entries), and a small language package checks clean and draws SN0000's and SC2000's first pages in
-    the port. The first mod, `example.tenmei-prologue-line`, is SC2000's first page in a headless new game
+    files, 32,974 entries), and a small language package checks clean and draws SN0000's and SC2000's first pages in the
+    port. The first mod, `example.tenmei-prologue-line`, is SC2000's first page in a headless new game
     (`NaturalBootIntegrationTests`), and the port draws it where `tenmei-prologue-line.steps` expects.
-    `docs/modding/games/tenmei.md` is written, and the profile names the publisher's banner and cover. What it leaves
-    open:
-    - **The first mod has not run on native AGE.** Step 10 asks for it, and this branch's work ran no native AGE. Done
-      when `tenmei-prologue-line.steps` passes on native AGE on the exported `SC2000.BIN`: the line at `SC2000@0xf84`
-      and the game's page after it at `SC2000@0xfc4`.
-  - **Step 10's M3 is done (2026-11-30)** (on `feature/tenmei-mod`; the `support` entry is left to the branch that
-    raises it). The survey of the 9 hook chains and the 4 tables run on demand puts four new points in
-    `vm-map/patch-points-tenmei.toml` (six with the boot's): after SETMAPDATA's walk of MPINIT and USINIT, at SETCP's
-    exit after CPINIT, where FIELD marks a won stage, and in ADDEXP before an award is added. `mods/tenmei-base/`
-    declares six events: `tenmei.data.layered` and `.ready`, `tenmei.map.loaded`, `tenmei.stage.won`,
-    `tenmei.class_look.loaded` and `tenmei.experience.award` (its amount `experience_award`, read and write); the
-    registry gains that name and `field_unit_in_work`. It accepts `tenmei.tables` (the 29 boot tables at
+    `docs/modding/games/tenmei.md` is written, and the profile names the publisher's banner and cover. On native AGE,
+    `tenmei-prologue-line.steps` passes on the exported `SC2000.BIN` too: the line at `SC2000@0xf84` and the game's page
+    after it at `SC2000@0xfc4` (2026-11-30).
+  - **Step 10's M3 is done (2026-11-30)**. The survey of the 9 hook chains and the 4 tables run on demand puts four new
+    points in `vm-map/patch-points-tenmei.toml` (six with the boot's): after SETMAPDATA's walk of MPINIT and USINIT, at
+    SETCP's exit after CPINIT, where FIELD marks a won stage, and in ADDEXP before an award is added.
+    `mods/tenmei-base/` declares six events: `tenmei.data.layered` and `.ready`, `tenmei.map.loaded`,
+    `tenmei.stage.won`, `tenmei.class_look.loaded` and `tenmei.experience.award` (its amount `experience_award`, read
+    and write); the registry gains that name and `field_unit_in_work`. It accepts `tenmei.tables` (the 29 boot tables at
     `tenmei.data.layered`, and through the scopes a map's setting, rows and unit setup and a class's look, each at its
-    loader's event) and gives `give_item` (ADDITEM). `ModLuaLinkTests` binds every event on the install and runs
-    INIT2, SETMAPDATA and SETCP with a data file's scoped parts, the helper, and the two examples,
-    `example.tenmei-map-edits` and `example.tenmei-event-log`. The chains with no point, and why, are in the points
-    file's header. In the port, `port/tenmei-base-events.steps` checks the boot's events, the item's name and the gift
-    at the title, then plays a new game into the first stage, where `tenmei.map.loaded` comes with the map part
-    applied and `tenmei.class_look.loaded` for the units placed. What it leaves open:
+    loader's event) and gives `give_item` (ADDITEM). `ModLuaLinkTests` binds every event on the install and runs INIT2,
+    SETMAPDATA and SETCP with a data file's scoped parts, the helper, and the two examples, `example.tenmei-map-edits`
+    and `example.tenmei-event-log`. The chains with no point, and why, are in the points file's header. In the port,
+    `port/tenmei-base-events.steps` checks the boot's events, the item's name and the gift at the title, then plays a
+    new game into the first stage, where `tenmei.map.loaded` comes with the map part applied and
+    `tenmei.class_look.loaded` for the units placed. What it leaves open:
     - **The events not yet raised in play:** `tenmei.stage.won` and `tenmei.experience.award`, and a class look part
       seen on screen. No driven run has fought an action or won a stage. Done when a port run raises both and shows an
       edited class look in battle.

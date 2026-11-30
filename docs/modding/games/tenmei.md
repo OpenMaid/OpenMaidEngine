@@ -64,7 +64,8 @@ The finished mod is [example.tenmei-prologue-line](../../../oms/examples/mods/ex
 headless run of a new game reaches its line as SC2000's first page, past SN0000's narration (2026-11-30). In the
 exported `SC2000.BIN` the line waits at `SC2000@0xf84` and the game's own first page at `SC2000@0xfc4`; the driver's
 [prologue line](../../../tools/drive/scenarios/tenmei-prologue-line.steps) scenario plays it in the port, which draws
-the line and the page after it at those positions (2026-11-30). It has not been run on native AGE yet.
+the line and the page after it at those positions, and so does native AGE with the exported script in its scratch
+copy (2026-11-30).
 
 SN0000's pages are not a good place for a first line: the novel mode draws its text in batches of lines, at a
 cursor each page sets, which the prelude's template does not do.

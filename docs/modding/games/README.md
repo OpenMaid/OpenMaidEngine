@@ -25,7 +25,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
-| Tenmei no Conquista | `tenmei` | `SYS4482` | P1 (recognized) | none | [the guide](tenmei.md) |
+| Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
 ## Amayui Castle Meister
@@ -234,7 +234,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `tenmei` (`--game tenmei`) |
 | Title | Tenmei no Conquista (天冥のコンキスタ) |
-| Support | play P1 (recognized); modding none |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `4.82J` |
 | Engine ABI | `SYS4482` |
 | Catalog revision | `S4IC482` |
