@@ -5,9 +5,12 @@ namespace Ome.Engine.Vm;
 
 public sealed partial class VirtualMachine
 {
-    // 0xd9 / semantics: clear-run-state-0x1000
+    // 0xd9: clear run-state 0x1000, and the saved run state's while a launched script runs, which disarms op 0xd8's
+    // interval interrupt (op_0xd9_clear_run_state_0x1000; AGE 4.72 0x452f90, the same code as 4.60B's 0x419970). Only
+    // op 0xd8 sets the bit, so in a game whose scripts never run op 0xd8 it changes nothing.
     private StepResult OpClearRunState0x1000(Instruction ins, int pc)
     {
+        _scene.IntervalInterruptArmed = false;
         return StepResult.Next;
     }
 

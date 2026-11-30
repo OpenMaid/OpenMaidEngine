@@ -184,6 +184,15 @@ public sealed partial class VirtualMachine
         public long TimedCallbackStartedAtMs;
         public int TimedCallbackAbortOffset = -1;
         public Script? TimedCallbackGuard;
+        // Op 0xd8's interval interrupt is engine state (AGE 4.72: run-state 0x1000, the frame slot at ctx+0x75dfc, its
+        // timer at ctx+0x75b4c: start +0x14, interval +0x18, next tick +8). Running is native's launch flag
+        // (ctx+0x86218) while the interrupt's frame runs.
+        public bool IntervalInterruptArmed;
+        public int IntervalInterruptSlot;
+        public long IntervalInterruptArmedAtMs;
+        public int IntervalInterruptPeriodMs;
+        public int IntervalInterruptNextTick;
+        public bool IntervalInterruptRunning;
         // The message a frame shows run by run (VirtualMachine.AdvText.cs).
         public PresentedMessage? PresentedMessage;
         // Native tick_presentation_enabled (ctx+0x99294; SYS4433 +0x9d73c), ops 0x21b/0x247. The reset sets it to 0.

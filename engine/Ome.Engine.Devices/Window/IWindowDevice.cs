@@ -10,4 +10,12 @@ public interface IWindowDevice
 {
     /// <summary>Show the game in a window (with its menu bar) or fullscreen (without one).</summary>
     void ShowScreenMode(bool windowed);
+
+    /// <summary>The game's area at the monitor's 96 dpi: the window's client below the menu bar, or the screen in
+    /// fullscreen; null for a window that cannot say.</summary>
+    (int Width, int Height)? GameAreaSize => null;
+
+    /// <summary>Give a window's game area this size at 96 dpi, for this run, within the screen: now in a window, and
+    /// at the next switch to one in fullscreen.</summary>
+    void SizeWindowGameArea(int width, int height) { }
 }

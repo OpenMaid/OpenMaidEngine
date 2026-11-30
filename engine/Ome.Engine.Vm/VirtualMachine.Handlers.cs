@@ -276,6 +276,8 @@ public sealed partial class VirtualMachine
             ["query-numbered-save-metadata"] = static (vm, ins, pc) => vm.OpQueryNumberedSaveMetadata(ins, pc),
             ["load-numbered-slot-and-resume"] = static (vm, ins, pc) => vm.OpLoadNumberedSlotAndResume(ins, pc),
             ["store-shared-profile-int"] = static (vm, ins, pc) => vm.OpStoreSharedProfileInt(ins, pc),
+            ["numbered-save-exists"] = static (vm, ins, pc) => vm.OpNumberedSaveExists(ins, pc),
+            ["store-shared-profile-int-range"] = static (vm, ins, pc) => vm.OpStoreSharedProfileIntRange(ins, pc),
             ["load-shared-profile-int"] = static (vm, ins, pc) => vm.OpLoadSharedProfileInt(ins, pc),
             ["store-shared-profile-string"] = static (vm, ins, pc) => vm.OpStoreSharedProfileString(ins, pc),
             ["load-shared-profile-string"] = static (vm, ins, pc) => vm.OpLoadSharedProfileString(ins, pc),
@@ -351,6 +353,7 @@ public sealed partial class VirtualMachine
             ["set-system-menu-show-delay"] = static (vm, ins, pc) => vm.OpSetSystemMenuShowDelay(ins, pc),
             // VirtualMachine.ScreenMode.cs
             ["request-screen-mode"] = static (vm, ins, pc) => vm.OpRequestScreenMode(ins, pc),
+            ["size-window-game-area"] = static (vm, ins, pc) => vm.OpSizeWindowGameArea(ins, pc),
             // VirtualMachine.ScriptLifecycle.cs
             ["throw-exit-request"] = static (vm, ins, pc) => vm.OpThrowExitRequest(ins, pc),
             ["exit"] = static (vm, ins, pc) => vm.OpExit(ins, pc),
@@ -415,6 +418,7 @@ public sealed partial class VirtualMachine
             ["find-text-history-voice-pair"] = static (vm, ins, pc) => vm.OpFindTextHistoryVoicePair(ins, pc),
             // VirtualMachine.Timing.cs
             ["sleep"] = static (vm, ins, pc) => vm.OpSleep(ins, pc),
+            ["arm-interval-interrupt"] = static (vm, ins, pc) => vm.OpArmIntervalInterrupt(ins, pc),
             ["get-monotonic-time-ms"] = static (vm, ins, pc) => vm.OpGetMonotonicTimeMs(ins, pc),
             ["begin-timed-callback-sequence"] = static (vm, ins, pc) => vm.OpBeginTimedCallbackSequence(ins, pc),
             ["append-relative-timed-callbacks"] = static (vm, ins, pc) => vm.OpAppendRelativeTimedCallbacks(ins, pc),

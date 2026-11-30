@@ -185,6 +185,21 @@ public sealed partial class SavesAndSettings
     public int LoadThumbnail(Graphics graphics, int slot, int surface)
         => NumberedSaveThumbnails.Load(graphics, _store, slot, surface);
 
+    /// <summary>Op 0x354: whether save <paramref name="slot"/>'s file is there, damaged or not; false without a save
+    /// store or when it cannot be seen.</summary>
+    public bool HasNumbered(int slot)
+    {
+        try
+        {
+            return _store?.HasNumberedSave(slot) ?? false;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+                                          or EndOfStreamException or InvalidDataException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Whether save <paramref name="slot"/> has a thumbnail to load, which op 0x1af asks before it reads its
     /// surface slot, as native opens the file first: false without a save store or when the file cannot be
     /// seen.</summary>

@@ -18,6 +18,7 @@ public sealed partial class ShellServices
     private volatile bool _windowed = true;   // display_windowed (ctx+0x9a298)
     private bool _forceScreen;                // display:ForceScreen 1: a window stays a window
     private int _requestedScreenMode = -1;    // op 0x2cf's target (1 window, 0 fullscreen), from the engine thread
+    private long _requestedGameArea = -1;     // op 0x353's width << 32 | height, from the engine thread
 
     /// <summary>IAGEService +0x08: the game runs in a window.</summary>
     public bool Windowed => _windowed;
@@ -68,10 +69,39 @@ public sealed partial class ShellServices
     /// frame.</summary>
     public void RequestScreenMode(bool windowed) => Volatile.Write(ref _requestedScreenMode, windowed ? 1 : 0);
 
-    /// <summary>Per frame, on the front end's thread: op 0x2cf's request.</summary>
+    /// <summary>Op 0x353 (AGE 4.72 0x4676a0), from the engine thread: the front end gives the window this game area
+    /// at its next frame (<see cref="SizeGameArea"/>). Sizes that are not positive do nothing.</summary>
+    public void RequestGameAreaSize(int width, int height)
+    {
+        if (width > 0 && height > 0) Interlocked.Exchange(ref _requestedGameArea, (long)width << 32 | (uint)height);
+    }
+
+    /// <summary>Per frame, on the front end's thread: op 0x2cf's and op 0x353's requests.</summary>
     public void ServiceFrame()
     {
         int requested = Interlocked.Exchange(ref _requestedScreenMode, -1);
         if (requested >= 0) SwitchScreenMode(requested == 1, "op 0x2cf");
+        long area = Interlocked.Exchange(ref _requestedGameArea, -1);
+        if (area >= 0) SizeGameArea((int)(area >> 32), (int)(area & 0xffffffff));
+    }
+
+    /// <summary>Op 0x353's window: only when both the width and the height differ from the game area's (the client's
+    /// at 96 dpi), it leaves fullscreen (display_toggle_screen_mode@0x436a40, which display:ForceScreen does not stop
+    /// on the way to a window) and sizes the window's client to the area at the monitor's dpi, within the work area
+    /// (0x448160). Native then stores the client's size in display:WinWidth and display:WinHeight, which the port does
+    /// not read: its window's size is its own option, which this leaves as it is.</summary>
+    private void SizeGameArea(int width, int height)
+    {
+        if (_window?.GameAreaSize is not { } current || current.Width == width || current.Height == height)
+        {
+            _print($"[display] op 0x353: {width}x{height} kept the window ({DescribeArea(_window)})");
+            return;
+        }
+        _window.SizeWindowGameArea(width, height);
+        SwitchScreenMode(windowed: true, "op 0x353");
+        _print($"[display] op 0x353: the window's game area is {width}x{height}");
+
+        static string DescribeArea(IWindowDevice? window)
+            => window?.GameAreaSize is { } size ? $"the game area is {size.Width}x{size.Height}" : "no window size";
     }
 }

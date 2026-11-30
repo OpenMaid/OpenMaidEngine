@@ -171,6 +171,16 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x354 (out, slot): whether the numbered save's file is there (op_0x354_numbered_save_exists; AGE 4.72 0x455a40):
+    // PathFileExistsA on "%s\SAVE%2.2d.DAT" in the save folder, 1 or 0. Native opens nothing, so a damaged save counts.
+    // 封緘のグラセスタ's SAVE asks it for each slot it lists and after a save, a copy and a delete.
+    private StepResult OpNumberedSaveExists(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        Write(a[0], _saves.HasNumbered(unchecked((int)Read(a[1]))) ? 1 : 0);
+        return StepResult.Next;
+    }
+
     // 0x1a2
     private StepResult OpStoreSharedProfileInt(Instruction ins, int pc)
     {
@@ -181,6 +191,25 @@ public sealed partial class VirtualMachine
             return StepResult.Halt;
         }
         _saves.Profile.StoreInteger(address, Read(a[0]));
+        return StepResult.Next;
+    }
+
+    // 0x361 (cell, count): op 0x1a2 for count cells from the cell on (op_0x361_store_shared_profile_int_range; AGE 4.72
+    // 0x466550): each cell's value under the key of its global index, insert or assign. Native takes the keys' first
+    // index from the operand's own dword and the values from the cell it resolves, which are the same cell for a global
+    // integer, the only operand 封緘のグラセスタ's GAMECLEAR gives it; the port refuses any other. A count of 0 or less
+    // stores nothing.
+    private StepResult OpStoreSharedProfileIntRange(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (a[0].Type != T_GINT || !TryResolveSharedProfileCell(a[0], isString: false, out int address))
+        {
+            HaltReason ??= $"shared-profile-int-range-lvalue-type:{a[0].Type}";
+            return StepResult.Halt;
+        }
+        int count = unchecked((int)Read(a[1]));
+        for (int i = 0; i < count; i++)
+            _saves.Profile.StoreInteger(unchecked(address + i), _memory.Integer(unchecked(address + i)));
         return StepResult.Next;
     }
 

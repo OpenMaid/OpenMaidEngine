@@ -45,6 +45,9 @@ public class SceneReloadTests
             "_modCalls", "_modCallStepsEnd", "_modCallBudget",
             // The wait callbacks running, where a Lua reload waits: a callback puts it back as it returns or unwinds.
             "_waitCallbacks",
+            // The callback scripts running (CALLBACK_SETTING.BIN and the like), counted around each call: none runs at
+            // a reload.
+            "_callbackScriptsRunning",
             // The handler table, and which operands the ABI reads as floats.
             "_handlers", "_floatOperands",
             // A wait's flags, set and cleared within the wait; no wait runs at a reload.
@@ -165,6 +168,8 @@ public class SceneReloadTests
         [
             // The window's screen mode is the process's; the reset cancels the open dialogs (CancelDialogs).
             "_windowed", "_forceScreen", "_requestedScreenMode", "_openDialogs",
+            // Op 0x353's request for the window, the process's as the screen mode is.
+            "_requestedGameArea",
             // The engine thread's wake, set once at composition.
             "_wake",
         ],

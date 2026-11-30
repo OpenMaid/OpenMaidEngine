@@ -37,9 +37,27 @@ public sealed partial class VirtualMachine
         _tick.Service();
         if (_skip.ServiceClickCancel(InputBindings)) CancelMessageSkipFromClick();
         ApplyMenuToggles();
-        if (_tick.StatementBlockOpen || _modCalls > 0 || _shell.TakeCallbackScript() is not { } callback) return null;
-        return RunCallbackScript(callback);
+        // Native's launch queue runs one launched script at a time (ctx+0x86218): a callback queued while op 0xd8's
+        // interrupt runs waits for it to exit.
+        if (_tick.StatementBlockOpen || _modCalls > 0 || _scene.IntervalInterruptRunning) return null;
+        if (_shell.TakeCallbackScript() is { } callback)
+        {
+            _callbackScriptsRunning++;
+            try
+            {
+                return RunCallbackScript(callback);
+            }
+            finally
+            {
+                _callbackScriptsRunning--;
+            }
+        }
+        return _callbackScriptsRunning == 0 ? ServiceIntervalInterrupt() : null;
     }
+
+    /// <summary>The callback scripts the boundary runs (CALLBACK_SETTING.BIN, CALLBACK_WINDOW.BIN) that have not
+    /// returned: native zeroes the run state while a launched script runs, so op 0xd8's interrupt does not tick.</summary>
+    private int _callbackScriptsRunning;
 
     private void CancelMessageSkipFromClick()
     {

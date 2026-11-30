@@ -19,6 +19,20 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    /// <summary>Op 0x353 (op_0x353_size_window_game_area; AGE 4.72 0x4676a0): (width, height), the game area a window
+    /// should have at 96 dpi. Native acts only when both differ from the client's, so in a window of the game's size
+    /// it does nothing; otherwise it leaves fullscreen and sizes the window. The front end does it at its next frame
+    /// (ShellServices.RequestGameAreaSize). 封緘のグラセスタ's INITREGWIN asks for 1600x900 when the settings are reset.
+    /// </summary>
+    private StepResult OpSizeWindowGameArea(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int width = unchecked((int)Read(a[0]));
+        int height = unchecked((int)Read(a[1]));
+        _shell.RequestGameAreaSize(width, height);
+        return StepResult.Next;
+    }
+
     /// <summary>Op 0x2ce (op_0x2ce_get_windowed@0x42ece0 in 4.43B; 4.33G's and 4.38D's the same): 1 while the game runs
     /// in a window, display_windowed (4.43B ctx+0xa3c14, which engine_initialize_graphics_from_settings sets from
     /// display:ScreenMode and a switch changes). 魔導巧殻's CONFIG1 compares it with the player's choice before op

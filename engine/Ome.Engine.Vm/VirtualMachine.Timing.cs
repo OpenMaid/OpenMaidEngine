@@ -1,3 +1,4 @@
+using Ome.Engine.Diagnostics;
 using Ome.Engine.Model;
 
 namespace Ome.Engine.Vm;
@@ -29,6 +30,80 @@ public sealed partial class VirtualMachine
         // sleep_op_0xc8@0x420ec0 arms nothing while ADV fast-forward (run-state 0x08000000) is active.
         if (AdvFastForwardActive) return StepResult.Next;
         _waits.Sleep(Read(a[0])); return StepResult.Next;
+    }
+
+    // 0xd8 (interval ms, frame slot): arm the interval interrupt (op_0xd8_arm_interval_interrupt; AGE 4.72 0x4626d0, the
+    // same code as 4.60B's 0x421aa0): sleep_timer_arm on its own timer (an interval of 0 is 1), run-state 0x1000, and the
+    // slot. The instruction boundary then runs the slot (ServiceIntervalInterrupt). Op 0xd9 disarms it. Arming again
+    // restarts the timer, and a slot with no script raises its error only when the timer ticks.
+    private StepResult OpArmIntervalInterrupt(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int interval = unchecked((int)Read(a[0]));
+        _scene.IntervalInterruptPeriodMs = interval == 0 ? 1 : interval;
+        _scene.IntervalInterruptArmedAtMs = _waits.InputClockMilliseconds;
+        _scene.IntervalInterruptNextTick = 1;
+        _scene.IntervalInterruptSlot = unchecked((int)Read(a[1]));
+        _scene.IntervalInterruptArmed = true;
+        return StepResult.Next;
+    }
+
+    /// <summary>
+    /// Op 0xd8's interrupt at an instruction boundary, where native's main loop polls it before each op (AGE 4.72
+    /// 0x438c73): outside a statement block and fast-forward, while armed and no launched script runs, a tick of its
+    /// timer enqueues the slot on the script launch queue, whose dispatcher restarts the preloaded frame slot from its
+    /// entry and runs it to its exit (docs/engine-re.md, "Op 0xd8's interval interrupt"). The port runs it nested at
+    /// the boundary, so one instruction of the interrupted frame runs before the next tick is polled, as native's
+    /// run-state 0x800 makes it. A slot with no script raises 「この階層にはファイルが読み込まれていません．Depth=n」 with
+    /// the fatal box (flags 0x10001).
+    /// </summary>
+    private FrameOutcome? ServiceIntervalInterrupt()
+    {
+        if (!_scene.IntervalInterruptArmed || _scene.IntervalInterruptRunning || AdvFastForwardActive) return null;
+        if (!IntervalInterruptTicked(_waits.InputClockMilliseconds)) return null;
+        int slot = _scene.IntervalInterruptSlot;
+        if (!_scene.PreloadedScriptSlots.TryGetValue(slot, out var loaded))
+            FatalScriptError(AgeBoxMessage.Keyed(AgeBoxText.EmptyScriptSlot,
+                slot.ToString(System.Globalization.CultureInfo.InvariantCulture)), _cur.Pc);
+        if (_depth >= _o.CallDepthCap)
+        {
+            HaltReason ??= "call-depth-exceeded";
+            return FrameOutcome.Halted;
+        }
+        CallScriptDispatches++;
+        _sink.Emit(TraceEvent.CallScript(loaded!.ScriptId, loaded.Frame.Script.Name));
+        loaded.Frame.CallStack.Clear();
+        loaded.Frame.EmitSeen.Clear();
+        loaded.Frame.Pc = EntryIndex(loaded.Frame.Script);
+        Scene scene = _scene;
+        scene.IntervalInterruptRunning = true;
+        FrameOutcome outcome;
+        try
+        {
+            outcome = RunFrame(loaded.Frame, FrameCause.CallScript, loaded.ScriptId);
+        }
+        finally
+        {
+            scene.IntervalInterruptRunning = false;
+        }
+        return outcome switch
+        {
+            FrameOutcome.Halted or FrameOutcome.RootReload or FrameOutcome.ExitRequested => outcome,
+            _ => null,
+        };
+    }
+
+    /// <summary>sleep_timer_elapsed_ticks (AGE 4.72 0x4979f0) on op 0xd8's timer: a tick once the elapsed time passes
+    /// the next tick's time, after which the next tick is the one after the elapsed time, on the grid of the arm
+    /// time (late ticks are dropped). Native's 32-bit arithmetic.</summary>
+    private bool IntervalInterruptTicked(long now)
+    {
+        int period = _scene.IntervalInterruptPeriodMs;
+        if (period <= 0) return false;
+        int elapsed = unchecked((int)(now - _scene.IntervalInterruptArmedAtMs));
+        if (unchecked(_scene.IntervalInterruptNextTick * period - elapsed) >= 0) return false;
+        _scene.IntervalInterruptNextTick = elapsed / period + 1;
+        return true;
     }
 
     // Op 0xce's own interval timer (sleep_timer_arm on AGE 4.45D's ctx+0x68e00: start +0x14, interval +0x18), apart

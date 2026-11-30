@@ -94,6 +94,10 @@ public interface INativeDatStore
     /// <summary>Whether save <paramref name="slot"/> has a thumbnail to load: op 0x1af opens it before anything else
     /// (docs/engine-re.md, "The 28 ops' native tests").</summary>
     bool HasNumberedThumbnail(int slot) => LoadNumberedThumbnail(slot) != null;
+
+    /// <summary>Whether save <paramref name="slot"/>'s file is there, read or not: AGE 4.72's op 0x354 asks
+    /// PathFileExistsA, which a directory of the name passes too.</summary>
+    bool HasNumberedSave(int slot) => QueryNumberedMetadata(slot) != null;
     void SaveNumberedThumbnail(int slot, ReadOnlySpan<byte> data);
 
     /// <summary>
@@ -328,6 +332,8 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
     private static string NumberedName(int slot) => "SAVE" + slot.ToString("00", CultureInfo.InvariantCulture);
 
     public bool HasNumberedThumbnail(int slot) => File.Exists(Path.Combine(_root, NumberedThumbnailFileName(slot)));
+
+    public bool HasNumberedSave(int slot) => Path.Exists(Path.Combine(_root, NumberedFileName(slot)));
 
     private NativeSaveDocument LoadAndValidate(string path)
     {

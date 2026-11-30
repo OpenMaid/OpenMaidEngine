@@ -128,6 +128,46 @@ public partial class Main : IWindowDevice
         ApplyScreenLayout();
     }
 
+    /// <summary>Op 0x353's question (ShellServices.SizeGameArea): the game's area at 96 dpi, the window's client below
+    /// the menu bar or the screen in fullscreen.</summary>
+    (int Width, int Height)? IWindowDevice.GameAreaSize
+    {
+        get
+        {
+            double dpi = DpiScale();
+            if (!Windowed)
+            {
+                Vector2I screen = DisplayServer.ScreenGetSize(DisplayServer.WindowGetCurrentScreen());
+                return ((int)(screen.X / dpi), (int)(screen.Y / dpi));
+            }
+            Vector2I window = DisplayServer.WindowGetSize();
+            int bar = _menuItems != null ? NativeMenuBar.BarHeight : 0;
+            double gameHeight = window.Y * (double)_screenHeight / (_screenHeight + bar);
+            return ((int)(window.X / dpi), (int)(gameHeight / dpi));
+        }
+    }
+
+    /// <summary>Op 0x353's window: the game's area at the monitor's dpi, the bar's rows scaled with it, within the
+    /// screen's usable area, for this run (the port's window size option stays as it is).</summary>
+    void IWindowDevice.SizeWindowGameArea(int width, int height)
+    {
+        double dpi = DpiScale();
+        int bar = _menuItems != null ? NativeMenuBar.BarHeight : 0;
+        var game = new Vector2I((int)(width * dpi), (int)(height * dpi));
+        var size = new Vector2I(game.X, game.Y + (int)Math.Round(bar * (double)game.Y / _screenHeight));
+        Vector2I usable = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
+        _windowedSize = new Vector2I(Math.Min(size.X, usable.X), Math.Min(size.Y, usable.Y));
+        if (Windowed) DisplayServer.WindowSetSize(_windowedSize);
+        GD.Print($"[window] op 0x353: game area {width}x{height} at {dpi:0.##}x, window {_windowedSize.X}x{_windowedSize.Y}");
+    }
+
+    /// <summary>The monitor's dpi over 96, as native's LOGPIXELSX/LOGPIXELSY over 96.</summary>
+    private static double DpiScale()
+    {
+        int dpi = DisplayServer.ScreenGetDpi(DisplayServer.WindowGetCurrentScreen());
+        return dpi > 0 ? dpi / 96.0 : 1.0;
+    }
+
     private void RememberWindowedRect()
     {
         if (DisplayServer.WindowGetMode() != DisplayServer.WindowMode.Windowed) return;

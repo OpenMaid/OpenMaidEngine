@@ -1884,6 +1884,177 @@ profile, which LOADCONFIG reads. TITLE, BTL (six tests) and INFOEN (one) read it
 still picture (`set-texture 0x5273`) when it is 1, and BTL and INFOEN load a model only when it is 0 and the unit's
 row of table `0x527d8c` names one, and draw a still picture otherwise (INFOEN's from table `0x523b24`).
 
+### 天結いキャッスルマイスター against 封緘のグラセスタ, triaged (2026-11-30)
+
+Every one of the report's 271 differing opcodes has a disposition (`adding-a-game.md`, step 4). The 159 the game's
+scripts use were read in five groups, each pair decompiled from `/amayui/4.60B` and `/fuukan/4.72` (the handlers,
+every function a row localizes to, and the callees the pair list lacks) and compared with the build's own addresses
+and context offsets masked; the other 112 are one row below. Addresses are 4.60B's first, then 4.72's; the names are
+in the 4.72 image, with plates.
+
+Two facts hold for every group. The compiler is Visual Studio 2017's: it inlines what 4.60B called (the `std::map`
+walks, `std::string`, whose object is 24 bytes against 28, the strsafe helpers), links incrementally, so calls go
+through jumps, and computes floating point in SSE. Float-typed code (`mulss`, `addss`) rounds each step to a float as
+4.60B's x87 does at single precision, so the port's float models stay right; double-typed code (`mulsd`) runs at full
+double precision where 4.60B rounded to 24 bits, which in the rows below touches only op `0x32`'s clip ratio, op
+`0x23f`'s stop time and the software blur. And the context and the graphics manager moved: `cur_ctx_index` is at
+`ctx+0x6a3bc` (4.60B `ctx+0x5d880`), the manager's `0xb5xx`/`0xb6xx` block is `0x28` lower, the device at `+0x744`
+(`+0x71c`), the surfaces at `+0xa5d8` (`+0xa5b0`). No record grew but the numbered save's sound-effect block: the
+graphics object record is `0xb9` dwords in both, the polygon 15, the model `0x8f`, the transition 24 (the 760 and 116
+in the report are 4.72's map nodes, whose value sits at `+0x14` against `+0x10`). Both builds keep integer cells
+encoded with the same scheme (decode `rotl(rotl(m, 11) ^ K, 7)`, K at `ctx+0x6b7c8`, 4.60B `ctx+0x5ec8c`).
+
+**The interpreter, the strings and the input** (59 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The same code with the context's fields moved: the settings store's virtual get (`+4`) and set (`+0xc`), its pointer at `ctx+0xb7194` (4.60B `ctx+0xaa514`), the sound manager's (`ctx+0xb767c`, 4.60B `ctx+0xaaa14`) `+0x2c` and `+0x3c`, the 0x14-byte surface record (`ctx+0x5bf9c`, 4.60B `ctx+0x4f458`), op `0xd9`'s two run states (`& 0xffffefff`, `0x419970`=`0x452f90`); the setting keys are the same strings | `0x1b5`, `0x1ca`, `0x1cb`, `0x2cc`, `0x2cd`, `0x2e8`, `0x2ea`, `0x2ee`, `0x306`, `0x307`, `0x1d7`, `0x1d8`, `0xd9`, `0x216` | noise |
+| The same handler compiled otherwise: a bit test as a shift (`0x1c7`, bit 27), the error tracer through a jump (`vm_trace_script_error` `0x4034d0`=`0x42d240`, `0x4f9690`), a throw through a helper (`0xfb`), statements reordered (`0x100`), a leftover return value gone (`0x420560`=`0x457250`), the hotspot add (`0x403b30`=`hotspot_list_add@0x42dcd0`) | `0x1c7`, `0x2e6`, `0x2e7`, `0x1b8`, `0x1b9`, `0xfb`, `0x100`, `0x8f`, `0x90` | noise |
+| Visual Studio 2017's `std::string`: 24 bytes (4.60B 28), its copies, growth, `substr` (with the same Shift-JIS lead-byte step) and appends inlined, equality as a size test and `memcmp`; `operator+` of two temporaries (`0x42aa90`=`std_string_concat_rvalues@0x44ad30`, operand 2 then 3); the diagnostic text (`0x40c660`=`0x44c560`, now at `ctx+0x861e4`, CRLF in both); the font-family record 28 bytes (4.60B 32; the `0x92492493` divides by 28); op `0x1c8`'s format `%d` in both | `0x192`, `0x193`, `0x194`, `0x195`, `0x1c8`, `0x2c7`, `0x2eb`, `0x2dd`, `0x2dc`, `0x1b2`, `0x1b3` | noise |
+| The string-keyed tables, their search inlined: the same hash (h·33 plus the signed byte), modulus, linear probe, threshold and growth (`0x415530`=`0x43f440`, `0x40c880`=`0x430ba0`, `0x4149d0`=`0x430690`, `0x434d00`=`string_int_table_set@0x46cc40`, `0x434910`=`0x469ee0`, `0x428e00`=`0x46b7f0`, `0x434e00`=`0x46ce60`); the shared profile's ints at `ctx+0x5b04` (4.60B `ctx+0x5530`) and strings at `ctx+0x5b4c` (`ctx+0x5580`); a miss of op `0x1aa` still gives an empty string | `0xa1`, `0xa2`, `0xa3`, `0x1a2`, `0x1a3`, `0x1a9`, `0x1aa` | noise |
+| Small helpers inlined: the int queue's and stack's constructors (capacity 0x100 in both), the marker test and SaveVersion 3.10 gate of `0x4181f0`, op `0xd4`'s `push_back` (the record [deadline, 100, on-time pc, catch-up pc]), the joystick axes (`0x4777b0`=`0x4caf20`), op `0x6c`'s fill vectorised (it writes the encoded zero, `ctx+0x6b7cc`, as 4.60B writes `ctx+0x5ec90`) | `0x132`, `0x137`, `0x19d`, `0xd4`, `0x2f9`, `0x6c` | noise |
+| The float compares round both operands to float (`comiss`, `0x4536e0`, `0x4535c0`, `0x453550`), where 4.60B compares a double on the x87 (`0x430f10`, `0x430ff0`, `0x431060`); the operand accessor gives an integer exactly, so they differ only for an integer above 2^24. The game's 29 sites (CONFIRMSTICK, CONFIRMSTICK2, FIELD, DRAWFIELD) compare float locals with -50, -15, 0, 1, 15, 50 and a screen coordinate | `0x2e1`, `0x2e3`, `0x2e4` | the same in practice |
+| Op `0xd5`'s sort of the timed entries by (deadline, 100) (`0x42a180`=`timed_callback_entries_sort@0x44d130`): another library could order ties otherwise, above 32 entries. Op `0xd4`'s deadlines are running sums of the game's intervals (1, 16, and 1000 over `global-int 0xc971`, 30 or 60), so they ascend strictly | `0xd5` | the same in practice |
+| The pointer's mapping to the virtual screen (`0x421ea0`=`0x464f20`, the inverse `0x403500`=`screen_point_to_virtual@0x42d0f0`) scales whenever the client's size is not the virtual screen's, no longer only under display:VirtualFullScreen: the window is sizeable | `0x109`, `0x10a` | not modelled: the port keeps its own virtual pointer (`VirtualMachine.Input.cs`) |
+| Touch: the same helpers (`0x477980`=`0x4cbc30`, `0x477a60`=`0x4cbd50`) through that mapping; `window_set_touch_registration` (`0x407b20`=`0x447e40`) keeps the mode at `ctx+0x1e88` on every path, and nothing reads it | `0x2fc`, `0x2fd`, `0x308` | not modelled: the port has no touch input |
+| The cursor's resource loaded through a temporary file and cached (`0x4b8a80`=`cursor_cache_find_or_load@0x532b70`); 4.60B's image ends that body at an unresolved import, so the load was not compared | `0x86`, `0x87` | not modelled: the port decodes the `.CUR` resource itself and shows it through its cursor device (`InputAndWaits.SetCursorResource`) |
+| Op `0xfa` releases a voice held during skip when `ctx+0xb7864` is set (set once, by the constructor at `0x431f34`); 4.72's voice play (`0x4bb840`=`voice_play_indexed_asset@0x538120`) reads no pan on its XAudio2 path | `0xfa` | not modelled: XAudio2 plumbing |
+
+**Saves and the scene** (10 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The numbered save's sound-effect block holds 32 ids, not 10: `context_state_serialize` (`0x40cd10`=`0x445840`) writes them from the sound manager's `+0x624` (4.60B `+0x4bc`) at `+0x0c` in all three layouts, `save_data_deserialize_and_begin_restore` (`0x410160`=`0x440a20`) reads them (copy sizes `+0x5718` against `+0x5770`, the skip `0x15c6` against `0x15dc` dwords), and `sfx_reload_saved_channels` (`0x4b5090`=`0x52e7d0`) reloads 32 channels. Everything after them is 0x58 bytes on: in layout 3 the resource records at `+0x8c` (`+0x34`), the surface records at `+0x53c` (`+0x4e4`), the frames from `0x535c` (`0x5304`), the counts and banks at `0x5770` plus 0x414 a frame (`0x5718`), the allocation constant `0x5400` dwords (`0x53ea`). The rest is the same: the container (the stamp `472 `), the minor version 20, the 0x414-byte frame record, the graphics records (0x2e4 bytes; 760 = 0x2f8 is Visual Studio 2017's map node), the strings, the K handling below, the op handlers (`0x42d980`=`0x45fbb0`, `0x42dde0`=`0x458c40`), `shared_profile_save` (`0x40aae0`=`0x446bb0`, the same SAVE.DAT and RT.DAT), the container's writer and reader (`0x437480`=`0x475e40`, `0x438120`=`0x475c70`), `script_frame_restore_saved_layout` (`0x40f750`=`0x4422a0`) | `0x19e`, `0x1a1` | real: the save layout, below |
+| The scene reset: op `0x9` (`0x428a60`=`0x45e0d0`) and `scene_context_init_reset` (`0x40df10`=`0x43ec60`) reset the same fields; 4.72 pauses 37 channels through its XAudio2 wrapper (`0x4b60c0`=`sound_channel_pause@0x53da50`) where 4.60B pauses 15; `retained_gfx_objects_clear` (`0x4ab7a0`=`0x50ae90`) clears the same four maps | `0x9` | not modelled: the sound channels' plumbing (the port's `Audio.ResetScene` pauses none, in every build) |
+| The thumbnails: ops `0x1ae` (`0x42e1f0`=`0x45ff20`) and `0x1af` (`0x42e320`=`0x4592e0`) open `SAVE%2.2d.STH` and give 0, 1 or 2 as before; the BMP writers (`0x43bf20`=`0x47b0d0`, `0x4a5260`=`0x509e30`, `0x49ef60`=`0x509210`) have the same format tables; the report's `0xa05`, `0xb05` and `0x1e140a00` are 4.60B's packed shift bytes, which 4.72 stores one by one; `gfx_surface_decode_and_create` (`0x49e9d0`=`0x515cc0`) differs by the compiler | `0x1ae`, `0x1af` | noise |
+| The restore stack, the exit, the metadata query: op `0xae` (`0x4192f0`=`0x457d30`) the same three layouts in another store order, op `0x2` (`0x41a820`=`0x45ea20`) the same -11, -10 and parent paths, its queue pop `0x40fb60`=`0x43a280` the same, op `0x1a0` (`0x42dc70`=`0x458ed0`) the same | `0xae`, `0x2`, `0x1a0` | noise |
+| The string dialogs: ops `0x140` (`0x42fbc0`=`0x460170`) and `0x144` (`0x433ab0`=`0x45a150`) copy the same two 256-byte strings and the int and call service 8 or 10; `std::string` inlined | `0x140`, `0x144` | noise |
+
+The integer cells in a save: both builds hold the integer globals decoded and store no K, and a load re-encodes them
+with the running K (op `0x1a1`, `0x42dde0`=`0x458c40`); K is `(rand() << 16) + rand()` after `srand` of the
+millisecond clock over 100, drawn again while it is 0 (4.60B `0x415966`, 4.72 `0x431f45`). Local frames' cells are
+not saved. So the port's plain values are right.
+
+**Sound and movies** (22 opcodes). 4.72's sound is XAudio2 2.7, always: the context's constructor sets `ctx+0xb7864`
+to 1 (`0x431f34`), and nothing clears it; the DirectSound manager at `ctx+0x48e4` is linked and never reached. The
+XAudio2 manager (`ctx+0x4ef58`) has 37 channels at `+0x428 + channel × 0x520`: 0 to 31 the sound effects (4.60B: 10),
+`0x21` the BGM, `0x22` to `0x24` the three voices; a sound thread (`xa2_sound_thread@0x53e290`, `Sleep(30)`) ticks
+them.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The same code compiled otherwise: BGM (`op_0xbf_play_bgm` `0x420cc0`=`0x44ea40`, `bgm_play_track` `0x489c20`=`0x4e5420`, `bgm_force_play_track` `0x489f80`=`0x4e56e0`, `bgm_fade_arm` `0x489d10`=`0x4e57d0`, `0x420c00`=`0x45be10`, `0x420c60`=`0x45be90`, `0x419770`=`0x45aac0`); op `0xc2` (`0x420e00`=`0x44f050`) inlines the fade's volume transfer with the same step (1 from 1000 ms, else 10); ops `0xc5` (`0x42e540`=`0x456f30`), `0xc7` (`0x42e670`=`0x455c70`), `0x1bf` (`0x419840`=`0x452ee0`) | `0xb7`, `0xb9`, `0xbf`, `0xc1`, `0xc2`, `0xc5`, `0xc7`, `0x1bf` | noise |
+| XAudio2 calls behind the same result: op `0x1bc` (`0x4197a0`=`0x4542a0`) stops voices 0x22..0x24 (`xa2_channel_stop@0x53da50`) where 4.60B paused 12..14, clearing the same fields; op `0x2f6` (`0x538000`) releases the channel; op `0x1c4`'s `voice_any_playing` (`0x4408e0`) asks XAudio2 | `0x1bc`, `0x1c4`, `0x2f6` | not modelled: the port's `Audio.ResetMessageVoiceState` stops already |
+| No pan under XAudio2: op `0x2f8` (`0x4268d0`=`0x467170`) sets it only without XAudio2; `voice_play_indexed_asset@0x538120` (ops `0xc4`, `0x2f4`: `0x420f70`=`0x45c0b0`, `0x4266a0`=`0x45bf10`) sets no pan; 12,782 sites pass 0 and the two cell sites (HISTORY, REPLAYVOICE) replay a history entry's 0 | `0xc4`, `0x2f4`, `0x2f8` | the same in practice: the port plays no pan either |
+| The volume law: XAudio2 sets a linear amplitude, master x level / 1e8 on the source voice (scale x level / 1e8 for a voice op `0x302` scaled, master left out; 0 muted) and master / 1e4 on the mastering voice too (`xa2_set_master_volume@0x53d430`, `xa2info_set_volume@0x53d8d0`); 4.60B's DirectSound curve (ln v x 14.427 - 132.88) x 100 mB, master once. Op `0xc6` (`0x421070`=`0x4671d0`): kind 0 the master (`0x4092c0`=`0x447480`), 1 the music, 2 the 32 sound effects, 3 the voices; op `0x302` (`0x4bbc30`=`0x537c80`). The master reaches a source only at its next volume set. Movies keep the DirectShow curve, master once | `0xc6`, `0x302` | real: the volume law, below |
+| 32 sound-effect channels: `sfx_set_delay` (`0x4b5170`=`0x52e940`) traces above 31 (4.60B 9), `sfx_channel_load` (`0x4b4f60`=`0x52e690`) takes channels below 37, the route-off stops (`0x408d90`=`0x447cd0`, `0x408e20`=`0x447f10`) cover 0..31 and 0x22..0x24; the music and movie routes (`0x408cf0`=`0x447870`, `0x408eb0`=`0x447670`, `0x406df0`=`0x447b70`) are the same code. The scripts load channels 0 to 3, 6, 8 to 11 and 30 | `0xb4`, `0x2bf`, `0x1ba` | real: the channels, below |
+| Movies: DirectShow or Media Foundation plumbing (ops `0x20f` `0x4237b0`=`0x45b030`, `0x236` `0x4246b0`=`0x45b370`, `0x241` `0x424fa0`=`0x45b6b0`), the volume path as 4.60B's (the route, `movie_put_volume` in mB, route volume x master / 1e4 into `0x4885a0`=`0x4e5000`); pair 29 (`0x4054d0`=`0x469a40`) mis-paired; pairs 31 to 35 build the graph; op `0x241` adds a Media Foundation seek | `0x20f`, `0x236`, `0x241` | not modelled |
+
+**Graphics** (44 opcodes, 91 pairs).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Thunks and moved fields only: `0x41a130`=`0x44f280`, `0x422c20`=`0x44e270`, `0x422e00`=`0x454100`, `0x423690`=`0x453940`, `0x41a200`=`0x44f2b0`, `0x41a290`=`0x44f250`, `0x41a300`=`0x454190`, `0x41a4a0`=`0x453fd0`; op `0x324`'s `0x453150`=`0x496ea0`; op `0x32a`'s `0x426f80`=`0x453f90` and `gfx_mesh_slot_release` `0x4a0750`=`0x50f760` (a sized delete); op `0x32f`'s `0x49a150`=`0x50e580` | `0x1f6`, `0x1f8`, `0x1fa`, `0x20b`, `0x20e`, `0x224`, `0x23d`, `0x32b`, `0x324`, `0x32a`, `0x32f` | noise |
+| Object helpers with the map walks inlined, the same fields written: `gfx_object_erase` `0x4ab950`=`0x50e5c0` (with `0x4a8af0`=`0x52dbb0`, `0x4a9270`=`0x52d9e0`), `0x4abef0`=`0x52b310`, `0x4ac0d0`=`0x50b870`, `0x4aa060`=`0x50fca0`, `0x4ad580`=`0x510890`, `0x4ad9f0`=`0x51f050`, `0x4acd10`=`0x525ba0` | `0x1f7`, `0x214`, `0x21d`, `0x228`, `0x230`, `0x244`, `0x256` | noise |
+| Polygon helpers, likewise: `0x4ae2c0`=`0x528eb0`, `0x4ae3c0`=`0x50fdf0`, `0x4ae330`=`0x529070`, `0x4ae280`=`0x529330`; `gfx_polygon_calc_diffuse` (`0x4a2050`=`0x5046d0`) rounds each step to a float with mulss/addss as 4.60B's single-precision x87 does; op `0x320` (`0x432150`=`0x450360`) decodes its arrays with the cell key in both | `0x320`, `0x321`, `0x322`, `0x323` | noise |
+| Loads and surface flags: the asset handle closed before the result test (`0x422cb0`=`0x45d6f0`, `0x425310`=`0x45d340`, `0x426eb0`=`0x45d5e0`), the same box; the mesh destructor `0x479a50`=`0x4ce8f0`; op `0x258` (`0x425d20`=`0x464030`) as bit extraction, the same four words | `0x1f9`, `0x249`, `0x329`, `0x258` | noise |
+| The 3D scene, helpers inlined into the handlers with the same constants: snow (resource 202), leaves (`0x453430`=`0x497020`: 1, 3, 0.01, 0.001, 1, 0.03), rain (`0x453280`=`0x497180`, `0x48e370`=`0x4eaf40`), the camera (`0x499ce0`=`0x52a460`, `0x4531b0`=`0x497450`), the ambient light (`0x499df0`=`0x520630`, trunc(c x 255 + 0.5)), the light (`0x427110`=`0x463b10`, `0x49a080`=`0x5254a0`) | `0x326`, `0x327`, `0x328`, `0x32c`, `0x32d`, `0x32e` | noise |
+| Transition queues: the handlers by thunks; the queue functions (`0x4addb0`=`0x523410`, `0x4af6a0`=`0x521e40`, `0x4af880`=`0x5224e0`, `0x4afa30`=`0x522b40`, get-or-create `0x4aaaf0`=`0x50ab60`) write the same fields in the same order, with the same guards | `0x223`, `0x24f`, `0x250`, `0x251` | noise |
+| Surface copies: op `0x25` (`0x41d590`=`0x4523a0`) the same wait and frames; op `0x35`'s `gfx_mosaic_texture` (`0x4a54a0`=`0x515290`), `0x4a0430`=`0x510600`, `0x4a1c50`=`0x4ffb30` (vsprintf_s) | `0x25`, `0x35` | noise |
+| Op `0x25b` inlines the display background's load (`0x425e20`=`0x4628b0`); pair `0x408440`=`0x503560` is mis-paired (a canvas fill) | `0x25b` | noise |
+| Op `0x23f` (`0x4307b0`=`0x4553e0`): the movie's stop time (int)(t x 1000.0) in SSE2 doubles and Media Foundation's value unsigned; the port takes the stop time from its own decoder | `0x23f` | noise |
+| Op `0x2cf`'s switch (`display_toggle_screen_mode_and_menu_bar` `0x413dd0`=`0x436a40`) adds window sizing: display:WindowFlexible a thick frame, the client display:WinWidth and display:WinHeight at 96 dpi scaled by LOGPIXELSX/Y, the game's size when absent, written back, SetWindowPos; the rest the same (also `0x406050`=`0x435e90`, `0x406220`=`0x445540`, `0x43b520`=`0x47cb00`, `0x486f70`=`0x4e17d0`, `0x4a7da0`=`0x51f7e0`, `0x4b4040`=`0x51d840`) | `0x2cf` | not modelled: the port's window size is its own option |
+| Presents and the frame walk (`0x4b06d0`=`0x516ec0`, `0x4a2d50`=`0x50d570`, `0x49fcd0`=`0x51c1b0`, `0x4b4460`=`0x51e1f0`): the same calls, techniques and blend modes. The CPU blur fallback (`0x4a62a0`=`0x502230`, also op `0x37`'s), taken only without the blur effect or below pixel shader 2.0, changed its radial kernel (33 samples at (i - 16) x step, the middle weighted 3, in doubles) | `0x20c`, `0x222` | the same in practice: the port follows the shader path |
+| Op `0x32`'s clip (`gfx_scale_copy_surface_rect` `0x4a87a0`=`0x52af20`): the same algorithm, its ratio in SSE2 doubles against 4.60B's 24-bit x87, so an edge-crossing rectangle can clip a pixel otherwise; the port does not model the clipped path | `0x32` | the same in practice |
+
+**Text and the ADV window** (24 opcodes, 61 pairs). The text keys (`USEPROPORTIONALFONT`, `RUBYSHIFTMODE`,
+`JUSTIFYCHAR`, `VALIDFONTCHECKER`, `BLANKEXTENTMODE`) and `display:AspectMode` are read in both builds.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Op `0x82`'s redraw (`text_redraw_retained_group` `0x466000`=`0x4abd60`), on aspect mode 0 with VirtualFullScreenType other than 2: 4.72 adds each character's extent to the pen (`0x4acb6f`, `0x4acc96`); 4.60B sets the pen to the rectangle's left plus this character's extent (`0x466dce`), never moving it, as 4.45D (`0x464897`) and 4.48I (`0x4657d7`) do. The rest moved offsets; the handler `0x41f720`=`0x45cc60` takes 6 operands in both; the audio pairs `0x404cb0`=`0x4408e0`, `0x407120`=`0x442d70`, `0x4bb840`=`0x538120` not modelled; `0x409e10`=`0x4a1a60`, `0x4328f0`=`0x46a420`, `0x4a3890`=`0x5140d0`, `0x4a3910`=`0x52b7f0` noise | `0x82` | real: the port's redraw (`RetainedGlyphLayoutEngine.RenderRedraw`) adds the extents, as 4.72 does; the older builds' restart is a rule for them (below) |
+| The ruby font in fullscreen (`text_rebuild_ruby_font_resources` `0x45a6e0`=`0x4a5b60`): 4.72 takes lfHeight = (int)(-ruby x sy) and lfWidth = (int)(-(ruby / 2) x sx + 0.5), 4.60B +(int)(ruby x sy + 0.5) and half of it; in a window the same. Op `0x2fe` (`0x4332d0`=`0x465bf0`, `0x432dd0`=`0x46aae0`) noise; op `0x197` (`0x41fdd0`=`0x45f210`) inlines `text_set_ruby_font_size` (`0x418680`) and calls the rebuild | `0x2fe`, `0x197` | not modelled: the port draws text at scale 1 |
+| Op `0x72` (`0x41eef0`=`0x4692d0`): a queued voice gets pan 0 under XAudio2; the wait indicator's GPU path the same (`0x45a940`=`0x4bc4b0`), its software path not modelled; `0x48eb30`=`0x4ed5b0` and `input_poll_joystick_action_bits` (`0x4772e0`=`0x4cb660`) noise | `0x72` | not modelled |
+| The fullscreen scale's rounding, x87 `ftol2` against SSE (int)((float)v x scale + 0.5f), only at a scale other than 1: op `0x6e` (`0x41eb20`=`0x468f80`, `0x46be30`=`0x4a8f70`, `0x458a30`=`0x4b9810`, `0x45bcd0`=`0x4a6330`, `0x45be20`=`0x4a86e0`, `0x45c610`=`0x4b8790`, `0x48f000`=`0x4ecc40`, `0x48ee60`=`0x4ed980`), op `0x20a` (`0x423620`=`0x4506c0`, `adv_text_publish_layout` `0x45ad30`=`0x4a7ef0`, the same margins, ruby shift and row alignment) | `0x6e`, `0x20a` | noise |
+| The history's records shrink from 0x48 to 0x44 bytes (std::string 0x1c to 0x18), the same fields; its vectors moved (+0xd24 to +0xd20, +0xd34 to +0xd2c, +0xd44 to +0xd38, +0xd6c to +0xd60): op `0x6f` (`0x41ece0`=`0x44e1b0`, the newline `0x46af90`=`0x4a1e60`, the append `0x45f090`=`0x4b8a20`), `0x70` (`0x41ed20`=`0x44e320`, `0x45d660`=`0x4a22c0`), `0x85` (`0x418f50`=`0x45e870`, `0x45d1b0`=`0x49fbe0`, `0x45e730`=`0x49ef60`), `0x1d2` (`0x420380`=`0x4668b0`, `0x45efa0`=`0x4b8870`), `0x1d3` (`0x42d4a0`=`0x456180`, `0x457960`=`0x4a2b70`), `0x2f3` (`0x431a10`=`0x4565d0`, `0x457a20`=`0x4a32e0`) | `0x6f`, `0x70`, `0x85`, `0x1d2`, `0x1d3`, `0x2f3` | noise |
+| A helper inlined or branches inverted: op `0x301` (`0x4269f0`=`0x45e8a0`, `adv_text_layout_clear_published` `0x404f80` inlined), op `0x305` (`0x41b1c0`=`0x4697d0`, `0x4ad0c0`=`0x523b90`; the vertical publisher `0x45b2b0`=`0x4ab1a0` not compared, the port has no vertical text) | `0x301`, `0x305` | noise |
+| Moved fields only: `0x71` (`0x41ed80`=`0x44dfd0`, `0x45ec60`=`0x4a5ea0`, `0x45d240`=`0x49e130`, `0x48fbb0`=`0x4ed710`), `0x73` (`0x41f250`=`0x4620a0`, `0x456430`=`0x4b9610`), `0x196` (`0x41fc20`=`0x45efa0`), `0x1a5` (`0x433290`=`0x462870`, `0x459f40`=`0x4a50c0`), `0x1ce` (`0x420280`=`0x467900`), `0x1d1` (`0x420310`=`0x45cce0`, `0x4675a0`=`0x4ad810`), `0x204` (`0x423390`=`0x4691f0`, `0x456710`=`0x4abaf0`), `0x205` (`0x4233e0`=`0x468ec0`, `0x4072f0`=`0x442e50`, the full-width conversion `0x41a6c0`=`0x46b080`), `0x23b` (`0x424970`=`0x467e40`), `0x2da` (`0x426420`=`0x4655a0`) | `0x71`, `0x73`, `0x196`, `0x1a5`, `0x1ce`, `0x1d1`, `0x204`, `0x205`, `0x23b`, `0x2da` | noise |
+
+**The 112 rows no script of the game runs**: `0xa`, `0xb`, `0xc`, `0xd`, `0xe`, `0xf`, `0x11`, `0x12`, `0x14`, `0x17`,
+`0x1e`, `0x1f`, `0x20`, `0x21`, `0x22`, `0x23`, `0x24`, `0x2b`, `0x2c`, `0x2d`, `0x2f`, `0x30`, `0x33`, `0x34`, `0x37`,
+`0x38`, `0x65`, `0x6d`, `0x7d`, `0x84`, `0x89`, `0x8a`, `0x8e`, `0x91`, `0x92`, `0x95`, `0xaa`, `0xab`, `0xac`, `0xb2`,
+`0xbb`, `0xbc`, `0xbd`, `0xbe`, `0xd6`, `0xd7`, `0x102`, `0x131`, `0x13b`, `0x13e`, `0x141`, `0x145`, `0x146`, `0x190`,
+`0x19f`, `0x1bd`, `0x1be`, `0x1c0`, `0x1c5`, `0x1c6`, `0x1c9`, `0x1d4`, `0x1d6`, `0x1fc`, `0x200`, `0x209`, `0x210`,
+`0x211`, `0x221`, `0x225`, `0x226`, `0x227`, `0x237`, `0x23e`, `0x240`, `0x245`, `0x246`, `0x24b`, `0x24c`, `0x24d`,
+`0x253`, `0x254`, `0x255`, `0x257`, `0x25a`, `0x25c`, `0x25e`, `0x25f`, `0x2bc`, `0x2be`, `0x2c1`, `0x2c2`, `0x2c3`,
+`0x2c8`, `0x2c9`, `0x2ca`, `0x2cb`, `0x2e2`, `0x2ed`, `0x2ef`, `0x309`, `0x334`, `0x33c`, `0x33d`, `0x340`, `0x341`,
+`0x342`, `0x343`, `0x346`, `0x34e`, `0x34f`, `0x350`. They were not read. Each keeps 4.60B's handler in the port, and a
+game whose scripts run one reads its row first.
+
+**The real rows, and where they go.**
+- **The numbered save's sound-effect block holds 32 ids** (ops `0x19e`, `0x1a1`). Everything after it lies 0x58
+  bytes on, which is (32 − 10) × 4, so the layout follows from the count.
+- **32 sound-effect channels** (ops `0xb4`, `0x2bf`, `0x1ba`). A script names the BGM channel as 32 + 1 (`0x21`) and
+  the first voice's as 32 + 2 (`0x22`), as 4.60B's are 10 + 1 and 10 + 2. The game's scripts load channels 0 to 3,
+  6, 8 to 11 and 30, and start 10, 11 and 30.
+- **The volume law** (ops `0xc6`, `0x302`). A source voice's level is linear: master × level / 10⁸ (a voice op
+  `0x302` scaled: scale × level / 10⁸, the master left out; 0 when muted), and the mastering voice carries master /
+  10⁴ as well, so the master counts twice. At full master a level of 5000 is −6 dB (4.60B −10 dB) and 1000 is −20 dB
+  (4.60B −33 dB). The master reaches a source only at that source's next volume set. Movies keep DirectShow's curve
+  with the master once. The `sound:Music`, `sound:SE`, `sound:Voice` and `sound:Movie` keys are route switches, as in
+  4.60B; the volumes come only from op `0xc6`.
+- **Op `0x82`'s redraw** adds each character's extent to the pen. The port's redraw does already
+  (`RetainedGlyphLayoutEngine.RenderRedraw`); 4.45D, 4.48I and 4.60B restart it, which is their rule.
+- **xWMA.** `xa2info_open_riff_wave_or_xwma@0x53c0c0` reads a RIFF `WAVE` or `XWMA` file (`fmt `, `dpds`, `data`),
+  and `xa2info_play@0x53c870` submits the whole buffer with the `dpds` packet table; xWMA is never streamed. Of the
+  base catalog, 11,573 voices and 9 BGM tracks are `.XWM` (format `0x161`, WMA version 2, 48 kHz stereo), and
+  `BGM052` to `BGM054` are `WAVE_FORMAT_EXTENSIBLE` files whose subformat is `0x161`; the other 25 BGM tracks and all
+  182 sound effects are PCM. The port's minimal FFmpeg has neither the `xwma` demuxer nor the `wmav2` decoder.
+
+**The opcodes it adds.** Read in `/fuukan/4.72`, each named there with a plate. A channel is a kind and a number:
+kind 0 the sound effect n, 1 the BGM, 2 the voice n; a channel of `0x25` or more is traced
+(`xa2_channel_index_valid@0x53ad20`).
+
+| Op | Handler | What it does |
+|---|---|---|
+| `0x353` | `op_0x353_size_window_game_area@0x4676a0` | (width, height) at 96 dpi: unless both differ from the client's size, nothing; otherwise, in fullscreen, a switch to a window (`display_toggle_screen_mode_and_menu_bar@0x436a40`, 1), then the client sized to the scaled size within the work area and stored in display:WinWidth and display:WinHeight (`0x448160`). INITREGWIN runs it with 1600, 900 when CONFIG1 or CONFIG2 resets the settings |
+| `0x354` | `op_0x354_numbered_save_exists@0x455a40` | (out, slot): `PathFileExistsA` on the slot's `SAVE%2.2d.DAT`, so a damaged save counts. SAVE asks it for each slot it lists |
+| `0x35b` | `op_0x35b_cancel_channel_fade@0x44fa10` | (kind, n): n below 0 does nothing; the channel's effect is disabled, and a running fade puts the channel at its full level at once and is cleared (`xa2info_clear_effect_and_fade@0x53cf30`). Its 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again |
+| `0x35c` | `op_0x35c_set_bgm_play_range@0x465540` | (start, length) in milliseconds: the BGM's first pass (`+0x4c0`, `+0x4c4`), read at the next play of a streamed (PCM) track; an `.XWM` track plays its whole buffer |
+| `0x35d` | `op_0x35d_set_bgm_loop_range@0x465450` | (start, length, count): the loop region (`+0x4c8`, `+0x4cc`; the count at `+0x4d0` when above −2 and below 255, which the play overwrites with its own); a stream seeks to the loop start at the first pass's end, the loop's end or the data's end (`xa2info_tick@0x53e040`). Milliseconds become bytes as ms × `nAvgBytesPerSec` / 1000; 0 means the start or the end. The 642 sites run `35C t[0] t[1]`, `35D t[2] t[3] -1` and the play, t the track's row of `global-int 0x1a1387` |
+| `0x35f` | `op_0x35f_channel_fade_in@0x465cf0` | (kind, n, ms): with the channel playing, ms not 0 and no fade running, the level goes to 0 at once and rises linearly to full over ms (`xa2info_fade_in_begin@0x53a370`) |
+| `0x360` | `op_0x360_channel_fade_out@0x465da0` | (kind, n, ms): the same falling to 0, which leaves the channel playing silent until its next play (`xa2info_fade_out_begin@0x53a4a0`) |
+| `0x361` | `op_0x361_store_shared_profile_int_range@0x466550` | (cell, count): op `0x1a2` for count cells from the cell on, each under its own global index's key. GAMECLEAR's 26 sites store 100 to 10,000 cells |
+
+The fade's tick (`xa2info_fade_tick@0x53a900`) runs on the sound thread and steps at most once every 101 ms: the full
+level is master × level / 10⁸ (scale × level / 10⁸ with a scale), a fade in gives it × elapsed / duration and a fade out
+× remaining / duration; a channel that stops clears its fade. `0x355` to `0x35a` and `0x35e` are 4.72's too, and no
+script of the game uses them. `0xd8` is older (Kelebek's catalog has it) and no supported game ran it before; it is
+below.
+
+#### Op 0xd8's interval interrupt
+
+`op_0xd8_arm_interval_interrupt@0x4626d0` takes (interval, slot). It arms its own timer (`sleep_timer_arm`; an interval
+of 0 is 1), sets run-state `0x1000` and keeps the slot. Before each op, outside a statement block and fast-forward
+(`0x8000000`), the main loop asks the timer (`sleep_timer_elapsed_ticks@0x4979f0`): it ticks once more than a whole
+interval has passed since the arm time's last grid point, then moves the next tick to the grid point after the
+elapsed time, so late ticks are dropped and the grid stays the arm's. A tick enqueues the slot (as −slot) on the script
+launch queue (`script_launch_queue_enqueue@0x4471e0`), whose dispatcher (`script_launch_queue_dispatch_next@0x43a280`)
+saves and zeroes the run state and restarts the slot's frame from its code base. The frame's exit restores the run
+state, and run-state `0x800` lets one op of the interrupted frame run before the next poll. A slot that holds no script
+raises 「この階層にはファイルが読み込まれていません．Depth=n」 with the fatal box when the timer ticks. Op `0xd9` clears
+`0x1000`, from inside the interrupt the saved run state's bit (`0x452f90`), and so does op `0x9`'s scene reset.
+
+The game runs it once: FIELD's `D8 0x32 0x1c` after a chapter starts. SYSTEM4 preloads DRAWCHAPTER (resource
+`0x5984`) into slot 28, beside SETCLOTH, DRAWFRAME and DRAWFIELD in 29 to 31; DRAWCHAPTER draws the chapter's title
+for 80 ticks (`global-int 0x1caa3a`), then runs op `0xd9`.
+
+The port (`VirtualMachine.OpArmIntervalInterrupt`, `ServiceIntervalInterrupt`) asks its clock at each instruction
+boundary, outside a statement block, a Lua call, a callback script and fast-forward, and runs the slot nested there,
+so one op of the interrupted frame runs between two runs, as `0x800` lets native's. It is not serviced inside a long
+wait (FIELD's loop polls with `sleep 1`). It does not zero the run state while the slot runs: DRAWCHAPTER waits for
+nothing and reads no run state.
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,

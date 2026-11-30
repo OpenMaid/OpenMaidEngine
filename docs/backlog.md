@@ -740,7 +740,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     the new compiler's inlining (`engine-re.md`, "天結いキャッスルマイスター against 封緘のグラセスタ").
   - **Step 3 is done (2026-11-30):** the profile (`Profiles/fuukan.json`, the build `Age472`, writes off), the
     registry's observation and `SYS4472` snapshot, the operand access applied, the catalog scan, the extractions.
-  - Still to do: steps 4 to 11 of `adding-a-game.md`. A killed native run leaves a flag that makes the next start ask
+  - **Step 4, the triage, is done (2026-11-30):** every differing row has a disposition (`engine-re.md`,
+    "天結いキャッスルマイスター against 封緘のグラセスタ, triaged"). Op `0xd8`, the interval interrupt, and the new
+    ops `0x353`, `0x354` and `0x361` have handlers. Still to port from the real rows: the numbered save's 32
+    sound-effect ids, the 32 sound-effect channels, XAudio2's volume law, the xWMA decoder and the sound ops `0x35b`,
+    `0x35c`, `0x35d`, `0x35f` and `0x360`.
+  - Still to do: steps 5 to 11 of `adding-a-game.md`. A killed native run leaves a flag that makes the next start ask
     「前回正常終了しませんでした．」; where the flag lives is not found (not `SYS4REG.INI`, not the game's registry key).
   - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:

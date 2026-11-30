@@ -2071,14 +2071,29 @@ The handler restarts the timer and pushes the following pc. Within two intervals
 
 Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 "Depth が不正です <running> != <owner>" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. A nested op 0xd3 instead resets the shared schedule.
 
+### 0xd8 `arm-interval-interrupt` (u0041E150, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (interval ms)(frame slot) - every interval, run the script preloaded into the frame slot (op 0x6) as an interrupt between two instructions, until op 0xd9.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0xd8`; scope=SYS4472 handler and main loop. op_0xd8_arm_interval_interrupt@0x4626d0 records length 5, calls sleep_timer_arm@0x497ae0 on ctx+0x75b4c with operand 1, ORs 0x1000 into the run state ctx+0xb77ac and stores operand 2 at ctx+0x75dfc; the same code as 4.60B's 0x421aa0. The main loop at 0x438c73 skips while ctx+0x759f4 is set; with 0x1000 set it clears 0x800 if set, else unless 0x8000000 polls sleep_timer_elapsed_ticks@0x4979f0 and on a tick sets 0x800 and calls script_launch_queue_enqueue@0x4471e0 with -slot; script_launch_queue_dispatch_next@0x43a280 restarts frame -slot with return marker -10 (error format 0x65bb40, flags 0x10001), and op 0x2@0x45ea20 restores the frame and run state.
+
+The handler arms its own timer (sleep_timer_arm: an interval of 0 is 1), sets run-state 0x1000 and keeps the slot. Native's main loop polls the timer before each op, outside a statement block and fast-forward: on a tick (its grid is the arm time's, and late ticks are dropped) it enqueues the slot on the script launch queue, whose dispatcher saves and zeroes the run state and restarts the slot's frame from its code base; the frame's exit restores the run state, and run-state 0x800 lets one op of the interrupted frame run before the next poll. A slot with no script raises 「この階層にはファイルが読み込まれていません．Depth=n」 with the fatal box when the timer ticks. 封緘のグラセスタ's FIELD runs `D8 0x32 0x1c` after a chapter starts: DRAWCHAPTER, which SYSTEM4 preloads into slot 28, draws the chapter's title for 80 ticks and then runs op 0xd9. Port: VirtualMachine.OpArmIntervalInterrupt and ServiceIntervalInterrupt, from the instruction boundary; it does not zero the run state while the slot runs (DRAWCHAPTER waits for nothing and reads no run state).
+
 ### 0xd9 `clear-run-state-0x1000` (u00415880, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`
 - **semantic status:** investigated
-- **summary:** Clear native run/service bit 0x1000; if the secondary context is active, clear the same bit there. SC0000 executes it once after the initial SFX-channel reset, with no VM-visible result.
+- **summary:** Clear native run/service bit 0x1000, which disarms op 0xd8's interval interrupt; while a launched script runs, clear the same bit in the run state it saved. SC0000 executes it once after the initial SFX-channel reset, with no VM-visible result.
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high, noop_headless=True
-- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xd9`; scope=Himegari SYS4422. Ghidra op 0xd9 handler 0x416da0: ctx->run_state_flags &= ~0x1000; when ctx+0x6f8b8 is nonzero, also clears bit 0x1000 at ctx+0x53d20. No operands, calls, or return value.
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari SYS4422 Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xd9`; scope=SYS4422 handler. Ghidra op 0xd9 handler 0x416da0: ctx->run_state_flags &= ~0x1000; when ctx+0x6f8b8 is nonzero, also clears bit 0x1000 at ctx+0x53d20. No operands, calls, or return value.
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0xd9`; scope=SYS4472 handler. op_0xd9_clear_run_state_0x1000@0x452f90 clears 0x1000 in the run state ctx+0xb77ac and, while the launch flag ctx+0x86218 is set, in the saved run state ctx+0x6a3c8; the same code as 4.60B's 0x419970.
+
+Only op 0xd8 sets the bit, so in a game whose scripts never run op 0xd8 the op changes nothing. 封緘のグラセスタ's DRAWCHAPTER runs it from inside the interrupt, which clears the saved run state's bit, and FIELD runs it on leaving. Port: VirtualMachine.OpClearRunState0x1000 disarms the interrupt.
 
 ### 0x130 `get-initial-root-run` (get-initial-root-run, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), verita (SYS4424)
@@ -2341,6 +2356,30 @@ SC0000 label_1235a reaches this when 0x1c7/0x1cc are zero. Native run-state bit 
 - **evidence:** method=native-re; confidence=high; profiles=koukaku; revisions=SYS4443; artifact=`魔導巧殻 SYS4443 Ghidra /koukaku/4.43B and the complete 魔導巧殻 catalog`; site=`vm-map/opcodes.toml opcode 0x2ce`; scope=SYS4443 handler and its field's writer. op_0x2ce_get_windowed@0x42ece0 writes ctx+0xa3c14 != 0. engine_initialize_graphics_from_settings@0x406460 stores (display:ScreenMode != 0) there at 0x40698b, the field the IAGEService windowed getter and the screen-mode switch use. 4.33G's (0x42b660) and 4.38D's (0x42dc90) handlers are the same function by tools/ghidra_port_names.py (similarity 1.00). Two sites, both in CONFIG1.
 
 Port: VirtualMachine.OpGetWindowed reads ShellServices.Windowed. 魔導巧殻's CONFIG1 asks for 1 minus it with op 0x2cf only when the player's choice differs.
+
+### 0x354 `numbered-save-exists` (354, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (out)(slot) - 1 when the numbered save's file is there, else 0.
+- **operand access:** `1` write · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x354`; scope=SYS4472 handler. op_0x354_numbered_save_exists@0x455a40: records length 5, formats the save folder (0x43dd00) and operand 2 with %s\SAVE%2.2d.DAT (0x65cd54), and writes PathFileExistsA's result != 0 to operand 1.
+
+AGE 4.72 only. PathFileExistsA on "%s\SAVE%2.2d.DAT" in the save folder: nothing is opened, so a damaged save counts, and so would a directory of the name. 封緘のグラセスタ's SAVE asks it for each slot it lists and after a save, a copy and a delete. Port: VirtualMachine.OpNumberedSaveExists through SavesAndSettings.HasNumbered.
+
+### 0x361 `store-shared-profile-int-range` (361, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (cell)(count) - op 0x1a2 for count global integer cells from the cell on: each cell's value into the shared SAVE.DAT profile under its own global index's key.
+- **operand access:** `1` address · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x361`; scope=SYS4472 handler. op_0x361_store_shared_profile_int_range@0x466550: records length 5, resolves operand 1's cell, fetches the count, formats the key %c%8.8x (0x65c700) with 3 and the dword at pc+8, grows the table (0x469c10) when that key is absent, then for each cell decodes rotl(rotl(m, 11) ^ K, 7) and calls string_int_table_set@0x46cc40 on the shared ints (ctx+0x5b04) with index + i.
+
+AGE 4.72 only. The keys are op 0x1a2's (type byte 0x03 and eight lowercase hex digits), their first index taken from operand 1's own dword and the values (decoded) from the cell it resolves, which are the same for a global integer, the only operand 封緘のグラセスタ's GAMECLEAR gives it (26 sites, 100 to 10,000 cells). Insert or assign; a count of 0 or less stores nothing. Port: VirtualMachine.OpStoreSharedProfileIntRange, which refuses any other operand type.
 
 ## draw
 
@@ -4052,6 +4091,18 @@ AGE 4.60B only. The operand, clamped to 0 to 255, over 255 becomes the opacity o
 
 AGE 4.60B only. Which 0 sets the fade-in, any other value the fade-out; the next op 0x34e into the slot takes it in place of the motion file's own and clears it. The slot is indexed unchecked, and a slot with no model is written through a null wrapper. Port: VirtualMachine.OpSetLive2DFadeOverride through GfxState.SetLive2DFadeOverride; the port halts on a slot with no model.
 
+### 0x353 `size-window-game-area` (353, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (width)(height) - give the window's game area this size at 96 dpi, leaving fullscreen, unless the width or the height is already the client's.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x353`; scope=SYS4472 handler. op_0x353_size_window_game_area@0x4676a0: records length 5, fetches operands 1 and 2, scales each by GetDeviceCaps(LOGPIXELSX or LOGPIXELSY) or the monitor's dpi (0x43d720) over 96.0f, and compares with ctx+0x75e24 and +0x75e28; with both different it calls 0x436a40(1) when display_windowed (ctx+0xb0d58) is 0, then 0x448160(width, height), which SetWindowPos-es the window and writes display:WinWidth and display:WinHeight.
+
+AGE 4.72 only. The handler scales both by the monitor's dpi over 96 and does nothing unless both are positive and both differ from the client's size (ctx+0x75e24, +0x75e28); then, in fullscreen, it switches to a window (display_toggle_screen_mode@0x436a40, 1), and it sizes the window so its client is the scaled size within the work area and stores the client's size in display:WinWidth and display:WinHeight (0x448160). 封緘のグラセスタ's INITREGWIN runs `353 0x640 0x384` when CONFIG1 or CONFIG2 resets the settings. Port: VirtualMachine.OpSizeWindowGameArea through ShellServices.RequestGameAreaSize; the front end sizes its window for the run and does not store display:WinWidth or display:WinHeight, which it does not read (its window size is its own option).
+
 ## input
 
 ### 0x86 `set-cursor-resource` (u0041B210, argc 1)
@@ -5446,15 +5497,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xd7`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0xd8 `u0041E150` (u0041E150, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xd8`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0xda `u004158B0` (u004158B0, argc 6)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5785,24 +5827,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=med
 - **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x30c`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x353 `353` (353, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x353`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x354 `354` (354, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x354`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x358 `358` (358, argc 5)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5863,15 +5887,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **operand access:** `1` read · `2` read · `3` read
 - **grounding:** source=kelebek, confidence=med
 - **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x360`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x361 `361` (361, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` address · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x361`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x363 `363` (363, argc 3)
 - **observed by:** none in recorded corpora
