@@ -1,0 +1,3318 @@
+# What 封緘のグラセスタ's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-fuukan.json, into the
+# reference bundle's games/fuukan/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here comes
+# from docs/fuukan-data-tables.md.
+#
+# The install has four appends, whose $1$ to $4$ layers get the base script's note on the site (the bundle's
+# `layer_of`). A layer has its own note below where the document says what it holds; an empty layer's note says it is
+# empty.
+
+# ---- the boot
+
+[[script]]
+name = "SYSTEM4"
+summary = """Boots and runs the game. On each root run it stops voices 0 to 2 and sets up the eight text layouts; runs \
+LOADCONFIG and LOADCHARM where the shared profile has options_stored set, and otherwise INITCONFIG and INITCHARM (then \
+sets and stores options_stored); and runs CHECKCONFIG. It fills sound_channels with 0, 4, 5 and 7, sets fourteen input \
+actions, maps the ten joystick buttons from joystick_buttons, turns off touch registration and preloads four script \
+slots, slot 0x1d with SETCLOTH. It runs INIT2, then sets up the message font (size 30), with message_font_name and \
+ruby_font_name only while font_setup_state is not 2, and sets font_setup_state to 2. On a numbered load the engine \
+copies the saved prefix back and runs it from its entry up to op 0xae, so these steps run on every load too, and then \
+runs CALLBACK_LOAD. On the first root run it plays LOGO; then, on every run, INIT and TITLE. It then runs one mode a \
+pass, from system_mode: 1 the scene pass, 2 NOVEL, 3 FIELD, 4 BTL, 5 ARENA, 6 ALLMAP, 7 BROTHEL, 8 GUILD, 9 STUDIO, 10 \
+STAY and 11 TRADE; another value prints 不正な実行モード and throws an exit request. The scene pass takes the scene's script \
+from scene_script_ids into current_scene_script_id unless scene_run_mode is set (SC0000 where it is 0), sets up the \
+screen, clears event_cg_number and event_cg_variant, runs SETCHARM and calls the script; afterwards it runs SETWEATHER \
+when G[0x5400] is set, sets the scene's scene_seen_flags cell and stores it in the shared profile when \
+scene_seen_block, scene_run_mode, debug_field_mode, debug_battle_mode and extras_room_active are all 0 and the scene \
+is below 10000, runs SETFATE and takes system_next_mode when it is above 0. It reads a scene queue (scene_queue_count, \
+scene_queue_index, scene_queue) that no script fills."""
+source = "docs/fuukan-data-tables.md (The boot order; The mode loop and the scene pass (SYSTEM4))"
+
+[[script]]
+name = "INITCONFIG"
+summary = """The options' defaults: it runs INITCONFIG0 to INITCONFIG5, sets and stores five settings of its own and \
+four of the stick (among them the pad settings G[0xc955], G[0xc972] and pad_layout at 3, 0 and 1, and the stick's \
+G[0xc954], G[0xc948] and G[0xc94e], which CONFIRMSTICK and CONFIRMSTICK2 read), and runs INITCONFIG6. Each part stores \
+its cells in the shared profile, and LOADCONFIG loads them back. SYSTEM4 runs it once for a shared profile, while \
+options_stored is not set. What the pad's and the stick's cells do is not decoded."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG0"
+summary = """The first part of the options' defaults, which INITCONFIG and INITCONFIGALL run: autosave_off, \
+save_comment_kept and screen_change_default_choice at 0, cursor_follow_bits and confirm_save_load at 3, \
+confirm_commands at 31 and the five fonts, parameter_font_name 游ゴシック, number_font_name ＭＳ ゴシック, description_font_name \
+メイリオ, ruby_font_name ＭＳ ゴシック and message_font_name メイリオ, each stored in the shared profile."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG1"
+summary = """The second part of the options' defaults, which INITCONFIG and INITCONFIGALL run: maze_frame_rate at 60, \
+auto_placement_bits at 2 and battle_effects_off_bits at 0, each stored in the shared profile, and G[0x1783] at 0, also \
+stored, which 115 scripts test for 0 before they draw into an off-screen picture; what G[0x1783] is is not decoded."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG2"
+summary = """The third part of the options' defaults, which INITCONFIG and INITCONFIGALL run: speaker_full_name_option \
+at 0, text_edge_on at 1, speaker_colour_bits at 2, message_window_alpha 0xc0, message_window_alpha_cg 0xa0, \
+message_window_colour 0x4040c0, novel_background_alpha 0x80 and message_window_frame_off_bits 0, each stored in the \
+shared profile, and font_setup_state at 0 (INITCONFIG2@0x40), so SYSTEM4 sets the message font up again."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG3"
+summary = """The fourth part of the options' defaults, which INITCONFIG and INITCONFIGALL run: \
+voice_continues_past_page at 1 and male_voice_off, background_sound_off and background_voice_off at 0, each stored in \
+the shared profile."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG4"
+summary = """The fifth part of the options' defaults, which INITCONFIG and INITCONFIGALL run: it clears the 1000 \
+voice_mute_switches, sets the 1000 voice_volumes to 10000 and copies each CVINIT setting's colour, \
+voice_setting_colors, into voice_name_colors, −1 where it is 0, storing each in the shared profile. INIT2 fills a −1 \
+again once a table gives the setting a colour."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG5"
+summary = """The sixth part of the options' defaults, which INITCONFIG and INITCONFIGALL run: battle_click_keeps_auto, \
+maze_skip_locked and battle_skip_locked at 0, each stored in the shared profile."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG6"
+summary = """Copies one of three button maps into joystick_buttons by pad_layout (0 to 2) and stores them: 2, 9, 0, 3, \
+4, 5, 6, 1, 7, 8 for layout 0; 0, 9, 2, 1, 4, 5, 6, 3, 7, 8 for layout 1; 0, 11, 3, 1, 4, 5, 6, 2, 7, 10 for layout 2. \
+INITCONFIG runs it last, and SYSTEM4 maps the ten joystick buttons from the cells."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIGALL"
+summary = """Runs INITCONFIG0 to INITCONFIG5 and the four INITREG scripts: the options' defaults with the engine's \
+message, sound, input and window settings."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "LOADCONFIG"
+summary = """Loads the options INITCONFIG stored back from the shared profile. SYSTEM4 runs it on each root run once \
+options_stored is set, so on a load too: every option cell lies below the saved prefix, but a load reloads it from the \
+shared profile."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options))"
+
+[[script]]
+name = "CHECKCONFIG"
+summary = """SYSTEM4 runs it once the options are set or loaded: it picks the message text's render mode and offset \
+(G[0x18543b], G[0x18543c]) from text_edge_on, which SYSTEM4 then gives the message font, and reads maze_frame_rate \
+(CHECKCONFIG@0x92)."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options))"
+
+[[script]]
+name = "INITREGMES"
+summary = """Sets the engine's message settings, not globals: a glyph delay of 25, auto times of 3000 and 2500, \
+pitches of 300 and 150, option 0 and the wheel's advance 3. The boot runs no INITREG script, so the engine keeps its \
+own settings until the options reset them."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITREGSOUND"
+summary = """Sets the engine's sound settings: the volumes 10000, 5000, 5000 and 7500 and audio routes 1 to 3 on. It \
+loops the page's sound on channel 9, or releases the channel while background_sound_off is set; plays the background \
+voice only while background_voice_off is 0; mutes a voice line while bit 0 of male_voice_off is set, G[0x53ff] is 1 \
+and the speaker's unit_sexes entry, copied into current_speaker_sex, is 1 (male); reads voice_mute_switches by the \
+line's voice setting, and arms the line's volume from voice_volumes. The boot does not run it."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITREGINPUT"
+summary = """Sets the engine's input setting, not a global: set-effect-skip-on-click with 0 (op 0x307). The boot does \
+not run it."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITREGWIN"
+summary = """Gives the window's game area 1600 × 900 (op 0x353 size-window-game-area). The boot does not run it."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCHARM"
+summary = """Copies 1, 11, 12, 2, 3, 4, 5, 6 and 7 into G[0x1798] to G[0x17a0] and stores them in the shared profile. \
+SYSTEM4 runs it once for a shared profile; LOADCHARM loads the cells back and CHARMEDIT changes them. 236 scripts read \
+them; what they do is not decoded."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options))"
+
+[[script]]
+name = "LOADCHARM"
+summary = """Loads G[0x1798] to G[0x17a0], which INITCHARM set and stored, back from the shared profile. SYSTEM4 runs \
+it on each root run once options_stored is set. What the cells do is not decoded."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options))"
+
+[[script]]
+name = "CONFIG1"
+summary = """The options screen, drawn from OPINIT1's items: it keeps an item as page << 16 | item and orders the open \
+tab's items by option_page_orders << 16 and option_item_sort_codes. It reads an item's cell by page and item and \
+writes and stores it (the cells INITCONFIG sets), stepping a value by option_item_steps up to option_item_maximums for \
+control kinds 4 and 6; it writes maze_frame_rate 30 for ON and 60 for OFF, splits message_window_colour into R, G and \
+B and joins it again, and sets font_setup_state to 0 when message_font_name changes. Its other items are the engine's \
+own settings: the window mode, page 6 items 1, 3 and 4 (the glyph delay and the wheel's advance), page 7 (the auto \
+mode), page 10 (the volumes and routes) and page 13 items 1 and 2 (op 0x307). Which global an item sets is its code, \
+not OPINIT1's."""
+source = "docs/fuukan-data-tables.md (Boot; INITCONFIG (the options); OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = """The engine runs it by name after a numbered load: it sets bgm_restore_pending (CALLBACK_LOAD@0x261), on \
+which INIT2 restarts the BGM, and font_setup_state to 0 (CALLBACK_LOAD@0x19), among other things."""
+source = "docs/fuukan-data-tables.md (Boot; The boot order; INITCONFIG (the options); INIT2 (the boot driver))"
+
+[[script]]
+name = "INIT"
+summary = """The new game's first cells, which SYSTEM4 runs on every root run before TITLE: chapter_title and \
+chapter_subtitle get placeholders (第○章 and a debug line), party_leader 1, formation_chosen 1, character 1 stands on \
+cell 12 of formation 1, the grid's centre, facing 1 (formation_placements and formation_placement_facings), and \
+asset_sort_bits 1; G[0xd147] 1, G[0xd6068] 0 (BTL adds 1 to it at each fight) and G[0xd60a9] −2 (ARENACAP compares it) \
+are not decoded. Its cells lie below the saved prefix; GAMESTART and the screens that own them change them \
+afterwards."""
+source = "docs/fuukan-data-tables.md (Boot; INIT and INITGAME (the new game's cells))"
+
+[[script]]
+name = "INITGAME"
+summary = """TITLE and GAMESTART run it: it sets current_character_id to 1 and UNITECH's argument G[0x185444] to 0 and \
+runs UNITECH; in a scene (system_mode 1) it also clears G[0x1d187b], sets G[0x1d187d] to 2 and runs SHOWPOP."""
+source = "docs/fuukan-data-tables.md (Boot; INIT and INITGAME (the new game's cells))"
+
+[[script]]
+name = "INIT2"
+summary = """Builds the game's data on every boot and on every load (SYSTEM4 runs it before the restore's op 0xae). It \
+writes its constants (scene_graphic_element_numbers, a quad's texture coordinates, quad_alphas and quad_colours, three \
+offsets the field's drawings use, item_class_names, skill_kind_names and battle_stat_limits), calls the 49 base tables \
+in order (SCINIT first, BFANINIT last), puts the base game's scripts in slot 0 of the hook chains, fills \
+routine_provider_scripts (RTN001 to RTN083, 31 kinds), leader_pictures slot 1 (CPS001AA), cg_tab_sheets, \
+replay_page_sheets and music_page_sheet, and runs op 0x143, which runs $1$AUTORUN to $4$AUTORUN. Afterwards it gives a \
+voice_name_colors entry the shared profile left at −1 its CVINIT colour; pastes a piece of G[0x903c7a], which only \
+$1$AUTORUN sets, onto texture 0x10; in a scene runs SETWEATHER and, for picture slots 2 to 10, the NKINIT and CSINIT \
+walks; in a scene or mode 2 walks EVINIT for the event picture and runs SETPOLYGON per layer; plays the voice in play \
+again when G[0x53fc] is set; runs CALCFACT, SETCHLIST, SETASSETSORT and REGULATEBRING; with scene_over_screen and \
+field_active set runs SETMAPDATA, SETMAPTEX, SETFLOORTEX, SETSSTEX and DRAWCH, so a load inside a labyrinth rebuilds \
+the floor; with bgm_restore_pending set restarts bgm_current_track with SNINIT's row; and last sets boot_done to 1."""
+source = "docs/fuukan-data-tables.md (How the data gets into memory; Boot; INIT2 (the boot driver); Hook chains)"
+
+[[script]]
+name = "$1$AUTORUN"
+summary = """The first append's driver, which op 0x143 at INIT2's end runs: it calls its 49 $1$ table layers in \
+INIT2's order with no test (23 of them write nothing), puts its scripts in slot 1 of the hook chains, sets G[0x903c7a] \
+to $1$SO018, which INIT2 pastes onto texture 0x10, puts $1$CPS007AA in slot 7 of leader_pictures, its tab at \
+cg_tab_sheets' 20 and $1$SO053 and $1$SO046 in slot 1 of battle_skill_label_sheets and board_append_sheets, and sets \
+its bit of installed_appends_mask (bit-set with 1)."""
+source = "docs/fuukan-data-tables.md (Boot; The appends' drivers; Hook chains)"
+
+[[script]]
+name = "$2$AUTORUN"
+summary = """The second append's driver, which op 0x143 runs after $1$AUTORUN: it calls its 49 $2$ table layers in \
+INIT2's order with no test (17 of them write nothing), puts its scripts in slot 2 of the hook chains, its tab at \
+cg_tab_sheets' 21, its page at replay_page_sheets' 21 and $2$SO053 and $2$SO046 in slot 2 of battle_skill_label_sheets \
+and board_append_sheets, runs reset-sound-list once and add-to-sound-list for $2$BGM061 to $2$BGM067 (ops 0x1d7 and \
+0x1d8), and sets its bit of installed_appends_mask (bit-set with 2)."""
+source = "docs/fuukan-data-tables.md (Boot; The appends' drivers; Hook chains)"
+
+[[script]]
+name = "$3$AUTORUN"
+summary = """The third append's driver, which op 0x143 runs after $2$AUTORUN: it calls its 49 $3$ table layers in \
+INIT2's order with no test (34 of them write nothing), puts its scripts in slot 3 of the hook chains and $3$SO053 and \
+$3$SO046 in slot 3 of battle_skill_label_sheets and board_append_sheets, and sets its bit of installed_appends_mask \
+(bit-set with 3)."""
+source = "docs/fuukan-data-tables.md (Boot; The appends' drivers; Hook chains)"
+
+[[script]]
+name = "$4$AUTORUN"
+summary = """The fourth append's driver, which op 0x143 runs after $3$AUTORUN: it calls its 49 $4$ table layers in \
+INIT2's order with no test (22 of them write nothing), puts its scripts in slot 4 of the hook chains, its tab at \
+cg_tab_sheets' 23, its page at replay_page_sheets' 23 and $4$SO053 and $4$SO046 in slot 4 of battle_skill_label_sheets \
+and board_append_sheets, and sets its bit of installed_appends_mask (bit-set with 4)."""
+source = "docs/fuukan-data-tables.md (Boot; The appends' drivers; Hook chains)"
+
+# ---- scenes, extras and progression
+
+[[script]]
+name = "SETADVFLAG"
+summary = """Resets the scene offers before a walk of the SCJUMP chain: scjump_priority to 0x7fffffff and \
+scene_queue_count to 0, and for context 4 it fills scjump_marker_grid's 1000 × 100 cells with −1. Unlike \
+天結いキャッスルマイスター's it walks no chain. FIELD, ARENA, BROTHEL, BTL, GUILD, STAY, STUDIO and TRADE run it right after \
+setting scjump_context_id and before the walk."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SETADVFLAG (resetting the offers))"
+[script.arguments]
+scjump_context_id = "the offer context; 4 clears the marker grid"
+
+[[script]]
+name = "SCJUMP"
+summary = """The scene offers, slot 0 of scjump_chain_script_ids. ARENA, BROTHEL, BTL, FIELD, GUILD, STAY, STUDIO and \
+TRADE set the context, run SETADVFLAG and walk all 32 slots (chain_walk_slot) with no stop test, so every layer's \
+rules run. It dispatches on contexts 1 to 10: 1 to 3 FIELD on a floor change, 4 the field's map markers, 5 STAY, 7 and \
+8 BTL before and after a battle when fixed_battle_id is 0, 9 FIELD, 10 entering a town facility; no layer has a rule \
+for context 6. A choose rule whose tests hold and whose priority P is below scjump_priority writes system_mode 1, \
+current_scene_id and scjump_priority = P, so the lowest P wins and, at equal P, the first rule walked. A grid rule \
+(context 4) puts its scene in scjump_marker_grid's cell 100 × row + column when the cell is below 0 or its occupant \
+(scjump_grid_occupant) has a larger scene_priorities entry; FIELD draws those markers, and stepping on one plays the \
+scene. Most tests are on played flags (scene_played_flags). The base has 431 rules: context 1 18, 2 12, 3 62, 4 268 \
+grid rules for 264 scenes on 129 cells, 5 16, 7 8, 8 27, 9 14 and 10 6. The rules offer 463 scenes; the map events \
+start the other 464 SCINIT scenes by writing current_scene_id themselves."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCJUMP (the scene offers))"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 10"
+
+[[script]]
+name = "$1$SCJUMP"
+summary = """The first append's slot of scjump_chain_script_ids: five rules, two in context 2, one in context 3 and \
+two grid rules in context 4."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCJUMP (the scene offers))"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 10"
+
+[[script]]
+name = "$2$SCJUMP"
+summary = """The second append's slot of scjump_chain_script_ids: 37 rules, one in context 1, one in context 3 \
+(priority 15) and 35 grid rules in context 4 for 34 scenes."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCJUMP (the scene offers))"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 10"
+
+[[script]]
+name = "$3$SCJUMP"
+summary = """The third append's slot of scjump_chain_script_ids: two grid rules in context 4."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCJUMP (the scene offers))"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 10"
+
+[[script]]
+name = "$4$SCJUMP"
+summary = """The fourth append's slot of scjump_chain_script_ids: 13 grid rules in context 4."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCJUMP (the scene offers))"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 10"
+
+[[script]]
+name = "SCINIT"
+summary = """The scenes, ids 0..9003, 816 in the base: each scene's script (scene_script_ids, which the scene pass \
+runs; an append's carries its selector in the top byte), its offer context (scene_offer_contexts, which no script \
+reads), its priority (scene_priorities, which SCJUMP's grid rules compare), its over-screen flag \
+(scene_over_screen_flags, copied into scene_over_screen where a scene is chosen) and its marker icon \
+(scene_marker_icons, which FIELD draws). No script writes scene_marker_overrides."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$1$SCINIT"
+summary = """The first append's layer of SCINIT: it adds 18 scenes (290..4958), no id an earlier layer wrote."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$2$SCINIT"
+summary = """The second append's layer of SCINIT: it adds 63 scenes (570..4998), no id an earlier layer wrote."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$3$SCINIT"
+summary = """The third append's layer of SCINIT: it adds 3 scenes (1090..1092), no id an earlier layer wrote."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$4$SCINIT"
+summary = """The fourth append's layer of SCINIT: it adds 27 scenes (1700..5013), no id an earlier layer wrote."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "EVINIT"
+summary = """An event CG, slot 0 of evinit_chain_script_ids: it dispatches on the event and the variant and, for each \
+difference (1..31), fills the base picture (event_cg_pictures), up to five overlays with their places \
+(event_cg_overlay_pictures, event_cg_overlay_x, event_cg_overlay_y) and the picture a save shows \
+(event_cg_save_pictures). The base has 426 pairs of 137 events (1..800, variants 1..10). Its walkers clear the five \
+arrays and walk every slot: the scene library when the event changes, SETMEMOIR, CGVIEWER, SETPOLYGON, and INIT2 after \
+a load. It writes nothing below the saved prefix."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs))"
+[script.arguments]
+event_cg_number = "the event"
+event_cg_variant = "the event's variant"
+
+[[script]]
+name = "$1$EVINIT"
+summary = """The first append's slot of evinit_chain_script_ids: 6 pairs of events 900..905."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs))"
+[script.arguments]
+event_cg_number = "the event"
+event_cg_variant = "the event's variant"
+
+[[script]]
+name = "$2$EVINIT"
+summary = """The second append's slot of evinit_chain_script_ids: 23 pairs of events 911..927."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs))"
+[script.arguments]
+event_cg_number = "the event"
+event_cg_variant = "the event's variant"
+
+[[script]]
+name = "$3$EVINIT"
+summary = """The third append's slot of evinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs))"
+
+[[script]]
+name = "$4$EVINIT"
+summary = """The fourth append's slot of evinit_chain_script_ids: 18 pairs of events 950..956."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs))"
+[script.arguments]
+event_cg_number = "the event"
+event_cg_variant = "the event's variant"
+
+[[script]]
+name = "CSINIT"
+summary = """A standing picture's body and face, slot 0 of csinit_chain_script_ids: for a standing picture, a branch \
+writes the body standing_body_picture, the face standing_face_picture pasted on it, and the paste's place \
+standing_face_x and standing_face_y (no face for the body itself). The base maps 141 bodies (1144 pictures tested). \
+Its walkers stop once the body is set: the scene library, READCS, and INIT2 after a load. It writes nothing below the \
+saved prefix."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CSINIT (standing pictures: body and face))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "$1$CSINIT"
+summary = """The first append's slot of csinit_chain_script_ids: 10 bodies (76 pictures tested)."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CSINIT (standing pictures: body and face))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "$2$CSINIT"
+summary = """The second append's slot of csinit_chain_script_ids: 19 bodies (153 pictures tested)."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CSINIT (standing pictures: body and face))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "$3$CSINIT"
+summary = """The third append's slot of csinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CSINIT (standing pictures: body and face))"
+
+[[script]]
+name = "$4$CSINIT"
+summary = """The fourth append's slot of csinit_chain_script_ids: 3 bodies (18 pictures tested)."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CSINIT (standing pictures: body and face))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "READCS"
+summary = """Draws a standing picture as body and face: it walks the CSINIT chain until standing_body_picture is set, \
+drawing into texture G[0x18545d]. ROOM draws its guide through it."""
+source = "docs/fuukan-data-tables.md (CSINIT (standing pictures: body and face); EUINIT (the extras room's guides))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "NKINIT"
+summary = """Outfit swaps, slot 0 of nkinit_chain_script_ids: for a character's standing picture, a branch sets \
+character_arg_id, calls SETCLOTH (preload slot 0x1d), reads outfit_check_result from clothes_scene_flags by the \
+character and clothes_chosen, and where it is set swaps the picture for the other outfit's (CS002AAA becomes \
+CS002CAA); it sets chain_handled, so the first layer that knows the picture wins. The base knows 541 pictures of 20 \
+characters (2..78). Its walkers, the scene library and INIT2 after a load, ask for picture slots 2 to 10."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; NKINIT (outfit swaps))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "$1$NKINIT"
+summary = """The first append's slot of nkinit_chain_script_ids: 38 pictures of characters 15..18."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; NKINIT (outfit swaps))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "$2$NKINIT"
+summary = """The second append's slot of nkinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; NKINIT (outfit swaps))"
+
+[[script]]
+name = "$3$NKINIT"
+summary = """The third append's slot of nkinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; NKINIT (outfit swaps))"
+
+[[script]]
+name = "$4$NKINIT"
+summary = """The fourth append's slot of nkinit_chain_script_ids: 16 pictures of character 48."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; NKINIT (outfit swaps))"
+[script.arguments]
+adv_picture_request = "the standing picture"
+
+[[script]]
+name = "CLOSE"
+summary = """Event flags on entering the field: row 0 of the [3][32] block from close_chain_script_ids, which FIELD \
+walks over every slot on entry when the destination place's place_kinds entry is 1 (START, row 1, otherwise). It \
+clears G[0x3772]; on floor 1 it clears G[0x3732] to G[0x3736] and sets G[0x333d] when G[0x17f1] is 1 and G[0x28ce] is \
+0. The cells are flags of scene_played_flags, below the saved prefix."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "START"
+summary = """Row 1 of the [3][32] block FIELD walks on entering the field when the destination place's place_kinds \
+entry is not 1: it clears G[0x3732] on floor 0x9b, a flag of scene_played_flags."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "READY"
+summary = """Row 2 of the [3][32] block, which FIELD walks over every slot when field_current_map differs from \
+field_previous_map: event flags of scene_played_flags by floor and map, which its comments name (FloorNo, MapNo). It \
+counts G[0x3338] up to 30 and then sets G[0x3339]; sets G[0x350b] and G[0x350c] from G[0xa3ea] and G[0x7f03]; on map \
+0xb clears G[0x3732] and sets G[0x3323], G[0x334b], G[0x3346], G[0x3348] and G[0x3347] by conditions; by map writes \
+G[0x3774], G[0x3335], G[0x373d] and G[0x3732], and by floor G[0x376b] and G[0x376c]. It tests the count of 魔王石 found \
+above 4 (READY@0x8a)."""
+source = "docs/fuukan-data-tables.md (CLOSE, START and READY (the field's entry hooks); GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "$2$READY"
+summary = """The second append's slot of ready_chain_script_ids: it sets G[0x3971] when the six flags G[0x2b2f] to \
+G[0x2b39] (odd cells) are all 1, and clears G[0x3972] on map 0x29."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$1$CLOSE"
+summary = """The first append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$2$CLOSE"
+summary = """The second append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$3$CLOSE"
+summary = """The third append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$4$CLOSE"
+summary = """The fourth append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$1$START"
+summary = """The first append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$2$START"
+summary = """The second append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$3$START"
+summary = """The third append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$4$START"
+summary = """The fourth append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$1$READY"
+summary = """The first append's slot of ready_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$3$READY"
+summary = """The third append's slot of ready_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "$4$READY"
+summary = """The fourth append's slot of ready_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CLOSE, START and READY (the field's entry hooks))"
+
+[[script]]
+name = "CGINIT"
+summary = """The CG gallery: 426 base entries on tabs 0 to 5 (85, 69, 74, 87, 93 and 18), each an EVINIT event \
+(cg_gallery_events) and variant (cg_gallery_variants) at 250 × tab + 10 × thumbnail + k. Every EVINIT pair has one \
+entry. SETMEMOIR and CGVIEWER read them; INIT2 lists the tabs' sheets in cg_tab_sheets (SO041A..F)."""
+source = "docs/fuukan-data-tables.md (CGINIT (the CG gallery); The picture lists INIT2 writes)"
+
+[[script]]
+name = "$1$CGINIT"
+summary = """The first append's layer of CGINIT: 6 entries on tab 20."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "$2$CGINIT"
+summary = """The second append's layer of CGINIT: 23 entries on tab 21."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "$3$CGINIT"
+summary = """The third append's layer of CGINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "$4$CGINIT"
+summary = """The fourth append's layer of CGINIT: 18 entries on tab 23."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "SETMEMOIR"
+summary = """Counts what the extras have unlocked; ROOM runs it. For each CG gallery entry it loads the seen bits \
+event_cg_seen_bits from the shared profile and walks EVINIT, counting each difference with a picture into \
+cg_thumbnail_entry_counts and the seen ones into cg_thumbnail_seen_counts, with the totals cg_entry_count, \
+cg_seen_count and cg_seen_percent. It sets replay_seen_flags for each SPINIT entry whose resource the catalog has \
+unlocked, with replay_seen_count, replay_entry_count and replay_seen_percent; and it lists the MUINIT tracks whose \
+resource is unlocked in music_unlocked_tracks, with music_unlocked_count, music_track_count and \
+music_unlocked_percent."""
+source = "docs/fuukan-data-tables.md (CGINIT (the CG gallery); SPINIT (the replay gallery); MUINIT (the music room))"
+
+[[script]]
+name = "CGMODE"
+summary = """The CG gallery screen of the extras room: it cuts each thumbnail from its tab's sheet in cg_tab_sheets \
+(192 × 108 at (t mod 5) × 200, (t / 5) × 120), draws SETMEMOIR's counts and a locked tile where none is seen, draws \
+the guide's picture and background, and opens CGVIEWER with the tab cg_cursor_tab and the thumbnail \
+cg_cursor_thumbnail."""
+source = "docs/fuukan-data-tables.md (CGINIT (the CG gallery); The picture lists INIT2 writes)"
+
+[[script]]
+name = "CGVIEWER"
+summary = """Shows a CG gallery entry: for the tab and thumbnail CGMODE chose, it reads the entry's event and variant \
+from cg_gallery_events and cg_gallery_variants and walks the EVINIT chain for its pictures."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EVINIT (event CGs); CGINIT (the CG gallery))"
+[script.arguments]
+cg_cursor_tab = "the gallery's tab"
+cg_cursor_thumbnail = "the thumbnail on the tab"
+
+[[script]]
+name = "SPINIT"
+summary = """The replay gallery at 10 × page + slot: the base writes pages 0 to 4 (46 SP scripts) and page 30 (300 \
+OP.MPG, 301 ED.MPG). replay_entries holds the script or movie and replay_kinds its kind: 1 a movie HMODE plays, 2 a \
+script HMODE runs as a scene. INIT2 lists the pages' sheets in replay_page_sheets (SO042A..E, SO042Z at 30)."""
+source = "docs/fuukan-data-tables.md (SPINIT (the replay gallery); The picture lists INIT2 writes)"
+
+[[script]]
+name = "$1$SPINIT"
+summary = """The first append's layer of SPINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SPINIT (the replay gallery))"
+
+[[script]]
+name = "$2$SPINIT"
+summary = """The second append's layer of SPINIT: two entries on page 21."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SPINIT (the replay gallery))"
+
+[[script]]
+name = "$3$SPINIT"
+summary = """The third append's layer of SPINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SPINIT (the replay gallery))"
+
+[[script]]
+name = "$4$SPINIT"
+summary = """The fourth append's layer of SPINIT: three entries on page 23."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SPINIT (the replay gallery))"
+
+[[script]]
+name = "HMODE"
+summary = """The replay screen of the extras room: it draws each page's sheet from replay_page_sheets and reads the \
+SPINIT entries SETMEMOIR marked in replay_seen_flags; it plays a kind-1 entry as a movie and runs a kind-2 entry's \
+script as a scene (system_mode 1, scene_run_mode −1, then 0 again), setting the scene's seen flag. It reads the \
+guide's BGM, picture and background (room_guide_bgm, room_guide_pictures, room_guide_backgrounds)."""
+source = "docs/fuukan-data-tables.md (The mode loop and the scene pass; SPINIT; EUINIT)"
+
+[[script]]
+name = "MUINIT"
+summary = """The music room's tracks 1..28, base only: the resource that unlocks each (music_unlock_resources: 23 BGM \
+WAVs, 3 XWMs, OP.BIN and ED.BIN), which SETMEMOIR tests, its BGM track (music_bgm_numbers, 2..51), which MMODE plays, \
+and its title (music_titles), which no script reads."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$1$MUINIT"
+summary = """The first append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$2$MUINIT"
+summary = """The second append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$3$MUINIT"
+summary = """The third append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$4$MUINIT"
+summary = """The fourth append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "MMODE"
+summary = """The music room of the extras room: it plays MUINIT's tracks by their music_bgm_numbers and reads the \
+guide's BGM (room_guide_bgm). It draws no title: it uses no string global."""
+source = "docs/fuukan-data-tables.md (MUINIT (the music room); EUINIT (the extras room's guides))"
+
+[[script]]
+name = "SNINIT"
+summary = """BGM positions: three cells for each of 17 base tracks (3..60) in bgm_track_positions, columns 1 to 3 \
+(column 0 is never written; column 1 is column 2 plus column 3). Before a track restarts, 234 scripts and INIT2 pass \
+columns 0 and 1 to op 0x35c and columns 2, 3 and −1 to op 0x35d; an append's track reads row (track & 0xffffff) + 60. \
+What the two ops do is not decoded."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SNINIT (BGM positions))"
+
+[[script]]
+name = "$1$SNINIT"
+summary = """The first append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SNINIT (BGM positions))"
+
+[[script]]
+name = "$2$SNINIT"
+summary = """The second append's layer of SNINIT: rows 61, 62, 65 and 67, the append's tracks."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SNINIT (BGM positions))"
+
+[[script]]
+name = "$3$SNINIT"
+summary = """The third append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SNINIT (BGM positions))"
+
+[[script]]
+name = "$4$SNINIT"
+summary = """The fourth append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; SNINIT (BGM positions))"
+
+[[script]]
+name = "EUINIT"
+summary = """The extras room's guide 1: character 14 (room_guide_character_ids), weight 50 in the random draw \
+(room_guide_weights), BGM 41 (room_guide_bgm), the standing picture CS014AAA (room_guide_pictures), the background \
+(room_guide_backgrounds, BG016CA) and five voice lines (room_guide_voices). ROOM, CGMODE, HMODE and MMODE read the \
+guide's cells."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$1$EUINIT"
+summary = """The first append's layer of EUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$2$EUINIT"
+summary = """The second append's layer of EUINIT: guide 2, character 19, weight 50, BGM 52, the standing picture \
+$2$CS019AAA and five voice lines."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$3$EUINIT"
+summary = """The third append's layer of EUINIT: guide 3, character 51, weight 30, BGM 52, the standing picture \
+CS051AAG and five voice lines."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$4$EUINIT"
+summary = """The fourth append's layer of EUINIT: guide 4, character 2, weight 50, BGM 41, the standing picture \
+CS002AAA and five voice lines."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "ROOM"
+summary = """The extras room: it sets extras_room_active; its guide room_guide_id is 1, or, once bit 0 of \
+extras_random_guide_bits is set (GAMECLEAR sets it, in the shared profile), one drawn by room_guide_weights. It \
+restarts the guide's BGM through SNINIT's positions, draws the guide's standing picture through READCS (centred on x \
+280, bottom at 900) on its background, plays its voice lines by its character's voice setting (unit_sexes, \
+unit_voice_characters, voice_setting_by_character) unless voice_mute_switches mutes them, runs SETMEMOIR and draws the \
+CG totals. Its screens are CGMODE, HMODE and MMODE."""
+source = "docs/fuukan-data-tables.md (The mode loop and the scene pass; CGINIT; EUINIT)"
+
+[[script]]
+name = "VIINIT"
+summary = """The glossary, 47 entries (ids 1..57), base only: the book's tab (glossary_tabs), the sort key, the scenes \
+that unlock each of the ten description lines (glossary_line_conditions, six a line, scene + 1), the picture \
+(VI001..VI057), the name and the lines. INFOVO draws it."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$1$VIINIT"
+summary = """The first append's layer of VIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$2$VIINIT"
+summary = """The second append's layer of VIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$3$VIINIT"
+summary = """The third append's layer of VIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$4$VIINIT"
+summary = """The fourth append's layer of VIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "INFOVO"
+summary = """The glossary book of INFO: it sorts VIINIT's entries by glossary_sort_keys within the tab and shows a \
+description line when its first condition is 0 or one of its scenes has its scene_seen_flags cell set; it keeps a read \
+mark per entry in glossary_read_flags, loaded from and stored to the shared profile."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "CIINIT"
+summary = """The character book, 51 base entries (ids 1..71): the sort key, five speaker_met_marks indexes \
+(profile_unlock_marks: an entry counts as known in INFO's completion count when its first cell's mark is set; cells 1 \
+to 4 are not decoded), the scenes that unlock each of five description lines (profile_line_conditions, scene + 1), the \
+standing picture, the name and the lines. INFOCH draws it."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "$1$CIINIT"
+summary = """The first append's layer of CIINIT: four entries, with their unlock marks."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "$2$CIINIT"
+summary = """The second append's layer of CIINIT: twelve entries, with the scenes that unlock their lines."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "$3$CIINIT"
+summary = """The third append's layer of CIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "$4$CIINIT"
+summary = """The fourth append's layer of CIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "INFOCH"
+summary = """The character book of INFO: it sorts CIINIT's entries by profile_sort_keys, draws the standing picture, \
+and shows a description line as INFOVO does, by its scenes' scene_seen_flags; its read marks are profile_read_flags, \
+kept in the shared profile."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; CIINIT (the character book))"
+
+[[script]]
+name = "BIINIT"
+summary = """The rules and settings book, ids 1..39, base only: tab 1, the sort key, the picture BI000, the name \
+(【初期設定】 チュートリアル …) and ten description lines. INFOBA draws it."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "$1$BIINIT"
+summary = """The first append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "$2$BIINIT"
+summary = """The second append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "$3$BIINIT"
+summary = """The third append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "$4$BIINIT"
+summary = """The fourth append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "INFOBA"
+summary = """The rules and settings book of INFO: it sorts BIINIT's entries by rule_book_sort_keys and loads \
+rule_book_unlocked_flags from the shared profile. No script writes those flags by their base, so what unlocks an entry \
+is not decoded."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; BIINIT (the rules and settings book))"
+
+[[script]]
+name = "FAINIT"
+summary = """The objectives, 110 base (ids 1..175): the sort key, the played flags that open each \
+(objective_required_flags, flag + 1, all needed), those that set bit 2 (objective_bit2_required_flags) and bit 1 \
+(objective_bit1_required_flags) of its state, a floor (objective_floors, which DUNGEON marks for an open objective), \
+the name and four lines of story. No layer writes the block conditions. SETFATE and INFOFA read them."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "$1$FAINIT"
+summary = """The first append's layer of FAINIT: six objectives."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "$2$FAINIT"
+summary = """The second append's layer of FAINIT: four objectives."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "$3$FAINIT"
+summary = """The third append's layer of FAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "$4$FAINIT"
+summary = """The fourth append's layer of FAINIT: five objectives."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "SETFATE"
+summary = """Keeps the objectives' states, objective_states, after every scene and at the start of a game: while bits \
+1 and 2 of a state are clear it recomputes bit 0, open, from FAINIT's open and block conditions; for an open objective \
+it sets bit 1 or bit 2 when that bit's conditions are all played and none of its blocks is. A condition v means flag v \
+− 1 of scene_played_flags; an objective with no name is skipped."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "INFOFA"
+summary = """The objectives book of INFO: it sorts FAINIT's objectives by objective_sort_keys, draws their lines and a \
+different stamp for bit 1 and bit 2 of objective_states (which one is success is not decoded), and keeps a read mark \
+in objective_read_flags."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; FAINIT (the objectives))"
+
+[[script]]
+name = "OPINIT1"
+summary = """The options panel's 62 items, base only, by page (1..13 and 31) and item (1..8): the tab \
+(option_item_tabs), the order within the page (option_item_sort_codes), the control kind (option_item_controls), a \
+gauge style (option_item_gauge_styles, not decoded), the maximum and the step (option_item_maximums, \
+option_item_steps; nothing writes option_item_minimums), the name and two help lines. CONFIG1 and CONFIGCV draw them; \
+which global an item sets is CONFIG1's code."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$1$OPINIT1"
+summary = """The first append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$2$OPINIT1"
+summary = """The second append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$3$OPINIT1"
+summary = """The third append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$4$OPINIT1"
+summary = """The fourth append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "OPINIT2"
+summary = """The order of the options panel's pages 1..13 (option_page_orders, 10..120), base only, by which CONFIG1 \
+orders the items."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$1$OPINIT2"
+summary = """The first append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$2$OPINIT2"
+summary = """The second append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$3$OPINIT2"
+summary = """The third append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "$4$OPINIT2"
+summary = """The fourth append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options panel))"
+
+[[script]]
+name = "GSINIT"
+summary = """The new-game settings, base only: ids 1 チュートリアル, 11 仲間, 21 クローンモード and 22 周回イベント, their kinds 1, 2, 3 and \
+3 (new_game_option_kinds) and the help script GSMES (new_game_option_help_scripts); no script reads the names. \
+GAMESTART sorts the settings by kind and draws kind 1 from new_game_tutorial_setting, kind 2 from a bit of \
+new_game_party_bits and kind 3 from a bit of new_game_switch_bits."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+
+[[script]]
+name = "$1$GSINIT"
+summary = """The first append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+
+[[script]]
+name = "$2$GSINIT"
+summary = """The second append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+
+[[script]]
+name = "$3$GSINIT"
+summary = """The third append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+
+[[script]]
+name = "$4$GSINIT"
+summary = """The fourth append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+
+[[script]]
+name = "GSMES"
+summary = """The new-game settings' help, which GAMESTART runs when the selection changes: it dispatches on the \
+selected setting."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; GSINIT (the new-game settings))"
+[script.arguments]
+new_game_cursor_option = "the setting selected"
+
+[[script]]
+name = "TUINIT"
+summary = """The tutorials' windows: 48 tutorials (ids 1..50), base only, each window's x (tutorial_window_x: 70, 470 \
+or 770) and y (tutorial_window_y, 110..640), which TUTORIAL reads."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$1$TUINIT"
+summary = """The first append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$2$TUINIT"
+summary = """The second append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$3$TUINIT"
+summary = """The third append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$4$TUINIT"
+summary = """The fourth append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "TUMES"
+summary = """Each tutorial's pages, slot 0 of tumes_chain_script_ids: it dispatches on the tutorial (48 ids) and the \
+page, and sets bit 0 of tutorial_page_bits when it handles a page; bit 1, set once a tutorial, looks like the \
+last-page mark, which TUTORIAL tests where it steps the page."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+[script.arguments]
+tutorial_id = "the tutorial"
+tutorial_page = "the page"
+
+[[script]]
+name = "$1$TUMES"
+summary = """The first append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$2$TUMES"
+summary = """The second append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$3$TUMES"
+summary = """The third append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "$4$TUMES"
+summary = """The fourth append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Scenes, extras and progression; TUINIT and TUMES (the tutorials))"
+
+[[script]]
+name = "TUTORIAL"
+summary = """Shows the tutorial a screen asked for: it clears the request and leaves when new_game_tutorial_setting is \
+1 or the tutorial's tutorial_seen_flags mark is 1; otherwise it lays its text window and frame at TUINIT's place and, \
+for each page, walks the TUMES chain while tutorial_page_bits is 0. At the end it sets the seen mark and stores it in \
+the shared profile."""
+source = "docs/fuukan-data-tables.md (GSINIT (the new-game settings); TUINIT and TUMES (the tutorials))"
+[script.arguments]
+tutorial_id = "the tutorial a screen asks for"
+
+# ---- people: units, speakers, voices, classes and parties
+
+[[script]]
+name = "CNINIT"
+summary = """Speakers, 88 in the base (ids 1..973; a speaker id is an EBINIT unit id): the full name (speaker_names), \
+up to six name forms for the ADV page's plate (speaker_name_forms, chosen by the scene's name form G[0x4323]) and the \
+text history's two faces (speaker_history_pictures; HISTORY takes the second when the form is 4 or more). The plate \
+shows the full name when bit 0 of speaker_full_name_option is set and the form is 0, else the name form, else ？？？？; at \
+form 0 the scene also sets the speaker's speaker_met_marks mark and stores it in the shared profile."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CNINIT (speakers))"
+
+[[script]]
+name = "$1$CNINIT"
+summary = """The first append's layer of CNINIT: speakers 15..18."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CNINIT (speakers))"
+
+[[script]]
+name = "$2$CNINIT"
+summary = """The second append's layer of CNINIT: speakers 19, 22..29 and 966."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CNINIT (speakers))"
+
+[[script]]
+name = "$3$CNINIT"
+summary = """The third append's layer of CNINIT: speaker 38, names only."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CNINIT (speakers))"
+
+[[script]]
+name = "$4$CNINIT"
+summary = """The fourth append's layer of CNINIT: speakers 39, 42, 43, 53 and 59, names only."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CNINIT (speakers))"
+
+[[script]]
+name = "EBINIT"
+summary = """Units, 284 in the base (ids 1..985). Every record writes the sex (unit_sexes) and voice character \
+(unit_voice_characters) the ADV page reads for a speaker, and the sort key; 30 write only those, speakers with a voice \
+and no unit. The 360 with stats have names and titles, a bestiary mark, a footprint, an armor type, a race, a routine \
+(unit_routines, which RTN walks for an enemy), cards, skill levels, a start level, a level cap, an auto-level divisor, \
+base stats and growth (ＨＰ, 物理攻撃, 物理防御, 魔法攻撃, 魔法防御, 命中, 回避), an experience reward, drop items and chances, pictures and \
+voices; unit_battle_bgm gives a boss's battle music. The 34 with a person id (unit_person_ids) are the joinable \
+characters, with a position class, initial equipment, portraits and a status picture; nine of them (5, 6, 8..12, 43 \
+and 53) are hireable, with a price, a number of stays and the hire screen's lines, and four retire by a story flag \
+(unit_retire_flags). SETEN copies an enemy's record into a battle slot; UNITECH, CALCREVISE and SETCH read a \
+character's."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "$1$EBINIT"
+summary = """The first append's layer of EBINIT: 15 units (15..18, 381..384, 626..632), each stamped 1 in \
+unit_append_stamps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "$2$EBINIT"
+summary = """The second append's layer of EBINIT: 74 units (19, 22..29 and 65 ids from 231 to 974), each stamped 2 in \
+unit_append_stamps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "$3$EBINIT"
+summary = """The third append's layer of EBINIT: units 38 and 896, each stamped 3 in unit_append_stamps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "$4$EBINIT"
+summary = """The fourth append's layer of EBINIT: 15 units (39, 42, 43, 53, 59, 689..691, 731..733, 831, 832, 897 and \
+898), each stamped 4 in unit_append_stamps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "SETEN"
+summary = """Puts an enemy into a battle slot (G[0x6b6408]): it sets the slot's unit, side 2, level and stats, clears \
+its boosts and use counts, and copies the unit's EBINIT fields: names, footprint, race, armor type, equipment, cards, \
+skill levels, pictures and voices. The level moves from unit_start_levels toward the leader's level by \
+unit_auto_level_divisors, plus a random spread from the floor's table, between unit_start_levels and unit_level_caps; \
+a stat is base + (level − start level) × growth / 100."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+[script.arguments]
+current_unit_id = "the unit, an EBINIT id"
+
+[[script]]
+name = "CVINIT"
+summary = """Voice settings 0..45, 31 in the base (0..26 and 31..34): 0 the narration (ナレーション), 1 to 3 the generic \
+male, female and sexless voices, the rest the voiced characters. For each the default name colour \
+(voice_setting_colors), the speaker whose met mark lists it in the options (voice_setting_speakers), the sample voice, \
+the options' pictures and labels and, for settings 1 to 3, a description; and voice_setting_by_character, a map from \
+voice character to setting. The ADV page takes the setting from that map by the speaker's unit_voice_characters, else \
+1, 2 or 3 by the speaker's sex, mutes it by voice_mute_switches or male_voice_off and plays it at its voice_volumes \
+entry."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "$1$CVINIT"
+summary = """The first append's layer of CVINIT: voice settings 27..30."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "$2$CVINIT"
+summary = """The second append's layer of CVINIT: voice settings 35..44."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "$3$CVINIT"
+summary = """The third append's layer of CVINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "$4$CVINIT"
+summary = """The fourth append's layer of CVINIT: voice setting 45."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "CONFIG2"
+summary = """The voice options: it lists a CVINIT voice setting once its speaker's speaker_met_marks mark is set, with \
+its sample, picture and label, and for settings 1 to 3 its description."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CVINIT (voice settings))"
+
+[[script]]
+name = "CONFIGCV"
+summary = """The options of the voice settings, drawn from OPINIT1's items: it lists a CVINIT setting once its \
+speaker's speaker_met_marks mark is set, with its picture and label, plays its sample, and changes voice_volumes."""
+source = "docs/fuukan-data-tables.md (INITCONFIG (the options); CVINIT (voice settings))"
+
+[[script]]
+name = "CCINIT"
+summary = """Character 1's five rank titles, base only: the title (rank_titles, 下隷士 … 迎撃王) and the rank certificate \
+item each needs (rank_required_items, items 1..5, the 階級証). No layer writes the level a rank needs or the bonuses \
+CALCREVISE reads, so the ranks give titles only."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+
+[[script]]
+name = "$1$CCINIT"
+summary = """The first append's layer of CCINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+
+[[script]]
+name = "$2$CCINIT"
+summary = """The second append's layer of CCINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+
+[[script]]
+name = "$3$CCINIT"
+summary = """The third append's layer of CCINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+
+[[script]]
+name = "$4$CCINIT"
+summary = """The fourth append's layer of CCINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+
+[[script]]
+name = "CALCCC"
+summary = """Raises a character's rank: it walks ranks 1 to 9, and a rank with a title whose bit in \
+character_rank_bits is clear passes when the level (or the start level, at level 0) reaches rank_required_levels, \
+which nothing writes, and the rank's rank_required_items item is held. A passing rank sets its bit and raises \
+character_ranks to it; SETCH then shows its title in place of the unit's."""
+source = "docs/fuukan-data-tables.md (CCINIT (rank titles) and CALCCC)"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "CLINIT"
+summary = """Alternative clothes, ids 10 × character + clothes 1..3, one record in the base (character 8): the sort \
+key, a party skill and level the clothes need (clothes_required_skills, clothes_required_skill_levels), story flags, \
+NKINIT's outfit flag (clothes_scene_flags), and the status picture, portraits, card pictures, battle picture, cut-in \
+picture and voices that replace the character's own. SETCLOTH picks the clothes a character wears; SETCH applies \
+them."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+
+[[script]]
+name = "$1$CLINIT"
+summary = """The first append's layer of CLINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+
+[[script]]
+name = "$2$CLINIT"
+summary = """The second append's layer of CLINIT: 28 clothes records."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+
+[[script]]
+name = "$3$CLINIT"
+summary = """The third append's layer of CLINIT: one clothes record, for character 38."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+
+[[script]]
+name = "$4$CLINIT"
+summary = """The fourth append's layer of CLINIT: three clothes records, for characters 39, 42 and 59."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+
+[[script]]
+name = "SETCLOTH"
+summary = """Picks the clothes a character wears: it sorts the character's ten CLINIT clothes by clothes_sort_keys and \
+takes the first with a nonzero key whose conditions pass (the party_skill_levels level, the rank, the required and the \
+excluding story flags) into clothes_chosen, 0 for none. SYSTEM4 preloads it into script slot 0x1d, which EMPLOY and \
+NKINIT call; EMPLOY stores the result in the character's character_clothes."""
+source = "docs/fuukan-data-tables.md (CLINIT (clothes) and SETCLOTH)"
+[script.arguments]
+character_arg_id = "the character"
+
+[[script]]
+name = "SETCH"
+summary = """Puts a party member into a battle slot from the saved character state: SETCHPARAM copies the state, and \
+SETCH adds the worn clothes' (character_clothes) card pictures, battle picture, cut-in picture and voices over the \
+unit's where set, shows the rank's title in place of the unit's, and copies bit 0 of character_logic_switches into the \
+slot."""
+source = "docs/fuukan-data-tables.md (CCINIT and CALCCC; CLINIT and SETCLOTH; The characters' state)"
+[script.arguments]
+fellow_screen_character_id = "the character"
+
+[[script]]
+name = "SETCHPARAM"
+summary = """Copies a character's state, which CALCREVISE computes, into a battle slot; SETCH runs it."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+
+[[script]]
+name = "UNITECH"
+summary = """Makes a character join. It sets current_unit_id to the character; on a first join (level 0) it takes the \
+unit's start level, its initial equipment into character_equipment and the bag, its drop items into the bag and its \
+cards into character_cards, then runs SETLOGIC, CALCCC and CALCREVISE (a returning character only CALCCC and \
+CALCREVISE). It sets bit 0 of character_flags, marks the character present (bit 16) unless it is, running CALCCLAN, \
+and sets bits by its argument G[0x185444]: 0 a story join (bit 4), 1 hired (bit 3, the stay count zeroed), 2 the \
+carry-over (bit 2). It runs SETCHLIST and, when auto_placement_bits allow, puts the character on a cell of the chosen \
+formation that SETSALLY finds."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "ADDEXP"
+summary = """Gives a character experience: below its level cap, the lower of unit_level_caps and trade_fact_level_cap, \
+it adds the amount G[0x185444] to character_exp and raises the level while the experience reaches (level² / 2 + 1) × \
+120, taking that much off each time; experience is capped at 999,999, and a character at the cap keeps 0. A changed \
+level reruns CALCCC and CALCREVISE."""
+source = "docs/fuukan-data-tables.md (EBINIT (units); The characters' state)"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "CALCREVISE"
+summary = """Recomputes a character's derived state from the saved cells: a joined character uses its level, \
+experience and character_equipment, one not yet joined its unit's start level and initial equipment, so EMPLOY can \
+show a unit before hiring it; a guest's items replace equipment slots. It computes character_stats \
+(character_stat_bonuses + base + (level − start level) × growth / 100), the skill levels with \
+character_added_skill_levels, the effective equipment, the equipment's skills and character_skill_levels capped by \
+trade_fact_skill_level_cap, each item's stats through CALCARM and the armor type, and clamps the stats by \
+battle_stat_limits. The rank bonuses it adds are all 0."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "SETCHLIST"
+summary = """Lists the characters with bit 0 of character_flags set into character_list, sorted by the mode G[0xd14b] \
+& 0xffff (1 the level, 2 the class, 3 unit_position_classes, else unit_sort_keys), reversed by the mode's bit 16, with \
+those the filter G[0xd14a] hides at the end. It classes a character 3 when bit 17 or 18 is set, 2 when bit 1 is clear, \
+1 when bit 3 is set, else 0. INIT2 runs it on every boot and load, so the list is rebuilt, not saved."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+
+[[script]]
+name = "SETRETIRE"
+summary = """Clears character_retired, then, for each unit whose unit_retire_flags story flag is set, sets bit 0, and \
+bit 1 too unless bit 0 of new_game_switch_bits is set."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; EBINIT (units))"
+
+[[script]]
+name = "EMPLOY"
+summary = """Hires one of EBINIT's nine hireable units: it draws the hire screen's lines and the unit, shown through \
+CALCREVISE before hiring, reads unit_hire_prices and refuses a price above money_gp, takes it and runs UNITECH with \
+argument 1. It runs SETCLOTH and stores the result in the character's character_clothes."""
+source = "docs/fuukan-data-tables.md (EBINIT (units); CLINIT (clothes) and SETCLOTH; The characters' state)"
+
+[[script]]
+name = "STAY"
+summary = """Counts a hired character's stays in character_stay_counts and lays it off (LAYOFFCH) when the count \
+reaches unit_hire_stays, drawing its parting line. It is mode 10 of SYSTEM4's loop, and offers scenes through SCJUMP's \
+context 5 when G[0x1d187f] is 0. It adds 1 to town_day_counter, the day SETSALE restocks the studio by."""
+source = "docs/fuukan-data-tables.md (EBINIT; SCJUMP; SHINIT)"
+
+[[script]]
+name = "LAYOFFCH"
+summary = """Lays a hired character off: it clears bit 3 of character_flags and, for a character the story did not \
+bring, bit 1 too, setting bit 2 or clearing bit 16 by the carry-over option, and zeroes the stay count; then it runs \
+REGULATEBRING, CALCCLAN and SETCHLIST."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+
+[[script]]
+name = "LEAVECH"
+summary = """A character leaves: it sets bit 17 of character_flags, or bits 2 and 18 when bit 0 of \
+new_game_switch_bits is set, and clears bit 1; then it runs REGULATEBRING, CALCCLAN and SETCHLIST."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; The characters' state)"
+
+[[script]]
+name = "FOINIT"
+summary = """The formations, ids 1..17, 11 in the base (1..10 and 15): the 5 × 5 grid (formation_cells: the position \
+classes that may stand on a cell, the cells that must be filled for the boost, and each cell's boost group, 1 or 2), \
+the two groups' seven stat boosts (formation_boosts), the 秘伝書 item a formation needs (formation 1 none), the picture \
+(FN001..FN017), the name and six lines of text. FELLOWFORM lists them, SETSALLY places characters, CHECKFORM drops a \
+formation whose required cell is empty, and SETBOOST adds the boosts in battle."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "$1$FOINIT"
+summary = """The first append's layer of FOINIT: formations 11..14."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "$2$FOINIT"
+summary = """The second append's layer of FOINIT: formations 16 and 17."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "$3$FOINIT"
+summary = """The third append's layer of FOINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "$4$FOINIT"
+summary = """The fourth append's layer of FOINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "FELLOWFORM"
+summary = """The party's formation screen: it walks formations 1 to 19, sorts them by their item's item_sort_keys, and \
+lists one when it needs no item or the item is held; it shows the boosts and the texts, and places characters on the \
+grid by their unit_position_classes (formation_placements, saved)."""
+source = "docs/fuukan-data-tables.md (EBINIT (units); FOINIT (formations))"
+
+[[script]]
+name = "SETSALLY"
+summary = """Places a character on the chosen formation: a cell takes a unit whose unit_position_classes bits it \
+allows, and a formation may not hold two units of one person (unit_person_ids). UNITECH puts a joining character on \
+the cell it finds (G[0x903897])."""
+source = "docs/fuukan-data-tables.md (EBINIT (units); The characters' state; FOINIT (formations))"
+
+[[script]]
+name = "CHECKFORM"
+summary = """Before a battle: it sets the battle's formation to 0 when a cell that must be filled holds a character \
+whose character_flags & 0x30001 is not 0x10001, or when G[0x6b16af] is set."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; FOINIT (formations))"
+
+[[script]]
+name = "CHECKSALLY"
+summary = """Before a battle: it copies formation_chosen into the battle's formation G[0x6b16ae], or 0 when \
+battle_guest names a guest sortie, which it hands to SETGUEST and writes into the party's 5 × 5 grid, or in the arena \
+when arena_mode is 1 and arena_page is 1 or 2. It copies party_leader into current_character_id."""
+source = "docs/fuukan-data-tables.md (FOINIT; FSINIT; INIT and INITGAME)"
+
+[[script]]
+name = "SETBOOST"
+summary = """Adds the formation's boosts in battle: it zeroes battle_unit_stat_boosts, records which side-1 unit \
+stands on each formation cell, gives no boost when a cell that must be filled is empty, and otherwise adds the boost \
+of each filled cell's group to its unit. It walks the SETSSBOOST chain."""
+source = "docs/fuukan-data-tables.md (FOINIT (formations); Hook chains)"
+
+[[script]]
+name = "FSINIT"
+summary = """Guest sorties 1 to 5, slot 0 of fsinit_chain_script_ids, base only: each branch sets chain_handled and \
+writes one or two guests' characters, columns and rows (guest_characters, guest_columns, guest_rows). Sorties 1, 2, 4 \
+and 5 put one guest at column 3, row 3 (characters 1, 5, 9 and 20); sortie 3 puts characters 1 and 7 at columns 4 and \
+2 of row 3. It writes no story-flag test and no equipment. No script names sortie 2."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+[script.arguments]
+guest_sortie_in_play = "the guest sortie, 1 to 5"
+
+[[script]]
+name = "$1$FSINIT"
+summary = """The first append's slot of fsinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+
+[[script]]
+name = "$2$FSINIT"
+summary = """The second append's slot of fsinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+
+[[script]]
+name = "$3$FSINIT"
+summary = """The third append's slot of fsinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+
+[[script]]
+name = "$4$FSINIT"
+summary = """The fourth append's slot of fsinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+
+[[script]]
+name = "SETGUEST"
+summary = """Fills a guest sortie: it clears the guest arrays and, unless the sortie is 0, walks the FSINIT chain with \
+the stop flag; then it checks each guest, dropping one outside columns and rows 1 to 5 or failing its story flags, and \
+sets up each other guest through CALCREVISE with its equipment. CHECKSALLY is its only caller."""
+source = "docs/fuukan-data-tables.md (FSINIT (guest sorties, on demand))"
+[script.arguments]
+guest_sortie_in_play = "the guest sortie; 0 does nothing"
+
+[[script]]
+name = "RTN"
+summary = """Chooses a battle unit's action, when BTLMAIN asks for the acting unit. A unit of side 1 walks its \
+character's 14 logic rows (logic_conditions, logic_actions, skipping a row logic_disabled marks); another unit walks \
+the RTINIT steps of its EBINIT routine (by chance, card slot, use limit, first turn and interval). Each candidate puts \
+its parameters in routine_params_in_work, runs SETBOUND and its provider script from routine_provider_scripts; the \
+first that sets routine_provider_result wins, and when none does the unit takes card 1, 防御. A row's action is a card, \
+which must suit the logic's target_logic_card_classes, the unit's first card when negative, or an item from 1000 up. A \
+success adds one to card_uses_spent or to the step's routine_step_use_counts."""
+source = "docs/fuukan-data-tables.md (RTN (how a battle unit chooses its action))"
+
+[[script]]
+name = "GAINIT"
+summary = """Targeting logics, 75 in the base (ids 1..244): the name (ランダムに選んだ敵 …), the sort key, the provider kind \
+(target_logic_kinds: 1 a random enemy, 2 the nearest, 3 the farthest, 16 a race …), its parameters, the card classes \
+it suits and, for kind 74, the person it waits for. LOINIT's and the player's logic rows name them, RTN runs their \
+providers and SELLOGIC lists them."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; GAINIT (targeting logics))"
+
+[[script]]
+name = "$1$GAINIT"
+summary = """The first append's layer of GAINIT: logics 221..224."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; GAINIT (targeting logics))"
+
+[[script]]
+name = "$2$GAINIT"
+summary = """The second append's layer of GAINIT: logics 231..239."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; GAINIT (targeting logics))"
+
+[[script]]
+name = "$3$GAINIT"
+summary = """The third append's layer of GAINIT: logic 240."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; GAINIT (targeting logics))"
+
+[[script]]
+name = "$4$GAINIT"
+summary = """The fourth append's layer of GAINIT: logics 241..244."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; GAINIT (targeting logics))"
+
+[[script]]
+name = "SELLOGIC"
+summary = """The list of conditions FELLOWLOGIC opens for a logic row: it sorts the 1000 GAINIT logics by \
+target_logic_sort_keys, leaves out one that suits no card class, lists a kind-74 logic only when its person is in the \
+party, and draws a mark per card class."""
+source = "docs/fuukan-data-tables.md (GAINIT; LOINIT)"
+
+[[script]]
+name = "FELLOWLOGIC"
+summary = """The player's editor of a character's 14 logic rows: SELCARD picks a row's action and SELLOGIC its \
+condition; it exchanges two rows, flips a row's logic_disabled switch, sets and clears character_logic_switches, and \
+draws in red an action that does not suit the row's logic."""
+source = "docs/fuukan-data-tables.md (The characters' state; RTN; LOINIT)"
+[script.arguments]
+fellow_screen_character_id = "the character whose rows are edited"
+
+[[script]]
+name = "SELCARD"
+summary = """Picks a logic row's action for FELLOWLOGIC, drawing in red a card that does not suit the row's logic."""
+source = "docs/fuukan-data-tables.md (RTN; LOINIT)"
+
+[[script]]
+name = "LOINIT"
+summary = """The characters' first battle logic, slot 0 of loinit_chain_script_ids: for 15 base characters (1, 3..14, \
+20 and 21) a branch writes the first 3 to 5 of the 14 logic rows, each a GAINIT condition (logic_conditions) and an \
+action (logic_actions: −1 the unit's first card, 1 防御, another CDINIT card, or an item from 1000 up), and sets \
+chain_handled. SETLOGIC walks it at a character's first join. The rows lie below the saved prefix, so the player's \
+edits are saved; GAMECLEAR also stores them in the shared profile for the carry-over."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "$1$LOINIT"
+summary = """The first append's slot of loinit_chain_script_ids: the first logic rows of characters 15..18."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "$2$LOINIT"
+summary = """The second append's slot of loinit_chain_script_ids: the first logic rows of characters 19 and 22..29."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "$3$LOINIT"
+summary = """The third append's slot of loinit_chain_script_ids: the first logic rows of character 38."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "$4$LOINIT"
+summary = """The fourth append's slot of loinit_chain_script_ids: the first logic rows of characters 39, 42, 43, 53 \
+and 59."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "SETLOGIC"
+summary = """Walks the LOINIT chain with the stop flag when the character is not 0; it clears nothing. UNITECH runs it \
+at a character's first join."""
+source = "docs/fuukan-data-tables.md (LOINIT (the characters' first battle logic, on demand))"
+[script.arguments]
+current_character_id = "the character, below 100"
+
+[[script]]
+name = "RTINIT"
+summary = """Unit routines, keyed 100 × routine + step: 52 routines with 284 steps in the base (routine 4 is written \
+twice, the second copy, of eight steps, winning). Each step has a provider kind (0 ends the routine), a chance, a card \
+slot, two parameters (no layer writes the third), a use limit, an interval and a first turn. RTN walks the routine \
+EBINIT's unit_routines names for a unit off side 1."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; RTINIT (unit routines))"
+
+[[script]]
+name = "$1$RTINIT"
+summary = """The first append's layer of RTINIT: routines 46 and 48, eight steps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; RTINIT (unit routines))"
+
+[[script]]
+name = "$2$RTINIT"
+summary = """The second append's layer of RTINIT: 27 routines (61..76, 78..81, 83..89), 211 steps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; RTINIT (unit routines))"
+
+[[script]]
+name = "$3$RTINIT"
+summary = """The third append's layer of RTINIT: routine 90, four steps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; RTINIT (unit routines))"
+
+[[script]]
+name = "$4$RTINIT"
+summary = """The fourth append's layer of RTINIT: routines 91..100, 34 steps."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; RTINIT (unit routines))"
+
+[[script]]
+name = "CMINIT"
+summary = """Card combinations 1..59, 47 in the base: the card two ingredient cards make \
+(command_combination_result_cards, cards 801..983) and the two ingredients (command_combination_ingredient_cards). \
+SELACT lists the ones the acting unit can play."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "$1$CMINIT"
+summary = """The first append's layer of CMINIT: combination 48."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "$2$CMINIT"
+summary = """The second append's layer of CMINIT: combinations 49..58."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "$3$CMINIT"
+summary = """The third append's layer of CMINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "$4$CMINIT"
+summary = """The fourth append's layer of CMINIT: combination 59."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "SELACT"
+summary = """Lists the card combinations the acting unit can play: slot 0 is the card in play, then up to five CMINIT \
+combinations in id order whose ingredients the unit's five-card list holds."""
+source = "docs/fuukan-data-tables.md (People: units, speakers, voices, classes and parties; CMINIT (card combinations))"
+
+[[script]]
+name = "ESINIT"
+summary = """Enemy formations, slot 0 of esinit_chain_script_ids, 317 in the base (101..1503): for a formation a \
+branch fills slots 0 to 14 of SETPARTY's arrays (the enemy unit party_slot_units, its field area, its column and row \
+ranges, a chance, a required and a forbidding story flag, and a link to another slot) and sets chain_handled. Twelve \
+base branches (1341..1343, 1361..1363, 1366..1368 and 1401..1403) write only the stop flag. BTLMAIN runs it through \
+SETPARTY for each of the battle's five waves, ARENAMATCH for a match's."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "$1$ESINIT"
+summary = """The first append's slot of esinit_chain_script_ids: 11 enemy formations (701..1604)."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "$2$ESINIT"
+summary = """The second append's slot of esinit_chain_script_ids: 54 enemy formations (711..1704)."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "$3$ESINIT"
+summary = """The third append's slot of esinit_chain_script_ids: enemy formation 801."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "$4$ESINIT"
+summary = """The fourth append's slot of esinit_chain_script_ids: 15 enemy formations (811..1724)."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "SETPARTY"
+summary = """Fills an enemy formation: it clears eleven arrays of 16 cells and, unless the formation is 0, walks the \
+ESINIT chain with the stop flag."""
+source = "docs/fuukan-data-tables.md (ESINIT (enemy formations, on demand))"
+[script.arguments]
+party_formation_in_play = "the enemy formation id"
+
+[[script]]
+name = "PAINIT"
+summary = """Battle packs, slot 0 of painit_chain_script_ids, 43 in the base (1..47 and 999): for a pack a branch \
+fills up to 46 entries of SETPACK's arrays: a field or weather card (pack_entry_cards), its chance, wait and uses, a \
+party skill and a range of its level, a character who must take part, a margin by which one side must outnumber the \
+other, and two story-flag tests. It sets no stop flag. BTLMAIN loads pack 999 for every battle, then the battle's pack \
+(battle_pack)."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+[script.arguments]
+pack_in_play = "the pack id"
+
+[[script]]
+name = "$1$PAINIT"
+summary = """The first append's slot of painit_chain_script_ids: pack 43."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+[script.arguments]
+pack_in_play = "the pack id"
+
+[[script]]
+name = "$2$PAINIT"
+summary = """The second append's slot of painit_chain_script_ids: packs 48..57."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+[script.arguments]
+pack_in_play = "the pack id"
+
+[[script]]
+name = "$3$PAINIT"
+summary = """The third append's slot of painit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+
+[[script]]
+name = "$4$PAINIT"
+summary = """The fourth append's slot of painit_chain_script_ids: pack 58."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+[script.arguments]
+pack_in_play = "the pack id"
+
+[[script]]
+name = "SETPACK"
+summary = """Fills a battle pack: it clears eleven arrays of 100 cells and, unless the pack is 0, calls every slot of \
+the PAINIT chain, with no stop test."""
+source = "docs/fuukan-data-tables.md (PAINIT (battle packs: the field's cards and events, on demand))"
+[script.arguments]
+pack_in_play = "the pack id"
+
+# ---- items, skills, cards and the battle
+
+[[script]]
+name = "ITINIT"
+summary = """Items, 452 in the base (ids 1..3699, 561 in all): the name and description, the sort key, the item book \
+mark, the class (1..4: 道具, 武器, 防具, 装飾) and the kind within it (named by AFINIT's grid), the characters who may wear it \
+and the weapon-mastery family and level it needs, the element, the skill family and level it gives in each of three \
+quality brackets, the base stat row, the most each stat may roll on a new instance, the growth caps, three prices, an \
+unappraised item's real item (item_appraised_ids), a flag number the battle sets, the battle animation (a BTANINIT2 \
+id, used in place of the card's) and the icon. ADDASSET makes instances of it, CALCARM their stat rows, and CALCREVISE \
+puts the equipped ones on a unit."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "$1$ITINIT"
+summary = """The first append's layer of ITINIT: 24 item records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "$2$ITINIT"
+summary = """The second append's layer of ITINIT: 62 item records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "$3$ITINIT"
+summary = """The third append's layer of ITINIT: 4 item records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "$4$ITINIT"
+summary = """The fourth append's layer of ITINIT: 19 item records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "ADDASSET"
+summary = """Makes an item instance, one of the 10,000 saved instance cells (item_instance_items and the rest): it \
+rolls the instance's bonus row up to the item's item_roll_maxima, gives an unappraised item its other form \
+(item_appraised_ids), and sets the item's known flag item_known_flags and the shared profile's flag for it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; What is saved)"
+
+[[script]]
+name = "CALCARM"
+summary = """Computes an item instance's stat row: the item's base row (item_base_stats), the instance's rolled bonus \
+and its growth, with the growth caps; it returns the row and an eighth value (item_amounts, a potion's amount) in \
+G[0x6d10a5] to G[0x6d10ad], for the item and instance in G[0x6d10a3] and G[0x6d10a4]. CALCREVISE runs it for each \
+equipped item."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; ITINIT (items))"
+
+[[script]]
+name = "SKINIT"
+summary = """Skill families of nine levels, 119 in the base (ids 2..557, 169 in all): the list order, the kind (named \
+by skill_kind_names) and the group, the chance to fire and a value per level, a seven-stat row per level, the cost of \
+each level, a flag number CLOSESS sets, a whole-screen animation (a BFANINIT id), the order fired skills apply in, a \
+picture, and each level's name and two lines of description. By id: 2..15 dungeon skills (迷宮), 101..120 weapon \
+masteries, 121..162 the 条件 group, which grants cards, 181..187 resistances, 201..290 特殊, 301..355 指揮, 400..456 attack \
+skills and 501..556 defence skills."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SKINIT (skill families))"
+
+[[script]]
+name = "$1$SKINIT"
+summary = """The first append's layer of SKINIT: 10 skill families, each stamped 1 in skill_append_numbers, by which \
+BTLMAIN copies the family's label from the append's sheet."""
+source = "docs/fuukan-data-tables.md (SKINIT (skill families); The appends' picture lists)"
+
+[[script]]
+name = "$2$SKINIT"
+summary = """The second append's layer of SKINIT: 27 skill families, each stamped 2 in skill_append_numbers, by which \
+BTLMAIN copies the family's label from the append's sheet."""
+source = "docs/fuukan-data-tables.md (SKINIT (skill families); The appends' picture lists)"
+
+[[script]]
+name = "$3$SKINIT"
+summary = """The third append's layer of SKINIT: 3 skill families, each stamped 3 in skill_append_numbers, by which \
+BTLMAIN copies the family's label from the append's sheet."""
+source = "docs/fuukan-data-tables.md (SKINIT (skill families); The appends' picture lists)"
+
+[[script]]
+name = "$4$SKINIT"
+summary = """The fourth append's layer of SKINIT: 10 skill families, each stamped 4 in skill_append_numbers, by which \
+BTLMAIN copies the family's label from the append's sheet."""
+source = "docs/fuukan-data-tables.md (SKINIT (skill families); The appends' picture lists)"
+
+[[script]]
+name = "CDINIT"
+summary = """Cards, the battle's actions, 485 in the base (ids 1..983, 711 in all; 1 is 防御, 2 逃亡, the basic attacks \
+next): the name and two lines, the sort key, the card book mark, the kind (a 基本 card, kind 7, takes the weapon's \
+animation) and the effect group (回復, 3, heals), the ranged flag, which side's field it targets, the element, the \
+target area's width and depth, the wait, the power row, a 回復 card's amount, the 条件 skill family that grants it and its \
+uses at each level of that family, a battle state it needs, the battle animation (a BTANINIT2 id) and four pictures. \
+CHECKCARD, CALCDAMAGE, SETBOUND, SELACT and RTN read it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "$1$CDINIT"
+summary = """The first append's layer of CDINIT: 28 card records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "$2$CDINIT"
+summary = """The second append's layer of CDINIT: 161 card records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "$3$CDINIT"
+summary = """The third append's layer of CDINIT: 7 card records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "$4$CDINIT"
+summary = """The fourth append's layer of CDINIT: 30 card records."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "CHECKCARD"
+summary = """Marks a card usable when the unit has the 条件 skill family the card names (card_skill_families) and gives \
+it as many uses as card_uses_by_level allows at the unit's level of that family. The card checks it rebuilds lie above \
+the saved prefix."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; What is saved)"
+
+[[script]]
+name = "CALCDAMAGE"
+summary = """Works out an action's effect: it copies the card's element and power row into the exchange, applies \
+AFINIT's element_affinity, makes a 回復 card's amount a negative damage, reads battle_stat_limits, and runs CHECKSS and \
+CALCSS for the skills that fire."""
+source = "docs/fuukan-data-tables.md (The skills that fire (the SS hook chains); CDINIT (cards: the battle's actions))"
+
+[[script]]
+name = "AFINIT"
+summary = """Kind grids and short name lists: the kind names by class (1 items, 2 weapons, 3 armour, 4 accessories), \
+the names of the skill groups, the card effect groups, the card kinds and the races, a number per race, the card each \
+item kind acts with (item_kind_cards), the item kinds' use bits (bit 0 from the menu, bit 1 in battle), the element \
+affinity added to 100 % by the defender's and the attack's element (element_affinity), and a crafting grid by two \
+elements, which is not decoded."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; AFINIT (kind grids and element affinity))"
+
+[[script]]
+name = "$1$AFINIT"
+summary = """The first append's layer of AFINIT: two of the weapon kinds 13 to 20."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; AFINIT (kind grids and element affinity))"
+
+[[script]]
+name = "$2$AFINIT"
+summary = """The second append's layer of AFINIT: four of the weapon kinds 13 to 20."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; AFINIT (kind grids and element affinity))"
+
+[[script]]
+name = "$3$AFINIT"
+summary = """The third append's layer of AFINIT: one of the weapon kinds 13 to 20."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; AFINIT (kind grids and element affinity))"
+
+[[script]]
+name = "$4$AFINIT"
+summary = """The fourth append's layer of AFINIT: one of the weapon kinds 13 to 20."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; AFINIT (kind grids and element affinity))"
+
+[[script]]
+name = "BTANINIT2"
+summary = """Battle animations, 137 in the base (ids 1..518, 146 in all): up to three parts, each an effect for either \
+side of the actor (battle_animation_effects) and a start time in ms (battle_animation_part_starts). BTLMAIN puts the \
+action's animation in battle_animation_in_play, the item's own when it has one, else the card's; SETEFFECT and ANIME \
+play it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$1$BTANINIT2"
+summary = """The first append's layer of BTANINIT2: 5 animations."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$2$BTANINIT2"
+summary = """The second append's layer of BTANINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$3$BTANINIT2"
+summary = """The third append's layer of BTANINIT2: 2 animations."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$4$BTANINIT2"
+summary = """The fourth append's layer of BTANINIT2: 2 animations."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "SETEFFECT"
+summary = """Fills a battle animation's parts: it clears BTANINIT's cells and, for each of up to three parts, takes \
+the effect for the actor's side from battle_animation_effects and walks the BTANINIT chain until the part's picture is \
+set. ANIME plays the parts."""
+source = "docs/fuukan-data-tables.md (BTANINIT2 (battle animations); BTANINIT (an effect's parts; chain))"
+[script.arguments]
+battle_animation_in_play = "the battle animation, a BTANINIT2 id"
+
+[[script]]
+name = "BTANINIT"
+summary = """One part of an effect, slot 0 of btaninit_chain_script_ids: for the effect and the part, a branch writes \
+the part's picture or movie (battle_effect_pictures), whether it is a picture, a blend mode, the width and height, the \
+scale, the cell animation's columns, frames and duration, the offsets and a sound with its delay. SETEFFECT walks it \
+until the part's picture is set, so an earlier layer wins. The base has 130 branches (effects 1..515). It writes \
+nothing below the saved prefix."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT (an effect's parts; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect"
+battle_effect_part_in_play = "the part of the animation"
+
+[[script]]
+name = "$1$BTANINIT"
+summary = """The first append's slot of btaninit_chain_script_ids: 8 branches (effects 114..319)."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT (an effect's parts; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect"
+battle_effect_part_in_play = "the part of the animation"
+
+[[script]]
+name = "$2$BTANINIT"
+summary = """The second append's slot of btaninit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT (an effect's parts; chain))"
+
+[[script]]
+name = "$3$BTANINIT"
+summary = """The third append's slot of btaninit_chain_script_ids: 4 branches."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT (an effect's parts; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect"
+battle_effect_part_in_play = "the part of the animation"
+
+[[script]]
+name = "$4$BTANINIT"
+summary = """The fourth append's slot of btaninit_chain_script_ids: 4 branches."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BTANINIT (an effect's parts; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect"
+battle_effect_part_in_play = "the part of the animation"
+
+[[script]]
+name = "ANIME"
+summary = """Plays the parts of a battle animation SETEFFECT filled: each part's picture, or a movie played to a \
+surface, with its size, scale, blend mode, cell animation, offsets and sound, from BTANINIT2's start times."""
+source = "docs/fuukan-data-tables.md (BTANINIT2 (battle animations); BTANINIT (an effect's parts; chain))"
+
+[[script]]
+name = "BFANINIT"
+summary = """Whole-screen battle animations, base only: 29 records (ids 1..8, 111..128 and 151..154) of a picture or \
+movie, a blend mode, the width and height, the scale, the cell animation, the placement, the offsets and a sound. \
+BTLMAIN draws the one a fired skill names (skill_animations) or a fixed one."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BFANINIT (whole-screen battle animations))"
+
+[[script]]
+name = "$1$BFANINIT"
+summary = """The first append's layer of BFANINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BFANINIT (whole-screen battle animations))"
+
+[[script]]
+name = "$2$BFANINIT"
+summary = """The second append's layer of BFANINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BFANINIT (whole-screen battle animations))"
+
+[[script]]
+name = "$3$BFANINIT"
+summary = """The third append's layer of BFANINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BFANINIT (whole-screen battle animations))"
+
+[[script]]
+name = "$4$BFANINIT"
+summary = """The fourth append's layer of BFANINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; BFANINIT (whole-screen battle animations))"
+
+[[script]]
+name = "EEINIT"
+summary = """The field's encounter chance, base only: five rows of ten (encounter_chances). FIELD picks the row by a \
+counter of its own (below 10, 20, 40, 70, else row 4) and the column from the land's or the map's encounter-rate \
+column (land_encounter_rate_columns, map_encounter_rate_columns) plus a modifier, clamped to 0..9; an encounter fires \
+when a roll of 0 to 99 is below the cell. What the counter counts is not decoded."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; EEINIT (encounter chance))"
+
+[[script]]
+name = "$1$EEINIT"
+summary = """The first append's layer of EEINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; EEINIT (encounter chance))"
+
+[[script]]
+name = "$2$EEINIT"
+summary = """The second append's layer of EEINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; EEINIT (encounter chance))"
+
+[[script]]
+name = "$3$EEINIT"
+summary = """The third append's layer of EEINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; EEINIT (encounter chance))"
+
+[[script]]
+name = "$4$EEINIT"
+summary = """The fourth append's layer of EEINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; EEINIT (encounter chance))"
+
+[[script]]
+name = "SYINIT"
+summary = """Enemy symbols on the field, 77 in the base (ids 1..99): the picture (field_symbol_pictures), which the \
+map events read for the symbols a map places, and the values FIELD hands whole to AGERC.DLL's _SetScout… functions \
+(two sights, the type, an option, the track wait, the move, the move type, the move wait and the wall through). What \
+AGERC.DLL makes of them is not decoded."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SYINIT (enemy symbols on the field))"
+
+[[script]]
+name = "$1$SYINIT"
+summary = """The first append's layer of SYINIT: 5 symbols."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SYINIT (enemy symbols on the field))"
+
+[[script]]
+name = "$2$SYINIT"
+summary = """The second append's layer of SYINIT: 2 symbols."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SYINIT (enemy symbols on the field))"
+
+[[script]]
+name = "$3$SYINIT"
+summary = """The third append's layer of SYINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SYINIT (enemy symbols on the field))"
+
+[[script]]
+name = "$4$SYINIT"
+summary = """The fourth append's layer of SYINIT: 2 symbols."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; SYINIT (enemy symbols on the field))"
+
+[[script]]
+name = "DUINIT"
+summary = """A fixed battle, slot 0 of duinit_chain_script_ids, 101 in the base (ids 1..104): a branch writes the \
+battle's place name (battle_place_name), the enemy formations of its five rows (battle_wave_formations), the pack \
+(battle_pack), the battle flags, the exchanges ARGUE plays for a row (battle_row_exchanges), each row's music and \
+background, a weather effect with its pictures, and a guest sortie (battle_guest). BTL clears the cells and walks \
+every slot when the fixed battle is not 0; map events set it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; DUINIT (fixed battles; chain))"
+[script.arguments]
+fixed_battle_id = "the fixed battle"
+
+[[script]]
+name = "$1$DUINIT"
+summary = """The first append's slot of duinit_chain_script_ids: fixed battles 201..210."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; DUINIT (fixed battles; chain))"
+[script.arguments]
+fixed_battle_id = "the fixed battle"
+
+[[script]]
+name = "$2$DUINIT"
+summary = """The second append's slot of duinit_chain_script_ids: fixed battles 221..238."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; DUINIT (fixed battles; chain))"
+[script.arguments]
+fixed_battle_id = "the fixed battle"
+
+[[script]]
+name = "$3$DUINIT"
+summary = """The third append's slot of duinit_chain_script_ids: fixed battle 241."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; DUINIT (fixed battles; chain))"
+[script.arguments]
+fixed_battle_id = "the fixed battle"
+
+[[script]]
+name = "$4$DUINIT"
+summary = """The fourth append's slot of duinit_chain_script_ids: fixed battles 251..257."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; DUINIT (fixed battles; chain))"
+[script.arguments]
+fixed_battle_id = "the fixed battle"
+
+[[script]]
+name = "AGINIT"
+summary = """The exchange of lines before a battle, slot 0 of aginit_chain_script_ids, 64 exchanges in the base \
+(1..62, 71 and 72): for the exchange and the step, a branch sets the speaker's cells (the speaker, the face \
+battle_exchange_face, the box battle_exchange_box and a character who must be present), calls SETARGUE, shows the \
+lines and sets bit 0 of battle_exchange_state. ARGUE walks it while the state is 0, so the first layer that shows a \
+line wins. It writes nothing below the saved prefix."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+battle_exchange_step = "the step, from 0"
+
+[[script]]
+name = "$1$AGINIT"
+summary = """The first append's slot of aginit_chain_script_ids: exchanges 63..70."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+battle_exchange_step = "the step, from 0"
+
+[[script]]
+name = "$2$AGINIT"
+summary = """The second append's slot of aginit_chain_script_ids: exchanges 73..90."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+battle_exchange_step = "the step, from 0"
+
+[[script]]
+name = "$3$AGINIT"
+summary = """The third append's slot of aginit_chain_script_ids: exchange 91."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+battle_exchange_step = "the step, from 0"
+
+[[script]]
+name = "$4$AGINIT"
+summary = """The fourth append's slot of aginit_chain_script_ids: exchanges 92..96."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+battle_exchange_step = "the step, from 0"
+
+[[script]]
+name = "ARGUE"
+summary = """Plays the exchange of lines before a battle once: an exchange whose battle_exchange_seen_flags entry \
+(saved) is set is skipped, and ARGUE sets it at the end. It sets up three text boxes and, for each step, walks the \
+AGINIT chain while battle_exchange_state is 0; it waits for a click on bit 0, moves to the next step on bit 2 or while \
+bit 1 is clear, and ends on bit 1. BTLMAIN runs it with a row's battle_row_exchanges."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_id = "the exchange"
+
+[[script]]
+name = "SETARGUE"
+summary = """Run by an AGINIT branch for a line: it sets bit 1 of battle_exchange_state when the box is 0 (no more \
+lines) and bit 2 when the line's character is named and its character_flags & 7 is not 3, draws the face and writes \
+the speaker to the text history."""
+source = "docs/fuukan-data-tables.md (AGINIT (the exchange before a battle; chain))"
+[script.arguments]
+battle_exchange_box = "the text box, 1 to 3; 0 ends the exchange"
+
+[[script]]
+name = "OPENSS"
+summary = """The first step of the skills that fire: it rolls each skill family of both units in the exchange against \
+its chance (debug_battle_mode forces every roll to 0), then walks every slot of the PREPARESS chain. BTLMAIN runs it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "PREPARESS"
+summary = """Slot 0 of preparess_chain_script_ids, which OPENSS walks over every slot: it cancels rolled skill \
+families whose limits fail (counts in battle_unit_skill_counts, the card's group and uses)."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$PREPARESS"
+summary = """The second append's slot of preparess_chain_script_ids, which OPENSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS"
+summary = """Drops a fired skill family whose condition fails: CALCDAMAGE runs it, and it walks the rows of the \
+[4][32] block from checkss_chain_script_ids, CHECKSS1 to CHECKSS4, over every slot."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS1"
+summary = """Row 0 of the CHECKSS block: the tests of the cover unit and the attacker."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS2"
+summary = """Row 1 of the CHECKSS block: it drops the race slayers, families 401..416, unless the defender's race \
+matches."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$CHECKSS2"
+summary = """The first append's slot of row 1 of checkss_chain_script_ids, which CHECKSS walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS2"
+summary = """The second append's slot of row 1 of checkss_chain_script_ids, which CHECKSS walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$3$CHECKSS2"
+summary = """The third append's slot of row 1 of checkss_chain_script_ids, which CHECKSS walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$4$CHECKSS2"
+summary = """The fourth append's slot of row 1 of checkss_chain_script_ids, which CHECKSS walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS3"
+summary = """The second append's slot of row 2 of checkss_chain_script_ids, which CHECKSS walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS4"
+summary = """Row 3 of the CHECKSS block: a bare exit, with no append layer."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CALCSS"
+summary = """Clears the bonus cells and walks every slot of the SETSSBONUS chain, which adds the fired families' \
+values and rows to the action's power row. CALCDAMAGE runs it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSBONUS"
+summary = """Slot 0 of setssbonus_chain_script_ids, which CALCSS walks over every slot: it adds the fired families' \
+values and stat rows to the action's power row."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$SETSSBONUS"
+summary = """The first append's slot of setssbonus_chain_script_ids, which CALCSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$SETSSBONUS"
+summary = """The second append's slot of setssbonus_chain_script_ids, which CALCSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$3$SETSSBONUS"
+summary = """The third append's slot of setssbonus_chain_script_ids, which CALCSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$4$SETSSBONUS"
+summary = """The fourth append's slot of setssbonus_chain_script_ids, which CALCSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "COMMITSS"
+summary = """After the action: it walks every slot of the SETSSFLAG chain, which records the states the fired skills \
+leave, and keeps the highest fired family and its animation for the defender. BTLMAIN runs it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSFLAG"
+summary = """Slot 0 of setssflag_chain_script_ids, which COMMITSS walks over every slot: the states the fired skills \
+leave after the action."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$SETSSFLAG"
+summary = """The second append's slot of setssflag_chain_script_ids, which COMMITSS walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CLOSESS"
+summary = """After the action: the actor's animations and the counters battle_unit_skill_counts; it walks every slot \
+of the REACTSS chain, the fired skills' reactions, and sets a fired skill's flag number in scene_played_flags. BTLMAIN \
+runs it."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "REACTSS"
+summary = """Slot 0 of reactss_chain_script_ids, which CLOSESS walks over every slot: the fired skills' reactions \
+after the action; in the base, family 206 gives back a spent card use (card_uses_spent, saved)."""
+source = "docs/fuukan-data-tables.md (The skills that fire (the SS hook chains); What is saved)"
+
+[[script]]
+name = "$1$REACTSS"
+summary = """The first append's slot of reactss_chain_script_ids, which CLOSESS walks after the base's: more rules of \
+the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$REACTSS"
+summary = """The second append's slot of reactss_chain_script_ids, which CLOSESS walks after the base's: more rules of \
+the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSBOOST"
+summary = """Slot 0 of setssboost_chain_script_ids, which SETBOOST walks over every slot after building each side's \
+skill levels (ss_side_levels); the chain turns families 206..260 into the units' stat boosts \
+(battle_unit_stat_boosts)."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$SETSSBOOST"
+summary = """The first append's slot of setssboost_chain_script_ids, which SETBOOST walks after the base's: more rules \
+of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$SETSSBOOST"
+summary = """The second append's slot of setssboost_chain_script_ids, which SETBOOST walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$4$SETSSBOOST"
+summary = """The fourth append's slot of setssboost_chain_script_ids, which SETBOOST walks after the base's: more \
+rules of the same kind; the document writes only the outline of the rules, not each family's."""
+source = "docs/fuukan-data-tables.md (Items, skills, cards and the battle; The skills that fire (the SS hook chains))"
+
+# ---- the labyrinths and the town map: floors, objects, mobs and encounters
+
+[[script]]
+name = "FIELD"
+summary = """The field, mode 3 of SYSTEM4's loop: one walking screen for the town of グラセスタ and the labyrinths under \
+it. On entry it walks CLOSE where the destination place's kind is 1, else START. On a move it copies the destination \
+map, place and position into the current cells, marks the place visited, seeds the minimap from ATINIT on a first \
+visit, runs CHECKMOB when the map or the place changed, sets the location label (the map's name, else the place's full \
+name, else its short name) and walks the SCJUMP chain; it runs SETFLOOROBJ and copies the slots into the saved object \
+state, runs SETMAPDATA, hands the map's geometry to AGERC, runs SETMAPTEX and SETFLOORTEX, and picks the BGM by \
+field_bgm_column, the map's, else the place's; it walks READY when the map changed. Each step it asks AGERC's _GetLand \
+for field_land_kind and applies LAINIT's row; a hit on an object runs OBJACT, on a maze exit MAZEACT, and the rest \
+goes to the map's MPEV### script. A random encounter fires by EEINIT's chance (a symbol enemy brings its own group): \
+the group goes into encounter_group_selector, SETENC fills its patterns, and FIELD draws one by weight, copies it into \
+the battle's cells and switches to mode 4. It draws the icons of the scenes SCJUMP's context 4 puts in its marker \
+grid, and stepping on one starts that scene; it runs DELIVERY on entering a place with place_delivery_flags set, and \
+autosaves on the return to town while autosave_off is 0."""
+source = "docs/fuukan-data-tables.md (The labyrinths and the town map; INITCONFIG; SCJUMP; CLOSE, START and READY)"
+
+[[script]]
+name = "FLINIT2"
+summary = """The places (ids 1..182; 97 of them, ids 1..102, in the base), each a town district or a labyrinth floor: \
+the short name (place_names), the kind (place_kinds: 3 a generated maze; 1 and 2 are not decoded), DELIVERY's flag, \
+CHECKCONTRACT's flag, DUNGEON's overview layout, links and picture, the flags that show or hide a place, up to three \
+maze exits (the place or map behind each, the arrival position and facing), the maze's floor picture, the battle \
+background, the BGM by column, and SETEN's enemy level and spread where the map gives none. The 32 FLINIT2 places no \
+map names are the generated mazes."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places))"
+
+[[script]]
+name = "$1$FLINIT2"
+summary = """The first append's layer of FLINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places))"
+
+[[script]]
+name = "$2$FLINIT2"
+summary = """The second append's layer of FLINIT2: 23 places (103..110, 112..125 and 182)."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places))"
+
+[[script]]
+name = "$3$FLINIT2"
+summary = """The third append's layer of FLINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places))"
+
+[[script]]
+name = "$4$FLINIT2"
+summary = """The fourth append's layer of FLINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places))"
+
+[[script]]
+name = "MPINIT"
+summary = """The maps, 273 in the base (ids 11..812): the place (map_place_ids), the MP### builder SETMAPDATA runs \
+(map_scripts; 0 runs SETMAZE), the MPEV### event script FIELD runs (map_event_scripts), the BGM and the encounter \
+group by column, SETEN's enemy level and spread, EEINIT's encounter-rate column, DUNGEON's overview mode, the battle \
+background, a raw picture and an overlay with their factors, two effect pictures, two .X models, the origin, a width \
+and a height no script reads, and up to 100 tile pictures with their positions; the map's name, and, keyed by place, \
+the places' full names (place_full_names, 106 in the base), which the location label shows."""
+source = "docs/fuukan-data-tables.md (MPINIT (the maps))"
+
+[[script]]
+name = "$1$MPINIT"
+summary = """The first append's layer of MPINIT: 5 maps (901..905) and the full names of 2 places."""
+source = "docs/fuukan-data-tables.md (MPINIT (the maps))"
+
+[[script]]
+name = "$2$MPINIT"
+summary = """The second append's layer of MPINIT: 27 maps (501..574 and 911..921) and the full names of 10 places."""
+source = "docs/fuukan-data-tables.md (MPINIT (the maps))"
+
+[[script]]
+name = "$3$MPINIT"
+summary = """The third append's layer of MPINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (MPINIT (the maps))"
+
+[[script]]
+name = "$4$MPINIT"
+summary = """The fourth append's layer of MPINIT: 12 maps (671..677 and 821..825) and the full names of 2 places."""
+source = "docs/fuukan-data-tables.md (MPINIT (the maps))"
+
+[[script]]
+name = "SETMAPDATA"
+summary = """Sets up the current map: it runs SETFLOOROBJ when G[0x1d5c27] is not 0, and clears the map's geometry \
+arrays when field_mode is 0 or G[0x1d5c27] is not 0; it copies MPINIT's raw picture and its scale, the overlay and its \
+factor, and the labyrinth flag into the drawing state, and runs the map's MP### builder from map_scripts, which writes \
+the walls, event shapes, symbols and objects into those arrays, or SETMAZE when the map has none. FIELD runs it, and \
+INIT2 again after a load inside the field."""
+source = "docs/fuukan-data-tables.md (The labyrinths and the town map; MPINIT; What is saved)"
+
+[[script]]
+name = "SETMAPTEX"
+summary = """Loads the current map's pictures: the raw surface, the overlay, the two effect pictures, the tile \
+pictures and their upper pictures, and the .X models; it reads the mobs' sprites and measures their speech lines, and \
+walks the COINIT chain for the leader's sprites. FIELD runs it, and INIT2 again after a load inside the field."""
+source = "docs/fuukan-data-tables.md (The labyrinths and the town map; MPINIT; MBINIT and MSINIT; COINIT)"
+
+[[script]]
+name = "SETFLOORTEX"
+summary = """Sets the current place's floor pictures: for a generated maze (place_kinds 3) the maze floor, \
+place_maze_floor_pictures or MU000 where that is 0, and each object slot's object_pictures picture."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places); OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "ATINIT"
+summary = """The places' minimaps, 108 places in the base: up to 20 piece pictures each (place_minimap_pictures; the B \
+pictures are DUNGEON's), the field minimap's and DUNGEON's scales, the pieces revealed on a first visit, which FIELD \
+copies into field_minimap_pieces, and two places' y origin. No table writes the pieces' positions or the x origin."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "$1$ATINIT"
+summary = """The first append's layer of ATINIT: the minimaps of places 171 and 172."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "$2$ATINIT"
+summary = """The second append's layer of ATINIT: the minimaps of places 103..110, 181 and 182."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "$3$ATINIT"
+summary = """The third append's layer of ATINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "$4$ATINIT"
+summary = """The fourth append's layer of ATINIT: the minimaps of places 147 and 164."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "DRAWMINIMAP"
+summary = """Draws the current place's minimap: piece k's picture from place_minimap_pictures while bit 0 of its \
+field_minimap_pieces cell is clear; a place whose first picture is empty has no minimap."""
+source = "docs/fuukan-data-tables.md (ATINIT (the places' minimaps))"
+
+[[script]]
+name = "FLINIT"
+summary = """A place's object slots, slot 0 of flinit_chain_script_ids: for the place a branch writes slots 1 to at \
+most 52 and their count: the OBINIT kind (floor_object_kinds), the type (floor_object_types: 1 a chest, 2 a SHOWPOP, 5 \
+a dig spot, 6 a gate keyed by a 魔王石, 7 a symbol enemy) and three parameters (a chest's item and count, a dig spot's \
+DIINIT row, a symbol enemy's encounter group). The base has 122 branches (places 1..162). No layer sets the stop flag; \
+nothing it writes is saved, but FIELD copies a slot's kind into field_object_kinds."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "$1$FLINIT"
+summary = """The first append's slot of flinit_chain_script_ids: the objects of places 171 and 172."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "$2$FLINIT"
+summary = """The second append's slot of flinit_chain_script_ids: the objects of 23 places (103..125, 181)."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "$3$FLINIT"
+summary = """The third append's slot of flinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+
+[[script]]
+name = "$4$FLINIT"
+summary = """The fourth append's slot of flinit_chain_script_ids: the objects of places 147 and 164."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "SETFLOOROBJ"
+summary = """Fills the place's object slots: it clears them and, for a place other than 0, calls every slot of the \
+FLINIT chain, with no stop flag."""
+source = "docs/fuukan-data-tables.md (FLINIT and SETFLOOROBJ (a place's objects))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "OBJACT"
+summary = """Handles a hit on an object slot by its FLINIT type: 1 a chest (ADDINV or ADDBRING of the item in \
+parameter 0, the count in parameter 1), 2 a SHOWPOP of mode 2, 5 a dig spot, whose DIINIT row's five entries it tries \
+by chance, item, count and the party skill each needs, saying so when none gives anything, 6 a gate keyed by a 魔王石 \
+(gem_found, gem_gate_states); 3 (RECOVER) and 4 (a message and a key item) are cases no FLINIT layer writes. A used \
+object becomes its object_next_kinds kind, −1 removing it. With the map's map_labyrinth_flags set it gives dug items \
+with flag 0x10003 rather than 0x10001."""
+source = "docs/fuukan-data-tables.md (MPINIT; FLINIT and SETFLOOROBJ; OBINIT and OBINIT2; DIINIT (digging))"
+
+[[script]]
+name = "OBINIT"
+summary = """Object kinds, 99 in the base (ids 1..510): the picture (object_pictures), the sprite's anchor and size, \
+three animation values, the fade on use, the kind an object becomes when used (object_next_kinds; −1 removes it), the \
+use sound, an effect picture with its frames, columns and value, and DUNGEON's category. Before its records it writes \
+the categories' names, which no script reads, and for each category whether it is enabled and the party skill and \
+level DUNGEON needs to mark its objects."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$1$OBINIT"
+summary = """The first append's layer of OBINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$2$OBINIT"
+summary = """The second append's layer of OBINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$3$OBINIT"
+summary = """The third append's layer of OBINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$4$OBINIT"
+summary = """The fourth append's layer of OBINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "OBINIT2"
+summary = """Object kinds, 110 in the base (ids 1..510): the offset added to the sprite's draw order, and a wall \
+polygon and an event polygon, which FIELD copies into the map's walls and event shapes."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$1$OBINIT2"
+summary = """The first append's layer of OBINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$2$OBINIT2"
+summary = """The second append's layer of OBINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$3$OBINIT2"
+summary = """The third append's layer of OBINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "$4$OBINIT2"
+summary = """The fourth append's layer of OBINIT2: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (OBINIT and OBINIT2 (object kinds))"
+
+[[script]]
+name = "DIINIT"
+summary = """Digging: rows of five entries, 85 rows of 1..87 in all (425 entries), 72 of them by the base. Each entry \
+holds a chance, an item, a count, and the party skill (15) and level it needs. A dig spot names its row in its first \
+parameter, and OBJACT tries the five entries."""
+source = "docs/fuukan-data-tables.md (DIINIT (digging))"
+
+[[script]]
+name = "$1$DIINIT"
+summary = """The first append's layer of DIINIT: dig rows 59 and 60."""
+source = "docs/fuukan-data-tables.md (DIINIT (digging))"
+
+[[script]]
+name = "$2$DIINIT"
+summary = """The second append's layer of DIINIT: dig rows 77..86."""
+source = "docs/fuukan-data-tables.md (DIINIT (digging))"
+
+[[script]]
+name = "$3$DIINIT"
+summary = """The third append's layer of DIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (DIINIT (digging))"
+
+[[script]]
+name = "$4$DIINIT"
+summary = """The fourth append's layer of DIINIT: dig row 87."""
+source = "docs/fuukan-data-tables.md (DIINIT (digging))"
+
+[[script]]
+name = "LAINIT"
+summary = """Land kinds 1..130, 55 written, base only: the footstep sound, the leader's sprite set (a COINIT column), \
+a draw flag, the speed change, a drift and whether the leader may move against it, a special flag, a flag handed whole \
+to AGERC's _SetLandEnMvLimit, EEINIT's encounter-rate column, the damage taken from the party's durability, and the \
+guard skill and level that cancel the damage, slowdown, drift and special land. FIELD applies the row of \
+field_land_kind, the kind AGERC's _GetLand reports under the leader."""
+source = "docs/fuukan-data-tables.md (LAINIT (land kinds))"
+
+[[script]]
+name = "$1$LAINIT"
+summary = """The first append's layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (LAINIT (land kinds))"
+
+[[script]]
+name = "$2$LAINIT"
+summary = """The second append's layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (LAINIT (land kinds))"
+
+[[script]]
+name = "$3$LAINIT"
+summary = """The third append's layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (LAINIT (land kinds))"
+
+[[script]]
+name = "$4$LAINIT"
+summary = """The fourth append's layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (LAINIT (land kinds))"
+
+[[script]]
+name = "MZINIT"
+summary = """The fixed parts of a generated maze, slot 0 of mzinit_chain_script_ids: for the place a branch writes the \
+size (29 by 29), the template (maze_template: cells the generator may open, open cells and exit cells) and the fixed \
+maze cells of the place's object slots. The base has 19 places (40, 54, 55, 67, 68, 78, 79, 81, 82, 84, 88..92, 94, \
+98, 100 and 101); place 90's branch is never reached, its map having a builder. No layer sets the stop flag, so \
+SETMAZE's walk runs every layer."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "$1$MZINIT"
+summary = """The first append's slot of mzinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+
+[[script]]
+name = "$2$MZINIT"
+summary = """The second append's slot of mzinit_chain_script_ids: the mazes of places 112..125."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+[script.arguments]
+field_current_place = "the place"
+
+[[script]]
+name = "$3$MZINIT"
+summary = """The third append's slot of mzinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+
+[[script]]
+name = "$4$MZINIT"
+summary = """The fourth append's slot of mzinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+
+[[script]]
+name = "SETMAZE"
+summary = """Builds a generated maze for a map with no MP### builder (SETMAPDATA runs it): it sets the raw surface \
+SO060A and the overlay SO060B, clears the grid and walks the MZINIT chain. When the place changed it picks the \
+entrance from FLINIT2's exits, clears the place's object slots of kinds 501..509 and those with bit 0x20000, generates \
+a new layout into the saved maze_layout and marks the open exits; otherwise it rebuilds from the saved layout. Either \
+way it writes the maze's walls into the map's arrays and places its objects and six exit slots. A maze exit opens only \
+while FLINIT2's flags for the place behind it allow it."""
+source = "docs/fuukan-data-tables.md (FLINIT2 (the places); MZINIT and SETMAZE (the generated mazes))"
+
+[[script]]
+name = "MAZEACT"
+summary = """Handles a hit on maze exit k by FLINIT2's exit k: an exit that names a place moves there on map 0 at (0, \
+0), facing 7, the same place keeping its map and position; otherwise it moves to the exit's map, that map's place, and \
+the arrival position and facing from the map's origin."""
+source = "docs/fuukan-data-tables.md (MZINIT and SETMAZE (the generated mazes))"
+
+[[script]]
+name = "COINIT"
+summary = """The leader's field sprites, slot 0 of coinit_chain_script_ids: the base clears the four sprite arrays \
+(walk, W, R and jump, by LAINIT's sprite set) and writes leader 1's eight sets and leader 20's set 0."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER (the leader's field sprites))"
+[script.arguments]
+character_arg_id = "the leader"
+
+[[script]]
+name = "$1$COINIT"
+summary = """The first append's slot of coinit_chain_script_ids: leader 7's sprite sets 0 and 14."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER (the leader's field sprites))"
+[script.arguments]
+character_arg_id = "the leader"
+
+[[script]]
+name = "$2$COINIT"
+summary = """The second append's slot of coinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER (the leader's field sprites))"
+
+[[script]]
+name = "$3$COINIT"
+summary = """The third append's slot of coinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER (the leader's field sprites))"
+
+[[script]]
+name = "$4$COINIT"
+summary = """The fourth append's slot of coinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER (the leader's field sprites))"
+
+[[script]]
+name = "CHANGELEADER"
+summary = """Changes the field's leader: it sets party_leader from fellow_screen_character_id and copies it into \
+character_arg_id, and, while the field is active, walks all 32 slots of the COINIT chain and takes the leader's W \
+sprite for the land under it."""
+source = "docs/fuukan-data-tables.md (COINIT and CHANGELEADER; INIT and INITGAME)"
+[script.arguments]
+fellow_screen_character_id = "the new leader"
+
+[[script]]
+name = "MBINIT"
+summary = """Mobs, the people on the maps, keyed by row (a person) and column (an appearance): 321 appearances with a \
+sprite in the base: DUNGEON's portrait, the field sprite (mob_pictures; 0 no mob), the frame count, offsets and \
+facing, a speech mode and two lines of speech, what talking to the mob does and its values, a dungeon mark, and up to \
+five required and five forbidding flags, which CHECKMOB tests."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$1$MBINIT"
+summary = """The first append's layer of MBINIT: 5 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$2$MBINIT"
+summary = """The second append's layer of MBINIT: 13 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$3$MBINIT"
+summary = """The third append's layer of MBINIT: 1 mob appearance."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$4$MBINIT"
+summary = """The fourth append's layer of MBINIT: 13 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "MSINIT"
+summary = """Where the mobs stand: the map (mob_maps) and the position from its origin (mob_x, mob_y) of 319 \
+appearances in the base."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$1$MSINIT"
+summary = """The first append's layer of MSINIT: the places of 5 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$2$MSINIT"
+summary = """The second append's layer of MSINIT: the places of 13 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$3$MSINIT"
+summary = """The third append's layer of MSINIT: the place of 1 mob appearance."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "$4$MSINIT"
+summary = """The fourth append's layer of MSINIT: the places of 13 mob appearances."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "CHECKMOB"
+summary = """Decides which mobs are present: it clears mob_present and sets bit 0 of each appearance whose MBINIT \
+sprite is set, whose required flags are all set and forbidding flags all clear, and whose mob_dismissed bit 0 is \
+clear. FIELD runs it when the map or the place changed."""
+source = "docs/fuukan-data-tables.md (MBINIT and MSINIT (mobs))"
+
+[[script]]
+name = "ENINIT"
+summary = """Encounter patterns, slot 0 of eninit_chain_script_ids: for the group a branch writes up to 15 patterns, \
+each a weight (encounter_weights), the five waves' ESINIT formations (encounter_formations) and a PAINIT pack \
+(encounter_packs), and sets chain_handled, so the first layer that knows the group wins. The base has 137 groups \
+(1..620). FIELD draws a pattern by weight and copies it into battle_wave_formations and battle_pack."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+[script.arguments]
+encounter_group_selector = "the encounter group"
+
+[[script]]
+name = "$1$ENINIT"
+summary = """The first append's slot of eninit_chain_script_ids: groups 481, 482 and 511..514."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+[script.arguments]
+encounter_group_selector = "the encounter group"
+
+[[script]]
+name = "$2$ENINIT"
+summary = """The second append's slot of eninit_chain_script_ids: groups 621..630."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+[script.arguments]
+encounter_group_selector = "the encounter group"
+
+[[script]]
+name = "$3$ENINIT"
+summary = """The third append's slot of eninit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+
+[[script]]
+name = "$4$ENINIT"
+summary = """The fourth append's slot of eninit_chain_script_ids: groups 631 and 632."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+[script.arguments]
+encounter_group_selector = "the encounter group"
+
+[[script]]
+name = "SETENC"
+summary = """Fills an encounter group's patterns: it clears the three arrays and, for a group other than 0, walks the \
+ENINIT chain while chain_handled is 0."""
+source = "docs/fuukan-data-tables.md (ENINIT and SETENC (encounters))"
+[script.arguments]
+encounter_group_selector = "the encounter group"
+
+[[script]]
+name = "AMINIT"
+summary = """The world map's areas, 6 in the base (1..9 in all): the picture, the destination map, the arrival \
+position and facing, the icon's position, the flags that open an area and those that keep it closed to travel. Only \
+ALLMAP reads the areas; AMINIT also writes their names into a string array TRADEFACT reads with its own index."""
+source = "docs/fuukan-data-tables.md (AMINIT (the world map's areas))"
+
+[[script]]
+name = "$1$AMINIT"
+summary = """The first append's layer of AMINIT: areas 7 and 8."""
+source = "docs/fuukan-data-tables.md (AMINIT (the world map's areas))"
+
+[[script]]
+name = "$2$AMINIT"
+summary = """The second append's layer of AMINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (AMINIT (the world map's areas))"
+
+[[script]]
+name = "$3$AMINIT"
+summary = """The third append's layer of AMINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (AMINIT (the world map's areas))"
+
+[[script]]
+name = "$4$AMINIT"
+summary = """The fourth append's layer of AMINIT: area 9."""
+source = "docs/fuukan-data-tables.md (AMINIT (the world map's areas))"
+
+[[script]]
+name = "ALLMAP"
+summary = """The world map, mode 6 of SYSTEM4's loop: it lists the areas 1..99 with a picture and bit 0 of \
+world_area_states, which it sets, once and for good, when the area's required flags are all set; it recomputes bit 1, \
+travel, from the closing flags each time. A choice without bit 1 buzzes; one with it moves the field to the area's \
+map, that map's place, and the arrival position and facing. It sets field_mode 2 around its MENU call and 1 after it."""
+source = "docs/fuukan-data-tables.md (The labyrinths and the town map; AMINIT; What is saved)"
+
+[[script]]
+name = "DUNGEON"
+summary = """The labyrinth overview, which MENU's 迷宮 command opens: it lays the places out by FLINIT2's overview \
+positions, sizes and links, and shows a place, with its picture and names, while its required flag is set and its \
+forbidding flag is not; its view mode is 2 for a maze, else the map's map_overview_modes. It draws the minimap's B \
+pieces at its own scale, marks the objects of a category that is enabled and whose skill the party holds at its level, \
+and sets bit 3 of place_flags for a floor with an open objective."""
+source = "docs/fuukan-data-tables.md (The labyrinths and the town map; FLINIT2; MPINIT; ATINIT; OBINIT; FAINIT)"
+
+# ---- the town: quests, the arena, trade, the brothel and the shops
+
+[[script]]
+name = "CKINIT"
+summary = """The facilities' clerks, base only: seven records, id 10 × facility + slot (facility 1 GUILD, slots 1 and \
+2; 2 BROTHEL, slots 1 and 2; 3 STUDIO, slots 1 and 2; 4 TRADE, slot 1): the clerk's character, the BGM, the figure, \
+the background and five voices (0 and 1 on entering and leaving, 2 after a payment, 3 BROTHELFRONT's; 4 is never \
+read). SETCLERK copies one record into the cells the screens draw from."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+
+[[script]]
+name = "$1$CKINIT"
+summary = """The first append's layer of CKINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+
+[[script]]
+name = "$2$CKINIT"
+summary = """The second append's layer of CKINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+
+[[script]]
+name = "$3$CKINIT"
+summary = """The third append's layer of CKINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+
+[[script]]
+name = "$4$CKINIT"
+summary = """The fourth append's layer of CKINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+
+[[script]]
+name = "SETCLERK"
+summary = """Picks a facility's clerk: the screen names the facility in clerk_facility and sets clerk_slot. When the \
+slot is 0 and a companion is set (town_companion, whom the player brought), it looks through slots 1..9 of the \
+facility for the clerk whose character is the companion; a slot still 0 becomes 1. It then copies the clerk's \
+character, BGM, figure, background and five voices into the cells the screens draw from."""
+source = "docs/fuukan-data-tables.md (CKINIT (the facilities' clerks))"
+[script.arguments]
+clerk_facility = "the facility (1 GUILD, 2 BROTHEL, 3 STUDIO, 4 TRADE)"
+clerk_slot = "the clerk's slot; 0 lets the companion pick it"
+
+[[script]]
+name = "GUILD"
+summary = """The guild, mode 8 of SYSTEM4's loop: its page guild_page picks GUILDFRONT, GUILDREWARD or GUILDSHOP. It \
+names facility 1 and clerk slot 2 when G[0x3f33] is at least 6, else 1 (what that cell counts is not decoded), runs \
+SETCLERK and draws the clerk's background; it walks the SCJUMP chain."""
+source = "docs/fuukan-data-tables.md (The town; CKINIT)"
+
+[[script]]
+name = "QUINIT"
+summary = """The guild's quests (依頼), 187 in the base (ids 1..618): the name (a quest without one does not exist), the \
+sort key, the place (quest_places) where a kind 1 defeat counts, the quest to report first, the story flags that open \
+it, the kind (1 討伐, defeats; 2 納品, deliveries; 3 調査 and 依頼, flags only; 4 踏破, explored floors), the target (for kind 1 \
+the enemy unit), the count needed, the story flags that achieve it and those that close it, the reward in GP and \
+items, the client and the bill's eight lines. The flags that would keep a quest closed and the flag a report would set \
+are never written."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "$1$QUINIT"
+summary = """The first append's layer of QUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "$2$QUINIT"
+summary = """The second append's layer of QUINIT: quest 41."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "$3$QUINIT"
+summary = """The third append's layer of QUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "$4$QUINIT"
+summary = """The fourth append's layer of QUINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "CHECKCONTRACT"
+summary = """Keeps the quests' state in quest_states (bit 0 open, 1 closed by a story flag, 2 achieved, 3 reported) \
+and quest_progress: it runs COUNTITEM and counts the explored floors (the places with place_contract_flags and bit 1 \
+of place_states); then, for each named quest, it opens one whose earlier quest is reported and whose opening flags \
+hold, for one open and not reported recomputes bit 1 from the fail flags, and for one open and neither closed nor \
+reported sets the progress (kind 2 from the delivered counts, kind 4 from the floors) and bit 2 when the progress \
+reaches the count and the flags hold. It counts the quests open, achieved and not reported into quest_ready_count. \
+FIELD, GUILDREWARD and MENU run it; kind 1 progress is BTLMAIN's."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "COUNTITEM"
+summary = """Rebuilds delivered_item_counts: for each item the items delivered for good (delivered_item_totals) plus \
+the inventory slots marked for delivery, and in cell 0 the sum over the items whose ITINIT sub-kind is set, the count \
+every kind 2 quest reads. CHECKCONTRACT runs it."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "DELIVERY"
+summary = """Delivers the inventory slots marked for delivery: for each it adds the item's ITINIT value (item_prices) \
+to GP, adds 1 to delivered_item_totals, deletes the slot (a consumable of sub-kind 3) or moves it to location 100, and \
+reports the GP (貢献証). FIELD runs it on entering a place with place_delivery_flags set."""
+source = "docs/fuukan-data-tables.md (QUINIT (quests); FLINIT2 (the places))"
+
+[[script]]
+name = "GUILDREWARD"
+summary = """The guild's quest page: it lists the open quests, the unachieved first and the closed or reported last, \
+marking a quest new while quest_seen is 0 and bits 1 and 3 are clear. A quest open, achieved and not reported can be \
+reported: that sets bit 3, pays the reward GP (GP kept within 0..99,999,999) and items through ADDINV or ADDBRING, and \
+sets quest_reported_ever, storing it in the shared profile when scene_seen_block is 0. Leaving marks every listed \
+quest seen."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "DRAWBILL"
+summary = """Draws the bill of quest_cursor's quest: its place, by its full name or else its short name, the client, \
+the eight lines, and the reward in GP and items."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+[script.arguments]
+quest_cursor = "the quest"
+
+[[script]]
+name = "QUEST"
+summary = """Sorts the quests by QUINIT's sort key, sets quest_cursor, the quest DRAWBILL draws, and marks the open \
+quests seen (quest_seen)."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "INFOQU"
+summary = """INFO's quest book: it lists only the quests reported in any playthrough (quest_reported_ever, which INFO \
+loads from the shared profile), tabbed by kind and sorted by QUINIT's sort key, and sets quest_cursor for DRAWBILL."""
+source = "docs/fuukan-data-tables.md (The town: quests, the arena, trade, the brothel and the shops; QUINIT (quests))"
+
+[[script]]
+name = "ARENA"
+summary = """The arena, mode 5 of SYSTEM4's loop: its page arena_page picks ARENAFRONT, ARENACAP, ARENAMATCH (pages 2 \
+and 3) or ARENASHOP. For a chosen match it sets arena_mode to 1, which BTL tests; it walks the SCJUMP chain."""
+source = "docs/fuukan-data-tables.md (The town; ARINIT)"
+
+[[script]]
+name = "ARINIT"
+summary = """The arena's matches, 76 in the base: the tournament (ids 1..33, two qualifiers and the entrants), the \
+duels against people (101..125) and against monsters (201..218). A match has a name, a sort key, its MIINIT mission \
+group, the enemy party of each round, two ARGUE exchanges a round, the battlefield, which BTL makes PAINIT's selector, \
+whether it may be fought again, a slot group and a weight (each group lists one eligible match, chosen by weight), the \
+match of the same page to win first, story flags that need or hide it, the scenes before and after the battle, an \
+entrant's tournament seat and strength, the equipment lent, the entry fee in GP and the picture. A level and a party \
+skill it would need are never written."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "$1$ARINIT"
+summary = """The first append's layer of ARINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "$2$ARINIT"
+summary = """The second append's layer of ARINIT: matches 128..131 and 222."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "$3$ARINIT"
+summary = """The third append's layer of ARINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "$4$ARINIT"
+summary = """The fourth append's layer of ARINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "ARENAMATCH"
+summary = """The arena's duels (ARENA pages 2 and 3): each slot group lists one eligible match chosen by weight; a won \
+match is hidden unless it may be fought again, and a match needs its page's earlier match won and its story flags to \
+hold. Choosing one refuses an entry fee above the GP held (GPが足りません), else subtracts it, and sets arena_match_in_play; \
+the player picks from the equipment lent."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "ARENACAP"
+summary = """The arena's tournament: a 32-seat bracket (arena_tournament_seats, seat 1 the player, and the rounds each \
+seat has won) seated from ARINIT's entrants. It plays the bracket out to arena_tournament_round: an entrant of \
+strength 100 always beats an NPC rival, and otherwise a draw by weights decides. The next opponent is the screen's \
+arena_match_choice, which a choice copies into arena_match_in_play."""
+source = "docs/fuukan-data-tables.md (ARINIT (the arena's matches))"
+
+[[script]]
+name = "MIINIT"
+summary = """The arena's missions, 327 in the base, seven slots to a mission group (id 7 × group + slot; ARINIT names \
+a match's group): the name, the kind CHECKMISSION compares (none, a win, the actions taken, no special skills used, \
+ＨＰ％, counts of the units sent, the damage taken, the hits taken and others), the least and the most value, the reward \
+in each of the three medals, and one group's story flag. Groups 1..5 hold only an unrewarded 基本報酬, and no match names \
+them."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "$1$MIINIT"
+summary = """The first append's layer of MIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "$2$MIINIT"
+summary = """The second append's layer of MIINIT: 21 missions."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "$3$MIINIT"
+summary = """The third append's layer of MIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "$4$MIINIT"
+summary = """The fourth append's layer of MIINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "CHECKMISSION"
+summary = """Grades an arena battle against its match's missions; BTL runs it after every arena battle. Kinds below 2 \
+pay every time; kinds 2 and up are achieved once, a bit in arena_mission_states; every kind but 1 needs a win, and the \
+value must lie between the least and the most. It adds the medal rewards to arena_medals, capped at 999, sets a \
+group's story flag when all its named missions are achieved, and keeps the group's bits before the battle and this \
+battle's for SHOWMISSION."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "SHOWMISSION"
+summary = """Shows the missions of the match's group after an arena battle, from the bits CHECKMISSION kept before the \
+battle and for it."""
+source = "docs/fuukan-data-tables.md (MIINIT (the arena's missions))"
+
+[[script]]
+name = "PRINIT"
+summary = """The arena's prizes, 70 in the base: whether the prize exists, the item, how many times it can be bought, \
+which of the three medals it costs and the price, the protagonist's level and a party skill and level it needs, and \
+the story flags that need or hide it. A limit by the tournament round is never written."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "$1$PRINIT"
+summary = """The first append's layer of PRINIT: prize 11."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "$2$PRINIT"
+summary = """The second append's layer of PRINIT: prizes 75..107."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "$3$PRINIT"
+summary = """The third append's layer of PRINIT: prize 108."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "$4$PRINIT"
+summary = """The fourth append's layer of PRINIT: prizes 109..112."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "ARENASHOP"
+summary = """The arena's prize shop: it lists a PRINIT prize at once when its bought count is not 0 (for a consumable \
+of ITINIT sub-kind 1, ADDITEM's count of the item), else when the level, the round, the party skill level and the \
+flags hold. The cart refuses a prize bought as often as it can be; checkout refuses when a medal's total exceeds the \
+medals held (メダルが足りません), else it subtracts the three totals, gives each prize's item through ADDINV or ADDBRING and \
+adds 1 to arena_prizes_bought."""
+source = "docs/fuukan-data-tables.md (PRINIT (the arena's prizes))"
+
+[[script]]
+name = "STUDIO"
+summary = """The studio, mode 9 of SYSTEM4's loop: its page studio_page picks STUDIOFRONT, STUDIOSHOP or \
+STUDIOAPPRAISE. It names facility 3 with clerk slot 0, so the companion picks the clerk, runs SETCLERK, and then, once \
+a visit, SETSALE with the clerk's slot as the shop; it walks the SCJUMP chain."""
+source = "docs/fuukan-data-tables.md (The town; CKINIT; SHINIT)"
+
+[[script]]
+name = "SHINIT"
+summary = """The studio's wares, slot 0 of shinit_chain_script_ids, which SETSALE walks for the shop in play: the base \
+has 86 wares for shop 1 (slots 1..119) and 22 for shop 2 (slots 21..42). A ware has the item, the stock, the \
+restocking interval in days and its chance, two sets of conditions, each a character who must have joined, three story \
+flags needed and three that bar it (the party skill a set would need is never written), and a story flag set when it \
+is bought. The layers add wares and override none."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+[script.arguments]
+studio_shop_in_play = "the shop"
+
+[[script]]
+name = "$1$SHINIT"
+summary = """The first append's slot of shinit_chain_script_ids: 6 wares for shop 1 (slots 131..136) and 4 for shop 2 \
+(slots 43..46)."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+[script.arguments]
+studio_shop_in_play = "the shop"
+
+[[script]]
+name = "$2$SHINIT"
+summary = """The second append's slot of shinit_chain_script_ids: a bare exit."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+
+[[script]]
+name = "$3$SHINIT"
+summary = """The third append's slot of shinit_chain_script_ids: 1 ware for shop 2 (slot 47)."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+[script.arguments]
+studio_shop_in_play = "the shop"
+
+[[script]]
+name = "$4$SHINIT"
+summary = """The fourth append's slot of shinit_chain_script_ids: 1 ware for shop 2 (slot 48)."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+[script.arguments]
+studio_shop_in_play = "the shop"
+
+[[script]]
+name = "SETSALE"
+summary = """Loads the studio's wares for studio_shop_in_play: it clears the ten arrays, returns for shop 0, and calls \
+every nonzero slot of the SHINIT chain without testing the stop flag, so all five layers run. Then it restocks: it \
+takes the days since the shop's last visit (town_day_counter less studio_shop_last_days) and stamps the visit, and for \
+each ware sold out at least once with an interval it tries days / interval times to take one off the sold count with \
+the ware's chance. STUDIO runs it once a visit."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+[script.arguments]
+studio_shop_in_play = "the shop"
+
+[[script]]
+name = "STUDIOSHOP"
+summary = """The studio's shop: a ware with stock left is listed when its first set of conditions holds and can be \
+bought when its second holds too. Buying takes the cart's total from GP (kept within 0..99,999,999), gives each item \
+through ADDINV or ADDBRING, adds the count to studio_ware_sold and sets the ware's flag."""
+source = "docs/fuukan-data-tables.md (SHINIT (the studio's wares, on demand))"
+
+[[script]]
+name = "GMINIT"
+summary = """The 魔王石 ("gems" in the scripts' names), 100 in the base (ids 1..100), each hidden in the maps and found \
+once by a map event that calls ADDGEM: the place, the sort key, whether it exists (the value 2 itself is not decoded), \
+how many marks INFOGM draws (what they rate is not decoded) and up to four hint lines on how it is found."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "$1$GMINIT"
+summary = """The first append's layer of GMINIT: 魔王石 101..105."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "$2$GMINIT"
+summary = """The second append's layer of GMINIT: 魔王石 106..131."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "$3$GMINIT"
+summary = """The third append's layer of GMINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "$4$GMINIT"
+summary = """The fourth append's layer of GMINIT: 魔王石 132 and 133."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "ADDGEM"
+summary = """Gives the 魔王石 gem_in_play: for a new stone it sets a flag, G[0x1d187d], to 1; it sets the stone's \
+gem_found and runs COUNTGEM. The map events that find a stone call it, and the debug scripts."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+[script.arguments]
+gem_in_play = "the stone"
+
+[[script]]
+name = "COUNTGEM"
+summary = """Counts the 魔王石: the found stones of existing records into gems_found_count, the stones spent in scenes \
+plus the cost of every bought trade fact into gems_spent, and the difference, clamped to 0..999, into gems_in_hand. It \
+runs after each find, purchase or spending scene."""
+source = "docs/fuukan-data-tables.md (The town; GMINIT; What is saved)"
+
+[[script]]
+name = "INFOGM"
+summary = """INFO's 魔王石 book: it lists the stones that exist, sorted by key, with the place, the marks and the hint \
+lines; it marks a found stone new while gem_seen is 0 and sets gem_seen for the listed stones on leaving."""
+source = "docs/fuukan-data-tables.md (GMINIT (魔王石, the gems))"
+
+[[script]]
+name = "TRADE"
+summary = """TRADE, mode 11 of SYSTEM4's loop: its page trade_page picks TRADEFRONT, TRADEFACT or TRADESHOP. It names \
+facility 4 with clerk slot 0 and runs SETCLERK, runs CHECKFACT, and copies the trade fact states into \
+trade_fact_states_on_entry on entry; it walks the SCJUMP chain."""
+source = "docs/fuukan-data-tables.md (The town; CKINIT; FCINIT)"
+
+[[script]]
+name = "FCINIT"
+summary = """The trade facts, TRADE's wares bought with 魔王石, 55 in the base: the sort key, the name (a kind 2 fact \
+takes its item's name), the cost in 魔王石, the fact to buy first, the kind (1 a fixed bonus, 2 an item, 3 a storage box, \
+4 the level cap, 5 the carried-items limit; 0 no fact), the box or the item, the count or the amount added, the story \
+flags that open it and a bonus's picture."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "$1$FCINIT"
+summary = """The first append's layer of FCINIT: trade facts 622..625."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "$2$FCINIT"
+summary = """The second append's layer of FCINIT: 21 trade facts (6, 103, 114, 124, 134, 144, 154, 206, 207, 406, 407 \
+and 627..636)."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "$3$FCINIT"
+summary = """The third append's layer of FCINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "$4$FCINIT"
+summary = """The fourth append's layer of FCINIT: trade facts 637 and 638."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "CHECKFACT"
+summary = """Opens the trade facts: every fact of a nonzero kind whose earlier fact is bought and whose story flags \
+hold gets bit 0, open, in trade_fact_states. TRADE, TRADEFACT and TRADESHOP run it."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "CALCFACT"
+summary = """Turns the bought trade facts into the cells the rest of the game reads, rebuilt on every boot and load: \
+the EXP rate in tenths (20, 15 or 12 for fact 5, 4 or 3, else 10; fact 6 is not tested), the skill level cap (9, 8, 7 \
+or 6 for fact 14, 13, 12 or 11, else 5), the six storage boxes' sizes (30 for box 1 plus each bought kind 3 amount), \
+the level cap (50 plus each kind 4 amount) and the kind 5 amounts, from which CALCCLAN starts the carried-items limit. \
+GAMESTART, INIT2 and TRADEFACT run it."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "TRADEFACT"
+summary = """TRADE's page of bonuses: it lists the open facts of kinds other than 2, marking those not open on entry, \
+and refuses one costing more than the 魔王石 in hand (魔王石が足りません). Buying sets the fact's bit 1, then runs CHECKFACT, \
+COUNTGEM, CALCFACT, CALCREVISE and CALCCLAN."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "TRADESHOP"
+summary = """TRADE's page of items: it lists the open facts of kind 2 and refuses one costing more than the 魔王石 in \
+hand (魔王石が足りません). Buying gives the item through ADDINV or ADDBRING, sets the fact's bit 1 and runs CHECKFACT and \
+COUNTGEM."""
+source = "docs/fuukan-data-tables.md (FCINIT (trade facts))"
+
+[[script]]
+name = "BROTHEL"
+summary = """The brothel, mode 7 of SYSTEM4's loop: its page brothel_page picks BROTHELFRONT or BROTHELMAIN. It names \
+facility 2 with clerk slot brothel_in_play, runs SETCLERK and stores the slot back, so the first visit picks the \
+brothel by the companion and later visits keep it; it walks the SCJUMP chain."""
+source = "docs/fuukan-data-tables.md (The town; CKINIT; HAINIT)"
+
+[[script]]
+name = "HAINIT"
+summary = """The brothel's girls, base only: 11 records, ids 1..8 for the first brothel and 101..103 for the second \
+(100 × (brothel − 1) + entry): the name, the story flags that need or hide a girl, the price in GP, the visit counts \
+that play each of three scenes and the visits charged, the scene numbers, a story flag set once the visits pass the \
+charged count, and the picture; a record without one is not listed."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+
+[[script]]
+name = "$1$HAINIT"
+summary = """The first append's layer of HAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+
+[[script]]
+name = "$2$HAINIT"
+summary = """The second append's layer of HAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+
+[[script]]
+name = "$3$HAINIT"
+summary = """The third append's layer of HAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+
+[[script]]
+name = "$4$HAINIT"
+summary = """The fourth append's layer of HAINIT: a bare exit; it writes nothing."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+
+[[script]]
+name = "BROTHELMAIN"
+summary = """The brothel's girls for brothel_in_play: it lists the entries with a picture whose tests hold, eight to a \
+page. Choosing one charges the price while brothel_visits is at most the charged count (GPが足りません when GP is short; the \
+price shows 0 after that). The visit adds 1 to the count, sets the girl's flag once the count passes the charged \
+count, and plays the scene whose visit column matches the count (column 3 when none does), through the scene pass; the \
+page returns to 0."""
+source = "docs/fuukan-data-tables.md (HAINIT (the brothel))"
+[script.arguments]
+brothel_in_play = "the brothel"
+
+[[script]]
+name = "GAMESTART"
+summary = """The new-game screen: it draws GSINIT's settings sorted by kind (kind 1 new_game_tutorial_setting, kind 2 \
+a bit of new_game_party_bits, kind 3 a bit of new_game_switch_bits) and runs GSMES when the selection changes. Its \
+carry-over clears new_game_party_bits and new_game_switch_bits unless their unlocks from the shared profile are set, \
+and loads asset_sort_bits; with new_game_party_bits set it loads from the shared profile the formations, each \
+character's level, experience, equipment, cards, LOINIT rows and character_logic_switches, the items, and the 魔王石 \
+found and the trade facts bought, rerunning COUNTGEM and CALCFACT; with bit 0 of new_game_switch_bits set every \
+character 2..99 the shared profile marks joins. Then it runs INITGAME and SETFATE."""
+source = "docs/fuukan-data-tables.md (GSINIT; FAINIT; INIT and INITGAME; The characters' state; The town)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = """Keeps a cleared game for the next in the shared profile: installed_appends_mask, asset_sort_bits, the \
+new-game unlocks (it sets bit 0 of extras_random_guide_bits, which also lets ROOM draw its guide by weight), the \
+formation state and LOINIT's logic rows, the 魔王石 spent, found and seen, and trade_fact_states. GAMESTART reads them \
+back."""
+source = "docs/fuukan-data-tables.md (The appends' drivers; EUINIT; LOINIT; What is saved, in People and in The town)"
