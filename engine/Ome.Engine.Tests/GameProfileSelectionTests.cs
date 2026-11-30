@@ -337,8 +337,8 @@ public sealed class GameProfileSelectionTests
         Assert.True(tenmei.Matches(new GameCatalogIdentity("S4IC482", "天冥のコンキスタ")));
         Assert.Equal(("P1", "none"), (tenmei.Support.PlayId, tenmei.Support.ModdingId));
         Assert.False(tenmei.Support.IsPlayable);
-        Assert.False(tenmei.PersistenceWritesEnabled);
-        Assert.NotNull(tenmei.Persistence.ReadOnlyReason);
+        Assert.True(tenmei.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
+        Assert.Null(tenmei.Persistence.ReadOnlyReason);
         Assert.Equal(330, tenmei.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(tenmei);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age482J, build);

@@ -19,8 +19,11 @@ public sealed record SaveRules
     /// <param name="floatSectionsFromMinor">The save's minor version from which the build's layout 3 writes and
     /// restores the float globals and the float pointers, the second and fifth of a numbered save's six bank
     /// sections; null when it steps over both whatever the version (<see cref="KeepsFloatSections"/>).</param>
+    /// <param name="thumbnailBitsPerPixel">The bits a pixel of the BMPs op 0x1ae's writer makes, a save's thumbnail
+    /// and the screenshot: 24 through 4.72, 32 in AGE 4.82J (<see cref="NumberedThumbnailCodec"/>).</param>
     public SaveRules(string versionStamp, int numberedGfxRecordSize, int? floatSectionsFromMinor = null,
-                     int numberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
+                     int numberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount,
+                     int thumbnailBitsPerPixel = 24)
     {
         ArgumentNullException.ThrowIfNull(versionStamp);
         if (versionStamp.Length != 4 || versionStamp.Any(character => character is < ' ' or > '~'))
@@ -32,8 +35,12 @@ public sealed record SaveRules
         if (!NativeNumberedSaveCodec.IsSupportedSoundEffectCount(numberedSoundEffects))
             throw new ArgumentException(
                 $"unsupported numbered-save sound-effect count {numberedSoundEffects}", nameof(numberedSoundEffects));
+        if (thumbnailBitsPerPixel is not (24 or 32))
+            throw new ArgumentException(
+                $"a thumbnail has 24 or 32 bits a pixel, not {thumbnailBitsPerPixel}", nameof(thumbnailBitsPerPixel));
         VersionStamp = versionStamp;
         NumberedGfxRecordSize = numberedGfxRecordSize;
+        ThumbnailBitsPerPixel = thumbnailBitsPerPixel;
         FloatSectionsFromMinor = floatSectionsFromMinor;
         NumberedSoundEffects = numberedSoundEffects;
     }
@@ -45,6 +52,8 @@ public sealed record SaveRules
     public int? FloatSectionsFromMinor { get; }
 
     public int NumberedSoundEffects { get; }
+
+    public int ThumbnailBitsPerPixel { get; }
 
     /// <summary>
     /// Whether a numbered save of <paramref name="minorVersion"/> (SYS4INI SAVEVERSION modulo 100) holds its float

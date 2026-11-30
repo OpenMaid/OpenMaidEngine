@@ -2090,7 +2090,7 @@ sets, as 封緘のグラセスタ's does.
 | The scene reset: op `0x9` (`0x45e0d0`=`0x450110`) and `scene_context_init_reset` (`0x43ec60`=`0x433800`) drop the `CreateObject` bit-0 branch (the DirectDraw backend's rectangles), pause the channels through the sound manager's interface, and `retained_gfx_objects_clear` (`0x50ae90`=`0x4c4200`) clears the Direct2D drawings' map (`gfx+0x428`) with the others | `0x9` | noise; the drawings go with their objects in the Direct2D design |
 | The restore stack and the exit: op `0xae` (`0x457d30`=`0x44af10`) moved fields; op `0x2` (`0x45ea20`=`0x4509b0`) and `script_frame_restore_saved_layout` (`0x4422a0`=`0x4367d0`) compute a frame's address in another order | `0xae`, `0x2` | noise |
 | The string dialogs: ops `0x140` (`0x460170`=`0x451f40`) and `0x144` (`0x45a150`=`0x44d0d0`); their helpers (`0x435e90`=`0x42c120`, `0x445540`=`0x439c50`) drop the DrawMode-0 screen backup | `0x140`, `0x144` | noise |
-| The thumbnails: op `0x1ae` (`0x45ff20`=`0x451df0`) writes the BMP from a Direct3D 11 staging copy (`gfx_surface_write_bmp_to_path@0x4c32f0`, `gfx_texture_write_bmp_by_format@0x4c2a00`: DXGI formats `0x1c` and `0x57` as 32 bits, `0x58` as 24) where 4.72 locked a Direct3D 9 surface; op `0x1af` (`0x4592e0`=`0x44c490`) drops its DrawMode-0 path; both give 0, 1 or 2 as before | `0x1ae`, `0x1af` | noise |
+| The thumbnails: op `0x1ae` (`0x45ff20`=`0x451df0`) writes the BMP from a Direct3D 11 staging copy (`gfx_surface_write_bmp_to_path@0x4c32f0`, `gfx_texture_write_bmp_by_format@0x4c2a00`: DXGI formats `0x1c` and `0x57` as 32 bits, `0x58` as 24) where 4.72 locked a Direct3D 9 surface; op `0x1af` (`0x4592e0`=`0x44c490`) drops its DrawMode-0 path; both give 0, 1 or 2 as before | `0x1ae`, `0x1af` | real (corrected at step 7; step 4 read it as noise): the surfaces are 32-bit, so the file is a 32-bit BMP where 4.72's is 24-bit, and the port refused native's; built (below, step 7, "The thumbnails are 32-bit BMPs") |
 
 **Sound and movies** (18 opcodes). 4.82J's sound manager (`ctx+0x4df5c`) is an interface over XAudio2 2.9, or 2.7
 when `xaudio2_9.dll` does not load (`sound_load_xaudio2_library@0x4e7860`); 4.72 called its XAudio2 2.7 wrapper
@@ -2226,6 +2226,48 @@ scripts run one reads its row first.
 Not settled: how the leaf draw lights its mesh (`0x49c800`, DirectX Tool Kit's effect for a CMO material, not read),
 and how the CMO loader turns a material's texture name into a catalog entry before it opens one (`0x4730f0`): whether
 it matches the name alone, as the catalog's upper-case copy suggests.
+
+**The shell, the settings and the saves (step 7, 2026-11-30).**
+- **The shell.** 4.82J's `AGERC.DLL` is packed: its resources are encrypted and its sections compressed, so it was
+  read from the running game, dumped whole with a late Frida attach (`build/games/tenmei/agerc-dump/`), and the live
+  bar with `GetMenuString`. Menus 110 and 124 equal 4.72's, and the live bar is 4.72's pruned one: ゲーム's 終了;
+  画面 with 画面表示, ウインドウサイズ初期化, ウインドウサイズ固定 and 画像の保存; メッセージ's four; 設定's four
+  dialog commands; ヘルプ. The in-game 設定's pages equal 4.72's but for one label of the 動作環境 page (dialog 105,
+  DirectX互換能力), which the port replaces with its own diagnostics. The start-up dialog's page 103 gains a
+  ゲームパッド combo (`0x423`: 常に有効, アクティブ時のみ有効, 入力を無視). It opens at 入力を無視 when system:LimitJoy
+  is 1, else at アクティブ時のみ有効 when LimitInactiveInput's bit 0 is set, else at 常に有効; OK writes LimitJoy 1
+  for 入力を無視 and LimitInactiveInput 1 for アクティブ時のみ有効, each 0 otherwise. The in-game 設定 never makes
+  that page. Of the settings keys the DLL names, 4.82J's adds `system:LimitInactiveInput` and drops
+  display:FullScreenWidth, FullScreenHeight and VertexProcessing, which 4.72's names. The two DLLs' code was not
+  compared instruction by instruction: with addresses masked, a diff of their first code sections gives 4,660
+  differing runs. The port: no change, since it has no start-up dialog and `Age482J`'s settings bind the new key
+  (above).
+- **The settings.** `tools/drive/scenarios/tenmei-options.steps` sets 4.72's options at the title, flips
+  ウインドウサイズ固定 twice and chooses ウインドウサイズ初期化, as `fuukan-options.steps` does. Both targets list the
+  same values at each `options` and leave byte-identical `SYS4REG.INI` files of 57 keys, `LimitInactiveInput=0`
+  after `LimitTouch` among them.
+- **The thumbnails are 32-bit BMPs.** Op `0x1ae` (`0x451df0`) writes through `gfx_surface_write_bmp_to_path@0x4c32f0`,
+  which copies the surface into a staging texture and writes it with `gfx_texture_write_bmp_by_format@0x4c2a00`:
+  formats `0x1c` (R8G8B8A8) and `0x57` (B8G8R8A8) as 32 bits, each pixel's B, G, R and alpha bytes, and `0x58`
+  (B8G8R8X8) as 24; the header keeps the older writer's `bfSize` (`sys4-format-notes.md`). F1's screenshot
+  (`engine_save_screenshot_bmp@0x42c670`, through `gfx_backbuffer_write_bmp_to_path@0x4c2680`) uses the same writer: a
+  native run wrote a 1600x900 32-bit `CG000000.BMP`. Op `0x1af` (`0x44c490`) decodes the file with the picture
+  decoder. The port (built 2026-11-30): `SaveRules.ThumbnailBitsPerPixel`, 32 in `Age482J`, which op `0x1ae` and the
+  screenshot write; `NumberedThumbnailCodec` reads 24 and 32 bits. Before, the port wrote 24 bits and refused a
+  native thumbnail (op `0x1af` gave 2). Test: `Age482JSavesInputAndAudioTests`, both depths' bytes and a round trip.
+- **The saves.** Native's numbered save carries the stamp `482J` (save version 3.30, graphics record `0x300`, 62
+  objects), as `Age482J`'s `Saves` say, and round-trips in the port's codec (`save-info`).
+  `tools/drive/scenarios/tenmei-save-load.steps` saves on SN0000's page 4 from MENU (保存, slot 1, はい) once the
+  page's 50-second pan has ended, reads page 5 and loads the save back to page 4. In fresh sandboxes the two targets'
+  saves of that page differ only in the time written, and their `.STH` files are byte-identical (230,454 bytes).
+  Each loads the other's, seeded with `drive.py --seed` (native from the port, the port from native), and shows the
+  other's thumbnail; the saves each then makes on the loaded page (slot 2) differ from each other only in the time,
+  and each differs from the save it loaded by the same 8 rows (surfaces `0x13`, `0xc3`, `0xc4` and `0xc6` made;
+  globals `0x3ef`, `0x1777`, `0x1b5f` and `font_setup_state`). The shared `SAVE.DAT`s after the
+  cross loads hold the same cells and unlocks. One unlock differs on a fresh run: native marks LOGO.WMV (`0x200e`)
+  seen when LOGO plays it, and the port, which reads no `.WMV` (the movies' row above), never opens it.
+  `save-diff` leaves out the padding of a `0x300` record (`NativeGfxSaveLayout.IsPadding`), which native never
+  writes, so it holds stack or heap residue. `Profiles/tenmei.json` writes since.
 
 ### 天結いキャッスルマイスター against 封緘のグラセスタ, triaged (2026-11-30)
 

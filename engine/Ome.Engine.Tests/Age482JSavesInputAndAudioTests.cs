@@ -107,6 +107,30 @@ public class Age482JSavesInputAndAudioTests
         Assert.Equal(0, Int(0x240));   // 4.72's colour target lies 4 on: 4.82J's 0x240 holds the source's columns
     }
 
+    /// <summary>Its thumbnails and screenshots are 32-bit BMPs (gfx_texture_write_bmp_by_format@0x4c2a00), with the
+    /// older writer's bfSize, which leaves out the file header; the port reads either depth.</summary>
+    [Fact]
+    public void ItsThumbnailsAreThirtyTwoBitBitmaps()
+    {
+        Assert.Equal(32, EngineBuilds.Age482J.Rules.Saves.ThumbnailBitsPerPixel);
+        Assert.Equal(24, EngineBuilds.Age472.Rules.Saves.ThumbnailBitsPerPixel);
+
+        var image = new RgbaImage(3, 2, [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255,
+                                         1, 2, 3, 255, 4, 5, 6, 128, 7, 8, 9, 255]);
+        byte[] file = NumberedThumbnailCodec.Encode(image, EngineBuilds.Age482J.Rules.Saves.ThumbnailBitsPerPixel);
+        Assert.Equal(54 + 3 * 2 * 4, file.Length);
+        Assert.Equal((40 + 24, 32), (BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(2)),
+                                     (int)BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(28))));
+        // The bottom row first, each pixel B, G, R, A.
+        Assert.Equal(new byte[] { 3, 2, 1, 255, 6, 5, 4, 128 }, file.AsSpan(54, 8).ToArray());
+        Assert.Equal(image.Pixels, NumberedThumbnailCodec.Decode(file).Pixels);
+
+        byte[] older = NumberedThumbnailCodec.Encode(image);
+        Assert.Equal(54 + 2 * 12, older.Length);   // 9 bytes a row, padded to 12
+        Assert.Equal(image.Pixels.Select((value, at) => at % 4 == 3 ? (byte)255 : value),
+                     NumberedThumbnailCodec.Decode(older).Pixels);
+    }
+
     // ---- system:LimitInactiveInput and the pads ----
 
     /// <summary>The SYS4REG.INI loader (0x4ac440) and writer (0x4adf90) bind system:LimitInactiveInput after LimitTouch,

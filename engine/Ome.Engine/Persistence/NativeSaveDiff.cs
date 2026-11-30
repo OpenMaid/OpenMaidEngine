@@ -211,6 +211,12 @@ public static class NativeSaveDiff
         }
     }
 
+    // The aligned record's padding is whatever native's memory held (NativeGfxSaveLayout.IsPadding): never compared.
+    private static Func<int, bool>? GfxPadding(byte[] a, byte[] b)
+        => a.Length == b.Length && NativeGfxSaveLayout.IsSupported(a.Length)
+            ? NativeGfxSaveLayout.FromRecordSize(a.Length).IsPadding
+            : null;
+
     private static void CompareRecords(string section, byte[] a, byte[] b, int recordSize, string[]? fields,
                                        List<NativeSaveDifference> d)
     {
@@ -245,8 +251,10 @@ public static class NativeSaveDiff
     {
         if (a.Length != b.Length) Add(d, section, key, "length", Hex(a.Length), Hex(b.Length));
         int length = Math.Min(a.Length, b.Length) & ~3;
+        Func<int, bool>? padding = section is GfxObjects or RangeTransform ? GfxPadding(a, b) : null;
         for (int at = 0; at < length; at += 4)
         {
+            if (padding?.Invoke(at) == true) continue;
             int x = BinaryPrimitives.ReadInt32LittleEndian(a.AsSpan(at));
             int y = BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(at));
             if (x != y) d.Add(new NativeSaveDifference(section, key, $"+0x{at:x}", Value(x), Value(y)));

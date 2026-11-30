@@ -423,8 +423,12 @@ public static class EngineBuilds
             // whose allocation is 0x570d dwords for 1000 objects; save_data_deserialize_and_begin_restore@0x4353d0 copies
             // the tag's bytes and steps the tag's dwords): 4.72's fields with the matrices aligned to 16 bytes, as
             // gfx_object_init_default@0x4caed0 lays them out (NativeGfxSaveLayout.AlignedMatrixRecordSize).
+            // Its BMPs, a save's thumbnail (op 0x1ae) and the screenshot, are 32 bits a pixel: its writer,
+            // gfx_texture_write_bmp_by_format@0x4c2a00, writes a B8G8R8A8 or R8G8B8A8 texture's four bytes, where 4.72
+            // wrote 24. A native thumbnail's alpha bytes are 255.
             Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
-                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects),
+                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
+                                  thumbnailBitsPerPixel: 32),
             // The SYS4REG.INI loader (0x4ac440) and writer (0x4adf90) bind system:LimitInactiveInput after LimitTouch,
             // registered 0 (0x4a8100): the 57 keys a native run writes. Its bit 0 and LimitJoy gate the pads (below).
             Settings = Age472.Rules.Settings

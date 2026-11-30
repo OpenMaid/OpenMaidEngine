@@ -38,6 +38,13 @@ public sealed record NativeGfxSaveLayout
         return rotationCacheOffset < CyclicMatricesAt ? rotationCacheOffset + 4 : rotationCacheOffset + 0x10;
     }
 
+    /// <summary>Whether the record's dword at <paramref name="offset"/> is padding: the aligned record's dwords 0x1b,
+    /// 0x95 to 0x97 and 0xbd to 0xbf, which gfx_object_init_default@0x4caed0 never writes, so a native save holds what
+    /// the object's memory held there. The other records have none.</summary>
+    public bool IsPadding(int offset)
+        => AlignsMatrices && offset is FirstMatrixAt or >= CyclicMatricesAt + 4 and < CyclicMatricesAt + 0x10
+                                     or >= RotationCacheRecordSize + 0x10 and < AlignedMatrixRecordSize;
+
     public static bool IsSupported(int recordSize)
         => recordSize is BaseRecordSize or RotationCacheRecordSize or AlignedMatrixRecordSize;
 

@@ -827,13 +827,18 @@ The thumbnail is a separate ordinary BMP under a nonstandard extension:
 
 - `BM` file signature and `0x36` pixel offset;
 - 14-byte bitmap file header plus 40-byte `BITMAPINFOHEADER`;
-- uncompressed 24-bit BGR pixels;
+- uncompressed 24-bit BGR pixels, or 32-bit BGRA in AGE 4.82J;
 - bottom-up positive height;
 - rows padded to four-byte boundaries.
 
 Installed Himegari thumbnails are 112x84 and 28,278 physical bytes. The native writer stores
 `bfSize=28,264`, omitting the physically present 14-byte file header from that field while retaining the
 correct physical header and pixel offset. Compatibility writers reproduce this harmless historical quirk.
+
+AGE 4.82J (天冥のコンキスタ) writes its thumbnails, and its screenshots, from a Direct3D 11 staging texture at 32 bits a
+pixel (`gfx_texture_write_bmp_by_format@0x4c2a00`), with the same `bfSize`: a 320x180 thumbnail is 230,454 bytes with
+`bfSize=230,440`, and its alpha bytes are 255. The port's `NumberedThumbnailCodec` reads either depth and writes the
+build's (`SaveRules.ThumbnailBitsPerPixel`; `engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
 
 Copy, move, and delete operations treat `.DAT` and `.STH` as a pair, but neither file contains the other.
 
@@ -845,7 +850,7 @@ The following are complete enough for compatible import/export:
 - Himegari's shared `SAVE.DAT` 3.10 section boundaries and typed selected cells;
 - `RT.DAT` 1.0 records and flag arrays;
 - Himegari's numbered layout-3 fixed state, global banks, frames, graphics region, and history tail;
-- `.STH` BMP encoding.
+- `.STH` BMP encoding, at either depth.
 
 The remaining uncertainty is deliberately narrower:
 
