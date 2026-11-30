@@ -1,0 +1,1970 @@
+# What 天冥のコンキスタ's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-tenmei.json, into the
+# reference bundle's games/tenmei/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here comes
+# from docs/tenmei-data-tables.md.
+#
+# The install has four appends, selectors 1, 2, 3 and 11, whose $n$ layers get the base script's note on the site (the
+# bundle's `layer_of`). A layer has its own note below where the document says what it holds; an empty layer's note
+# says it is empty.
+
+# ---- boot, the hook chains, scenes, extras, books and options
+
+[[script]]
+name = "SYSTEM4"
+summary = """Boots and runs the game. It sets up the eight text layouts; runs LOADCONFIG where the shared profile has \
+options_stored set, and otherwise INITCONFIG (then sets and stores options_stored); runs CHECKCONFIG; maps 14 input \
+actions and the ten pad buttons from joystick_buttons; passes pad_input_bits to op 0x30c; preloads CHECKVICT, \
+BOMBSEEK, ATSEEK, SETROUTE and MVSEEK into script slots 0x1b to 0x1f; runs INIT2 and sets up the message font. A load \
+resumes at the restore point after these steps, so they run on every load too. A fresh start then plays LOGO on the \
+initial run, INIT and TITLE, and the mode loop runs one mode a pass from system_mode: 1 the scene pass, 2 NOVEL, 4 \
+FIELD, 5 CAMP; another value prints 不正な実行モード and throws an exit request. Before a pass it takes the next scene of \
+scene_queue. The scene pass takes current_scene_script_id from scene_script_ids (SC0000 where it is 0), calls it, and \
+sets the scene's scene_seen_flags cell and stores it in the shared profile when five state cells are 0; then it moves \
+on through the queue or to system_next_mode."""
+source = "docs/tenmei-data-tables.md (Boot; Boot order)"
+[script.arguments]
+system_mode = "the mode to run"
+current_scene_id = "the scene the pass plays"
+
+[[script]]
+name = "INIT2"
+summary = """The boot tables' driver, which SYSTEM4 runs on every boot and load. It writes twelve graphic element \
+numbers, the screen polygon's floats and inline arrays and the land adaptations' names; calls 30 tables in order \
+(SCINIT to BTANINIT2); fills slot 0 of the hook chains (SCJUMP, TUMES, BTANINIT, MPINIT, USINIT, CPINIT, CHECKSS1 to \
+4, SETSSBONUS, SETSSDAMAGE, SETSSABSORB, SKACT) and routine_provider_scripts; writes scenario_names' 本編 and the \
+picture lists; and runs op 0x143, the appends' AUTORUNs. Afterwards it copies speaker settings into the shared \
+profile, adds the appends' bonuses to every class's level and stat caps, and on a load (load_restore_pending) re-adds \
+the units, runs CALCFACT, SETCCTABLE and SETLINK, CALCSPEC for the sortie, the map, weather and polygons, and restores \
+the BGM from bgm_track_positions; last it sets boot_done."""
+source = "docs/tenmei-data-tables.md (Boot; INIT2)"
+
+[[script]]
+name = "INIT"
+summary = """Sets G[0x14e27] to 4, a cell FIELD steps between 0 and 6. SYSTEM4 runs it after the restore point, so on \
+a fresh start only."""
+source = "docs/tenmei-data-tables.md (Boot; INIT and INITGAME)"
+
+[[script]]
+name = "INITGAME"
+summary = """The new game's reset, which GAMESTART and TITLE run: it fills G[0xd80ba..0xd811d] with draws of 0 to 99, \
+which ADDEXP and CAMP read, then runs UNITECH for G[0x31497a] = 1 and 2, each followed by SHOWPOP in mode 1."""
+source = "docs/tenmei-data-tables.md (Boot; INIT and INITGAME)"
+
+[[script]]
+name = "INITCONFIG"
+summary = """The options' defaults: it runs INITCONFIG0 to INITCONFIG5, sets and stores G[0xcd19] at 3, G[0xcd33] at \
+0, pad_layout at 1 and G[0xcd18] at 50, copies the stick cells G[0xcd0c] and G[0xcd12] and stores them, and runs \
+INITCONFIG6. SYSTEM4 runs it while options_stored is not set."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG0"
+summary = """The first part of the options' defaults, which INITCONFIG and INITCONFIGALL run: autosave_off, \
+save_comment_kept, screen_change_default_choice and h_scenes_off at 0, cursor_follow_bits and confirm_save_load at 3, \
+confirm_commands at 31 and five fonts, message_font_name メイリオ, ruby_font_name ＭＳ ゴシック, parameter_font_name 游ゴシック, \
+description_font_name メイリオ and GS[0x3ee] ＭＳ ゴシック, each stored in the shared profile."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG1"
+summary = """The second part of the options' defaults: battle_switch_bits at 3, field_fast_move, \
+field_panels_off_bits, G[0x1b6b] and effects_off_bits at 0, each stored in the shared profile."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG2"
+summary = """The third part of the options' defaults: text_edge_on at 1, speaker_colour_bits at 2, \
+message_window_colour and message_window_frame_off_bits at 0, message_window_alpha and message_window_alpha_cg at 180, \
+novel_background_alpha at 128 and G[0xcd31] at 0, each stored in the shared profile; and font_setup_state at 0, not \
+stored."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG3"
+summary = """The fourth part of the options' defaults: voice_continues_past_page at 1, male_voice_off, \
+background_voice_off and background_sound_off at 0, each stored in the shared profile."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG4"
+summary = """The fifth part of the options' defaults: three per-speaker arrays of 1000, G[0x42f9] at 0, G[0xcd37] at \
+10000 and G[0xd11f] at G[0x120fd1 + i] where that is set, else -1, each cell stored in the shared profile; CONFIGCV's \
+page 31 edits them."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG5"
+summary = """The sixth part of the options' defaults: pad_input_bits at 3 and field_input_bits at 2, each stored in \
+the shared profile."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "INITCONFIG6"
+summary = """Copies one of three inline arrays into joystick_buttons by pad_layout (0, 1 or 2) and stores the ten \
+cells in the shared profile."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+[script.arguments]
+pad_layout = "picks the button array"
+
+[[script]]
+name = "INITCONFIGALL"
+summary = """Resets every option: it runs INITCONFIG0 to INITCONFIG5 and INITREGWIN, INITREGMES, INITREGSOUND and \
+INITREGINPUT. CONFIG1 and CONFIG2 run it."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "LOADCONFIG"
+summary = """Loads every option cell INITCONFIG writes back from the shared profile, with the three per-speaker arrays \
+and joystick_buttons. SYSTEM4 runs it while options_stored is set."""
+source = "docs/tenmei-data-tables.md (Boot; INITCONFIG)"
+
+[[script]]
+name = "$1$AUTORUN"
+summary = """The first append's driver, which op 0x143 runs from INIT2: it calls its 30 $1$ table layers in INIT2's \
+order, fills slot 1 of the six single chains, CHECKSS slot 1 columns 2 and 3 and SETSS slot 1 column 2, and writes \
+cg_tab_sheets' tab 20, and sets bit 1 of installed_appends_mask."""
+source = "docs/tenmei-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "$2$AUTORUN"
+summary = """The second append's driver, which op 0x143 runs from INIT2: it calls its 30 $2$ table layers in INIT2's \
+order, fills slot 2 of the six single chains, CHECKSS slot 2 columns 0 to 3 and SETSS slot 2 columns 0 and 1; names \
+scenario 1 第二部 with its two pictures; writes cg_tab_sheets' tabs 21 and 22 and replay_page_sheets' pages 11 to 13; and \
+raises G[0x12356a] by 20, G[0x12356d] by 100, G[0x12356e] by 50 and G[0x12356f..0x123575] by 10 each, and sets bit 2 \
+of installed_appends_mask."""
+source = "docs/tenmei-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "$3$AUTORUN"
+summary = """The third append's driver, which op 0x143 runs from INIT2: it calls its 30 $3$ table layers in INIT2's \
+order, fills slot 3 of the six single chains and CHECKSS slot 3 columns 0 to 2; names scenario 2 第三部 with its two \
+pictures; writes cg_tab_sheets' tabs 23 and 24 and replay_page_sheets' pages 14 to 16 and 30; raises the same cells as \
+$2$AUTORUN; and resets and fills a sound list (ops 0x1d7, 0x1d8), and sets bit 3 of installed_appends_mask."""
+source = "docs/tenmei-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "$11$AUTORUN"
+summary = """The eleventh append's driver, which op 0x143 runs from INIT2: it calls its 30 $11$ table layers in \
+INIT2's order, fills slot 11 of the six single chains and writes cg_tab_sheets' tab 30 and replay_page_sheets' page \
+20, and sets bit 11 of installed_appends_mask."""
+source = "docs/tenmei-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "SETADVFLAG"
+summary = """Resets the scene offers before a walk of the SCJUMP chain: scjump_priority to 0x7fffffff and \
+scene_queue_count to 0; in context 2 with G[0xdb941] set, scene_list to 0 and scene_list_priorities to 0x7fffffff; in \
+context 3, scene_offer_marks to 0. CAMP, FIELD, PRISON and PRISONTREAT run it."""
+source = "docs/tenmei-data-tables.md (Scenes; Played and seen flags)"
+[script.arguments]
+scjump_context_id = "the offer context; 2 and 3 clear their lists"
+
+[[script]]
+name = "SCJUMP"
+summary = """The scene offers, slot 0 of scjump_chain_script_ids, which FIELD and CAMP walk over all 32 slots. It \
+dispatches on scjump_context_id, 1 to 12. A rule tests scene_played_flags and scenario_id (0 for every base rule) and \
+chooses (system_mode 1, current_scene_id and scjump_priority, when scjump_priority is greater than its priority), \
+queues into scene_queue (context 2), lists into scene_list (context 2) or marks scene_offer_marks (context 3). The \
+base has choose rules in contexts 1 (2), 4 (53), 6 (53), 7 (28), 8 (10), 10 (98) and 11 (17), 28 queue-and-list rules \
+in context 2 and 25 marks in context 3; contexts 5, 9 and 12 have no rule in any layer."""
+source = "docs/tenmei-data-tables.md (Scenes; SCJUMP)"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 12"
+
+[[script]]
+name = "$1$SCJUMP"
+summary = """The first append's slot of scjump_chain_script_ids, scenario 0: choose rules in contexts 4 (6), 6 (6) and \
+11 (1), for scenes 2060 to 2066 and 3060 to 3065."""
+source = "docs/tenmei-data-tables.md (Scenes; SCJUMP)"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 12"
+
+[[script]]
+name = "$2$SCJUMP"
+summary = """The second append's slot of scjump_chain_script_ids, scenario 1: choose rules in contexts 1 (2), 4 (29), \
+6 (30), 7 (14), 8 (4), 10 (82) and 11 (17), 12 queue-and-list rules in context 2 and 23 marks in context 3."""
+source = "docs/tenmei-data-tables.md (Scenes; SCJUMP)"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 12"
+
+[[script]]
+name = "$3$SCJUMP"
+summary = """The third append's slot of scjump_chain_script_ids, scenario 2: choose rules in contexts 1 (3), 4 (36), 6 \
+(37), 7 (11), 8 (6), 10 (32) and 11 (17), 6 queue-and-list rules in context 2 and 39 marks in context 3."""
+source = "docs/tenmei-data-tables.md (Scenes; SCJUMP)"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 12"
+
+[[script]]
+name = "$11$SCJUMP"
+summary = """The eleventh append's slot of scjump_chain_script_ids, scenario 0: choose rules in contexts 4 (3) and 6 \
+(3) and one mark in context 3, scene 2079."""
+source = "docs/tenmei-data-tables.md (Scenes; SCJUMP)"
+[script.arguments]
+scjump_context_id = "the offer context, 1 to 12"
+
+[[script]]
+name = "TUMES"
+summary = """Slot 0 of tumes_chain_script_ids, which TUTORIAL walks: it dispatches on tutorial_id and G[0x123379], \
+reads tutorial_window_x and tutorial_window_y, and sets tutorial_handled for a tutorial it shows; the tutorials' \
+contents are not decoded."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+[script.arguments]
+tutorial_id = "the tutorial to show"
+
+[[script]]
+name = "$1$TUMES"
+summary = """The first append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$2$TUMES"
+summary = """The second append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$3$TUMES"
+summary = """The third append's slot of tumes_chain_script_ids: it sets tutorial_handled for the tutorials it shows; \
+their contents are not decoded."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+[script.arguments]
+tutorial_id = "the tutorial to show"
+
+[[script]]
+name = "$11$TUMES"
+summary = """The eleventh append's slot of tumes_chain_script_ids: a bare exit."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "SCINIT"
+summary = """Scenes keyed by scene number: scene_script_ids, scene_offer_contexts, scene_priorities and \
+scene_over_screen_flags; 265 scenes, 0 to 5516."""
+source = "docs/tenmei-data-tables.md (Scenes; SCINIT)"
+
+[[script]]
+name = "$1$SCINIT"
+summary = """The first append's layer of SCINIT: 13 scenes, 2060 to 2066 and 3060 to 3065."""
+source = "docs/tenmei-data-tables.md (Scenes; SCINIT)"
+
+[[script]]
+name = "$2$SCINIT"
+summary = """The second append's layer of SCINIT: 173 scenes, 10 to 5532."""
+source = "docs/tenmei-data-tables.md (Scenes; SCINIT)"
+
+[[script]]
+name = "$3$SCINIT"
+summary = """The third append's layer of SCINIT: 172 scenes, 20 to 5556."""
+source = "docs/tenmei-data-tables.md (Scenes; SCINIT)"
+
+[[script]]
+name = "$11$SCINIT"
+summary = """The eleventh append's layer of SCINIT: 7 scenes, 2070 to 2072, 2079 and 3070 to 3072."""
+source = "docs/tenmei-data-tables.md (Scenes; SCINIT)"
+
+[[script]]
+name = "CGINIT"
+summary = """CG gallery entries keyed by entry id: cg_gallery_pictures, cg_gallery_tabs, cg_gallery_thumbnails, \
+cg_gallery_slots and cg_gallery_alt_unlocks; entries 1 to 601 on tabs 1 to 4."""
+source = "docs/tenmei-data-tables.md (Scenes; CGINIT)"
+
+[[script]]
+name = "$1$CGINIT"
+summary = """The first append's layer of CGINIT: entries 602 to 611, on tab 21."""
+source = "docs/tenmei-data-tables.md (Scenes; CGINIT)"
+
+[[script]]
+name = "$2$CGINIT"
+summary = """The second append's layer of CGINIT: entries 623 to 931, on tabs 22 and 23."""
+source = "docs/tenmei-data-tables.md (Scenes; CGINIT)"
+
+[[script]]
+name = "$3$CGINIT"
+summary = """The third append's layer of CGINIT: entries 932 to 1255, on tabs 24 and 25."""
+source = "docs/tenmei-data-tables.md (Scenes; CGINIT)"
+
+[[script]]
+name = "$11$CGINIT"
+summary = """The eleventh append's layer of CGINIT: entries 612 to 622, on tab 31."""
+source = "docs/tenmei-data-tables.md (Scenes; CGINIT)"
+
+[[script]]
+name = "SPINIT"
+summary = """Replays keyed by 10 x page + slot: replay_entries, replay_kinds and replay_titles; 44, on pages 0 to 4 \
+and the two movies of page 30."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$1$SPINIT"
+summary = """The first append's layer of SPINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$2$SPINIT"
+summary = """The second append's layer of SPINIT: 27, on pages 11 to 13 and a movie at id 302."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$3$SPINIT"
+summary = """The third append's layer of SPINIT: 31, on pages 14 to 16 and a movie at id 303."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$11$SPINIT"
+summary = """The eleventh append's layer of SPINIT: one, id 200."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "MUINIT"
+summary = """Music room tracks 1 to 21: music_unlock_resources, music_bgm_numbers, music_pages, music_slots and \
+music_titles."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$1$MUINIT"
+summary = """The first append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$2$MUINIT"
+summary = """The second append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$3$MUINIT"
+summary = """The third append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$11$MUINIT"
+summary = """The eleventh append's layer of MUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "SNINIT"
+summary = """BGM positions, bgm_track_positions columns 1 to 3, for 18 tracks."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$1$SNINIT"
+summary = """The first append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$2$SNINIT"
+summary = """The second append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$3$SNINIT"
+summary = """The third append's layer of SNINIT: the positions of its track 1, at row 61."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "$11$SNINIT"
+summary = """The eleventh append's layer of SNINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; SPINIT, MUINIT and SNINIT)"
+
+[[script]]
+name = "EUINIT"
+summary = """Extras room guides: guide 1's room_guide_character_ids, room_guide_weights, room_guide_bgm, \
+room_guide_pictures and room_guide_backgrounds."""
+source = "docs/tenmei-data-tables.md (Scenes; EUINIT and the extras room)"
+
+[[script]]
+name = "$1$EUINIT"
+summary = """The first append's layer of EUINIT: guide 2, with its five room_guide_voices."""
+source = "docs/tenmei-data-tables.md (Scenes; EUINIT and the extras room)"
+
+[[script]]
+name = "$2$EUINIT"
+summary = """The second append's layer of EUINIT: guide 4, with its five voices."""
+source = "docs/tenmei-data-tables.md (Scenes; EUINIT and the extras room)"
+
+[[script]]
+name = "$3$EUINIT"
+summary = """The third append's layer of EUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; EUINIT and the extras room)"
+
+[[script]]
+name = "$11$EUINIT"
+summary = """The eleventh append's layer of EUINIT: guide 3, with its five voices."""
+source = "docs/tenmei-data-tables.md (Scenes; EUINIT and the extras room)"
+
+[[script]]
+name = "VIINIT"
+summary = """Glossary entries 1 to 27: glossary_sort_keys, glossary_line_conditions, glossary_titles and \
+glossary_lines, and the conditions of 31, which has no name."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$1$VIINIT"
+summary = """The first append's layer of VIINIT: entries 28 and 29."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$2$VIINIT"
+summary = """The second append's layer of VIINIT: entries 32 to 34."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$3$VIINIT"
+summary = """The third append's layer of VIINIT: entries 35 and 36."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$11$VIINIT"
+summary = """The eleventh append's layer of VIINIT: entry 30."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "CIINIT"
+summary = """Character book entries 1 to 14: profile_sort_keys, profile_unlock_marks, profile_pictures (12), \
+profile_names and profile_lines."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$1$CIINIT"
+summary = """The first append's layer of CIINIT: entry 15."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$2$CIINIT"
+summary = """The second append's layer of CIINIT: entries 17 to 21."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$3$CIINIT"
+summary = """The third append's layer of CIINIT: entries 22 to 24, entry 22 with profile_line_conditions."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$11$CIINIT"
+summary = """The eleventh append's layer of CIINIT: entry 16."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "BIINIT"
+summary = """Rules book entries 1 to 21 and 23 to 59: rule_book_sort_keys, rule_book_titles and rule_book_lines."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$1$BIINIT"
+summary = """The first append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$2$BIINIT"
+summary = """The second append's layer of BIINIT: entry 22's sort key and name, 【システム】燐光石, without lines."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$3$BIINIT"
+summary = """The third append's layer of BIINIT: entry 22's sort key and name again, with its three lines."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "$11$BIINIT"
+summary = """The eleventh append's layer of BIINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; VIINIT, CIINIT and BIINIT)"
+
+[[script]]
+name = "GSINIT"
+summary = """New-game options 1 to 3, 11 to 15, 21, 23 and 31: new_game_option_kinds, new_game_option_names and \
+new_game_option_help."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$1$GSINIT"
+summary = """The first append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$2$GSINIT"
+summary = """The second append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$3$GSINIT"
+summary = """The third append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$11$GSINIT"
+summary = """The eleventh append's layer of GSINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "OPINIT1"
+summary = """The options panel's 68 items keyed by 100 x page + item, pages 1 to 4, 6 to 13 and 31: option_item_tabs, \
+option_item_sort_codes, option_item_names, option_item_descriptions, and by 200 x page + item option_item_controls and \
+a gauge's group, maximum and divisor."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$1$OPINIT1"
+summary = """The first append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$2$OPINIT1"
+summary = """The second append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$3$OPINIT1"
+summary = """The third append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$11$OPINIT1"
+summary = """The eleventh append's layer of OPINIT1: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "OPINIT2"
+summary = """option_page_orders, 10 to 120, for pages 1 to 4 and 6 to 13."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$1$OPINIT2"
+summary = """The first append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$2$OPINIT2"
+summary = """The second append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$3$OPINIT2"
+summary = """The third append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "$11$OPINIT2"
+summary = """The eleventh append's layer of OPINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; GSINIT, OPINIT1 and OPINIT2)"
+
+[[script]]
+name = "TUINIT"
+summary = """Tutorials 1 to 5, 11 to 17, 101 to 108 and 201 to 206: tutorial_window_x 413 and tutorial_window_y 655."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$1$TUINIT"
+summary = """The first append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$2$TUINIT"
+summary = """The second append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$3$TUINIT"
+summary = """The third append's layer of TUINIT: tutorial 109's window."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+[[script]]
+name = "$11$TUINIT"
+summary = """The eleventh append's layer of TUINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Scenes; TUINIT and TUMES)"
+
+# ---- people: units, speakers, voices, classes and the characters' state
+
+[[script]]
+name = "CNINIT"
+summary = """Speakers, 97 in the base (ids 1..973; a speaker id is an EBINIT unit id): the full name (speaker_names), \
+up to six name forms for the ADV page's plate (speaker_name_forms, chosen by the scene's name form G[0x46e5]) and the \
+text history's face (speaker_history_pictures, 18 speakers; HISTORY takes column 1 when the line's history value is 4 \
+or more). The plate shows the full name when the form is 0, else the name form, else ？？？？; at form 0 the scene also \
+sets the speaker's speaker_met_marks mark and stores it in the shared profile."""
+source = "docs/tenmei-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$1$CNINIT"
+summary = """The first append's layer of CNINIT: speakers 21, 505 and 506."""
+source = "docs/tenmei-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$2$CNINIT"
+summary = """The second append's layer of CNINIT: 54 speakers, 11..13, 101, 204..208 and 515 to 963."""
+source = "docs/tenmei-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$3$CNINIT"
+summary = """The third append's layer of CNINIT: 44 speakers, 102, 103, 209..211 and 507 to 965, and speaker 16 again \
+with the base's values."""
+source = "docs/tenmei-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$11$CNINIT"
+summary = """The selector-11 append's layer of CNINIT: speakers 22 and 971..973."""
+source = "docs/tenmei-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "EBINIT"
+summary = """Units, 97 in the base (ids 1..973, the same as CNINIT's; a character is a unit below 100, whose class is \
+10 x unit + 1). Every record writes the voice character (unit_voice_characters, the key of voice_setting_by_character) \
+and the sex (unit_sexes) the ADV page reads for a speaker, and the sort key; the rest: faction, class, start level, \
+gauge maximum, base HP and SP and their growth, seven base stats and their growth, three initial items and three \
+initial skills, the name and the race name. ADDUNIT computes a roster slot's HP, SP and stats from them; CALCSPEC and \
+SETUN read the class, start level, faction and gauge for a battle slot."""
+source = "docs/tenmei-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$1$EBINIT"
+summary = """The first append's layer of EBINIT: units 21, 505 and 506, each stamped 1 in unit_append_stamps."""
+source = "docs/tenmei-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$2$EBINIT"
+summary = """The second append's layer of EBINIT: 54 units, 11..13, 101, 204..208 and 515 to 963, stamped 2."""
+source = "docs/tenmei-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$3$EBINIT"
+summary = """The third append's layer of EBINIT: 44 units, 102, 103, 209..211 and 507 to 965, stamped 3; it also \
+restates unit 16 and adds its faction (5), the one cell the base leaves out."""
+source = "docs/tenmei-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$11$EBINIT"
+summary = """The selector-11 append's layer of EBINIT: units 22 and 971..973, stamped 11."""
+source = "docs/tenmei-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "CVINIT"
+summary = """Voice settings 0..15 of 0..21 (0 ナレーション, 1..3 the generic male, female and other voices, 4.. the \
+characters'): the default name colour (voice_setting_colors, which INIT2 copies into voice_name_colors where that is \
+negative), the speaker whose speaker_met_marks mark lists the setting in the voice options, the sort key, a sample \
+voice, two pictures, the name, description and cast, and the generic voices' descriptions. Each character's record \
+also writes voice_setting_by_character for its voice character, the map the ADV page takes a speaker's setting from \
+(else the generic one by sex)."""
+source = "docs/tenmei-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$1$CVINIT"
+summary = """The first append's layer of CVINIT: setting 16."""
+source = "docs/tenmei-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$2$CVINIT"
+summary = """The second append's layer of CVINIT: settings 18..20."""
+source = "docs/tenmei-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$3$CVINIT"
+summary = """The third append's layer of CVINIT: setting 21."""
+source = "docs/tenmei-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$11$CVINIT"
+summary = """The selector-11 append's layer of CVINIT: setting 17."""
+source = "docs/tenmei-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "CLINIT"
+summary = """Classes, 98 in the base (ids 11..973; a character's are 10 x unit + 1 and on, the summonable ones \
+501..973): name, sort key, listed flag, faction, six terrain adaptations, move, jump, HP, SP and stat bonuses \
+(CALCSPEC) and growth (ADDUNIT), stat caps and a level cap of 60 (INIT2 adds the appends' bonuses), two equip masks \
+(SETADAPT), a default weapon, four skills with the levels that teach columns 1..3, a research requirement and a summon \
+cost for the summonable classes (LABO, PRESUMMON), a picture and 40 voices."""
+source = "docs/tenmei-data-tables.md (People; CLINIT (classes))"
+
+[[script]]
+name = "$1$CLINIT"
+summary = """The first append's layer of CLINIT: classes 211..213."""
+source = "docs/tenmei-data-tables.md (People; CLINIT (classes))"
+
+[[script]]
+name = "$2$CLINIT"
+summary = """The second append's layer of CLINIT: 65 classes, one more of each of characters 1..10 (15, 25 .. 104), \
+111..132, 404..408 and 515 to 963."""
+source = "docs/tenmei-data-tables.md (People; CLINIT (classes))"
+
+[[script]]
+name = "$3$CLINIT"
+summary = """The third append's layer of CLINIT: 57 classes, more of characters 1..13 (16, 17, 26 .. 133), 161, \
+409..413 and 507 to 965."""
+source = "docs/tenmei-data-tables.md (People; CLINIT (classes))"
+
+[[script]]
+name = "$11$CLINIT"
+summary = """The selector-11 append's layer of CLINIT: classes 221, 222 and 971..973."""
+source = "docs/tenmei-data-tables.md (People; CLINIT (classes))"
+
+[[script]]
+name = "BRINIT"
+summary = """Class-change (輪廻) rules, 56 in the base, keyed by the class they lead to; rules 0 and 1 are the resets 輪始 \
+(back to level 1 for a 輪の宝珠) and 廻清 (back to the first class for a 廻の宝珠). A rule gives the cost, and for the unit and \
+for the material (the unit the change consumes) a class, faction, sex, least level and least stats, and two condition \
+lines; the stats are written through local pointers. SETCCTABLE and SETLINK build the change lists and class trees \
+from it; SELCC, PRECC, CHECKVICT, SETBREEDLIST and SETVICTLIST read it."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "$1$BRINIT"
+summary = """The first append's layer of BRINIT: rules 212 and 213."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "$2$BRINIT"
+summary = """The second append's layer of BRINIT: 43 rules, 15 to 963."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "$3$BRINIT"
+summary = """The third append's layer of BRINIT: 43 rules, 16 to 965."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "$11$BRINIT"
+summary = """The selector-11 append's layer of BRINIT: rule 222."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "AWINIT"
+summary = """Awakening goals keyed by 30 x character + goal, 25 in the base for characters 1..10, with each \
+character's portrait (awakening_portraits, keyed by character). A goal has a name, sort key and notice flag, the best \
+level it opens at, a scene (opened only once its scene_offer_marks cell is set) or a stage, and rewards: money, a \
+skill, or bonuses to the two army_capacities CALCFACT sums. CAMP opens the goals and AWAKEEVENT plays them and pays \
+the rewards."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "$1$AWINIT"
+summary = """The first append's layer of AWINIT: six goals, three each of characters 1 and 21."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "$2$AWINIT"
+summary = """The second append's layer of AWINIT: 28 goals of characters 1..13, four of character 11."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "$3$AWINIT"
+summary = """The third append's layer of AWINIT: 51 goals of characters 1..13, four each but character 1's three."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "$11$AWINIT"
+summary = """The selector-11 append's layer of AWINIT: four goals of character 2."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "CPINIT"
+summary = """Slot 0 of cpinit_chain_script_ids, which SETCP walks: a branch for each of 98 classes (11..962) writes \
+the battle picture scale class_look_scale (mostly 50) and the eight pictures class_look_pictures (the asset index's \
+CP, CB, CI and CR files); 28 branches then test current_unit_id and write that unit's own pictures."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+[script.arguments]
+current_class_id = "the class whose look a branch writes"
+current_unit_id = "the unit whose own pictures some branches write over the class's"
+
+[[script]]
+name = "$1$CPINIT"
+summary = """The first append's slot of cpinit_chain_script_ids: six classes, 211..213 and 501..503, the last three \
+again after the base, so their writes win; three unit branches (unit 505)."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+[script.arguments]
+current_class_id = "the class whose look a branch writes"
+current_unit_id = "the unit whose own pictures some branches write over the class's"
+
+[[script]]
+name = "$2$CPINIT"
+summary = """The second append's slot of cpinit_chain_script_ids: 66 classes, 15 to 963 (534 again after the base), \
+with 11 unit branches."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+[script.arguments]
+current_class_id = "the class whose look a branch writes"
+current_unit_id = "the unit whose own pictures some branches write over the class's"
+
+[[script]]
+name = "$3$CPINIT"
+summary = """The third append's slot of cpinit_chain_script_ids: 59 classes, 16 to 965 (706 and 707 again after the \
+second append's), with 14 unit branches."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+[script.arguments]
+current_class_id = "the class whose look a branch writes"
+current_unit_id = "the unit whose own pictures some branches write over the class's"
+
+[[script]]
+name = "$11$CPINIT"
+summary = """The selector-11 append's slot of cpinit_chain_script_ids: five classes, 221 to 973, no unit branches."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+[script.arguments]
+current_class_id = "the class whose look a branch writes"
+
+[[script]]
+name = "SETCP"
+summary = """A class's battle look: sets class_look_scale to 100 and the eight class_look_pictures to 0, then calls \
+every nonzero slot of cpinit_chain_script_ids in order with no stop flag, so a later layer's writes win. SETUN runs it \
+when it fills a battle slot and copies the cells into the slot."""
+source = "docs/tenmei-data-tables.md (People; CPINIT (a class's look, on demand))"
+
+[[script]]
+name = "ADDUNIT"
+summary = """Adds the unit current_unit_id in the class current_class_id to the roster, at the level G[0xdb943] held \
+in 1..class_level_caps, as kind G[0xdb942] (0 the army's own, 1 another). A unit below 100 takes the slot of its own \
+id and fails (current_roster_slot 0) when that slot has a level; another takes the first slot from 100 whose join \
+order is 0. It writes the flags, join order, unit, class and level, zeroes experience, equipment, skills and learned \
+skills, computes HP, SP and stats x 100 from the unit's base and growth and the class's growth times the level, learns \
+the unit's three skills, the class's first and each class skill whose level is reached, and sets roster_unsummonable. \
+Unless G[0x12274c] or G[0x314e88] is set it marks skill_known_flags and class_seen_marks in the shared profile and \
+class_joined_marks; it raises class_best_levels."""
+source = "docs/tenmei-data-tables.md (People; The characters' state)"
+[script.arguments]
+current_unit_id = "the unit to add"
+current_class_id = "its class"
+
+[[script]]
+name = "UNITECH"
+summary = """Joins the unit join_unit_id. A unit of 100 or more is added through ADDUNIT at its start level and class. \
+A character is added only while bit 0 of its character_join_states is clear and the kind G[0xdb942] is not 2, and then \
+gets its initial equipment through ADDITEM, equipped by item kind; its join state then gets bit 0, bit 1 unless the \
+kind is 1, bit 2 for kind 2 and bit 16, and loses bit 17, and with bits 0..2 at 3 character_joined_marks is set."""
+source = "docs/tenmei-data-tables.md (People; The characters' state)"
+[script.arguments]
+join_unit_id = "the unit to join"
+
+[[script]]
+name = "CALCFACT"
+summary = """Sets army_capacities to 24 and 30 and adds the awakening_goal_bonuses of every goal whose \
+awakening_achieved_bits bit is set, for each character with an awakening portrait. INIT2, GAMESTART and AWAKEEVENT run \
+it."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+
+[[script]]
+name = "SETCCTABLE"
+summary = """Lists each class's class-change targets in class_change_targets (at most four) and \
+class_change_target_counts: every listed rule with a cost goes to its source class, or to every class with a level cap \
+when it names none, unless the rule's faction or sex test fails. INIT2 runs it on every boot and load."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "SETLINK"
+summary = """Builds the class trees from BRINIT's sources: class_parents, class_child_counts and class_root_units (a \
+summonable class's own unit, else the first unit in unit_sort_keys order with the class, else its root's through \
+SEARCHROOT). INIT2 runs it after SETCCTABLE."""
+source = "docs/tenmei-data-tables.md (People; BRINIT (class changes) and SETCCTABLE, SETLINK)"
+
+[[script]]
+name = "AWAKEEVENT"
+summary = """The awakening screen of the character awakening_selected_unit: lists its goals with bit 0 or 4 of \
+awakening_goal_states by sort key; choosing one (refused while the second army count is over its capacity) sets \
+awakening_selected_goal and bit 1 and plays its scene or starts its stage. Back from it, a goal with bit 4 and no \
+awakening_achieved_bits bit pays its money and skill, sets the bit and runs CALCFACT."""
+source = "docs/tenmei-data-tables.md (People; AWINIT (awakening goals) and CALCFACT)"
+[script.arguments]
+awakening_selected_unit = "the character whose goals are shown"
+awakening_selected_goal = "the goal chosen, whose rewards are paid on return"
+
+[[script]]
+name = "GAMESTART"
+summary = """Starts a new cycle from the shared profile by the carry-over bits G[0xccfe]: bit 0 the money, bit 1 the \
+roster's units, classes, flags and skills, bit 2 their levels, experience, HP, SP and stats (else level 1 with \
+recomputed values), bit 3 their equipment; it re-adds characters whose slot has no unit, and loads the \
+awakening_achieved_bits of characters with goals and class_research_progress, class_joined_marks and class_best_levels \
+of listed classes, then runs CALCFACT."""
+source = "docs/tenmei-data-tables.md (People; The characters' state)"
+
+# ---- items and skills
+
+[[script]]
+name = "ITINIT"
+summary = """Items, 150 in the base (ids 101..3814; 324 in all, 101..3908): the name and four description lines, the \
+list order and the list mark, the class (1..4: goods, weapons, armour, accessories) and the kind within it (named by \
+AFINIT's grid), the units who may wear it and the sex it needs, whom it acts on, its area, range and reach, the magic \
+flag, move, jump, ＨＰ and ＳＰ bonuses, the stat row, the ＨＰ and ＳＰ it restores, the battle animation (a BTANINIT2 id) \
+and the skill it gives. An item is a kind the party holds a count of (item_counts), with no instances; CALCARM turns \
+it and its level into what it gives."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+
+[[script]]
+name = "$1$ITINIT"
+summary = """The first append's layer of ITINIT: 9 item records, ids 1007..3815."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+
+[[script]]
+name = "$2$ITINIT"
+summary = """The second append's layer of ITINIT: 38 item records, ids 1011..3822."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+
+[[script]]
+name = "$3$ITINIT"
+summary = """The third append's layer of ITINIT: 119 item records, ids 1012..3908."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+
+[[script]]
+name = "$11$ITINIT"
+summary = """The eleventh append's layer of ITINIT: 8 item records, ids 1207..3708."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+
+[[script]]
+name = "IMINIT"
+summary = """Item growth, keyed by item id on ITINIT's grid, 49 in the base (ids 1002..3705; 84 in all): the \
+experience the item needs to leave each level (item_growth_needs, whose nonzero columns give its levels), a skill that \
+replaces the one the item gives from a level on (eight records), and a stat row per level that CALCARM adds up to the \
+item's level."""
+source = "docs/tenmei-data-tables.md (Items and skills; IMINIT (item growth))"
+
+[[script]]
+name = "$1$IMINIT"
+summary = """The first append's layer of IMINIT: 2 records, items 1007..1009."""
+source = "docs/tenmei-data-tables.md (Items and skills; IMINIT (item growth))"
+
+[[script]]
+name = "$2$IMINIT"
+summary = """The second append's layer of IMINIT: 13 records, items 1011..3712."""
+source = "docs/tenmei-data-tables.md (Items and skills; IMINIT (item growth))"
+
+[[script]]
+name = "$3$IMINIT"
+summary = """The third append's layer of IMINIT: 19 records, items 1012..3414."""
+source = "docs/tenmei-data-tables.md (Items and skills; IMINIT (item growth))"
+
+[[script]]
+name = "$11$IMINIT"
+summary = """The eleventh append's layer of IMINIT: one record, item 3708."""
+source = "docs/tenmei-data-tables.md (Items and skills; IMINIT (item growth))"
+
+[[script]]
+name = "SKINIT"
+summary = """Skills, 231 in the base (ids 1..1903; 302 in all): the name and three description lines, the list order \
+and the skill book flag, the kind (1 plain actions, 2 techniques, 3 magic, 4 the skills that fire in a fight, 5 \
+movement, 6 always in force) and the group, a kind 4 skill's stat test and chance to fire, whom it acts on, its area, \
+range and reach (each plus 1, 0 taking the item's), the charm value, the six adaptations, the bonuses, the stat row, \
+the ＨＰ and ＳＰ regenerated, the ＨＰ healed, the ＳＰ cost (negative) and the battle animation (a BTANINIT2 id). By id: \
+1..3 movement, 101..126 fire when attacking, 201..226 when attacked, 301..342 特殊, 401..421 the equipment kinds, \
+701..707 the adaptations, 901..928 the command skills, then the plain actions, techniques and magic."""
+source = "docs/tenmei-data-tables.md (Items and skills; SKINIT (skills))"
+
+[[script]]
+name = "$1$SKINIT"
+summary = """The first append's layer of SKINIT: 3 skill records, ids 219..1429."""
+source = "docs/tenmei-data-tables.md (Items and skills; SKINIT (skills))"
+
+[[script]]
+name = "$2$SKINIT"
+summary = """The second append's layer of SKINIT: 41 skill records, ids 124..1901."""
+source = "docs/tenmei-data-tables.md (Items and skills; SKINIT (skills))"
+
+[[script]]
+name = "$3$SKINIT"
+summary = """The third append's layer of SKINIT: 27 skill records, ids 335..1803."""
+source = "docs/tenmei-data-tables.md (Items and skills; SKINIT (skills))"
+
+[[script]]
+name = "$11$SKINIT"
+summary = """The eleventh append's layer of SKINIT: a bare exit, which writes nothing."""
+source = "docs/tenmei-data-tables.md (Items and skills; SKINIT (skills))"
+
+[[script]]
+name = "AFINIT"
+summary = """Grids rather than records: kind_names [9][32], the names by row and number (rows 1..4 the kinds of item \
+classes 1..4, rows 5..7 the skill groups, row 8 天 冥 理 造 神, the factions); the item kinds' use flags [5][32], set for \
+class 1's kinds 2, 3 and 6 (回復, 絵札, 本), which SELITEM, SETACTLIST and UNITECH test; and a signed [9][9] grid of eight \
+inline rows that no script reads."""
+source = "docs/tenmei-data-tables.md (Items and skills; AFINIT (name grid, kind flags and a signed grid))"
+
+[[script]]
+name = "$1$AFINIT"
+summary = """The first append's layer of AFINIT: a bare exit, which writes nothing."""
+source = "docs/tenmei-data-tables.md (Items and skills; AFINIT (name grid, kind flags and a signed grid))"
+
+[[script]]
+name = "$2$AFINIT"
+summary = """The second append's layer of AFINIT: a bare exit, which writes nothing."""
+source = "docs/tenmei-data-tables.md (Items and skills; AFINIT (name grid, kind flags and a signed grid))"
+
+[[script]]
+name = "$3$AFINIT"
+summary = """The third append's layer of AFINIT: a bare exit, which writes nothing."""
+source = "docs/tenmei-data-tables.md (Items and skills; AFINIT (name grid, kind flags and a signed grid))"
+
+[[script]]
+name = "$11$AFINIT"
+summary = """The eleventh append's layer of AFINIT: a bare exit, which writes nothing."""
+source = "docs/tenmei-data-tables.md (Items and skills; AFINIT (name grid, kind flags and a signed grid))"
+
+[[script]]
+name = "CHECKSS"
+summary = """Decides which skills fire in an exchange: CALCDAMAGE runs it (CALCDAMAGE@0x426). For each side it keeps \
+the kind 4 skills below 1000 not yet fired, of group 1 for the attacker and 2 for the defender, that pass their stat \
+test and their chance roll against the defender's pre-drawn values, and sets their count in fired_skill_counts to 1; \
+then it walks the four columns of checkss_chain_script_ids, CHECKSS1 to CHECKSS4, over every slot."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+[script.arguments]
+exchange_mode_bits = "bit 0 skips the chance rolls; bits 4 and 5 leave side 0's or side 1's skills out"
+
+[[script]]
+name = "CHECKSS1"
+summary = """Column 0 of the CHECKSS block: counts the command skills of the other units on the field, 901, 903, 904 \
+of the attacker's side and 921, 922, 923 that both share for the attacker, 902 of the defender's side and 911 of the \
+other side for the defender."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS1"
+summary = """The second append's slot of column 0 of the CHECKSS block: the command skills 924 to 927, with tests of \
+the units' faction."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$3$CHECKSS1"
+summary = """The third append's slot of column 0 of the CHECKSS block: the command skill 928."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS2"
+summary = """Column 1 of the CHECKSS block: drops the fired skills the action does not meet, the single-target ones \
+for an area action, the physical ones for magic and the magic ones otherwise, the melee or ranged ones by the range, a \
+slayer unless the defender is of its faction; it gives 突撃 (105) its count, the steps moved."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS2"
+summary = """The second append's slot of column 1 of the CHECKSS block: drops 125 and the defender's 224 for an area \
+action or a near target, 124 and the defender's 225 for magic, 124 for anything but a single-target action of range 1 \
+and the defender's 204 and 210 for one, 334 off 雪原 land, 332 on a side that has lost ＨＰ and 331 on a side with no ally \
+within two cells; it gives 突貫 (124) the steps moved and 奮激 (333) a count over the other forces."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$3$CHECKSS2"
+summary = """The third append's slot of column 1 of the CHECKSS block: drops 335 unless a cell next to the attacker \
+holds a certain unit, and the defender's 336 with no ally within two cells; it gives 冥脈, 天脈, 理脈 and 造脈 (339 to 342) \
+the count of the allies on the field of factions 2, 1, 3 and 4."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS3"
+summary = """Column 2 of the CHECKSS block, the cancellations: 威圧 drops 反撃, 反射無効 the reflections, 浄化 復活 and 不死者, 邪気相殺 \
+the judgements, and 咆哮 the other side's command skills."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$CHECKSS3"
+summary = """The first append's slot of column 2 of the CHECKSS block: 浄化 drops 219."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS3"
+summary = """The second append's slot of column 2 of the CHECKSS block: 咆哮 drops the command skills 924 to 927."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$3$CHECKSS3"
+summary = """The third append's slot of column 2 of the CHECKSS block: 咆哮 drops the command skill 928."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "CHECKSS4"
+summary = """Column 3 of the CHECKSS block: the defender's state bits 13 or 14 drop its 反撃, 不死者 drops 復活, and a \
+defender skill that nullifies or reflects drops all the attacker's group 1 skills."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$CHECKSS4"
+summary = """The first append's slot of column 3 of the CHECKSS block: 不死者 drops 219."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$CHECKSS4"
+summary = """The second append's slot of column 3 of the CHECKSS block: the defender's 221, 224 and 226 drop the \
+attacker's group 1 skills."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSBONUS"
+summary = """Column 0 of setss_chain_script_ids, which CALCDAMAGE walks over every slot: the fired skills' stat \
+percentages (貫通 and 障壁崩し cut the defences, 破竹之勢, 凶暴化 and 精神集中 raise the attacks) and the damage cut, the highest a \
+fired defence skill grants, or 50 for a physical hit on a unit with state bit 14."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$SETSSBONUS"
+summary = """The second append's slot of column 0 of setss_chain_script_ids: the defender's 224, 225 and 226 raise the \
+damage cut to 100, 50 and 100."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSDAMAGE"
+summary = """Column 1 of setss_chain_script_ids, which CALCDAMAGE walks over every slot, and CALCART for the tip of \
+1901 to 1903: those three set their own ＨＰ or ＳＰ amounts, 923 raises the charm by 5 a count, and the slayers 110 to \
+115 add 5 damage each."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$2$SETSSDAMAGE"
+summary = """The second append's slot of column 1 of setss_chain_script_ids: 126 adds 10 damage."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SETSSABSORB"
+summary = """Column 2 of setss_chain_script_ids, which CALCDAMAGE walks over every slot: reflection, 精気吸収 and 魔力吸収's \
+drain, the taunt that makes the defender's target the attacker, 復活 and 不死者's revival, and the blast of the judgement \
+items 301 and 302 that the defender's 218 or 220 sets off."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "$1$SETSSABSORB"
+summary = """The first append's slot of column 2 of setss_chain_script_ids: 219 revives the defender with 1 ＨＰ."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+
+[[script]]
+name = "SKACT"
+summary = """Slot 0 of column 1 of skact_chain_script_ids, which FIELD walks after an action: for the 構え skills it \
+sets the actor's state bit, 12 for 1301 and 1303, 13 for 1302 and 14 for 1304, and for item 401 it sets \
+field_save_requested, on which FIELD runs SAVE. No append fills a slot."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+[script.arguments]
+exchange_skill = "the action's skill"
+exchange_item = "the action's item"
+
+[[script]]
+name = "CALCDAMAGE"
+summary = """Resolves one exchange between the attacker and the defender: it sums each side's unit row and action row \
+into exchange_side_stats, runs CHECKSS and adds the fired skills' rows, takes the hit chance as column 0 less column 1 \
+and the critical chance as column 2 less column 3, rolls them against the defender's pre-drawn values, computes the \
+damage from the attack and defence columns (5 and 7 for magic), walks the SETSS chains, applies the boost and the cut, \
+and clamps the ＨＰ loss, the attacker's ＨＰ gain and the ＳＰ loss to −999..999. FIELD, PREACT and RTN_M023 run it."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+[script.arguments]
+exchange_skill = "the action's skill, or 0"
+exchange_item = "the action's item, or 0; with neither, the attacker's weapon"
+exchange_mode_bits = "bit 0 skips the rolls; bits 4 and 5 leave a side's skills out, both together the SETSS chains"
+
+[[script]]
+name = "CALCART"
+summary = """Describes an action for the tips: the skill in skill_in_work or, when that is 0, the item in \
+item_in_work. It returns the target kind, the area, the range and the reach (a skill's less 1, the item's where the \
+skill has 0), hit, critical, the power or the amount healed (raised 50 % per 支援, 303, the unit has), the ＳＰ cost, and \
+two picture numbers, the action's sort and its effect. It walks column 1 of setss_chain_script_ids for 1901 to 1903. \
+DRAWTIP, DRAWART, DRAWEQUIP and SELACT run it."""
+source = "docs/tenmei-data-tables.md (Items and skills)"
+[script.arguments]
+skill_in_work = "the skill, or 0 for the item"
+item_in_work = "the item, when skill_in_work is 0"
+
+[[script]]
+name = "CALCARM"
+summary = """Turns an item and its level into what it gives: the skill (item_skills, or item_growth_skills' column for \
+a level passed), the stat row plus the growth rows of the levels reached, and the move, jump, ＨＰ and ＳＰ bonuses, in \
+calcarm_skill, calcarm_stats and calcarm_bonuses. ARMORY, CALCSPEC, ASSIGNSALLY, BARRACKEQUIP, PRISONTREAT, INFOCLEX \
+and INFOIT run it."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+[script.arguments]
+calcarm_item = "the item"
+calcarm_level = "its level, item_levels' value"
+
+[[script]]
+name = "DRAWARM"
+summary = """Draws an item from CALCARM's cells: the growth bar, 138 × experience / need, and the experience, its \
+levels, the stat row, its reach, its name and lines and the name of the skill it gives. ARMORY, SELITEM, SELCC, \
+ASSIGNSALLY, BARRACKEQUIP, INFOCLEX, INFOIT, PRISONTREAT and RESUME run it."""
+source = "docs/tenmei-data-tables.md (Items and skills; ITINIT (items))"
+[script.arguments]
+calcarm_item = "the item"
+calcarm_level = "its level"
+calcarm_experience = "its experience, item_experience's value"
+
+[[script]]
+name = "DRAWTIP"
+summary = """Draws an action's tip: it runs CALCART and draws the skill's or item's name and description lines, the \
+area's picture and two frames chosen by CALCART's picture numbers."""
+source = "docs/tenmei-data-tables.md (Items and skills)"
+[script.arguments]
+skill_in_work = "the skill, or 0 for the item"
+item_in_work = "the item, when skill_in_work is 0"
+
+[[script]]
+name = "CHECKACT"
+summary = """Tests whether a unit may use an action: it refuses a skill with a charm value to a unit whose force is \
+not 1 and a skill whose ＳＰ cost exceeds the unit's ＳＰ, then walks column 0 of skact_chain_script_ids, which no script \
+fills. MVRTN and SELACT run it."""
+source = "docs/tenmei-data-tables.md (Items and skills; The skills that fire (the SS hook chains))"
+[script.arguments]
+skill_in_work = "the skill tested"
+
+[[script]]
+name = "ADDITEM"
+summary = """Adds item_count_in_work of the item in item_in_work: it clamps the count to 0..999, or 1 for a class 1 \
+kind 1 item, marks the item obtained, marks it and the skill it gives known in the shared profile, mirrors a class 1 \
+kind 1 item's count into scene_played_flags at 9000 + item, and counts it towards a stage mission of kind 5."""
+source = "docs/tenmei-data-tables.md (Items and skills)"
+[script.arguments]
+item_in_work = "the item"
+item_count_in_work = "how many to add"
+
+[[script]]
+name = "ADDSKILL"
+summary = """Teaches the skill in skill_in_work to a roster entry, the current one or else the one of the current \
+unit, as a bit of roster_learned_skills, and marks the skill known in the shared profile."""
+source = "docs/tenmei-data-tables.md (Items and skills)"
+[script.arguments]
+skill_in_work = "the skill"
+
+[[script]]
+name = "SETEQUIP"
+summary = """Counts how many of the roster's entries in a certain state (G[0xbb8dc] & 7 = 3) wear each item, from \
+roster_equipment into item_worn_counts, which it clears first. ARMORY runs it."""
+source = "docs/tenmei-data-tables.md (Items and skills; What is saved)"
+
+[[script]]
+name = "CALCSPEC"
+summary = """Builds a battle unit's figures from its equipment and skills: it runs CALCARM for each of two items of \
+class 2 and above, adds the stat row and the move, jump, ＨＰ and ＳＰ bonuses to the unit and puts the first one's skill \
+into column 1 of the unit's skill list; then, for each of the unit's five skills, it adds a kind 6 group 7 skill's \
+adaptations, bonuses and stat row, and every skill's ＨＰ and ＳＰ regeneration."""
+source = "docs/tenmei-data-tables.md (Items and skills)"
+
+# ---- the battle: unit routines and animations
+
+[[script]]
+name = "MVRTN"
+summary = """Chooses what a field unit the computer moves does, for FIELD's unit G[0x8d9fb]. It takes routine 901 \
+while field_unit_absorbers is set for the unit, else field_unit_routines, into routine_in_work; puts the unit's cell \
+into range_origin_x/y, runs SETRANGE and copies range_distances into routine_distances; runs SETACTLIST and CHECKACT \
+and scores each usable action in unit_action_scores (100 + its G[0x218f35]). It then walks steps 0 to 49 \
+(routine_step_in_work): kind 0 ends the walk, a kind with no routine_provider_scripts cell is skipped, and so is a \
+step whose required flag is not set or whose barring flag is (G[0x1b80 + flag - 1]), whose \
+field_unit_routine_step_uses has reached routine_step_use_limits, or whose chance fails; otherwise it runs the \
+provider and stops when routine_provider_result is nonzero. At the end it copies routine_distances back and turns a \
+result of 0 into 1, a wait."""
+source = "docs/tenmei-data-tables.md (The battle; How a field unit chooses its action (MVRTN))"
+
+[[script]]
+name = "SETRANGE"
+summary = """Fills range_distances, the 22 x 22 cells, breadth-first from range_origin_x/y: 1 at the origin and one \
+more a step over the four neighbours step_direction_dx/dy, not entering a cell whose land G[0x8b4bc + cell] has \
+G[0x2d5405 + land] 0."""
+source = "docs/tenmei-data-tables.md (The battle; The helpers)"
+[script.arguments]
+range_origin_x = "the column to fill from"
+range_origin_y = "the row to fill from"
+
+[[script]]
+name = "SETACTLIST"
+summary = """Lists the actions of the unit G[0x30fb32]: unit_action_list entry 0 is 0, the plain attack, then each of \
+its five skills whose G[0x2075f5] is 1 to 3, once each, with its slot in unit_action_list_slots and the count in \
+unit_action_count; and up to two items it carries, whose G[0x18b594] is 1 and whose G[0x12341f] bit is set, in \
+unit_item_list, unit_item_list_slots and unit_item_count."""
+source = "docs/tenmei-data-tables.md (The battle; The helpers)"
+
+[[script]]
+name = "CHECKSTAY"
+summary = """Sets stay_allowed to 0 when the cell range_origin_x/y of G[0x8be30] holds a unit other than G[0x22737e], \
+else to 1."""
+source = "docs/tenmei-data-tables.md (The battle; The helpers)"
+[script.arguments]
+range_origin_x = "the cell's column"
+range_origin_y = "the cell's row"
+
+[[script]]
+name = "ATRTN"
+summary = """Lets a unit that moves act from its destination: it puts the unit at field_move_target_x/y when bit 0x2 \
+of routine_provider_result is set, runs ATSEEK in seek_mode 0x20000, and among the units on cells seek_cells marks \
+takes the best pair of a listed action reaching the cell (seek_action_bits) and a target, by G[0x227cf8] of the cell \
+and the action's score. It writes the action into field_unit_actions, the target into field_action_target_x/y and sets \
+bit 0x4 of routine_provider_result."""
+source = "docs/tenmei-data-tables.md (The battle; The helpers)"
+[script.arguments]
+routine_provider_result = "bit 0x2 set when the caller chose a move"
+
+[[script]]
+name = "ATSEEK"
+summary = """Preloaded into script slot 0x1d and run by the providers and ATRTN with seek_unit, seek_action, seek_item \
+and seek_mode set. After it, bit 0x10 of seek_cells marks a cell where they take a target, and bit n of \
+seek_action_bits says that unit_action_list entry n reaches the cell. Its own steps are not decoded."""
+source = "docs/tenmei-data-tables.md (The battle; The helpers)"
+[script.arguments]
+seek_unit = "the acting field unit"
+seek_action = "the action, 0 the plain attack"
+seek_item = "the item, 0 for none"
+seek_mode = "0x10000, 0x20000 or 1; not decoded"
+
+[[script]]
+name = "RTINIT"
+summary = """Unit routines, keyed 50 x routine + step: 48 routines with 794 steps in the base (1..8, 101..139 and \
+901). Each step has a provider kind (0 ends the routine), a chance, four parameters, a use limit and three required \
+and three barring flags (no layer writes the flags). MVRTN walks the routine USINIT gives a unit a stage places; 901 \
+is the routine of a unit another took over."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "$1$RTINIT"
+summary = """The first append's RTINIT layer: a bare exit."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "$2$RTINIT"
+summary = """The second append's RTINIT layer: routines 140 to 157, 332 steps. Routine 143 has no steps 10 and 11, so \
+MVRTN's walk ends there and never reaches its steps 12 to 15."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "$3$RTINIT"
+summary = """The third append's RTINIT layer: routines 11 to 17 and 158 to 171, 346 steps."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "$11$RTINIT"
+summary = """The eleventh append's RTINIT layer: a bare exit."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "BTANINIT2"
+summary = """Battle animations by id, capacity 2,000: 91 records in the base, ids 1 to 1504, and 17 ids, 1505 to 1521, \
+that write one effect cell only. Each has up to ten parts, an effect (battle_animation_effects) and a start \
+(battle_animation_part_starts) each, the hit time and the actor's two frame times (100 and 300 ms in every record). \
+FIELD plays the one in battle_animation_in_play, from the item's or the skill's cell."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$1$BTANINIT2"
+summary = """The first append's BTANINIT2 layer: two animations."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$2$BTANINIT2"
+summary = """The second append's BTANINIT2 layer: eight animations, and three ids, 1522 to 1524, that write one effect \
+cell only."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$3$BTANINIT2"
+summary = """The third append's BTANINIT2 layer: two animations, 531 and 532."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "$11$BTANINIT2"
+summary = """The eleventh append's BTANINIT2 layer: a bare exit."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT2 (battle animations))"
+
+[[script]]
+name = "BTANINIT"
+summary = """Slot 0 of btaninit_chain_script_ids: one effect's cells for one part. FIELD clears the part cells and, \
+for each part of the animation in play, walks the chain while the part's battle_effect_pictures cell is 0. 194 \
+branches for 111 effects, 10 to 603; 25 effects have a branch for each battle_effect_direction (0..3) and the part-2 \
+effects 201 to 208 one for each battle_effect_vertical. A branch writes the picture, a cell's width and height, \
+columns, frame count and duration, offsets, and sometimes a scale, a mirror and a sound with its delay."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT (an effect's cells; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect, from battle_animation_effects"
+battle_effect_part_in_play = "the part 0..9 to fill"
+battle_effect_direction = "the actor's facing, 0..3"
+battle_effect_vertical = "1 when actor and target lie farther apart vertically"
+
+[[script]]
+name = "$1$BTANINIT"
+summary = """Slot 1 of btaninit_chain_script_ids: one branch, effect 512."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT (an effect's cells; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect, from battle_animation_effects"
+battle_effect_part_in_play = "the part 0..9 to fill"
+
+[[script]]
+name = "$2$BTANINIT"
+summary = """Slot 2 of btaninit_chain_script_ids: 16 branches for effects 701 to 713, effect 703 by \
+battle_effect_direction."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT (an effect's cells; chain))"
+[script.arguments]
+battle_effect_in_play = "the effect, from battle_animation_effects"
+battle_effect_part_in_play = "the part 0..9 to fill"
+battle_effect_direction = "the actor's facing, 0..3"
+
+[[script]]
+name = "$3$BTANINIT"
+summary = """Slot 3 of btaninit_chain_script_ids: a bare exit."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT (an effect's cells; chain))"
+
+[[script]]
+name = "$11$BTANINIT"
+summary = """Slot 11 of btaninit_chain_script_ids: a bare exit."""
+source = "docs/tenmei-data-tables.md (The battle; BTANINIT (an effect's cells; chain))"
+
+[[script]]
+name = "RTN_M001"
+summary = """The RTINIT provider of kind 1: waits: adds one to the step's field_unit_routine_step_uses and sets \
+routine_provider_result to 1. Every routine ends with it; with a use limit it stops the walk until used up."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M011"
+summary = """The RTINIT provider of kind 11: acts where the unit stands with the step's first parameter (ATSEEK); no \
+RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M012"
+summary = """The RTINIT provider of kind 12: an area action (SETBOMBTARGET, BOMBSEEK) when at least the second \
+parameter's count of units of the mover's group are at or below the first parameter's percentage of G[0x8df11], the \
+cell with most of them; result 4."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M013"
+summary = """The RTINIT provider of kind 13: acts on the unit itself when it is at or below the first parameter's \
+percentage, with the best-scored listed action whose G[0x218765] is above 0 and G[0x20b475] at most 1; result 4."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M014"
+summary = """The RTINIT provider of kind 14: moves if needed (MVSEEK, ATSEEK, SETROUTE) and acts on a unit on a cell \
+seek_cells marks that is at or below the first parameter's percentage; result 4 or 6."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M021"
+summary = """The RTINIT provider of kind 21: from where the unit stands, the action in the first parameter (its \
+unit_action_scores above 0) on the nearest unit seek_cells marks by routine_distances, a random one of equals; result \
+4."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M022"
+summary = """The RTINIT provider of kind 22: as kind 21 with the action in the first parameter (0, the plain attack, \
+in its steps) and kind 36's test of the second parameter."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M023"
+summary = """The RTINIT provider of kind 23: acts in place (CALCDAMAGE, ATSEEK); no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M024"
+summary = """The RTINIT provider of kind 24: acts in place with the first parameter's action, testing the target's \
+G[0x8da2f] and G[0x8dbbf] against the second and third; no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M025"
+summary = """The RTINIT provider of kind 25: acts in place (ATSEEK); no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M026"
+summary = """The RTINIT provider of kind 26: acts in place (ATSEEK); result 4."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M027"
+summary = """The RTINIT provider of kind 27: acts in place (SETRANGE, ATSEEK); no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M028"
+summary = """The RTINIT provider of kind 28: the first step of routine 901, a unit taken over by another; reads \
+field_unit_absorbers."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "RTN_M031"
+summary = """The RTINIT provider of kind 31: moves if needed and acts with the first parameter's action (0 the plain \
+attack) on a unit seek_cells marks whose G[0x8da2f] equals the second parameter (any when negative); result 4 or 6."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M032"
+summary = """The RTINIT provider of kind 32: as kind 31, and the target's G[0x8dbbf] must equal the third parameter."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M033"
+summary = """The RTINIT provider of kind 33: as kind 31 on a target at or below the second parameter's percentage, the \
+third parameter the side filter."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M034"
+summary = """The RTINIT provider of kind 34: an area action (SETBOMBTARGET, BOMBSEEK); no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M035"
+summary = """The RTINIT provider of kind 35: moves if needed and acts with any listed action on a unit seek_cells \
+marks whose G[0x8da2f] equals the first parameter (any when negative); result 4 or 6."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M036"
+summary = """The RTINIT provider of kind 36: as kind 35 with the listed skills; a second parameter of 1 keeps a skill \
+whose G[0x2075f5] is 3, or the plain attack when the weapon's G[0x19bf34] is 1, and weighs the target's G[0x8e06f + 8 \
+x t + 7]."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M037"
+summary = """The RTINIT provider of kind 37: an area action (SETBOMBTARGET, BOMBSEEK) that hits at least the first \
+parameter's count of units passing the second parameter's side filter; result 4."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M038"
+summary = """The RTINIT provider of kind 38: moves if needed and acts (SETRANGE, MVSEEK, ATSEEK, SETROUTE); no RTINIT \
+step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M039"
+summary = """The RTINIT provider of kind 39: the second step of routine 901; moves if needed and acts; reads \
+field_unit_absorbers."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "RTN_M041"
+summary = """The RTINIT provider of kind 41: uses the item in the first parameter, when unit_item_list holds it, on a \
+unit at or below the second parameter's percentage, moving first if needed; result 4 or 6."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M042"
+summary = """The RTINIT provider of kind 42: uses an item of unit_item_list; result 4 or 6; no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M051"
+summary = """The RTINIT provider of kind 51: moves the unit (CHECKSTAY, MVSEEK, SETROUTE; bit 0x2 of \
+routine_provider_result), then ATRTN; reads all four parameters, not decoded."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M052"
+summary = """The RTINIT provider of kind 52: moves toward a unit of another group (G[0x8f141] of its side differs) \
+whose G[0x8da2f] equals the second parameter (any when negative), at a routine_distances distance from 2 to the first \
+parameter + 1; then ATRTN."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M053"
+summary = """The RTINIT provider of kind 53: moves the unit, then ATRTN; its parameters are not decoded."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M054"
+summary = """The RTINIT provider of kind 54: moves the unit, then ATRTN; no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M055"
+summary = """The RTINIT provider of kind 55: the third step of routine 901: moves the unit (CHECKSTAY, MVSEEK, \
+SETROUTE); reads field_unit_absorbers."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+
+[[script]]
+name = "RTN_M056"
+summary = """The RTINIT provider of kind 56: moves the unit, then ATRTN; its parameter is not decoded."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M058"
+summary = """The RTINIT provider of kind 58: moves the unit (SETRANGE, CHECKSTAY, MVSEEK, SETROUTE), then ATRTN; its \
+parameter is not decoded."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M060"
+summary = """The RTINIT provider of kind 60: moves the unit, then ATRTN; reads no parameter."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M061"
+summary = """The RTINIT provider of kind 61: moves the unit, then ATRTN; reads step_direction_dx/dy; its parameters \
+are not decoded, the third tested against a unit's G[0x8dbbf] as kind 32's."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+[[script]]
+name = "RTN_M062"
+summary = """The RTINIT provider of kind 62: moves the unit, then ATRTN; no RTINIT step uses it."""
+source = "docs/tenmei-data-tables.md (The battle; RTINIT (unit routines))"
+[script.arguments]
+routine_in_work = "the routine"
+routine_step_in_work = "the step whose parameters and use count it reads"
+
+# ---- stages and maps
+
+[[script]]
+name = "LAINIT"
+summary = """Builds land_kind: 28 land kinds (0..3, 11, 21..26, 31..34, 41..43, 51..53, 61..64, 71..72 and 91), each a \
+name, a colour and an adaptation class from 1 (空中) to 6 (荒地), none for the impassable ones; land 91, テーマパーク, also sets \
+land_kind_draw_flags. INIT2 runs it at boot and on every load; the field reads it through field_land_grid."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "$1$LAINIT"
+summary = """The first append's layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "$2$LAINIT"
+summary = """The second append's layer of LAINIT: land 12, 穴, of class 1."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "$3$LAINIT"
+summary = """The third append's layer of LAINIT: nine land kinds, 4, 13..15, 27..30 and 35 (隠し地形, 隠し通路, 岩場, 隠し部屋, 異空間, \
+木 and others)."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "$11$LAINIT"
+summary = """The fourth append's (selector 11) layer of LAINIT: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "OBINIT"
+summary = """Builds object_kind: 156 object kinds from 1 to 873, the start points スタート地点① to ⑤ (1..5, a name only), 財宝 \
+(12), イベント, 目的地 and 危険地帯 (201..203), doors, walls, pillars and props, each with a picture, its size and offsets, its \
+animation, sounds and the flags passable, attack-blocking, player-only and listed, and for doors and rocks the skill \
+that opens them (1051 解錠, 1052 破壊)."""
+source = "docs/tenmei-data-tables.md (Stages and maps; OBINIT (object kinds))"
+
+[[script]]
+name = "$1$OBINIT"
+summary = """The first append's layer of OBINIT: five object kinds, 657, 658 and 701..703."""
+source = "docs/tenmei-data-tables.md (Stages and maps; OBINIT (object kinds))"
+
+[[script]]
+name = "$2$OBINIT"
+summary = """The second append's layer of OBINIT: 52 object kinds, 731..782."""
+source = "docs/tenmei-data-tables.md (Stages and maps; OBINIT (object kinds))"
+
+[[script]]
+name = "$3$OBINIT"
+summary = """The third append's layer of OBINIT: 142 object kinds, 319..337, 791..794, 796..847 and 881..947."""
+source = "docs/tenmei-data-tables.md (Stages and maps; OBINIT (object kinds))"
+
+[[script]]
+name = "$11$OBINIT"
+summary = """The fourth append's (selector 11) layer of OBINIT: 16 object kinds, 317 and 711..725."""
+source = "docs/tenmei-data-tables.md (Stages and maps; OBINIT (object kinds))"
+
+[[script]]
+name = "STINIT"
+summary = """Builds stage: stages 1 to 53, each with its title and goal lines, the field's background, overlay layers, \
+3D weather and tint, its map and unit setup variant, BGM, the enemies' base level, the goals, a turn limit, the \
+opening voice, and CAMP's rules for offering it: a sort key, route bits, a prerequisite stage and required and barring \
+flags. A stage's map is its id except 27 to 53 (27 and 34 replay maps 26 and 32 with variant 2). Stage 1 also sets \
+stage_organize_flags."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "$1$STINIT"
+summary = """The first append's layer of STINIT: stages 101 to 106 on maps 101 to 106, all side stages \
+(stage_side_flags), which CAMP's offer skips."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "$2$STINIT"
+summary = """The second append's layer of STINIT: stages 201 to 225 and the side stages 231 to 235, each on the map of \
+its id; $2$SC0010 starts stage 201."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "$3$STINIT"
+summary = """The third append's layer of STINIT: stages 301 to 325 and the side stages 331 to 342, each on the map of \
+its id; $3$SC0020 starts stage 301."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "$11$STINIT"
+summary = """The fourth append's (selector 11) layer of STINIT: the side stages 501 to 503 on maps 501 to 503."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "STINIT2"
+summary = """Builds stage_briefing for stages 2 to 53: picture 0x1f1e and up to ten lines each, which CAMP shows for \
+the stage it offers."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT2 (the briefings))"
+
+[[script]]
+name = "$1$STINIT2"
+summary = """The first append's layer of STINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT2 (the briefings))"
+
+[[script]]
+name = "$2$STINIT2"
+summary = """The second append's layer of STINIT2: the briefings of stages 201 to 225."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT2 (the briefings))"
+
+[[script]]
+name = "$3$STINIT2"
+summary = """The third append's layer of STINIT2: the briefings of stages 301 to 325."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT2 (the briefings))"
+
+[[script]]
+name = "$11$STINIT2"
+summary = """The fourth append's (selector 11) layer of STINIT2: a bare exit; it writes nothing."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT2 (the briefings))"
+
+[[script]]
+name = "MIINIT"
+summary = """Builds mission for stages 1 to 53: slots 1 to 5 of each stage's row of ten, a text written twice \
+(mission_texts and mission_display_texts), a kind, a target, a count, a reward and sometimes an item; slot 5 is kind \
+8, achieve every other mission. It writes none of the five arrays of CHECKMISSION's opening and goal tests."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+
+[[script]]
+name = "$1$MIINIT"
+summary = """The first append's layer of MIINIT: the missions of stages 101 to 106."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+
+[[script]]
+name = "$2$MIINIT"
+summary = """The second append's layer of MIINIT: the missions of stages 201 to 225 and 231 to 235."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+
+[[script]]
+name = "$3$MIINIT"
+summary = """The third append's layer of MIINIT: the missions of stages 301 to 325 and 331 to 342."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+
+[[script]]
+name = "$11$MIINIT"
+summary = """The fourth append's (selector 11) layer of MIINIT: the missions of stages 501 to 503."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+
+[[script]]
+name = "MPINIT"
+summary = """Slot 0 of the map chain G[0x314de6]: one branch per map, 1 to 51, keyed by current_map_id. A branch \
+writes map_width and map_height, the tile pictures it uses into map_tile_pictures, and every row of the map's five \
+grids with copy-inline-int-array: heights, land kinds, tile textures, marker numbers and object kinds. SETMAPDATA \
+calls it on field entry and after a load."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+[script.arguments]
+current_map_id = "the map to build"
+
+[[script]]
+name = "$1$MPINIT"
+summary = """The first append's slot of the map chain: maps 101 to 106."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+[script.arguments]
+current_map_id = "the map to build"
+
+[[script]]
+name = "$2$MPINIT"
+summary = """The second append's slot of the map chain: maps 201 to 225 and 231 to 235."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+[script.arguments]
+current_map_id = "the map to build"
+
+[[script]]
+name = "$3$MPINIT"
+summary = """The third append's slot of the map chain: maps 301 to 325 and 331 to 342."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+[script.arguments]
+current_map_id = "the map to build"
+
+[[script]]
+name = "$11$MPINIT"
+summary = """The fourth append's (selector 11) slot of the map chain: maps 501 to 503."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+[script.arguments]
+current_map_id = "the map to build"
+
+[[script]]
+name = "USINIT"
+summary = """Slot 0 of the unit setup chain G[0x314e06]: one branch per map 1 to 51 with variant 1, and maps 26 and 32 \
+with variant 2, keyed by current_map_id and current_unit_setup_variant. A branch writes 10 to 48 of the slots 1 to 49: \
+the start point kind and marker that place the slot, its faction, unit, label, level bonus, item by difficulty, the \
+difficulty mask, the flags that bring it on or keep it off, and for latecomers the arrival mode and turn."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+current_map_id = "the map whose units to set up"
+current_unit_setup_variant = "the variant, 1, or 2 for maps 26 and 32"
+
+[[script]]
+name = "$1$USINIT"
+summary = """The first append's slot of the unit setup chain: maps 101 to 106, variant 1."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+current_map_id = "the map whose units to set up"
+current_unit_setup_variant = "the variant, 1"
+
+[[script]]
+name = "$2$USINIT"
+summary = """The second append's slot of the unit setup chain: maps 201 to 225 and 231 to 235, variant 1."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+current_map_id = "the map whose units to set up"
+current_unit_setup_variant = "the variant, 1"
+
+[[script]]
+name = "$3$USINIT"
+summary = """The third append's slot of the unit setup chain: maps 301 to 325 and 331 to 342, variant 1."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+current_map_id = "the map whose units to set up"
+current_unit_setup_variant = "the variant, 1"
+
+[[script]]
+name = "$11$USINIT"
+summary = """The fourth append's (selector 11) slot of the unit setup chain: maps 501 to 503, variant 1."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+current_map_id = "the map whose units to set up"
+current_unit_setup_variant = "the variant, 1"
+
+[[script]]
+name = "SETMAPDATA"
+summary = """Builds the map in play: clears map_tile_pictures, map_land_grid and the unit setup arrays, walks the 32 \
+slots of the MPINIT and USINIT chains (MPINIT's slot k, then USINIT's), and finds each setup slot's cell, the first \
+whose map_object_grid and map_marker_grid match its start kind and marker, into unit_setup_columns and \
+unit_setup_rows. FIELD runs it when a stage starts; INIT2 runs it after a load in the field. The chain scripts read \
+current_map_id and current_unit_setup_variant, not SETMAPDATA itself."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MPINIT (the map in play, on demand))"
+
+[[script]]
+name = "SETMAPTEX"
+summary = """Loads the field's textures: the stage's background (0x52) and two overlay layers (0x53, 0x54), the units' \
+pictures, the map's tile pictures (0x190 + k), each object kind's picture into its field_object_kind_textures slot, \
+and the stage's 3D weather (snow, leaves or rain) unless G[0xcd25] bit 3 is set; it ends with ops 0x384, 0x387 and \
+0x388. FIELD runs it on entry; INIT2 after a load in the field."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+[script.arguments]
+current_stage_id = "the stage whose background, overlays and weather to load"
+
+[[script]]
+name = "SETCUBE"
+summary = """Copies field_land_grid into a work grid and runs a queue from the cell G[0x8d17d], G[0x8d17e] over four \
+directions turned by field_rotation, reading land_kind_adaptations; what it builds is not decoded. INIT2 runs it after \
+a load in the field."""
+source = "docs/tenmei-data-tables.md (Stages and maps; LAINIT (land kinds))"
+
+[[script]]
+name = "SETUN"
+summary = """Sets up the unit in slot G[0x30fb32] from its unit setup slot unit_setup_cursor: the faction, \
+unit_setup_unit_flags and unit_setup_params, the unit's items with the slot's item for the difficulty over the first, \
+and the level, from stage_enemy_levels plus the slot's bonus and 5 per difficulty step, kept within the unit's bounds. \
+FIELD runs it for each slot it places."""
+source = "docs/tenmei-data-tables.md (Stages and maps; USINIT (the unit setup in play, on demand))"
+[script.arguments]
+unit_setup_cursor = "the setup slot the unit comes from"
+
+[[script]]
+name = "CHECKMISSION"
+summary = """Updates the current stage's missions: for each slot with a mission text it opens a closed mission whose \
+tests pass (none of the test arrays is written, so every mission opens), marks an open one achieved when its kind's \
+test passes (kind 9 a won battle within the turns, kind 1 progress of at least field_enemy_count, the others progress \
+of at least mission_counts), and lets kind 8 count the open and achieved ones. FIELD, RESULT, MAPINFO and ORGANIZE run \
+it."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+[script.arguments]
+current_stage_id = "the stage whose missions to check"
+
+[[script]]
+name = "DRAWMISSION"
+summary = """Draws the current stage's title, its goal lines and its missions: text, state, count and rewards."""
+source = "docs/tenmei-data-tables.md (Stages and maps; MIINIT (missions))"
+[script.arguments]
+current_stage_id = "the stage to show"
+
+[[script]]
+name = "CAMP"
+summary = """The camp between battles. It offers one stage, next_stage_id: the first in stage_sort_keys order that is \
+no side stage, has a map, is not cleared, is on the route G[0x42f4], has its prerequisite cleared and its required \
+flags set and barring flags clear; it shows the stage's title and its STINIT2 briefing. A sortie clears field_phase \
+and makes the offer current_stage_id."""
+source = "docs/tenmei-data-tables.md (Stages and maps; STINIT (stages))"
+
+[[script]]
+name = "FIELD"
+summary = """The battle field. When a stage starts (field_phase 0) it takes the map, the unit setup variant, the BGM \
+and the tint from STINIT, runs SETMAPDATA, copies the map into the saved field grids, places the unit setup slots that \
+pass their difficulty and flag tests, and counts the object kinds on the map. It brings in late slots at their turn, \
+counts mission progress, checks the stage's goals and turn limit into battle_result, runs RESULT and marks a cleared \
+stage in stage_cleared_flags."""
+source = "docs/tenmei-data-tables.md (Stages and maps; What is saved)"
+[script.arguments]
+current_stage_id = "the stage to play"
+field_phase = "0 to set the stage up"
