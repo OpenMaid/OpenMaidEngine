@@ -309,7 +309,7 @@ public sealed class GameProfileSelectionTests
                      (fuukan.SysFrontendId, fuukan.EngineBuildId, fuukan.EngineAbiId, fuukan.NaturalBootScript));
         Assert.Equal(["SYS4472"], fuukan.ScriptRevisions);
         Assert.True(fuukan.Matches(new GameCatalogIdentity("S4IC472", "封緘のグラセスタ")));
-        Assert.Equal(("P3", "none"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
         Assert.True(fuukan.Support.IsPlayable);
         Assert.True(fuukan.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
         Assert.Null(fuukan.Persistence.ReadOnlyReason);

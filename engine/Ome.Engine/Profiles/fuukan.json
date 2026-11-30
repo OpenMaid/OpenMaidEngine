@@ -12,7 +12,7 @@
   "engineBuild": "4.72",
   "engineAbiId": "SYS4472",
   "naturalBootScript": "SYSTEM4.BIN",
-  "support": { "play": "P3", "modding": "none" },
+  "support": { "play": "P3", "modding": "M3" },
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "fuukan",

@@ -716,7 +716,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
-  4.60B. Work is on `feature/fuukan`. It stands at **P3** (its manifest's `support`).
+  4.60B. Work is on `feature/fuukan`. It stands at **P3** and **M3** since 2026-11-30 (its manifest's `support`).
   - **Step 1, the intake, is done (2026-11-30):** every check passes (`build/games/fuukan/intake.json`). 1,531 scripts
     (1,119 base, 412 in four appends: `APPEND01.AAI` to `APPEND04.AAI`, selectors 1 to 4, 928, 2,694, 119 and 1,244
     entries), 2,841,312 instructions, 342 distinct opcodes. Catalog: 22,982 entries in six archives, none of them
@@ -775,6 +775,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       from round-to-nearest. FIELD's radius (`0x1d2518`) and its symbol tables (`0x778b9` to `0x77927`) have no names
       in `vm-map/globals-fuukan.toml`. Done when a run with `rand-seed` reaches a labyrinth on both targets and the
       symbols' cells agree over a minute of frames, or each difference is fixed or named.
+  - **Step 9's export is done (2026-11-30):** `vm-map/entities-fuukan.toml` publishes 16 kinds (units, items, skills,
+    cards, card combinations, formations, quests, places, arena matches and prizes, 魔王石, trade facts, the glossary,
+    the character book, the rules book and the objectives) and the relations `given_in` (ADDINV), `added_in`
+    (ADDITEM's key items), `joins_in` and `found_in`; 8 of the export's 1,190 pictures are explicit. The registry
+    gained value facets, two references (an item's wearers, a quest's target) and the names `item_in_work` and
+    `item_count_in_work`. What it leaves open:
+    - **What the export leaves out:** 754 cells the builders write with no name, all in EBINIT's undecoded
+      G[0x6d2117], G[0x7cb177] and G[0x7cec0f]; 11 ADDINV calls (OBJACT, RESULT, MPEV016 and the shops), 2 UNITECH
+      calls (EMPLOY, GAMESTART) and one ADDGEM call (OBJACT) whose arguments are computed; an item's kind, which
+      AFINIT's grid names by class and kind and no facet can, the elements, which no list names, and price columns 0
+      and 1, which the document does not tell apart; the generated mazes, the world map's areas and the arena's
+      missions, which have no kind. Done when the data document and the registry say each and the declarations take
+      it.
   - **Step 10's M1 is done (2026-11-30):** every script gate passes (1,531 scripts; 205 of 205 scenes equivalent in
     the core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `fuukan-base` has its manifest,
     `layout/` and the ADV module `oms/adv.oms` (91 speakers, the line template, the header's handlers and 43 library
@@ -810,11 +823,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       the item instances ADDASSET writes into the save. Done when each has a point and a scope, or the guide says why
       not.
     - **No item helper.** The amayui pattern's `give_item` needs ADDINV or ADDASSET, which take a flags argument and
-      read cells the registry does not name (G[0x85d939], G[0x85d93b], G[0x85d93c], G[0x11bf3d]), so the helper is
-      `give_experience`. Done when those cells are named and a `give_item` through ADDINV is tested, or the guide says
-      why not.
-  - Still to do: steps 9 and 11 of `adding-a-game.md`; step 8 (P4) does not block.
-  - Done when 封緘のグラセスタ stands at P3 and M3.
+      read cells the registry does not name (G[0x85d93c], G[0x11bf3d]; G[0x85d939] and G[0x85d93b] are `item_in_work`
+      and `item_count_in_work` since step 9's export), so the helper is `give_experience`. Done when those cells are
+      named and a `give_item` through ADDINV is tested, or the guide says why not.
+  - **Step 8, the sweep (P4), has not started.** Done when the story is driven to its ending on both targets, with
+    each difference fixed or listed.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
