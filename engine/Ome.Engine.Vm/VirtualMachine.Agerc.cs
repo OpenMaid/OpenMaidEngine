@@ -40,7 +40,7 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         string name = ReadStr(a[1]);
         uint slot = unchecked((uint)Read(a[0]));
-        switch (_shell.BindAgercExport(slot, name, _rules.Shell.NameLengthExport))
+        switch (_shell.BindAgercExport(slot, name, _rules.Shell.NameLengthExport, _rules.Shell.Map))
         {
             case AgercBindStatus.Bound:
                 return StepResult.Next;
@@ -87,7 +87,7 @@ public sealed partial class VirtualMachine
         }
 
         int[] before = (int[])values.Clone();
-        AgercCallResult call = _shell.AgercMap.Call(export, values);
+        AgercCallResult call = _shell.AgercMap.Call(export, values, _rules.Shell.Map);
         string? refusal = call.Status switch
         {
             AgercCallStatus.Done => null,

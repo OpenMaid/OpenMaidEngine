@@ -395,10 +395,14 @@ public static class EngineBuilds
                 .BindingAfter("WinHeight", new Sys4RegIniKey("display", "WindowFlexible", "0")),
             // Its AGERC's menu 110 has the 画面 popup with the two window-size commands, prunes 設定 item by item
             // (agerc472_menu_prune_by_settings@0x1000ae70), and writes its katakana full-width; its 設定 reads the BGM's
-            // level from the XAudio2 BGM channel, 0 until a volume is set (0x4eaa40).
+            // level from the XAudio2 BGM channel, 0 until a volume is set (0x4eaa40). Its map holds 1000 wall and 200
+            // event polygons, exports the field symbols' functions (_CalcSymParams@20 and its 18 setters), computes
+            // _FindClash's nearest point in SSE and resets a box whole in _InitRect (agerc472_* in
+            // /fuukan/4.72/AGERC.DLL; docs/engine-re.md, "AGE 4.72's AGERC map").
             Shell = Age460B.Rules.Shell with
             {
                 ScreenMenu = true, FullWidthKatakana = true, UnsetMusicVolumeReadsZero = true,
+                Map = AgercMapRules.Symbols,
             },
         },
     };

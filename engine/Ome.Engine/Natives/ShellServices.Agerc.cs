@@ -48,12 +48,14 @@ public sealed partial class ShellServices
 
     /// <summary>Op 0x14c: bind <paramref name="slot"/> to the export <paramref name="name"/>. AGE looks the name up
     /// before it tests the slot, so a missing name is the error even when the slot is bad too. A DLL with
-    /// <paramref name="nameLengthExport"/> (<c>ShellRules.NameLengthExport</c>) has one more export.</summary>
-    public AgercBindStatus BindAgercExport(uint slot, string name, bool nameLengthExport = false)
+    /// <paramref name="nameLengthExport"/> (<c>ShellRules.NameLengthExport</c>) has one more export, and one whose
+    /// <paramref name="map"/> has them (<c>ShellRules.Map</c>) the field symbols' functions.</summary>
+    public AgercBindStatus BindAgercExport(uint slot, string name, bool nameLengthExport = false,
+                                           AgercMapRules? map = null)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (!_scene.AgercModuleLoaded) return AgercBindStatus.NoModule;
-        if (!AgercMap.HasExport(name, nameLengthExport)) return AgercBindStatus.NoSuchExport;
+        if (!AgercMap.HasExport(name, nameLengthExport, map)) return AgercBindStatus.NoSuchExport;
         if (slot >= AgercExportSlots) return AgercBindStatus.SlotOutOfRange;
         _scene.AgercExports[slot] = name;
         return AgercBindStatus.Bound;

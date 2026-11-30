@@ -2137,6 +2137,253 @@ so one op of the interrupted frame runs between two runs, as `0x800` lets native
 wait (FIELD's loop polls with `sleep 1`). It does not zero the run state while the slot runs: DRAWCHAPTER waits for
 nothing and reads no run state.
 
+#### AGE 4.72's AGERC map
+
+Read 2026-11-30 in `/fuukan/4.72/AGERC.DLL` (base `0x10000000`, not packed), instruction by instruction, against
+Himegari's `/support/AGERC.DLL` (AGE 4.24J), and checked against the disassembly of `_CalcSymParams`: the cells'
+read order, the compares, the branches and the writes. Every function named below has that name in the 4.72 image,
+with a plate, and its statics are labelled `agerc472_*` there. It extends Verita's AGERC part ("Comparing engine
+builds"). 封緘のグラセスタ's `FIELD.BIN` binds 36 exports: the 17 of the older DLLs and 19 new ones for the field's
+symbols, its enemy markers.
+
+**The DLL.**
+
+- 4.72's `AGERC.DLL` is not packed. Visual Studio 2017 links it incrementally, so every export is a `JMP` thunk:
+  `_FindClash@20` at `0x100024c3` jumps to `agerc472_FindClash@0x100082f0`. It has 40 exports: the shell's three
+  (`_GetInstance@0`, `_OperateMenu@16`, `_ShowDialog@12`), `_SetNameLenMax@20` (`agerc472_SetNameLenMax@0x100091c0`,
+  4.60B's: cell 0 into `0x10072000`, 18 at load, returns 0), the 17 map exports of the older DLLs, and 19 new ones
+  for the field's symbols.
+- Its floating point is SSE scalar single (`cvtsi2ss`, `mulss`, `divss`, `cvttss2si`). A distance is
+  `__libm_sse2_sqrt_precise` of the float sum widened to a double (`cvtps2pd`), rounded back with `cvtsd2ss`. The VM
+  thread's x87 precision control, which Direct3D sets to 24 bits, does not touch any of it.
+- Its C runtime is linked in. `crt_rand@0x1001d0f1` is UCRT's `rand`: the calling thread's `ptd->_rand_state`
+  (`+0x18`) becomes `state × 214013 + 2531011` (32-bit wrap) and the draw is `(state >> 16) & 0x7fff`.
+  `construct_ptd@0x1003939d` sets the state to 1, and `crt_srand@0x1001d11a` has no caller, so the DLL's stream on a
+  thread starts at seed 1 (41, 18467, 6334, 26500, …) and is separate from AGE.EXE's. Only `_CalcSymParams` draws
+  from it, through `agerc_rand_mod@0x10006f80` (`rand() % n`, `idiv`; it stores the draw at `0x102f7318` and `n` at
+  `0x102f731c`, which nothing reads).
+
+**FIELD's calls.**
+`FIELD@0x0` loads the DLL and `FIELD@0x3` to `@0xb2` bind slots 1 to `0x24`: the 17 older names, then
+`_SetScoutSight`, `_SetScoutType`, `_SetScoutOption`, `_SetScoutTrackWait`, `_SetScoutMv`, `_SetScoutMvType`,
+`_SetScoutMvWait`, `_SetScoutWallThrough`, `_SetMapHntP{X,Y,N}`, `_SetLandEnMvLimit`, `_SetMapWallThrough`,
+`_SetSymHnt`, `_SetSymScout`, `_SetSymBase`, `_SetSymStX`, `_SetSymStY` and `_CalcSymParams`. At a map's set-up,
+`FIELD@0x2d92` to `@0x2f18` call every setter with a whole global table, each with the count the DLL copies, in slot
+order, and `_InitRect` last. `SAVE@0xd` calls `_SetNameLenMax@20` with one cell.
+
+| Setter | FIELD's table | Cells |
+|---|---|---|
+| `_SetMapWallP{X,Y}` | `0x1d6a4f`, `0x1ef0ef` | 100,000 |
+| `_SetMapWallPN`, `_SetMapWallCr` | `0x1d6667`, `0x20778f` | 1,000 |
+| `_SetMapLandP{X,Y}` | `0x20840f`, `0x20ab1f` | 10,000 |
+| `_SetMapLandPN`, `_SetMapLandIdx` | `0x2083ab`, `0x208347` | 100 |
+| `_SetMapEvP{X,Y}`, `_SetMapEvPN` | `0x20ee4f`, `0x213c6f`, `0x20ed87` | 20,000, 200 |
+| `_SetScoutSight` | `field_symbol_sights` (`0x3df66e`) | 200 |
+| `_SetScoutType` … `_SetScoutWallThrough` | `0x3df736` to `0x3df98e`, `0x64` apart | 100 each |
+| `_SetMapHntP{X,Y}`, `_SetMapHntPN` | `0x218d0f`, `0x21b41f`, `0x218cab` | 10,000, 100 |
+| `_SetLandEnMvLimit` | `land_enemy_blocked` (`0x21e176`, `int[200]`) | 1,000 |
+| `_SetMapWallThrough` | `0x207f5f` | 200 |
+| `_SetSymHnt`, `_SetSymScout`, `_SetSymBase` | `0x778d7`, `0x778cd`, `0x77909` | 10 each |
+| `_SetSymStX`, `_SetSymStY` | `0x77913`, `0x7791d` | 10 each |
+
+Each frame, for each symbol `i` below the symbol count (`0x77927`, at most 10) whose flags (`0x778c3[i]`) have bit 0,
+`FIELD@0x4437` to `@0x4516` fill 16 cells and `FIELD@0x451b` calls `_CalcSymParams@20`. `FIELD@0x4528` to `@0x45ad`
+write cells 7 to 14 back, cells 9 and 10 divided by 100 into the symbol's floats (`global-float 0x0[i]`, `0xa[i]`),
+and `FIELD@0x45c0` plays catalog entry `0x54a4` when cell 15 is above 0.
+
+| Cell | FIELD's value | Meaning |
+|---|---|---|
+| 0 | `maze_frame_rate` (`0xc971`) | frames a second, 30 or 60 |
+| 1, 2 | `map_origin_x[field_current_map]` (`0x29d15b`), the same at `0x29d543` | the map's origin |
+| 3, 4 | `field_x`, `field_y` (`0xd154`, `0xd156`) | the leader, in field coordinates (map + origin) |
+| 5 | `0x1d2518` | the radius for `_FindClash` |
+| 6 | `i` | the symbol, 0 to 9 |
+| 7 | `0x778b9[i]` | the current hint of its route |
+| 8 | `0x778c3[i]` | its flags |
+| 9, 10 | its float x and y times 100, truncated | its position |
+| 11 | `0x778e1[i]` | its facing, 0 to 7 |
+| 12, 13 | `0x778eb[i]`, `0x778f5[i]` | its target, field coordinates |
+| 14 | `0x778ff[i]` | its wait, ms |
+| 15 | 0 | out: 1 when it started chasing in this call |
+
+FIELD's own uses of the symbol: `FIELD@0x984` sets each symbol up at its start point (`_SetSymSt{X,Y}`'s tables),
+facing 0, hint 0, flags 1; `FIELD@0x320e` starts a battle when the leader is within 50 of it; `FIELD@0x3628` runs
+`DRAWSNEAK.BIN` when its flags lack bit 1 and its facing is the leader's (`0xd158`).
+
+**The statics.**
+All zero at load but `0x10072000`. Point `k` of polygon (or route) `p` is at `100p + k`; the interleaved copy at
+`2(100p + k)`; a box is min x, min y, max x, max y.
+
+| Address | Label | Ints | Written by |
+|---|---|---|---|
+| `0x10072d38`, `0x100d47b8` | `agerc472_wall_px`, `_py` | 100,000 each | `_SetMapWallP{X,Y}` |
+| `0x10136238`, `0x101371d8` | `agerc472_wall_pn`, `_cr` | 1,000 each | `_SetMapWallPN`, `_SetMapWallCr` |
+| `0x10138178`, `0x10141db8` | `agerc472_land_px`, `_py` | 10,000 each | `_SetMapLandP{X,Y}` |
+| `0x1014b9f8`, `0x1014bb88` | `agerc472_land_pn`, `_idx` | 100 each | `_SetMapLandPN`, `_SetMapLandIdx` |
+| `0x1014bd18`, `0x1015f598` | `agerc472_ev_px`, `_py` | 20,000 each | `_SetMapEvP{X,Y}` |
+| `0x10172e18` | `agerc472_ev_pn` | 200 | `_SetMapEvPN` |
+| `0x10173138` to `0x10173140` | `agerc472_wall_count`, `land_count`, `ev_count` | 3 | `_SetMapParams` |
+| `0x10173144` to `0x10173158` | `agerc472_move_from_x` … `move_radius_sq` | 6 | `_SetChParams`; `_FindClash` |
+| `0x10173160`, `0x10176fe0`, `0x10177620` | `agerc472_{wall,land,ev}_boxes` | 4,000, 400, 800 | `_InitRect` |
+| `0x101782a0`, `0x1023b7a0`, `0x1024f020` | `agerc472_{wall,land,ev}_points` | 200,000, 20,000, 40,000 | `_InitRect` |
+| `0x10276120` | `agerc472_scout_sight` | 200 | `_SetScoutSight` |
+| `0x10276440` … `0x10276da0` | `agerc472_scout_*`, seven, in the order below | 100 each | `_SetScout*` |
+| `0x10276f30` | `agerc472_land_en_mv_limit` | 200 | `_SetLandEnMvLimit` (copies 1,000) |
+| `0x10277250` | `agerc472_map_wall_through` | 1,000 | `_SetMapWallThrough` (copies 200); `_SetLandEnMvLimit` |
+| `0x102781f0`, `0x10278380`, `0x10281fc0` | `agerc472_hnt_pn`, `_px`, `_py` | 100, 10,000, 10,000 | `_SetMapHnt*` |
+| `0x1028bc00` … `0x1028bca0` | `agerc472_sym_hnt`, `scout`, `base`, `st_x`, `st_y` | 10 each | `_SetSym*` |
+
+The scout tables follow one another in the order of the setters' addresses: type `0x10276440`, option `0x102765d0`,
+track wait `0x10276760`, mv `0x102768f0`, mv type `0x10276a80`, mv wait `0x10276c10`, wall-through `0x10276da0`.
+
+**The 17 shared map exports.**
+They keep the older DLL's code, with bigger tables: 1,000 wall polygons and 200 event polygons (land polygons stay
+100), each of up to 100 points. Each setter copies its table's whole size, whatever count the script passes.
+
+- `agerc472_SetMapParams@0x10009050`, `agerc472_SetChParams@0x10008d40`, `agerc472_GetLand@0x10008870` and
+  `agerc472_GetEv@0x100087a0` behave as 4.24J's. `GetLand` and `GetEv` read a point count as 16 bits (`movzx`), and
+  `GetEv` returns 0 both for none and for event polygon 0, now of 200.
+- The geometry helpers behave as 4.24J's: `agerc_side_of_line@0x1000cbc0`, `agerc_segments_cross@0x1000cc00`
+  (each product of sides at most 0) and `agerc_point_in_polygon@0x1000ccb0`, whose crossing counter is now 16 bits,
+  which changes no parity.
+- **`agerc472_InitRect@0x10008930` resets a box whole.** For every polygon below its count it stores
+  `(0x7fffffff, 0x7fffffff, 0x80000000, 0x80000000)` before the point count's test, then copies the points and keeps
+  the minimum and maximum as it goes (strict compares). So a box is its points' own and one with no points is empty,
+  where 4.24J's started the maxima from the box's last values. No query's answer shows the difference: a box only
+  culls before the exact tests.
+- **`agerc472_FindClash@0x100082f0`** has 4.24J's branches, order and integer arithmetic, and does not read the
+  wall-through table. Its nearest point is SSE's: `cvttss2si(cvtsi2ss(x1) - cvtsi2ss(dx) × r)` and the same for y,
+  with `r = along / length²` (`divss`) and `length²` and `along` each converted once from their integers. The x87 of
+  4.24J loaded `x1` and `dx` exact (`fild`), so the two differ only for an integer of more than 24 significant bits.
+  An edge from `(2^24 + 1, 0)` to `(2^24 + 2, 1)` and a move from `(2^24 + 2, -10)` to `(2^24 + 2, 0)` with radius 2
+  give `r = -0.5`: 4.72's nearest point is `(16777216, 0)` (`cvtsi2ss` rounds `2^24 + 1` to `2^24`, and
+  `2^24 + 0.5` rounds to `2^24`), 4.24J's `(16777218, 0)` (the exact `2^24 + 1.5` rounds up); both are within the
+  radius, and both write the move's end `(16777218, 0)` and 0 for "at an end".
+
+**The new setters.**
+Each takes `(window, cells, count, ref, value)`, reads only `cells`, copies a fixed count into its table and
+returns 0:
+
+- `agerc472_SetScoutSight@0x100092e0`: 200 cells, two per scout kind `k`: `[2k]` the sight distance and `[2k + 1]`
+  the lose distance.
+- `agerc472_SetScoutType@0x10009360`, `…Option@0x100092a0`, `…TrackWait@0x10009320`, `…Mv@0x100091e0`,
+  `…MvType@0x10009220`, `…MvWait@0x10009260`, `…WallThrough@0x100093a0`: 100 cells each, one per scout kind.
+- `agerc472_SetMapHntPX@0x10008ed0`, `…PY@0x10008f10` (10,000) and `…PN@0x10008e90` (100): the hint routes, up to
+  100 of up to 100 points, in map coordinates.
+- `agerc472_SetSymHnt@0x10009460`, `…Scout@0x100094e0`, `…Base@0x100093e0`, `…StX@0x10009560`,
+  `…StY@0x100095e0`: 10 cells each, one per symbol: its route, its scout kind, a base flag (0 lets it walk its
+  route) and its start point in field coordinates. They are written as ten single stores.
+- `agerc472_SetLandEnMvLimit@0x10008d90`: 1,000 cells to `0x10276f30`, one per land index, nonzero where scouts may
+  not go. `agerc472_SetMapWallThrough@0x10009180`: 200 cells to `0x10277250`, one per wall polygon, the kind of
+  scout that passes the wall (0 for none).
+
+**The two last tables share one block.** The land limits at `0x10276f30` are 200 ints, and the wall-through kinds
+start right after them, at `0x10277250`, and run to the hint counts at `0x102781f0` (1,000 ints, one per wall; no
+code references the 800 after the first 200 by address). `_SetLandEnMvLimit` copies 1,000 ints, so its cells 200 to
+999 land in wall-through entries 0 to 799. FIELD calls `_SetMapWallThrough` after it, which rewrites entries 0 to
+199; entries 200 to 799 keep `land_enemy_blocked`'s neighbours in the script's globals (cells 400 to 999 of its copy),
+and 800 to 999 stay 0. `_CalcSymParams` reads a land limit as the block's entry at the land index, so an index from
+200 to 1,199 reads a wall-through kind, and a wall's kind as the entry at `200 + polygon`.
+
+**`agerc472_CalcSymParams@0x100070b0`.**
+One step of one symbol, an enemy marker on the field: it sees the leader, chases it, loses it and goes back, waits,
+and walks its route of hints. It reads cells 0 to 14 (in the order 9, 10, 0, 6, 8, 1, then the symbol's scout kind,
+2, 3, 4, 5, 7, 11, 12, 13, 14, then its route), writes cells 7 to 15, and returns 0. Below, `x` and `y` are cells 9
+and 10 as floats divided by `100.0f` (`0x10066b78`); `k` is the symbol's scout kind (`_SetSymScout`), `route` its
+route (`_SetSymHnt`), `fps` cell 0, `origin` cells 1 and 2, the player cells 3 and 4, `hint` cell 7, `facing` cell 11,
+the target cells 12 and 13 (integers) and `wait` cell 14. A step's length is `(float)((60 / fps) × Mv)` with `Mv` the
+kind's (`_SetScoutMv`), 4 when that is 0 or less, and `/` the truncating integer division. Every float operation
+rounds to a float, and `(int)` is `cvttss2si` (truncation; `0x80000000` for NaN or out of range).
+
+The flags (cell 8): bit 0 (the symbol is on the field), bit 16 and bit 20 are FIELD's and the step keeps them. The
+step's own:
+
+| Bit | Mask | Meaning |
+|---|---|---|
+| 1 | `0x2` | chasing the leader |
+| 2 | `0x4` | moving toward the target |
+| 3 | `0x8` | tracking: chasing, or held where a wall stopped its way back |
+| 4 | `0x10` | stepping along its route: on arrival it waits the kind's `MvWait` |
+| 5 | `0x20` | a back-and-forth route going backward |
+| 15 | `0x8000` | triggered: a kind of move type 5 or 7 saw the leader and walks its route once |
+
+Helpers: `agerc_bit_test@0x10006f60`, `agerc_bit_set@0x10006fd0`, `agerc_bit_clear@0x10006fb0` (bit `n & 31`), and
+`agerc_direction8@0x10006ff0(dx, dy)`, the facing of a step: for `dx < 0` it is 0 when `dy > 0`, 1 when `dy == 0`,
+2 when `dy < 0`; for `dx == 0` it is 3 when `dy < 0` and 7 when `dy > 0`; for `dx > 0` it is 4, 5 or 6 for `dy` below,
+at or above 0; otherwise (both 0, or a NaN) 0. With y growing downward, 1 is left, 3 up, 5 right and 7 down.
+
+The step runs four parts in order, with the flags as each part leaves them.
+
+**1. Sight.** When `Sight[2k] > 0` and the flags at entry lack bit 1:
+- `dx = (float)px - x`, `dy = (float)py - y`, `d = (float)sqrt(dy·dy + dx·dx)`. Nothing more unless
+  `(float)Sight[2k] > d`.
+- The symbol sees the leader when the kind's option has bit 1 (all round), else by its facing, the half-plane in
+  front of it: 0 `x - y > (float)(px - py)`, 1 `x > (float)px`, 2 `y + x > (float)(px + py)`, 3 `y > (float)py`,
+  4 `(float)(px - py) > x - y`, 5 `(float)px > x`, 6 `(float)(px + py) > y + x`, 7 `(float)py > y`, and never for
+  another facing. The integer sums wrap; each compare is an ordered `>`.
+- It does not when `_GetLand(px - origin x, py - origin y)` is above 0 and that land's limit is nonzero.
+- Its first step toward the leader is `(dx, dy)`, scaled to `(dx·s/d, dy·s/d)` when `d >= s` (`s` the step's
+  length; `dy·s` then `/d`). When `_GetLand((int)((x - (float)origin x) + step x), (int)(… y))` is 0 or less and it
+  sees the leader, it sets bit 15 when the kind's move type is 5 or 7, else bit 1.
+
+**2. Losing the leader.** When `Sight[2k + 1] > 0` and the flags have bit 1:
+- The distance is measured from the symbol's start point (`_SetSymSt`) when the kind's type is 2, else from
+  `((int)x, (int)y)`: `e = (float)sqrt(ey·ey + ex·ex)` with `ex = (float)(px - from x)`, `ey` likewise.
+- It is lost when `!((float)Sight[2k + 1] > e)`. Else, when the kind's option has bit 0 it is not; else a wall
+  decides: `_SetChParams` with the symbol's map position `((int)(x - (float)origin x), (int)(y - (float)origin y))`,
+  the leader's `(px - origin x, py - origin y)` and radius cell 5, then `_FindClash` from wall 0, edge 0 (8 cells, 0,
+  1, 2, 6 and 7 zeroed). A clash with wall `p` loses it, unless `p`'s wall-through kind is nonzero and the kind's own.
+- The way back is the route's current hint, `HntP[100·route + hint] + origin`, when the symbol's base flag is 0, its
+  route has more than one hint and the kind's move type is above 0; else its start point.
+- Type 2, lost: clear bit 1. When the flags at entry had bit 1, `_SetChParams` and `_FindClash` from the symbol to
+  the way back (no wall-through test): a clash sets bit 3 and the target to `((int)x, (int)y)`; none sets bit 2, and
+  then the wait becomes the kind's track wait when that is above 0, else the target the way back. Not lost: nothing.
+- Another type, lost: clear bit 1, then `_FindClash` to the way back: a clash sets bits 2 and 3 and keeps the target;
+  none clears bit 3, and then the wait becomes the track wait when that is above 0, else the target the way back.
+  Not lost: set bits 2 and 3, and the target becomes the leader.
+
+**3. The idle wait.** When the flags lack bits 1, 2 and 3:
+- A wait of 0 or more becomes `wait + (-1000 / fps)` (−16 at 60, −33 at 30); nothing more unless the wait is now,
+  or was, below 0.
+- On a route (base flag 0, more than one hint, move type above 0), with `n` the route's hints: move type 1 steps +1
+  (a loop); 2 steps +1, or −1 while bit 5 is set, setting bit 5 at hint `n - 1` and clearing it at hint 0 first (back
+  and forth); 4 steps +1, and at the route's end, `(hint + 1) % n == 0`, puts the symbol at its start point at once
+  (hint 0, the target and the position the start point) and ends the call; 5 is 4 while bit 15 is set and ends the
+  call when it is not; 6 steps +1 and ends the call at the route's end (it stays); 7 is 6 while bit 15 is set and ends
+  the call when it is not; any other type steps `rand() % (n - 1) + 1`, to a random other hint. A step makes the hint
+  `(hint + step) % n` (`idiv`), sets bits 2 and 4, and the target becomes `HntP[100·route + hint] + origin`.
+- Off a route, a kind whose option has bit 2 looks around: the facing becomes `(facing + 1 + rand() % 7) % 8` (a
+  random other facing; the remainder signed) and the wait 3000.
+
+**4. The move.** When the flags have bit 1 or 2:
+- When the flags at entry lacked bit 1, cell 15 becomes 1 if the flags now have bit 1, else 0 (it is 0 otherwise).
+- Chasing (bit 1), the goal is the leader, but when the kind's option lacks bit 0, `_FindClash` from the symbol to
+  the leader runs first, and a clash with a wall whose kind is 0 or not the kind's own ends the call: it stays.
+  Otherwise the goal is the target.
+- `vx = (float)goal x - x`, `vy` likewise, `d = (float)sqrt(vy·vy + vx·vx)`. When `d >= s` the move is
+  `(s·vx/d, s·vy/d)` and the facing `direction8` of it. Else it arrives: the whole `(vx, vy)`, the facing kept; bit
+  15 is cleared for move types 5 and 7, bit 2 cleared, and when bit 4 is set it is cleared and the wait becomes the
+  kind's `MvWait`.
+- When `_GetLand((int)((x - (float)origin x) + vx), (int)(…))` is above 0 and that land's limit is nonzero, the move
+  is not taken: bits 1 and 3 are cleared, and then with a track wait above 0 bit 2 is cleared and the wait becomes it,
+  else the target becomes the way back. Otherwise `x = vx + x`, `y = vy + y`.
+
+**The output.** Cell 7 the hint, 8 the flags, 9 and 10 `(int)(x × 100.0f)` and `(int)(y × 100.0f)`, 11 the facing,
+12 and 13 the target, 14 the wait, 15 the started chase, in that order; the return is 0. A divide error is native's
+when `fps` is 0 and a part divides by it. Calls into `_GetLand`, `_SetChParams` and `_FindClash` go through their
+exports, so `_FindClash`'s statics (the move, moved to a contact point on a crossing) are left as the last of them
+set them.
+
+**The port.** `ShellRules.Map` names a DLL's map (`AgercMapRules`: its wall and event polygons, whether it exports
+the symbols' functions, the SSE nearest point and the whole box reset); `Age472` sets `AgercMapRules.Symbols`, and
+every older build keeps `Classic`, which 4.60B's DLL was not re-read against (its code was compared as a whole,
+"天結いキャッスルマイスター", the shell). `AgercMap` shapes its tables at the first call with the build's rules, binds the 19
+names only under them, and runs `_CalcSymParams` in C# `float`, which RyuJIT computes in SSE single precision with
+one rounding an operation and no fused multiply-add, as native does; its rand is a state of its own, seed 1, for the
+program's life. `AgercSymbolsTests` holds the cases, worked out from the code, and binds and calls `FIELD.BIN`'s 36
+exports where the game is installed. What is not checked against a running game is in `docs/backlog.md`
+("封緘のグラセスタ's field symbols").
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,

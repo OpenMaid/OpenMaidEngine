@@ -298,8 +298,8 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age460B, build);
     }
 
-    /// <summary>封緘のグラセスタ is being added (docs/adding-a-game.md): it runs (P2), reads and writes its saves, and its
-    /// build is declared from 4.60B.</summary>
+    /// <summary>封緘のグラセスタ is complete (P3, docs/adding-a-game.md): its saves load both ways, its AGERC map is
+    /// 4.72's, and its build is declared from 4.60B.</summary>
     [Fact]
     public void FuukanIsAddedFromAmayuisBuild()
     {
@@ -309,9 +309,9 @@ public sealed class GameProfileSelectionTests
                      (fuukan.SysFrontendId, fuukan.EngineBuildId, fuukan.EngineAbiId, fuukan.NaturalBootScript));
         Assert.Equal(["SYS4472"], fuukan.ScriptRevisions);
         Assert.True(fuukan.Matches(new GameCatalogIdentity("S4IC472", "封緘のグラセスタ")));
-        Assert.Equal(("P2", "none"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
-        Assert.False(fuukan.Support.IsPlayable);
-        Assert.True(fuukan.PersistenceWritesEnabled);
+        Assert.Equal(("P3", "none"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
+        Assert.True(fuukan.Support.IsPlayable);
+        Assert.True(fuukan.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
         Assert.Null(fuukan.Persistence.ReadOnlyReason);
         Assert.Equal(320, fuukan.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(fuukan);

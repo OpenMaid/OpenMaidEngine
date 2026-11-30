@@ -46,11 +46,14 @@ namespace Ome.Engine.Natives;
 /// 0, as AGE 4.72's does: IAGEService +0x48 reads the XAudio2 BGM channel's stored level (0x4eaa40, channel 0x21's
 /// +0x49c), which the manager's constructor sets to 0 and only a volume set stores. OK writes the 0, and ｷｬﾝｾﾙ applies
 /// it. The builds before it read the sound object's level, 10000 until set.</param>
+/// <param name="Map">What AGERC.DLL's map functions are (<see cref="AgercMapRules"/>); null is
+/// <see cref="AgercMapRules.Classic"/>, the 17 functions of every DLL before AGE 4.72's.</param>
 public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true,
                                 bool MessageWindowOpacity = true, bool WheelSkipChecks = false,
                                 bool NameLengthExport = false, bool ForceScreenGraysFullScreen = false,
                                 bool SystemInfoGated = false, bool ScreenMenu = false,
-                                bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false);
+                                bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false,
+                                AgercMapRules? Map = null);
 
 /// <summary>message:MessageSpeed, MesWinAlpha and AutoMessageTime0/1, as the 設定 dialog reads and commits them, and
 /// on a build with the ｵｰﾄﾒｯｾｰｼﾞ page message:AutoMessagePitch0/1 and AutoMessageOption too. A commit applies the

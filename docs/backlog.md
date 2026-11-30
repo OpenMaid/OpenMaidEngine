@@ -716,7 +716,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
-  4.60B. Work is on `feature/fuukan`. It stands at **P1** (its manifest's `support`).
+  4.60B. Work is on `feature/fuukan`. It stands at **P3** (its manifest's `support`).
   - **Step 1, the intake, is done (2026-11-30):** every check passes (`build/games/fuukan/intake.json`). 1,531 scripts
     (1,119 base, 412 in four appends: `APPEND01.AAI` to `APPEND04.AAI`, selectors 1 to 4, 928, 2,694, 119 and 1,244
     entries), 2,841,312 instructions, 342 distinct opcodes. Catalog: 22,982 entries in six archives, none of them
@@ -760,7 +760,22 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     run leaves `$$AGE.TMP` in the profile folder, which makes the next start ask 「前回正常終了しませんでした．」; the
     profile answers No. Native saves for step 7 are in the driver's sandbox `p3`: slot 1 on SN0000's first page, slot
     2 on its fourth.
-  - Still to do: steps 6 to 11 of `adding-a-game.md`.
+  - **Step 6, the natural boot, is done (2026-11-30):** the opening scenario passes on both targets at the same VM
+    positions (`engine-re.md`, "Checked against native AGE (step 6, 2026-11-30)").
+  - **Step 7 is done (2026-11-30):** 4.72's shell, settings and saves are checked against native and the profile
+    writes (`engine-re.md`, "The shell, the settings and the saves"), and its `AGERC.DLL` map is ported
+    (`engine-re.md`, "AGE 4.72's AGERC map"). What is left:
+    - **封緘のグラセスタ's field symbols.** `_CalcSymParams` and its setters are ported from the code and tested on cases
+      worked out from it, and `FIELD.BIN`'s 36 bindings and set-up calls run, but no driven run has reached a
+      labyrinth on either target. Unchecked there: whether the DLL's rand (its own UCRT state, seed 1, per thread)
+      runs on one thread from start to exit, as the port's single state assumes (a Frida read of the VM thread's
+      `ptd+0x18` at two field entries, or a look-around kind's facings in a lockstep run, settles it); whether any map
+      has a land index of 200 or more or more than 200 walls, which read across the shared block of land limits and
+      wall-through kinds (the `LAINIT` and wall tables tell); and whether anything changes MXCSR on the VM thread
+      from round-to-nearest. FIELD's radius (`0x1d2518`) and its symbol tables (`0x778b9` to `0x77927`) have no names
+      in `vm-map/globals-fuukan.toml`. Done when a run with `rand-seed` reaches a labyrinth on both targets and the
+      symbols' cells agree over a minute of frames, or each difference is fixed or named.
+  - Still to do: steps 9 to 11 of `adding-a-game.md`; step 8 (P4) does not block.
   - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
