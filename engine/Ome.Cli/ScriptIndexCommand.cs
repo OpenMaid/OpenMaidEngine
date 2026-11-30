@@ -26,9 +26,19 @@ internal static class ScriptIndexCommand
             return 2;
         }
 
+        // A game with a patch-point registry has its points in the index: without their generated view the index
+        // would leave them out and look stale (or be written so), so the command refuses as it does for the globals.
+        string pointsPath = Paths.PatchPointsJson(gameId);
+        string registry = Path.Combine(Paths.Repo, "vm-map", $"patch-points-{gameId}.toml");
+        if (File.Exists(registry) && !File.Exists(pointsPath))
+        {
+            Console.Error.WriteLine(
+                $"script-index: no {pointsPath}; run tools/patch_points_build.py --game {gameId} --build");
+            return 2;
+        }
+
         ScriptIndex index = Build(catalog, store, provider, table, out IReadOnlyList<string> unreadable);
         foreach (string problem in unreadable) Console.Error.WriteLine($"script-index: {problem}");
-        string pointsPath = Paths.PatchPointsJson(gameId);
         string text = index.ToJson(gameId, GlobalNames.Load(globals),
                                    File.Exists(pointsPath) ? OmsPatchPoints.Load(pointsPath) : null,
                                    id => NameOfId(catalog, id));

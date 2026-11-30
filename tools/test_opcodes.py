@@ -350,9 +350,10 @@ def test_canonical_kamidori_revision_provenance():
         shared = canonical.opcodes[op].semantics.evidence
         revisions = {revision for evidence in shared for revision in evidence.engine_revisions}
         profiles = {profile for evidence in shared for profile in evidence.profile_ids}
-        check(revisions == {"SYS4422", "SYS4433"},
+        # A later build's own reading may add evidence (op 0x106's for 4.82J's pad mode); the two first stay.
+        check({"SYS4422", "SYS4433"} <= revisions,
               f"0x{op:x} native evidence records both independently inspected revisions")
-        check(profiles == {"himegari", "kamidori"},
+        check({"himegari", "kamidori"} <= profiles,
               f"0x{op:x} native evidence records both source games")
 
 def test_emit_views():
