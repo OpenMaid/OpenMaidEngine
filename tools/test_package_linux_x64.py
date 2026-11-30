@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import age_opcodes
 import package_notices
 import package_linux_x64
 import parse_sys4ini
@@ -139,6 +140,18 @@ class PackageSmokeTests(unittest.TestCase):
         command = package_linux_x64.smoke_command(Path("/opt/OME-linux-x64"))
         self.assertEqual(["--headless", "--", "--package-smoke", "--hold"], command[1:])
         self.assertEqual(Path("/opt/OME-linux-x64/OME"), Path(command[0]))
+
+    def test_every_copy_of_the_opcode_count_is_the_registrys(self) -> None:
+        # The engine's smoke counts the embedded opcode table, whose catalog layer has every opcode the registry
+        # names. A game that adds opcodes changes the count; this keeps the release build from finding out first.
+        count = len(age_opcodes.OPCODES)
+        marker = f"PACKAGE SMOKE OK: opcodes={count} ffmpeg-abi=3"
+        self.assertEqual(marker, package_linux_x64.SMOKE_MARKER)
+        smoke = (package_linux_x64.REPO / "godot/Main.PackageSmoke.cs").read_text(encoding="utf-8")
+        self.assertIn(f"if (table.Count != {count})", smoke)
+        self.assertIn(f"entries; expected {count}\")", smoke)
+        build = (package_linux_x64.REPO / "tools/build-linux-x64.sh").read_text(encoding="utf-8")
+        self.assertIn(f'"{marker}"', build)
 
 
 PASSED_CHECKS = "".join(f"passed   {kind}: fine\n" for kind in package_linux_x64.LAUNCHER_CHECK_KINDS)

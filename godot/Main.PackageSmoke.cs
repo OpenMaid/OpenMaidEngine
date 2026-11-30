@@ -16,10 +16,12 @@ public partial class Main
             if (!OS.HasFeature("linux") && !OS.HasFeature("windows"))
                 throw new PlatformNotSupportedException(
                     "the packaged-runtime smoke gate supports Linux and Windows x64");
+            // The registry's opcode count (tools/age_opcodes.py's OPCODES; test_package_linux_x64.py keeps this, the
+            // Linux build's marker and the packager's equal to it).
             var table = OmeRuntimeMetadata.LoadOpcodeTable();
-            if (table.Count != 548)
+            if (table.Count != 558)
                 throw new InvalidOperationException(
-                    $"embedded opcode table has {table.Count} entries; expected 548");
+                    $"embedded opcode table has {table.Count} entries; expected 558");
             if (!table.TryGet(0x55, out string label, out int argc)
                 || label != "mov" || argc != 2)
                 throw new InvalidOperationException("embedded opcode 0x55 metadata is invalid");
