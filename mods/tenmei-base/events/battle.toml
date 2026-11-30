@@ -1,0 +1,75 @@
+# A class's battle look, built on demand, and the experience a unit earns (Lua scripting spec §9.2). Hand-written: each
+# event names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "tenmei.class_look.loaded"
+point = "tenmei.class_look.after_loader"
+description = """
+A class's look has been built (CPINIT, the base's and each append's, every slot): SETCP has cleared and written the \
+class's scale and its eight pictures (class_look), a unit's own where a branch tests current_unit_id. SETUN runs it \
+when a unit takes a battle slot and copies the look into the slot's cells, so an edit made here changes how the unit \
+looks in that battle; the lists and screens that draw a class's pictures run it too. The data files' class look \
+parts of tenmei.tables are applied here."""
+
+[[event.field]]
+name = "class"
+at = "current_class_id"             # CPINIT's class, 11 to 973
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "current_unit_id"              # the unit whose look it is, where the caller set one
+type = "int"
+
+[[event]]
+name = "tenmei.experience.award"
+point = "tenmei.experience.before_add"
+description = """
+One experience award, just before ADDEXP adds it to a unit below its class's level cap: FIELD's after an action, \
+TRAININVEST's after a training. In the field ADDEXP has already raised it by half for each of the unit's skills 302 \
+and 307; a unit at its cap gets none and does not come here. A handler that changes amount changes what ADDEXP draws \
+and adds. ADDEXP then adds it a point at a time over the level panel's frames: each 100 raises the level, with the \
+unit's and class's growth and the class's skills of that level, up to the cap. Only the game's own scripts raise it: \
+the base mod gives no helper for it, since ADDEXP waits for its panel."""
+
+[[event.field]]
+name = "amount"
+at = "experience_award"             # the award, which ADDEXP adds as it is
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "slot"
+at = "field_unit_in_work"           # the unit's battle slot
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "roster"
+at = "current_roster_slot"          # the unit's roster slot
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "unit"
+at = "current_unit_id"              # the unit (EBINIT)
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "class"
+at = "current_class_id"             # its class (CLINIT)
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "level"
+at = "roster_levels[current_roster_slot]"
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "experience"
+at = "roster_exp[current_roster_slot]"   # before the award, 0 to 99
+type = "int"
+access = "r"

@@ -197,6 +197,14 @@ ran the same scenarios on native AGE.
   through `tenmei.adv`. `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
   `tools/drive/scenarios/tenmei-prologue-line.steps` plays it in the port. It targets `native`, and its exported
   `SC2000.BIN` has not been run on native AGE yet.
+- `example.tenmei-map-edits` is 天冥のコンキスタ's base mod example (M3): a data file of `tenmei.tables` with a boot
+  part, which renames item 101 (治癒の水・小) at `tenmei.data.layered`, and a map's part, which gives map 1's setup
+  slot 11, the first stage's first プテテット, a level bonus of 3 at `tenmei.map.loaded`. `example.tenmei-event-log`
+  logs every event `tenmei-base` raises, with its fields, gives the party one 治癒の水・小 at each `tenmei.data.ready`
+  through the base mod's `give_item`, and keeps the list for the driver's `lua` step. Both target `extended`, so they
+  run in the port only. `ModLuaLinkTests` runs the two headless on INIT2 and SETMAPDATA;
+  `tools/drive/scenarios/port/tenmei-base-events.steps` checks the boot's part, the gift and the events at the title,
+  then the map part and the map and class look events in the first stage.
 
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs

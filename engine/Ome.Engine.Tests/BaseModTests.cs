@@ -107,7 +107,8 @@ public sealed class BaseModTests : IDisposable
             // field, whose parts come at world.loaded and field.loaded. 天結いキャッスルマイスター's are a stage, a shop and a
             // training ground pupil, whose parts come at stage.loaded, shop.loaded and drill.loaded. 封緘のグラセスタ's are a
             // place, an encounter group, an enemy formation and a studio shop, at floor.loaded, encounter.loaded,
-            // party.loaded and shop.loaded.
+            // party.loaded and shop.loaded. 天冥のコンキスタ's are a map and a class's look, at map.loaded and
+            // class_look.loaded.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -129,6 +130,8 @@ public sealed class BaseModTests : IDisposable
                 "fuukan" => [("fuukan.data.layered", "tables.lua:apply_boot"), ("fuukan.floor.loaded", "tables.lua:apply_floor"),
                              ("fuukan.encounter.loaded", "tables.lua:apply_encounter"),
                              ("fuukan.party.loaded", "tables.lua:apply_party"), ("fuukan.shop.loaded", "tables.lua:apply_shop")],
+                "tenmei" => [("tenmei.data.layered", "tables.lua:apply_boot"), ("tenmei.map.loaded", "tables.lua:apply_map"),
+                             ("tenmei.class_look.loaded", "tables.lua:apply_class_look")],
                 _ => [($"{game}.data.layered", "tables.lua:apply_boot"), ($"{game}.stage.loaded", "tables.lua:apply_stage")],
             };
             if (game == "kamidori") at = [.. at, ("kamidori.stage.previewed", "tables.lua:apply_stage")];

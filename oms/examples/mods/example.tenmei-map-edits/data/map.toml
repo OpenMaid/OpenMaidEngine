@@ -1,0 +1,11 @@
+# The boot part is applied at tenmei.data.layered, after every layer has written the item table and before the boot's
+# last work. The boot tables are not saved: a load builds them again, and the name is written again.
+[item.101]
+name = "[MOD] 治癒の水・小"               # 治癒の水・小
+
+# A map's part is applied at tenmei.map.loaded, each time SETMAPDATA has walked the MPINIT and USINIT chains for map 1
+# (current_map_id), the map of the first stage, 序説　闇の力を操りし者, and before it places the setup's slots. USINIT
+# clears the setup and writes it; slot 11 is the first of the stage's five プテテット (unit 851). SETUN adds the level
+# bonus to the unit's level when the stage places it.
+[map.1.units.11]
+level_bonus = 3                         # none

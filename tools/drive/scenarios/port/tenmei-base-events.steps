@@ -1,0 +1,50 @@
+# Port only (scenarios/port/): 天冥のコンキスタ's base mod at the boot and in the first stage (docs/adding-a-game.md, M3).
+# Two example mods: example.tenmei-map-edits names item 101 (治癒の水・小) [MOD] 治癒の水・小 at tenmei.data.layered and
+# gives map 1's setup slot 11, the first プテテット, three levels at tenmei.map.loaded, and example.tenmei-event-log
+# lists every event of tenmei-base and, at each tenmei.data.ready, gives the party one of item 101 through the base
+# mod's helper, which runs the game's ADDITEM.
+#
+# At the title the boot has raised tenmei.data.layered and tenmei.data.ready once each, the item table holds the new
+# name (item_names, GS[0x141d0 + 101]) and the party holds the gift (item_counts, G[0xb2bd6 + 101]). A new game plays
+# SN0000 and scene 2000's opening pages in SC2000, and FIELD loads map 1 through SETMAPDATA: tenmei.map.loaded with
+# map 1, variant 1 and stage 1, and the slot's level bonus (unit_setup_level_bonuses, G[0x2d9c4c + 11]) is 3. Placing
+# the units runs SETCP for each class picture, Klaus's class 11 among them. FIELD stops at the tutorial's first menu.
+# Not reached here: tenmei.stage.won (the stage's victory) and tenmei.experience.award (an attack's or a heal's
+# award); ModLuaLinkTests runs their bindings headless, and the two examples' boot and map parts the same way
+# (ModLuaLinkTests.TenmeisExamplesNameTheItemRaiseTheEnemyAndLogTheEvents). Written and run 2026-11-30 on a fresh
+# sandbox.
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port start --mod oms/examples/mods/example.tenmei-map-edits --mod oms/examples/mods/example.tenmei-event-log
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port run tools/drive/scenarios/port/tenmei-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 10                                    # the title's intro
+lua mod=example.tenmei-event-log local log = table.concat(seen, "; ") assert(log == "tenmei.data.layered; tenmei.data.ready potions=1", log) return log
+# item_names, item 101: the boot part
+lua local s = maid.vm.gs[0x141d0 + 101] assert(s == "[MOD] 治癒の水・小", s) return s
+# item_counts, item 101: the helper's gift
+lua local n = maid.vm.g[0xb2bd6 + 101] assert(n == 1, tostring(n)) return n
+shot tenmei-base-events-title
+
+# A new game (tenmei-opening.steps' route), through SN0000 and scene 2000's pages to the field.
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+move 300 800
+click start.previous
+wait 1
+click start.previous
+wait 1
+click start.begin
+wait-state top=SN0000@0xe19 timeout=120
+wait 2
+wait-state script=SC2000 timeout=400 click=adv.next every=3
+wait-state script=FIELD timeout=400 click=adv.next every=2
+wait-state script=TUTORIAL waiting=menu timeout=60
+wait 2
+lua mod=example.tenmei-event-log local log = table.concat(seen, "; ") assert(log:find("tenmei.data.ready potions=1; tenmei.map.loaded map=1 variant=1 stage=1; ", 1, true), log) return log
+lua mod=example.tenmei-event-log local log = table.concat(seen, "; ") assert(log:find("tenmei.class_look.loaded class=11 unit=1", 1, true), log) return log
+# unit_setup_level_bonuses, slot 11: the map part
+lua local n = maid.vm.g[0x2d9c4c + 11] assert(n == 3, tostring(n)) return n
+lua local n = maid.vm.g[0x2d9c4c + 12] assert(n == 0, tostring(n)) return n
+shot tenmei-base-events-field

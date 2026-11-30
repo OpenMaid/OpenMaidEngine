@@ -1,0 +1,40 @@
+omp = 3
+id = "example.tenmei-event-log"
+name = "Event log (天冥のコンキスタ)"
+version = "1.0.0"
+description = "Logs every event 天冥のコンキスタ's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and at each tenmei.data.ready gives the party one 治癒の水・小 (item 101) through the base mod's helper."
+
+[game]
+profile = "tenmei"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "tenmei-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "tenmei.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tenmei.data.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tenmei.map.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tenmei.stage.won"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tenmei.class_look.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tenmei.experience.award"
+handler = "event_log.lua:on_event"

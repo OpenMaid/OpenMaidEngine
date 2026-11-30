@@ -169,6 +169,7 @@ exchange_sp_loss
 exchange_stat_percents
 exchange_steps_moved
 exchange_target_kind
+experience_award
 field_action_target_x
 field_action_target_y
 field_active
@@ -195,6 +196,7 @@ field_tint
 field_turn
 field_unit_absorbers
 field_unit_actions
+field_unit_in_work
 field_unit_routine_step_uses
 field_unit_routines
 field_victories

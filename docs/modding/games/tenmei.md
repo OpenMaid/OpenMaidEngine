@@ -3,8 +3,9 @@
 天冥のコンキスタ-specific facts for the generic guides. The identity block (game id, engine ABI, modules, tables,
 patch points) is generated on [the games page](README.md#tenmei-no-conquista).
 
-Script mods and text packages work for this game, through its base mod, `tenmei-base`: it names the game's cells and
-carries the game's OMS toolchain. The generated page says which level the game is at.
+Script mods, text packages, data files and Lua mods work for this game, through its base mod, `tenmei-base`: it
+names the game's cells, declares its events, gives a helper, accepts the data kind `tenmei.tables` and carries the
+game's OMS toolchain. The generated page says which level the game is at.
 
 ## Install and options
 
@@ -114,6 +115,134 @@ A language package with SN0000's first two lines (its first page), SC2000's firs
 `omp text check` with no warning, and in the port, with its language chosen in the options panel, both pages are drawn
 in it, the name plate too (2026-11-30). Nothing larger has been tried on this game.
 
+## Data edits
+
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `tenmei-base`
+accepts the kind `tenmei.tables`. It applies each file's boot tables at `tenmei.data.layered`, after the base and the
+four appends (`$1$`, `$2$`, `$3$` and `$11$`) have written them and before INIT2's last work reads them. Two kinds of
+table are written when the game needs them, and a file's part for one comes each time the game has written it: a
+map's size, grids and unit setup each time SETMAPDATA has run its loaders (`tenmei.map.loaded`: a stage's start, each
+time the field is taken again without a scene to play first, and a load of a save made in a scene played over the
+field), and a class's look each time SETCP has run its
+loaders (`tenmei.class_look.loaded`: each unit placed in a battle slot, and each screen that draws a class's
+pictures). This one renames an item and has the first stage's first enemy come three levels higher; the comments give
+the game's own values:
+
+```toml
+# data/map.toml; the manifest names it with [[data]] kind = "tenmei.tables", file = "map.toml"
+[item.101]
+name = "[MOD] 治癒の水・小"               # 治癒の水・小
+
+[map.1.units.11]
+level_bonus = 3                         # none: プテテット (unit 851)
+```
+
+A fragment can read and write the same tables (`use tenmei.globals`). The tables a file edits, by what they hold (the
+generated page lists them with their fields):
+
+| Kind | Tables |
+|---|---|
+| Scenes and extras | `scene`, `cg_gallery_entry`, `replay`, `music`, `bgm_position`, `room_guide`, `option_item`, `option_control`, `new_game_setting`, `tutorial` |
+| Reference | `glossary_entry`, `profile`, `rules_entry` |
+| People | `unit`, `speaker`, `voice_setting`, `class`, `class_change`, `awakening_goal`; `look` through the scope `look_class` (below) |
+| Items, skills and the battle | `item`, `item_growth`, `skill`, `battle_animation`, `routine_step` |
+| Stages and maps | `stage`, `stage_briefing`, `mission`, `land_kind`, `object_kind`; `setting`, `row` and `units` through the scope `map` (below) |
+
+```text
+use tenmei.globals
+
+item[101].name = "[MOD] 治癒の水・小"
+```
+
+- **Tables and fields** are those of [the global reference](../../global-reference-tenmei.md), "Tables", by the names
+  in its `field` column. Every table's layout, and what each of its fields holds, is in
+  [天冥のコンキスタ's data tables](../../tenmei-data-tables.md).
+- **A map's tables** are named through the map: `map.1.units.11.level_bonus` is the level bonus of map 1's unit setup
+  slot 11, `map.1.setting.0.width` the map's width (a table of one record, record 0) and `map.1.row.2.land` the land
+  kinds of its row 2 (maps 1 to 503). The part applies to each setup variant of the map (maps 26 and 32 have two);
+  `tenmei.map.loaded`'s `variant` tells them apart in Lua. SETMAPDATA places the setup's slots after the part, and
+  SETUN adds a slot's level bonus to the stage's enemy level.
+- **A class's look** is named through the class: `look_class.11.look.0.scale` is class 11's scale (classes 11 to 973).
+  CPINIT writes a unit's own look over its class's where a branch tests the unit, and the part comes after it, so it
+  changes the look of every unit of the class. SETUN copies the look into the battle slot's cells.
+- **Saved fields are refused:** `scene.played` and `.seen`, and `awakening_goal.state`. They lie below the saved
+  prefix, so a load would bring the saved value back over the edit. Change them from Lua.
+- **Tables a file does not edit:** BTANINIT's battle effects (`battle_effect_part`), which FIELD fills for each part
+  of the animation in play and the kind has no event for, and the roster (`roster`), which ADDUNIT writes into the
+  save. A fragment or a Lua hook at the loader's script reaches them. The other hook chains (SCJUMP, TUMES, the
+  CHECKSS and SETSS chains, SKACT) hold rules, not records.
+- **The shape.** `tenmei-base` ships the kind's shape, `shapes/tables.schema.json` ([data files](../data-files.md),
+  "Shapes"), so the link, `omp check` and `omp build` refuse a table, field or column the reference does not name, a
+  saved field, an id or a column out of range and a value of the wrong kind, with the file's line. `omp lua-stubs
+  --game tenmei` writes a copy and prints the `#:schema` line for an editor.
+- **Saves.** Past those fields, no table is in a save: boot rebuilds every boot table at each start and each load, and
+  SETMAPDATA and SETCP write theirs at each use, so a changed value is there on an old save too, where the game reads
+  it from the table. What the game copies out of a table into saved state, so that a change does not reach it, is
+  listed in [the data tables](../../tenmei-data-tables.md) under each part's "What is saved": among it a unit's growth,
+  base values and skills when ADDUNIT adds it to the roster, and a map's size and grids and the units placed from its
+  setup, which FIELD copies into the saved field cells at a stage's start, so a map part reaches a stage in progress
+  only when it starts again.
+- A fragment's write to a table is not saved, and it lasts until the game builds the tables again, at its next start
+  at the latest. A data file's edit is made again at each boot and each map and class look written, while its mod is
+  enabled.
+- **Run headless:** [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/), both its parts,
+  and a map's and a class look's part, by `ModLuaLinkTests`, on the install's INIT2, SETMAPDATA and SETCP. In the port,
+  the boot part is checked at the title and the map part in the first stage (below); no class look part has been seen
+  in play yet, and none on native AGE (data files are port-only).
+
+## Patch points and events
+
+The named points ([the patch point reference](../../patch-point-reference-tenmei.md) gives each one's description and
+fingerprint) sit after the loaders and handlers the appends' layers run as well, so a fragment or a Lua hook there
+sees every layer's work:
+
+| Point | Script | Where |
+|---|---|---|
+| `tenmei.boot.data_layered` | `INIT2.BIN` | after the base tables and the appends' (`$1$AUTORUN`, `$2$AUTORUN`, `$3$AUTORUN` and `$11$AUTORUN`) |
+| `tenmei.boot.data_ready` | `INIT2.BIN` | INIT2's exit, after its own work on the tables |
+| `tenmei.map.after_loader` | `SETMAPDATA.BIN` | after the MPINIT and USINIT chains, before the setup's slots are placed |
+| `tenmei.class_look.after_loader` | `SETCP.BIN` | SETCP's exit, after the CPINIT chain, for the class in work |
+| `tenmei.stage.after_victory` | `FIELD.BIN` | after FIELD has marked a won stage cleared and counted the victory |
+| `tenmei.experience.before_add` | `ADDEXP.BIN` | before ADDEXP adds an award, below the class's level cap |
+
+`tenmei-base` declares six game events ([the Lua guide](../lua.md), "Game events"):
+
+| Event | Fields |
+|---|---|
+| `tenmei.data.layered`, `tenmei.data.ready` | none |
+| `tenmei.map.loaded` | `map` (`current_map_id`), `variant` (`current_unit_setup_variant`), `stage` (`current_stage_id`) |
+| `tenmei.stage.won` | `stage` (`current_stage_id`), `turn` (`field_turn`, the turn it ended on) |
+| `tenmei.class_look.loaded` | `class` (`current_class_id`), `unit` (`current_unit_id`, where the caller set one) |
+| `tenmei.experience.award` | `amount` (`experience_award`, read and write: the experience ADDEXP adds), `slot` (`field_unit_in_work`, the battle slot), `roster` (`current_roster_slot`), `unit`, `class`, and `level` and `experience` (the roster slot's, before the award) |
+
+- A fresh boot has no map, so it does not raise `tenmei.map.loaded`; a load of a save made in a scene played over the
+  field raises it between the two boot events, as INIT2 runs SETMAPDATA (`maid.session.restoring` is true).
+- `tenmei.class_look.loaded` comes often: once for each unit SETUN places, and for each class picture a list or a
+  screen draws (DRAWUNITLIST, SELCC, the laboratory, the prison and others).
+- `tenmei.stage.won` comes once for each stage won. When the player takes RESULT's option that clears the result,
+  FIELD does not mark the stage and the event does not come.
+- `tenmei.experience.award` comes once for each award, to a unit below its class's level cap: FIELD's after an action,
+  TRAININVEST's after a training. In the field ADDEXP has already raised the award by half for each of the unit's
+  skills that is 302 or 307. A handler that changes `amount` changes what is added. Each 100 of experience raises the
+  level, up to the cap.
+
+Its helper changes the game through its own script, as a mission's reward does, and puts back the cells it used:
+
+- `give_item(item, count)` (item 1 to 3999, which ITINIT must write; count -999 to 999 and not 0) runs `ADDITEM`. It
+  adds the count to the party's items, from 0 to 999 (1 for an item of class 1 and kind 1), sets the item's obtained
+  flag, marks it and the skill it gives known in the save and in the shared profile, and inside a stage counts it
+  toward the stage's missions to get that item. It returns how many the party has. It raises no event.
+
+No helper gives experience: ADDEXP waits for its level panel's frames, so a script call from Lua cannot run it.
+
+Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the map and class look events and the
+helper headless, on the install's INIT2, SETMAPDATA, SETCP and ADDITEM. In the port, the
+[tenmei-base-events](../../../tools/drive/scenarios/port/tenmei-base-events.steps) scenario checks the boot's events,
+the item's new name and the helper's gift at the title, then plays a new game into the first stage: there
+`tenmei.map.loaded` comes for map 1 with the map part applied, and `tenmei.class_look.loaded` for each unit placed
+(2026-11-30). No run has won a stage or awarded experience yet, so `tenmei.stage.won` and `tenmei.experience.award`
+have not been raised in the port.
+
 ## Catalogs, scenes and saves
 
 - **Selectors.** The install's append catalogs have the selectors 1, 2, 3 and 11, so a first mod's catalog normally
@@ -127,3 +256,5 @@ in it, the name plate too (2026-11-30). Nothing larger has been tried on this ga
 | Path | What it shows |
 |---|---|
 | [example.tenmei-prologue-line](../../../oms/examples/mods/example.tenmei-prologue-line/) | a line inserted before the first stage's opening page |
+| [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/) | a data file with a boot part (an item's name) and a map's part (an enemy's level bonus) |
+| [example.tenmei-event-log](../../../oms/examples/mods/example.tenmei-event-log/) | a Lua mod that logs every event of `tenmei-base` and gives an item through its helper |
