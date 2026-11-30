@@ -202,6 +202,11 @@ public sealed partial class Graphics
     /// (<see cref="Scene3DLeafEffect"/>).</summary>
     public bool PlainLeafStep { get; init; }
 
+    /// <summary>The engine build's <c>GfxRules.Direct3D11PixelCentres</c>: whether the 3D effects land at Direct3D 11's
+    /// pixel centres, the renderers' own, so their lowering adds no half pixel (AGE 4.82J); older builds draw them at
+    /// Direct3D 9's, and the lowering adds half a pixel to each corner (<c>Screen</c>).</summary>
+    public bool Direct3D11PixelCentres { get; init; }
+
     /// <summary>Op 0x32c: the camera, a left-handed look-at view from <paramref name="eye"/> to
     /// <paramref name="target"/> with the y axis up. With <see cref="CameraHandsEffectsTheView"/> the display's effects
     /// take the new view at once.</summary>

@@ -692,6 +692,7 @@ public partial class Main : Godot.Control
             CameraHandsEffectsTheView = engineBuild.Rules.Gfx.CameraHandsEffectsTheView,
             DirectXToolKitEffects = engineBuild.Rules.Gfx.DirectXToolKitEffects,
             PlainLeafStep = engineBuild.Rules.Gfx.PlainLeafStep,
+            Direct3D11PixelCentres = engineBuild.Rules.Gfx.Direct3D11PixelCentres,
             PixelShaderLevel = Graphics.PixelShaderLevelFor(SettingsStore?.LoadInt("display", "PixelShader", -1) ?? -1),
             TextureBits = SettingsStore?.LoadInt("display", "TextureBit", 32) ?? 32,
         };
