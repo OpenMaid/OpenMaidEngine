@@ -178,6 +178,12 @@ ran the same scenarios on native AGE.
   opens the same menu on native AGE. `tools/drive/scenarios/amayui-debug-battle.steps` runs its 戦闘 on both targets,
   a battle that draws two units' Live2D models (the live2d design's §10).
 
+- `example.fuukan-prologue-line` is 封緘のグラセスタ's first mod (`docs/modding/games/fuukan.md`): a line before the
+  first page of its prologue, SC0000 (site 0x1730, the instruction that tests the game mode), through `fuukan.adv`.
+  `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
+  `tools/drive/scenarios/fuukan-prologue-line.steps` plays it on both targets, native AGE on the exported
+  `SC0000.BIN`.
+
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs
   `ADDEXP.BIN` with it and with the guide's OMS patch, and both leave the same state. It targets `extended`, so it

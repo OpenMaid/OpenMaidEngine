@@ -775,7 +775,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       from round-to-nearest. FIELD's radius (`0x1d2518`) and its symbol tables (`0x778b9` to `0x77927`) have no names
       in `vm-map/globals-fuukan.toml`. Done when a run with `rand-seed` reaches a labyrinth on both targets and the
       symbols' cells agree over a minute of frames, or each difference is fixed or named.
-  - Still to do: steps 9 to 11 of `adding-a-game.md`; step 8 (P4) does not block.
+  - **Step 10's M1 is done (2026-11-30):** every script gate passes (1,531 scripts; 205 of 205 scenes equivalent in
+    the core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `fuukan-base` has its manifest,
+    `layout/` and the ADV module `oms/adv.oms` (91 speakers, the line template, the header's handlers and 43 library
+    subs; it lifts 12,818 of the scenes' 27,616 pages, and 14,757 of the rest carry furigana). The text catalogs export
+    (252 files, 36,755 entries) and a small language package checks clean and draws SN0000's first page in the port.
+    The first mod, `example.fuukan-prologue-line`, is SC0000's first page in a headless new game
+    (`NaturalBootIntegrationTests`), and both targets draw it at the same positions (`fuukan-prologue-line.steps`).
+    `docs/modding/games/fuukan.md` is written. What it leaves open:
+    - **The launcher has no banner for it.** The publisher's banner (`eu19/banner/banner_eu19a.jpg`, 200 by 40, and
+      its `b` and `c`) is 4,141,316 bytes, most of it Photoshop's metadata, which is over the launcher's download
+      limit (`ArtLimits.DownloadBytes`, 2 MiB), so the profile names its site and cover only. Done when the user
+      decides between a higher limit, another banner and none.
+  - Still to do: steps 9 to 11 of `adding-a-game.md` (step 10's M3 among them); step 8 (P4) does not block.
   - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).

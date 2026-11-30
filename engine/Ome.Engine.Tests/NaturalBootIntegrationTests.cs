@@ -568,6 +568,49 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
+    /// 封緘のグラセスタ's prologue through the game's ADV module, and its line is the first page of SC0000, the first
+    /// ADV scene a natural new game plays once SN0000's narration is done.</summary>
+    [Fact]
+    [Trait("Profile", "fuukan")]
+    public void FuukanPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("fuukan");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"fuukan install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("fuukan")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("fuukan", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("fuukan"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.fuukan-prologue-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-fuukan-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC0000.BIN"), link.Scripts["SC0000.BIN"].Bytes);
+            // The title's Game Start entry and GAMESTART's ゲーム開始, as the boot test above. SC0000's first step only
+            // sets the NOVEL mode for SN0000 and returns; its second entry plays the prologue's first page.
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage("fuukan", gameRoot, [layer, gameRoot], 1080, 160,
+                                                                 (1237, 798), maxSteps: 40_000_000,
+                                                                 firstScene: "SC0000.BIN", firstSceneEntry: 2,
+                                                                 movePointerOnto: true);
+            Assert.Contains("SN0000.BIN", entered);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the prologue's first page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天秤のLa DEA。's opening scene through the game's ADV module, and its line is the first ADV page of a natural
     /// new game.</summary>
     [Fact]

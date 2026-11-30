@@ -1,0 +1,28 @@
+# 封緘のグラセスタ's prologue with oms/examples/mods/example.fuukan-prologue-line: the title, Game Start, GAMESTART's
+# ゲーム開始, SN0000's narration (NOVEL) clicked through, and SC0000's first page, which is the mod's line.
+# Native AGE takes the exported patch in its own scratch copy:
+#   Ome.Cli omp export --game fuukan --output-dir build/games/fuukan/prologue-export --mod oms/examples/mods/example.fuukan-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game fuukan --name prologue --replace --overlay build/games/fuukan/prologue-export/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native start --exe build/games/fuukan/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game fuukan port start --mod oms/examples/mods/example.fuukan-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game fuukan <target> run tools/drive/scenarios/fuukan-prologue-line.steps
+# The route is fuukan-opening.steps'. Both targets should show the line at SC0000@0x1780 and the game's first page
+# after it, 「攻め手を緩めるな、反撃にひるまず攻め落とせえぇっ」, at SC0000@0x1972 (0x191f unpatched). Written 2026-11-30 from
+# the exported script's listing and the headless test
+# NaturalBootIntegrationTests.FuukanPrologueFragmentIsTheFirstAdvPage.
+
+rand-seed 13
+wait-state script=TITLE timeout=120
+wait 3
+click title.start
+wait-state script=GAMESTART timeout=60
+wait 3
+click start.begin
+wait-state top=SN0000@0x1409 timeout=120                         # SN0000's first page
+settle timeout=30
+wait-state top=SC0000@0x1780 timeout=300 click=adv.next every=4  # the mod's line, past SN0000's pages
+settle timeout=30
+shot fuukan-prologue-line-page1
+advance
+expect top=SC0000@0x1972                                         # the game's first page
+shot fuukan-prologue-line-page2

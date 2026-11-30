@@ -1,0 +1,9 @@
+omp = 1
+id = "example.fuukan-prologue-line"
+name = "封緘のグラセスタ prologue line"
+version = "1.0.0"
+description = "Inserts a line before the first page of 封緘のグラセスタ's prologue, the first ADV scene of a new game."
+
+[game]
+profile = "fuukan"
+target = "native"
