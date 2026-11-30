@@ -690,6 +690,8 @@ public partial class Main : Godot.Control
             SpriteAlphaTest = engineBuild.Rules.Gfx.SpriteAlphaTest,
             GuardsFrameSurface = engineBuild.Rules.Gfx.GuardsFrameSurface,
             CameraHandsEffectsTheView = engineBuild.Rules.Gfx.CameraHandsEffectsTheView,
+            DirectXToolKitEffects = engineBuild.Rules.Gfx.DirectXToolKitEffects,
+            PlainLeafStep = engineBuild.Rules.Gfx.PlainLeafStep,
             PixelShaderLevel = Graphics.PixelShaderLevelFor(SettingsStore?.LoadInt("display", "PixelShader", -1) ?? -1),
             TextureBits = SettingsStore?.LoadInt("display", "TextureBit", 32) ?? 32,
         };

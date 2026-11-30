@@ -34,15 +34,21 @@ public sealed class Scene3DLeafEffect
 
     private readonly Scene3DLeaf[] _leaves;
 
-    internal Scene3DLeafEffect(long count, IReadOnlyList<Scene3DMesh> meshes, CrtRandom random)
+    internal Scene3DLeafEffect(long count, IReadOnlyList<Scene3DMesh> meshes, CrtRandom random, bool plainStep = false)
     {
         Count = count;
         Meshes = meshes;
+        PlainStep = plainStep;
         // Native's respawn takes rand() % the mesh count, which divides by zero with no mesh; the port builds no
         // leaves then, and draws nothing.
         _leaves = new Scene3DLeaf[meshes.Count == 0 || count <= 0 ? 0 : count];
         for (int index = 0; index < _leaves.Length; index++) _leaves[index] = Respawn(random);
     }
+
+    /// <summary>AGE 4.82J's step (<see cref="Graphics.PlainLeafStep"/>): leaf_particle_step@0x49d050 draws the drift's
+    /// two jitters and drops them (FSTP ST0), and a fallen leaf keeps the respawn's random height, where 4.72's step
+    /// (0x4cdf50) adds them and puts the leaf at the top.</summary>
+    public bool PlainStep { get; }
 
     /// <summary>Op 0x328's first operand: the number of leaves.</summary>
     public long Count { get; }
@@ -64,19 +70,24 @@ public sealed class Scene3DLeafEffect
 
     // leaf_particle_step@0x471c10: move, turn, jitter the drift in x then z, and start again at the top below 0. Like
     // all of the effects' arithmetic, in floats: native's x87 runs at single precision and rounds every operation to a
-    // float (engine-re.md, "The x87 runs at single precision"), which .NET's float arithmetic does too.
+    // float (engine-re.md, "The x87 runs at single precision"), which .NET's float arithmetic does too. The plain step
+    // (PlainStep) makes the same two draws, keeps neither, and leaves a respawned leaf where the respawn put it.
     private Scene3DLeaf Step(Scene3DLeaf leaf, CrtRandom random)
     {
         Vector3 position = leaf.Position + leaf.Velocity;
         Vector3 rotation = leaf.Rotation + leaf.AngularVelocity;
         Vector3 velocity = leaf.Velocity;
-        velocity.X = Centered(random) * DriftJitter + velocity.X;
-        velocity.Z = Centered(random) * DriftJitter + velocity.Z;
+        float jitterX = Centered(random) * DriftJitter, jitterZ = Centered(random) * DriftJitter;
+        if (!PlainStep)
+        {
+            velocity.X = jitterX + velocity.X;
+            velocity.Z = jitterZ + velocity.Z;
+        }
         leaf = leaf with { Position = position, Rotation = rotation, Velocity = velocity };
         if (position.Y < 0)
         {
             leaf = Respawn(random);
-            leaf = leaf with { Position = leaf.Position with { Y = Height } };
+            if (!PlainStep) leaf = leaf with { Position = leaf.Position with { Y = Height } };
         }
         return leaf;
     }
@@ -95,6 +106,11 @@ public sealed class Scene3DLeafEffect
         int mesh = random.Next() % Meshes.Count;
         return new Scene3DLeaf(position, velocity, new Vector3(yaw, pitch, roll), angularVelocity, scale, mesh);
     }
+
+    /// <summary>A leaf's alpha at height <paramref name="y"/>: sin(π(5 - y)/5), the angle in floats as native's
+    /// single-precision x87 (leaf_particle_draw@0x471c80) and 4.82J's SSE (leaf_draw_update_effect_lambda@0x49d860)
+    /// compute it, the sine in doubles.</summary>
+    internal static float Fade(float y) => (float)Math.Sin((Height - y) * NativePi / Height);
 
     // u·π, then ·2 (a double 2.0), then ·the spin factor.
     private static float StartingAngle(float unit) => unit * NativePi * 2f * Spin;

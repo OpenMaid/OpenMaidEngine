@@ -114,6 +114,11 @@ public sealed partial class Graphics
     private void LowerLeaves(List<FrameItem> items)
     {
         if (_scene3D.Leaf is not { } effect || !EffectsDrawable) return;
+        if (DirectXToolKitEffects)
+        {
+            LowerModelLeaves(items, effect);
+            return;
+        }
         Matrix4x4 viewProjection = View() * Projection(_screenWidth, _screenHeight, _scene3D.Projection);
         Vector3 ambient = Rgb(_scene3D.AmbientArgb ?? 0);
         foreach (Scene3DLeaf leaf in effect.Leaves)
@@ -122,9 +127,7 @@ public sealed partial class Graphics
             Matrix4x4 world = Matrix4x4.CreateScale(leaf.Scale)
                               * Matrix4x4.CreateFromYawPitchRoll(leaf.Rotation.X, leaf.Rotation.Y, leaf.Rotation.Z)
                               * Matrix4x4.CreateTranslation(leaf.Position);
-            // leaf_particle_draw@0x471c80: the angle in floats, as native's single-precision x87 computes it.
-            float fade = (float)Math.Sin((Scene3DLeafEffect.Height - leaf.Position.Y) * Scene3DLeafEffect.NativePi
-                                         / Scene3DLeafEffect.Height);
+            float fade = Scene3DLeafEffect.Fade(leaf.Position.Y);
             if (LowerLeaf(mesh, world, world * viewProjection, ambient, fade) is { } geometry)
                 items.Add(FrameItem.PolygonItem(geometry, 1f));
         }

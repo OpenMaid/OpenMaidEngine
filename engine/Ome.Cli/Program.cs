@@ -576,6 +576,8 @@ if (command == "gfx")
         SpriteAlphaTest = engineBuild.Rules.Gfx.SpriteAlphaTest,
         GuardsFrameSurface = engineBuild.Rules.Gfx.GuardsFrameSurface,
         CameraHandsEffectsTheView = engineBuild.Rules.Gfx.CameraHandsEffectsTheView,
+        DirectXToolKitEffects = engineBuild.Rules.Gfx.DirectXToolKitEffects,
+        PlainLeafStep = engineBuild.Rules.Gfx.PlainLeafStep,
     };
     var session = new GameSession();
     foreach (var s in args.Where(a => a.Contains('=')))

@@ -23,5 +23,15 @@ namespace Ome.Engine.Model;
 /// taken three at a time, when bit 0 (a fan) is clear. AGE 4.48I's gfx_render_polygon (<c>0x49ffe0</c>) draws
 /// D3DPT_TRIANGLELIST for it; older builds draw a strip whatever bit 1 is (docs/engine-re.md, "神のラプソディ against
 /// 珊海王の円環, triaged").</param>
+/// <param name="DirectXToolKitEffects">Whether the 3D scene's meshes, lights and leaves are DirectX Tool Kit's, as AGE
+/// 4.82J's are: op 0x329 loads a <c>.CMO</c> model with its DDS textures through <c>Model::CreateFromCMO</c>, ops 0x32e
+/// and 0x32f address three directional lights (an index past them traced and ignored, a direction kept as given), op
+/// 0x32d no longer reaches the leaves (their ambient light stays white), and a leaf is drawn as a BasicEffect draws its
+/// model, op 0x33f's colour its diffuse colour and the fade its alpha (docs/engine-re.md, "4.82J's CMO meshes and
+/// leaves"). Older builds load a Direct3D <c>.X</c> mesh and light it with Direct3D 9's fixed function.</param>
+/// <param name="PlainLeafStep">Whether a leaf's step only moves and turns it, as AGE 4.82J's
+/// <c>leaf_particle_step@0x49d050</c> does: it draws the drift's two jitters and keeps neither, and a fallen leaf stays
+/// at its respawn's random height, where 4.72's step jitters the drift and puts the leaf at the top.</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
-                              bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false);
+                              bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
+                              bool DirectXToolKitEffects = false, bool PlainLeafStep = false);
