@@ -209,18 +209,26 @@ def reference_provenance(reference_id: str) -> dict[str, object]:
     }
 
 
-def pe_base_relocations(pe: bytes) -> tuple[int, list[int]]:
-    """A PE32 executable's preferred image base and the RVAs of its HIGHLOW base relocations, which a packed AGE.EXE
-    has none of. 天秤のLa DEA。's 4.45D is not packed and keeps its relocations, so Windows loads it elsewhere."""
+def pe_image_base(pe: bytes) -> int:
+    """A PE32 executable's preferred image base."""
     pe_at = struct.unpack_from("<I", pe, 0x3C)[0]
     if pe[pe_at:pe_at + 4] != b"PE\0\0":
         raise ValueError("not a PE executable")
-    sections = struct.unpack_from("<H", pe, pe_at + 6)[0]
-    optional_size = struct.unpack_from("<H", pe, pe_at + 20)[0]
     optional = pe_at + 24
     if struct.unpack_from("<H", pe, optional)[0] != 0x10B:
         raise ValueError("not a PE32 executable")
-    image_base = struct.unpack_from("<I", pe, optional + 28)[0]
+    return struct.unpack_from("<I", pe, optional + 28)[0]
+
+
+def pe_base_relocations(pe: bytes) -> tuple[int, list[int]]:
+    """A PE32 executable's preferred image base and the RVAs of its HIGHLOW base relocations, which a packed AGE.EXE
+    has none of. 天秤のLa DEA。's 4.45D is not packed and keeps its relocations, so Windows loads it elsewhere.
+    封緘のグラセスタ's 4.72, which is not packed, names a table of 16 bytes in .rsrc's virtual tail, past the file's end."""
+    image_base = pe_image_base(pe)
+    pe_at = struct.unpack_from("<I", pe, 0x3C)[0]
+    sections = struct.unpack_from("<H", pe, pe_at + 6)[0]
+    optional_size = struct.unpack_from("<H", pe, pe_at + 20)[0]
+    optional = pe_at + 24
     if struct.unpack_from("<I", pe, optional + 92)[0] <= 5:
         return image_base, []
     reloc_rva, reloc_size = struct.unpack_from("<II", pe, optional + 96 + 5 * 8)
@@ -238,6 +246,8 @@ def pe_base_relocations(pe: bytes) -> tuple[int, list[int]]:
     sites: list[int] = []
     at = file_offset(reloc_rva)
     end = at + reloc_size
+    if end > len(pe):
+        raise ValueError(f"the base relocation table (RVA 0x{reloc_rva:x}, 0x{reloc_size:x} bytes) lies past the file")
     while at + 8 <= end:
         page, block = struct.unpack_from("<II", pe, at)
         if block < 8:
@@ -267,10 +277,14 @@ def undo_relocations(image: bytearray, sites: list[int], delta: int) -> int:
 def rebase_module(outdir: Path, entry: dict[str, object], executable: Path) -> None:
     """Write a module Windows relocated at its preferred base, as range_<preferred>.bin, so every tool reads the
     image as it reads the packed builds' (operand_access.py's IMAGE_BASE, the Ghidra images at 0x400000). The
-    manifest's runtime_module keeps the base it ran at; the entry keeps it as rebased_from."""
+    manifest's runtime_module keeps the base it ran at; the entry keeps it as rebased_from. A module at its preferred
+    base needs nothing, so its relocation table is not read: 4.72's lies past the file."""
     loaded = int(str(entry["base"]), 16)
-    preferred, sites = pe_base_relocations(executable.read_bytes())
-    if loaded == preferred or not sites:
+    pe = executable.read_bytes()
+    if loaded == pe_image_base(pe):
+        return
+    preferred, sites = pe_base_relocations(pe)
+    if not sites:
         return
     old = outdir / str(entry["file"])
     image = bytearray(old.read_bytes())

@@ -18,6 +18,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | M3 (base mod) | [the guide](amayui.md) |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
+| Fuukan no Grasesta | `fuukan` | `SYS4472` | P1 (recognized) | none | none yet |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
@@ -85,6 +86,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `bg0.boot.data_layered`, `bg0.boot.data_ready`, `bg0.world.after_area_loaders`, `bg0.world.after_shown_area_loaders`, `bg0.town.after_site_loaders`, `bg0.map.after_block_loaders`, `bg0.experience.before_add` ([reference](../../patch-point-reference-bg0.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Ikusa Megami ZERO's guide](bg0.md) |
+
+## Fuukan no Grasesta
+
+| Fact | Value |
+|---|---|
+| Game id | `fuukan` (`--game fuukan`) |
+| Title | Fuukan no Grasesta (封緘のグラセスタ) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.72` |
+| Engine ABI | `SYS4472` |
+| Catalog revision | `S4IC472` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/fuukan/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `fuukan.scripts` (generated; no `fuukan.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Himegari Dungeon Meister
 

@@ -713,6 +713,36 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
+  push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
+  (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
+  4.60B. Work is on `feature/fuukan`. It stands at **P1** (its manifest's `support`).
+  - **Step 1, the intake, is done (2026-11-30):** every check passes (`build/games/fuukan/intake.json`). 1,531 scripts
+    (1,119 base, 412 in four appends: `APPEND01.AAI` to `APPEND04.AAI`, selectors 1 to 4, 928, 2,694, 119 and 1,244
+    entries), 2,841,312 instructions, 342 distinct opcodes. Catalog: 22,982 entries in six archives, none of them
+    placeholders; it ships the font AGE Extend (`AGE-EXTEND.TTF`, file 35), `AGERC.DLL` and nine `.X` meshes. Saved
+    prefix `[1594277, 21, 3009, 1, 1, 1]`, full banks `[9452673, 50, 352406, 2, 2, 2]`. 51 settings pairs, no key the
+    other games lack; its screen is 1600 by 900 and `SAVEVERSION` is 320. One file type no other game has: `.XWM`
+    (13,901), xWMA audio, XAudio2's format (`engine-re.md`, "天結いキャッスルマイスター against 封緘のグラセスタ"); its 90
+    movies are `.MPG`, and it has no Live2D model.
+    - **9 opcodes have no handler, at 1,387 sites:** `0x35c` and `0x35d` (642 each, in 234 scripts), `0x360` (31, in
+      nine), `0x35b` (26, in seven), `0x361` (26, all in GAMECLEAR), `0x35f` (12, in ten), `0x354` (6, SAVE), `0xd8`
+      (FIELD) and `0x353` (INITREGWIN), one each. No supported game uses any of them; `0x353` to `0x361` are new in
+      4.72.
+    - **Opcodes it uses that a supported game never does:** 天結いキャッスルマイスター 22, 珊海王の円環 26, 天秤のLa DEA。 45,
+      神のラプソディ 46, 魔導巧殻 50, 創刻のアテリアル 61, Kamidori 98, Verita 100, Himegari 112, 戦女神ZERO 112.
+  - **Step 2, the dump, is done (2026-11-30):** its `AGE.exe` is not packed, is linked incrementally and is built with
+    Visual Studio 2017 (`engine-re.md`, "封緘のグラセスタ"). `dump_engine.py` keeps a module loaded at its preferred
+    base without reading its relocations, and `operand_access.py` and `revision_diff.py` read the incremental-link
+    jumps as their targets (`EngineFacts.jumps`). The build is pinned in `ENGINES` with 14 accessors; 4.60B's
+    `vm_pointer_operand_slot` is inlined into op `0x65`. The Ghidra image `/fuukan/4.72` has 636 names ported from
+    `/amayui/4.60B` and the registry. The revision diff against 天結いキャッスルマイスター has 271 rows that differ, most by
+    the new compiler's inlining (`engine-re.md`, "天結いキャッスルマイスター against 封緘のグラセスタ").
+  - **Step 3 is done (2026-11-30):** the profile (`Profiles/fuukan.json`, the build `Age472`, writes off), the
+    registry's observation and `SYS4472` snapshot, the operand access applied, the catalog scan, the extractions.
+  - Still to do: steps 4 to 11 of `adding-a-game.md`. A killed native run leaves a flag that makes the next start ask
+    「前回正常終了しませんでした．」; where the flag lives is not found (not `SYS4REG.INI`, not the game's registry key).
+  - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It

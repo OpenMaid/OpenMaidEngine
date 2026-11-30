@@ -15,8 +15,8 @@ Every read-only install sits in `games/`, each under a name of its own. A game's
 then name those folders. Himegari's legacy extracted archive tree is `extracted/`; Kamidori's is
 `extracted-kamidori/`, Arterial's `extracted-arterial/`, Verita's `extracted-verita/`, 戦女神ZERO's
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
-`extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/` and 天結いキャッスルマイスター's `extracted-amayui/` (needed by the Python
-data-table tooling; production catalog scans read archives directly).
+`extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/` and 封緘のグラセスタ's
+`extracted-fuukan/` (needed by the Python data-table tooling; production catalog scans read archives directly).
 Additional extracted roots may be selected explicitly.
 
 ```
@@ -70,12 +70,18 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         (four `$1$` append records among them), `SYS4INI.BIN` and eight .AGF
 │   │                                         files sit loose in its root, beside `DATA1.ALF` to `DATA6.ALF` and the
 │   │                                         three appends (`APPEND01.AAI` to `APPEND03.AAI`, with their `.ALF`).
-│   └── amayui/                               天結いキャッスルマイスター (AGE 4.60B, catalog `S4IC450`), the `amayui`
-│                                             profile's install, being added (backlog "Onboard 天結いキャッスルマイスター").
-│                                             104 .BIN scripts (15 `$1$` to `$3$` append records among them),
-│                                             `SYS4INI.BIN` and eight .AGF files sit loose in its root, beside
-│                                             `DATA1.ALF` to `DATA8.ALF` and the five appends (`APPEND01.AAI` to
-│                                             `APPEND05.AAI`, with their `.ALF`).
+│   ├── amayui/                               天結いキャッスルマイスター (AGE 4.60B, catalog `S4IC450`), the `amayui`
+│   │                                         profile's install, being added (backlog "Onboard 天結いキャッスルマイスター").
+│   │                                         104 .BIN scripts (15 `$1$` to `$3$` append records among them),
+│   │                                         `SYS4INI.BIN` and eight .AGF files sit loose in its root, beside
+│   │                                         `DATA1.ALF` to `DATA8.ALF` and the five appends (`APPEND01.AAI` to
+│   │                                         `APPEND05.AAI`, with their `.ALF`).
+│   └── fuukan/                               封緘のグラセスタ (AGE 4.72, catalog `S4IC472`), the `fuukan` profile's
+│                                             install, being added (backlog "Onboard 封緘のグラセスタ"). 195 .BIN
+│                                             scripts (22 `$1$` and `$2$` append records among them), `SYS4INI.BIN`
+│                                             and ten .AGF files sit loose in its root, beside `DATA1.ALF` to
+│                                             `DATA6.ALF` and the four appends (`APPEND01.AAI` to `APPEND04.AAI`,
+│                                             with their `.ALF`). Its `AGE.exe` is not packed.
 │
 ├── extracted/                               ← DERIVED (game-side) — extracted ALF contents,
 │   │                                          ~3.9 GB, regenerable with a local archive extractor.
@@ -120,6 +126,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   ├── DATA1/ … DATA8/                         DATA1 = the 565 base .BIN scripts
 │   └── APPEND01/ … APPEND05/                   append catalogs, records moved up flat from BinExtractALF's nested
 │                                               APPENDnn/APPENDnn/ (left empty)
+├── extracted-fuukan/                        ← DERIVED — 封緘のグラセスタ archives (~7.4 GB), regenerable the same way
+│   ├── DATA1/ … DATA6/                         DATA1 = the 1,119 base .BIN scripts
+│   └── APPEND01/ … APPEND04/                   append catalogs, records moved up flat as amayui's are
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

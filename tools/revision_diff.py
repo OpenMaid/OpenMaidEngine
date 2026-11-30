@@ -92,8 +92,9 @@ class FlowImage(OA.Image):
     """OA.Image whose walk follows MSVC jump tables without decoding the tables as code, and treats a jump to
     another function's entry (a tail call), to an import thunk or into the C runtime as leaving the function."""
 
-    def __init__(self, data: bytes, runtime_start: int, code: tuple[int, int]):
-        super().__init__(data)
+    def __init__(self, data: bytes, runtime_start: int, code: tuple[int, int],
+                 jumps: tuple[int, int] | None = None):
+        super().__init__(data, jumps)
         self.runtime_start = runtime_start
         self.code = code
         self._entries: set[int] | None = None
@@ -107,7 +108,7 @@ class FlowImage(OA.Image):
             found = set()
             pos = self.data.find(CALL_REL32, start, end - 5)
             while pos >= 0:
-                target = OA.IMAGE_BASE + pos + 5 + struct.unpack_from("<i", self.data, pos + 1)[0]
+                target = self.resolve(OA.IMAGE_BASE + pos + 5 + struct.unpack_from("<i", self.data, pos + 1)[0])
                 if self.code[0] <= target < self.code[1]:
                     found.add(target)
                 pos = self.data.find(CALL_REL32, pos + 1, end - 5)
@@ -126,7 +127,7 @@ class FlowImage(OA.Image):
         """Where a ``jmp`` that leaves the function entered at ``entry`` goes, else None."""
         if i.mnemonic != "jmp" or i.operands[0].type != self.x86.X86_OP_IMM:
             return None
-        target = i.operands[0].imm
+        target = self.resolve(i.operands[0].imm)
         if target == entry or not self.contains(target):
             return None
         if entry < self.runtime_start <= target or target in self.entries() or self.is_thunk(target):
@@ -244,7 +245,7 @@ class Revision:
             raise SystemExit(f"{engine_id}: runtime_start not pinned in tools/operand_access.py ENGINES")
         self.data = data if data is not None else OA.dump_path(engine_id).read_bytes()
         self.code, self.rdata = pe_sections(self.data)[:2]
-        self.image = FlowImage(self.data, self.facts.runtime_start, self.code)
+        self.image = FlowImage(self.data, self.facts.runtime_start, self.code, self.facts.jumps)
         self.table = OA.dispatch_table(self.image, self.facts)
         self._features: dict[int, list] = {}
         self._shapes: dict[int, list] = {}

@@ -13,6 +13,7 @@ from dump_engine import (
     build_manifest,
     pe_base_relocations,
     read_catalog_identity,
+    rebase_module,
     sha256_file,
     undo_relocations,
 )
@@ -129,9 +130,30 @@ def test_a_relocated_module_is_taken_back_to_its_preferred_base() -> None:
           "the loader's delta comes off the relocation sites alone")
 
 
+def test_a_module_at_its_preferred_base_is_left_as_dumped() -> None:
+    # 封緘のグラセスタ's 4.72: the relocation directory names a table in .rsrc's virtual tail, past the file's end.
+    pe = bytearray(synthetic_pe(0x400000, [0x1004]))
+    struct.pack_into("<I", pe, 0x98 + 0xE0 + 40 + 20, 0x10000)      # the .reloc section's raw data: past the file
+    try:
+        pe_base_relocations(bytes(pe))
+        check(False, "a relocation table past the file is refused")
+    except ValueError:
+        check(True, "a relocation table past the file is refused")
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        (root / "AGE.EXE").write_bytes(bytes(pe))
+        (root / "range_00400000.bin").write_bytes(b"\x90" * 16)
+        entry: dict[str, object] = {"base": "0x400000", "file": "range_00400000.bin"}
+        rebase_module(root, entry, root / "AGE.EXE")
+        check(entry == {"base": "0x400000", "file": "range_00400000.bin"}
+              and (root / "range_00400000.bin").read_bytes() == b"\x90" * 16,
+              "a module at its preferred base is kept as dumped, its relocation table unread")
+
+
 def main() -> int:
     test_hash_and_catalog_identity()
     test_a_relocated_module_is_taken_back_to_its_preferred_base()
+    test_a_module_at_its_preferred_base_is_left_as_dumped()
     test_manifest_keeps_profile_runtime_and_range_provenance_separate()
     test_new_profiles_have_no_borrowed_landmark()
     print("FAILURES:", len(FAILS))

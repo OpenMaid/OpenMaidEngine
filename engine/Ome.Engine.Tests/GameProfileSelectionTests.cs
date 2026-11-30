@@ -298,6 +298,26 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age460B, build);
     }
 
+    /// <summary>封緘のグラセスタ is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it would
+    /// write, and its build is declared from 4.60B.</summary>
+    [Fact]
+    public void FuukanIsAddedFromAmayuisBuild()
+    {
+        GameProfileManifest fuukan = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("fuukan"));
+
+        Assert.Equal(("SYS4", "4.72", "SYS4472", "SYSTEM4.BIN"),
+                     (fuukan.SysFrontendId, fuukan.EngineBuildId, fuukan.EngineAbiId, fuukan.NaturalBootScript));
+        Assert.Equal(["SYS4472"], fuukan.ScriptRevisions);
+        Assert.True(fuukan.Matches(new GameCatalogIdentity("S4IC472", "封緘のグラセスタ")));
+        Assert.Equal(("P1", "none"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
+        Assert.False(fuukan.Support.IsPlayable);
+        Assert.False(fuukan.PersistenceWritesEnabled);
+        Assert.NotNull(fuukan.Persistence.ReadOnlyReason);
+        Assert.Equal(320, fuukan.Persistence.ExpectedPackedSaveVersion);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(fuukan);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age472, build);
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -575,6 +595,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("amayui");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("amayui");
+    }
+
+    /// <summary>封緘のグラセスタ's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "fuukan")]
+    public void InstalledFuukanSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("fuukan");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("fuukan");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

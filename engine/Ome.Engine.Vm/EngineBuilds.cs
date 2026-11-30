@@ -350,9 +350,24 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.72, 封緘のグラセスタ's (its version resource reads "4.72 ", with no letter; docs/engine-re.md,
+    /// "Comparing engine builds"). Its changes are the real rows of the revision diff against 4.60B; each joins this
+    /// definition as it is ported, and the ones the port does not have yet are in the game's item in docs/backlog.md.
+    /// The opcodes it adds need no rule: no older build's script runs them.</summary>
+    public static EngineBuild Age472 { get; } = Age460B with
+    {
+        Id = "4.72",
+        AbiId = "SYS4472",
+        Rules = Age460B.Rules with
+        {
+            Saves = new SaveRules(versionStamp: "472 ", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
+                                  floatSectionsFromMinor: 20),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B];
+        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

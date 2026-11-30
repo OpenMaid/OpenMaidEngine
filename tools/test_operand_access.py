@@ -126,6 +126,38 @@ def test_packer_stub_junk_byte():
           "decoding resumes past the junk byte after an API stub call")
 
 
+LINKED_HANDLER, JUMPS, LINKED_CONSTRUCTOR = 0x401700, 0x401800, 0x401900
+
+
+def test_incremental_link_jumps():
+    """An incrementally linked image (4.72) calls and registers every function through a jump in a table: the tools
+    read each jump as the function it goes to, so the accessors and handlers are the bodies' addresses."""
+    try:
+        import capstone  # noqa: F401
+    except ImportError:
+        print("  skip incremental link test (capstone not installed)")
+        return
+    image = bytearray(synthetic_image())
+    jumps = Asm(JUMPS)
+    for target in (FETCH, LINKED_HANDLER, DEFAULT):                        # jmp rel32 each, five bytes apart
+        jumps.emit(b"\xE9", struct.pack("<i", target - (jumps.here() + 5)))
+    jump_fetch, jump_handler, jump_default = JUMPS, JUMPS + 5, JUMPS + 10
+    h = Asm(LINKED_HANDLER)
+    h.emit(b"\x6A\x02", b"\x8B\xCE").call(jump_fetch).emit(b"\xC3")       # fetch(2), through its jump
+    c = Asm(LINKED_CONSTRUCTOR)
+    c.emit(b"\xB8", struct.pack("<I", jump_default))
+    c.emit(b"\x8D\xBE", struct.pack("<I", TABLE), b"\xB9\x00\x04\x00\x00", b"\xF3\xAB")
+    c.emit(b"\xC7\x86", struct.pack("<II", TABLE + 0x55 * 4, jump_handler), b"\xC3")
+    for asm in (jumps, h, c):
+        image[asm.va - BASE:asm.va - BASE + len(asm.code)] = asm.code
+    facts = A.EngineFacts(LINKED_CONSTRUCTOR, TABLE, FACTS.accessors, jumps=(JUMPS, JUMPS + 15))
+    linked = A.Image(bytes(image), facts.jumps)
+    check(A.dispatch_table(linked, facts) == {0x55: LINKED_HANDLER}, "a handler's jump reads as the handler")
+    found = A.accesses(linked, facts.accessors, LINKED_HANDLER)
+    check([(r["access"], r["arg"]) for r in found] == [("read", 2)], "a call through a jump reaches the accessor")
+    check(A.Image(bytes(image)).resolve(jump_fetch) == jump_fetch, "an image with no table keeps a jump's address")
+
+
 # --------------------------------------------------------------------------- registry folding/apply
 def test_contracts_reject_out_of_range():
     by_arg, unresolved = A.contracts([{"arg": 4, "access": "read"}, {"arg": None, "access": "write"},
@@ -196,6 +228,7 @@ def test_apply_keeps_the_lines_it_does_not_own_in_place():
 def main():
     test_synthetic_x86()
     test_packer_stub_junk_byte()
+    test_incremental_link_jumps()
     test_contracts_reject_out_of_range()
     test_apply_to_registry()
     test_apply_keeps_the_lines_it_does_not_own_in_place()

@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Eleven builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Twelve builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -195,6 +195,7 @@ revision changes; a sweep then checks the rows that matter. Eleven builds have d
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
 | `sankai` | 珊海王の円環, being added | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
 | `amayui` | 天結いキャッスルマイスター, being added | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
+| `fuukan` | 封緘のグラセスタ, being added | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -492,6 +493,44 @@ against 珊海王の円環 and against 神のラプソディ, every alignment un
 accessors, 885 functions got a name and plate, 70 of them new functions, and the image has 5,911. Its packer sites are
 not restored and its imports not typed.
 
+**封緘のグラセスタ (`fuukan`).** `games/fuukan/` was taken in on 2026-11-30 (`Ome.Cli intake`; the report is
+`build/games/fuukan/intake.json`). Its `AGE.exe` (3,678,720 bytes, dated 2018-12-01, SHA-256
+`de12753e4dd3f65f064c593e82a86b54eb36058e82bf0f35c3ca77fb7e113cc5`) reads `FileVersion` `4.72 ` (a space where the
+other builds have a letter), and its product version is 4.72.0.0. Its catalog is `S4IC472` and its scripts are
+`SYS4472`, with four appends (`APPEND01.AAI` to `APPEND04.AAI`). Three things set this build apart from every other in
+the table:
+- **It is not packed.** Its eleven sections are named `.always`, `.smile`, `.2018`, six with no name, `.rsrc` and one
+  more with no name, but the dump's code and data are the file's byte for byte (`.2018`, the data, differs in 0.4%,
+  and the first unnamed one, written at start-up, in 55%), and its import table (`0xc7a000`, the last section)
+  names 19 DLLs, Media Foundation's (`mf.dll`, `mfplat.dll`, `evr.dll`) and XAudio2's effects (`XAPOFX1_5.dll`)
+  among them. Its base relocation directory names 16 bytes at `0xa7f230`, in `.rsrc`'s virtual tail past the file's
+  end; the module loads at `0x400000` regardless, and `dump_engine.py` now reads relocations only for a module
+  loaded elsewhere.
+- **It is linked incrementally.** Every call goes through a `jmp rel32` in a table of 11,215 jumps at `0x401005` to
+  `0x40eb15`, and so does every handler address the constructor stores. `operand_access.py` `ENGINES` pins the table
+  (`jumps`), and the tools read each jump as the function it goes to, so the accessors, the handlers and the runtime's
+  start are the functions' own addresses.
+- **It is built by another compiler.** Its linker is 14.14 (Visual Studio 2017, build 26433 in the Rich header), the
+  C runtime is the Universal CRT, and the compiler inlines differently: op `0x65`, the one caller of 4.60B's
+  `vm_pointer_operand_slot`, does that work inline, and `std::string`'s growth (the masks `0xffffffe0`, the 4096-byte
+  alignment test) is inlined throughout.
+
+`dump_engine.py --game fuukan --spawn` dumped it from a scratch copy, windowed, and the install checked unchanged; the
+module spans 13,094,912 bytes (`build/games/fuukan/engine-dump/`), most of it `.rsrc`. The killed process leaves a
+flag that makes the next start ask 「前回正常終了しませんでした．」 (Yes opens the start-up settings, No starts the game);
+the dump answered No. The table fill (`lea edi, [esi+0xb1d1c]; mov ecx, 0x400; mov eax, 0x40971e; rep stosd` at
+`0x432569`) found the constructor at `0x431af0` and the table at `ctx+0xb1d1c`, which holds 559 handlers, to `0x361`.
+`operand_access.py --align-accessors --align-to amayui` aligned 13 of 4.60B's 15 accessors unanimously; a fourteenth,
+`vm_operand_format_as_string` (`0x46f7e0`, the same switch on the operand's type), is op `0x1b2`'s only call, read by
+hand, and the fifteenth, `vm_pointer_operand_slot`, is gone (above). The C runtime starts at `operator new`
+(`0x5c5e6a`, its loop over `malloc` and `_callnewh`); `memset` is `0x5c8af0`, `memcpy` `0x5c9a20` and `rand`
+`0x5d663c`. The context's frame records moved: `cur_ctx_index` is `ctx+0x6a3bc` (4.60B's `0x5d880`), the frame stride
+is still `0x78`. The Ghidra image is `/fuukan/4.72/range_00400000.bin`. `tools/ghidra_port_names.py amayui fuukan`
+paired 1,417 functions (194 of them by a unique string) and ported 605 of `/amayui/4.60B`'s 2,129 named functions; with
+the 17 handlers named from the registry and the 14 accessors, 636 functions got a name and plate. 1,280 of 4.60B's
+names were reached by neither an opcode nor a string (4.48I to 4.60B left 415 of 1,264 unported). Its imports are not
+typed.
+
 **Himegari against Verita (2026-11-24). 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
@@ -604,6 +643,25 @@ to `0x352`), and none only 4.48I's (`build/revision-diff/sankai-amayui.md`). The
   ARCGameEngine's version ("ARCGameEngineのバージョンが古すぎます"): a pair the report got wrong (below).
 
 The triage is below ("珊海王の円環 against 天結いキャッスルマイスター, triaged").
+
+**天結いキャッスルマイスター against 封緘のグラセスタ (2026-11-30).** 4.60B against 4.72: 129 `same`, 144 `minor`, 271
+`differs`; helpers 20 / 20 / 54, 44 unpaired. 15 opcodes are only 4.72's (`0x353` to `0x361`), and none only 4.60B's
+(`build/revision-diff/amayui-fuukan.md`). The count is the compiler's as much as the engine's: most rows differ by the
+inlined `std::string` growth (`0xffffffe0`, `cmp 4096`, `cmp 31`, `cmp 0x7fffffff`) and by float constants written as
+integers (`0x3f800000`), with the same calls around them, which the triage checks row by row. What the strings and
+calls show beyond that:
+- **Audio is XAudio2.** The sound ops (`0xc6`, `0x1ba`, `0x1bc`, the plays `0xc4`, `0x1bd`, `0x2f4`) name
+  `SourceVoice` and the `XAUDIO2_E_*` errors where 4.60B names DirectSound; the game's 13,901 `.XWM` files are xWMA,
+  XAudio2's own compressed format.
+- **The movies read the four volume settings** (`sound:Movie`, `sound:Music`, `sound:SE`, `sound:Voice`; `0x20f`,
+  `0x236`, `0x240`, `0x241`, `0x24d`, `0x1c0`, `0x1c6`).
+- **The window can be sized.** `0x2cf`'s device code reads `display:WinWidth`, `display:WinHeight` and
+  `display:WindowFlexible` and calls `GetDpiForMonitor` (`Shcore.dll`).
+- **The Live2D SDK is 2.1.04** (`0x341`; 4.60B's is 2.0.06). The game ships no model (no `.moc` in its archives).
+- **The numbered loads and saves** (`0xab`, `0x190`, `0x19f`, `0x1a1`, `0x19e`, `0xaa`, `0x1ae`, `0x1af`) differ in
+  their constants and the context's size, which step 7's save check settles.
+
+The triage is below ("天結いキャッスルマイスター against 封緘のグラセスタ, triaged").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 

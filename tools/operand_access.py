@@ -35,6 +35,7 @@ import collections
 import difflib
 import hashlib
 import json
+import struct
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -100,6 +101,11 @@ LOOP_INDEXED = {
     ("amayui", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                             7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("amayui", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 4.72's op_0x2ef_handler and op_0x2f1_handler loop as 4.60B's do: each leaves the same call sites unresolved, the
+    # same number of times, and build() holds the entries to them.
+    ("fuukan", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                            7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("fuukan", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -123,6 +129,10 @@ class EngineFacts:
     runtime_start: int = 0
     version: str = ""            # the AGE.EXE file version
     dump: str | None = None      # dump directory below build/ when it is not games/<id>/ or engines/<id>/
+    # An incrementally linked build (4.72) calls every function through a `jmp rel32` in a table, [start, end). The
+    # tools read each such jump as the function it goes to, so the build reads like the others; its accessors,
+    # handlers and runtime_start are the functions' own addresses.
+    jumps: tuple[int, int] | None = None
 
 
 # Himegari SYS4422 (/v2 image). Each accessor reads frame_pc (ctx+0x53d2c) and indexes the current
@@ -336,6 +346,28 @@ _AMAYUI_ACCESSORS = {
     0x42BF60: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 封緘のグラセスタ's 4.72, from --align-accessors against amayui (every alignment unanimous, 2026-11-30). 4.72 is linked
+# incrementally: every call goes through a jump in the table at 0x401005 to 0x40eb15 (EngineFacts.jumps), and no call
+# reaches a body directly; each address here is the body the jump goes to. vm_operand_format_as_string (4.60B's switch
+# on the operand's type) is op 0x1b2's only call of it, not aligned because the handler makes three calls where
+# 4.60B's makes two. vm_pointer_operand_slot is gone: op 0x65, its one caller, does its work inline.
+_FUUKAN_ACCESSORS = {
+    0x46DE30: Accessor("read", 1, "vm_operand_fetch"),
+    0x46D140: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x46EBC0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x46F110: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x46F7E0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x46BF60: Accessor("write", 1, "vm_operand_write"),
+    0x46C6E0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x46B940: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x46B3D0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x46C550: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x46E3A0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x46F030: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x46E2C0: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x46D610: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -384,6 +416,12 @@ ENGINES: dict[str, EngineFacts] = {
     # ctx+0xa509c (default handler 0x418e30; 544 handlers). The C runtime starts at the operator new thunk 0x4e6db8,
     # whose 16 bytes before match 珊海王の円環's 0x5f4aa8's; the module is smaller (2,551,808 bytes, code to 0x51d000).
     "amayui": EngineFacts(0x415640, 0xA509C, _AMAYUI_ACCESSORS, runtime_start=0x4E6DB8, version="4.60B"),
+    # 封緘のグラセスタ, AGE 4.72, dumped 2026-11-30 (a profile since the same day). Its AGE.exe is not packed: the dump's
+    # code and data are the file's. The ctx constructor at 0x431af0 (4.60B's prologue; the table fill 0xa79 bytes in)
+    # fills the opcode table at ctx+0xb1d1c (default handler 0x453290; 559 handlers, to 0x361). The C runtime, the
+    # Universal CRT's, starts at operator new 0x5c5e6a (its loop over malloc and _callnewh); memset is 0x5c8af0.
+    "fuukan": EngineFacts(0x431AF0, 0xB1D1C, _FUUKAN_ACCESSORS, runtime_start=0x5C5E6A, version="4.72",
+                          jumps=(0x401005, 0x40EB15)),
 }
 
 
@@ -408,11 +446,12 @@ def dump_path(engine_id: str) -> Path:
 class Image:
     """Capstone view over one flat dump based at IMAGE_BASE."""
 
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes, jumps: tuple[int, int] | None = None):
         import capstone
         from capstone import x86
         self.x86 = x86
         self.data = data
+        self.jumps = jumps
         self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.md.detail = True
         self._insns: dict = {}
@@ -454,10 +493,18 @@ class Image:
                 va = self.next_address(i)
         return [seen[key] for key in sorted(seen)]
 
+    def resolve(self, va: int) -> int:
+        """The function an incremental-link jump at va goes to (EngineFacts.jumps), else va."""
+        if self.jumps is not None and self.jumps[0] <= va < self.jumps[1]:
+            offset = va - IMAGE_BASE
+            if self.data[offset] == 0xE9:
+                return va + 5 + struct.unpack_from("<i", self.data, offset + 1)[0]
+        return va
+
     def call_target(self, i) -> int | None:
         if i.mnemonic != "call" or i.operands[0].type != self.x86.X86_OP_IMM:
             return None
-        return i.operands[0].imm
+        return self.resolve(i.operands[0].imm)
 
     def next_address(self, i) -> int:
         """Where execution continues after i when it does not branch.
@@ -568,7 +615,8 @@ def dispatch_table(image: Image, facts: EngineFacts) -> dict[int, int]:
             continue
         offset = dst.mem.disp - facts.table_offset
         if 0 <= offset < TABLE_SLOTS * 4 and offset % 4 == 0 and image.contains(src.imm):
-            table[offset // 4] = src.imm
+            table[offset // 4] = image.resolve(src.imm)
+    default = image.resolve(default) if default is not None else None
     return {op: handler for op, handler in table.items() if handler != default}
 
 
@@ -659,8 +707,8 @@ def corpus_findings(opcodes: dict[int, dict], census: dict[int, list[dict[int, i
 def align_accessors(profile_id: str, reference: str = REFERENCE_PROFILE) -> dict[int, collections.Counter]:
     """Map a revision's accessor VAs by aligning its handlers with the reference image's."""
     ref_facts, facts = ENGINES[reference], ENGINES[profile_id]
-    ref = Image(dump_path(reference).read_bytes())
-    image = Image(dump_path(profile_id).read_bytes())
+    ref = Image(dump_path(reference).read_bytes(), ref_facts.jumps)
+    image = Image(dump_path(profile_id).read_bytes(), facts.jumps)
     ref_table, table = dispatch_table(ref, ref_facts), dispatch_table(image, facts)
 
     def calls(img: Image, entry: int) -> list[tuple[int, tuple]]:
@@ -804,7 +852,7 @@ def build(profile_id: str) -> dict:
         raise SystemExit(f"{profile_id}: accessors not pinned; run --align-accessors and record them")
     path = dump_path(profile_id)
     data = path.read_bytes()
-    image = Image(data)
+    image = Image(data, facts.jumps)
     argc = load_opcode_argc()
     table = dispatch_table(image, facts)
     opcodes = {}

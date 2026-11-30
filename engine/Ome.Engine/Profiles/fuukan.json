@@ -1,0 +1,33 @@
+{
+  "id": "fuukan",
+  "displayTitle": "Fuukan no Grasesta",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S4IC472",
+      "title": "封緘のグラセスタ"
+    }
+  ],
+  "scriptRevisions": ["SYS4472"],
+  "sysFrontendId": "SYS4",
+  "engineBuild": "4.72",
+  "engineAbiId": "SYS4472",
+  "naturalBootScript": "SYSTEM4.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "fuukan",
+    "writesEnabled": false,
+    "readOnlyReason": "封緘のグラセスタ is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "magic": "S4SD",
+    "gameId": "封緘のグラセスタ",
+    "expectedPackedSaveVersion": 320,
+    "bankDimensions": {
+      "integerGlobals": 1594277,
+      "floatGlobals": 21,
+      "stringGlobals": 3009,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

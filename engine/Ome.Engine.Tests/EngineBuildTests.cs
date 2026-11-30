@@ -56,10 +56,11 @@ public sealed class EngineBuildTests
     [Fact]
     public void ABuildIsNamedByTheStampItWritesIntoSaves()
     {
-        // spec §7.1: the profiles' former compatibilityId values are these stamps read as little-endian dwords.
+        // spec §7.1: the profiles' former compatibilityId values are these stamps read as little-endian dwords. A build
+        // with no letter, 4.72, is padded with a space, as its version resource ("4.72 ") is.
         Assert.Equal(EngineBuilds.All.Count, EngineBuilds.All.Select(build => build.Id).Distinct().Count());
         foreach (EngineBuild build in EngineBuilds.All)
-            Assert.Equal(build.Id.Replace(".", ""), build.Rules.Saves.VersionStamp);
+            Assert.Equal(build.Id.Replace(".", "").PadRight(4), build.Rules.Saves.VersionStamp);
         Assert.Equal(1244934708u, EngineBuilds.Age424J.Rules.Saves.CompatibilityId);
         Assert.Equal(1194537780u, EngineBuilds.Age433G.Rules.Saves.CompatibilityId);
         Assert.Equal(0x2d4, EngineBuilds.Age424J.Rules.Saves.NumberedGfxRecordSize);
