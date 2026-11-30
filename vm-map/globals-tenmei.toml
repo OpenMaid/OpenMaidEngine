@@ -5081,6 +5081,7 @@ address = "0x2e3ff8"
 name = "stage_turn_limit_wins"
 category = "data-table"
 type = "int[1000]"
+values = { 1 = "Yes" }
 usage = "STINIT's turn limit outcome, 1 for four stages: reaching the limit is then a victory, else a defeat (FIELD@0x3f7e..0x3fd2). Not saved."
 source = "investigation"
 confidence = "high"
