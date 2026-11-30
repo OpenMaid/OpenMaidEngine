@@ -1078,6 +1078,13 @@ def curated_json(tp: Path) -> str | None:
 
 
 def build(tp: Path, auto_map: Path = AUTO_MAP) -> int:
+    """Lint and merge, then write globals.json and the tracked reference doc. The doc merges the auto map, so a missing
+    map is an error, as --check's is: without it the doc would lose every inferred row (a fresh worktree's build/ has
+    none). --build-json writes the JSON alone without it."""
+    if not Path(auto_map).is_file():
+        print(f"error: auto map {_shown(Path(auto_map))} not found; build it with global_map.py (the reference doc "
+              f"merges it), or run --build-json for the JSON alone")
+        return 1
     prepared = _linted_merge(tp, auto_map)
     if prepared is None:
         return 1
