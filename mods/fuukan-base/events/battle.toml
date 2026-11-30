@@ -1,0 +1,54 @@
+# A battle's tables built on demand and the experience it gives (Lua scripting spec §9.2). Hand-written: each event
+# names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "fuukan.party.loaded"
+point = "fuukan.party.after_loader"
+description = """
+An enemy formation's loaders have run (ESINIT: the first layer that has the formation): SETPARTY has cleared and \
+written the formation's slots, up to 15, each a unit, the area and the rows and columns it may stand in, a chance, \
+flags, a drop item and a link. A battle runs it for each wave (BTLMAIN) and an arena match for its opponents \
+(ARENAMATCH); the battle then places the enemies from the slots, so an edit made here changes who fights. formation \
+0 comes too, with the slots cleared and no loader run. The data files' party parts of fuukan.tables are applied \
+here."""
+
+[[event.field]]
+name = "formation"
+at = "party_formation_in_play"  # ESINIT's formation, 101 to 1724; 0 for none
+type = "int"
+
+[[event]]
+name = "fuukan.experience.award"
+point = "fuukan.experience.before_add"
+description = """
+One experience award, just before ADDEXP adds it to a character below its level cap. After a battle RESULT gives \
+each character of character_list without bit 1 of character_retired the battle's pool × the trade facts' rate \
+(trade_fact_exp_rate, in tenths) × 10 / 100, at least 10, one award each; a character at its cap gets none and does \
+not come here. A \
+handler that changes amount changes what is added. ADDEXP then raises the level while the experience reaches \
+(level² / 2 + 1) × 120, taking that much off each time, up to the cap, where the experience goes to 0. The base mod's \
+give_experience runs ADDEXP too, so it raises this event."""
+
+[[event.field]]
+name = "amount"
+at = "script_argument"          # the award, which ADDEXP adds as it is
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "character"
+at = "current_character_id"     # the character, 1 to 99
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "level"
+at = "character_levels[current_character_id]"
+type = "int"
+access = "r"
+
+[[event.field]]
+name = "experience"
+at = "character_exp[current_character_id]"   # before the award
+type = "int"
+access = "r"

@@ -736,6 +736,7 @@
   {"name": "scjump_marker_grid", "bank": "G", "address": "0x16cd04", "dims": [1000, 100]},
   {"name": "scjump_priority", "bank": "G", "address": "0x185443", "dims": []},
   {"name": "screen_change_default_choice", "bank": "G", "address": "0xc959", "dims": []},
+  {"name": "script_argument", "bank": "G", "address": "0x185444", "dims": []},
   {"name": "setssbonus_chain_script_ids", "bank": "G", "address": "0x903bba", "dims": [32]},
   {"name": "setssboost_chain_script_ids", "bank": "G", "address": "0x903c1a", "dims": [32]},
   {"name": "setssflag_chain_script_ids", "bank": "G", "address": "0x903bda", "dims": [32]},

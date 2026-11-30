@@ -738,6 +738,7 @@ scjump_grid_occupant
 scjump_marker_grid
 scjump_priority
 screen_change_default_choice
+script_argument
 setssbonus_chain_script_ids
 setssboost_chain_script_ids
 setssflag_chain_script_ids

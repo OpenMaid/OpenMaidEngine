@@ -787,7 +787,33 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       its `b` and `c`) is 4,141,316 bytes, most of it Photoshop's metadata, which is over the launcher's download
       limit (`ArtLimits.DownloadBytes`, 2 MiB), so the profile names its site and cover only. Done when the user
       decides between a higher limit, another banner and none.
-  - Still to do: steps 9 to 11 of `adding-a-game.md` (step 10's M3 among them); step 8 (P4) does not block.
+  - **Step 10's M3 is done (2026-11-30).** The survey of the 29 hook chains puts five new points in
+    `vm-map/patch-points-fuukan.toml` (seven with the boot's): after SETFLOOROBJ's walk of FLINIT, SETENC's of ENINIT,
+    SETPARTY's of ESINIT and SETSALE's of SHINIT, and in ADDEXP before an award is added. `mods/fuukan-base/` declares
+    seven events: `fuukan.data.layered` and `.ready`, `fuukan.floor.loaded`, `fuukan.encounter.loaded`,
+    `fuukan.party.loaded`, `fuukan.shop.loaded` and `fuukan.experience.award` (its amount `script_argument`, read and
+    write); the registry gains that one name. It accepts `fuukan.tables` (the 47 boot tables at `fuukan.data.layered`,
+    and through the scopes a place's objects, an encounter group's patterns, an enemy formation's slots and a studio
+    shop's wares, each at its loader's event) and gives `give_experience` (ADDEXP). `ModLuaLinkTests` binds every
+    event on the install and runs INIT2, SETFLOOROBJ, SETENC, SETPARTY and SETSALE with a data file's four scoped
+    parts, the helper, and the two examples, `example.fuukan-shop-edits` and `example.fuukan-event-log`. The chains
+    with no point, and why, are in the points file's header. In the port, `port/fuukan-base-events.steps` checks the
+    boot's events and the item's name at the title, then saves a new game and loads it, where the helper's gift raises
+    `fuukan.experience.award`. What it leaves open:
+    - **The events not yet raised in play:** `fuukan.floor.loaded`, `fuukan.encounter.loaded`, `fuukan.party.loaded`
+      and `fuukan.shop.loaded`, and `fuukan.experience.award` from a battle's RESULT, with the shop's edited stock on
+      screen. No driven run has reached a labyrinth, a battle or the studio (step 7's field symbols item). Done when a
+      port run raises each and the studio's shop 1 shows three of ブラウザガ改.
+    - **The on-demand tables without a part:** EVINIT's event CGs, CSINIT's standing pictures, PAINIT's battle packs,
+      FSINIT's guest sorties, DUINIT's fixed battles, BTANINIT's battle effects, LOINIT's first battle logic, MZINIT's
+      maze cells and COINIT's leader sprites have no event at their walks, so `fuukan.tables` refuses them, as it does
+      the item instances ADDASSET writes into the save. Done when each has a point and a scope, or the guide says why
+      not.
+    - **No item helper.** The amayui pattern's `give_item` needs ADDINV or ADDASSET, which take a flags argument and
+      read cells the registry does not name (G[0x85d939], G[0x85d93b], G[0x85d93c], G[0x11bf3d]), so the helper is
+      `give_experience`. Done when those cells are named and a `give_item` through ADDINV is tested, or the guide says
+      why not.
+  - Still to do: steps 9 and 11 of `adding-a-game.md`; step 8 (P4) does not block.
   - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).

@@ -191,6 +191,7 @@
   "G:0x185441": {"name": "chain_walk_slot", "type": "int", "address": "0x185441"},
   "G:0x185442": {"name": "scjump_grid_occupant", "type": "int", "address": "0x185442"},
   "G:0x185443": {"name": "scjump_priority", "type": "int", "address": "0x185443"},
+  "G:0x185444": {"name": "script_argument", "type": "int", "address": "0x185444"},
   "G:0x185458": {"name": "outfit_check_result", "type": "int", "address": "0x185458"},
   "G:0x185459": {"name": "character_arg_id", "type": "int", "address": "0x185459"},
   "G:0x185461": {"name": "quad_alphas", "type": "int[4]", "address": "0x185461"},

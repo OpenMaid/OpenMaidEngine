@@ -105,7 +105,9 @@ public sealed class BaseModTests : IDisposable
             // battlefield map, whose part comes at battlefield.loaded. 天秤のLa DEA。's are a dungeon floor and a town
             // place, whose parts come at floor.loaded and town.place_loaded. 珊海王の円環's are a world and a battle
             // field, whose parts come at world.loaded and field.loaded. 天結いキャッスルマイスター's are a stage, a shop and a
-            // training ground pupil, whose parts come at stage.loaded, shop.loaded and drill.loaded.
+            // training ground pupil, whose parts come at stage.loaded, shop.loaded and drill.loaded. 封緘のグラセスタ's are a
+            // place, an encounter group, an enemy formation and a studio shop, at floor.loaded, encounter.loaded,
+            // party.loaded and shop.loaded.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -124,6 +126,9 @@ public sealed class BaseModTests : IDisposable
                              ("sankai.field.loaded", "tables.lua:apply_field")],
                 "amayui" => [("amayui.data.layered", "tables.lua:apply_boot"), ("amayui.stage.loaded", "tables.lua:apply_stage"),
                              ("amayui.shop.loaded", "tables.lua:apply_shop"), ("amayui.drill.loaded", "tables.lua:apply_drill")],
+                "fuukan" => [("fuukan.data.layered", "tables.lua:apply_boot"), ("fuukan.floor.loaded", "tables.lua:apply_floor"),
+                             ("fuukan.encounter.loaded", "tables.lua:apply_encounter"),
+                             ("fuukan.party.loaded", "tables.lua:apply_party"), ("fuukan.shop.loaded", "tables.lua:apply_shop")],
                 _ => [($"{game}.data.layered", "tables.lua:apply_boot"), ($"{game}.stage.loaded", "tables.lua:apply_stage")],
             };
             if (game == "kamidori") at = [.. at, ("kamidori.stage.previewed", "tables.lua:apply_stage")];

@@ -2886,6 +2886,15 @@ source = "investigation"
 confidence = "high"
 
 [[global]]
+address = "0x185444"
+name = "script_argument"
+category = "index-pointer"
+type = "int"
+usage = "The argument a caller sets just before it runs a script that takes one: UNITECH (63 sites; INITGAME@0x5 sets 0), MOVESKIN (55), LOOK (50), COUNTGEM (6), FADEMAPFRAME (3) and ADDEXP, whose amount of experience it is (RESULT@0xc64, before ADDEXP at RESULT@0xc69; ADDEXP@0x4d adds it to character_exp below the level cap). Not saved (above the prefix)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
 address = "0x6d108d"
 name = "fellow_screen_character_id"
 category = "index-pointer"

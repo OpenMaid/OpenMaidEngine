@@ -353,14 +353,16 @@ public sealed partial class DataPatchTests
     // ------------------------------------------------------------------------------------------------- gate 12
 
     /// <summary><see cref="LinkBase"/> with a synthetic script at each of the base mod's patch points, and the points
-    /// bound there, so every event the base mod declares at a point is raised and a file of its kind is delivered.</summary>
+    /// bound there, so every event the base mod declares at a point is raised and a file of its kind is delivered. A
+    /// point's script that the base mod's Lua also calls (fuukan's ADDEXP) keeps <see cref="LinkBase"/>'s bare ret, which
+    /// the link decodes.</summary>
     private ModLinkBase BoundBase(string profile)
     {
         ModLinkBase plain = LinkBase(profile);
         using ModPackage baseMod = ShippedPackages.Open($"{profile}-base")!;
         IReadOnlyCollection<OmsPatchPoint> copy = baseMod.BasePoints!.Points;
         var scripts = copy.Select(point => point.Script).Distinct(StringComparer.OrdinalIgnoreCase)
-                          .ToDictionary(name => name, name => Encoding.ASCII.GetBytes("synthetic " + name),
+                          .ToDictionary(name => name, name => plain.ReadScript(name) ?? Encoding.ASCII.GetBytes("synthetic " + name),
                                         StringComparer.OrdinalIgnoreCase);
         var points = new OmsPatchPoints(copy.Select(point => point with
         {
@@ -543,6 +545,6 @@ public sealed partial class DataPatchTests
             Assert.Equal(mod.Layout.Data.Count, result.Lua.Stack.ContributionList.Count(found => found.Mod == mod.Id));
             linked++;
         }
-        Assert.Equal(20, linked);
+        Assert.Equal(21, linked);
     }
 }

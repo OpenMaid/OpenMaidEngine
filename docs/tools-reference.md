@@ -1750,7 +1750,9 @@ step needs the base mod in the stack, which a run without the example lacks. `sa
 and its load, with each event's line and the data file's cells checked in the console. `amayui-base-events.steps` checks
 天結いキャッスルマイスター's two base mod examples at the title: the boot's events, an item's new name and the helper's
 gift. `amayui-base-events-play.steps` goes from the debug menu's castle to a floor and through its first round, and
-checks the stage events in the console (both 2026-11-29).
+checks the stage events in the console (both 2026-11-29). `fuukan-base-events.steps` checks 封緘のグラセスタ's two
+base mod examples at the title, the boot's events and an item's new name, then saves a new game on SN0000's fourth
+page and loads it, where the boot's events come again with the helper's gift (2026-11-30).
 
 **Geometry pairs** live in `tools/drive/scenarios/geometry/`: localization gate 12 (spec §18.1), whose results are in
 `docs/localization-import-test.md`. `<game>-translated-native.steps` runs native AGE on an install translated in

@@ -1,0 +1,34 @@
+# The labyrinths' tables built on demand (Lua scripting spec §9.2). Hand-written: each event names its point and
+# gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "fuukan.floor.loaded"
+point = "fuukan.floor.after_loader"
+description = """
+A place's loaders have run (FLINIT, the base's and each append's): SETFLOOROBJ has cleared and written the place's \
+object slots (chests, dig spots, gates and symbol enemies), which FIELD copies into its own cells as it builds the \
+map. FIELD runs it as it enters a place, twice (once itself and once through SETMAPDATA); SETMAPDATA also runs it \
+as the party screen (DUNGEON) closes inside a labyrinth (field_active), and on a load inside one, between \
+fuukan.data.layered and fuukan.data.ready. \
+A handler here makes the same change each time. place 0 comes too, with the slots cleared and no loader run. The \
+data files' floor parts of fuukan.tables are applied here."""
+
+[[event.field]]
+name = "place"
+at = "field_current_place"      # the FLINIT2 place, 1 to 182; 0 for none
+type = "int"
+
+[[event]]
+name = "fuukan.encounter.loaded"
+point = "fuukan.encounter.after_loader"
+description = """
+An encounter group's loaders have run (ENINIT: the first layer that has the group): SETENC has cleared and written \
+the group's patterns, up to 15, each a weight, five waves' enemy formations and a battle pack. FIELD runs it as an \
+encounter starts, then draws a pattern by the weights and copies its formations and pack into the battle's cells, so \
+an edit made here decides the battle. group 0 comes too, with the patterns cleared and no loader run. The data \
+files' encounter parts of fuukan.tables are applied here."""
+
+[[event.field]]
+name = "group"
+at = "encounter_group_selector" # ENINIT's group, 1 to 632; 0 for none
+type = "int"

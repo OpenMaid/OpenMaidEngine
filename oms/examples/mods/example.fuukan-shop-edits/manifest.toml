@@ -1,0 +1,17 @@
+omp = 4
+id = "example.fuukan-shop-edits"
+name = "Shop edits (封緘のグラセスタ)"
+version = "1.0.0"
+description = "A data file with a boot part and a shop's part: item 81 (攻撃陣の秘伝書) is named [MOD] 攻撃陣の秘伝書 each time the boot builds the item table, and the studio's shop 1 holds three of ware 2 (ブラウザガ改), where the game holds one, each time a visit writes the shop's wares."
+
+[game]
+profile = "fuukan"
+target = "extended"
+
+[[requires]]
+id = "fuukan-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "fuukan.tables"
+file = "shop.toml"

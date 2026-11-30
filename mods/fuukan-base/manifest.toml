@@ -11,3 +11,43 @@ target = "extended"
 [lua]
 api = 1
 capabilities = ["vm"]
+# The game scripts the helpers in lua/init.lua call (spec §10); omp check walks each.
+calls = ["ADDEXP"]
+
+# The library tables.lua applies the record tables with (data patches spec §6.4); the engine ships it too.
+[[requires]]
+id = "ome-records"
+version = ">=1.1, <2"
+
+# Data files of the game's record tables (data patches spec §6): a mod that requires this base mod ships them under
+# data/, and tables.lua checks and applies each, by the record map lua/generated/tables.lua: the boot's tables at
+# fuukan.data.layered, a place's objects each time SETFLOOROBJ has walked the FLINIT chain for it
+# (fuukan.floor.loaded), an encounter group's patterns each time SETENC has walked the ENINIT chain for it
+# (fuukan.encounter.loaded), an enemy formation's slots each time SETPARTY has walked the ESINIT chain for it
+# (fuukan.party.loaded), and a studio shop's wares each time SETSALE has walked the SHINIT chain for it
+# (fuukan.shop.loaded). The link checks each file against shapes/tables.schema.json first, which base_mod_build.py
+# generates from the same record map (spec §7).
+[[accepts]]
+kind = "fuukan.tables"
+description = "Edits to the game's record tables: the scenes, the galleries and replays, the music and BGM positions, the extras room's guides, the glossary, profiles and rule book, the objectives, options and new-game options, the tutorials, units, speakers, voice settings, ranks, clothes, targeting logics, routines, card combinations and formations, items, skills and cards, the battle animations and field symbols, the places, minimaps, maps, object kinds and categories, dig tables, land kinds, mobs and world areas, the clerks, quests, the arena's matches, missions and prizes, gems, trade facts and the brothel's girls, which the boot builds; a place's objects, an encounter group's patterns and an enemy formation's slots, which their loaders write; and a studio shop's wares."
+shape = "tables.schema.json"
+
+[[accepts.at]]
+event = "fuukan.data.layered"
+handler = "tables.lua:apply_boot"
+
+[[accepts.at]]
+event = "fuukan.floor.loaded"
+handler = "tables.lua:apply_floor"
+
+[[accepts.at]]
+event = "fuukan.encounter.loaded"
+handler = "tables.lua:apply_encounter"
+
+[[accepts.at]]
+event = "fuukan.party.loaded"
+handler = "tables.lua:apply_party"
+
+[[accepts.at]]
+event = "fuukan.shop.loaded"
+handler = "tables.lua:apply_shop"

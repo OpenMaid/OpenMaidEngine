@@ -2705,4 +2705,192 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(205, session.Globals[LayoutAddress(Amayui, "shop_offer_items") + 2]);
         Assert.Equal("amayui.shop.loaded shop=1", log[2]);
     }
+
+    // ------------------------------------------------------------------------------------------- 封緘のグラセスタ
+
+    private static readonly InstalledGame Fuukan =
+        new("fuukan", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4472"), EngineBuilds.Age472);
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "fuukan")]
+    public void FuukansBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, scripts) = InstallBase(Fuukan);
+        string[] events = ["data.layered", "data.ready", "floor.loaded", "encounter.loaded", "party.loaded",
+                           "shop.loaded", "experience.award"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Fuukan, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The boot's two points; the walks of the FLINIT, ENINIT, ESINIT and SHINIT chains; ADDEXP before it adds.
+        Assert.Equal([0x2ce, 0x5a4], Offsets(linked, "INIT2"));
+        Assert.Equal([0x61], Offsets(linked, "SETFLOOROBJ"));
+        Assert.Equal([0x68], Offsets(linked, "SETENC"));
+        Assert.Equal([0x90], Offsets(linked, "SETPARTY"));
+        Assert.Equal([0x9b], Offsets(linked, "SETSALE"));
+        Assert.Equal([0x3f], Offsets(linked, "ADDEXP"));
+
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xa9963, "field_current_place"),
+                     Assert.Single(linked.Lua.Stack.Event("fuukan.floor.loaded")!.Fields).Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x2ffb7b, "encounter_group_selector"),
+                     Assert.Single(linked.Lua.Stack.Event("fuukan.encounter.loaded")!.Fields).Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x2ffe79, "party_formation_in_play"),
+                     Assert.Single(linked.Lua.Stack.Event("fuukan.party.loaded")!.Fields).Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x8f196a, "studio_shop_in_play"),
+                     Assert.Single(linked.Lua.Stack.Event("fuukan.shop.loaded")!.Fields).Location);
+        GameEvent award = linked.Lua.Stack.Event("fuukan.experience.award")!;
+        Assert.Equal(["amount", "character", "level", "experience"], award.Fields.Select(item => item.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x185444, "script_argument"), award.Field("amount")!.Location);
+
+        // At a fresh boot each data event comes once, and no floor is rebuilt: INIT2 runs SETMAPDATA only on a load made
+        // inside a labyrinth.
+        var (_, log) = RunInit2(Fuukan, linked, scripts);
+        Assert.Equal(["fuukan.data.layered", "fuukan.data.ready"],
+                     log.Where(text => text.StartsWith("fuukan.", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Runs fuukan's <paramref name="name"/> in <paramref name="session"/> with <paramref name="linked"/>'s Lua, up
+    /// to <paramref name="maxSteps"/> steps, and adds its log's texts that start "fuukan." to <paramref name="log"/>.</summary>
+    private void RunFuukanScene(ModLinkResult linked, Sys4ScriptProvider scripts, GameSession session, string name,
+                                int maxSteps, List<string> log)
+    {
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        session.RunScene(scripts.RequireByName(name), Fuukan.Table, new HeadlessWaits(), new VmOptions(MaxSteps: maxSteps),
+                         provider: scripts, build: Fuukan.Build, scripting: scripting);
+        string[] errors = scripting.RecentLog.Where(line => line.Contains(" error ", StringComparison.Ordinal)).ToArray();
+        Assert.True(errors.Length == 0, string.Join("\n", errors));
+        log.AddRange(scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..])
+                                        .Where(text => text.StartsWith("fuukan.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "fuukan")]
+    public void FuukansFloorEncounterPartyAndShopPartsAreWrittenAfterTheirLoaders()
+    {
+        // A data file's four scoped parts, each written after its loaders: SETFLOOROBJ for place 1 (the FLINIT chain),
+        // SETENC for encounter group 1 (ENINIT), SETPARTY for enemy formation 101 (ESINIT) and SETSALE for the studio's
+        // shop 1 (SHINIT). A first run with no data file gives the loaders' own cells.
+        var (linkBase, scripts) = InstallBase(Fuukan);
+        int place = LayoutAddress(Fuukan, "field_current_place"), kinds = LayoutAddress(Fuukan, "floor_object_kinds");
+        int group = LayoutAddress(Fuukan, "encounter_group_selector"), weights = LayoutAddress(Fuukan, "encounter_weights");
+        int formation = LayoutAddress(Fuukan, "party_formation_in_play"), units = LayoutAddress(Fuukan, "party_slot_units");
+        int shop = LayoutAddress(Fuukan, "studio_shop_in_play"), stocks = LayoutAddress(Fuukan, "studio_ware_stocks");
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            var session = new GameSession();
+            void Scene(string name, int maxSteps) => RunFuukanScene(linked, scripts, session, name, maxSteps, log);
+            Scene("INIT2.BIN", 5_000_000);
+            session.Globals[place] = 1;
+            Scene("SETFLOOROBJ.BIN", 200_000);
+            session.Globals[group] = 1;
+            Scene("SETENC.BIN", 200_000);
+            session.Globals[formation] = 101;
+            Scene("SETPARTY.BIN", 200_000);
+            session.Globals[shop] = 1;
+            Scene("SETSALE.BIN", 200_000);
+            return session;
+        }
+
+        string[] events = ["floor.loaded", "encounter.loaded", "party.loaded", "shop.loaded"];
+        const string body = "maid.log.info(e.event .. \" \" .. (e.place or e.group or e.formation or e.shop))";
+        GameSession control = Run(Subscriber(Fuukan, events, body), []);
+        Assert.Equal(0x1a, control.Globals[kinds + 1]);                 // FLINIT: place 1's object 1 is kind 26
+        Assert.Equal(100, control.Globals[weights + 0]);                // ENINIT: group 1's pattern 0
+        Assert.Equal(0x43, control.Globals[units + 0]);                 // ESINIT: formation 101's slot 0 is unit 67
+        Assert.Equal(1, control.Globals[stocks + 2]);                   // SHINIT: shop 1's ware 2, ブラウザガ改
+
+        List<string> log = [];
+        ModPackage file = DataFile(Fuukan, "[floor.1.object.1]\nkind = 27\n\n[encounter.1.pattern.0]\nweight = 50\n\n"
+                                           + "[party_formation.101.slot.0]\nunit = 68\n\n[studio_shop.1.ware.2]\nstock = 3\n");
+        GameSession edited = Run([file, .. Subscriber(Fuukan, events, body)], log);
+        Assert.Equal(27, edited.Globals[kinds + 1]);
+        Assert.Equal(50, edited.Globals[weights + 0]);
+        Assert.Equal(68, edited.Globals[units + 0]);
+        Assert.Equal(3, edited.Globals[stocks + 2]);
+        Assert.Equal(control.Globals[kinds + 3], edited.Globals[kinds + 3]);   // FLINIT's own, unchanged
+        Assert.Equal(control.Globals[units + 1], edited.Globals[units + 1]);
+        Assert.Equal(["fuukan.floor.loaded 1", "fuukan.encounter.loaded 1", "fuukan.party.loaded 101", "fuukan.shop.loaded 1"],
+                     log.Distinct());
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "fuukan")]
+    public void FuukansHelperRunsTheGamesAddExpAndPutsItsCellsBack()
+    {
+        // Character 1 at level 1 (as a save of a new game has him): 60 experience, doubled by an award handler to 120,
+        // makes level 2, which needs (1² / 2 + 1) × 120 = 120; then 500 makes level 3, which needs (2² / 2 + 1) × 120 =
+        // 360, and leaves 140 of the 600 level 4 needs. A character who has not joined is refused.
+        var (linkBase, scripts) = InstallBase(Fuukan);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Fuukan, ["data.ready", "experience.award"], """
+            if e.event == "fuukan.experience.award" then
+                maid.log.info(e.event .. " " .. e.character .. " " .. e.level .. " " .. e.experience .. " " .. e.amount)
+                if e.amount == 60 then e.amount = 120 end
+                return
+            end
+            local cells = game.g.current_character_id .. " " .. game.g.script_argument
+            local first, first_exp = game.give_experience(1, 60)
+            local second, second_exp = game.give_experience(1, 500)
+            local ok = pcall(game.give_experience, 2, 100)
+            maid.log.info("fuukan.levels " .. first .. "/" .. first_exp .. " " .. second .. "/" .. second_exp
+                          .. " refused=" .. tostring(not ok) .. " cells " .. cells .. " -> "
+                          .. game.g.current_character_id .. " " .. game.g.script_argument)
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        session.Globals[LayoutAddress(Fuukan, "character_levels") + 1] = 1;
+        session.Globals[LayoutAddress(Fuukan, "current_character_id")] = 7;
+        session.Globals[LayoutAddress(Fuukan, "script_argument")] = 9;
+        List<string> log = [];
+        RunFuukanScene(linked, scripts, session, "INIT2.BIN", 5_000_000, log);
+        Assert.Equal(["fuukan.experience.award 1 1 0 60", "fuukan.experience.award 1 2 0 500",
+                      "fuukan.levels 2/0 3/140 refused=true cells 7 9 -> 7 9"], log);
+        Assert.Equal(3, session.Globals[LayoutAddress(Fuukan, "character_levels") + 1]);
+        Assert.Equal(140, session.Globals[LayoutAddress(Fuukan, "character_exp") + 1]);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "fuukan")]
+    public void FuukansExamplesNameTheItemStockTheShopAndLogTheEvents()
+    {
+        // The two base mod examples together, as tools/drive/scenarios/port/fuukan-base-events.steps runs them:
+        // example.fuukan-shop-edits names item 81 at the boot and stocks three of shop 1's ware 2 at the visit, and
+        // example.fuukan-event-log logs each event and, once ジェダル has joined, gives him 100 experience at
+        // fuukan.data.ready. A fresh boot has him not joined; a second boot with him at level 1 (a load) gives it.
+        var (linkBase, scripts) = InstallBase(Fuukan);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage edits = ModPackage.Open(Path.Combine(examples, "example.fuukan-shop-edits"));
+        ModPackage events = ModPackage.Open(Path.Combine(examples, "example.fuukan-event-log"));
+        _opened.AddRange([edits, events]);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([edits, events], new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [edits, events, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        List<string> log = [];
+        RunFuukanScene(linked, scripts, session, "INIT2.BIN", 5_000_000, log);
+        Assert.Equal(["fuukan.data.layered", "fuukan.data.ready"], log);
+        Assert.Equal("[MOD] 攻撃陣の秘伝書", session.GlobalStrings[LayoutAddress(Fuukan, "item_names") + 81]);
+        session.Globals[LayoutAddress(Fuukan, "studio_shop_in_play")] = 1;
+        RunFuukanScene(linked, scripts, session, "SETSALE.BIN", 200_000, log);
+        Assert.Equal(3, session.Globals[LayoutAddress(Fuukan, "studio_ware_stocks") + 2]);
+        Assert.Equal("fuukan.shop.loaded shop=1", log[2]);
+
+        var loaded = new GameSession();
+        loaded.Globals[LayoutAddress(Fuukan, "character_levels") + 1] = 1;
+        List<string> second = [];
+        RunFuukanScene(linked, scripts, loaded, "INIT2.BIN", 5_000_000, second);
+        Assert.Equal(["fuukan.data.layered", "fuukan.experience.award character=1 level=1 experience=0 amount=100",
+                      "fuukan.data.ready jedal=1/100"], second);
+    }
 }

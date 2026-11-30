@@ -1,0 +1,16 @@
+# The town's tables built on demand (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "fuukan.shop.loaded"
+point = "fuukan.shop.after_loader"
+description = """
+The studio's shop loaders have run for the shop in play (SHINIT, the base's and each append's, every one): SETSALE \
+has cleared and written the shop's wares, at a visit to the studio, before it restocks the wares sold by the days \
+since the last visit and before the shop lists them. A visit runs them again, so a handler makes the same change \
+each time. The data files' shop parts of fuukan.tables are applied here."""
+
+[[event.field]]
+name = "shop"
+at = "studio_shop_in_play"      # 1 or 2
+type = "int"

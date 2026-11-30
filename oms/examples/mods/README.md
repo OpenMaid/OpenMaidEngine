@@ -183,6 +183,14 @@ ran the same scenarios on native AGE.
   `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
   `tools/drive/scenarios/fuukan-prologue-line.steps` plays it on both targets, native AGE on the exported
   `SC0000.BIN`.
+- `example.fuukan-shop-edits` is 封緘のグラセスタ's base mod example (M3): a data file of `fuukan.tables` with a boot
+  part, which renames item 81 (攻撃陣の秘伝書) at `fuukan.data.layered`, and a shop's part, which has the studio's
+  shop 1 hold three of its ware 2 (ブラウザガ改) at `fuukan.shop.loaded`. `example.fuukan-event-log` logs every event
+  `fuukan-base` raises, with its fields, gives ジェダル 100 experience at `fuukan.data.ready` through the base mod's
+  `give_experience` once he has joined, and keeps the list for the driver's `lua` step. Both target `extended`, so
+  they run in the port only. `ModLuaLinkTests` runs the two headless on INIT2 and SETSALE;
+  `tools/drive/scenarios/port/fuukan-base-events.steps` checks the boot's part and the events at the title and after
+  a load, with the gift.
 
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs

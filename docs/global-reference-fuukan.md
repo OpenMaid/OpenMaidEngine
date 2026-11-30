@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-fuukan.toml by tools/globals_build.py --build -->
 # Global Variable Reference — fuukan (generated)
 
-10733 globals (887 curated, 9846 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
+10733 globals (888 curated, 9845 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
 
 ## Tables
 
@@ -2170,6 +2170,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x1853df` | adv_picture_slot_index | med | investigation | The picture slot, 2 to 10, the scene library and INIT2 walk NKINIT for (SC0010@0x262aa..0x2630e, INIT2@0x5a6..0x60a). Not saved. |
 | `0x185441` | chain_walk_slot | high | investigation | The slot a hook-chain walk is at: the mode scripts' SCJUMP walks (FIELD@0x393..0x3c8; ARENA, BROTHEL, BTL, GUILD, STAY, STUDIO and TRADE alike), BTL's DUINIT walk, and the COINIT walks (CHANGELEADER@0x1a..0x4c, FIELD@0xbad, SETMAPTEX@0xe2). Not saved. |
 | `0x185442` | scjump_grid_occupant | med | investigation | The scene already in a marker cell, which a context-4 rule compares by scene_priorities (SCJUMP@0x1ac4..0x1b10). Not saved. |
+| `0x185444` | script_argument | high | investigation | The argument a caller sets just before it runs a script that takes one: UNITECH (63 sites; INITGAME@0x5 sets 0), MOVESKIN (55), LOOK (50), COUNTGEM (6), FADEMAPFRAME (3) and ADDEXP, whose amount of experience it is (RESULT@0xc64, before ADDEXP at RESULT@0xc69; ADDEXP@0x4d adds it to character_exp below the level cap). Not saved (above the prefix). |
 | `0x185459` | character_arg_id | med | investigation | A character handed to a called script, set by 34 scripts: the character SETCLOTH picks clothes for (SETCLOTH@0x5), which NKINIT (NKINIT@0xe), EMPLOY (EMPLOY@0xbe), SHOWGROW (SHOWGROW@0x148), FELLOW and STORAGE set first; COINIT's selector, the leader CHANGELEADER copies in (CHANGELEADER@0xd, COINIT@0x14); TUMES writes it too. Not saved. |
 | `0x1a0d70` | cg_cursor_tab | med | investigation | The tab CGMODE opens CGVIEWER on (CGMODE@0xaaf). Not saved. |
 | `0x1a0d71` | cg_cursor_thumbnail | med | investigation | The thumbnail CGMODE opens CGVIEWER on (CGMODE@0xaaf). Not saved. |
@@ -11924,7 +11925,6 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x77846` | — | med | auto-shape | record-table[stride 20] |
 | `0x137071` | — | med | auto-shape | record-table[stride 1000] |
 | `0x1853cf` | — | low | auto-shape | index/counter? |
-| `0x185444` | — | low | auto-shape | index/counter? |
 | `0x18544f` | — | low | auto-shape | index/counter? |
 | `0x185453` | — | med | auto-shape | current-entity-index? |
 | `0x199045` | — | med | auto-shape | record-table[stride 250] |

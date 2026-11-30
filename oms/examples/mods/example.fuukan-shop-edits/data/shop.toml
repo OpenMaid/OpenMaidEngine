@@ -1,0 +1,10 @@
+# The boot part is applied at fuukan.data.layered, after every layer has written the item table and before the boot's
+# last work. The boot tables are not saved: a load builds them again, and the name is written again.
+[item.81]
+name = "[MOD] 攻撃陣の秘伝書"            # 攻撃陣の秘伝書
+
+# A shop's part is applied at fuukan.shop.loaded, each time SETSALE has walked the SHINIT chain for the studio's shop 1
+# (studio_shop_in_play), at each visit. SHINIT clears the wares and writes them; ware 2 is item 1223, ブラウザガ改,
+# which the shop lists until one has been sold. With this part it lists it until three have.
+[studio_shop.1.ware.2]
+stock = 3                               # 1
