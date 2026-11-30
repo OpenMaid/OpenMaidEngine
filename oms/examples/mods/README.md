@@ -192,6 +192,12 @@ ran the same scenarios on native AGE.
   `tools/drive/scenarios/port/fuukan-base-events.steps` checks the boot's part and the events at the title and after
   a load, with the gift.
 
+- `example.tenmei-prologue-line` is 天冥のコンキスタ's first mod (`docs/modding/games/tenmei.md`): a line before the
+  first page of SC2000, the scene that opens the first stage (site 0xf34, the instruction that tests the game mode),
+  through `tenmei.adv`. `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
+  `tools/drive/scenarios/tenmei-prologue-line.steps` plays it in the port. It targets `native`, and its exported
+  `SC2000.BIN` has not been run on native AGE yet.
+
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs
   `ADDEXP.BIN` with it and with the guide's OMS patch, and both leave the same state. It targets `extended`, so it

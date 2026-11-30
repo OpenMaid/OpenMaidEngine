@@ -1,0 +1,33 @@
+# 天冥のコンキスタ's first stage scene with oms/examples/mods/example.tenmei-prologue-line: the title, GAME START,
+# GAMESTART's メインシナリオ card, SN0000's narration (NOVEL) clicked through, and SC2000's first page, which is the mod's
+# line: FIELD's start for stage 1 walks SCJUMP's context 4, which chooses scene 2000 (序説開始).
+# Native AGE takes the exported patch in its own scratch copy:
+#   Ome.Cli omp export --game tenmei --output-dir build/games/tenmei/prologue-export --mod oms/examples/mods/example.tenmei-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game tenmei --name prologue --replace --overlay build/games/tenmei/prologue-export/SC2000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native start --exe build/games/tenmei/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port start --mod oms/examples/mods/example.tenmei-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game tenmei <target> run tools/drive/scenarios/tenmei-prologue-line.steps
+# The route is tenmei-opening.steps'. The line waits at SC2000@0xf84 and the game's first page after it, クラウス's
+# 「来るべき時が来たか……」, at SC2000@0xfc4 (0xf71 unpatched). Written 2026-11-30 from a port run and the headless test
+# NaturalBootIntegrationTests.TenmeiPrologueFragmentIsTheFirstAdvPage; the port draws both at those positions
+# (2026-11-30). Not yet run on native AGE.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 10                                                           # the title's intro
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+move 300 800
+click start.previous
+wait 1
+click start.previous
+wait 1
+click start.begin                                                 # メインシナリオ
+wait-state top=SN0000@0xe19 timeout=120                           # SN0000's first page
+wait 2
+wait-state top=SC2000@0xf84 timeout=400 click=adv.next every=3    # the mod's line, past SN0000's pages
+wait 2
+shot tenmei-prologue-line-page1
+advance
+expect top=SC2000@0xfc4                                           # the game's first page
+shot tenmei-prologue-line-page2

@@ -29,5 +29,10 @@
       "floatPointers": 1,
       "stringPointers": 1
     }
+  },
+  "launcher": {
+    "site": "https://www.eukleia.co.jp/eushully/",
+    "banner": { "url": "https://www.eukleia.co.jp/eushully/eu20/banner/banner_eu20a.jpg", "sha256": "0b5973f079658404402db64bb1f513ecb62188d505e8aada0f77c6b1d466c902" },
+    "cover": { "url": "https://www.eukleia.co.jp/eushully/itm/eudv020.png", "sha256": "631907953c295ff140f43131558c4949db5e963479da14c98e92fe81d3eb0bae" }
   }
 }

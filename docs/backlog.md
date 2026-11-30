@@ -789,6 +789,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       on-demand MPINIT and USINIT (so a stage lists no enemies), the briefings and the missions' texts (strings of
       tables keyed by the stage, which the export publishes only as a kind's own text), the class pictures (the screen
       that shows them is not decoded) and the field's object kinds.
+  - **Step 10's M1 is done (2026-11-30)** (on `feature/tenmei-mod`; the manifest's `support` entry is left to the
+    branch that raises it): every script gate passes (605 scripts; 185 of 185 scenes equivalent in the core,
+    idiomatic and patch-probe rebuilds), with no toolchain fault found. `tenmei-base` has its manifest, `layout/` and
+    the ADV module `oms/adv.oms` (62 speakers, the line template, the header's 31 handlers and 37 library subs; it
+    lifts 26,707 of the scenes' 29,078 pages, and 2,326 of the rest carry furigana). The text catalogs export (191
+    files, 32,974 entries), and a small language package checks clean and draws SN0000's and SC2000's first pages in
+    the port. The first mod, `example.tenmei-prologue-line`, is SC2000's first page in a headless new game
+    (`NaturalBootIntegrationTests`), and the port draws it where `tenmei-prologue-line.steps` expects.
+    `docs/modding/games/tenmei.md` is written, and the profile names the publisher's banner and cover. What it leaves
+    open:
+    - **The first mod has not run on native AGE.** Step 10 asks for it, and this branch's work ran no native AGE. Done
+      when `tenmei-prologue-line.steps` passes on native AGE on the exported `SC2000.BIN`: the line at `SC2000@0xf84`
+      and the game's page after it at `SC2000@0xfc4`.
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
