@@ -17,10 +17,9 @@ laid out in their own way.
 The game's modes are SYSTEM4's: a scene (1), NOVEL (2), a labyrinth FIELD (3), a battle BTL (4), ARENA (5), the map
 ALLMAP (6), BROTHEL (7), GUILD (8), STUDIO (9), STAY (10) and TRADE (11) (`SYSTEM4@0x31f`..`0x7f5`).
 
-**This document rests on a static image.** The layouts below were inferred from a static evaluation of the boot tables'
-constant writes, not from the executed boot image other games' documents use: `init_image.py` has not been run for this
-game yet ("Tooling" below). Every boot table is straight-line code, so the two should agree; where a fact waits for the
-executed image, its section says so.
+**The layouts were first read from a static image.** They were inferred from a static evaluation of the boot tables'
+constant writes, and then checked against the executed boot image other games' documents use (`init_image.py`,
+2026-11-30): every array keeps its base and stride ("Tooling" below).
 
 ## How the data gets into memory
 
@@ -381,10 +380,9 @@ These fragments write nothing, each a bare `exit` (96 of the 196):
   LAINIT, FLINIT2, EEINIT, ARINIT, MIINIT, HAINIT, QUINIT, CKINIT, BFANINIT.
 
 So OPINIT1, OPINIT2, GSINIT, MUINIT, VIINIT, BIINIT, TUINIT, OBINIT, OBINIT2, LAINIT, EEINIT, HAINIT, CKINIT, CCINIT and
-BFANINIT are the base's alone. None of the fragments writes below the saved prefix, and in the static image no
-fragment changes a cell an earlier layer wrote, of its own table or another: each adds records, or fields of records,
-of its own. That check waits for the executed image ("Tooling" above).
-
+BFANINIT are the base's alone. None of the fragments writes below the saved prefix, and in the static image no fragment
+changes a cell an earlier layer wrote, of its own table or another: each adds records, or fields of records, of its own.
+The executed image agrees: no layer changes a cell another script wrote before it ("Tooling" above).
 ### Hook chains
 
 INIT2 and the appends fill arrays of 32 slots, one slot per layer: slot 0 is the base game's entry and slot n append
@@ -1185,11 +1183,11 @@ What the fields are, by their readers:
 - **Experience and drops.** BTLMAIN@0x33ca..0x33f9 adds a defeated enemy's `unit_exp_rewards` to the battle's pool
   `G[0x6b16e3]`, which RESULT@0xba1..0xc69 shares out through ADDEXP. When an enemy is placed and its ESINIT slot gives
   it no fixed drop (`party_slot_drop_items`, never written; BTLMAIN@0xe29..0xe95), BTLMAIN walks its drop slots 4 down
-  to 0 (BTLMAIN@0x34e0..0x3634): a slot with an item passes if its two story flags in `G[0x7d1aef]` are set, its flag in
-  `G[0x7d41ff]` is not, a roll `random(100)` is below `unit_drop_chances` and the item's floor and unit limits
-  (`G[0x8eaff2]`, `G[0x8ed31a]`) allow it; the first that passes is the enemy's held item `G[0x6d07f5 + slot]`, which
-  the loot list `G[0x6b16e4]` takes at its defeat (BTLMAIN@0x33fe). The two flag arrays are never written, so only the
-  roll and the limits count. A joining character gets each drop item with count chance / 100 (UNITECH@0x104..0x150).
+  to 0 (BTLMAIN@0x34e0..0x35d3): a slot with an item passes if its two story flags in `G[0x7d1aef]` are set, its flag in
+  `G[0x7d41ff]` is not, and a roll `random(100)` is below `unit_drop_chances`; the first that passes is the enemy's held
+  item `G[0x6d07f5 + slot]`, which the loot list `G[0x6b16e4]` takes at its defeat (BTLMAIN@0x33fe). The two flag arrays
+  are never written, so only the roll counts. A joining character gets each drop item with count chance /
+  100 (UNITECH@0x104..0x150).
 - **Hiring.** The nine hireable units 5, 6, 8..12, 43 and 53 have a price and a number of stays. EMPLOY@0x790 reads the
   price, refuses it above the money `G[0xe5049]` (EMPLOY@0x596), takes it (EMPLOY@0x6c4..0x6d9) and calls UNITECH with
   argument 1 (EMPLOY@0x724..0x72e). STAY@0x298..0x2fa counts the stays in `G[0x168e7d + ch]` and lays the unit off
@@ -1789,7 +1787,7 @@ its kind a number within the class whose name is AFINIT's grid `GS[0x525b8 + 32 
 | `G[0x88f61d]` | 1 | 335 | 20..10000 | read by CASTARM@0x10e6 and SETMATLIST (crafting). Not decoded |
 | `G[0x8905bd]` | 1 | 17 | 1 | read by SETMATLIST@0x202. Not decoded |
 | `G[0x89155d]` | 1 | 17 | 6..14 | read by SETMATLIST@0x234. Not decoded |
-| `G[0x8924fd]` | 3 | 437 | 10..80000 | prices, three columns (STUDIOSHOP@0xe40, GUILDSHOP, STUDIOAPPRAISE, DRAWTIP) |
+| `G[0x8924fd]` | 3 | 437 | 10..80000 | prices, three columns (STUDIOSHOP@0xe40, GUILDSHOP, STUDIOAPPRAISE, DRAWTIP); column 2 is what DELIVERY pays (`DELIVERY@0x123`..`0x266`) |
 | `G[0x8953dd]` | 1 | 103 | 1050..3600 | the unappraised item's real item id (ADDASSET@0x15f..0x1f6, DRAWTIP@0x106..0x13b, SETFIT@0x5..0x3e) |
 | `G[0x89637d]` | 1 | 4 | 8004..8007 | a flag number: BTLMAIN@0x1b62..0x1b95 sets `G[0x17bf + n − 1]` for the item in column 1 of the defender's `G[0x6b69e5]` [3] row |
 | `G[0x89731d]` | 1 | 42 | 11..109 | the item's battle animation (BTANINIT2 id), used in place of the card's (BTLMAIN@0x61d3..0x6221: the item in use, or for a 基本 card column 0 of the actor's `G[0x6b69e5]` row) |
@@ -2993,7 +2991,8 @@ facts bought carry into the next game. GUILDREWARD stores `G[0xde923 + q]` (`@0x
 
 - **ITINIT**: `G[0x8617bd]` (GAMESTART alone), `G[0x8636fd]` (unread), `G[0x8694bd]` (a wearer rule), `G[0x86e2dd]`
   (the arena's), `G[0x875fdd]` (added to a unit's `G[0xbd322]`), the four crafting arrays `G[0x88e67d]`, `G[0x88f61d]`,
-  `G[0x8905bd]` and `G[0x89155d]` (CASTARM, SETMATLIST), and which price each of `G[0x8924fd]`'s three columns is.
+  `G[0x8905bd]` and `G[0x89155d]` (CASTARM, SETMATLIST), and which price columns 0 and 1 of `G[0x8924fd]` are (column 2
+  is DELIVERY's).
 - **SKINIT**: `G[0x899a2f]` (1 throughout), `G[0x89a5e7]` (unread), `G[0x89a9cf]` (CALCCLAN's), `G[0x8b400f]`'s values,
   and what `G[0x89d8af]`'s value means for most families.
 - **CDINIT**: `G[0x8b6720]`'s values (SETBOUND branches on 1, 2, 3 …), `G[0x8b5f50]`, `G[0x8d99a0]`, the sign of the
@@ -3047,15 +3046,15 @@ facts bought carry into the next game. GUILDREWARD stores `G[0xde923 + q]` (`@0x
   profile, beside `store-shared-profile-int`; GAMESTART loads the same cells one at a time.
 
 **Cross-part references not declared.** `encounter_formations` and `battle_wave_formations` name ESINIT's formations
-and `encounter_packs` and `battle_pack` PAINIT's packs, which are scopes' selectors, not tables; so do `quest_targets`
-(kind 1's enemy units) and `arena_match_parties`. `unit_races` names AFINIT's races, for which no table is declared.
+and `encounter_packs` and `battle_pack` PAINIT's packs, which are scopes' selectors, not tables; so does
+`arena_match_parties`. `quest_targets` names units for a kind 1 quest only (the registry's reference to the unit
+table holds for those). `unit_races` names AFINIT's races, for which no table is declared.
 `floor_object_params` names an item, a DIINIT row or an ENINIT group by the slot's type, and `map_encounter_groups`
 an ENINIT group. BGM, sounds and `.X` models are resources, not tables. No `[table.refs]` are given for them.
 
-**Waiting for the executed image.** The layouts above come from the static image ("Tooling"). `init_image.py --game
-fuukan`, then `init_layout.py --game fuukan --markdown`, would check them, in particular the cells written through
-local pointers (FOINIT's 123 boost cells, SKINIT's level rows `G[0x8a1eff]`), the record counts per layer, and that no
-fragment changes a cell an earlier layer wrote. A run of CALCFACT would confirm `trade_fact_box_sizes`' start, which
-was read from its inline array by hand. The on-demand tables are in no boot image: their outputs need a walk of the
+**Checked against the executed image** (2026-11-30, "Tooling"): the cells written through local pointers (FOINIT's
+123 boost cells, SKINIT's level rows `G[0x8a1eff]`) and the record counts per layer agree, and no layer changes a cell
+another script wrote before it. A run of CALCFACT would confirm `trade_fact_box_sizes`' start, which was read from its
+inline array by hand. The on-demand tables are in no boot image: their outputs need a walk of the
 chain with a chosen selector (SETSALE for shops 1 and 2, SETPARTY for a formation), for example in the port driven to
 the screen.

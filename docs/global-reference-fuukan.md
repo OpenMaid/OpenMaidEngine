@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-fuukan.toml by tools/globals_build.py --build -->
 # Global Variable Reference — fuukan (generated)
 
-10733 globals (888 curated, 9845 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
+10734 globals (890 curated, 9844 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
 
 ## Tables
 
@@ -494,7 +494,7 @@ ITINIT items keyed by item id, 1 to 3699 (452 base; 24, 62, 4 and 19 from $1$..$
 | item_class | item_classes | `0x85f87d` | `int[4000]` | |
 | kind | item_kinds | `0x86081d` | `int[4000]` | |
 | icon_frame | item_icon_frames | `0x86275d` | `int[4000]` | |
-| wearers | item_wearers | `0x86469d` | `int[4000][5]` | |
+| wearers | item_wearers | `0x86469d` | `int[4000][5]` | `unit` |
 | required_skill | item_required_skill_families | `0x86a45d` | `int[4000]` | `skill` |
 | required_level | item_required_skill_levels | `0x86b3fd` | `int[4000]` | |
 | element | item_elements | `0x86d33d` | `int[4000]` | |
@@ -957,7 +957,7 @@ QUINIT's guild quests, ids 1..618 (188: 187 base, 1 $2$). CHECKCONTRACT opens an
 | open_flags | quest_open_flags | `0x8eb7c2` | `int[1000][3]` | |
 | closed_flags | quest_closed_flags | `0x8ec37a` | `int[1000][3]` | |
 | kind | quest_kinds | `0x8ecf32` | `int[1000]` | |
-| target | quest_targets | `0x8ed31a` | `int[1000]` | |
+| target | quest_targets | `0x8ed31a` | `int[1000]` | `unit` |
 | count | quest_counts | `0x8ed702` | `int[1000]` | |
 | achieve_flags | quest_achieve_flags | `0x8edaea` | `int[1000][3]` | |
 | fail_flags | quest_fail_flags | `0x8ee6a2` | `int[1000][3]` | |
@@ -1264,6 +1264,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x3df601` | battle_exchange_step | high | investigation | ARGUE's step through the exchange, which AGINIT's branches test (ARGUE@0xef, @0x14d). Not saved: the battle rebuilds it. |
 | `0x6c2ef7` | battle_unit_skill_counts | med | investigation | Counts per unit and family that REACTSS@0x20..0x36 raises and PREPARESS@0x1f tests. Not saved: the battle rebuilds it. |
 | `0x6cf247` | routine_step_use_counts | med | investigation | How many times battle unit u has used step s of its routine: RTN adds one after a provider succeeds (RTN@0x373..0x389) and tests it against routine_step_use_limits (RTN@0x769..0x786). Who clears it is not checked. Not saved. |
+| `0x85d93b` | item_count_in_work | high | investigation | How many of item_in_work ADDINV and ADDBRING give: ADDITEM adds it to the held count G[0x11bf3d + item] (ADDITEM@0x14..0x22), and ADDINV makes that many instances through ADDASSET (ADDINV@0x42..0x83). Most callers set 1. Not saved. |
 | `0x8fdad7` | delivered_item_counts | high | investigation | By item: delivered_item_totals plus the inventory slots marked for delivery; cell 0 the sum over items with an ITINIT sub-kind, which every kind 2 quest reads. COUNTITEM rebuilds it (COUNTITEM@0x0..0x11c). Not saved. |
 
 ## data-table
@@ -1416,7 +1417,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x1c7edc` | new_game_option_kinds | high | investigation | GSINIT: 1, 2 or 3; GAMESTART sorts the settings by it (GAMESTART@0x921) and draws kind 1 from new_game_tutorial_setting, kind 2 from a bit of G[0xc93c], kind 3 from a bit of G[0xc93d] (GAMESTART@0x16fd..0x1763). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x1c7efa` | new_game_option_help_scripts | high | investigation | GSINIT: the help script, GSMES.BIN for all four (GAMESTART@0x18d2..0x1920). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x1c7f19` | speaker_history_pictures | high | investigation | CNINIT: the face the text history shows for a speaker; HISTORY@0x156d takes column 1 when the name form is 4 or more. 71 speakers write column 0, each record writing it before its name (CNINIT@0x0). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x1c86e9` | unit_sexes | high | investigation | EBINIT: 1 male, 2 female, 3 neither (390 ids); on CNINIT's grid, not EBINIT's. Every scene reads it by the speaker G[0x4320] (SC0010@0x149d) to choose the generic voice setting and the male-voice switch. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x1c86e9` | unit_sexes | high | investigation | EBINIT: 1 male, 2 female, 3 neither (390 ids); on CNINIT's grid, not EBINIT's. Every scene reads it by the speaker G[0x4320] (SC0010@0x149d) to choose the generic voice setting and the male-voice switch. Not saved; INIT2 rebuilds it on every boot and load. Values: 1 Male, 2 Female, 3 Neither. |
 | `0x1c8ad1` | unit_voice_characters | high | investigation | EBINIT: the voice character of a unit or speaker, the key of voice_setting_by_character (SC0010@0x14a9..0x14cc); the table's leader, written first by all 390 records. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x1c8eb9` | voice_setting_by_character | high | investigation | CVINIT: the voice setting of a voice character (42 characters, settings 4..45; setting 4 writes G[0x1c8eba], CVINIT@0xb9), keyed by voice character, not by setting. SC0010@0x14a9..0x14cc takes it for unit_voice_characters[speaker], else the generic setting by sex. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x1c92a1` | voice_setting_colors | high | investigation | CVINIT: a voice setting's default name colour, the table's leader (46 records, settings 0..45). INIT2@0x2eb..0x32f copies it into voice_name_colors[setting] where that is negative and stores it in the shared profile; INITCONFIG4@0x3d, CONFIGCV@0x61d. Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1666,18 +1667,18 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x6d2ccf` | unit_footprint_rows | med | investigation | EBINIT: the cells a unit covers along the battle grid's outer index; SETEN@0x51..0x5f copies it into the slot's G[0x6d0633], which BTLMAIN@0x2bb4..0x2bc9 spans from G[0x6d0791]. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d30b7` | unit_armor_types | low | investigation | EBINIT: a type 1..8 (360 units) SETEN puts in the slot's G[0x6d0697] unless the armor's ITINIT G[0x86d33d] gives one; CALCREVISE@0x840 copies it into the character's G[0xd5e72] (saved), INFOEN@0x15ed draws it as an icon, CALCDAMAGE@0x24f and RTN011@0x6b read the slot's. Its meaning is a reading, not confirmed. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d349f` | unit_battle_bgm | high | investigation | EBINIT: the battle music number of a boss unit (190 units; 27..30 and 59, BGM027.. and BGM059). BTLMAIN@0x168..0x1aa takes the enemy groups' highest into G[0x6b17bd + group] when G[0xbd2bc] is 0 and plays it; a set value also skips the continue offer (BTLMAIN@0x265e). SETTARGET@0x21f, CHECKSS2@0x5a, RTN018@0x66, ARENAMATCH@0x1a3b read it. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x6d3887` | unit_races | high | investigation | EBINIT: AFINIT's race 1..16 (360 units); SETEN@0x64..0x72 into the slot's G[0x6d06c9], DRAWSTATUS@0x1e9, INFOEN@0x162f. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x6d3887` | unit_races | high | investigation | EBINIT: AFINIT's race 1..16 (360 units); SETEN@0x64..0x72 into the slot's G[0x6d06c9], DRAWSTATUS@0x1e9, INFOEN@0x162f. Not saved; INIT2 rebuilds it on every boot and load. Names: `race_names`, element 0 naming 0. |
 | `0x6d3c6f` | unit_routines | med | investigation | EBINIT: the unit's routine 1..100 (360 units), read by RTN only (RTINIT). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d443f` | unit_position_classes | high | investigation | EBINIT: 1, 2 or 3 for the 34 joinables, ANDed with FOINIT's formation cells (FELLOWFORM@0x1891, SETSALLY@0x1f8..0x238); SETCHLIST's sort mode 3, the list colours (DRAWFELLOW, SELCH, SELCH2) and CHECKMISSION@0x2eb..0x349 read it. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d4827` | unit_initial_equipment | high | investigation | EBINIT: weapon, armor and accessory item ids (34 joinables); SETEN@0x94..0xaa into the slot's G[0x6b69e5]; a first join copies them into character_equipment and the bag (UNITECH@0xa3..0xef). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d53df` | unit_basic_cards | high | investigation | EBINIT: the CDINIT card a unit attacks with (326 units, cards 1..155), slot G[0x6b6a7b] column 0 (SETEN@0x417); INFOEN@0x114c draws its name GS[0x505e3 + card]. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x6d57c7` | unit_cards | high | investigation | EBINIT: three CDINIT cards 101..696 (349 units), slot G[0x6b6a7b] columns 1..3; a first join copies them into character_cards (UNITECH@0x179..0x18f); EMPLOY@0x8fa, INFOEN@0x117c. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x6d637f` | unit_skill_levels | high | investigation | EBINIT: a unit's level 1..9 in each skill 2..557 (1,669 cells, 351 units); SETEN copies the row into the slot's G[0x6b6ba7]; CALCREVISE adds it for a character; INFOEN@0x1cd8 draws GS[0x49c6b + 9 skill + level - 1]. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x6d637f` | unit_skill_levels | high | investigation | EBINIT: a unit's level 1..9 in each skill 2..557 (1,669 cells, 351 units); SETEN copies the row into the slot's G[0x6b6ba7]; CALCREVISE adds it for a character; INFOEN@0x1cd8 draws GS[0x49c6b + 9 skill + level - 1]. Not saved; INIT2 rebuilds it on every boot and load. Column k is record k of `skill`. |
 | `0x7ca5bf` | unit_start_levels | high | investigation | EBINIT: the level a unit starts at and its floor (1..120, 360 units); a first join takes it (UNITECH@0x73..0x81); growth counts from it. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x7ca9a7` | unit_level_caps | high | investigation | EBINIT: 50 (the 34 joinables), 99 or 120; SETEN clamps an enemy's level to it, ADDEXP@0x1..0x25 caps a character's at the lower of it and G[0x8f9a5e]. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x7cad8f` | unit_auto_level_divisors | high | investigation | EBINIT: 1 for 263 units; SETEN@0x17a moves an enemy's level toward the leader's (G[0x11dee1 + G[0xe5438]]) by the difference over it, plus the floor's random spread. A unit without one keeps its start level. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x7cb55f` | unit_base_stats | med | investigation | EBINIT: the seven stats at the start level (360 units): 0 ＨＰ, 1 物理攻撃, 2 物理防御, 3 魔法攻撃, 4 魔法防御, 5 命中, 6 回避, named from FOINIT's descriptions against its bonus columns ($1$FOINIT@0x5a..0x109) and SETBOOST@0x314..0x335. SETEN into the slot's G[0x6b65cb]; CALCREVISE into the character's stats. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x7cd0b7` | unit_stat_growth | high | investigation | EBINIT: hundredths of a stat per level above the start level (296 units); SETEN@0x269..0x2e4, CALCREVISE@0x2a7..0x33c. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x7cd0b7` | unit_stat_growth | high | investigation | EBINIT: hundredths of a stat per level above the start level (296 units); SETEN@0x269..0x2e4, CALCREVISE@0x2a7..0x33c. Not saved; INIT2 rebuilds it on every boot and load. Shown as the value × 0.01. |
 | `0x7ceff7` | unit_exp_rewards | high | investigation | EBINIT: the experience a defeated enemy adds to the battle's pool G[0x6b16e3] (BTLMAIN@0x33eb..0x33f9; 326 units), which RESULT@0xba1..0xc69 shares out through ADDEXP. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x7cf3df` | unit_drop_items | high | investigation | EBINIT: five held-item slots (236 units); BTLMAIN@0x34e0..0x3634 takes the first slot, from 4 down, that passes its roll and limits into the enemy's G[0x6d07f5 + slot]; a joining character gets each with count chance / 100 (UNITECH@0x104..0x150). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x7d0767` | unit_drop_chances | high | investigation | EBINIT: the percent chance of each drop slot, 1..300 (BTLMAIN@0x35af..0x35c6: random(100) below it). Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1711,7 +1712,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x811e49` | clothes_voices | high | investigation | CLINIT: 31 voices a clothes, over unit_voices (SETCH@0x2e4, EMPLOY@0x74, RESULT@0x147, SHOWGROW@0xfe). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x85d93d` | item_sort_keys | high | investigation | ITINIT: list order, the sort key of the item lists (ARENASHOP@0xd3a, INFOIT, SETASSETSORT). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x85e8dd` | item_book_flags | med | investigation | ITINIT: 1 when the item book lists it (INFO@0x430, INFOIT). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x85f87d` | item_classes | high | investigation | ITINIT: class 1 to 4, named by GS[0x5271a + class] (SELITEM@0xba5, DRAWTIP, CASTARM). Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x85f87d` | item_classes | high | investigation | ITINIT: class 1 to 4, named by GS[0x5271a + class] (SELITEM@0xba5, DRAWTIP, CASTARM). Not saved; INIT2 rebuilds it on every boot and load. Names: `item_class_names`, element 0 naming 0. |
 | `0x86081d` | item_kinds | high | investigation | ITINIT: kind within the class, named by AFINIT's GS[0x525b8 + 32 x class + kind] (USEITEM@0x22, DRAWTIP@0x57a). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x86275d` | item_icon_frames | med | investigation | ITINIT: which of four frames the icon is drawn on (BTLMAIN@0x80f1..0x8122 and the list drawers). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x86469d` | item_wearers | med | investigation | ITINIT: the characters who may wear the item (SETFIT@0xa6, SETUSABLE). Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1732,8 +1733,8 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x89925f` | skill_append_numbers | med | investigation | SKINIT: the append that defined the family, stamped before the leader; BTLMAIN@0x37ca copies its label from that append's sheet. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x899647` | skill_sort_keys | high | investigation | SKINIT: list order, the sort key (BTLMAIN@0x1bc, INFOSK@0xc07, EMPLOY@0x9d2). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x899a2f` | skill_book_flags | low | investigation | SKINIT: 1 for every family, read by INFO@0x5cd and INFOSK@0xc39. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x899e17` | skill_kinds | high | investigation | SKINIT: kind 1 to 5, named by GS[0x5271f + kind] (DRAWTIPSK@0x2e2); SETBOOST@0x7a sums kind 4 across a side. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x89a1ff` | skill_groups | high | investigation | SKINIT: group 1 to 8, named by AFINIT's GS[0x52658 + group] (DRAWTIPSK@0x2f9, CHECKSS@0xd1). Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x899e17` | skill_kinds | high | investigation | SKINIT: kind 1 to 5, named by GS[0x5271f + kind] (DRAWTIPSK@0x2e2); SETBOOST@0x7a sums kind 4 across a side. Not saved; INIT2 rebuilds it on every boot and load. Names: `skill_kind_names`, element 0 naming 0. |
+| `0x89a1ff` | skill_groups | high | investigation | SKINIT: group 1 to 8, named by AFINIT's GS[0x52658 + group] (DRAWTIPSK@0x2f9, CHECKSS@0xd1). Not saved; INIT2 rebuilds it on every boot and load. Names: `skill_group_names`, element 0 naming 0. |
 | `0x89adb7` | skill_miss_cleared_flags | med | investigation | SKINIT: COMMITSS@0x30 clears the family's fired level when the action missed. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x89b19f` | skill_per_action_flags | low | investigation | SKINIT: the family is rolled per action (OPENSS@0x142, CHECKSS@0x8a). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x89b587` | skill_chances | med | investigation | SKINIT: the chance to fire, per level (OPENSS@0xc0, CHECKSS@0x142, DRAWTIPSK). Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1746,8 +1747,8 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x8b47df` | skill_pictures | med | investigation | SKINIT: a picture (SETSSTEX@0x4a). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8b4bc8` | card_sort_keys | high | investigation | CDINIT: list order, the sort key (SETDECK@0xda, SELCARD@0xa9b, INFOCD@0xbea). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8b4fb0` | card_book_flags | med | investigation | CDINIT: listed in the card book, whose known flags are the shared profile's G[0xe0c4b + card] (INFOCD@0xc1c..0xc31). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x8b5398` | card_kinds | med | investigation | CDINIT: kind 1 to 7, named by AFINIT's GS[0x52698 + kind]; a basic (7) card takes the weapon's animation (BTLMAIN@0x61e7). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x8b5780` | card_groups | high | investigation | CDINIT: effect group 1 to 7, named by GS[0x52678 + group] (DRAWTIPCD@0x534); group 3 heals (CALCDAMAGE@0xaa..0xcd). Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x8b5398` | card_kinds | med | investigation | CDINIT: kind 1 to 7, named by AFINIT's GS[0x52698 + kind]; a basic (7) card takes the weapon's animation (BTLMAIN@0x61e7). Not saved; INIT2 rebuilds it on every boot and load. Names: `card_kind_names`, element 0 naming 0. |
+| `0x8b5780` | card_groups | high | investigation | CDINIT: effect group 1 to 7, named by GS[0x52678 + group] (DRAWTIPCD@0x534); group 3 heals (CALCDAMAGE@0xaa..0xcd). Not saved; INIT2 rebuilds it on every boot and load. Names: `card_group_names`, element 0 naming 0. |
 | `0x8b6338` | card_ranged_flags | high | investigation | CDINIT: 1 for a ranged card, else melee (DRAWTIPCD@0x509..0x524). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8b6720` | card_target_sides | low | investigation | CDINIT: 1 to 5, which side's field the card targets with the actor's side (SETBOUND@0x49..0x101). Not decoded per value. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8b6b08` | card_elements | med | investigation | CDINIT: element 1 to 8 (CALCDAMAGE@0x243 into G[0x6b15aa]; DRAWTIPCD@0xe5). Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1828,7 +1829,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x8eb3da` | quest_prerequisites | high | investigation | QUINIT: the quest that must be reported first (bit 3 of its quest_states; CHECKCONTRACT@0x11b..0x151). 136 records. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8eb7c2` | quest_open_flags | high | investigation | QUINIT: story flags all needed to open the quest (CHECKCONTRACT@0x152..0x1a9); only column 0 written, 92 records. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8ec37a` | quest_closed_flags | high | investigation | QUINIT: story flags that keep the quest from opening (CHECKCONTRACT@0x1ac..0x203); never written. Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x8ecf32` | quest_kinds | high | investigation | QUINIT: the kind, 1 defeats (128), 2 deliveries (15), 3 flags only (33), 4 floors (12); chooses how CHECKCONTRACT counts progress and GUILDREWARD's icon. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x8ecf32` | quest_kinds | high | investigation | QUINIT: the kind, 1 defeats (128), 2 deliveries (15), 3 flags only (33), 4 floors (12); chooses how CHECKCONTRACT counts progress and GUILDREWARD's icon. Not saved; INIT2 rebuilds it on every boot and load. Values: 1 Defeat (討伐), 2 Delivery (納品), 3 Investigation or request (調査, 依頼), 4 Exploration (踏破). |
 | `0x8ed31a` | quest_targets | high | investigation | QUINIT: kind 1 the enemy unit to defeat (BTLMAIN@0x3604, 65 records); kind 2 the index into delivered_item_counts (CHECKCONTRACT@0x2a7), 0 in every kind 2 record. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8ed702` | quest_counts | high | investigation | QUINIT: the progress needed, 1..5000 (CHECKCONTRACT@0x2e5; GUILDREWARD@0x1174..0x1290). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8edaea` | quest_achieve_flags | high | investigation | QUINIT: story flags all needed to achieve the quest (CHECKCONTRACT@0x2fb..0x352); column 0 written, 46 records. Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1849,7 +1850,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x8f7345` | trade_fact_sort_keys | high | investigation | FCINIT: the sort key, each record's first write (TRADEFACT@0xa79, TRADESHOP@0xce5). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8f772d` | trade_fact_costs | high | investigation | FCINIT: the cost in 魔王石, 1..6 (TRADEFACT@0x840, TRADESHOP@0xa86; COUNTGEM@0xaa). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8f7b15` | trade_fact_prerequisites | high | investigation | FCINIT: the fact to buy first (CHECKFACT@0x55..0x84). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x8f7efd` | trade_fact_kinds | high | investigation | FCINIT: 1 a fixed bonus, 2 an item (TRADESHOP), 3 a storage box, 4 the level cap, 5 the carried-items limit; 0 no fact (CHECKFACT@0x1d, CALCFACT@0x101..0x1de). Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x8f7efd` | trade_fact_kinds | high | investigation | FCINIT: 1 a fixed bonus, 2 an item (TRADESHOP), 3 a storage box, 4 the level cap, 5 the carried-items limit; 0 no fact (CHECKFACT@0x1d, CALCFACT@0x101..0x1de). Not saved; INIT2 rebuilds it on every boot and load. Values: 1 Fixed bonus, 2 Item, 3 Storage box, 4 Level cap, 5 Carried-items limit. |
 | `0x8f82e5` | trade_fact_targets | high | investigation | FCINIT: kind 3 the box 1..6 (CALCFACT@0x147), kind 2 the item (TRADESHOP@0x1044). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8f86cd` | trade_fact_amounts | high | investigation | FCINIT: kind 2 how many items, kinds 3..5 the amount added (CALCFACT@0x17f, @0x1a5, @0x1d0). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8f8ab5` | trade_fact_required_flags | high | investigation | FCINIT: story flags all needed to open the fact (CHECKFACT@0xa9..0xe2). Not saved; INIT2 rebuilds it on every boot and load. |
@@ -2199,6 +2200,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x6d108d` | fellow_screen_character_id | med | investigation | The character the party screens (FELLOWITEM, FELLOWCARD, FELLOWFORM, EMPLOY, SETCH) work on. Not saved. |
 | `0x6d1090` | current_character_id | high | investigation | The character UNITECH, ADDEXP, CALCCC, CALCREVISE, LAYOFFCH and LEAVECH work on; INITGAME@0x0 sets 1. Not saved. |
 | `0x6d1176` | current_unit_id | high | investigation | The EBINIT unit SETEN, SETCH, UNITECH, EMPLOY and the fellow screens work on; UNITECH@0x2f sets it to the character. Not saved. |
+| `0x85d939` | item_in_work | high | investigation | The item ADDINV, ADDBRING, ADDITEM and ADDASSET work on; the caller sets it before it runs ADDINV, or ADDBRING when G[0xd147] is 1 (GUILDREWARD@0xb5d..0xbc5, OBJACT@0x2d5..0x32e, the scenes). ADDINV passes an item of class 1 and kind 1 to ADDITEM (ADDINV@0x0..0x2a) and makes instances of any other through ADDASSET (ADDINV@0x33..0x86). Not saved. |
 | `0x8db110` | gem_in_play | high | investigation | The 魔王石 ADDGEM gives; map events, DEBUGTOWN and DEBUGFIELD set it (MPEV012@0x94 …). Not saved. |
 | `0x8eac09` | quest_cursor | high | investigation | The quest in hand: CHECKCONTRACT's loop index (CHECKCONTRACT@0x65..0x74) and the quest DRAWBILL draws; scenes (SC1100@0x4879 …), QUEST@0xb8d and INFOQU@0xf08 set it. Not saved. |
 | `0x8f196a` | studio_shop_in_play | high | investigation | The studio's shop, the clerk slot (STUDIO@0x28): SHINIT has shops 1 and 2. Not saved. |
@@ -11975,7 +11977,6 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x6d10a4` | — | low | auto-shape | index/counter? |
 | `0x7e14f0` | — | med | auto-shape | record-table[stride 10] |
 | `0x7e3430` | — | med | auto-shape | record-table[stride 10] |
-| `0x85d939` | — | low | auto-shape | index/counter? |
 | `0x89925d` | — | med | auto-shape | current-entity-index? |
 | `0x8b4bc7` | — | low | auto-shape | index/counter? |
 | `0x8fb3c6` | — | low | auto-shape | index/counter? |

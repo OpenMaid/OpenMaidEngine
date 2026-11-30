@@ -600,6 +600,8 @@
   "G:0x80a919": {"name": "clothes_battle_pictures", "type": "int[100][20]", "address": "0x80a919"},
   "G:0x80f739": {"name": "clothes_cut_in_pictures", "type": "int[100][10]", "address": "0x80f739"},
   "G:0x811e49": {"name": "clothes_voices", "type": "int[100][310]", "address": "0x811e49"},
+  "G:0x85d939": {"name": "item_in_work", "type": "int", "address": "0x85d939"},
+  "G:0x85d93b": {"name": "item_count_in_work", "type": "int", "address": "0x85d93b"},
   "G:0x85d93d": {"name": "item_sort_keys", "type": "int[4000]", "address": "0x85d93d"},
   "G:0x85e8dd": {"name": "item_book_flags", "type": "int[4000]", "address": "0x85e8dd"},
   "G:0x85f87d": {"name": "item_classes", "type": "int[4000]", "address": "0x85f87d"},

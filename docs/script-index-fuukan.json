@@ -6464,6 +6464,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [18, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -6509,7 +6511,7 @@
         "voice_setting_by_character": [0, 0, 40],
         "voice_volumes": [0, 0, 18]
       },
-      "unnamed": [778, 639, 108],
+      "unnamed": [778, 637, 108],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -8192,6 +8194,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [59, 0, 0],
         "map_origin_x": [0, 0, 1],
         "map_origin_y": [0, 0, 1],
@@ -8240,7 +8244,7 @@
         "voice_setting_by_character": [0, 0, 122],
         "voice_volumes": [0, 0, 59]
       },
-      "unnamed": [1666, 1298, 123],
+      "unnamed": [1666, 1296, 123],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -9303,6 +9307,7 @@
       "globals": {
         "item_appraised_ids": [0, 0, 3],
         "item_base_stats": [0, 0, 1],
+        "item_in_work": [8, 0, 0],
         "item_instance_bonus_stats": [0, 0, 2],
         "item_instance_flags": [0, 0, 1],
         "item_instance_growth": [0, 0, 1],
@@ -9312,7 +9317,7 @@
         "item_roll_maxima": [0, 0, 2],
         "scene_seen_block": [1, 0, 0]
       },
-      "unnamed": [21, 5, 3]
+      "unnamed": [13, 5, 3]
     },
     "ADDBRING.BIN": {
       "id": 2541,
@@ -9351,9 +9356,11 @@
         "character_list": [0, 0, 1],
         "current_character_id": [2, 0, 0],
         "item_classes": [0, 0, 1],
+        "item_count_in_work": [1, 0, 0],
+        "item_in_work": [3, 0, 0],
         "item_kinds": [0, 0, 2]
       },
-      "unnamed": [11, 3, 7]
+      "unnamed": [7, 3, 7]
     },
     "ADDEXP.BIN": {
       "id": 11557,
@@ -9481,9 +9488,11 @@
       ],
       "globals": {
         "item_classes": [0, 0, 1],
+        "item_count_in_work": [2, 0, 0],
+        "item_in_work": [3, 0, 0],
         "item_kinds": [0, 0, 2]
       },
-      "unnamed": [7, 2, 0]
+      "unnamed": [2, 2, 0]
     },
     "ADDITEM.BIN": {
       "id": 226,
@@ -9526,12 +9535,14 @@
         "character_flags": [0, 0, 1],
         "current_character_id": [3, 2, 0],
         "item_classes": [0, 0, 1],
+        "item_count_in_work": [2, 0, 0],
+        "item_in_work": [17, 0, 0],
         "item_kinds": [0, 0, 2],
         "item_known_flags": [0, 0, 1],
         "scene_played_flags": [0, 0, 2],
         "scene_seen_block": [1, 0, 0]
       },
-      "unnamed": [20, 1, 11]
+      "unnamed": [1, 1, 11]
     },
     "ADDSKILL.BIN": {
       "id": 104,
@@ -9793,6 +9804,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [0, 2, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 1],
         "item_required_skill_families": [0, 0, 2],
@@ -9806,7 +9818,7 @@
         "system_next_mode": [0, 1, 0],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [52, 40, 6],
+      "unnamed": [52, 38, 6],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -9892,6 +9904,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [0, 1, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 1],
         "item_required_skill_families": [0, 0, 2],
@@ -9914,7 +9927,7 @@
         "unit_battle_bgm": [0, 0, 1],
         "unit_races": [0, 0, 1]
       },
-      "unnamed": [61, 46, 7],
+      "unnamed": [61, 45, 7],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -9963,9 +9976,11 @@
         "current_character_id": [0, 1, 0],
         "item_appraised_ids": [0, 0, 2],
         "item_classes": [0, 0, 3],
+        "item_count_in_work": [0, 1, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 2, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 2],
         "item_sort_keys": [0, 0, 1],
@@ -9975,7 +9990,7 @@
         "skill_sort_keys": [0, 0, 1],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [55, 33, 2],
+      "unnamed": [54, 30, 2],
       "waits": {
         "sleep": 1
       }
@@ -10321,6 +10336,8 @@
         "field_current_map": [5, 0, 0],
         "fixed_battle_id": [3, 0, 0],
         "item_classes": [0, 0, 4],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [3, 1, 0],
         "item_instance_flags": [0, 0, 1],
         "item_instance_items": [0, 0, 3],
         "map_model_modes": [0, 0, 2],
@@ -10338,7 +10355,7 @@
         "system_mode": [13, 6, 0],
         "system_next_mode": [1, 4, 0]
       },
-      "unnamed": [33, 61, 31],
+      "unnamed": [30, 59, 31],
       "waits": {
         "mark-frame-yield": 2
       }
@@ -11119,6 +11136,7 @@
         "item_growth_caps": [0, 0, 10],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 3, 0],
         "item_instance_bonus_stats": [0, 0, 1],
         "item_instance_flags": [0, 0, 9],
         "item_instance_growth": [0, 0, 9],
@@ -11135,7 +11153,7 @@
         "screen_change_default_choice": [1, 0, 0],
         "skill_level_names": [0, 0, 1]
       },
-      "unnamed": [165, 96, 27],
+      "unnamed": [164, 93, 27],
       "waits": {
         "sleep": 1
       }
@@ -12864,13 +12882,15 @@
         "current_character_id": [0, 14, 0],
         "debug_battle_mode": [0, 1, 0],
         "formation_chosen": [0, 1, 0],
+        "item_count_in_work": [0, 11, 0],
+        "item_in_work": [0, 11, 0],
         "script_argument": [0, 2, 0],
         "system_mode": [13, 0, 0],
         "unit_hire_stays": [0, 0, 1],
         "unit_portraits": [0, 0, 1],
         "unit_skill_levels": [0, 4, 0]
       },
-      "unnamed": [12, 49, 0]
+      "unnamed": [12, 27, 0]
     },
     "DEBUGFIELD.BIN": {
       "id": 22943,
@@ -12903,6 +12923,8 @@
         "field_destination_x": [0, 1, 0],
         "field_destination_y": [0, 1, 0],
         "gem_in_play": [0, 2, 0],
+        "item_count_in_work": [0, 45, 0],
+        "item_in_work": [0, 45, 0],
         "map_origin_x": [0, 0, 1],
         "map_origin_y": [0, 0, 1],
         "map_place_ids": [0, 0, 1],
@@ -12915,7 +12937,7 @@
         "unit_hire_stays": [0, 0, 1],
         "unit_portraits": [0, 0, 1]
       },
-      "unnamed": [32, 184, 0]
+      "unnamed": [32, 94, 0]
     },
     "DEBUGFIELD2.BIN": {
       "id": 22944,
@@ -13002,6 +13024,8 @@
         "field_destination_y": [0, 1, 0],
         "gem_in_play": [0, 8, 0],
         "item_appraised_ids": [0, 0, 1],
+        "item_count_in_work": [0, 3, 0],
+        "item_in_work": [0, 3, 0],
         "money_gp": [3, 3, 0],
         "quest_progress": [0, 1, 0],
         "scene_played_flags": [0, 4, 0],
@@ -13009,7 +13033,7 @@
         "system_mode": [14, 0, 0],
         "town_companion": [0, 1, 0]
       },
-      "unnamed": [0, 21, 0]
+      "unnamed": [0, 15, 0]
     },
     "DELASSET.BIN": {
       "id": 11512,
@@ -13599,9 +13623,10 @@
       ],
       "globals": {
         "character_list": [0, 0, 1],
-        "item_classes": [0, 0, 1]
+        "item_classes": [0, 0, 1],
+        "item_in_work": [2, 0, 0]
       },
-      "unnamed": [6, 0, 2]
+      "unnamed": [4, 0, 2]
     },
     "DRAWFELLOW.BIN": {
       "id": 21642,
@@ -13882,9 +13907,10 @@
       "globals": {
         "item_appraised_ids": [0, 0, 2],
         "item_classes": [0, 0, 1],
+        "item_in_work": [6, 0, 0],
         "item_kinds": [0, 0, 1]
       },
-      "unnamed": [10, 0, 2]
+      "unnamed": [4, 0, 2]
     },
     "DRAWSKILLLIST.BIN": {
       "id": 21614,
@@ -14059,6 +14085,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [7, 0, 0],
         "item_instance_flags": [0, 0, 1],
         "item_instance_growth": [0, 0, 1],
         "item_instance_quality": [0, 0, 2],
@@ -14077,7 +14104,7 @@
         "ruby_font_name": [1, 0, 0],
         "skill_level_names": [0, 0, 2]
       },
-      "unnamed": [315, 68, 3]
+      "unnamed": [308, 68, 3]
     },
     "DRAWTIPCD.BIN": {
       "id": 11570,
@@ -14812,6 +14839,7 @@
       ],
       "globals": {
         "cursor_follow_bits": [2, 0, 0],
+        "item_in_work": [2, 2, 0],
         "item_instance_flags": [0, 0, 3],
         "item_instance_items": [0, 0, 3],
         "item_kinds": [0, 0, 1],
@@ -14820,7 +14848,7 @@
         "system_mode": [1, 0, 0],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [64, 40, 5],
+      "unnamed": [62, 38, 5],
       "waits": {
         "sleep": 1
       }
@@ -14866,6 +14894,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [14, 2, 0],
         "item_instance_flags": [0, 0, 10],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 7],
@@ -14876,7 +14905,7 @@
         "system_mode": [1, 0, 0],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [144, 60, 21],
+      "unnamed": [130, 58, 21],
       "waits": {
         "sleep": 1
       }
@@ -14912,6 +14941,7 @@
         "fellow_screen_character_id": [45, 2, 0],
         "font_setup_state": [1, 1, 0],
         "item_classes": [0, 0, 3],
+        "item_in_work": [0, 1, 0],
         "item_kind_cards": [0, 0, 3],
         "item_kinds": [0, 0, 3],
         "item_names": [0, 0, 1],
@@ -14926,7 +14956,7 @@
         "target_logic_names": [0, 0, 1],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [35, 35, 0],
+      "unnamed": [35, 34, 0],
       "waits": {
         "sleep": 1
       }
@@ -15673,6 +15703,8 @@
         "current_voice_setting": [2, 5, 0],
         "font_setup_state": [1, 1, 0],
         "guild_page": [0, 2, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 2, 0],
         "money_gp": [3, 3, 0],
         "parameter_font_name": [1, 0, 0],
         "quest_counts": [0, 0, 2],
@@ -15699,7 +15731,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [3, 20, 0],
+      "unnamed": [3, 17, 0],
       "waits": {
         "sleep": 1
       }
@@ -15743,6 +15775,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 1, 0],
         "item_instance_flags": [0, 0, 4],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 3],
@@ -15760,7 +15793,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [76, 38, 16],
+      "unnamed": [75, 37, 16],
       "waits": {
         "sleep": 1
       }
@@ -16875,6 +16908,7 @@
       "globals": {
         "font_setup_state": [1, 1, 0],
         "item_classes": [0, 0, 1],
+        "item_in_work": [0, 1, 0],
         "item_kinds": [0, 0, 1],
         "item_names": [0, 0, 1],
         "item_sort_keys": [0, 0, 1],
@@ -16883,7 +16917,7 @@
         "quad_colours": [0, 0, 1],
         "screen_change_default_choice": [1, 0, 0]
       },
-      "unnamed": [9, 21, 8],
+      "unnamed": [9, 20, 8],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -16905,6 +16939,7 @@
         "item_book_flags": [0, 0, 1],
         "item_classes": [0, 0, 6],
         "item_growth_caps": [0, 0, 6],
+        "item_in_work": [14, 2, 0],
         "item_kinds": [0, 0, 2],
         "item_names": [0, 0, 1],
         "item_quality_skill_families": [0, 0, 1],
@@ -16917,7 +16952,7 @@
         "screen_change_default_choice": [1, 0, 0],
         "skill_level_names": [0, 0, 1]
       },
-      "unnamed": [23, 22, 14],
+      "unnamed": [9, 20, 14],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -16936,6 +16971,7 @@
       ],
       "globals": {
         "font_setup_state": [1, 1, 0],
+        "item_in_work": [0, 1, 0],
         "parameter_font_name": [1, 0, 0],
         "quad_alphas": [0, 0, 1],
         "quad_colours": [0, 0, 1],
@@ -16947,7 +16983,7 @@
         "quest_sort_keys": [0, 0, 1],
         "screen_change_default_choice": [1, 0, 0]
       },
-      "unnamed": [9, 25, 10],
+      "unnamed": [9, 24, 10],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -22007,6 +22043,8 @@
         "floor_object_params": [0, 0, 6],
         "gem_found": [4, 0, 0],
         "gem_in_play": [0, 5, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "map_bgm": [0, 0, 2],
         "map_origin_x": [0, 0, 4],
         "map_origin_y": [0, 0, 4],
@@ -22022,7 +22060,7 @@
         "system_mode": [13, 8, 0],
         "system_next_mode": [0, 8, 0]
       },
-      "unnamed": [138, 149, 50]
+      "unnamed": [138, 145, 50]
     },
     "MPEV017.BIN": {
       "id": 17564,
@@ -31844,6 +31882,8 @@
         "gem_found": [0, 0, 1],
         "gem_gate_states": [0, 0, 1],
         "gem_in_play": [0, 1, 0],
+        "item_count_in_work": [0, 4, 0],
+        "item_in_work": [4, 5, 0],
         "item_names": [0, 0, 2],
         "map_origin_x": [0, 0, 2],
         "map_origin_y": [0, 0, 2],
@@ -31863,7 +31903,7 @@
         "system_mode": [6, 0, 0],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [362, 126, 27],
+      "unnamed": [358, 117, 27],
       "waits": {
         "mark-frame-yield": 8
       }
@@ -31991,6 +32031,7 @@
       ],
       "globals": {
         "font_setup_state": [1, 1, 0],
+        "item_in_work": [0, 1, 0],
         "parameter_font_name": [1, 0, 0],
         "quad_alphas": [0, 0, 1],
         "quad_colours": [0, 0, 1],
@@ -32004,7 +32045,7 @@
         "quest_states": [0, 0, 9],
         "screen_change_default_choice": [1, 0, 0]
       },
-      "unnamed": [2, 27, 5],
+      "unnamed": [2, 26, 5],
       "waits": {
         "sleep": 1
       }
@@ -32739,9 +32780,11 @@
         "field_current_map": [2, 0, 0],
         "item_appraised_ids": [0, 0, 2],
         "item_classes": [0, 0, 2],
+        "item_count_in_work": [0, 1, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 4],
+        "item_in_work": [1, 2, 0],
         "item_instance_flags": [0, 0, 2],
         "item_instance_growth": [0, 0, 1],
         "item_kind_use_flags": [0, 0, 1],
@@ -32761,7 +32804,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [97, 54, 13],
+      "unnamed": [96, 51, 13],
       "waits": {
         "mark-frame-yield": 1,
         "run-timed-callback-sequence": 1,
@@ -32868,6 +32911,7 @@
         "character_skill_levels": [0, 0, 2],
         "item_classes": [0, 0, 1],
         "item_growth_caps": [0, 0, 2],
+        "item_in_work": [6, 1, 0],
         "item_instance_growth": [0, 0, 3],
         "item_instance_items": [0, 0, 1],
         "item_kind_cards": [0, 0, 2],
@@ -32897,7 +32941,7 @@
         "target_logic_params": [0, 0, 1],
         "unit_routines": [0, 0, 1]
       },
-      "unnamed": [64, 24, 24]
+      "unnamed": [58, 23, 24]
     },
     "RTN001.BIN": {
       "id": 22851,
@@ -34028,6 +34072,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [197, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -34071,7 +34117,7 @@
         "voice_setting_by_character": [0, 0, 398],
         "voice_volumes": [0, 0, 197]
       },
-      "unnamed": [4993, 3511, 175],
+      "unnamed": [4993, 3509, 175],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 714,
@@ -34258,6 +34304,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [132, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -34301,7 +34349,7 @@
         "voice_setting_by_character": [0, 0, 268],
         "voice_volumes": [0, 0, 132]
       },
-      "unnamed": [3357, 2446, 137],
+      "unnamed": [3357, 2444, 137],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 697,
@@ -34910,6 +34958,8 @@
         "gems_in_hand": [1, 0, 0],
         "gems_spent_in_scenes": [3, 3, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [80, 0, 0],
         "map_origin_x": [0, 0, 3],
         "map_origin_y": [0, 0, 3],
@@ -34958,7 +35008,7 @@
         "voice_setting_by_character": [0, 0, 164],
         "voice_volumes": [0, 0, 80]
       },
-      "unnamed": [2208, 1664, 190],
+      "unnamed": [2208, 1662, 190],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 212,
@@ -35249,6 +35299,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [257, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -35292,7 +35344,7 @@
         "voice_setting_by_character": [0, 0, 518],
         "voice_volumes": [0, 0, 257]
       },
-      "unnamed": [5972, 4383, 170],
+      "unnamed": [5972, 4381, 170],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1029,
@@ -35477,6 +35529,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "male_voice_off": [173, 0, 0],
         "map_bgm": [0, 0, 2],
         "map_origin_x": [0, 0, 1],
@@ -35527,7 +35581,7 @@
         "voice_setting_by_character": [0, 0, 350],
         "voice_volumes": [0, 0, 173]
       },
-      "unnamed": [4331, 3325, 219],
+      "unnamed": [4331, 3321, 219],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1164,
@@ -36148,6 +36202,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [151, 0, 0],
         "map_bgm": [0, 0, 2],
         "message_font_name": [3, 0, 0],
@@ -36195,7 +36251,7 @@
         "voice_setting_by_character": [0, 0, 306],
         "voice_volumes": [0, 0, 151]
       },
-      "unnamed": [4142, 3197, 189],
+      "unnamed": [4142, 3195, 189],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1643,
@@ -36369,6 +36425,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [218, 0, 0],
         "map_origin_x": [0, 0, 4],
         "map_origin_y": [0, 0, 4],
@@ -36417,7 +36475,7 @@
         "voice_setting_by_character": [0, 0, 440],
         "voice_volumes": [0, 0, 218]
       },
-      "unnamed": [5591, 4535, 211],
+      "unnamed": [5591, 4533, 211],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1285,
@@ -37664,6 +37722,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [145, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -37708,7 +37768,7 @@
         "voice_setting_by_character": [0, 0, 294],
         "voice_volumes": [0, 0, 145]
       },
-      "unnamed": [3714, 2717, 151],
+      "unnamed": [3714, 2715, 151],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 351,
@@ -38206,6 +38266,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [174, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -38254,7 +38316,7 @@
         "voice_setting_by_character": [0, 0, 352],
         "voice_volumes": [0, 0, 174]
       },
-      "unnamed": [4162, 3051, 132],
+      "unnamed": [4162, 3049, 132],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 388,
@@ -38969,6 +39031,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [31, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -39015,7 +39079,7 @@
         "voice_setting_by_character": [0, 0, 66],
         "voice_volumes": [0, 0, 31]
       },
-      "unnamed": [1103, 942, 140],
+      "unnamed": [1103, 940, 140],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 179,
@@ -39091,6 +39155,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "male_voice_off": [108, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -39136,7 +39202,7 @@
         "voice_setting_by_character": [0, 0, 220],
         "voice_volumes": [0, 0, 108]
       },
-      "unnamed": [2864, 2244, 144],
+      "unnamed": [2864, 2240, 144],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 412,
@@ -39195,6 +39261,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "male_voice_off": [31, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -39238,7 +39306,7 @@
         "voice_setting_by_character": [0, 0, 66],
         "voice_volumes": [0, 0, 31]
       },
-      "unnamed": [1111, 966, 126],
+      "unnamed": [1111, 962, 126],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 180,
@@ -39416,6 +39484,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [19, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -39460,7 +39530,7 @@
         "voice_setting_by_character": [0, 0, 42],
         "voice_volumes": [0, 0, 19]
       },
-      "unnamed": [832, 803, 98],
+      "unnamed": [832, 801, 98],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 131,
@@ -39740,6 +39810,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [115, 0, 0],
         "map_origin_x": [0, 0, 1],
         "map_origin_y": [0, 0, 1],
@@ -39788,7 +39860,7 @@
         "voice_setting_by_character": [0, 0, 234],
         "voice_volumes": [0, 0, 115]
       },
-      "unnamed": [3077, 2459, 158],
+      "unnamed": [3077, 2457, 158],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 626,
@@ -40031,6 +40103,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [17, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -40074,7 +40148,7 @@
         "voice_setting_by_character": [0, 0, 38],
         "voice_volumes": [0, 0, 17]
       },
-      "unnamed": [758, 751, 98],
+      "unnamed": [758, 749, 98],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 207,
@@ -40794,6 +40868,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "male_voice_off": [15, 0, 0],
         "map_origin_x": [0, 0, 2],
         "map_origin_y": [0, 0, 2],
@@ -40842,7 +40918,7 @@
         "voice_setting_by_character": [0, 0, 34],
         "voice_volumes": [0, 0, 15]
       },
-      "unnamed": [763, 715, 131],
+      "unnamed": [763, 711, 131],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 90,
@@ -41331,6 +41407,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [107, 0, 0],
         "map_origin_x": [0, 0, 1],
         "map_origin_y": [0, 0, 1],
@@ -41379,7 +41457,7 @@
         "voice_setting_by_character": [0, 0, 218],
         "voice_volumes": [0, 0, 107]
       },
-      "unnamed": [2843, 2162, 220],
+      "unnamed": [2843, 2160, 220],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 546,
@@ -41450,6 +41528,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [24, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -41493,7 +41573,7 @@
         "voice_setting_by_character": [0, 0, 52],
         "voice_volumes": [0, 0, 24]
       },
-      "unnamed": [913, 870, 113],
+      "unnamed": [913, 868, 113],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 98,
@@ -41956,6 +42036,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
         "message_window_alpha_cg": [1, 0, 0],
@@ -41997,7 +42079,7 @@
         "voice_name_colors": [0, 0, 3],
         "voice_setting_by_character": [0, 0, 4]
       },
-      "unnamed": [402, 569, 97],
+      "unnamed": [402, 567, 97],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 41,
@@ -42058,6 +42140,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 3, 0],
+        "item_in_work": [0, 3, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
         "message_window_alpha_cg": [1, 0, 0],
@@ -42098,7 +42182,7 @@
         "voice_name_colors": [0, 0, 3],
         "voice_setting_by_character": [0, 0, 4]
       },
-      "unnamed": [397, 644, 97],
+      "unnamed": [397, 638, 97],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 50,
@@ -42157,6 +42241,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
         "message_window_alpha_cg": [1, 0, 0],
@@ -42197,7 +42283,7 @@
         "voice_name_colors": [0, 0, 3],
         "voice_setting_by_character": [0, 0, 2]
       },
-      "unnamed": [408, 609, 101],
+      "unnamed": [408, 605, 101],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -42597,6 +42683,8 @@
         "gems_in_hand": [1, 0, 0],
         "guild_page": [0, 1, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [99, 0, 0],
         "map_origin_x": [0, 0, 3],
         "map_origin_y": [0, 0, 3],
@@ -42647,7 +42735,7 @@
         "voice_setting_by_character": [0, 0, 202],
         "voice_volumes": [0, 0, 99]
       },
-      "unnamed": [3071, 2431, 164],
+      "unnamed": [3071, 2429, 164],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1056,
@@ -42929,6 +43017,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "map_event_scripts": [0, 0, 3],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -42971,7 +43061,7 @@
         "voice_name_colors": [0, 0, 3],
         "voice_setting_by_character": [0, 0, 2]
       },
-      "unnamed": [409, 568, 103],
+      "unnamed": [409, 566, 103],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 53,
@@ -43030,6 +43120,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
         "message_window_alpha_cg": [1, 0, 0],
@@ -43070,7 +43162,7 @@
         "voice_name_colors": [0, 0, 3],
         "voice_setting_by_character": [0, 0, 2]
       },
-      "unnamed": [357, 380, 92],
+      "unnamed": [357, 378, 92],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -43237,6 +43329,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [21, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -43280,7 +43374,7 @@
         "voice_setting_by_character": [0, 0, 46],
         "voice_volumes": [0, 0, 21]
       },
-      "unnamed": [905, 970, 108],
+      "unnamed": [905, 968, 108],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 367,
@@ -44479,6 +44573,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [94, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -44524,7 +44620,7 @@
         "voice_setting_by_character": [0, 0, 192],
         "voice_volumes": [0, 0, 94]
       },
-      "unnamed": [2612, 2085, 158],
+      "unnamed": [2612, 2083, 158],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 383,
@@ -44716,6 +44812,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "male_voice_off": [1, 0, 0],
         "message_font_name": [3, 0, 0],
         "message_window_alpha": [1, 0, 0],
@@ -44761,7 +44859,7 @@
         "voice_setting_by_character": [0, 0, 6],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [461, 531, 98],
+      "unnamed": [461, 527, 98],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -46305,6 +46403,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [194, 0, 0],
         "map_bgm": [0, 0, 2],
         "message_font_name": [3, 0, 0],
@@ -46352,7 +46452,7 @@
         "voice_setting_by_character": [0, 0, 392],
         "voice_volumes": [0, 0, 194]
       },
-      "unnamed": [4862, 3419, 151],
+      "unnamed": [4862, 3417, 151],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1144,
@@ -46672,6 +46772,8 @@
         "font_setup_state": [3, 3, 0],
         "gems_in_hand": [1, 0, 0],
         "installed_appends_mask": [2, 0, 0],
+        "item_count_in_work": [0, 1, 0],
+        "item_in_work": [0, 1, 0],
         "male_voice_off": [88, 0, 0],
         "map_origin_x": [0, 0, 2],
         "map_origin_y": [0, 0, 2],
@@ -46720,7 +46822,7 @@
         "voice_setting_by_character": [0, 0, 180],
         "voice_volumes": [0, 0, 88]
       },
-      "unnamed": [2413, 1949, 155],
+      "unnamed": [2413, 1947, 155],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 931,
@@ -47478,13 +47580,14 @@
         "description_font_name": [1, 0, 0],
         "font_setup_state": [1, 1, 0],
         "item_classes": [0, 0, 2],
+        "item_in_work": [2, 2, 0],
         "item_instance_flags": [0, 0, 3],
         "item_instance_items": [0, 0, 2],
         "quad_alphas": [0, 0, 1],
         "quad_colours": [0, 0, 1],
         "screen_change_default_choice": [1, 0, 0]
       },
-      "unnamed": [11, 19, 9],
+      "unnamed": [9, 17, 9],
       "waits": {
         "sleep": 1
       }
@@ -47512,6 +47615,7 @@
         "fellow_screen_character_id": [3, 0, 0],
         "font_setup_state": [1, 1, 0],
         "item_classes": [0, 0, 4],
+        "item_in_work": [0, 1, 0],
         "item_kind_cards": [0, 0, 3],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 4],
@@ -47526,7 +47630,7 @@
         "target_logic_card_classes": [0, 0, 1],
         "target_logic_in_work": [2, 0, 0]
       },
-      "unnamed": [21, 33, 9],
+      "unnamed": [21, 32, 9],
       "waits": {
         "sleep": 1
       }
@@ -47561,6 +47665,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [2, 0, 0],
         "item_instance_flags": [0, 0, 2],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 2],
@@ -47574,7 +47679,7 @@
         "unit_portraits": [0, 0, 1],
         "unit_position_classes": [0, 0, 3]
       },
-      "unnamed": [85, 33, 17],
+      "unnamed": [83, 33, 17],
       "waits": {
         "sleep": 1
       }
@@ -47606,6 +47711,7 @@
         "current_character_id": [33, 1, 0],
         "description_font_name": [1, 0, 0],
         "font_setup_state": [1, 1, 0],
+        "item_in_work": [3, 0, 0],
         "joystick_buttons": [3, 0, 0],
         "pad_layout": [3, 0, 0],
         "quad_alphas": [0, 0, 1],
@@ -47616,7 +47722,7 @@
         "unit_portraits": [0, 0, 1],
         "unit_position_classes": [0, 0, 3]
       },
-      "unnamed": [15, 22, 12],
+      "unnamed": [12, 22, 12],
       "waits": {
         "sleep": 1
       }
@@ -47674,6 +47780,7 @@
         "item_growth_caps": [0, 0, 4],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [15, 2, 0],
         "item_instance_flags": [0, 0, 9],
         "item_instance_growth": [0, 0, 4],
         "item_instance_items": [0, 0, 7],
@@ -47685,7 +47792,7 @@
         "screen_change_default_choice": [2, 0, 0],
         "skill_chances": [0, 0, 1]
       },
-      "unnamed": [107, 41, 20],
+      "unnamed": [92, 39, 20],
       "waits": {
         "sleep": 1
       }
@@ -47785,6 +47892,7 @@
         "item_appraised_ids": [0, 0, 3],
         "item_classes": [0, 0, 3],
         "item_growth_caps": [0, 0, 2],
+        "item_in_work": [17, 0, 0],
         "item_instance_growth": [0, 0, 1],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 6],
@@ -47798,7 +47906,7 @@
         "skill_values": [0, 0, 1],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [49, 18, 12],
+      "unnamed": [32, 18, 12],
       "waits": {
         "sleep": 1
       }
@@ -48418,13 +48526,14 @@
         "character_skill_levels": [0, 0, 2],
         "item_appraised_ids": [0, 0, 2],
         "item_classes": [0, 0, 1],
+        "item_in_work": [3, 0, 0],
         "item_required_skill_families": [0, 0, 2],
         "item_required_skill_levels": [0, 0, 1],
         "item_wearer_rules": [0, 0, 2],
         "item_wearers": [0, 0, 2],
         "unit_sexes": [0, 0, 1]
       },
-      "unnamed": [5, 0, 4]
+      "unnamed": [2, 0, 4]
     },
     "SETFLOOROBJ.BIN": {
       "id": 21658,
@@ -48615,6 +48724,7 @@
         "item_castarm_values": [0, 0, 1],
         "item_classes": [0, 0, 2],
         "item_growth_caps": [0, 0, 2],
+        "item_in_work": [1, 0, 0],
         "item_instance_flags": [0, 0, 2],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 2],
@@ -48623,7 +48733,7 @@
         "item_matlist_values": [0, 0, 2],
         "item_prices": [0, 0, 1]
       },
-      "unnamed": [4, 2, 3]
+      "unnamed": [3, 2, 3]
     },
     "SETMAZE.BIN": {
       "id": 21684,
@@ -50837,9 +50947,11 @@
         "font_setup_state": [2, 2, 0],
         "item_appraised_ids": [0, 0, 4],
         "item_classes": [0, 0, 3],
+        "item_count_in_work": [2, 0, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [6, 0, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 2],
         "item_names": [0, 0, 1],
@@ -50850,7 +50962,7 @@
         "unit_battle_pictures": [0, 0, 1],
         "unit_names": [0, 0, 1]
       },
-      "unnamed": [88, 18, 0],
+      "unnamed": [80, 18, 0],
       "waits": {
         "mark-frame-yield": 3
       }
@@ -50925,9 +51037,11 @@
         "font_setup_state": [2, 2, 0],
         "item_appraised_ids": [0, 0, 4],
         "item_classes": [0, 0, 3],
+        "item_count_in_work": [2, 0, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [6, 0, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 2],
         "item_names": [0, 0, 1],
@@ -50938,7 +51052,7 @@
         "unit_battle_pictures": [0, 0, 1],
         "unit_names": [0, 0, 1]
       },
-      "unnamed": [88, 18, 0],
+      "unnamed": [80, 18, 0],
       "waits": {
         "mark-frame-yield": 2
       }
@@ -57072,6 +57186,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [2, 2, 0],
         "item_instance_flags": [0, 0, 7],
         "item_instance_growth": [0, 0, 2],
         "item_instance_items": [0, 0, 9],
@@ -57081,7 +57196,7 @@
         "trade_fact_box_sizes": [0, 0, 7],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [145, 71, 22],
+      "unnamed": [143, 69, 22],
       "waits": {
         "sleep": 1
       }
@@ -57111,6 +57226,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [2, 2, 0],
         "item_instance_flags": [0, 0, 3],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 5],
@@ -57120,7 +57236,7 @@
         "trade_fact_box_sizes": [0, 0, 7],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [114, 58, 12],
+      "unnamed": [112, 56, 12],
       "waits": {
         "sleep": 1
       }
@@ -57209,6 +57325,7 @@
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 1, 0],
         "item_instance_flags": [0, 0, 6],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 6],
@@ -57228,7 +57345,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [72, 36, 12],
+      "unnamed": [71, 35, 12],
       "waits": {
         "sleep": 1
       }
@@ -57310,9 +57427,11 @@
         "cursor_follow_bits": [1, 0, 0],
         "item_appraised_ids": [0, 0, 6],
         "item_classes": [0, 0, 2],
+        "item_count_in_work": [0, 1, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 3, 0],
         "item_instance_flags": [0, 0, 5],
         "item_instance_growth": [0, 0, 1],
         "item_instance_items": [0, 0, 5],
@@ -57343,7 +57462,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [95, 63, 16],
+      "unnamed": [94, 59, 16],
       "waits": {
         "sleep": 1
       }
@@ -57678,9 +57797,11 @@
         "gems_spent": [1, 0, 0],
         "item_appraised_ids": [0, 0, 2],
         "item_classes": [0, 0, 2],
+        "item_count_in_work": [0, 1, 0],
         "item_growth_caps": [0, 0, 2],
         "item_icon_frames": [0, 0, 2],
         "item_icons": [0, 0, 3],
+        "item_in_work": [1, 2, 0],
         "item_kind_use_flags": [0, 0, 1],
         "item_kinds": [0, 0, 1],
         "screen_change_default_choice": [1, 0, 0],
@@ -57699,7 +57820,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [55, 33, 1],
+      "unnamed": [54, 30, 1],
       "waits": {
         "sleep": 1
       }
@@ -57878,6 +57999,8 @@
         "formation_chosen": [2, 0, 0],
         "formation_placement_facings": [0, 0, 1],
         "formation_placements": [0, 0, 1],
+        "item_count_in_work": [0, 2, 0],
+        "item_in_work": [0, 2, 0],
         "script_argument": [1, 0, 0],
         "system_mode": [4, 0, 0],
         "unit_cards": [0, 0, 1],
@@ -57886,7 +58009,7 @@
         "unit_initial_equipment": [0, 0, 3],
         "unit_start_levels": [0, 0, 1]
       },
-      "unnamed": [8, 9, 0]
+      "unnamed": [8, 5, 0]
     },
     "USEITEM.BIN": {
       "id": 21647,
@@ -57923,6 +58046,7 @@
         "field_y": [1, 0, 0],
         "item_classes": [0, 0, 1],
         "item_growth_caps": [0, 0, 1],
+        "item_in_work": [12, 0, 0],
         "item_instance_growth": [0, 0, 2],
         "item_kinds": [0, 0, 7],
         "system_base_mode": [0, 1, 0],
@@ -57931,7 +58055,7 @@
         "trade_fact_level_cap": [2, 0, 0],
         "unit_level_caps": [0, 0, 2]
       },
-      "unnamed": [44, 9, 2]
+      "unnamed": [32, 9, 2]
     },
     "VIINIT.BIN": {
       "id": 22796,

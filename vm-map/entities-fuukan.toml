@@ -1,0 +1,580 @@
+# 封緘のグラセスタ's entity declarations: what the project site publishes of the game's data (game data export spec
+# §5). Hand-edited; tools/entities_build.py checks it against vm-map/globals-fuukan.toml (its tables, their
+# [table.refs], its globals), vm-map/patch-points-fuukan.toml and the profile's saved prefix, and writes
+# build/games/fuukan/entities.json for the exporter. The tables are described in docs/fuukan-data-tables.md.
+#
+# The conventions are 天結いキャッスルマイスター's (vm-map/entities-amayui.toml): scripts named without the `$n$` prefix
+# and `.BIN`; the story flags and scenes that gate a record left to the modder data; a field published when it means
+# something to a player, so sort keys, routines, voices, animations, sound and sprite machinery stay modder data; what a
+# value means left to the registry's value facets; and a note only where the label and value leave a reader guessing.
+# A field whose meaning the data document does not state, or states only as likely or inferred, is not published.
+#
+# The registry names no column of the seven-stat rows, so they are published column by column, each labelled with the
+# game's word: 0 ＨＰ, 1 物理攻撃, 2 物理防御, 3 魔法攻撃, 4 魔法防御, 5 命中, 6 回避 (docs/fuukan-data-tables.md, EBINIT's
+# "Stats" and "Items, skills, cards and the battle"). A card's power row leaves column 0 unwritten in every record.
+#
+# Left out of the kinds that are published, and why:
+# - A unit's armor type is low and the document's own reading is unconfirmed; G[0x6d2117], G[0x7cb177] and
+#   G[0x7cec0f] are not decoded. Its footprint, position class, person, routine, battle music, append stamp, voice
+#   character and voices are battle or sound machinery; its retire flag is the story's, and its two drop flag arrays are
+#   never written. Of its pictures the status screen's and the card picture are published (below); the four portraits
+#   are the status screen's crops, and the battle and cut-in pictures are the battle's sprites.
+# - An item's kind is a number within its class, named by AFINIT's grid by class and kind, which a values_from cannot
+#   name; its element is a number 1 to 8 that no list names. Its buy and sell prices are two of its three price columns,
+#   which the document does not tell apart; its growth caps' nine columns are not named; G[0x8617bd], G[0x8636fd],
+#   G[0x8694bd], G[0x86e2dd], G[0x875fdd] and the four crafting arrays are not decoded; its icon frame, battle flag,
+#   battle animation and list flag are machinery.
+# - A skill's values per level are not decoded for most families, and its stat rows are a row of 63 by level and stat
+#   that no facet names; its picture is not decoded, its flag, priority, animation and append number machinery.
+# - A card's element is a number no list names; its target side, its wait's sign and which picture each of its four
+#   picture arrays is are not decoded; its battle state and fifth book heading are not decoded either.
+# - A formation's boosts are a row of 14 whose columns the document names as med; its cells are the grid's machinery,
+#   and its text names what each group raises.
+# - A quest's opening, closing, achieving and failing flags are the story's; its report flag is never written.
+# - An arena match's enemy parties, argue scenes and battlefield name on-demand tables (ESINIT, AGINIT, PAINIT); its
+#   earlier match is a number within its page; its slot group and weight are the list's draw, its seat and strength the
+#   tournament's; its level and skill conditions are never written; its flags and scenes are the story's.
+# - An arena prize's round is never written; its flags are the story's.
+# - A 魔王石's kind (2 in every record) and marks are not decoded.
+# - A trade fact's target is a box for kind 3 and an item for kind 2, a mix no reference can name; its flags are the
+#   story's.
+# - A place's kind (but 3, a generated maze), contract flag, overview layout and links are not decoded or the overview's
+#   machinery; its exits, maze floor, battle background, music and enemy levels belong to the generated mazes, which the
+#   kind leaves out (below).
+# - A glossary entry's tab and line conditions, a profile's unlock marks and line conditions, a rules book entry's
+#   unlock and an objective's flags and floor are the book's machinery or the story's. A rules book entry's picture is
+#   BI000 in every record, a "NO IMAGE" plate.
+#
+# What is not a kind here, and why:
+# - The races, the item classes, the skill kinds and groups and the card kinds and groups are AFINIT's and INIT2's name
+#   lists, not tables; the registry's value facets name a unit's, an item's, a skill's and a card's by them.
+# - The generated mazes: a place is keyed by its full name, which MPINIT gives every place a map names; the 32 mazes of
+#   FLINIT2 (kind 3) have a short name only and no map, so they are not places here.
+# - The world map's areas (AMINIT): the registry's world_area table has no name; AMINIT writes the area names into a
+#   string array of TRADEFACT's.
+# - The arena's missions (MIINIT): a record is 7 × the match's mission group + slot, a key no reference of the
+#   registry links to a match, and its name (基本報酬, 戦闘勝利 …) means nothing alone.
+# - The targeting logics (GAINIT) and the characters' first logic rows (LOINIT, saved): a logic's kind names a provider
+#   script, its mask card classes that no list names.
+# - The rank titles (CCINIT): character 1's five titles and the 階級証 each needs, a row of ten in one record.
+# - The brothel (HAINIT), the clerks (CKINIT), the speakers and voices (CNINIT, CVINIT), the clothes (CLINIT), the
+#   scenes (SCINIT, SCJUMP, EVINIT, CSINIT, NKINIT), the extras room (CGINIT, SPINIT, MUINIT, SNINIT, EUINIT), the
+#   options and new-game settings (INITCONFIG, OPINIT1, OPINIT2, GSINIT), the tutorials (TUINIT), the routines and
+#   animations (RTINIT, BTANINIT2, BFANINIT, SYINIT), the maps and the field's machinery (MPINIT, ATINIT, OBINIT,
+#   OBINIT2, LAINIT, MBINIT, MSINIT, EEINIT) and the dig tables (DIINIT, which a place's object slots name through a
+#   parameter of no reference) are story, play or machinery.
+# - The on-demand tables: the place's objects (FLINIT), the encounters (ENINIT), the enemy formations (ESINIT), the
+#   battle packs (PAINIT), the guest sorties (FSINIT), the fixed battles (DUINIT), the exchanges (AGINIT), an effect's
+#   parts (BTANINIT), the mazes (MZINIT), the leader's sprites (COINIT) and the studio's wares (SHINIT) are written for
+#   the place, battle or shop in play.
+
+[export]
+# The tables as the game plays with them: INIT2's exit, after every layer (fuukan.boot.data_ready).
+boot = { script = "INIT2", read_at = "fuukan.boot.data_ready" }
+# The scripts whose stored values may be published: INIT2, the *INIT and *INIT2 table scripts and their `$n$` updates,
+# and AUTORUN, which the appends' drivers are.
+builders = ["INIT2", "*INIT", "*INIT2", "AUTORUN"]
+# Never builders, whatever matches them: the CG gallery and the scene replays.
+excluded_builders = ["CGINIT", "SPINIT"]
+# The pictures the site shows blurred until a click: nudity, by catalog name. Found by looking at every picture the
+# declarations publish: on 2026-11-30 1190 pictures (322 unit cards CDC…, 34 status pictures CA…, 54 profile pictures
+# CS… and 13 VIC…, 41 glossary pictures VI…, 560 item icons ICI…, 17 formation plates FN…, 87 place strips FT…, 52 arena
+# banners AT… and 10 trade fact pictures TB…), every sheet looked at, the revealing women's cards, status and profile
+# pictures enlarged and the doubtful ones cropped. Listed where a nipple or a bare bottom shows, or the figure is naked:
+# the topless 四守護マクアエナ ($2$CDC311A) and フレイムナーガ ($2$CDC312A); 霧精デムトベル's bare breast (CDC504A); the naked 勅封の天使
+# ($2$CDC625A); the bare, tattooed breasts of 剛の懸摂霊魔, 理の懸摂霊魔 and their recolour 上級悪魔ヴェルレモー (CDC811A to CDC813A); and
+# 燐使シェリエラ's bare breasts, the card's emblem over the nipples, as amayui's バグクイーン is listed with no nipple drawn
+# (CDC049A).
+# Revealing but covered art is not on the list: the cat girls' and フルーレティ's thongs (CDC341A, CDC342A, CDC013A, CDC951A,
+# CDC952A), フルーレティ's hands and ornaments over her breasts in her profile and status pictures (CS013EAA, CA013F),
+# 睡魔女王メトセケマト's ornamental cups (CDC661A), the ice maiden レニア・ヌイ's crystals ($2$CDC532A), the stone torso 祈祷の剣 (CDC911A),
+# the bandaged fighter ビゼラ (CDC041A, CS041AAA, CS041DAA) and the glossary's VI026, and the swimsuits, bikinis and
+# leotards of the succubi, angels and fighters (VIC039, VIC040 and others). Nor are a man's bare chest, the featureless
+# bodies of the slimes and water spirits (the プテテット cards, CDC543A) or the pale crowd of VIC055, which draws no nipple.
+# The item icons, formation plates, place strips, arena banners (faces), trade fact pictures and the glossary's sepia
+# scenes show no nudity. No published picture without a prefix has a listed name.
+explicit_pictures = [
+    "CDC311A", "CDC312A", "CDC504A", "CDC625A", "CDC811A", "CDC812A", "CDC813A", "CDC049A",
+]
+
+# A unit (EBINIT) is a joinable character, an enemy or a story variant; the 34 with a person id join.
+[[kind]]
+id = "unit"
+table = "unit"
+about = "Every character and monster: race, sex, level, stats and growth, skills, starting equipment and cards, what it drops, and the hireable characters' terms."
+exists = "name"
+title = "name"
+text = ["title", "hire_descriptions", "hire_farewell"]
+fields = [
+    "race", "sex", "start_level", "level_cap", "auto_level_divisor", "exp_reward", "base_stats.0", "base_stats.1",
+    "base_stats.2", "base_stats.3", "base_stats.4", "base_stats.5", "base_stats.6", "stat_growth.0", "stat_growth.1",
+    "stat_growth.2", "stat_growth.3", "stat_growth.4", "stat_growth.5", "stat_growth.6", "skill_levels",
+    "initial_equipment", "basic_card", "cards", "drop_items", "drop_chances", "hire_price", "hire_stays",
+]
+filters = ["race", "sex"]
+# Story variants share a name with the character (チキ, エリザベッタ), and so do an enemy's forms; they differ by title
+# and level.
+qualifiers = ["title", "start_level"]
+pictures = { status = "status_picture", card = "card_pictures.0" }
+
+[[kind.group]]
+name = "drops"
+fields = ["drop_items", "drop_chances"]
+
+[kind.labels]
+title = "Title"
+hire_descriptions = "Hire screen"
+hire_farewell = "Parting line"
+start_level = "Starting level"
+level_cap = "Level cap"
+auto_level_divisor = "Follows the party's level"
+exp_reward = "Experience"
+"base_stats.0" = "ＨＰ"
+"base_stats.1" = "物理攻撃"
+"base_stats.2" = "物理防御"
+"base_stats.3" = "魔法攻撃"
+"base_stats.4" = "魔法防御"
+"base_stats.5" = "命中"
+"base_stats.6" = "回避"
+"stat_growth.0" = "ＨＰ a level"
+"stat_growth.1" = "物理攻撃 a level"
+"stat_growth.2" = "物理防御 a level"
+"stat_growth.3" = "魔法攻撃 a level"
+"stat_growth.4" = "魔法防御 a level"
+"stat_growth.5" = "命中 a level"
+"stat_growth.6" = "回避 a level"
+skill_levels = "Skills"
+initial_equipment = "Starting equipment"
+basic_card = "Basic card"
+cards = "Cards"
+drops = "Drops"
+drop_items = "Item"
+drop_chances = "Chance (%)"
+hire_price = "Hire price (GP)"
+hire_stays = "Stays"
+
+[kind.notes]
+level_cap = "A character's level stops here, or at the trade facts' level cap when that is lower; an enemy's level is kept at or below it."
+auto_level_divisor = "In battle it takes the party leader's level, plus the place's random spread, kept between its starting level and its level cap; a unit without this keeps its starting level."
+exp_reward = "Added to the battle's pool when it is defeated; the party shares the pool out."
+"stat_growth.0" = "A stat is its base value plus this for each level above the starting level."
+skill_levels = "Its level, 1 to 9, in each skill."
+initial_equipment = "Weapon, armour and accessory; a character takes them when it first joins."
+cards = "With the basic card, the cards it acts with; a character takes them when it first joins."
+drops = "A defeated enemy tries its drop slots from the last to the first, each by its chance, and drops the first that passes. A joining character takes chance / 100 of each item instead."
+hire_price = "What hiring the character costs."
+hire_stays = "A hired character leaves once it has stayed this many times."
+
+[kind.referenced_as]
+skill_levels = "Units that have it"
+initial_equipment = "Starting equipment of"
+basic_card = "Basic card of"
+cards = "Card of"
+drop_items = { heading = "Dropped by", details = ["drop_chances"] }
+
+[[kind]]
+id = "item"
+table = "item"
+about = "Every item: key items, consumables, materials, weapons, armour and accessories, with their stats, random bonuses, skills and who may wear them."
+exists = "name"
+title = "name"
+text = ["lines"]
+fields = [
+    "item_class", "wearers", "required_skill", "required_level", "quality_skills", "quality_skill_levels",
+    "base_stats.0", "base_stats.1", "base_stats.2", "base_stats.3", "base_stats.4", "base_stats.5", "base_stats.6",
+    "roll_maxima.0", "roll_maxima.1", "roll_maxima.2", "roll_maxima.3", "roll_maxima.4", "roll_maxima.5",
+    "roll_maxima.6", "amount", "prices.2", "appraised",
+]
+filters = ["item_class"]
+qualifiers = ["item_class"]
+pictures = { icon = "icon" }
+
+[[kind.group]]
+name = "quality_skill_sets"
+fields = ["quality_skills", "quality_skill_levels"]
+
+[kind.labels]
+lines = "Description"
+item_class = "Class"
+wearers = "Characters"
+required_skill = "Needs skill"
+required_level = "Needs skill level"
+quality_skill_sets = "Skills by quality"
+quality_skills = "Skill"
+quality_skill_levels = "Level"
+"base_stats.0" = "ＨＰ"
+"base_stats.1" = "物理攻撃"
+"base_stats.2" = "物理防御"
+"base_stats.3" = "魔法攻撃"
+"base_stats.4" = "魔法防御"
+"base_stats.5" = "命中"
+"base_stats.6" = "回避"
+"roll_maxima.0" = "Most bonus ＨＰ"
+"roll_maxima.1" = "Most bonus 物理攻撃"
+"roll_maxima.2" = "Most bonus 物理防御"
+"roll_maxima.3" = "Most bonus 魔法攻撃"
+"roll_maxima.4" = "Most bonus 魔法防御"
+"roll_maxima.5" = "Most bonus 命中"
+"roll_maxima.6" = "Most bonus 回避"
+amount = "Amount"
+"prices.2" = "Delivery pays (GP)"
+appraised = "Appraised as"
+
+[kind.notes]
+wearers = "The characters allowed to wear it; no one else may."
+required_skill = "A weapon mastery the wearer needs, at the level beside it."
+quality_skill_sets = "The skill an item gives by its quality: the first row below −25, the second from −25 to 25, the third above 25."
+"roll_maxima.0" = "A new item rolls a random bonus to each stat, up to these."
+amount = "A potion's amount."
+"prices.2" = "What a delivery (納品) of it pays."
+appraised = "The item this unappraised one turns out to be."
+
+[kind.referenced_as]
+wearers = "Items only it may wear"
+required_skill = "Needed to wear"
+quality_skills = { heading = "Given by items", details = ["quality_skill_levels"] }
+appraised = "Appraised from"
+
+# A skill (SKINIT) is a family of nine levels, each with its own name; the first level's names the family.
+[[kind]]
+id = "skill"
+table = "skill"
+about = "Every skill: its kind and group, the chance it fires and the cost of each of its nine levels, and what each level does."
+exists = "level_names.0"
+title = "level_names.0"
+text = ["level_names", "level_lines"]
+fields = ["kind", "group", "chances", "level_costs"]
+filters = ["kind", "group"]
+
+[kind.text_blocks.level_lines]
+level_1 = [0, 1]
+level_2 = [2, 3]
+level_3 = [4, 5]
+level_4 = [6, 7]
+level_5 = [8, 9]
+level_6 = [10, 11]
+level_7 = [12, 13]
+level_8 = [14, 15]
+level_9 = [16, 17]
+
+[kind.labels]
+level_names = "Levels"
+level_lines = "Text by level"
+kind = "Kind"
+group = "Group"
+chances = "Chance by level (%)"
+level_costs = "Cost by level"
+
+[kind.notes]
+chances = "The chance it fires in a fight at each level, levels 1 to 9."
+level_costs = "What each level costs, levels 1 to 9; level 1 costs nothing."
+
+# A card (CDINIT) is one action in battle; cards 1 and 2 are 防御 and 逃亡.
+[[kind]]
+id = "card"
+table = "card"
+about = "Every card, the actions of a battle: its kind and group, its area, its power in each stat, and the skill that grants it."
+exists = "name"
+title = "name"
+text = ["lines"]
+fields = [
+    "kind", "group", "ranged", "area_width", "area_depth", "power.1", "power.2", "power.3", "power.4", "power.5",
+    "power.6", "heal", "skill", "uses",
+]
+filters = ["kind", "group"]
+qualifiers = ["kind", "group"]
+
+[kind.labels]
+lines = "Description"
+kind = "Kind"
+group = "Group"
+ranged = "Ranged (間接)"
+area_width = "Area width"
+area_depth = "Area depth"
+"power.1" = "物理攻撃"
+"power.2" = "物理防御"
+"power.3" = "魔法攻撃"
+"power.4" = "魔法防御"
+"power.5" = "命中"
+"power.6" = "回避"
+heal = "Healing"
+skill = "Granted by skill"
+uses = "Uses by skill level"
+
+[kind.notes]
+ranged = "A ranged (間接) card rather than a melee (近接) one."
+area_width = "The target area, in cells."
+"power.1" = "Its power in each stat; its tip adds the user's stats to it."
+heal = "What a 回復 card heals."
+skill = "A unit with this skill can use the card."
+uses = "Its uses in a battle at each level of that skill, levels 1 to 9."
+
+[kind.referenced_as]
+skill = "Grants cards"
+
+# A combination (CMINIT) makes one card from two in a battle; it is named by the card it makes.
+[[kind]]
+id = "card_combination"
+table = "command_combination"
+about = "The card combinations: the card two others make together in a battle."
+exists = "result_card"
+title = "result_card"
+fields = ["result_card", "ingredient_cards"]
+
+[kind.labels]
+result_card = "Makes"
+ingredient_cards = "Ingredients"
+
+[kind.notes]
+ingredient_cards = "The two cards it takes; a card named twice is needed twice."
+
+[kind.referenced_as]
+result_card = "Made by combination"
+ingredient_cards = "Ingredient of"
+
+[[kind]]
+id = "formation"
+table = "formation"
+about = "The party's formations: the 秘伝書 each needs and what it raises."
+exists = "picture"
+title = "name"
+text = ["texts"]
+fields = ["required_item"]
+pictures = { picture = "picture" }
+
+[kind.text_blocks.texts]
+description = [0, 1]
+first_group = [2, 3]
+second_group = [4, 5]
+
+[kind.labels]
+texts = "Text"
+required_item = "Needs item"
+
+[kind.notes]
+texts = "Each group is the cells the formation's grid gives to it, and its text the stats it raises and lowers."
+
+[kind.referenced_as]
+required_item = "Opens formation"
+
+[[kind]]
+id = "quest"
+table = "quest"
+about = "The guild's quests (依頼): their kind, place and target, the count needed, the quest before them, and their GP and item rewards."
+exists = "name"
+title = "name"
+text = ["client", "bill_lines"]
+fields = ["kind", "place", "target", "count", "prerequisite", "reward_gp", "reward_items"]
+filters = ["kind"]
+qualifiers = ["reward_gp"]
+
+[kind.labels]
+client = "Client"
+bill_lines = "Bill"
+kind = "Kind"
+place = "Place"
+target = "Enemy"
+count = "Count"
+prerequisite = "After quest"
+reward_gp = "Reward (GP)"
+reward_items = "Reward items"
+
+[kind.notes]
+place = "A defeat counts only in this place."
+target = "The enemy to defeat."
+count = "The defeats, deliveries or explored floors needed."
+prerequisite = "The quest that must be reported first."
+
+[kind.referenced_as]
+place = "Quests here"
+target = { heading = "Quest target", details = ["count"] }
+prerequisite = "Opens"
+reward_items = "Quest reward"
+
+# A place (FLINIT2, MPINIT's full names) is a town district or a labyrinth floor.
+[[kind]]
+id = "place"
+table = "place"
+about = "The places of the field: the town's districts and the labyrinths' floors."
+exists = "full_name"
+title = "full_name"
+text = ["name"]
+fields = ["delivery"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+name = "Short name"
+delivery = "Delivers"
+
+[kind.notes]
+delivery = "Entering it delivers (納品) the items marked for delivery."
+
+[[kind]]
+id = "arena_match"
+table = "arena_match"
+about = "The arena's matches: the tournament, the duels against people and monsters, their entry fees and the equipment they lend."
+exists = "name"
+title = "name"
+fields = ["fee", "repeatable", "lent_items"]
+qualifiers = ["fee"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+fee = "Entry fee (GP)"
+repeatable = "Can be fought again"
+lent_items = "Lent equipment"
+
+[kind.notes]
+repeatable = "A won match stays on the list."
+lent_items = "What the protagonist picks from to fight with, in place of their own equipment."
+
+[kind.referenced_as]
+lent_items = "Lent by arena matches"
+
+# A prize (PRINIT) is named by the item it sells.
+[[kind]]
+id = "arena_prize"
+table = "arena_prize"
+about = "The arena's prizes: the item, the medal and price, how many can be bought, and the level and party skill each needs."
+exists = "kind"
+title = "item"
+fields = ["item", "medal", "price", "limit", "level", "required_skill", "required_skill_level"]
+
+[kind.labels]
+item = "Item"
+medal = "Medal"
+price = "Price in medals"
+limit = "Purchase limit"
+level = "Needs level"
+required_skill = "Party skill"
+required_skill_level = "Party skill level"
+
+[kind.notes]
+medal = "Which of the arena's three medals pays for it: 0, 1 or 2."
+level = "The level the protagonist must have reached."
+required_skill = "A party skill whose level must reach the level beside it."
+
+[kind.referenced_as]
+item = { heading = "Arena prize", details = ["medal", "price"] }
+required_skill = "Needed for arena prizes"
+
+# A 魔王石 (GMINIT) is named by the place it lies in.
+[[kind]]
+id = "gem"
+table = "gem"
+about = "The 133 魔王石 hidden in the maps: where each lies and how it is found."
+exists = "place"
+title = "place"
+text = ["hint_lines"]
+
+[kind.labels]
+hint_lines = "How it is found"
+
+[[kind]]
+id = "trade_fact"
+table = "trade_fact"
+about = "The trade facts bought with 魔王石: experience, skill and level caps, storage boxes, the carried-items limit, and items."
+exists = "name"
+title = "name"
+fields = ["kind", "cost", "prerequisite", "amount"]
+filters = ["kind"]
+qualifiers = ["cost"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+kind = "Kind"
+cost = "Cost (魔王石)"
+prerequisite = "After fact"
+amount = "Amount"
+
+[kind.notes]
+prerequisite = "The fact that must be bought first."
+amount = "For an item, how many; for a box, the level cap or the carried-items limit, what it adds."
+
+[kind.referenced_as]
+prerequisite = "Opens"
+
+[[kind]]
+id = "glossary_entry"
+table = "glossary_entry"
+about = "The glossary: the world's places, states and terms, each with a picture."
+exists = "title"
+title = "title"
+text = ["lines"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+lines = "Text"
+
+[[kind]]
+id = "character_profile"
+table = "profile"
+about = "The character book: each character's picture and text."
+exists = "name"
+title = "name"
+text = ["lines"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+lines = "Text"
+
+[[kind]]
+id = "topic"
+table = "rule_book_entry"
+about = "The rules and settings book: how the game's systems and settings work."
+exists = "title"
+title = "title"
+text = ["lines"]
+
+[kind.labels]
+lines = "Text"
+
+[[kind]]
+id = "objective"
+table = "objective"
+about = "The objectives the menu lists as the story opens them, each with its lines of story."
+exists = "name"
+title = "name"
+text = ["lines"]
+
+[kind.labels]
+lines = "Story"
+
+# The script relations (spec §6.7, export plan §4.5): where a script sets a helper's arguments to constants and calls
+# it. A caller sets item_in_work and item_count_in_work and runs ADDINV, or ADDBRING when G[0xd147] is 1. A scene runs
+# ADDBRING only as the other branch of an ADDINV site, so ADDINV's sites are the gifts; BTL, OBJACT, UNITECH and the
+# map events give items that are not constants.
+[[script_relation]]
+id = "given_in"
+call = "ADDINV"
+kind = "item"
+key = "item_in_work"
+count = "item_count_in_work"
+exclude = ["DEBUG*"]
+
+# ADDITEM adds item_count_in_work to item_in_work's held count, the key items' store (ADDITEM@0x14..0x22); the scenes
+# call it directly for the key items they give (class 1 and kind 1: 階級証, 秘伝書 …), and ADDINV and ADDBRING call it
+# for one of those with the item they were given, so they are left out.
+[[script_relation]]
+id = "added_in"
+call = "ADDITEM"
+kind = "item"
+key = "item_in_work"
+count = "item_count_in_work"
+exclude = ["DEBUG*", "ADDINV", "ADDBRING"]
+
+# UNITECH makes current_character_id join; a scene that joins one sets it, with script_argument 0.
+[[script_relation]]
+id = "joins_in"
+call = "UNITECH"
+kind = "unit"
+key = "current_character_id"
+exclude = ["DEBUG*"]
+
+# A map event that finds a 魔王石 names it in gem_in_play and runs ADDGEM.
+[[script_relation]]
+id = "found_in"
+call = "ADDGEM"
+kind = "gem"
+key = "gem_in_play"
+exclude = ["DEBUG*"]

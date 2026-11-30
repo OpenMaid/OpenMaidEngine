@@ -376,11 +376,13 @@ item_castarm_kinds
 item_castarm_values
 item_class_names
 item_classes
+item_count_in_work
 item_elements
 item_gamestart_marks
 item_growth_caps
 item_icon_frames
 item_icons
+item_in_work
 item_instance_bonus_stats
 item_instance_flags
 item_instance_growth
