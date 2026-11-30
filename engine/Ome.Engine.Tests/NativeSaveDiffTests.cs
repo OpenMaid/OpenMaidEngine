@@ -67,6 +67,36 @@ public class NativeSaveDiffTests
             comparison.Differences);
     }
 
+    /// <summary>AGE 4.82J's aligned record has padding dwords that native never writes (NativeGfxSaveLayout.IsPadding):
+    /// what its memory held there is no difference.</summary>
+    [Fact]
+    public void TheAlignedRecordsPaddingIsNotCompared()
+    {
+        const int size = NativeGfxSaveLayout.AlignedMatrixRecordSize;
+        byte[] Record(int junk, int translationX)
+        {
+            byte[] record = new byte[size];
+            foreach (int at in new[] { 0x6c, 0x254, 0x258, 0x25c, 0x2f4, 0x2f8, 0x2fc })
+                BinaryPrimitives.WriteInt32LittleEndian(record.AsSpan(at), junk);
+            BinaryPrimitives.WriteInt32LittleEndian(record.AsSpan(0x1a0), translationX);
+            return record;
+        }
+        NativeNumberedSaveState State(int junk, int translationX)
+            => NativeNumberedSaveCodec.Empty([new NativeSavedScriptFrame(-1, 0x10, new[] { 4 }, 8, -1)], size) with
+            {
+                GfxObjects = [new NativeSavedGfxObject(0xc382, Record(junk, translationX))],
+                RangeTransformRecord = Record(junk, 0),
+            };
+
+        Assert.Empty(NativeSaveDiff.Compare(Container(State(0x77a94f70, 7)), Container(State(0, 7))).Differences);
+        Assert.Equal([new NativeSaveDifference(NativeSaveDiff.GfxObjects, 0xc382, "+0x1a0", "7", "8")],
+                     NativeSaveDiff.Compare(Container(State(0x77a94f70, 7)), Container(State(0, 8))).Differences);
+        Assert.Equal([0x6c, 0x254, 0x258, 0x25c, 0x2f4, 0x2f8, 0x2fc],
+                     Enumerable.Range(0, size / 4).Select(i => i * 4)
+                         .Where(NativeGfxSaveLayout.FromRecordSize(size).IsPadding));
+        Assert.False(NativeGfxSaveLayout.FromRecordSize(GfxRecordSize).IsPadding(0x6c));
+    }
+
     /// <summary>Two shared SAVE.DAT files compare by their cells and unlocks: the unlock tables' words are
     /// encrypted under each session's key, and the tail, which differs here, is heap residue.</summary>
     [Fact]

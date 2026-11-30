@@ -2178,18 +2178,18 @@ sets, as 封緘のグラセスタ's does.
 | The library called out of line (above): the value switch (`0xa1` `0x45e780`=`0x450710`, `0xa2` `0x468a10`=`0x459be0`), op `0x193`'s concatenation (`0x45f3b0`=`0x451340`), the diagnostic text (`0x1b2` `0x459670`=`0x44c780`, `0x1b3` `0x4595d0`=`0x44c740`), op `0x361` (`0x466550`=`0x457d00`) with the shared profile's ints at `ctx+0x4b1c` (`ctx+0x5b04`) | `0xa1`, `0xa2`, `0x193`, `0x1b2`, `0x1b3`, `0x361` | noise |
 | Moved fields only: op `0x109`'s pointer mapping (`0x455240`=`0x4486c0`) | `0x109` | noise |
 | The cursor: op `0x86` (`0x4664a0`=`0x457c50`) installs it as before and, while `ctx+0x46fc` (`ctx+0x48d8`) is set, refreshes the drawn one (`0x532380`=`cursor_invalidate_software_image@0x4e10f0`): 4.82J releases slot `0x22` and resets the cursor's object record (`gfx+0xd940`, `gfx_cursor_object_reset@0x4c9270`), where 4.72 parked it at `0x7fffffff` and released surfaces `0x22` and `0x23`; op `0x87` (`0x45e820`=`0x4507b0`) moved fields | `0x86`, `0x87` | not modelled: the port shows the cursor through its cursor device (`InputAndWaits.SetCursorResource`) |
-| The pads: op `0xff`'s poll (`0x4cb660`=`input_poll_xinput_actions@0x49a670`), op `0x106` (`0x454d10`=`0x448160`), op `0x2f9` (`0x4caf20`=`0x499720`) and op `0x2fb` (`0x4cb860`=`0x49aac0`) read XInput pads under op `0x30c`'s pad mode | `0xff`, `0x106`, `0x2f9`, `0x2fb` | real, built in part: "Op `0x30c` (pad mode)" (`InputBindings.PadMode`); ops `0x2f9` and `0x2fb` see no pad until the front end reports one (`docs/backlog.md`, the joystick item); `system:LimitJoy` and `LimitInactiveInput`, to build (below) |
+| The pads: op `0xff`'s poll (`0x4cb660`=`input_poll_xinput_actions@0x49a670`), op `0x106` (`0x454d10`=`0x448160`), op `0x2f9` (`0x4caf20`=`0x499720`) and op `0x2fb` (`0x4cb860`=`0x49aac0`) read XInput pads under op `0x30c`'s pad mode | `0xff`, `0x106`, `0x2f9`, `0x2fb` | real, built in part: "Op `0x30c` (pad mode)" (`InputBindings.PadMode`); ops `0x2f9` and `0x2fb` see no pad until the front end reports one (`docs/backlog.md`, the joystick item); `system:LimitJoy` and `LimitInactiveInput`, built (below) |
 
 **Saves and the scene** (9 opcodes).
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| The numbered save's graphics records are `0x300` bytes: layout 3's block tag is `0x300` (4.72 `0x2e4`), each retained object's record and the trailing one (`ctx+0x4f810`) `0xc0` dwords (`context_state_serialize` `0x445840`=`0x439cf0`, `save_data_deserialize_and_begin_restore` `0x440a20`=`0x4353d0`, the default record `0x513290`=`gfx_object_init_default@0x4caed0`). The rest is 4.72's: the 32 sound-effect ids, the integer cells written decoded, the float sections from minor 20; `text_history_serialize_to_handle` (`0x4b9080`=`0x48efd0`) writes the same fields from moved vectors. The game's `SAVEVERSION` is 330, so its minor version is 30 (封緘のグラセスタ's 20), which layout 3 writes as it writes 20 | `0x19e`, `0x1a1` | real, to build: the record, below |
+| The numbered save's graphics records are `0x300` bytes: layout 3's block tag is `0x300` (4.72 `0x2e4`), each retained object's record and the trailing one (`ctx+0x4f810`) `0xc0` dwords (`context_state_serialize` `0x445840`=`0x439cf0`, `save_data_deserialize_and_begin_restore` `0x440a20`=`0x4353d0`, the default record `0x513290`=`gfx_object_init_default@0x4caed0`). The rest is 4.72's: the 32 sound-effect ids, the integer cells written decoded, the float sections from minor 20; `text_history_serialize_to_handle` (`0x4b9080`=`0x48efd0`) writes the same fields from moved vectors. The game's `SAVEVERSION` is 330, so its minor version is 30 (封緘のグラセスタ's 20), which layout 3 writes as it writes 20 | `0x19e`, `0x1a1` | real, built: the record, below |
 | Op `0x1a1`'s layout-3 restore reloads the 1000 surface records as 4.72's does (`0x515c30`=`0x4cd050`, `gfx_surface_decode_and_create` `0x515cc0`=`0x4cd0d0`), but no longer the 100 resource records (`ctx+0x944f8`): a save of a minor below 30 traces the name of each one that was live, and a later save only skips them | `0x1a1` (above) | the same in practice: the port saves no live resource record |
 | The scene reset: op `0x9` (`0x45e0d0`=`0x450110`) and `scene_context_init_reset` (`0x43ec60`=`0x433800`) drop the `CreateObject` bit-0 branch (the DirectDraw backend's rectangles), pause the channels through the sound manager's interface, and `retained_gfx_objects_clear` (`0x50ae90`=`0x4c4200`) clears the Direct2D drawings' map (`gfx+0x428`) with the others | `0x9` | noise; the drawings go with their objects in the Direct2D design |
 | The restore stack and the exit: op `0xae` (`0x457d30`=`0x44af10`) moved fields; op `0x2` (`0x45ea20`=`0x4509b0`) and `script_frame_restore_saved_layout` (`0x4422a0`=`0x4367d0`) compute a frame's address in another order | `0xae`, `0x2` | noise |
 | The string dialogs: ops `0x140` (`0x460170`=`0x451f40`) and `0x144` (`0x45a150`=`0x44d0d0`); their helpers (`0x435e90`=`0x42c120`, `0x445540`=`0x439c50`) drop the DrawMode-0 screen backup | `0x140`, `0x144` | noise |
-| The thumbnails: op `0x1ae` (`0x45ff20`=`0x451df0`) writes the BMP from a Direct3D 11 staging copy (`gfx_surface_write_bmp_to_path@0x4c32f0`, `gfx_texture_write_bmp_by_format@0x4c2a00`: DXGI formats `0x1c` and `0x57` as 32 bits, `0x58` as 24) where 4.72 locked a Direct3D 9 surface; op `0x1af` (`0x4592e0`=`0x44c490`) drops its DrawMode-0 path; both give 0, 1 or 2 as before | `0x1ae`, `0x1af` | noise |
+| The thumbnails: op `0x1ae` (`0x45ff20`=`0x451df0`) writes the BMP from a Direct3D 11 staging copy (`gfx_surface_write_bmp_to_path@0x4c32f0`, `gfx_texture_write_bmp_by_format@0x4c2a00`: DXGI formats `0x1c` and `0x57` as 32 bits, `0x58` as 24) where 4.72 locked a Direct3D 9 surface; op `0x1af` (`0x4592e0`=`0x44c490`) drops its DrawMode-0 path; both give 0, 1 or 2 as before | `0x1ae`, `0x1af` | real (corrected at step 7; step 4 read it as noise): the surfaces are 32-bit, so the file is a 32-bit BMP where 4.72's is 24-bit, and the port refused native's; built (below, step 7, "The thumbnails are 32-bit BMPs") |
 
 **Sound and movies** (18 opcodes). 4.82J's sound manager (`ctx+0x4df5c`) is an interface over XAudio2 2.9, or 2.7
 when `xaudio2_9.dll` does not load (`sound_load_xaudio2_library@0x4e7860`); 4.72 called its XAudio2 2.7 wrapper
@@ -2202,7 +2202,7 @@ directly. The volume law is 4.72's: a source voice gets master × level / 10⁸,
 | The same work through the interface: the sound effects' load and release (`0xb4` `0x45d880`=`0x44f8c0`, `sfx_channel_load` `0x52e690`=`0x4dff70`, `+0x1c`; `0xb6` `0x454380`=`0x447860`, `0x52e540`=`0x4dfea0`), the voices (`0xc4` `0x45c0b0`=`0x44e6e0`, `0x2f4` `0x45bf10`=`0x44e570`, `voice_play_indexed_asset` `0x538120`=`0x4e6960`; `0x2f6` `0x454210`=`0x447720`, `voice_stop_n` `0x538000`=`0x4e68c0`; `0x302` `0x45ec00`=`0x450b90`, `voice_apply_volume_scale_now` `0x537c80`=`0x4e6660`; `0x1bc` `0x4542a0`=`0x4477b0`; `0x1c4` `0x457ab0`=`0x44aca0`, `voice_any_playing` `0x4408e0`=`0x435340`), the routes (`0x1ba` `0x4663b0`=`0x457b60`, `0x447cd0`=`0x43c130` and `0x447f10`=`0x43c2b0`, the same 32 sound effects and three voices), `text_history_append_voice_pair` (`0x4b8e90`=`0x48ee80`) | `0xb4`, `0xb6`, `0xc4`, `0x2f4`, `0x2f6`, `0x302`, `0x1bc`, `0x1c4`, `0x1ba` | noise: `Age472`'s audio rules hold |
 | Moved fields, or the interface for 4.72's wrapper: op `0xc2` (`0x44f050`=`0x442ed0`) and `bgm_fade_arm` (`0x4e57d0`=`0x4a1660`); the play range, the loop range and the fade-in (`0x35c` `0x465540`=`0x456a30`, `+0x6c`; `0x35d` `0x465450`=`0x456950`, `+0x68`; `0x35f` `0x465cf0`=`0x457480`, `+0x90`) on the same channels, no longer under `ctx+0xb7864` | `0xc2`, `0x35c`, `0x35d`, `0x35f` | noise |
 | Op `0x2f8` is emptied (`0x467170`=`0x458980`; "天冥のコンキスタ", above); 4.72 set no pan under XAudio2 either | `0x2f8` | the same in practice: the port plays no pan |
-| The movie volume: op `0xc6` (`0x4671d0`=`0x4589a0`) sets the categories through the interface (`+0x50`) and the master through `sound_apply_master_volume` (`0x447480`=`0x43bb10`, the interface's `+0x58`) as 4.72 does, but a movie's volume is linear: `movie_put_volume` (`0x4e2fb0`=`0x4a0b00`) | `0xc6` | real, to build: the movie volume, below |
+| The movie volume: op `0xc6` (`0x4671d0`=`0x4589a0`) sets the categories through the interface (`+0x50`) and the master through `sound_apply_master_volume` (`0x447480`=`0x43bb10`, the interface's `+0x58`) as 4.72 does, but a movie's volume is linear: `movie_put_volume` (`0x4e2fb0`=`0x4a0b00`) | `0xc6` | real, built: the movie volume, below |
 | Movies are Media Foundation's media engine (`0x4e24b0`=`0x4a08a0` and the pairs to `0x4dad20`=`0x49e560`, which starts it with a DXGI device manager); the handlers (`0x20f` `0x45b030`=`0x44dab0`, `0x236` `0x45b370`=`0x44dd00`, `0x241` `0x45b6b0`=`0x44df50`) take the same operands and routes (`sound_route_is_enabled_for_flags@0x45aad0`, which 4.72's `0x469a40` inlined); their volume is the row above | `0x20f`, `0x236`, `0x241` | real, to build: the codecs, below; the media engine's plumbing not modelled |
 
 **Graphics** (38 opcodes).
@@ -2211,7 +2211,7 @@ directly. The volume law is 4.72's: a source voice gets master × level / 10⁸,
 |---|---|---|
 | The object record and map moved (above), the same fields written: `0x1f6` (`0x44f280`=`0x443100`), `0x1f7` (`0x453230`=`0x4467f0`, `0x50e5c0`=`0x4c7ff0`), `0x214` (`0x52b310`=`0x4dc460`), `0x218` (`0x50f8d0`=`0x4c9350`), `0x21a` (`0x50feb0`=`0x4c97a0`), `0x220` (`0x529e40`=`0x4daf20`), `0x223` (`0x523410`=`0x4d7750`), `0x22c` (`0x520210`=`0x4d6390`), `0x22f` (`0x520430`=`0x4d6620`), `0x230` (`0x510890`=`0x4c9b50`: `+0x248` is `+0x258`, `+0x234` is `+0x244`), `0x235` (`0x521730`=`0x4d6ca0`), `0x242` (`0x528460`=`0x4da4b0`), `0x244` (`0x51f050`=`0x4d5c60`), `0x256` (`0x525ba0`=`0x4d9150`); op `0x228` (`0x50fca0`=`gfx_object_get_matrix_translation@0x4c9630`) takes the translation from `XMMatrixDecompose` (`xm_matrix_decompose@0x4dc710`) where 4.72 called `D3DXMatrixDecompose` | `0x1f6`, `0x1f7`, `0x214`, `0x218`, `0x21a`, `0x220`, `0x223`, `0x228`, `0x22c`, `0x22f`, `0x230`, `0x235`, `0x242`, `0x244`, `0x256` | noise |
 | Polygons and meshes, likewise: `0x320` (`0x5286f0`=`0x4da5c0`, `0x5037e0`=`0x4be210`), `0x322` (`0x50fdf0`=`0x4c9750`, `0x528eb0`=`0x4da9c0`), `0x32a` (`0x50f760`=`0x4c9230`), `0x32b` (`0x453fd0`=`0x4474e0`), `0x33e` (`0x501540`=`0x4baba0`) | `0x320`, `0x322`, `0x32a`, `0x32b`, `0x33e` | noise |
-| Op `0x21d`'s clone (`0x50b870`=`gfx_object_clone@0x4c5020`) copies the object's record, its polygon and its Direct2D drawing (the `gfx+0x428` record, 240 bytes; a geometry is made again from the source's) | `0x21d` | real, to build with the Direct2D drawing: a clone takes the drawing |
+| Op `0x21d`'s clone (`0x50b870`=`gfx_object_clone@0x4c5020`) copies the object's record, its polygon and its Direct2D drawing (the `gfx+0x428` record, 240 bytes; a geometry is made again from the source's) | `0x21d` | real, built with the Direct2D drawing: a clone takes the drawing (`GfxState.CloneObject`, `Age482JDirect2DTests`) |
 | The presents (`0x20c` `0x45dfc0`=`0x450000`, `0x51d840`=`0x4d4350`; `0x222` `0x45e030`=`0x450070`, `0x51e1f0`=`0x4d4de0`): Direct3D 11's, and the frame walk draws each Direct2D drawing in its object's place ("4.82J's Direct2D drawing"); the software blur (`0x502230`=`0x4bb460`) and `gfx_polygon_calc_diffuse` (`0x5046d0`=`0x4bf3d0`) moved fields | `0x20c`, `0x222` | real, in the Direct2D design; the device not modelled |
 | Moved fields only: op `0x20e` (`0x44f2b0`=`0x443130`, `0x4fa430`=`0x4b38f0`) | `0x20e` | noise |
 | Textures: op `0x1f9` (`0x45d6f0`=`0x44f730`, `0x515c30`=`0x4cd050`) and `gfx_surface_decode_and_create` (`0x515cc0`=`0x4cd0d0`) make a Direct3D 11 texture in the slot (`gfx+0xb7ec`); op `0x25b`'s loader (`0x516110`=`0x4cd580`) likewise | `0x1f9`, `0x25b` | noise |
@@ -2253,7 +2253,7 @@ operand 3; the result is not used. No script of the game runs it: not modelled, 
   lower, down from `set:UseAppDataFolder` (`settings_build_sys4reg_ini_path@0x4aa860`: mode 1 the local application
   data folder, `SHGetFolderPath` `0x801c`, then `RegFilePath` and `SYS4REG.INI`; otherwise the current folder). At 0
   it tries once. Not modelled: the port keeps `SYS4REG.INI` in the profile.
-- `system:LimitInactiveInput` and `system:LimitJoy` gate the XInput polls: real, to build (below).
+- `system:LimitInactiveInput` and `system:LimitJoy` gate the XInput polls: real, built (below).
 
 `set:BlankExtentMode` is in the text group above.
 
@@ -2275,27 +2275,30 @@ scripts run one reads its row first.
 - **The numbered save's graphics records are `0x300` bytes** (ops `0x19e`, `0x1a1`). A 4.72 record's dwords move so:
   `0` to `0x1a` stay, `0x1b` to `0x93` lie one on and `0x94` to `0xb8` four on; 4.82J's dwords `0x1b`, `0x95` to
   `0x97` and `0xbd` to `0xbf` are padding, which aligns the matrices to 16 bytes. The block's tag is `0x300`, and a
-  map node's value lies at `+0x20`. The drawings' map (`gfx+0x428`) is not saved. The port: `NativeGfxSaveLayout`
-  gains the `0x300` record and `NativeGfxPersistenceCodec` its offsets and default (`gfx_object_init_default@0x4caed0`),
-  which `Age482J`'s `SaveRules` choose (`numberedGfxRecordSize`, today `RotationCacheRecordSize`, `0x2e4`). Test: a
-  round trip under `Age482J` with values in all three runs (4.72's dwords `0x1a`, `0x1b` and `0xb8` at 4.82J's bytes
-  `0x68`, `0x70` and `0x2f0`).
+  map node's value lies at `+0x20`. The drawings' map (`gfx+0x428`) is not saved. The port (built 2026-11-30):
+  `NativeGfxSaveLayout.AlignedMatrixRecordSize` is the `0x300` record, whose `FieldOffset` places a 4.72 field, and
+  `NativeGfxPersistenceCodec` writes and reads through it, its default as `gfx_object_init_default@0x4caed0` fills one;
+  `Age482J`'s `SaveRules` choose it. A loaded record keeps its padding. Test:
+  `Age482JSavesInputAndAudioTests`, a round trip with values in all three runs (4.72's dwords `0x1a`, `0x1b` and
+  `0xb8` at 4.82J's bytes `0x68`, `0x70` and `0x2f0`), and a new object's default.
 - **`system:LimitInactiveInput`, and the pads' gate.** The `SYS4REG.INI` loader (`0x4ac440`, at `0x4ad8ab`) and writer
   (`engine_settings_write_sys4reg_ini@0x4adf90`, at `0x4aea08`) bind it after `LimitTouch`, registered as 0, so a
   native run writes 57 keys. The four XInput polls (the level poll at `0x49a6c1`, the edge poll at `0x499f35`, op
   `0x2f9`'s at `0x49979c`, op `0x2fb`'s at `0x49ab0d`) read no pad while the window is inactive when its bit 0 is set,
-  and none when `system:LimitJoy` is 1, which also keeps `input_query_joystick@0x49b2c0` from asking WinMM. The port:
-  `Age482J`'s `Settings` bind `Sys4RegIniKey("system", "LimitInactiveInput", "0")` after `LimitTouch`, and the XInput
-  reads of `InputBindings` honour both keys. Tests: the writer's 57 keys in order; no pad read while the window is
-  inactive with bit 0 set, or with `LimitJoy` 1.
+  and none when `system:LimitJoy` is 1, which also keeps `input_query_joystick@0x49b2c0` from asking WinMM. The
+  application's state is `ctx+0xab5fd`, which `age_main_window_proc@0x4e35b0` sets from WM_ACTIVATEAPP's wParam. The
+  port (built 2026-11-30): `Age482J`'s `Settings` bind `Sys4RegIniKey("system", "LimitInactiveInput", "0")` after
+  `LimitTouch`, and its `InputRules.PadLimits` makes `InputBindings.PadsReadable` gate the action poll, a pad button's
+  actions and ops `0x2f9` and `0x2fb`, asking both keys at each read; the front end reports focus as WM_ACTIVATEAPP
+  (`InputAndWaits.ApplicationActivated`). Tests (`Age482JSavesInputAndAudioTests`): the 57 keys in order, as the
+  store writes them; no pad read while the window is inactive with bit 0 set, or with `LimitJoy` 1.
 - **A movie's volume is linear** (op `0xc6`). `movie_put_volume@0x4a0b00` gives the media engine's `SetVolume`
   (`mf_media_engine_set_volume@0x49eda0`) v / 10⁴, v being the route's volume × master / 10⁴
   (`sound_apply_master_volume@0x43bb10`, `movie_apply_category_volume@0x43bcb0`, op `0x20f`'s start), and 0 for v at
-  0 or below; 4.72 gave DirectShow its mB curve. So at full master a route at 5000 is −6 dB (4.72 −10 dB). The port:
-  an audio rule for `Age482J` (a `LinearMovieVolume` beside `LinearVolume`) under which
-  `Audio.Mixer.PublishMovieStreamDb` gives the stream −`ToLinearDecibels(master)`, since the buses carry the level
-  and the master twice. Test: beside `AudioNativeTests`' `MovieStreamVolumeDb` test, master 5000 gives +6.02 dB on
-  the stream and full master 0.
+  0 or below; 4.72 gave DirectShow its mB curve. So at full master a route at 5000 is −6 dB (4.72 −10 dB). The port
+  (built 2026-11-30): `AudioRules.LinearMovieVolume`, `Age482J`'s, under which `Audio.Mixer.PublishMovieStreamDb`
+  gives the stream −`ToLinearDecibels(master)`, since the buses carry the level and the master twice. Test
+  (`Age482JSavesInputAndAudioTests`): master 5000 gives +6.02 dB on the stream and full master 0.
 - **The movies are H.264 and Windows Media** (ops `0x20f`, `0x236`, `0x241`). The eight `.MP4` are brand `mp42`
   with H.264 video and AAC audio; LOGO.WMV is ASF with WMV2 video and Windows Media Audio V8 (WMA version 2). LOGO
   plays LOGO.WMV (`0x200e`, op `0x20f`); OP, ED and the appends' ED play the opening and the endings by their
@@ -2324,6 +2327,48 @@ Settled since (2026-11-30, "4.82J's CMO meshes and leaves", above): the leaf dra
 Kit's BasicEffect, per vertex, its diffuse colour op `0x33f`'s and its ambient white; the CMO loader matches a
 material's texture name alone, upper-cased, against the catalog's names without case; and
 `dxtk_model_create_from_cmo` is DirectX Tool Kit's `Model::CreateFromCMO`, read line by line.
+
+**The shell, the settings and the saves (step 7, 2026-11-30).**
+- **The shell.** 4.82J's `AGERC.DLL` is packed: its resources are encrypted and its sections compressed, so it was
+  read from the running game, dumped whole with a late Frida attach (`build/games/tenmei/agerc-dump/`), and the live
+  bar with `GetMenuString`. Menus 110 and 124 equal 4.72's, and the live bar is 4.72's pruned one: ゲーム's 終了;
+  画面 with 画面表示, ウインドウサイズ初期化, ウインドウサイズ固定 and 画像の保存; メッセージ's four; 設定's four
+  dialog commands; ヘルプ. The in-game 設定's pages equal 4.72's but for one label of the 動作環境 page (dialog 105,
+  DirectX互換能力), which the port replaces with its own diagnostics. The start-up dialog's page 103 gains a
+  ゲームパッド combo (`0x423`: 常に有効, アクティブ時のみ有効, 入力を無視). It opens at 入力を無視 when system:LimitJoy
+  is 1, else at アクティブ時のみ有効 when LimitInactiveInput's bit 0 is set, else at 常に有効; OK writes LimitJoy 1
+  for 入力を無視 and LimitInactiveInput 1 for アクティブ時のみ有効, each 0 otherwise. The in-game 設定 never makes
+  that page. Of the settings keys the DLL names, 4.82J's adds `system:LimitInactiveInput` and drops
+  display:FullScreenWidth, FullScreenHeight and VertexProcessing, which 4.72's names. The two DLLs' code was not
+  compared instruction by instruction: with addresses masked, a diff of their first code sections gives 4,660
+  differing runs. The port: no change, since it has no start-up dialog and `Age482J`'s settings bind the new key
+  (above).
+- **The settings.** `tools/drive/scenarios/tenmei-options.steps` sets 4.72's options at the title, flips
+  ウインドウサイズ固定 twice and chooses ウインドウサイズ初期化, as `fuukan-options.steps` does. Both targets list the
+  same values at each `options` and leave byte-identical `SYS4REG.INI` files of 57 keys, `LimitInactiveInput=0`
+  after `LimitTouch` among them.
+- **The thumbnails are 32-bit BMPs.** Op `0x1ae` (`0x451df0`) writes through `gfx_surface_write_bmp_to_path@0x4c32f0`,
+  which copies the surface into a staging texture and writes it with `gfx_texture_write_bmp_by_format@0x4c2a00`:
+  formats `0x1c` (R8G8B8A8) and `0x57` (B8G8R8A8) as 32 bits, each pixel's B, G, R and alpha bytes, and `0x58`
+  (B8G8R8X8) as 24; the header keeps the older writer's `bfSize` (`sys4-format-notes.md`). F1's screenshot
+  (`engine_save_screenshot_bmp@0x42c670`, through `gfx_backbuffer_write_bmp_to_path@0x4c2680`) uses the same writer: a
+  native run wrote a 1600x900 32-bit `CG000000.BMP`. Op `0x1af` (`0x44c490`) decodes the file with the picture
+  decoder. The port (built 2026-11-30): `SaveRules.ThumbnailBitsPerPixel`, 32 in `Age482J`, which op `0x1ae` and the
+  screenshot write; `NumberedThumbnailCodec` reads 24 and 32 bits. Before, the port wrote 24 bits and refused a
+  native thumbnail (op `0x1af` gave 2). Test: `Age482JSavesInputAndAudioTests`, both depths' bytes and a round trip.
+- **The saves.** Native's numbered save carries the stamp `482J` (save version 3.30, graphics record `0x300`, 62
+  objects), as `Age482J`'s `Saves` say, and round-trips in the port's codec (`save-info`).
+  `tools/drive/scenarios/tenmei-save-load.steps` saves on SN0000's page 4 from MENU (保存, slot 1, はい) once the
+  page's 50-second pan has ended, reads page 5 and loads the save back to page 4. In fresh sandboxes the two targets'
+  saves of that page differ only in the time written, and their `.STH` files are byte-identical (230,454 bytes).
+  Each loads the other's, seeded with `drive.py --seed` (native from the port, the port from native), and shows the
+  other's thumbnail; the saves each then makes on the loaded page (slot 2) differ from each other only in the time,
+  and each differs from the save it loaded by the same 8 rows (surfaces `0x13`, `0xc3`, `0xc4` and `0xc6` made;
+  globals `0x3ef`, `0x1777`, `0x1b5f` and `font_setup_state`). The shared `SAVE.DAT`s after the
+  cross loads hold the same cells and unlocks. One unlock differs on a fresh run: native marks LOGO.WMV (`0x200e`)
+  seen when LOGO plays it, and the port, which reads no `.WMV` (the movies' row above), never opens it.
+  `save-diff` leaves out the padding of a `0x300` record (`NativeGfxSaveLayout.IsPadding`), which native never
+  writes, so it holds stack or heap residue. `Profiles/tenmei.json` writes since.
 
 ### 天結いキャッスルマイスター against 封緘のグラセスタ, triaged (2026-11-30)
 

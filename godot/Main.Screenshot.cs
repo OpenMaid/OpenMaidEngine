@@ -22,7 +22,8 @@ public partial class Main
         _desktopDirectoryOverride = ArgumentValue(userArgs, "--desktop-dir");
         _gameExecutableDirectory = gameRoot;
         _useAppDataFolder = useAppDataFolder;
-        _screenshots = new ScreenshotBmpStore(DesktopDirectory);
+        _screenshots = new ScreenshotBmpStore(DesktopDirectory,
+                                              bitsPerPixel: _engineBuild.Rules.Saves.ThumbnailBitsPerPixel);
     }
 
     /// <summary>SHGetFolderPathA(CSIDL_DESKTOPDIRECTORY | CSIDL_FLAG_CREATE): the folder, created when missing.</summary>

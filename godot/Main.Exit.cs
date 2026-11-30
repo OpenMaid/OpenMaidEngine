@@ -50,9 +50,11 @@ public partial class Main
                 break;
             case NotificationApplicationFocusIn:
                 SetMenuBarActive(true);
+                _waits?.ApplicationActivated(true);   // WM_ACTIVATEAPP: AGE 4.82J's pad polls test it
                 break;
             case NotificationApplicationFocusOut:
                 SetMenuBarActive(false);   // an inactive window grays its bar; deactivation ends a menu loop
+                _waits?.ApplicationActivated(false);
                 HideMenuStrip("the window lost focus");   // WM_ACTIVATE(WA_INACTIVE) on the strip
                 break;
         }

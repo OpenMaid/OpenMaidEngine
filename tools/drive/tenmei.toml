@@ -22,6 +22,13 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "start.previous" = [912, 688]    # the card's left arrow (PgUp)
 "start.next" = [1366, 688]       # the card's right arrow (PgDn)
 "start.begin" = [1140, 688]      # the card's name plate: starts its scenario
+# MENU, a page's right click (read from native on 2026-11-30): five medallions, タイトルへ戻る above, 保存 (SAVE),
+# 情報 and 読込 (LOAD) across, 環境設定 (OPTION) below. SAVE: ten slots a page, 70 px apart from 000 at y 135; SBUNKI asks
+# セーブしますか？ or ロードしますか？ with はい above いいえ.
+"menu.save" = [640, 360]
+"menu.load" = [960, 360]
+"slot.1" = [800, 205]            # SAVE 001, SAVE01.DAT
+"confirm.yes" = [800, 414]       # はい
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch, as 封緘のグラセスタ's (4.82J binds
 # the same display keys as 4.72). A new profile starts in full screen, which a spawned AGE cannot create: it shows

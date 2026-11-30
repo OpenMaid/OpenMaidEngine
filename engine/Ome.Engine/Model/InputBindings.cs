@@ -89,6 +89,28 @@ public sealed class InputBindings
     /// there is no pad. 0 in every build before 4.82J, which has no op 0x30c.</summary>
     public int PadMode { get; set; }
 
+    /// <summary>Whether the application is active, as the front end reports it: AGE 4.82J's <c>ctx+0xab5fd</c>, which
+    /// its window procedure sets from WM_ACTIVATEAPP's wParam (<c>age_main_window_proc@0x4e35b0</c>, at
+    /// <c>0x4e380e</c> and <c>0x4e385a</c>). Only <see cref="InputRules.PadLimits"/> reads it.</summary>
+    public bool ApplicationActive { get; set; } = true;
+
+    /// <summary>system:LimitJoy and system:LimitInactiveInput, asked at each read of the pads as native's polls ask the
+    /// settings store. The interpreter gives SYS4REG.INI's; without one both are 0, their registered defaults.</summary>
+    public Func<(int LimitJoy, int LimitInactiveInput)> PadLimitSettings { get; set; } = static () => (0, 0);
+
+    /// <summary>Whether a poll reads the pads. Under <see cref="InputRules.PadLimits"/> (AGE 4.82J) no pad is read while
+    /// system:LimitJoy is 1, or while system:LimitInactiveInput's bit 0 is set and the application is inactive
+    /// (<see cref="ApplicationActive"/>); the builds before it always read them.</summary>
+    public bool PadsReadable
+    {
+        get
+        {
+            if (!Rules.PadLimits) return true;
+            (int limitJoy, int limitInactiveInput) = PadLimitSettings();
+            return limitJoy != 1 && ((limitInactiveInput & 1) == 0 || ApplicationActive);
+        }
+    }
+
     /// <summary>Pad mode bit 0: the pads are read through XInput.</summary>
     public const int PadModeXInput = 1;
 
@@ -173,7 +195,7 @@ public sealed class InputBindings
 
     public int JoystickButtonActionMask(int physicalButton)
     {
-        if ((uint)physicalButton >= 32) return 0;
+        if ((uint)physicalButton >= 32 || !PadsReadable) return 0;
         return JoystickButtonActions(physicalButton);
     }
 
@@ -279,6 +301,7 @@ public sealed class InputBindings
             if ((_heldMouseButtons & (1u << button)) != 0)
                 mask |= 1 << ((_mouseButtonSlots[button] + 4) & 31);
 
+        if (!PadsReadable) return mask;
         if ((PadMode & PadModeXInput) != 0) return mask | XInputActions();
         if ((PadMode & PadModeNoWinMM) != 0) return mask;
 

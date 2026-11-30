@@ -16,8 +16,7 @@
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "tenmei",
-    "writesEnabled": false,
-    "readOnlyReason": "天冥のコンキスタ is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "writesEnabled": true,
     "magic": "S4SD",
     "gameId": "天冥のコンキスタ",
     "expectedPackedSaveVersion": 330,

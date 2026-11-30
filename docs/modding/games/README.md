@@ -240,7 +240,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Catalog revision | `S4IC482` |
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/tenmei/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/tenmei/` of the engine's data folder) |
 | OMS modules | `tenmei.globals`, `tenmei.scripts` (generated); `tenmei.adv` ([its source in `tenmei-base`](../../../mods/tenmei-base/oms/adv.oms)) |
 | Speakers | 62 in `tenmei.adv`'s `enum speaker` |
 | Tables | `scene[10000]` (6 fields), `cg_gallery_entry[3000]` (5 fields), `replay[400]` (4 fields), `music[100]` (5 fields), `bgm_position[100]` (1 fields), `room_guide[20]` (6 fields), `glossary_entry[1000]` (5 fields), `profile[1000]` (7 fields), `rules_entry[1000]` (3 fields), `tutorial[1000]` (2 fields), `option_item[4000]` (4 fields), `option_control[8000]` (5 fields), `new_game_setting[40]` (3 fields), `speaker[1000]` (3 fields), `unit[1000]` (18 fields), `voice_setting[1000]` (7 fields), `class[1000]` (23 fields), `class_change[1000]` (7 fields), `awakening_goal[30000]` (10 fields), `class_look[1]` (2 fields), `roster[1000]` (13 fields), `item[4000]` (26 fields), `item_growth[4000]` (3 fields), `skill[2000]` (32 fields), `routine_step[1000]` (9 fields), `battle_animation[2000]` (5 fields), `battle_effect_part[10]` (12 fields), `land_kind[100]` (4 fields), `object_kind[1000]` (18 fields), `stage[1000]` (34 fields), `stage_briefing[1000]` (2 fields), `mission[1000]` (13 fields), `map_setting[1]` (3 fields), `map_row[22]` (5 fields), `unit_setup[50]` (22 fields) ([reference](../../global-reference-tenmei.md)) |

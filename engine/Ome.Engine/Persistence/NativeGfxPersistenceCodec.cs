@@ -57,8 +57,11 @@ public static class NativeGfxPersistenceCodec
             DecodeObject(state.RangeTransformRecord, state.LegacyTightGfxLayout));
     }
 
+    // The offsets below are a 4.33G record's (NativeGfxSaveLayout.RotationCacheRecordSize); At places those from the
+    // first matrix on in the build's record.
     private static byte[] EncodeObject(GfxState.GfxObject value, NativeGfxSaveLayout layout)
     {
+        int At(int offset) => layout.FieldOffset(offset);
         byte[] raw = value.NativePersistenceRecord?.Length == layout.RecordSize
             ? value.NativePersistenceRecord.ToArray()
             : CreateDefaultObjectRecord(layout.RecordSize);
@@ -95,49 +98,49 @@ public static class NativeGfxPersistenceCodec
         WriteInt(raw, 0x60, unchecked((int)value.Color));
         WriteInt(raw, 0x64, unchecked((int)value.OneShotColorTarget));
         WriteInt(raw, 0x68, value.TransformMarked ? 1 : 0);
-        WriteScaleMatrix(raw, 0x6c, value.ScaleCurrent);
-        WriteScaleMatrix(raw, 0xac, value.ScaleTarget);
-        WriteRotationMatrix(raw, 0xec, value.RotationCurrent);
-        WriteRotationMatrix(raw, 0x12c, value.RotationTarget);
-        WriteTranslationMatrix(raw, 0x16c, value.TranslationCurrent);
-        WriteTranslationMatrix(raw, 0x1ac, value.TranslationTarget);
-        WriteFloat(raw, 0x1ec, value.RotationCurrent.X);
-        WriteFloat(raw, 0x1f0, value.RotationCurrent.Y);
-        WriteFloat(raw, 0x1f4, value.RotationCurrent.Z);
-        WriteFloat(raw, 0x1f8, value.RotationTarget.X);
-        WriteFloat(raw, 0x1fc, value.RotationTarget.Y);
-        WriteFloat(raw, 0x200, value.RotationTarget.Z);
-        WriteFloat(raw, 0x204, value.RotationCurrent.Angle);
-        WriteFloat(raw, 0x208, value.RotationTarget.Angle);
-        WriteInt(raw, 0x20c, EncodeNativeStart(value.ColorStart));
-        WriteInt(raw, 0x210, EncodeNativeStart(value.ScaleCycleStartMs));
-        WriteInt(raw, 0x214, EncodeNativeStart(value.RotationStartMs));
-        WriteInt(raw, 0x218, EncodeNativeStart(value.TranslationCycleStartMs));
-        WriteInt(raw, 0x21c, EncodeNativeStart(value.SrcStart));
-        WriteInt(raw, 0x220, unchecked((int)value.ColorPeriod));
-        WriteInt(raw, 0x224, unchecked((int)value.ScaleCyclePeriodMs));
-        WriteInt(raw, 0x228, unchecked((int)value.RotationPeriodMs));
-        WriteInt(raw, 0x22c, unchecked((int)value.TranslationCyclePeriodMs));
-        WriteInt(raw, 0x230, unchecked((int)value.SrcPeriod));
-        WriteInt(raw, 0x234, unchecked((int)value.SrcOneShotFlags));
+        WriteScaleMatrix(raw, At(0x6c), value.ScaleCurrent);
+        WriteScaleMatrix(raw, At(0xac), value.ScaleTarget);
+        WriteRotationMatrix(raw, At(0xec), value.RotationCurrent);
+        WriteRotationMatrix(raw, At(0x12c), value.RotationTarget);
+        WriteTranslationMatrix(raw, At(0x16c), value.TranslationCurrent);
+        WriteTranslationMatrix(raw, At(0x1ac), value.TranslationTarget);
+        WriteFloat(raw, At(0x1ec), value.RotationCurrent.X);
+        WriteFloat(raw, At(0x1f0), value.RotationCurrent.Y);
+        WriteFloat(raw, At(0x1f4), value.RotationCurrent.Z);
+        WriteFloat(raw, At(0x1f8), value.RotationTarget.X);
+        WriteFloat(raw, At(0x1fc), value.RotationTarget.Y);
+        WriteFloat(raw, At(0x200), value.RotationTarget.Z);
+        WriteFloat(raw, At(0x204), value.RotationCurrent.Angle);
+        WriteFloat(raw, At(0x208), value.RotationTarget.Angle);
+        WriteInt(raw, At(0x20c), EncodeNativeStart(value.ColorStart));
+        WriteInt(raw, At(0x210), EncodeNativeStart(value.ScaleCycleStartMs));
+        WriteInt(raw, At(0x214), EncodeNativeStart(value.RotationStartMs));
+        WriteInt(raw, At(0x218), EncodeNativeStart(value.TranslationCycleStartMs));
+        WriteInt(raw, At(0x21c), EncodeNativeStart(value.SrcStart));
+        WriteInt(raw, At(0x220), unchecked((int)value.ColorPeriod));
+        WriteInt(raw, At(0x224), unchecked((int)value.ScaleCyclePeriodMs));
+        WriteInt(raw, At(0x228), unchecked((int)value.RotationPeriodMs));
+        WriteInt(raw, At(0x22c), unchecked((int)value.TranslationCyclePeriodMs));
+        WriteInt(raw, At(0x230), unchecked((int)value.SrcPeriod));
+        WriteInt(raw, At(0x234), unchecked((int)value.SrcOneShotFlags));
         bool srcCells = value.SrcAnim || value.SrcOneShotEnabled;
-        WriteInt(raw, 0x238, srcCells ? unchecked((int)value.SrcFrameCount) : 0);
-        WriteInt(raw, 0x23c, srcCells ? unchecked((int)value.SrcColumns) : 0);
+        WriteInt(raw, At(0x238), srcCells ? unchecked((int)value.SrcFrameCount) : 0);
+        WriteInt(raw, At(0x23c), srcCells ? unchecked((int)value.SrcColumns) : 0);
         if (value.ColorAnim)
-            WriteInt(raw, 0x240, unchecked((int)value.ColorTarget));
-        WriteVector(raw, 0x244, value.RotationAxis);
-        WriteScaleMatrix(raw, 0x250, value.ScaleCycleTarget);
-        WriteTranslationMatrix(raw, 0x290, value.TranslationCycleTarget);
-        WriteInt(raw, 0x2d0, unchecked((int)value.OneShotAnimationControlFlags));
+            WriteInt(raw, At(0x240), unchecked((int)value.ColorTarget));
+        WriteVector(raw, At(0x244), value.RotationAxis);
+        WriteScaleMatrix(raw, At(0x250), value.ScaleCycleTarget);
+        WriteTranslationMatrix(raw, At(0x290), value.TranslationCycleTarget);
+        WriteInt(raw, At(0x2d0), unchecked((int)value.OneShotAnimationControlFlags));
         if (layout.HasRotationCache)
         {
             var rotation = value.EvaluatedRotationCache
                 ?? (value.RotationCurrent.X, value.RotationCurrent.Y, value.RotationCurrent.Z,
                     value.RotationCurrent.Angle * Math.PI / 180.0);
-            WriteFloat(raw, 0x2d4, rotation.Item1);
-            WriteFloat(raw, 0x2d8, rotation.Item2);
-            WriteFloat(raw, 0x2dc, rotation.Item3);
-            WriteFloat(raw, 0x2e0, rotation.Item4);
+            WriteFloat(raw, At(0x2d4), rotation.Item1);
+            WriteFloat(raw, At(0x2d8), rotation.Item2);
+            WriteFloat(raw, At(0x2dc), rotation.Item3);
+            WriteFloat(raw, At(0x2e0), rotation.Item4);
         }
         return raw;
     }
@@ -145,6 +148,7 @@ public static class NativeGfxPersistenceCodec
     private static GfxState.GfxObject DecodeObject(ReadOnlySpan<byte> raw, bool legacyTightLayout)
     {
         NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(raw.Length);
+        int At(int offset) => layout.FieldOffset(offset);
         int left = ReadInt(raw, 8), top = ReadInt(raw, 0x0c);
         int right = ReadInt(raw, 0x10), bottom = ReadInt(raw, 0x14);
         int flags = ReadInt(raw, 0);
@@ -182,43 +186,43 @@ public static class NativeGfxPersistenceCodec
             HasColor = ReadInt(raw, 0x60) != -1,
             OneShotColorTarget = unchecked((uint)ReadInt(raw, 0x64)),
             TransformMarked = ReadInt(raw, 0x68) != 0,
-            ScaleCurrent = ReadScale(raw, 0x6c),
-            ScaleTarget = ReadScale(raw, 0xac),
-            TranslationCurrent = ReadMatrixTranslation(raw, 0x16c),
-            V16c = ReadMatrixTranslation(raw, 0x16c),
-            TranslationTarget = ReadMatrixTranslation(raw, 0x1ac),
+            ScaleCurrent = ReadScale(raw, At(0x6c)),
+            ScaleTarget = ReadScale(raw, At(0xac)),
+            TranslationCurrent = ReadMatrixTranslation(raw, At(0x16c)),
+            V16c = ReadMatrixTranslation(raw, At(0x16c)),
+            TranslationTarget = ReadMatrixTranslation(raw, At(0x1ac)),
             RotationCurrent = (
-                ReadFloat(raw, 0x1ec), ReadFloat(raw, 0x1f0), ReadFloat(raw, 0x1f4),
-                ReadFloat(raw, 0x204)),
+                ReadFloat(raw, At(0x1ec)), ReadFloat(raw, At(0x1f0)), ReadFloat(raw, At(0x1f4)),
+                ReadFloat(raw, At(0x204))),
             RotationTarget = (
-                ReadFloat(raw, 0x1f8), ReadFloat(raw, 0x1fc), ReadFloat(raw, 0x200),
-                ReadFloat(raw, 0x208)),
+                ReadFloat(raw, At(0x1f8)), ReadFloat(raw, At(0x1fc)), ReadFloat(raw, At(0x200)),
+                ReadFloat(raw, At(0x208))),
             EvaluatedRotationCache = layout.HasRotationCache
-                ? (ReadFloat(raw, 0x2d4), ReadFloat(raw, 0x2d8), ReadFloat(raw, 0x2dc), ReadFloat(raw, 0x2e0))
+                ? (ReadFloat(raw, At(0x2d4)), ReadFloat(raw, At(0x2d8)), ReadFloat(raw, At(0x2dc)), ReadFloat(raw, At(0x2e0)))
                 : null,
-            ColorStart = DecodeNativeStart(ReadInt(raw, 0x20c)),
-            ScaleCycleStartMs = DecodeNativeStart(ReadInt(raw, 0x210)),
-            RotationStartMs = DecodeNativeStart(ReadInt(raw, 0x214)),
-            TranslationCycleStartMs = DecodeNativeStart(ReadInt(raw, 0x218)),
-            SrcStart = DecodeNativeStart(ReadInt(raw, 0x21c)),
-            ColorPeriod = ReadInt(raw, 0x220),
-            ScaleCyclePeriodMs = ReadInt(raw, 0x224),
-            RotationPeriodMs = ReadInt(raw, 0x228),
-            TranslationCyclePeriodMs = ReadInt(raw, 0x22c),
-            SrcPeriod = ReadInt(raw, 0x230),
-            SrcOneShotFlags = ReadInt(raw, 0x234),
-            SrcFrameCount = Math.Max(1, ReadInt(raw, 0x238)),
-            SrcColumns = Math.Max(1, ReadInt(raw, 0x23c)),
-            ColorTarget = unchecked((uint)ReadInt(raw, 0x240)),
-            RotationAxis = ReadVector(raw, 0x244),
-            ScaleCycleTarget = ReadScale(raw, 0x250),
-            TranslationCycleTarget = ReadMatrixTranslation(raw, 0x290),
-            OneShotAnimationControlFlags = unchecked((uint)ReadInt(raw, 0x2d0)),
-            ScaleCycleEnabled = (flags & 4) != 0 && ReadInt(raw, 0x224) > 0,
-            RotationEnabled = (flags & 4) != 0 && ReadInt(raw, 0x228) > 0,
-            TranslationCycleEnabled = (flags & 4) != 0 && ReadInt(raw, 0x22c) > 0,
-            SrcAnim = (flags & 4) != 0 && ReadInt(raw, 0x238) > 1,
-            ColorAnim = (flags & 4) != 0 && ReadInt(raw, 0x220) > 0,
+            ColorStart = DecodeNativeStart(ReadInt(raw, At(0x20c))),
+            ScaleCycleStartMs = DecodeNativeStart(ReadInt(raw, At(0x210))),
+            RotationStartMs = DecodeNativeStart(ReadInt(raw, At(0x214))),
+            TranslationCycleStartMs = DecodeNativeStart(ReadInt(raw, At(0x218))),
+            SrcStart = DecodeNativeStart(ReadInt(raw, At(0x21c))),
+            ColorPeriod = ReadInt(raw, At(0x220)),
+            ScaleCyclePeriodMs = ReadInt(raw, At(0x224)),
+            RotationPeriodMs = ReadInt(raw, At(0x228)),
+            TranslationCyclePeriodMs = ReadInt(raw, At(0x22c)),
+            SrcPeriod = ReadInt(raw, At(0x230)),
+            SrcOneShotFlags = ReadInt(raw, At(0x234)),
+            SrcFrameCount = Math.Max(1, ReadInt(raw, At(0x238))),
+            SrcColumns = Math.Max(1, ReadInt(raw, At(0x23c))),
+            ColorTarget = unchecked((uint)ReadInt(raw, At(0x240))),
+            RotationAxis = ReadVector(raw, At(0x244)),
+            ScaleCycleTarget = ReadScale(raw, At(0x250)),
+            TranslationCycleTarget = ReadMatrixTranslation(raw, At(0x290)),
+            OneShotAnimationControlFlags = unchecked((uint)ReadInt(raw, At(0x2d0))),
+            ScaleCycleEnabled = (flags & 4) != 0 && ReadInt(raw, At(0x224)) > 0,
+            RotationEnabled = (flags & 4) != 0 && ReadInt(raw, At(0x228)) > 0,
+            TranslationCycleEnabled = (flags & 4) != 0 && ReadInt(raw, At(0x22c)) > 0,
+            SrcAnim = (flags & 4) != 0 && ReadInt(raw, At(0x238)) > 1,
+            ColorAnim = (flags & 4) != 0 && ReadInt(raw, At(0x220)) > 0,
             OneShotColorEnabled = ReadInt(raw, 0x4c) > 0,
             ScaleEnabled = ReadInt(raw, 0x50) > 0,
             RotationChannelEnabled = ReadInt(raw, 0x54) > 0,
@@ -332,19 +336,23 @@ public static class NativeGfxPersistenceCodec
     private static long DecodeNativeStart(int value)
         => value == 0 ? -1 : value;
 
+    // A new object's record, as gfx_object_init_default fills one (4.82J's @0x4caed0 leaves the padding of its aligned
+    // record unwritten): the colours and the cyclic colour's target -1, the eight matrices the identity, the rest 0.
     private static byte[] CreateDefaultObjectRecord(int recordSize)
     {
+        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(recordSize);
         byte[] raw = new byte[recordSize];
         WriteInt(raw, 0x60, -1);
         WriteInt(raw, 0x64, -1);
         foreach (int matrixOffset in new[] { 0x6c, 0xac, 0xec, 0x12c, 0x16c, 0x1ac, 0x250, 0x290 })
         {
-            WriteFloat(raw, matrixOffset, 1);
-            WriteFloat(raw, matrixOffset + 0x14, 1);
-            WriteFloat(raw, matrixOffset + 0x28, 1);
-            WriteFloat(raw, matrixOffset + 0x3c, 1);
+            int at = layout.FieldOffset(matrixOffset);
+            WriteFloat(raw, at, 1);
+            WriteFloat(raw, at + 0x14, 1);
+            WriteFloat(raw, at + 0x28, 1);
+            WriteFloat(raw, at + 0x3c, 1);
         }
-        WriteInt(raw, 0x240, -1);
+        WriteInt(raw, layout.FieldOffset(0x240), -1);
         return raw;
     }
 

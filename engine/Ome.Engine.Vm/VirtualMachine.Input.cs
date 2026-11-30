@@ -323,12 +323,14 @@ public sealed partial class VirtualMachine : IInterpreterInput
 
     // 0x2f9 (out present)(out x)(out y)(out z)(out r)(out u)(out v): joystick 0's six axes, each its position over
     // the caps' range (op_0x2f9_read_joystick_axes@0x430500 of AGE 4.45D; InputBindings.ReadJoystickAxes). Without a
-    // joystick native writes 0 and leaves the six as the handler's stack holds them; the port writes 0.
+    // joystick native writes 0 and leaves the six as the handler's stack holds them; the port writes 0. AGE 4.82J's
+    // reader (input_read_xinput_axes@0x499720) does that too while its settings gate the pads
+    // (InputBindings.PadsReadable).
     private StepResult OpReadJoystickAxes(Instruction ins, int pc)
     {
         var a = ins.Args;
         Span<float> axes = stackalloc float[InputBindings.JoystickAxisCount];
-        bool present = _waits.JoystickButtonCount > 0;
+        bool present = _waits.JoystickButtonCount > 0 && InputBindings.PadsReadable;
         if (present) InputBindings.ReadJoystickAxes(_waits.InputClockMilliseconds, axes);
         Write(a[0], present ? 1 : 0);
         for (int axis = 0; axis < axes.Length; axis++) WriteFloat(a[axis + 1], axes[axis]);
@@ -385,10 +387,13 @@ public sealed partial class VirtualMachine : IInterpreterInput
     // 0x2fb (out buttons): joystick 0's held buttons from a fresh poll, else 0 (op_0x2fb_read_joystick_buttons@0x4305c0
     // of AGE 4.45D; InputBindings.ReadJoystickButtons). Native also gives 0 while the input manager's polling is off
     // (+0x1a60, which window deactivation and the fullscreen strip clear); the port has no such switch, as input from
-    // the front end stops arriving then.
+    // the front end stops arriving then. AGE 4.82J's reader (input_read_xinput_buttons@0x49aac0) gives 0 while its
+    // settings gate the pads (InputBindings.PadsReadable).
     private StepResult OpReadJoystickButtons(Instruction ins, int pc)
     {
-        uint buttons = _waits.JoystickButtonCount > 0 ? InputBindings.ReadJoystickButtons(_waits.InputClockMilliseconds) : 0;
+        uint buttons = _waits.JoystickButtonCount > 0 && InputBindings.PadsReadable
+            ? InputBindings.ReadJoystickButtons(_waits.InputClockMilliseconds)
+            : 0;
         Write(ins.Args[0], unchecked((int)buttons));
         return StepResult.Next;
     }

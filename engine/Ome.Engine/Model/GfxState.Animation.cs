@@ -450,10 +450,10 @@ public sealed partial class GfxState
 
         // Preserve drop-in numbered-save compatibility for all five cyclic channels. The ten native
         // timing dwords form one contiguous range.
-        if (o.NativePersistenceRecord is { Length: >= 0x234 } raw)
+        if (o.NativePersistenceRecord is { } raw && Persistence.NativeGfxSaveLayout.IsSupported(raw.Length))
         {
             raw[0] &= 0xfb;
-            System.Array.Clear(raw, 0x20c, 0x28);
+            System.Array.Clear(raw, Persistence.NativeGfxSaveLayout.FromRecordSize(raw.Length).FieldOffset(0x20c), 0x28);
         }
     }
 

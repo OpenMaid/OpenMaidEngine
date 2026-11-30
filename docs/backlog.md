@@ -748,13 +748,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-tenmei/`).
   - **Step 4, the triage, is done (2026-11-30):** every one of the 199 rows has a disposition (`engine-re.md`,
-    "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 70 noise, 6 built or designed elsewhere, 2 the same in
-    practice, 4 not modelled, 105 run by no script, and 12 real ones to build: the numbered save's 0x300-byte graphics
+    "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 69 noise, 6 built or designed elsewhere, 2 the same in
+    practice, 4 not modelled, 105 run by no script, and 13 real ones to build: the numbered save's 0x300-byte graphics
     records (ops `0x19e`, `0x1a1`), `system:LimitInactiveInput` and the pads' gate, a movie's linear volume (op
-    `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the leaves (ops
-    `0x329`, `0x32d` to `0x32f`, `0x33f`; built 2026-11-30 on `feature/tenmei-3d`, and the leaves are tinted after all:
-    `engine-re.md`, "4.82J's CMO meshes and leaves"), and the clone's copy of a drawing (op `0x21d`, built with the
-    Direct2D drawing).
+    `0xc6`), the thumbnails' 32 bits (ops `0x1ae`, `0x1af`, read as noise at step 4 and corrected at step 7), the
+    movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the leaves (ops `0x329`,
+    `0x32d` to `0x32f`, `0x33f`; the leaves are tinted after all: `engine-re.md`, "4.82J's CMO meshes and leaves"),
+    and the clone's copy of a drawing (op `0x21d`, built with the Direct2D drawing). All but the codecs are built
+    (2026-11-30: `Age482J`'s rules, `Age482JSavesInputAndAudioTests`, `Age482JSceneEffectsTests`).
   - **4.82J's leaves are not depth-tested, and no stage's leaves were compared with native.** Native draws them in the
     leaves' order with a depth buffer cleared every frame, so a nearer leaf drawn earlier hides what lies behind it,
     its transparent texels included; the port, whose polygon items have no depth, lowers them farthest first
@@ -767,7 +768,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     ASF with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
     the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a
     new `deps-ffmpeg` release, which the workflow publishes only when dispatched, and H.264 and AAC are the user's
-    decision. Done when the shim opens all nine and decodes a frame and audio of each.
+    decision. The resource map takes only `.AGF` and `.MPG` as movies too (`ResourceMap.IsMovie`; `ReadMovie` wants
+    an MPEG program stream), so the port never opens LOGO.WMV and its `SAVE.DAT` never marks it seen (unlock
+    `0x200e`), as native's does once LOGO has played it (`engine-re.md`, the triage's step 7). Done when the shim
+    opens all nine and decodes a frame and audio of each, and a run marks LOGO.WMV seen.
   - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
     a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
     a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
@@ -777,6 +781,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     "Driving native AGE"). Since op `0x30c` (the pad mode, `Age482JPadModeTests`) and the Direct2D drawing
     (`superpowers/specs/2026-11-30-direct2d-drawing-design.md`, its §9) the port's natural boot reaches SN0000's first
     page, and the scenario passes on the port too; the natural boot test and the full level's terminal gate check it.
+  - **Step 7's settings, shell and saves are done (2026-11-30, on `feature/tenmei-p3`):** the shell needs no
+    `ShellRules` change, `tenmei-options.steps` leaves byte-identical `SYS4REG.INI` files on both targets, and each
+    target loads the other's saves with only the time differing (`tenmei-save-load.steps`); the profile writes
+    (`engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
   - **Step 9 is done (2026-11-30), M2's work** (on `feature/tenmei-m2`; the manifest's `support` entry is left to the
     branch that raises it). The data document `tenmei-data-tables.md` (the boot and its options, the 30 tables INIT2
     calls, the four appends' AUTORUN, the 9 hook chains and the 4 tables run on demand, laid out on the executed boot

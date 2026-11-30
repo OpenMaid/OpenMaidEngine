@@ -13,7 +13,11 @@ namespace Ome.Engine.Natives;
 // (IInterpreterInput). While no engine thread runs, an event is routed at once.
 public sealed partial class InputAndWaits
 {
-    private enum InputKind { Pointer, Wheel, HorizontalWheel, Button, Key, JoystickButton, JoystickAxis, JoystickPov, HoldKey, Advance }
+    private enum InputKind
+    {
+        Pointer, Wheel, HorizontalWheel, Button, Key, JoystickButton, JoystickAxis, JoystickPov, HoldKey, Advance,
+        ApplicationActive,
+    }
 
     private readonly record struct InputEvent(InputKind Kind, int A, int B = 0, int C = 0, bool Pressed = false,
                                               double Value = 0);
@@ -113,6 +117,10 @@ public sealed partial class InputAndWaits
     /// <see cref="InputBindings.JoystickPovCentered"/> when let go.</summary>
     public void JoystickPov(int hundredthsOfDegree) => Queue(new(InputKind.JoystickPov, hundredthsOfDegree));
 
+    /// <summary>The application became active or inactive, as WM_ACTIVATEAPP tells native (AGE 4.82J's pad polls read
+    /// it under system:LimitInactiveInput; <see cref="InputRules.PadLimits"/>).</summary>
+    public void ApplicationActivated(bool active) => Queue(new(InputKind.ApplicationActive, 0, Pressed: active));
+
     /// <summary>A key held from launch (the --hold-skip Ctrl): the bindings see it held, and no trigger is routed,
     /// since no press arrived.</summary>
     public void HoldKeyFromLaunch(int virtualKey) => Queue(new(InputKind.HoldKey, virtualKey));
@@ -185,6 +193,7 @@ public sealed partial class InputAndWaits
             case InputKind.JoystickButton: RouteJoystickButton(input.A, input.Pressed); break;
             case InputKind.JoystickAxis: _interpreter.UpdateJoystickAxisState(input.A, input.Value); break;
             case InputKind.JoystickPov: _interpreter.UpdateJoystickPovState(input.A); break;
+            case InputKind.ApplicationActive: _interpreter.UpdateApplicationActive(input.Pressed); break;
             case InputKind.HoldKey: _interpreter.UpdateKeyboardVirtualKeyState(input.A, true); break;
             case InputKind.Advance:
                 Volatile.Write(ref _advanceQueued, 0);
@@ -399,6 +408,7 @@ public sealed partial class InputAndWaits
         public int UpdateJoystickButtonState(int physicalButton, bool pressed) => 0;
         public void UpdateJoystickAxisState(int axis, double value) { }
         public void UpdateJoystickPovState(int hundredthsOfDegree) { }
+        public void UpdateApplicationActive(bool active) { }
         public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
             => MouseWheelOutcome.Dropped;
         public MouseWheelOutcome ApplyMouseHorizontalWheel(int delta) => MouseWheelOutcome.Dropped;

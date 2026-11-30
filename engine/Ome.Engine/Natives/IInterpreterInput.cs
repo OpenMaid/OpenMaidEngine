@@ -23,6 +23,9 @@ public interface IInterpreterInput
     /// <summary>The joystick's POV in hundredths of a degree clockwise from up, or 0xffff when it is not pressed
     /// (<c>JOYINFOEX.dwPOV</c>).</summary>
     void UpdateJoystickPovState(int hundredthsOfDegree);
+    /// <summary>The application became active or inactive (WM_ACTIVATEAPP), which AGE 4.82J's pad polls test
+    /// (<see cref="Model.InputRules.PadLimits"/>).</summary>
+    void UpdateApplicationActive(bool active);
     /// <summary>Route one WM_MOUSEWHEEL delta as age_main_window_proc and the ADV services do.</summary>
     MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing);
     /// <summary>Route one WM_MOUSEHWHEEL delta as AGE 4.38D's age_main_window_proc does.</summary>

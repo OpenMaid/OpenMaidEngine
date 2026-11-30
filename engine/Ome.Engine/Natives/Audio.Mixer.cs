@@ -95,22 +95,25 @@ public sealed partial class Audio
         return Db(Level(master));
     }
 
-    // A movie's stream volume under AGE 4.72's law: its movies keep DirectShow's curve with the master once
-    // (route volume × master / 10⁴, movie_put_volume@0x4e2fb0), and the port's buses give it the linear law with the
-    // master twice, so the stream takes the difference. Where either level is silent, the buses already are.
+    // A movie's stream volume under AGE 4.72's law: a movie gets route volume × master / 10⁴ (movie_put_volume@0x4e2fb0),
+    // the master once, through DirectShow's curve, or as a linear amplitude under AudioRules.LinearMovieVolume (4.82J's
+    // movie_put_volume@0x4a0b00); the port's buses give it the linear law with the master twice, so the stream takes the
+    // difference. Where either level is silent, the buses already are.
     private void PublishMovieStreamDb(int category, int basisPoints, int masterBasisPoints)
     {
         int level = Level(basisPoints), master = Level(masterBasisPoints);
+        int movie = (int)((long)level * master / FullLevel);
         float db = level == 0 || master == 0
             ? 0f
-            : NativeAudioVolume.ToDecibels((int)((long)level * master / FullLevel))
+            : (_linearMovieVolume ? NativeAudioVolume.ToLinearDecibels(movie) : NativeAudioVolume.ToDecibels(movie))
               - 2 * NativeAudioVolume.ToLinearDecibels(master) - NativeAudioVolume.ToLinearDecibels(level);
         Volatile.Write(ref _movieStreamDbBits[category], BitConverter.SingleToInt32Bits(db));
     }
 
     /// <summary>The volume a movie's stream through a category's bus takes on top of the buses: 0 dB but under AGE
-    /// 4.72's law, where its movies keep DirectShow's curve (<see cref="AudioRules.LinearVolume"/>). Any thread may ask;
-    /// the movie native applies it each frame.</summary>
+    /// 4.72's law (<see cref="AudioRules.LinearVolume"/>), where its movies keep DirectShow's curve, or, under
+    /// <see cref="AudioRules.LinearMovieVolume"/>, take the master once. Any thread may ask; the movie native applies it
+    /// each frame.</summary>
     public float MovieStreamVolumeDb(int category)
         => (uint)category < AudioMixerSettings.CategoryCount
             ? BitConverter.Int32BitsToSingle(Volatile.Read(ref _movieStreamDbBits[category]))

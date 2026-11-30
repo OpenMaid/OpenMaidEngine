@@ -11,8 +11,9 @@ namespace Ome.Engine.Persistence;
 /// missing);</item>
 /// <item>under the first name that does not exist yet, probed from a counter that starts at 0 with the process and
 /// advances on every probe; once it reaches 1,000,000 nothing more is written;</item>
-/// <item>with op 0x1ae's writer: a bottom-up 24-bit BMP whose bfSize leaves out the 14-byte file header
-/// (<see cref="NumberedThumbnailCodec"/>).</item>
+/// <item>with op 0x1ae's writer: a bottom-up BMP of the build's depth (<see cref="SaveRules.ThumbnailBitsPerPixel"/>;
+/// AGE 4.82J's <c>0x42c670</c> writes the back buffer through gfx_texture_write_bmp_by_format@0x4c2a00) whose bfSize
+/// leaves out the 14-byte file header (<see cref="NumberedThumbnailCodec"/>).</item>
 /// </list>
 /// Native shows nothing on success or failure, so a failed write only returns null.
 /// </summary>
@@ -26,16 +27,19 @@ public sealed class ScreenshotBmpStore
     private readonly Func<string?> _desktopDirectory;
     private readonly object _lock = new();
     private int _counter;   // DAT_005c4544
+    private readonly int _bitsPerPixel;
 
     /// <param name="desktopDirectory">The Desktop folder, created on demand (SHGetFolderPathA with
     /// CSIDL_FLAG_CREATE); null when there is none.</param>
     /// <param name="initialCounter">The first name probed; a new process starts at 0.</param>
-    public ScreenshotBmpStore(Func<string?> desktopDirectory, int initialCounter = 0)
+    /// <param name="bitsPerPixel">The build's <see cref="SaveRules.ThumbnailBitsPerPixel"/>.</param>
+    public ScreenshotBmpStore(Func<string?> desktopDirectory, int initialCounter = 0, int bitsPerPixel = 24)
     {
         ArgumentNullException.ThrowIfNull(desktopDirectory);
         ArgumentOutOfRangeException.ThrowIfNegative(initialCounter);
         _desktopDirectory = desktopDirectory;
         _counter = initialCounter;
+        _bitsPerPixel = bitsPerPixel;
     }
 
     /// <summary>The next counter value probed (native's DAT_005c4544).</summary>
@@ -71,7 +75,7 @@ public sealed class ScreenshotBmpStore
                 if (exists) continue;
                 try
                 {
-                    File.WriteAllBytes(path, NumberedThumbnailCodec.Encode(frame));
+                    File.WriteAllBytes(path, NumberedThumbnailCodec.Encode(frame, _bitsPerPixel));
                     return path;
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -155,6 +155,7 @@ public class Age448IInputAndAudioTests
         public int UpdateJoystickButtonState(int physicalButton, bool pressed) => -1;
         public void UpdateJoystickAxisState(int axis, double value) { }
         public void UpdateJoystickPovState(int hundredthsOfDegree) { }
+        public void UpdateApplicationActive(bool active) { }
         public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
         {
             Record($"wheel {delta} advance={advanceMessageOnWheel}");
