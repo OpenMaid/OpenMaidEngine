@@ -37,6 +37,23 @@ public sealed class EngineBuildTests
         Assert.Equal(32, EngineBuilds.Age472.Rules.Audio.SoundEffectChannels);
     }
 
+    /// <summary>AGE 4.72's settings loader (0x4f28b0) binds 4.60B's keys in order, with the sizeable window's
+    /// display:WinWidth, WinHeight and WindowFlexible after MultiSample, each registered 0 (0x4ee230): the 56 keys a
+    /// native run writes.</summary>
+    [Fact]
+    public void FourSeventyTwoBindsTheSizeableWindowsThreeKeys()
+    {
+        string[] added = ["WinWidth", "WinHeight", "WindowFlexible"];
+        IReadOnlyList<Sys4RegIniKey> keys = EngineBuilds.Age472.Rules.Settings.BoundKeys;
+        Assert.Equal(EngineBuilds.Age460B.Rules.Settings.BoundKeys, keys.Where(key => !added.Contains(key.Key)));
+        List<string> names = keys.Select(key => $"{key.Section}:{key.Key}={key.Default}").ToList();
+        Assert.Equal(56, names.Count);
+        Assert.Equal(
+            ["display:MultiSample=0", "display:WinWidth=0", "display:WinHeight=0", "display:WindowFlexible=0",
+             "sound:Sound=1"],
+            names.Skip(names.IndexOf("display:MultiSample=0")).Take(5));
+    }
+
     /// <summary>The glyph publisher adds the text effect's vertical offset under a cell from 4.33G on
     /// (docs/engine-re.md, "The glyph publisher grows a cell").</summary>
     [Fact]

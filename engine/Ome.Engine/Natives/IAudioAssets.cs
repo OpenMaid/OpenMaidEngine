@@ -64,8 +64,9 @@ public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? w
         }
     }
 
-    // An Ogg file by its name; any other is a RIFF file (the resolvers filter to those), xWMA when it says so.
-    internal static AudioEncoding EncodingOf(string name, ReadOnlySpan<byte> bytes)
+    /// <summary>An Ogg file by its name; any other is a RIFF file (the resolvers filter to those), xWMA when it says
+    /// so.</summary>
+    public static AudioEncoding EncodingOf(string name, ReadOnlySpan<byte> bytes)
         => name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase) ? AudioEncoding.OggVorbis
             : IsWma(bytes) ? AudioEncoding.Wma : AudioEncoding.Wave;
 

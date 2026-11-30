@@ -73,21 +73,25 @@ public partial class Main
         bool firstRiffBoundaryOk = firstGodotWav.SequenceEqual(cleanWav)
                                    && AudioStreamWav.LoadFromBuffer(firstGodotWav) != null;
         var selftestResources = new ResourceMap(_catalog, _assetStore);
-        AssetEntry bgmEntry = _catalog.Files.First(entry =>
-            entry.Name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase));
-        AudioPayload bgm = selftestResources.ReadAudio(bgmEntry);
+        // The game's first Ogg file, or its first PCM wave where it has none: 封緘のグラセスタ's music is waves and xWMA.
+        AudioPayload bgm = _catalog.Files
+            .Where(entry => entry.Name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase)
+                            || entry.Name.EndsWith(".WAV", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(entry => entry.Name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .Select(selftestResources.ReadAudio)
+            .First(payload => ResourceAudioAssets.EncodingOf(payload.Name, payload.Bytes) != AudioEncoding.Wma);
         // The audio device (engine layering milestone 6), applied here as its deferred commands apply: the native's
         // start modes reach the stream, a volume reaches the player, an unload drops the stream, and a play with
         // nothing to play is reported ended at once. The envelope, ducking and delays are the native's
         // (AudioNativeTests).
         const int selfTestChannel = 11;   // the BGM's channel in a build with ten sound-effect channels
-        var clip = new AudioClip(bgm.Name, bgm.Bytes, AudioEncoding.OggVorbis);
+        var clip = new AudioClip(bgm.Name, bgm.Bytes, ResourceAudioAssets.EncodingOf(bgm.Name, bgm.Bytes));
         LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
         PlayAudioChannel(selfTestChannel, loop: false, volumeDb: 0, playId: 1);
-        bool bgmOneShotModeOk = (_audioChannels[selfTestChannel].Stream as AudioStreamOggVorbis)?.Loop == false
+        bool bgmOneShotModeOk = SelfTestStreamLoops(_audioChannels[selfTestChannel].Stream) == false
                                 && _audioChannels[selfTestChannel].Bus == "Music";
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
-        bool bgmLoopModeOk = (_audioChannels[selfTestChannel].Stream as AudioStreamOggVorbis)?.Loop == true;
+        bool bgmLoopModeOk = SelfTestStreamLoops(_audioChannels[selfTestChannel].Stream) == true;
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
         bool audioVolumeOk = System.Math.Abs(_audioChannels[selfTestChannel].VolumeDb - NativeAudioVolume.ToDecibels(5000)) < 0.001f;
         StopAudioChannel(selfTestChannel, unload: true);
@@ -427,6 +431,14 @@ public partial class Main
         BinaryPrimitives.WriteUInt16LittleEndian(format.AsSpan(14, 2), 8);
         return format;
     }
+
+    // Whether a loaded stream loops: an Ogg stream's flag, a wave's loop mode; null for any other stream.
+    private static bool? SelfTestStreamLoops(AudioStream? stream) => stream switch
+    {
+        AudioStreamOggVorbis ogg => ogg.Loop,
+        AudioStreamWav wav => wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled,
+        _ => null,
+    };
 
     private static byte[] BuildSelfTestWave(params (string Id, byte[] Payload)[] chunks)
     {

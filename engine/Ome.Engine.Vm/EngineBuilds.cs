@@ -380,6 +380,13 @@ public static class EngineBuilds
             // Op 0x82's redraw adds each character's extent to the pen in aspect mode 0 too
             // (text_redraw_retained_group@0x4abd60, 0x4acb6f).
             Text = Age460B.Rules.Text with { RedrawRestartsPen = false },
+            // The SYS4REG.INI loader (0x4f28b0) and writer (0x4f4440) bind display:WinWidth, WinHeight and WindowFlexible
+            // after MultiSample, registered as 0 (0x4ee230): the sizeable window's client size, which op 0x353 stores,
+            // and whether the window may be sized. A native run writes the same 56 keys in this order.
+            Settings = Age460B.Rules.Settings
+                .BindingAfter("MultiSample", new Sys4RegIniKey("display", "WinWidth", "0"))
+                .BindingAfter("WinWidth", new Sys4RegIniKey("display", "WinHeight", "0"))
+                .BindingAfter("WinHeight", new Sys4RegIniKey("display", "WindowFlexible", "0")),
         },
     };
 

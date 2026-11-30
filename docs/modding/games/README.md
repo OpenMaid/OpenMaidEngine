@@ -18,7 +18,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | M3 (base mod) | [the guide](amayui.md) |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
-| Fuukan no Grasesta | `fuukan` | `SYS4472` | P1 (recognized) | none | none yet |
+| Fuukan no Grasesta | `fuukan` | `SYS4472` | P2 (boots) | none | none yet |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
@@ -93,7 +93,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `fuukan` (`--game fuukan`) |
 | Title | Fuukan no Grasesta (封緘のグラセスタ) |
-| Support | play P1 (recognized); modding none |
+| Support | play P2 (boots); modding none |
 | Engine build | AGE `4.72` |
 | Engine ABI | `SYS4472` |
 | Catalog revision | `S4IC472` |

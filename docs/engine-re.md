@@ -2024,6 +2024,17 @@ game whose scripts run one reads its row first.
   format is `0x161` (or extensible with that subformat), and the front end decodes it whole to 16-bit PCM through the
   project's FFmpeg library (`ome_sound_decode`, ABI 4). The release's FFmpeg build has neither the `xwma` demuxer nor
   the `wmav2` decoder yet (`docs/backlog.md`).
+- **Three more `SYS4REG.INI` keys.** The loader (`0x4f28b0`) and the writer (`0x4f4440`) bind `display:WinWidth`,
+  `WinHeight` and `WindowFlexible` after `MultiSample`, each registered as 0 (`0x4ee230`): the client's size, which
+  `display_size_window_game_area@0x448160` stores, and whether the window has a sizing frame. A native run writes the
+  same 56 keys in that order. The port: `Age472`'s `SettingsRules` bind them.
+
+**Checked against native AGE (step 6, 2026-11-30).** The opening scenario (`fuukan-opening.steps`: the 警告 page and
+LOGO's movie, the title, GAMESTART, SN0000's pages 1 to 4) passes on both targets at the same VM positions, and the
+natural boot reaches SN0000's first page with no opcode skipped (the gate `natural-boot-acceptance`). TITLE's mouse
+callback hit-tests its rows only once the pointer has moved since the position it seeded (its locals `0x404` and
+`0x405`, set at `TITLE@0xe5`), so the boot test moves the pointer off the row for longer than the 16 ms callback
+interval and back before each press. The Godot self-test plays the game's first PCM wave, since it has no Ogg file.
 
 **The opcodes it adds.** Read in `/fuukan/4.72`, each named there with a plate. A channel is a kind and a number:
 kind 0 the sound effect n, 1 the BGM, 2 the voice n; a channel of `0x25` or more is traced
