@@ -31,6 +31,7 @@
   },
   "launcher": {
     "site": "https://www.eukleia.co.jp/eushully/",
+    "banner": { "url": "https://www.eukleia.co.jp/eushully/eu19/banner/banner_eu19a.jpg", "sha256": "c341b82b7994e119fabd36cb7aa5e9670f711bfd0045d17044c23fdd40d1e57d" },
     "cover": { "url": "https://www.eukleia.co.jp/eushully/itm/eudv019.png", "sha256": "de564b00262cc007f943b3febc94ef2f4c665ff05d8d232b6dd3f36f6ef94758" }
   }
 }

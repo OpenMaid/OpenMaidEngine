@@ -795,11 +795,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (252 files, 36,755 entries) and a small language package checks clean and draws SN0000's first page in the port.
     The first mod, `example.fuukan-prologue-line`, is SC0000's first page in a headless new game
     (`NaturalBootIntegrationTests`), and both targets draw it at the same positions (`fuukan-prologue-line.steps`).
-    `docs/modding/games/fuukan.md` is written. What it leaves open:
-    - **The launcher has no banner for it.** The publisher's banner (`eu19/banner/banner_eu19a.jpg`, 200 by 40, and
-      its `b` and `c`) is 4,141,316 bytes, most of it Photoshop's metadata, which is over the launcher's download
-      limit (`ArtLimits.DownloadBytes`, 2 MiB), so the profile names its site and cover only. Done when the user
-      decides between a higher limit, another banner and none.
+    `docs/modding/games/fuukan.md` is written.
   - **Step 10's M3 is done (2026-11-30).** The survey of the 29 hook chains puts five new points in
     `vm-map/patch-points-fuukan.toml` (seven with the boot's): after SETFLOOROBJ's walk of FLINIT, SETENC's of ENINIT,
     SETPARTY's of ESINIT and SETSALE's of SHINIT, and in ADDEXP before an award is added. `mods/fuukan-base/` declares

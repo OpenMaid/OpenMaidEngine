@@ -38,8 +38,9 @@ public sealed record ArtDownload(string Game, ArtKind Kind, ArtDownloadStatus St
 }
 
 /// <summary>The limits on what art is read (spec §8.7): a local file's size, a download's size as its body arrives, and
-/// an image's width and height.</summary>
-public sealed record ArtLimits(long LocalBytes = 8 * 1024 * 1024, long DownloadBytes = 2 * 1024 * 1024, int Side = 4096)
+/// an image's width and height. A download may be 5 MiB since 2026-11-30 (the user): 封緘のグラセスタ's banner is 200 by
+/// 40 pixels but 4,141,316 bytes, almost all of it embedded metadata.</summary>
+public sealed record ArtLimits(long LocalBytes = 8 * 1024 * 1024, long DownloadBytes = 5 * 1024 * 1024, int Side = 4096)
 {
     public static ArtLimits Defaults { get; } = new();
 }

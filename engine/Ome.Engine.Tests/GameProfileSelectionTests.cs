@@ -316,10 +316,12 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(320, fuukan.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(fuukan);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age472, build);
-        // The launcher's art for it comes from the publisher's site: its cover only, since the banner there
-        // (banner_eu19a.jpg, 4,141,316 bytes) is over the launcher's download limit (ArtLimits.DownloadBytes).
-        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv019.png", fuukan.Launcher!.Cover!.Url.ToString());
-        Assert.Null(fuukan.Launcher.Banner);
+        // The launcher's art for it comes from the publisher's site. Its banner, 4,141,316 bytes, is within the download
+        // limit since that was raised for it.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu19/banner/banner_eu19a.jpg",
+                     fuukan.Launcher!.Banner!.Url.ToString());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv019.png", fuukan.Launcher.Cover!.Url.ToString());
+        Assert.True(4_141_316 <= Ome.Launcher.Core.ArtLimits.Defaults.DownloadBytes);
     }
 
     [Fact]
