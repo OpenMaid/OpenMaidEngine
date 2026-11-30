@@ -341,7 +341,7 @@ from `INIT2.BIN`, where `copy-inline-int-array` reads a block with a count befor
 | `INIT2@0x82`..`0x8c` | `G[0x1d2518]` = 20, `G[0x1d2516]` = 36, `G[0x1d2517]` = 80 | Offsets the field's drawings subtract from or add to the screen's centre (`DRAWAIRFLOW@0x132`, `DRAWCH@0xce`, `DRAWSNEAK@0x8f`). Not decoded further. |
 | `INIT2@0x91`..`0xb9` | `item_class_names` `GS[0x5271a]` + 1 … + 4 = 道具, 武器, 防具, 装飾; `skill_kind_names` `GS[0x5271f]` + 1 … + 5 = 迷宮, 常時, 特殊, 自動, 発動 | The item classes' and the skill kinds' names: DRAWTIPSK reads the second by a skill's kind (`DRAWTIPSK@0x2e2`); no script reads the first by its base ("Items, skills, cards and the battle" below). |
 | `INIT2@0xbe`, `0xc3` | `battle_stat_limits` `G[0x8dc258]` [2][7] = 500 × 7, then 999 × 7 | The seven stats' limits: CALCREVISE clamps a unit's own stats to row 0 and the equipped total to row 1 (`CALCREVISE@0x53d`); CALCDAMAGE reads them too (`CALCDAMAGE@0x416`) ("Units' stats" in "Items, skills, cards and the battle" below). |
-| `INIT2@0x15b`..`0x1e7` | the 29 chains' slot 0 | "Hook chains" below. |
+| `INIT2@0x15b`..`0x1e7` | the 26 chains' slot 0, 29 cells (CHECKSS has four rows) | "Hook chains" below. |
 | `INIT2@0x1ec`..`0x282` | `routine_provider_scripts` `G[0x301ae7]` + n = RTN0nn for n = 1 to 18, 51, 61 to 65, 71 to 74, 81 to 83 | The unit routines' providers: RTN runs the script of a step's provider n (`RTN@0xc1`, `@0x321`, `@0x857`) ("People: units, speakers, voices, classes and parties" below). |
 | `INIT2@0x287`..`0x2c8` | `leader_pictures` `G[0x1d24ad]` + 1 = CPS001AA; `cg_tab_sheets` `G[0x1a0575]`, `replay_page_sheets` `G[0x1a1092]` and `G[0x1a1315]` | The picture lists: the leader's below ("Hook chains"), the extras' in "The picture lists INIT2 writes" below. |
 | `INIT2@0x2ce`..`0x332` | for ids 0 to 999: if `voice_name_colors[id]` < 0 and CVINIT's `G[0x1c92a1 + id]` > 0, copy it and store it | A colour the shared profile left unset (INITCONFIG4's −1) takes CVINIT's once a table gives it one, the appends' included. |
@@ -565,9 +565,9 @@ over contexts 1..10 (`SCJUMP@0x0`..`0x8c`); context 6 is empty in every layer.
 
 | context | set by | when |
 |---|---|---|
-| 1 | `FIELD@0x363` | the floor `G[0xa9963]` changed, the previous floor `G[0xa9964]` was 0, and `G[0x28b0d3 + floor]` is 1 |
-| 2 | `FIELD@0x3ce` | as 1, with `G[0x28b0d3 + floor]` not 1 |
-| 3 | `FIELD@0x439` | the floor changed from a nonzero floor |
+| 1 | `FIELD@0x363` | the place `G[0xa9963]` changed, the previous place `G[0xa9964]` was 0, and `G[0x28b0d3 + place]` is 1 |
+| 2 | `FIELD@0x3ce` | as 1, with `G[0x28b0d3 + place]` not 1 |
+| 3 | `FIELD@0x439` | the place changed from a nonzero place |
 | 4 | `FIELD@0xaf3`, `@0x2266`, `@0x247b`, `@0x5316` | the map markers (below) |
 | 5 | `STAY@0xe12` | STAY, when `G[0x1d187f]` is 0 |
 | 6 | `FIELD@0x4ae8` | no layer has a rule for it |
@@ -589,7 +589,9 @@ column `G[0x70244 + i]` for i below `G[0xa8668]`, sets bit 1 of `G[0x7017c + i]`
 (`FIELD@0x4c3f`), and draws the scene's icon `G[0x18f402 + scene]` from texture 0xac, a 0x39 × 0x49 cut at
 x = 0x192 + (icon − 1) × 0x3b (`FIELD@0x5a5b`..`0x5ab9`). Stepping on one (`FIELD@0x51de`..`0x5209`) sets `G[0x0]` = 1,
 `G[0x1]` = 3, `G[0x3]` = 0, `G[0x4325]` = the cell, `G[0x4326]` = 0 and `G[0x53fe]` = `G[0x18ccf2 + scene]`. DUNGEON
-reads the grid too (`DUNGEON@0x1fc9`, `@0x36fd`). What a row and a column are on the map is not decoded.
+reads the grid too (`DUNGEON@0x1fc9`, `@0x36fd`). A row and a column are a mob's: FIELD lists the present mobs into
+the same cells (`field_mob_rows`, `field_mob_columns`), and MBINIT keys an appearance 100 × row + column, so a
+context-4 rule puts a scene on a mob ("MBINIT and MSINIT (mobs)"; not checked in play).
 
 | layer | rules | by context (rules / scenes) |
 |---|---|---|
@@ -599,7 +601,7 @@ reads the grid too (`DUNGEON@0x1fc9`, `@0x36fd`). What a row and a column are on
 | `$3$` | 2 | 4: 2 |
 | `$4$` | 13 | 4: 13 |
 
-The tests: of the base context 4's 826 tests, 714 are on played flags; the rest test the floor `G[0xa9963]`, the map
+The tests: of the base context 4's 826 tests, 714 are on played flags; the rest test the place `G[0xa9963]`, the map
 `G[0xd151]`, the bits of `G[0x11de81]`..`G[0x11def5]` (`and … 0x7`), `G[0xe5049]`, `G[0x168ee6]`.., `G[0xbd2ba]` and
 `G[0xacc7]`. The rules offer 463 distinct scenes, every one of them in SCINIT; 464 SCINIT scenes are offered by no
 rule, and the map events start those by writing `G[0x4325]` themselves (for example `MPEV312@0x3dc`..`0x401`).
@@ -631,7 +633,9 @@ time the same value (885 writes); `$2$` rewrites 3 and `$4$` 1 the same way. The
 ### EVINIT (event CGs)
 
 The chain `G[0x9038ba]`. It dispatches on the pair of the event number `G[0xd7bac]` and variant `G[0xd7bad]`, blocks
-of `eq … and jcc` each ending at the exit. For each difference d (1..31, chosen by `G[0xd7bae]`) a branch fills:
+of `eq … and jcc` each ending at the exit. For each difference d (1..31) of the pair a branch fills the arrays
+below; EVINIT does not read the difference `G[0xd7bae]`, by which the caller then picks one (SETMEMOIR walks it from
+1, `SETMEMOIR@0xe0`..`0xef`):
 
 | array | cells | holds |
 |---|---|---|
@@ -788,7 +792,7 @@ Capacity 10; guide 1 base, 2 `$2$`, 3 `$3$`, 4 `$4$` (`$1$` writes nothing). The
 | `G[0x1a1522]` | 1 | 50, 50, 30, 50 | the weight of the random draw; `ROOM@0x3f` |
 | `G[0x1a152c]` | 1 | 41, 52, 52, 41 | the room's BGM, restarted through SNINIT (`ROOM@0xfb`..`0x146`); `HMODE@0x10b5`, `@0x115e`, `MMODE@0xd86` |
 | `G[0x1a1536]` | 1 | CS014AAA, `$2$CS019AAA`, CS051AAG, CS002AAA | the standing picture, drawn through READCS centred on x 280, bottom at 900 (`ROOM@0x786`..`0x7b3`, `@0x992`..`0x9bc`); `CGMODE@0xd7a`, `HMODE@0x11ff` |
-| `G[0x1a1540]` | 1 | BG016CA | the background; `ROOM@0x771`, `CGMODE@0xd65`, `HMODE@0x11ea` |
+| `G[0x1a1540]` | 1 | BG016CA for each guide | the background; `ROOM@0x771`, `CGMODE@0xd65`, `HMODE@0x11ea` |
 | `G[0x1a154a]` † | 5 | five XWM voices each (EUB…, `$2$FIA…`, `$3$CHE…`, `$4$LIL…`) | the guide's voice lines; `ROOM@0x679`, `@0x741` |
 
 † `init_layout.py` puts the voices at `G[0x1a154e]` stride 4, off the grid: five cells in four records are too few for
@@ -2098,14 +2102,15 @@ pieces from ATINIT on a first visit (`FIELD@0x26f`..`0x28f`), runs CHECKMOB when
 (`FIELD@0x2ba`..`0x2db`), sets the location label `GS[0x10fd0]` from the map's name, else the place's full name,
 else its short name (`FIELD@0x2de`..`0x32d`), and walks the SCJUMP chain for the place (`FIELD@0x34e`..). It then
 runs SETFLOOROBJ, which fills FLINIT's slots for the place (`FIELD@0x560`), copies them into the saved object state
-(`FIELD@0x6f3`..`0x7b8`), and runs SETMAPDATA (`FIELD@0x5df`): SETMAPDATA clears the map's geometry arrays
-`G[0x1d6027]`..`G[0x21db35]` (`SETMAPDATA@0x26`..`0xb2`), copies five MPINIT cells into the drawing state
-(`SETMAPDATA@0xec`..`0x12f`) and calls the map's own script MP### from MPINIT, or SETMAZE when the map has none
-(`SETMAPDATA@0x139`..`0x154`). The MP### script writes the walls, event shapes, symbols and objects of the map into
-those arrays (`MP011@0x0`..); SETMAZE builds them from a generated maze. FIELD then hands the geometry to AGERC
-(`FIELD@0x2d92`..`0x2f18`), loads the map's pictures with SETMAPTEX and the maze floor with SETFLOORTEX
-(`FIELD@0x5734`, `0x5737`), and picks the BGM: the map's for the column `G[0xd172]`, else the place's
-(`FIELD@0xc3e`..`0xc88`).
+(`FIELD@0x6f3`..`0x7b8`), and runs SETMAPDATA (`FIELD@0x5df`): SETMAPDATA runs SETFLOOROBJ again when `G[0x1d5c27]` is
+not 0 (`SETMAPDATA@0x0`..`0x7`), clears the map's geometry arrays `G[0x1d6027]`..`G[0x21db35]` when `field_mode` is 0
+or `G[0x1d5c27]` is not 0 (`SETMAPDATA@0xa`..`0xb2`), copies six MPINIT cells into the drawing state, one of them
+the never-written `G[0x29833b]` (`SETMAPDATA@0xec`..`0x12f`), and calls the map's own script MP### from MPINIT, or
+SETMAZE when the map has none (`SETMAPDATA@0x139`..`0x154`). The MP### script writes the walls, event shapes,
+symbols and objects of the map into those arrays (`MP011@0x0`..); SETMAZE builds them from a generated maze. FIELD
+then hands the geometry to AGERC (`FIELD@0x2d92`..`0x2f18`), loads the map's pictures with SETMAPTEX and the maze
+floor with SETFLOORTEX (`FIELD@0x5734`, `0x5737`), and picks the BGM: the map's for the column `G[0xd172]`, else the
+place's (`FIELD@0xc3e`..`0xc88`).
 
 **Walking.** Every step FIELD asks AGERC's `_GetLand` for the land kind under the leader into `field_land_kind`
 `G[0xd15a]` (`FIELD@0x3808`) and applies LAINIT's row for it: footstep sound, sprite set, speed, drift, damage and
@@ -2471,7 +2476,7 @@ read them.
 
 | cell | written by | what |
 |---|---|---|
-| `G[0xd150]` | FIELD, ALLMAP | `field_mode`: ALLMAP sets 2 around its MENU call and 1 after it (`ALLMAP@0x59f`..`0x5b8`); SETMAPDATA clears the geometry when it is 0 (`SETMAPDATA@0xa`..`0x26`); otherwise Not decoded |
+| `G[0xd150]` | FIELD, ALLMAP | `field_mode`: ALLMAP sets 2 around its MENU call and 1 after it (`ALLMAP@0x59f`..`0x5b8`); SETMAPDATA clears the geometry when it is 0, or when `G[0x1d5c27]` is not 0 (`SETMAPDATA@0xa`..`0x26`); otherwise Not decoded |
 | `G[0xd151]`, `G[0xd152]`, `G[0xd153]` | FIELD, ALLMAP, MAZEACT, scenes | `field_current_map`, `field_destination_map`, `field_previous_map` |
 | `G[0xa9963]`, `G[0xa9965]`, `G[0xa9964]` | FIELD, ALLMAP, MAZEACT | `field_current_place`, `field_destination_place`, `field_previous_place` |
 | `G[0xd154]`..`G[0xd157]` | FIELD, ALLMAP, MAZEACT | `field_x`, `field_destination_x`, `field_y`, `field_destination_y` (pixels) |
@@ -2595,7 +2600,7 @@ CHECKCONTRACT's loop index (`CHECKCONTRACT@0x65`..`0x74`) and the quest DRAWBILL
 |---|---|---|---|---|---|
 | `GS[0x53539]` | 1 |  | 188 | 調査『…』 … | the name; a quest without one does not exist (CHECKCONTRACT@0x82) |
 | `G[0x8eac0a]` | 1 |  | 188 | 10..6180, 188 distinct | the sort key (`sort-indices-by-key-sum`: QUEST@0x9c5, INFOQU@0xc30, GUILDREWARD@0xcf9) |
-| `G[0x8eaff2]` | 1 |  | 61 | 2..162, 16 distinct | the map: a kind 1 defeat counts only on map `G[0xa9963]` (BTLMAIN@0x35d9); DRAWBILL names it from `GS[0x11035 + map]`, else `GS[0x110fd + map]` (DRAWBILL@0x9d..0xef) |
+| `G[0x8eaff2]` | 1 |  | 61 | 2..162, 16 distinct | the place: a kind 1 defeat counts only in the current place `G[0xa9963]` (BTLMAIN@0x35d9); DRAWBILL names it from `place_full_names` `GS[0x11035 + place]`, else `place_names` `GS[0x110fd + place]` (DRAWBILL@0x9d..0xef) |
 | `G[0x8eb3da]` | 1 |  | 136 | 101..617, 121 distinct | the quest that must be reported first (its state bit 3; CHECKCONTRACT@0x11b..0x151) |
 | `G[0x8eb7c2]` | 3 | 0 | 92 | 21..9003, 44 distinct | story flags all needed to open it (CHECKCONTRACT@0x152..0x1a9) |
 | `G[0x8ec37a]` | 3 |  | 0 |  | story flags that keep it closed (CHECKCONTRACT@0x1ac..0x203); never written |
@@ -2681,7 +2686,7 @@ own equipment aside (location 200, BTL@0x33a) and gives unit 1 the lent items th
 
 BTL's result `G[0xbd2ba]` is 0 for a win. A win sets bit 1 of `arena_match_states` `G[0xd5ed7 + match]` (saved,
 BTL@0x7eb..0x815) and, on pages other than 1, adds 1 to `G[0xd6068]` (saved, BTL@0x807; INIT@0x14 clears it; no
-script reads it). On page 1 BTL adds 1 to the tournament round `G[0xd60a9]` (BTL@0x7e4) and sets bit 6 of
+other script reads it). On page 1 BTL adds 1 to the tournament round `G[0xd60a9]` (BTL@0x7e4) and sets bit 6 of
 `G[0x6b16ab]` (BTL@0x527..0x535). The tournament (`ARENACAP@0xc63`..`0xfea`) is a 32-seat bracket: `G[0xd6069]` [32]
 the entrant of each seat (seat 1 the player) and `G[0xd6089]` [32] the rounds each seat has won, both saved; ARENACAP
 plays the bracket out to round `G[0xd60a9]` and the next opponent is `G[0x8dc270]`.
@@ -2937,7 +2942,8 @@ facts bought carry into the next game. GUILDREWARD stores `G[0xde923 + q]` (`@0x
 **Boot**
 
 - The cells the boot's tables above mark "Not decoded": `G[0x1783]`, INITCHARM's `G[0x1798]` … +8, the pad's and the
-  stick's cells, and INIT's `G[0xd147]`, `G[0xd6068]` (counted by BTL and cleared, never read) and `G[0xd60a9]`.
+  stick's cells, and INIT's `G[0xd147]`, `G[0xd6068]` (counted by BTL and cleared, read by no other script) and
+  `G[0xd60a9]`.
 - `G[0x1d2516]` .. `G[0x1d2518]`, the offsets the field's drawings take (`DRAWCH@0xce`, `DRAWSNEAK@0x8f`).
 
 **Scenes, extras and progression**
