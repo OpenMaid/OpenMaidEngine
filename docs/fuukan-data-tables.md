@@ -72,22 +72,28 @@ All commands run from `age-reimpl/` with `py -3.11 -X utf8` and `--game fuukan`
 1. `parse_sys4ini.py` → the asset index and call-script names.
 2. `extract_phase2.py` → `build/games/fuukan/disasm/*.asm` and the text corpora.
 3. `init_image.py` → `build/games/fuukan/init-image.json`, the **executed** boot image: the port's VM runs the boot
-   order above and records what each of the 246 scripts wrote (INIT2, 49 tables and 49 fragments of each append).
-   **It has not been run for this game yet**; see below.
+   order above and records what each of the 245 scripts INIT2 and the appends call wrote (49 tables and 49
+   fragments of each append), INIT2's own cells aside. It was first compared with the layouts below on 2026-11-30;
+   see below.
 4. `init_layout.py` → each table's layout, inferred from the write order and the image, with 封緘のグラセスタ's leaders
    (`FUUKAN` in the tool). `init_layout.py <TABLE>` prints a table's arrays column by column, `--markdown` the layout
    tables below, and `--write` saves them as `build/games/fuukan/data/<TABLE>.layout.json`.
 5. `global_map.py` → `build/games/fuukan/global-var-map.{json,md}`, the access shape of every global, and
    `story_flags.py` → `build/games/fuukan/story-flags-candidates.json`, the globals the scripts branch on.
 
-**The static image, and what waits for the VM.** The layouts below were made with a static evaluation of the same
-246 scripts in the same order: it follows the locals and pointers of each script's straight-line writes (`mov`,
-`set-string`, `add`, `sub` and `mul` of constants, `copy-inline-int-array`, and the pointers `lookup-array` and
-`lookup-array-2d` give) and records each write that changes a cell, as `init_image.py` does. No boot table branches
-before its last write, so the evaluation covers every table, and `init_layout.py` read it in place of the executed
-image. Its result waits for the executed image: run `init_image.py --game fuukan` once the port runs the boot's
-handlers, then `init_layout.py --game fuukan --markdown` for each table, and compare with the layouts here. A change
-there is a mistake here.
+**The static image, and the executed one.** The layouts below were first made with a static evaluation of the
+same scripts and INIT2 in the same order: it follows the locals and pointers of each script's straight-line writes
+(`mov`, `set-string`, `add`, `sub` and `mul` of constants, `copy-inline-int-array`, and the pointers `lookup-array`
+and `lookup-array-2d` give) and records each write that changes a cell. No boot table branches before its last write,
+so the evaluation covers every table. The executed image (2026-11-30) agrees with it wherever both wrote: each cell
+the static image has, the executed one has with the same value. The executed one has 310 cells more, in eight
+scripts, each a write of 0 to a cell nothing had written, which `Ome.Cli init-image` records as new and the static
+evaluation did not count: OBINIT2 192, BFANINIT 57, AFINIT 24, ITINIT 20, EEINIT 14, and one each in MBINIT,
+`$1$ITINIT` and `$2$MBINIT`. `init_layout.py --markdown` on the executed image gives every array the base and stride
+it gave before; the zeros add ids or a value of 0 to `mob_facings`, ITINIT's first crafting array, BFANINIT's
+offsets, the element affinity's row 0, EEINIT's column 0 and OBINIT2's points, which the layouts below now count.
+INIT2's own cells are not in the executed image, so its section is read from the static image and its listing.
+Re-run the comparison after a change to a boot handler: a layout that moves is a mistake here.
 
 `scjump_decode.py` is written for Himegari's SCJUMP and its cells ("Scenes, extras and progression" below says what it
 did on this game).
@@ -1775,7 +1781,7 @@ its kind a number within the class whose name is AFINIT's grid `GS[0x525b8 + 32 
 | `G[0x87dcdd]` | 7 | 192 | 3..86 | the most each stat may roll on a new instance (ADDASSET@0x108..0x157) |
 | `G[0x884a3d]` | 1 | 40 | 3..1000 | an eighth value CALCARM@0x43 returns beside the row (`G[0x6d10ad]`); the potions' amount |
 | `G[0x8859dd]` | 9 | 217 | 2..4000 | growth caps, nine columns (CALCARM@0xb3..0xfc; BTLMAIN@0x80d2 and @0x826a test them for the list's marks) |
-| `G[0x88e67d]` | 1 | 314 | 1..8 | read by CASTARM@0x10f4 and SETMATLIST (crafting). Not decoded |
+| `G[0x88e67d]` | 1 | 335 | 0..8 | read by CASTARM@0x10f4 and SETMATLIST (crafting). Not decoded |
 | `G[0x88f61d]` | 1 | 335 | 20..10000 | read by CASTARM@0x10e6 and SETMATLIST (crafting). Not decoded |
 | `G[0x8905bd]` | 1 | 17 | 1 | read by SETMATLIST@0x202. Not decoded |
 | `G[0x89155d]` | 1 | 17 | 6..14 | read by SETMATLIST@0x234. Not decoded |
@@ -1958,7 +1964,7 @@ the picture `G[0x6b49e3]`. BTLMAIN draws the one in `G[0x6b49e2]`, which it sets
 | `G[0x6b4f5b]`, `G[0x6b50eb]`, `G[0x6b51b3]` | 1 | 29 | 2..8, 9..16, 500 | columns, frame count and duration (BTLMAIN@0x7c22..0x7c37) |
 | `G[0x6b5023]` | 1 | 29 | 2..8 | no script reads it |
 | `G[0x6b527b]` | 1 | 8 | 1 | 1: placed by its bottom centre, else by its centre (BTLMAIN@0x7ad8..0x7b8d) |
-| `G[0x6b5343]`, `G[0x6b540b]` | 1 | 1 | −20 | horizontal and vertical offsets (BTLMAIN@0x7ab2, @0x7ac5); the image keeps only the one nonzero write |
+| `G[0x6b5343]`, `G[0x6b540b]` | 1 | 29 | 0, −20 | horizontal and vertical offsets (BTLMAIN@0x7ab2, @0x7ac5): 0 for every record but one vertical −20 |
 | `G[0x6b54d3]`, `G[0x6b559b]` | 1 | 19 | sounds | a sound effect and its delay (BTLMAIN@0x7a52..0x7aa4); no delay is written |
 
 ### EEINIT (encounter chance)
@@ -2276,8 +2282,8 @@ by an object slot's current kind, `G[0x1d57bc]` in OBJACT and MPEV.
 | `G[0x222f96]` | 100 | 0..5 | 80 | −80..80 | `object_wall_x` (OBINIT2): point x from the slot's position (`FIELD@0x2bf0`) |
 | `G[0x23b636]` | 100 | 0..5 | 80 | −80..10 | `object_wall_y` (OBINIT2): (`FIELD@0x2c26`) |
 | `G[0x253cd6]` | 1 |  | 67 | 4, 6 | `object_event_point_counts` (OBINIT2): the polygon copied into the map's event shapes (`FIELD@0x2c6b`..`0x2d5c`) |
-| `G[0x2540be]` | 100 | 0..5 | 66 | −130..130 | `object_event_x` (OBINIT2): (`FIELD@0x2d26`) |
-| `G[0x26c75e]` | 100 | 0..5 | 66 | −170..45 | `object_event_y` (OBINIT2): (`FIELD@0x2d5c`) |
+| `G[0x2540be]` | 100 | 0..5 | 67 | −130..130 | `object_event_x` (OBINIT2): (`FIELD@0x2d26`) |
+| `G[0x26c75e]` | 100 | 0..5 | 67 | −170..45 | `object_event_y` (OBINIT2): (`FIELD@0x2d5c`) |
 
 OBINIT's head writes a category list before its first record, off the kind grid: `GS[0x10fd2]`..`GS[0x10fd5]`,
 categories 1 to 4 of `object_category_names` `GS[0x10fd1]` (転移, 財宝 …; no script reads them), and
@@ -2399,7 +2405,7 @@ into `G[0x701e0]`, `G[0x70244]` (`FIELD@0xa33`..`0xae8`, モブ配置上限オ�
 | `G[0x410798]` | 1 | 353 | 1, 6 | `mob_frame_counts`: (`DRAWFIELD@0xb1e`..`0xb42`); Not decoded |
 | `G[0x4414d8]` | 1 | 162 | −120..100 | `mob_offset_x`: (`FIELD@0x5263`, `DUNGEON@0x1310`); Not decoded |
 | `G[0x459b78]` | 1 | 162 | −40..110 | `mob_offset_y`: (`FIELD@0x528e`, `DUNGEON@0x133b`) |
-| `G[0x472218]` | 1 | 161 | 2..6 | `mob_facings`: (`FIELD@0x52a0`, `DUNGEON@0x134d`); Not decoded |
+| `G[0x472218]` | 1 | 163 | 0..6 | `mob_facings`: (`FIELD@0x52a0`, `DUNGEON@0x134d`); Not decoded |
 | `G[0x48a8b8]` | 1 | 63 | 1..3 | `mob_speech_modes`: set where a line of speech is (`FIELD@0x4d0c`, `0x5ea5`..`0x5f91`) |
 | `G[0x4bb5f8]` | 1 | 26 | 1..9 | `mob_actions`: what talking to the mob does (13 reads in FIELD, `FIELD@0x4c64`..; `DUNGEON@0x2077`); Not decoded |
 | `G[0x4d3c98]` | 1 | 17 | 1 | `mob_dungeon_marks`: (`DUNGEON@0x1fea`); Not decoded |
