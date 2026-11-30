@@ -131,6 +131,19 @@ public sealed class Live2DRenderState(Live2DMeshRenderState[] meshes)
     public IReadOnlyList<Live2DMeshRenderState> Meshes { get; } = meshes;
 }
 
+/// <summary>What a Direct2D drawing draws (AGE 4.82J; docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md §2,
+/// "Snapshot and lowering"), copied from its record and from the slots it names when the snapshot is taken: its kind,
+/// its brush (null when the slot is empty), its text layout for a text drawing (null when the slot is empty), its origin
+/// or its ellipse, its stroke and its draw-text options. Two equal contents draw the same pixels.</summary>
+public readonly record struct D2DDrawingContent(GfxState.D2DDrawingKind Kind, GfxState.D2DBrush? Brush,
+                                                GfxState.D2DTextLayout? Layout, float X, float Y, float RadiusX,
+                                                float RadiusY, float Stroke, long Options);
+
+/// <summary>A Direct2D drawing in a snapshot: what it draws, its transform's matrix (identity until a scale op turns the
+/// transform on), and the slots it names, for the warning an empty one gives.</summary>
+public sealed record D2DDrawingRenderState(D2DDrawingContent Content, System.Numerics.Matrix3x2 Transform,
+                                           int BrushSlot, int LayoutSlot);
+
 /// <summary>A renderable view of one visible gfx object — the host composites these in ascending-handle order
 /// (= the engine's z-order) each frame. Built by <see cref="GfxState.SnapshotVisibleObjects"/>; the surface
 /// resId/colorkey are resolved from the object's live source slot at snapshot time (see docs/engine-re.md,
@@ -141,7 +154,8 @@ public sealed class Live2DRenderState(Live2DMeshRenderState[] meshes)
 /// <paramref name="MultiplyTint"/> selects the latter compositor path.</summary>
 /// <remarks>An entry with <paramref name="Polygon"/> set is a polygon object in its place of the walk, not a quad: only
 /// its handle, its time-varying flag and the polygon mean anything, and the rest reads as an object that draws
-/// nothing. So is one with <paramref name="Live2D"/> set, a Live2D record and its model. <paramref name="CopiesIntoAlphaTarget"/> marks an object in colour mode 2, which native draws ONE/ZERO
+/// nothing. So is one with <paramref name="Live2D"/> set, a Live2D record and its model, and one with
+/// <paramref name="Drawing"/> set, a Direct2D drawing (AGE 4.82J). <paramref name="CopiesIntoAlphaTarget"/> marks an object in colour mode 2, which native draws ONE/ZERO
 /// while a kind-1 surface is the render target and with its blend elsewhere.</remarks>
 public readonly record struct RenderObject(long Handle, long SurfaceResId, long ColorKey,
                                            int SrcX, int SrcY, int W, int H, double DstX, double DstY,
@@ -159,7 +173,8 @@ public readonly record struct RenderObject(long Handle, long SurfaceResId, long 
                                            PatternedSurfaceTransitionState? PatternedSurfaceTransition = null,
                                            PolygonRenderState? Polygon = null,
                                            bool CopiesIntoAlphaTarget = false,
-                                           Live2DRenderState? Live2D = null);
+                                           Live2DRenderState? Live2D = null,
+                                           D2DDrawingRenderState? Drawing = null);
 
 /// <summary>The retained handle interval selected by an op-0x222 backbuffer publication.</summary>
 public readonly record struct GfxHandleRange(long First, long Count)

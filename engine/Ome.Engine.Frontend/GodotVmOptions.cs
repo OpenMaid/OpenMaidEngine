@@ -33,7 +33,8 @@ public static class GodotVmOptions
             GameVersion: startupSettings != null ? GameVersionRule.Of(settings, registry) : "",
             HWheelKeyUpAction: settings.HWheelKeyUpAction,
             HWheelKeyDownAction: settings.HWheelKeyDownAction,
-            TransferMusicVolume: settings.TransferMusicVolume);
+            TransferMusicVolume: settings.TransferMusicVolume,
+            FontLineSpacePer: settings.FontLineSpacePer);
     }
 
     /// <summary>The interactive session's skip and auto settings: the profile's CancelMesSkipOnClick and CoexistMesSkip,

@@ -63,6 +63,16 @@ public class Sys4StartupSettingsTests
     }
 
     [Fact]
+    public void FontLineSpacePerIsZeroWithoutTheKeyAndTheVmTakesIt()
+    {
+        // set:FontLineSpacePer (AGE 4.82J): registered 0; 天冥のコンキスタ's trailer sets FONTLINESPACE 80.
+        Assert.Equal(0, Sys4AssetCatalog.Parse(BuildCatalog()).StartupSettings.FontLineSpacePer);
+        Sys4StartupSettings tenmei = Sys4AssetCatalog.Parse(BuildCatalog(("FONTLINESPACE", "80"))).StartupSettings;
+        Assert.Equal(80, tenmei.FontLineSpacePer);
+        Assert.Equal(80, GodotVmOptions.Create(selftest: false, ignoreExitRequests: false, tenmei).FontLineSpacePer);
+    }
+
+    [Fact]
     public void Sys4433FontAndRubyKeysUseTheirRegisteredDefaults()
     {
         Sys4StartupSettings missing = Sys4AssetCatalog.Parse(BuildCatalog()).StartupSettings;

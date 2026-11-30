@@ -216,7 +216,8 @@ public sealed partial class GfxState
 
     /// <summary>Op 0x21d: clone the native 0x2d4-byte retained-object record from source to destination.</summary>
     /// <remarks>AGE 4.38D's worker (0x494880) clones the source handle's polygon record too, whether or not the handle
-    /// has an object, and 4.60B's (gfx_object_clone@0x4ac0d0) its Live2D record; none clones a model of 4.43B's map.
+    /// has an object, and 4.60B's (gfx_object_clone@0x4ac0d0) its Live2D record, and 4.82J's its drawing; none clones a
+    /// model of 4.43B's map.
     /// </remarks>
     public bool CloneObject(long sourceHandle, long destinationHandle)
     {
@@ -238,6 +239,13 @@ public sealed partial class GfxState
         if (_scene.Live2DModels.TryGetValue(sourceHandle, out GfxModel? live2D))
         {
             _scene.Live2DModels[destinationHandle] = live2D.Clone();
+            cloned = true;
+        }
+        // AGE 4.82J's clone worker (0x4c5020) copies the drawing record whole, with a copy of its geometry.
+        if (_scene.Drawings.TryGetValue(sourceHandle, out GfxDrawing? drawing))
+        {
+            GetOrCreateDrawing(destinationHandle);
+            _scene.Drawings[destinationHandle] = drawing.Clone();
             cloned = true;
         }
         if (cloned) MarkRetainedMutation();
@@ -330,16 +338,17 @@ public sealed partial class GfxState
                                  | _scene.PatternedSurfaceTransitions.Remove(handle);
         // AGE 4.38D's erase workers (0x4942a0, 0x494440) take the handle out of the polygon map too, 4.43B's
         // (0x49a6d0, 0x49a8a0) out of the model map as well, and 4.60B's (gfx_object_erase@0x4ab950) out of the Live2D
-        // map.
+        // map, and 4.82J's (gfx_erase_handle_records@0x4c7ff0) out of the drawing map.
         bool removedPolygon = RemovePolygon(handle);
         bool removedModel = _scene.Models.Remove(handle) | _scene.Live2DModels.Remove(handle);
+        bool removedDrawing = RemoveDrawing(handle);
         if (_scene.Objects.Remove(handle))
         {
             int index = _scene.OrderedObjectHandles.BinarySearch(handle);
             if (index >= 0) _scene.OrderedObjectHandles.RemoveAt(index);
             MarkRetainedMutation();
         }
-        else if (removedTransition || removedPolygon || removedModel) MarkRetainedMutation();
+        else if (removedTransition || removedPolygon || removedModel || removedDrawing) MarkRetainedMutation();
     }
 
     /// <summary>Op 0x1f7 semantics (native gfx_object_erase_range @0x47d8b0): erase handles in
@@ -362,6 +371,8 @@ public sealed partial class GfxState
         _scene.OrderedPolygonHandles.Clear();
         _scene.Models.Clear();              // and 4.43B's (0x49a530) the model map (gfx_model_map_clear@0x498c80)
         _scene.Live2DModels.Clear();        // and 4.60B's (0x4ab7a0) the Live2D map too; the slots stay loaded
+        _scene.Drawings.Clear();            // and 4.82J's (0x4c4200) the drawing map; the brush and text slots stay
+        _scene.OrderedDrawingHandles.Clear();
         _scene.RadialBlurTransitions.Clear();
         _scene.DirectionalBlurTransitions.Clear();
         _scene.PatternedSurfaceTransitions.Clear();

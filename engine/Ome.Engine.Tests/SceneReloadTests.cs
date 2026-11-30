@@ -105,6 +105,9 @@ public class SceneReloadTests
             "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run.
             "_live2DModels", "_live2DMotions",
+            // AGE 4.82J's Direct2D drawings: each handle's image, kept by what it draws, which a drawing of the next scene
+            // compares before it uses it; the warnings said once a run; and the glyph rasterizer, asked once.
+            "_drawingImages", "_drawingWarnings", "_drawingGlyphs", "_drawingGlyphsResolved",
             // The front end's frames and the presentation request (the reset makes one).
             "_frames", "_frameObjects", "_frameScreenTransitions", "_nextFrame", "_presentRequested", "_terminalSample",
             // Op 0x252's flags: native's graphics manager zeroes the field when it is built, and only the opcode
@@ -133,6 +136,9 @@ public class SceneReloadTests
             // AGE 4.60B's Live2D slots: op 0x9 clears the Live2D map and keeps the models loaded. The screen the
             // models are drawn on is the device's, and the handle list a snapshot's walk rebuilds each time.
             "_live2DSlots", "Live2DScreen", "_live2DOrder",
+            // AGE 4.82J's Direct2D slots: op 0x9 clears the drawings and keeps the brushes, text formats and text
+            // layouts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md §2).
+            "_d2dBrushes", "_d2dTextFormats", "_d2dTextLayouts",
             // The Live2D lowering's scratch vertex list, which each mesh empties before it fills it.
             "_live2DVertices",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which

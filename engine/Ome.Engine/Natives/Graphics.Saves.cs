@@ -33,7 +33,8 @@ public sealed partial class Graphics
     /// release AGE 4.38D clears its polygon map with <paramref name="clearPolygons"/> (CreateObject &amp; 2): a save
     /// holds no polygon, so a load leaves none. AGE 4.60B also clears its Live2D map and releases the ten Live2D slots
     /// there (save_data_deserialize_and_begin_restore@0x410160, at 0x41023b to 0x410260), which a save holds none of
-    /// either; in older builds both are empty.
+    /// either; in older builds both are empty. AGE 4.82J's clear (retained_gfx_objects_clear@0x4c4200, from 0x4354a5)
+    /// empties its drawing map with them; the brush and text slots stay.
     /// </summary>
     public void ReadSaveRecords(GfxPersistenceSnapshot snapshot, bool releaseAllSurfaces, bool clearPolygons = false)
     {
@@ -43,6 +44,7 @@ public sealed partial class Graphics
             State.ClearPolygons();
             State.ClearLive2DModels();
             State.ReleaseLive2DSlots();
+            State.ClearDrawings();
         }
         var restoredSurfaces = State.CapturePersistenceSnapshot().Surfaces
             .ToDictionary(item => item.Slot);

@@ -154,10 +154,13 @@ public sealed partial class GfxState
     }
 
     /// <summary>Op 0x242: replace the retained object's animation-control word. Native bit 0 makes its
-    /// finite one-shot channels nonblocking and immune to op 0x243 forced completion.</summary>
+    /// finite one-shot channels nonblocking and immune to op 0x243 forced completion. AGE 4.82J's worker
+    /// (gfx_set_handle_animation_detached@0x4da4b0) writes the word to the handle's drawing too, making the record, which
+    /// draws nothing until an attach op makes it; in other builds no op makes one.</summary>
     public void SetOneShotAnimationControl(long handle, long flags)
     {
         GetOrCreate(handle).OneShotAnimationControlFlags = flags;
+        SetDrawingAnimationControl(handle, flags);
     }
 
     /// <summary>
@@ -187,8 +190,10 @@ public sealed partial class GfxState
             if ((o.OneShotAnimationControlFlags & 1) != 0) continue;
             CommitOneShotChannels(o);
         }
-        // gfx_render_polygon reads the same force flag (manager +0xb590) as the one-shot evaluator.
+        // gfx_render_polygon reads the same force flag (manager +0xb590) as the one-shot evaluator, and 4.82J's
+        // gfx_object_d2d_transform (gfx+0xc7ac).
         ForceCompletePolygonFades();
+        ForceCompleteDrawingScales();
     }
 
     private static void CommitOneShotChannels(GfxObject o)

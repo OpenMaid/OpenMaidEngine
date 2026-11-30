@@ -284,8 +284,10 @@ public sealed partial class GfxState
                                         HasRunningChannels(o, nowMs)) ||
                // A running polygon fade sets the flag the service polls (manager +0xb594), as a channel does.
                _scene.Polygons.Values.Any(polygon => PolygonFadeRunning(polygon, nowMs)) ||
-               // So does a drawn Live2D record's timed translation (4.60B's +0xb5b4).
-               Live2DTimedTransformRunning(nowMs);
+               // So does a drawn Live2D record's timed translation (4.60B's +0xb5b4), and a drawing's scale (4.82J's
+               // gfx+0xc7b0).
+               Live2DTimedTransformRunning(nowMs) ||
+               DrawingScaleRunning(nowMs);
     }
 
     /// <summary>Whether anything finite still animates at <paramref name="nowMs"/>: what
@@ -382,7 +384,8 @@ public sealed partial class GfxState
                     (o.ScaleCycleEnabled && o.ScaleCyclePeriodMs > 0) ||
                     (o.RotationEnabled && o.RotationPeriodMs > 0) ||
                     (o.TranslationCycleEnabled && o.TranslationCyclePeriodMs > 0))) ||
-               _scene.Polygons.Values.Any(polygon => polygon.Made && polygon.FadeEnabled);
+               _scene.Polygons.Values.Any(polygon => polygon.Made && polygon.FadeEnabled) ||
+               DrawingsAnimating();
     }
 
     /// <summary>Consume the native run-state-0x400 EffectSkipOnClick action and, when permitted, force its
@@ -447,6 +450,7 @@ public sealed partial class GfxState
         }
         completed += _scene.Polygons.Values.Count(polygon => polygon.Made && polygon.FadeEnabled);
         completed += ForceCompleteLive2DTimedTransforms();
+        completed += CompletableDrawingScales();
         ForceCompleteOneShotChannels();
 
         if (AnimClockDurationTicks != 0) completed++;
@@ -605,7 +609,7 @@ public sealed partial class GfxState
                  (o.RotationEnabled && o.RotationPeriodMs > 0) ||
                  (o.TranslationCycleEnabled && o.TranslationCyclePeriodMs > 0))) ||
             _scene.Polygons.Values.Any(polygon => polygon.Made && polygon.FadeEnabled) ||
-            Live2DAnimating())
+            Live2DAnimating() || DrawingsAnimating())
             reasons |= GfxPresentationReason.ContinuousChannel;
 
         foreach (var o in _scene.Objects.Values)
@@ -678,11 +682,14 @@ public sealed partial class GfxState
         }
         // gfx_render_frame walks the objects' map and the polygons' together: the object comes first while its handle
         // is below the polygon's, so a polygon whose handle an object shares is drawn before that object. AGE 4.60B's
-        // walks (0x4b06d0) merge the Live2D map too, and a Live2D record comes before a polygon of its handle.
+        // walks (0x4b06d0) merge the Live2D map too, and a Live2D record comes before a polygon of its handle. AGE
+        // 4.82J's (gfx_render_frame_objects@0x4ceae0) merge its drawing map, a drawing before a polygon of its handle.
         List<long> polygons = _scene.OrderedPolygonHandles;
         int nextPolygon = 0;
         List<long> live2D = OrderedLive2DHandles();
         int nextLive2D = 0;
+        List<long> drawings = _scene.OrderedDrawingHandles;
+        int nextDrawing = 0;
         foreach (long handle in _scene.OrderedObjectHandles)
         {
             SnapshotUpTo(handle);
@@ -884,11 +891,18 @@ public sealed partial class GfxState
         }
         SnapshotUpTo(long.MaxValue);
 
-        // The polygons and Live2D records whose handles are at most handle, in the walk's order.
+        // The drawings, polygons and Live2D records whose handles are at most handle, in the walk's order.
         void SnapshotUpTo(long handle)
         {
             while (true)
             {
+                if (nextDrawing < drawings.Count && drawings[nextDrawing] <= handle
+                    && (nextPolygon >= polygons.Count || drawings[nextDrawing] <= polygons[nextPolygon])
+                    && (nextLive2D >= live2D.Count || drawings[nextDrawing] <= live2D[nextLive2D]))
+                {
+                    SnapshotDrawing(drawings[nextDrawing++], nowMs, list);
+                    continue;
+                }
                 bool model = nextLive2D < live2D.Count && live2D[nextLive2D] <= handle;
                 bool polygon = nextPolygon < polygons.Count && polygons[nextPolygon] <= handle;
                 if (model && (!polygon || live2D[nextLive2D] <= polygons[nextPolygon]))

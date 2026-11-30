@@ -669,11 +669,23 @@ public partial class Main : Godot.Control
         _audio = new Audio(this, new ResourceAudioAssets(resources, message => GD.Print(message)), _clock, skipAndAuto,
                            _audioMixerSettings, SettingsStore, _timeline, rules: engineBuild.Rules.Audio);
         var tick = new EngineTick(_audio, _timeline);
+        // The Unicode rasterizer presented text draws with while a language is active (localization spec §7.4), made at
+        // its first use. AGE 4.82J's Direct2D drawings draw with the same one (direct2d drawing design §2).
+        var presentedRasterizer = new Lazy<IGlyphMaskRasterizer>(() =>
+        {
+            PortableTextRenderingPolicy policy = PortableTextRenderingPolicy.Load(portablePolicyResource);
+            var portable = new GodotTextServerGlyphMaskRasterizer(policy, () => installedFonts.Value);
+            gameFont?.AddTo(portable);
+            _presentedRasterizerOwner = portable;
+            GD.Print($"[text] presented text uses {portable.BackendInfo.Id}: {portable.BackendInfo.Detail}");
+            return portable;
+        });
         // The graphics native (milestone 7) owns the surfaces and what each frame publishes; the movie native and the
         // host's text part draw into it, and the host's waits block on it. The movie native (milestone 8) plays movies
         // with the FFmpeg decoder, their sound through this node's stream players, and runs in _Process.
         _graphics = new Graphics(resources, _clock, logicalCanvas, _timeline, message => GD.Print(message))
         {
+            DrawingGlyphs = () => presentedRasterizer.Value,
             TraceOps = _gfxLogPath != null,
             SpriteAlphaTest = engineBuild.Rules.Gfx.SpriteAlphaTest,
             GuardsFrameSurface = engineBuild.Rules.Gfx.GuardsFrameSurface,
@@ -693,15 +705,7 @@ public partial class Main : Godot.Control
             new TextDevices(
                 surfaceTextRasterizer, engineBuild.Rules.Text.GlyphCoverage,
                 GameplayCacheCapacity: glyphCacheCapacity,
-                Presented: () =>
-                {
-                    PortableTextRenderingPolicy policy = PortableTextRenderingPolicy.Load(portablePolicyResource);
-                    var portable = new GodotTextServerGlyphMaskRasterizer(policy, () => installedFonts.Value);
-                    gameFont?.AddTo(portable);
-                    _presentedRasterizerOwner = portable;
-                    GD.Print($"[text] presented text uses {portable.BackendInfo.Id}: {portable.BackendInfo.Detail}");
-                    return portable;
-                },
+                Presented: () => presentedRasterizer.Value,
                 PresentedCacheCapacity: glyphCacheCapacity,
                 FontFamilies: InstalledFontFamilySource(surfaceTextRasterizer, _catalog.StartupSettings, installedFonts),
                 FontMetrics: surfaceTextRasterizer as IFontMetricsProbe),

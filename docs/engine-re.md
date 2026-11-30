@@ -1935,9 +1935,11 @@ row of table `0x527d8c` names one, and draw a still picture otherwise (INFOEN's 
 ### 4.82J's Direct2D drawing (2026-11-30)
 
 天冥のコンキスタ draws the text of its menus and screens with Direct2D and DirectWrite, through ops only AGE 4.82J has.
-Its scripts use ten of them (eight for drawing, at 391 sites in 46 scripts: GAMESTART, FIELD and the DRAW*, INFO*,
-SEL* and SHOW* scripts among them). The functions below are named in `/tenmei/4.82J`, with plates. The port's design
-is `superpowers/specs/2026-11-30-direct2d-drawing-design.md`.
+Its scripts use ten of them, at 444 sites in the extracted scripts (GAMESTART, FIELD and the DRAW*, INFO*, SEL* and
+SHOW* scripts among them): `0x384` 54, `0x386` 2, `0x387` 50, `0x388` 50, `0x389` 84, `0x38f` 81, `0x390` 2, `0x392`
+112, `0x396` 3, `0x399` 6. The functions below are named in `/tenmei/4.82J`, with plates. The port's design
+is `superpowers/specs/2026-11-30-direct2d-drawing-design.md`, built in `GfxState.Direct2D.cs`,
+`VirtualMachine.Direct2D.cs`, `Text/DirectWriteLayout.cs` and `Natives/Graphics.Direct2D.cs`.
 
 **The slots.** The graphics manager (`ctx+0x4f3d0`) keeps 10 brushes at `gfx+0x7d0` (`ID2D1Brush`), 10 text formats
 at `gfx+0x7f8` (`IDWriteTextFormat`) and 100 text layouts at `gfx+0x820` (`IDWriteTextLayout`), all null when it is
@@ -1947,28 +1949,60 @@ factory `+0x434`. A call the API refuses traces a line with the slot and the HRE
 | Op | Operands | What it does |
 |---|---|---|
 | `0x384` | (brush, alpha, rgb) | Releases the slot's brush and makes a solid colour brush of `alpha` (above 255 is 255) and `rgb`'s low 24 bits, each channel over 255 (`d2d_create_solid_brush@0x4bc8c0`). |
-| `0x386` | (brush, positions, alphas, colours, count, cx, cy, ox, oy, rx, ry) | With `count` above 1, makes a radial gradient brush of `count` stops: the position from the float array, the colour `alpha[i] << 24 \| colour[i] & 0xffffff` from the two integer arrays, the centre (cx, cy), the origin offset (ox, oy) and the radii (`d2d_create_radial_gradient_brush@0x4bcf90`). It reads the integer cells through the context's cell key (`ctx+0x5f564`), as native keeps them. A smaller count traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」. |
+| `0x386` | (brush, positions, alphas, colours, count, cx, cy, ox, oy, rx, ry) | With `count` above 1, makes a radial gradient brush of `count` stops: the position from the float array, the colour `alpha[i] << 24 \| colour[i] & 0xffffff` from the two integer arrays, the centre (cx, cy), the origin offset (ox, oy) and the radii (`d2d_create_radial_gradient_brush@0x4bcf90`). It reads the integer cells through the context's cell key (`ctx+0x5f564`), as native keeps them. Each channel is its byte over 255, not premultiplied; the stops are made with gamma 2.2 and clamp extension (`CreateGradientStopCollection`'s 0 and 0), and the brush with no properties. A smaller count traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and makes nothing, leaving the slot as it was. |
 | `0x387` | (format, family, size, weight, stretch, style, spacing, extra) | Releases the slot's format and makes one from the system's fonts: the family (a cp932 string, at most 31 characters once converted), the size in DIPs, DirectWrite's weight, stretch and style, and the user's locale (`d2d_create_text_format@0x4bda70`). With `spacing` above 0 the line spacing is uniform: `size + extra` high, the baseline at 80% of it, or at `set:FontLineSpacePer` percent of it when that setting is not 0. |
-| `0x388` | (format, text alignment, paragraph alignment) | Sets each alignment that is not negative (`d2d_set_text_format_alignment@0x4db310`); an empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません．」. |
-| `0x389` | (layout, format, width, height, text, feature) | Releases the slot's layout and lays the text out in the format at that maximum width and height (`d2d_create_text_layout@0x4bdc70`). The text is converted from cp932, and each `\n` (backslash, n) in it becomes a line feed. A `feature` other than 0 is set as a typography feature over the whole text; the scripts pass `0x746c6664`, "dflt", which names no OpenType feature. An empty text or format slot traces a script error (「関数：CTextLayout エラー：…」). |
-| `0x38f` | (object, brush, layout, x, y, options) | Attaches the layout to the retained object as its drawing (`gfx_object_attach_text_layout@0x4d8600`). |
-| `0x390` | (object, brush, cx, cy, rx, ry, stroke) | Attaches an ellipse (`gfx_object_attach_ellipse@0x4d7c40`). |
+| `0x388` | (format, text alignment, paragraph alignment) | Sets each alignment that is not negative (`d2d_set_text_format_alignment@0x4db310`); an empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. |
+| `0x389` | (layout, format, width, height, text, feature) | Releases the slot's layout and lays the text out in the format at that maximum width and height (`d2d_create_text_layout@0x4bdc70`). The text is converted from cp932, and each `\n` (backslash, n) in it becomes a line feed. A `feature` other than 0 is set as a typography feature over the whole text; the scripts pass `0x746c6664`, "dflt", which names no OpenType feature. The slot is released first, so an empty text, traced 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」, or an empty format slot, traced 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, leaves it empty. Both are script errors: a trace line with the script and line, no box (`vm_trace_script_error@0x423bd0`). |
+| `0x38f` | (object, brush, layout, x, y, options) | Makes the handle's drawing a text layout (`gfx_object_attach_text_layout@0x4d8600`). The options are Direct2D's draw-text options; every site passes 0. |
+| `0x390` | (object, brush, cx, cy, rx, ry, stroke) | Makes it an ellipse (`gfx_object_attach_ellipse@0x4d7c40`); the layout slot it held stays in the record. |
 | `0x392` | (brush) | Releases the slot's brush (`d2d_release_brush@0x4c91c0`). |
 | `0x396` | (object, cx, cy, sx, sy) | Sets the drawing's scale to `sx`, `sy` percent about (cx, cy), at once (`gfx_object_set_draw_scale@0x4d8110`). |
-| `0x399` | (object, delay, duration, cx, cy, sx, sy) | Animates that scale (`gfx_object_animate_draw_scale@0x4d8400`), when the object has a drawing. |
+| `0x399` | (object, delay, duration, cx, cy, sx, sy) | Animates that scale (`gfx_object_animate_draw_scale@0x4d8400`), when the handle's drawing is made (flag bit 0). |
 
-**The object's drawing.** The attach ops write into the retained object's record (the map at `gfx+0x428`, records of
-240 bytes; `gfx_object_get_or_create@0x4c3ea0` makes a missing one): flag bit 0 at `+0`, the kind at `+4` (0 a text
-layout, 1 an ellipse, 2 a geometry, which no op tenmei's scripts use makes), the brush at `+8`, the layout at
-`+0xc`, the origin or the ellipse at `+0x10` to `+0x1c`, the text options at `+0x20` and the stroke at `+0x24`. The
-frame walk calls `gfx_object_draw_d2d@0x4ce940` (nine call sites, `0x4cee60` the first) for an object whose flags
-have bit 0 and not bit 16, in its place among the objects. It reads the slots then, so a layout or brush made again
-later changes what an attached object shows. Each kind begins and ends its own draw on the device context:
+Every op on a handle makes its drawing record when it has none (`gfx_drawing_get_or_create@0x4c3ea0`), ops `0x396` and
+`0x399` too; only the attach ops set flag bit 0, which the walk needs to draw it.
+
+**The object's drawing.** The attach ops write into the handle's drawing record, in a fourth map beside the objects'
+(`gfx+0x408`), the polygons' (`+0x418`) and the models' (`+0x420`): the map at `gfx+0x428`, keyed by the same handles,
+with records of 240 bytes (`gfx_drawing_get_or_create@0x4c3ea0` makes a missing one). A record holds flag bit 0 at
+`+0`, the kind at `+4` (0 a text layout, 1 an ellipse, 2 a geometry, which no op tenmei's scripts use makes), the
+brush at `+8`, the layout at `+0xc`, the origin or the ellipse at `+0x10` to `+0x1c`, the text options at `+0x20`, the
+stroke at `+0x24` and the geometry at `+0x28`. It lives as a polygon does:
+- the handle's erase (`gfx_erase_handle_records@0x4c7ff0`, which op `0x1f7` calls) drops it with the handle's object,
+  polygon and model, releasing its geometry;
+- the clone (op `0x21d`, `0x4c5020`) copies it whole to the new handle, with a copy of its geometry;
+- the clear of every retained record (`retained_gfx_objects_clear@0x4c4200`, as 4.72's, which a numbered load calls)
+  empties the map;
+- op `0x1f6` jumps to that clear; the scene reset (`0x433800`, op `0x9`) calls it, and a numbered load (`0x4353d0`)
+  calls it when `set:CreateObject` has bit 1 (after it releases the surfaces when `set:AutoFreeTex` has bit 1 too);
+- op `0x242` writes its operand to the record's dword `0x3b` (bit 0 exempts it from the complete-all request, below),
+  as to the object's `+0x2e0` and the model's `+0x1f8` (`gfx_set_handle_animation_detached@0x4da4b0`), and makes the
+  record if the handle has none;
+- the swap (op `0x214`, `gfx_object_swap@0x4dc460`) exchanges the ordinary objects only, and op `0x244`'s restart
+  (`0x4d5c60`) walks the objects and the models, not the drawings.
+
+A save holds no drawing, as it holds no polygon.
+
+The frame walk (`gfx_render_frame_objects@0x4ceae0`) merges the objects', the polygons' and the drawings' maps by
+handle, and calls `gfx_object_draw_d2d@0x4ce940` (nine call sites, `0x4cee60` the first) for a drawing whose flags
+have bit 0 and not bit 16. A handle that has more than one is drawn drawing first, then polygon, then object: the
+walk takes the drawing unless the object's or the polygon's handle is lower, and the polygon over an object of the
+same handle. The walks that present a range mark each drawing they draw with bit 16, as they mark objects and
+polygons.
+
+The draw reads only the drawing record and the slots, not the handle's object: its colour, its visibility and its
+surface do not touch the drawing. It reads the slots then, so a layout or brush made again later changes what a
+drawing shows. It evaluates the drawing's transform each time (below), so only a drawn drawing animates, and draws
+through the transform times the screen's matrix (`d2d_build_screen_transform@0x4c2280`), which is the identity onto a
+surface and, onto the back buffer, the device's mapping of the virtual screen to the window. Direct2D draws onto the
+render target the graphics manager has selected (`gfx+0xc78c`: a surface below 1,000, or -1 for the back buffer, set
+by `0x4db250`), so a drawing in a range presented into a surface is drawn into it. Each kind begins and ends its own draw on the device context:
 - a text layout: `DrawTextLayout` at the origin, with the brush and the options (`d2d_draw_text_layout@0x4c6430`); an
-  empty brush or layout slot traces 「関数：DrawD2DText エラー：ブラシが作成されていません．」 or its layout twin and
-  draws nothing;
+  empty brush or layout slot traces the script error 「関数：DrawD2DText エラー：ブラシが作成されていません．
+  BrushNo=%d」 or 「関数：DrawD2DText エラー：テキストレイアウトが作成されていません． LayoutNo=%d」 and draws nothing;
 - an ellipse: `FillEllipse` when the stroke is 0 or less, else `DrawEllipse` with the stroke as its width
-  (`d2d_draw_ellipse@0x4c5d70`);
+  (`d2d_draw_ellipse@0x4c5d70`); an empty brush slot traces 「関数：DrawD2DEllipse エラー：ブラシが作成されていません．
+  BrushNo=%d」;
 - a geometry: `FillGeometry` or `DrawGeometry` the same way (`d2d_draw_geometry@0x4c60f0`).
 
 **The drawing's transform** (`gfx_object_d2d_transform@0x4c0900`). The record keeps three transforms, each a matrix
@@ -1981,6 +2015,14 @@ from its start to its target between them. At its end, or while the graphics man
 request is set by `gfx_request_complete_all@0x43d220` (unless `gfx+0xc7bc` bit 1 is set) and cleared each frame.
 While a channel runs the function sets `gfx+0xc7b0`, which `gfx_effects_running@0x4351e0` returns to the effect wait.
 The draw uses the scale's, then the rotation's, then the translation's matrix when the record's `+0x58` is set.
+- The scale's animation blends its parameters, not the matrix: the scale and the centre each go from their from-values
+  (dwords `0x29`, `0x2a`; `0x2d`, `0x2e`) to their to-values (`0x2b`, `0x2c`; `0x2f`, `0x30`) as `(from × remaining +
+  to × elapsed) / duration` in single precision (SSE), with integer milliseconds made floats, and the matrix is built
+  from the blend. The delay holds the matrix as it was; the blend starts once the clock is past start plus delay.
+- At the end the to-values become the from-values and the matrix, and the to-values, the delay and the duration go to
+  0. When no channel runs, flag bit 1, dword `0x3b` bit 0 and the start clear.
+- A running channel sets `gfx+0xc7b0` only when dword `0x3b` bit 0 is clear, and the exemption from the complete-all
+  request holds unless `gfx+0xc7bc` has bit 2. Op `0x399` sets `gfx+0xc7b0` itself as well.
 - Op `0x396` sets the scale matrix `[sx, 0, 0, sy, cx - cx·sx, cy - cy·sy]` and its from-values, and sets `+0x58`.
 - Op `0x399` sets flag bit 1, clears the start, and sets the delay, the duration, the target centre and the target
   scale.

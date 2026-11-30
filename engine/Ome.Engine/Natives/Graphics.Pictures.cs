@@ -53,6 +53,8 @@ public sealed partial class Graphics
 
         void AddObject(in RenderObject item, int depth)
         {
+            // A Direct2D drawing shows no picture file.
+            if (item.Drawing != null) return;
             if (item.Polygon is { } polygon)
             {
                 foreach (PolygonTextureState texture in (PolygonTextureState[])[polygon.Texture0, polygon.Texture1])

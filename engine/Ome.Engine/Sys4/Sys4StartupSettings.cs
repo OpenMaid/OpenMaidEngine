@@ -121,6 +121,12 @@ public sealed class Sys4StartupSettings
     /// far and 2 from the old target (<c>Audio.FadeBgm</c>). 魔導巧殻 sets 1. Missing or non-numeric means 0.</summary>
     public int TransferMusicVolume => ReadInt("TRANSFERMUSICVOLUME", 0);
 
+    /// <summary>FONTLINESPACE (set:FontLineSpacePer, registered default 0 by 0x4a95c6; AGE 4.82J, whose SYS4INI reader
+    /// stores it through atoi at 0x4abe0e): where op 0x387's uniform line spacing puts the baseline, that percent of the
+    /// line's height, or 80% when it is 0 (d2d_create_text_format@0x4bda70). 天冥のコンキスタ sets 80. Missing or
+    /// non-numeric means 0.</summary>
+    public int FontLineSpacePer => ReadInt("FONTLINESPACE", 0);
+
     /// <summary>BLANKEXTENTMODE (set:BlankExtentMode; SYS4433). With 1, a blank in aspect-mode text (a space or 0x8140)
     /// advances by its own extent in the reference ＭＳ ゴシック (text_measure_blank_extent@0x404da0) rather than by the
     /// reference cell, halved for one byte (<see cref="Text.ImmediateSurfaceTextRenderer"/>). Kamidori sets 1. Missing

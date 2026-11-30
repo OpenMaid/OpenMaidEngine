@@ -9,13 +9,17 @@
 
 rand-seed 13
 wait-state script=TITLE timeout=120 click=adv.next every=3
-wait-state at=TITLE@0x16f timeout=60       # the title's input loop, after its intro
-wait 3
+wait 10                                    # the title's intro
 shot tenmei-opening-title
-click title.start
-wait-state script=GAMESTART timeout=60
+# The title takes input in its sleep loop (TITLE@0x144..0x172), whose position a target samples on either side of the
+# sleep, so GAME START is clicked until GAMESTART runs.
+wait-state script=GAMESTART timeout=90 click=title.start every=3
 wait 3
 shot tenmei-opening-cards
+move 556 163                               # over チュートリアル's ON: its description, a Direct2D text layout
+wait 1
+shot tenmei-opening-hover
+move 300 800
 click start.previous
 wait 1
 click start.previous

@@ -140,6 +140,17 @@ public sealed partial class Graphics
             RenderObject v = visible[index];
             effects.At(v.Handle, items);
             perf?.RecordObject(v.TimeVarying);
+            if (v.Drawing is { } drawing)
+            {
+                // A drawing ignores its object's colour and visibility (gfx_object_draw_d2d@0x4ce940 reads only its
+                // record and the slots); one in a blur's source range is drawn here, unblurred, as a polygon is.
+                bool drew = LowerDrawing(v.Handle, drawing, 1f, items);
+                if (!drew) perf?.RecordSkippedLayer();
+                if (decisions != null)
+                    decisions[v.Handle] = $"z{z} D2D {drawing.Content.Kind}{(drew ? "" : " SKIP(nothing drawn)")}";
+                z++;
+                continue;
+            }
             if (v.Live2D is { } model)
             {
                 // A model in a blur's source range is drawn here, unblurred, as a polygon is (docs/backlog.md).
@@ -325,6 +336,12 @@ public sealed partial class Graphics
                 if (LowerLive2D(model, (float)transition.Progress, items) > 0) lowered++;
                 continue;
             }
+            if (source.Drawing is { } drawing)
+            {
+                // And its Direct2D drawings, merged into the same walk (gfx_render_frame_objects@0x4ceae0).
+                if (LowerDrawing(source.Handle, drawing, (float)transition.Progress, items)) lowered++;
+                continue;
+            }
             Affine2D matrix = ObjectMatrix(source);
             float opacity = source.Alpha / 255f * (float)transition.Progress;
             int? rawSlot = State.TryGetSourceSlot(source.Handle, out int slot) ? slot : null;
@@ -391,7 +408,7 @@ public sealed partial class Graphics
             RenderObject source = visible[index];
             bool contains = directional?.Contains(source.Handle) ?? radial!.Value.Contains(source.Handle);
             if (!contains || source.DirectionalBlurTransition != null || source.RadialBlurTransition != null
-                || source.Polygon != null || source.Live2D != null)
+                || source.Polygon != null || source.Live2D != null || source.Drawing != null)
                 continue;
             perf?.RecordObject(source.TimeVarying);
             Affine2D baseMatrix = ObjectMatrix(source);
@@ -484,6 +501,13 @@ public sealed partial class Graphics
             {
                 // gfx_present_object_range@0x4b4460 walks the Live2D map with the objects (live2d design §2.1).
                 if (LowerLive2D(model, 1f, items) > 0) lowered++;
+                continue;
+            }
+            if (item.Drawing is { } drawing)
+            {
+                // AGE 4.82J's range walks draw the drawings with the objects (docs/engine-re.md, "4.82J's Direct2D
+                // drawing").
+                if (LowerDrawing(item.Handle, drawing, 1f, items)) lowered++;
                 continue;
             }
             Affine2D matrix = ObjectMatrix(item);

@@ -17859,30 +17859,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "384"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-solid-brush"
+category = "draw"
+summary = "(brush)(alpha)(rgb) - AGE 4.82J: the brush slot releases its brush and holds a solid colour brush of the alpha (above 255 kept at 255) and the colour."
+details = "AGE 4.82J only. Ten brush slots (gfx+0x7d0), indexed unchecked; each channel over 255, straight. Port: VirtualMachine.OpCreateSolidBrush through GfxState.SetD2DBrush; an out-of-range slot halts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x384@0x441830 records length 7, fetches operands 2, 3 and 1, keeps an alpha above 255 at 255 (cmovg) and packs it over the colour's low 24 bits; d2d_create_solid_brush@0x4bc8c0 releases the slot's brush and calls CreateSolidColorBrush with each channel over 255. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the brush slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the alpha, above 255 kept at 255"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the colour, 0xRRGGBB"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -17893,78 +17898,83 @@ argc = 11
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "386"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-radial-gradient-brush"
+category = "draw"
+summary = "(brush)(positions)(alphas)(colours)(count)(cx)(cy)(ox)(oy)(rx)(ry) - AGE 4.82J: the brush slot holds a radial gradient of count stops from three arrays, about the centre, with the origin offset and the radii."
+details = "AGE 4.82J only. Each stop's position comes from the float cells, its colour from the alpha cell's low byte over the colour cell's low 24 bits; gamma 2.2, clamped. A count under 2 traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and leaves the slot as it was. SELACT and STATUS pass a float local and two integer locals with three stops. Port: VirtualMachine.OpCreateRadialGradientBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x386@0x441f20 records length 0x17, traces a count of 1 or less (0x5ca2a8), resolves operands 3 and 4 as integer arrays and decodes each cell with the context's key (ctx+0x5f564), operand 2 as a float array, and calls d2d_create_radial_gradient_brush@0x4bcf90(slot, positions, colours, count, cx, cy, ox, oy, rx, ry): CreateGradientStopCollection(stops, count, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP), then CreateRadialGradientBrush. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the brush slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the stops' positions, float cells"
 observed_types = ["l-float"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the stops' alphas, integer cells"
 observed_types = ["l-int"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the stops' colours, integer cells"
 observed_types = ["l-int"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the stop count, at least 2"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "the centre's x"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "the centre's y"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "the gradient origin's offset x"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "the gradient origin's offset y"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "the x radius"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "the y radius"
 observed_types = ["imm"]
 access = ["read-float"]
 
@@ -17975,60 +17985,65 @@ argc = 8
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "387"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-text-format"
+category = "draw"
+summary = "(format)(family)(size)(weight)(stretch)(style)(spacing)(extra) - AGE 4.82J: the text-format slot holds a DirectWrite format of the family at the size, with uniform line spacing when spacing is above 0."
+details = "AGE 4.82J only. Ten format slots (gfx+0x7f8). The family keeps at most 31 characters; weight, stretch and style are DirectWrite's numbers. Uniform spacing makes the line size + extra high with the baseline at 80% of it, or at set:FontLineSpacePer percent when that is not 0 (SYS4INI FONTLINESPACE; 天冥のコンキスタ sets 80). Every site passes weight 400, stretch 5, style 0 and spacing 1. Port: VirtualMachine.OpCreateTextFormat through GfxState.SetD2DTextFormat, with VmOptions.FontLineSpacePer (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x387@0x441da0 records length 0x11 and calls d2d_create_text_format@0x4bda70(slot, family, size, weight, stretch, style, spacing, extra): it releases the slot's format, converts the family with mbstowcs_s into 32 units, calls IDWriteFactory::CreateTextFormat in the system collection, and with spacing above 0 SetLineSpacing(UNIFORM, extra + size, baseline), the baseline (extra + size) × 0.8 or set:FontLineSpacePer × (extra + size) / 100. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the text-format slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the font family"
 observed_types = ["g-str"]
 access = ["read-string"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the size in DIPs"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "DirectWrite's weight"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "DirectWrite's stretch"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "DirectWrite's style"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "above 0 for uniform line spacing"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "added to the size for the line height"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18039,30 +18054,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "388"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-text-format-alignment"
+category = "draw"
+summary = "(format)(text alignment)(paragraph alignment) - AGE 4.82J: the text format's alignments, each when it is not negative."
+details = "AGE 4.82J only. DirectWrite's numbering: text leading 0, trailing 1, centre 2, justified 3; paragraph near 0, far 1, centre 2. An empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. A layout made earlier keeps the format it copied. Port: VirtualMachine.OpSetTextFormatAlignment through GfxState.SetD2DTextFormatAlignment (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x388@0x456a90 records length 7 and calls d2d_set_text_format_alignment@0x4db310(slot, text, paragraph): an empty slot traces 0x5cfdb8 through vm_trace_script_error; otherwise SetTextAlignment and SetParagraphAlignment for each value that is not negative. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the text-format slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the text alignment, or negative to keep it"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the paragraph alignment, or negative to keep it"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18073,48 +18093,53 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "389"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-text-layout"
+category = "draw"
+summary = "(layout)(format)(width)(height)(text)(feature) - AGE 4.82J: the text-layout slot releases its layout and lays the text out in the format within the maximum width and height."
+details = "AGE 4.82J only. A hundred layout slots (gfx+0x820). Each \\n in the text (a backslash and an n) becomes a line feed; a feature other than 0 is set over the whole text (the scripts pass 0x746c6664, 'dflt'). An empty text traces 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」 and an empty format 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, both script errors, and leave the slot empty. Port: VirtualMachine.OpCreateTextLayout through GfxState.SetD2DTextLayout; the layout copies its format (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x389@0x441e40 records length 0xd and calls d2d_create_text_layout@0x4bdc70(slot, format, width, height, text, feature): it releases the slot's layout, traces an empty text (0x5cfed0) or format (0x5cff20) through vm_trace_script_error, converts the text from cp932, replaces each backslash-n with a line feed, calls IDWriteFactory::CreateTextLayout, and with a feature adds it through CreateTypography over the whole text. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the text-layout slot, 0 to 99"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the text-format slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the maximum width"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the maximum height"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the text"
 observed_types = ["g-str", "l-str", "l-str-ptr"]
 access = ["read-string"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "a typography feature, 0 for none"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18125,48 +18150,53 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "38F"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "attach-text-layout"
+category = "draw"
+summary = "(handle)(brush)(layout)(x)(y)(options) - AGE 4.82J: the handle's drawing draws the text layout with the brush at (x, y)."
+details = "AGE 4.82J only. The drawing is a record of the graphics manager's drawing map (gfx+0x428, beside the objects', the polygons' and the models'), made if missing; flag bit 0 makes the frame walk draw it, before the handle's polygon and object, reading the slots at the draw. Options 2 (D2D1_DRAW_TEXT_OPTIONS_CLIP) clips the text to the layout's box; every site passes 0. Port: VirtualMachine.OpAttachTextLayout through GfxState.AttachD2DTextLayout (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x38f@0x4444f0 records length 0xd and calls gfx_object_attach_text_layout@0x4d8600(handle, brush, layout, x, y, options): gfx_drawing_get_or_create@0x4c3ea0, flags |= 1, kind 0, brush +8, layout +0xc, origin +0x10 and +0x14, options +0x20, gfx+0xc7a8 = 1. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the brush slot"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the text-layout slot"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the origin's x"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the origin's y"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "Direct2D's draw-text options"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18177,54 +18207,59 @@ argc = 7
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "390"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "attach-ellipse"
+category = "draw"
+summary = "(handle)(brush)(cx)(cy)(rx)(ry)(stroke) - AGE 4.82J: the handle's drawing is an ellipse, filled with the brush when the stroke is 0 or less, else outlined that wide."
+details = "AGE 4.82J only. The record as op 0x38f's; the layout slot it held stays. SELACT and STATUS draw a vignette, a filled ellipse of radius 920 about (800, 450) with a gradient. Port: VirtualMachine.OpAttachEllipse through GfxState.AttachD2DEllipse (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x390@0x4441e0 records length 0xf and calls gfx_object_attach_ellipse@0x4d7c40(handle, brush, cx, cy, rx, ry, stroke): flags |= 1, kind 1, brush +8, the ellipse +0x10 to +0x1c, stroke +0x24; d2d_draw_ellipse@0x4c5d70 fills it when the stroke is 0 or less. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the brush slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the centre's x"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the centre's y"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the x radius"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "the y radius"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "the stroke width, 0 or less to fill"
 observed_types = ["imm"]
 access = ["read-float"]
 
@@ -18251,18 +18286,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "392"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "release-brush"
+category = "draw"
+summary = "(brush) - AGE 4.82J: the brush slot releases its brush."
+details = "AGE 4.82J only. A drawing that names the slot draws nothing until it holds a brush again, and its draw traces 「関数：DrawD2DText エラー：ブラシが作成されていません． BrushNo=%d」. Port: VirtualMachine.OpReleaseBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x392@0x447460 records length 3 and calls d2d_release_brush@0x4c91c0(slot): Release and null. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the brush slot, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18289,42 +18329,47 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "396"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-drawing-scale"
+category = "draw"
+summary = "(handle)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's drawing scales by sx and sy percent about (cx, cy), at once."
+details = "AGE 4.82J only. The scale matrix [sx, 0, 0, sy, cx - cx·sx, cy - cy·sy], its values, and the transform on (+0x58); the record is made if missing. SHOWPOP, SHOWPOP2 and SHOWEROS set 100% by 0% before op 0x399 opens it. Port: VirtualMachine.OpSetDrawingScale through GfxState.SetDrawingScale (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x396@0x453ed0 records length 0xb, divides operands 4 and 5 by 100 on the x87 and calls gfx_object_set_draw_scale@0x4d8110(handle, cx, cy, sx, sy): +0x58 = 1, the from-values at dwords 0x29, 0x2a, 0x2d and 0x2e, the matrix at +0x5c, gfx+0xc7a8 = 1. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the centre's x"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the centre's y"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the x scale in percent"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the y scale in percent"
 observed_types = ["imm"]
 access = ["read-float"]
 
@@ -18351,54 +18396,59 @@ argc = 7
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "399"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "animate-drawing-scale"
+category = "draw"
+summary = "(handle)(delay ms)(duration ms)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's made drawing animates its scale to sx and sy percent about (cx, cy) after the delay, over the duration."
+details = "AGE 4.82J only. The animation starts at the drawing's next draw and blends the scale and the centre linearly in single precision; at its end the targets become the values. It holds the effect wait unless op 0x242's bit 0 is set, which also exempts it from the complete-all request. An unmade drawing is only made. Port: VirtualMachine.OpAnimateDrawingScale through GfxState.AnimateDrawingScale and GfxDrawing.Evaluate (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x399@0x4540f0 records length 0xf, divides operands 6 and 7 by 100 and calls gfx_object_animate_draw_scale@0x4d8400(handle, delay, duration, cx, cy, sx, sy): with flag bit 0, flags |= 2, the start (dword 0xb) 0, the delay (0xd), the duration (0x12), +0x58 = 1, the target centre (0x2f, 0x30) and scale (0x2b, 0x2c), gfx+0xc7a8 = 1 and gfx+0xc7b0 = 1; gfx_object_d2d_transform@0x4c0900 evaluates it at each draw. docs/engine-re.md, \"4.82J's Direct2D drawing\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the delay in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the duration in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the target centre's x"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the target centre's y"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "the target x scale in percent"
 observed_types = ["imm"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "the target y scale in percent"
 observed_types = ["imm"]
 access = ["read-float"]
 

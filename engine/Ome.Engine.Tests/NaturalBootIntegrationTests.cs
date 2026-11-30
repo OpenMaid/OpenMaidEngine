@@ -104,20 +104,24 @@ public class NaturalBootIntegrationTests
         public bool StopAtNextPollSleep;
         public override long InputClockMilliseconds => _now;
 
-        private readonly (int X, int Y)? _gameStartPointer;
+        private readonly (int X, int Y)[] _gameStartPointers;
+        private int _gameStartClicks;
         private readonly bool _movePointerOnto;
 
         /// <param name="gameStartPointer">Where GAMESTART's own page is clicked, for a game whose Game Start opens a
         /// page with a start button (魔導巧殻's 初期設定); without it GAMESTART gets the input callbacks alone.</param>
+        /// <param name="gameStartPointers">Where GAMESTART's page is clicked, one point per click and the last one
+        /// again after them, for a page that takes more than one (天冥のコンキスタ's scenario cards); it replaces
+        /// gameStartPointer.</param>
         /// <param name="movePointerOnto">Move the pointer onto the title's entry from a pixel off before each press, as a
         /// player's does: a title that hit-tests only when the pointer has moved since it started (封緘のグラセスタ's
         /// TITLE seeds its last position at 0xe5) sees none from a pointer parked there since LOGO.</param>
         public NewGameInputHost(int titlePointerX = 400, int titlePointerY = 300, (int X, int Y)? gameStartPointer = null,
-                                bool movePointerOnto = false)
+                                bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null)
         {
             _titlePointerX = titlePointerX;
             _titlePointerY = titlePointerY;
-            _gameStartPointer = gameStartPointer;
+            _gameStartPointers = gameStartPointers ?? (gameStartPointer is { } one ? [one] : []);
             _movePointerOnto = movePointerOnto;
         }
 
@@ -174,8 +178,9 @@ public class NaturalBootIntegrationTests
                     Vm.UpdatePointer(_titlePointerX, _titlePointerY);
                     Vm.UpdateMouseButtonState(0x1, true);
                 }
-                else if (_gameStartPointer is { } point)
+                else if (_gameStartPointers.Length > 0)
                 {
+                    var point = _gameStartPointers[Math.Min(_gameStartClicks++, _gameStartPointers.Length - 1)];
                     Vm.UpdatePointer(point.X, point.Y);
                     Vm.UpdateMouseButtonState(0x1, true);
                 }
@@ -186,7 +191,7 @@ public class NaturalBootIntegrationTests
             else if (cycle == 120)
             {
                 int input = _inGameStart && polls <= 400 ? 0 : 4;
-                if (!_inGameStart || _gameStartPointer is not null) Vm.UpdateMouseButtonState(0x1, false);
+                if (!_inGameStart || _gameStartPointers.Length > 0) Vm.UpdateMouseButtonState(0x1, false);
                 Vm.UpdateInputCallbackState(input, false);
                 Vm.QueueInputCallback(10); // native/main-thread release callback unlocks the menu input gate
             }
@@ -484,6 +489,28 @@ public class NaturalBootIntegrationTests
         Assert.Contains("NOVEL.BIN", entered);
         Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
         Assert.Equal("連邦』両国における争いがたびたび行われていた。", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>P2 (docs/adding-a-game.md): 天冥のコンキスタ's own boot reaches the prologue's first page with no
+    /// opcode skipped, through the title and GAMESTART's scenario cards: a new profile shows the newest card, two clicks
+    /// on its left arrow reach メインシナリオ, and its name plate starts the narration at SN0000 through NOVEL
+    /// (tools/drive/scenarios/tenmei-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "tenmei")]
+    public void TenmeiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
+        // The title's GAME START, then GAMESTART's start.previous twice and start.begin (tools/drive/tenmei.toml).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("tenmei", gameRoot, [gameRoot], 480, 480,
+                                                          maxSteps: 20_000_000, firstScene: "SN0000.BIN",
+                                                          movePointerOnto: true,
+                                                          gameStartPointers: [(912, 688), (912, 688), (1140, 688)]);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("NOVEL.BIN", entered);
+        Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
+        Assert.Equal("が勢力圏として治めていた。", reachedAdv.Text);
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
@@ -936,7 +963,7 @@ public class NaturalBootIntegrationTests
     private static (ReachedKamidoriAdvPageException Reached, List<string> Entered) RunNewGameToFirstAdvPage(
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
         (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN",
-        int firstSceneEntry = 1, bool movePointerOnto = false)
+        int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null)
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
@@ -948,7 +975,7 @@ public class NaturalBootIntegrationTests
             table, catalog, new Sys4AssetStore(catalog, gameRoot, looseRoots));
         EngineBuild build = EngineBuilds.ForProfile(profile);
         var rig = new AudioRig(rules: build.Rules.Audio);
-        var host = new NewGameInputHost(titlePointerX, titlePointerY, gameStartPointer, movePointerOnto)
+        var host = new NewGameInputHost(titlePointerX, titlePointerY, gameStartPointer, movePointerOnto, gameStartPointers)
         {
             AudioDevice = rig.Device, Clock = rig.Clock,
         };
