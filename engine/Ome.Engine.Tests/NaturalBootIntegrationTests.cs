@@ -514,6 +514,49 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
+    /// 天冥のコンキスタ's first stage scene through the game's ADV module, and its line is the first page of SC2000, the
+    /// first ADV scene a natural new game plays once SN0000's narration is done (FIELD's start for stage 1 walks
+    /// SCJUMP's context 4, which chooses scene 2000).</summary>
+    [Fact]
+    [Trait("Profile", "tenmei")]
+    public void TenmeiPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"tenmei install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("tenmei")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("tenmei", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("tenmei"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.tenmei-prologue-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-tenmei-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC2000.BIN"), link.Scripts["SC2000.BIN"].Bytes);
+            // The title's GAME START and GAMESTART's メインシナリオ card, as the boot test above.
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage(
+                "tenmei", gameRoot, [layer, gameRoot], 480, 480, maxSteps: 40_000_000, firstScene: "SC2000.BIN",
+                movePointerOnto: true, gameStartPointers: [(912, 688), (912, 688), (1140, 688)]);
+            Assert.Contains("SN0000.BIN", entered);
+            Assert.Contains("FIELD.BIN", entered);
+            Assert.Equal("SC2000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the first stage's opening page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against 珊海王の円環's
     /// tutorial scene through the game's ADV module, and its line is the first ADV page of a natural new game.</summary>
     [Fact]

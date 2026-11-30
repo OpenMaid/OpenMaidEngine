@@ -1,0 +1,1110 @@
+# DO NOT EDIT -- generated from vm-map/globals-tenmei.toml by tools/base_mod_build.py --build
+# The names tenmei-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+action_unusable
+adaptation_names
+afinit_signed_grid
+army_capacities
+autosave_off
+awakening_achieved_bits
+awakening_goal_battles
+awakening_goal_bonuses
+awakening_goal_levels
+awakening_goal_money
+awakening_goal_names
+awakening_goal_notices
+awakening_goal_scenes
+awakening_goal_skills
+awakening_goal_sort_keys
+awakening_goal_states
+awakening_portraits
+awakening_selected_goal
+awakening_selected_unit
+background_sound_off
+background_voice_off
+battle_animation_actor_frame_times
+battle_animation_effects
+battle_animation_hit_times
+battle_animation_in_play
+battle_animation_part_layers
+battle_animation_part_starts
+battle_effect_columns
+battle_effect_direction
+battle_effect_durations
+battle_effect_frames
+battle_effect_heights
+battle_effect_in_play
+battle_effect_mirrors
+battle_effect_offset_x
+battle_effect_offset_y
+battle_effect_part_in_play
+battle_effect_pictures
+battle_effect_scales
+battle_effect_sound_delays
+battle_effect_sounds
+battle_effect_vertical
+battle_effect_widths
+battle_result
+battle_switch_bits
+bgm_current_track
+bgm_track_positions
+boot_done
+btaninit_chain_script_ids
+calcarm_bonuses
+calcarm_experience
+calcarm_item
+calcarm_level
+calcarm_skill
+calcarm_stats
+calcart_area_shape
+calcart_critical
+calcart_effect_picture
+calcart_hit
+calcart_power
+calcart_range_maximum
+calcart_range_minimum
+calcart_reach_down
+calcart_reach_up
+calcart_sort_picture
+calcart_sp_cost
+calcart_target_kind
+cg_entry_count
+cg_gallery_alt_unlocks
+cg_gallery_grid
+cg_gallery_pictures
+cg_gallery_slots
+cg_gallery_tabs
+cg_gallery_thumbnails
+cg_seen_count
+cg_seen_percent
+cg_tab_sheets
+cg_thumbnail_entry_counts
+cg_thumbnail_seen_counts
+chain_walk_slot
+character_best_levels
+character_join_states
+character_joined_marks
+checkss_chain_script_ids
+class_best_levels
+class_change_costs
+class_change_factions
+class_change_levels
+class_change_sexes
+class_change_sources
+class_change_stats
+class_change_target_counts
+class_change_targets
+class_change_texts
+class_child_counts
+class_default_weapons
+class_equip_masks
+class_factions
+class_hp_bonuses
+class_hp_growth
+class_joined_marks
+class_jumps
+class_level_caps
+class_listed
+class_look_pictures
+class_look_scale
+class_moves
+class_names
+class_parents
+class_pictures
+class_research_progress
+class_research_requirements
+class_root_units
+class_seen_marks
+class_skill_levels
+class_skills
+class_sort_keys
+class_sp_bonuses
+class_sp_growth
+class_stat_bonuses
+class_stat_caps
+class_stat_growth
+class_summon_costs
+class_terrain_adaptation
+class_voices
+confirm_commands
+confirm_save_load
+cpinit_chain_script_ids
+current_class_id
+current_map_id
+current_roster_slot
+current_scene_id
+current_scene_script_id
+current_speaker_sex
+current_stage_id
+current_unit_id
+current_unit_setup_variant
+current_voice_muted
+current_voice_setting
+cursor_follow_bits
+description_font_name
+effects_off_bits
+exchange_area_shape
+exchange_attacker_hp_gain
+exchange_attacker_sp_gain
+exchange_charm
+exchange_critical_chance
+exchange_damage_boost
+exchange_damage_cut
+exchange_hit_chance
+exchange_hp_loss
+exchange_is_magic
+exchange_item
+exchange_judgement_item
+exchange_mode_bits
+exchange_outcome
+exchange_range_maximum
+exchange_revive_hp
+exchange_side_stats
+exchange_skill
+exchange_sp_loss
+exchange_stat_percents
+exchange_steps_moved
+exchange_target_kind
+experience_award
+field_action_target_x
+field_action_target_y
+field_active
+field_bgm
+field_enemy_count
+field_fast_move
+field_height
+field_height_grid
+field_input_bits
+field_land_grid
+field_marker_grid
+field_move_target_x
+field_move_target_y
+field_object_grid
+field_object_kind_counts
+field_object_kind_textures
+field_panels_off_bits
+field_phase
+field_rotation
+field_save_requested
+field_scale
+field_tile_grid
+field_tint
+field_turn
+field_unit_absorbers
+field_unit_actions
+field_unit_in_work
+field_unit_routine_step_uses
+field_unit_routines
+field_victories
+field_width
+fired_skill_counts
+font_setup_state
+glossary_entry_count
+glossary_entry_id
+glossary_line_conditions
+glossary_lines
+glossary_pictures
+glossary_sort_keys
+glossary_titles
+glossary_unlocked_count
+glossary_unlocked_flags
+h_scenes_off
+hp_cap_bonus
+installed_appends_mask
+item_area_shapes
+item_battle_animations
+item_carry_exclusions
+item_classes
+item_count_in_work
+item_counts
+item_counts_copy
+item_experience
+item_experience_copy
+item_growth_needs
+item_growth_skills
+item_growth_stats
+item_hp_bonuses
+item_hp_restores
+item_in_work
+item_jump_bonuses
+item_kind_use_flags
+item_kinds
+item_known_flags
+item_levels
+item_levels_copy
+item_lines
+item_list_marks
+item_magic_flags
+item_move_bonuses
+item_names
+item_obtained_copy
+item_obtained_flags
+item_range_maximums
+item_range_minimums
+item_reach_down
+item_reach_up
+item_required_sex
+item_skills
+item_sort_keys
+item_sp_bonuses
+item_sp_restores
+item_stats
+item_target_kinds
+item_unread_marks
+item_wearers
+item_worn_counts
+join_unit_id
+joystick_buttons
+kind_names
+land_kind_adaptations
+land_kind_colors
+land_kind_draw_flags
+land_kind_names
+level_cap_bonus
+load_restore_pending
+male_voice_off
+map_cell_states
+map_height
+map_height_grid
+map_land_grid
+map_marker_grid
+map_object_grid
+map_tile_grid
+map_tile_pictures
+map_width
+message_font_name
+message_window_alpha
+message_window_alpha_cg
+message_window_colour
+message_window_frame_off_bits
+mission_counts
+mission_display_texts
+mission_goal_flags
+mission_kinds
+mission_open_barring_flags
+mission_open_flags
+mission_progress
+mission_required_bits
+mission_required_units
+mission_reward_item_counts
+mission_reward_items
+mission_rewards
+mission_slot_cursor
+mission_states
+mission_targets
+mission_texts
+mpinit_chain_script_ids
+music_bgm_numbers
+music_page_sheets
+music_pages
+music_slots
+music_titles
+music_track_count
+music_unlock_resources
+music_unlocked_count
+music_unlocked_percent
+music_unlocked_tracks
+new_game_option_help
+new_game_option_kinds
+new_game_option_names
+new_game_tutorial_setting
+next_stage_id
+novel_background_alpha
+object_kind_attack_blocks
+object_kind_classes
+object_kind_depth_sides
+object_kind_draw_modes
+object_kind_frame_times
+object_kind_frames
+object_kind_height_offsets
+object_kind_heights
+object_kind_listed
+object_kind_names
+object_kind_opening_skills
+object_kind_passable
+object_kind_pictures
+object_kind_player_only
+object_kind_sounds
+object_kind_turn_rows
+object_kind_widths
+object_kind_y_offsets
+option_item_controls
+option_item_descriptions
+option_item_gauge_styles
+option_item_maximums
+option_item_minimums
+option_item_names
+option_item_sort_codes
+option_item_steps
+option_item_tabs
+option_page_orders
+options_stored
+pad_input_bits
+pad_layout
+parameter_font_name
+profile_entry_count
+profile_entry_id
+profile_line_conditions
+profile_lines
+profile_names
+profile_pictures
+profile_sort_keys
+profile_unlock_marks
+profile_unlocked_count
+profile_unlocked_flags
+range_distances
+range_origin_x
+range_origin_y
+replay_entries
+replay_entry_count
+replay_kinds
+replay_page_sheets
+replay_seen_count
+replay_seen_flags
+replay_seen_percent
+replay_titles
+room_guide_backgrounds
+room_guide_bgm
+room_guide_character_ids
+room_guide_id
+room_guide_pictures
+room_guide_voices
+room_guide_weights
+roster_classes
+roster_equipment
+roster_exp
+roster_flags
+roster_hp
+roster_join_order
+roster_learned_skills
+roster_levels
+roster_skills
+roster_sp
+roster_stats
+roster_units
+roster_unsummonable
+routine_distances
+routine_in_work
+routine_provider_result
+routine_provider_scripts
+routine_step_barring_flags
+routine_step_chances
+routine_step_first_params
+routine_step_fourth_params
+routine_step_in_work
+routine_step_kinds
+routine_step_required_flags
+routine_step_second_params
+routine_step_third_params
+routine_step_use_limits
+ruby_font_name
+rule_book_entry_id
+rule_book_lines
+rule_book_sort_keys
+rule_book_titles
+save_comment_kept
+scenario_alt_pictures
+scenario_id
+scenario_names
+scenario_pictures
+scene_list
+scene_list_priorities
+scene_offer_contexts
+scene_offer_marks
+scene_over_screen
+scene_over_screen_flags
+scene_played_flags
+scene_priorities
+scene_queue
+scene_queue_count
+scene_queue_index
+scene_script_ids
+scene_seen_flags
+scjump_chain_script_ids
+scjump_context_id
+scjump_priority
+screen_change_default_choice
+seek_action
+seek_action_bits
+seek_cells
+seek_item
+seek_mode
+seek_unit
+setss_chain_script_ids
+skact_chain_script_ids
+skill_adaptations
+skill_area_shapes
+skill_battle_animations
+skill_book_flags
+skill_capture_flags
+skill_chance_caps
+skill_chance_percents
+skill_chance_stats
+skill_charm_values
+skill_compare_modes
+skill_compare_stats
+skill_dropped_on_miss
+skill_groups
+skill_heal_amounts
+skill_hp_bonuses
+skill_hp_regens
+skill_in_work
+skill_jump_bonuses
+skill_kinds
+skill_knockback_flags
+skill_known_flags
+skill_lines
+skill_move_bonuses
+skill_names
+skill_range_maximums
+skill_range_minimums
+skill_reach_down
+skill_reach_up
+skill_sort_keys
+skill_sp_bonuses
+skill_sp_costs
+skill_sp_regens
+skill_stats
+skill_target_kinds
+sp_cap_bonus
+speaker_colour_bits
+speaker_history_pictures
+speaker_met_marks
+speaker_name_forms
+speaker_names
+stage_backgrounds
+stage_barring_flags
+stage_bgm
+stage_briefing_lines
+stage_briefing_pictures
+stage_cleared_flags
+stage_enemy_levels
+stage_goal_texts
+stage_goals
+stage_maps
+stage_names
+stage_organize_flags
+stage_overlay_cell_times
+stage_overlay_cells
+stage_overlay_color_times
+stage_overlay_columns
+stage_overlay_draw_values
+stage_overlay_fades
+stage_overlay_pictures
+stage_overlay_rows
+stage_overlay_scales
+stage_overlay_shift_times
+stage_overlay_shifts
+stage_prerequisites
+stage_required_flags
+stage_route_bits
+stage_side_flags
+stage_sort_keys
+stage_tints
+stage_turn_limit_wins
+stage_turn_limits
+stage_unit_variants
+stage_voice_units
+stage_voices
+stage_weather_amounts
+stage_weather_kinds
+stage_weather_resources
+stat_cap_bonuses
+stat_display_order
+stay_allowed
+step_direction_dx
+step_direction_dy
+system_base_mode
+system_mode
+system_next_mode
+text_edge_on
+tumes_chain_script_ids
+tutorial_handled
+tutorial_id
+tutorial_window_x
+tutorial_window_y
+unit_action_count
+unit_action_list
+unit_action_list_slots
+unit_action_scores
+unit_append_stamps
+unit_base_hp
+unit_base_sp
+unit_base_stats
+unit_classes
+unit_factions
+unit_gauge_maxima
+unit_hp_growth
+unit_initial_equipment
+unit_initial_skills
+unit_item_count
+unit_item_list
+unit_item_list_slots
+unit_names
+unit_race_names
+unit_setup_ambush_flags
+unit_setup_arrival_barring_flags
+unit_setup_arrival_flags
+unit_setup_arrival_turns
+unit_setup_arrivals
+unit_setup_barring_flags
+unit_setup_columns
+unit_setup_cursor
+unit_setup_difficulty_masks
+unit_setup_facings
+unit_setup_factions
+unit_setup_items
+unit_setup_labels
+unit_setup_level_bonuses
+unit_setup_markers
+unit_setup_marks
+unit_setup_objects
+unit_setup_params
+unit_setup_required_flags
+unit_setup_rows
+unit_setup_start_kinds
+unit_setup_unit_flags
+unit_setup_units
+unit_sexes
+unit_sort_keys
+unit_sp_growth
+unit_start_levels
+unit_stat_growth
+unit_voice_characters
+usinit_chain_script_ids
+voice_continues_past_page
+voice_name_colors
+voice_setting_by_character
+voice_setting_colors
+voice_setting_descriptions
+voice_setting_labels
+voice_setting_pictures
+voice_setting_samples
+voice_setting_sort_keys
+voice_setting_speakers
+table awakening_goal
+table battle_animation
+table battle_effect_part
+table bgm_position
+table cg_gallery_entry
+table class
+table class_change
+table class_look
+table glossary_entry
+table item
+table item_growth
+table land_kind
+table map_row
+table map_setting
+table mission
+table music
+table new_game_setting
+table object_kind
+table option_control
+table option_item
+table profile
+table replay
+table room_guide
+table roster
+table routine_step
+table rules_entry
+table scene
+table skill
+table speaker
+table stage
+table stage_briefing
+table tutorial
+table unit
+table unit_setup
+table voice_setting
+field awakening_goal.battle
+field awakening_goal.bonuses
+field awakening_goal.level
+field awakening_goal.money
+field awakening_goal.name
+field awakening_goal.notice
+field awakening_goal.scene
+field awakening_goal.skill
+field awakening_goal.sort_key
+field awakening_goal.state
+field battle_animation.actor_frame_times
+field battle_animation.effects
+field battle_animation.hit_times
+field battle_animation.part_layers
+field battle_animation.part_starts
+field battle_effect_part.columns
+field battle_effect_part.durations
+field battle_effect_part.frames
+field battle_effect_part.heights
+field battle_effect_part.mirrors
+field battle_effect_part.offset_x
+field battle_effect_part.offset_y
+field battle_effect_part.pictures
+field battle_effect_part.scales
+field battle_effect_part.sound_delays
+field battle_effect_part.sounds
+field battle_effect_part.widths
+field bgm_position.positions
+field cg_gallery_entry.alt_unlock
+field cg_gallery_entry.pictures
+field cg_gallery_entry.slot
+field cg_gallery_entry.tab
+field cg_gallery_entry.thumbnail
+field class.default_weapon
+field class.equip_masks
+field class.faction
+field class.hp_bonus
+field class.hp_growth
+field class.jump
+field class.level_cap
+field class.listed
+field class.move
+field class.name
+field class.picture
+field class.research_requirement
+field class.skill_levels
+field class.skills
+field class.sort_key
+field class.sp_bonus
+field class.sp_growth
+field class.stat_bonuses
+field class.stat_caps
+field class.stat_growth
+field class.summon_cost
+field class.terrain_adaptation
+field class.voices
+field class_change.cost
+field class_change.faction
+field class_change.level
+field class_change.sex
+field class_change.source_class
+field class_change.stats
+field class_change.texts
+field class_look.pictures
+field class_look.scale
+field glossary_entry.line_conditions
+field glossary_entry.lines
+field glossary_entry.sort_key
+field glossary_entry.title
+field glossary_entry.unlocked
+field item.area_shape
+field item.battle_animation
+field item.carry_exclusion
+field item.hp_bonus
+field item.hp_restore
+field item.item_class
+field item.jump_bonus
+field item.kind
+field item.lines
+field item.list_mark
+field item.magic
+field item.move_bonus
+field item.name
+field item.range_maximum
+field item.range_minimum
+field item.reach_down
+field item.reach_up
+field item.required_sex
+field item.skill
+field item.sort_key
+field item.sp_bonus
+field item.sp_restore
+field item.stats
+field item.target_kind
+field item.unread_mark
+field item.wearers
+field item_growth.needs
+field item_growth.skills
+field item_growth.stats
+field land_kind.adaptation
+field land_kind.color
+field land_kind.draw_flag
+field land_kind.name
+field map_row.height
+field map_row.land
+field map_row.marker
+field map_row.object
+field map_row.tile
+field map_setting.height
+field map_setting.tile_pictures
+field map_setting.width
+field mission.count
+field mission.display_text
+field mission.goal_flags
+field mission.kind
+field mission.open_barring_flags
+field mission.open_flags
+field mission.required_bit
+field mission.required_unit
+field mission.reward
+field mission.reward_item
+field mission.reward_item_count
+field mission.target
+field mission.text
+field music.bgm
+field music.page
+field music.slot
+field music.title
+field music.unlock
+field new_game_setting.help
+field new_game_setting.kind
+field new_game_setting.name
+field object_kind.attack_block
+field object_kind.class
+field object_kind.depth_side
+field object_kind.draw_mode
+field object_kind.frame_time
+field object_kind.frames
+field object_kind.height
+field object_kind.height_offset
+field object_kind.listed
+field object_kind.name
+field object_kind.opening_skill
+field object_kind.passable
+field object_kind.picture
+field object_kind.player_only
+field object_kind.sounds
+field object_kind.turn_rows
+field object_kind.width
+field object_kind.y_offset
+field option_control.control
+field option_control.gauge_style
+field option_control.maximum
+field option_control.minimum
+field option_control.step
+field option_item.descriptions
+field option_item.name
+field option_item.sort_code
+field option_item.tab
+field profile.line_conditions
+field profile.lines
+field profile.name
+field profile.picture
+field profile.sort_key
+field profile.unlock_marks
+field profile.unlocked
+field replay.entry
+field replay.kind
+field replay.seen
+field replay.title
+field room_guide.background
+field room_guide.bgm
+field room_guide.character
+field room_guide.picture
+field room_guide.voices
+field room_guide.weight
+field roster.class
+field roster.equipment
+field roster.exp
+field roster.flags
+field roster.hp
+field roster.join_order
+field roster.learned_skills
+field roster.level
+field roster.skills
+field roster.sp
+field roster.stats
+field roster.unit
+field roster.unsummonable
+field routine_step.step_barring_flags
+field routine_step.step_chances
+field routine_step.step_first_params
+field routine_step.step_fourth_params
+field routine_step.step_kinds
+field routine_step.step_required_flags
+field routine_step.step_second_params
+field routine_step.step_third_params
+field routine_step.step_use_limits
+field rules_entry.lines
+field rules_entry.sort_key
+field rules_entry.title
+field scene.offer_context
+field scene.over_screen
+field scene.played
+field scene.priority
+field scene.script
+field scene.seen
+field skill.adaptations
+field skill.area_shape
+field skill.battle_animation
+field skill.book
+field skill.capture
+field skill.chance_cap
+field skill.chance_percent
+field skill.chance_stat
+field skill.charm
+field skill.compare_mode
+field skill.compare_stat
+field skill.dropped_on_miss
+field skill.group
+field skill.heal_amount
+field skill.hp_bonus
+field skill.hp_regen
+field skill.jump_bonus
+field skill.kind
+field skill.knockback
+field skill.lines
+field skill.move_bonus
+field skill.name
+field skill.range_maximum
+field skill.range_minimum
+field skill.reach_down
+field skill.reach_up
+field skill.sort_key
+field skill.sp_bonus
+field skill.sp_cost
+field skill.sp_regen
+field skill.stats
+field skill.target_kind
+field speaker.history_pictures
+field speaker.name
+field speaker.name_forms
+field stage.background
+field stage.barring_flags
+field stage.bgm
+field stage.enemy_level
+field stage.goal_texts
+field stage.goals
+field stage.map
+field stage.name
+field stage.organize
+field stage.overlay_cell_time
+field stage.overlay_cells
+field stage.overlay_color_time
+field stage.overlay_columns
+field stage.overlay_draw
+field stage.overlay_fade
+field stage.overlay_rows
+field stage.overlay_scale
+field stage.overlay_shift
+field stage.overlay_shift_time
+field stage.overlays
+field stage.prerequisite
+field stage.required_flags
+field stage.route_bits
+field stage.side
+field stage.sort_key
+field stage.tint
+field stage.turn_limit
+field stage.turn_limit_win
+field stage.unit_variant
+field stage.voice
+field stage.voice_unit
+field stage.weather
+field stage.weather_amount
+field stage.weather_resources
+field stage_briefing.lines
+field stage_briefing.picture
+field tutorial.window_x
+field tutorial.window_y
+field unit.append_stamp
+field unit.base_hp
+field unit.base_sp
+field unit.base_stats
+field unit.class
+field unit.faction
+field unit.gauge_max
+field unit.hp_growth
+field unit.initial_equipment
+field unit.initial_skills
+field unit.name
+field unit.race_name
+field unit.sex
+field unit.sort_key
+field unit.sp_growth
+field unit.start_level
+field unit.stat_growth
+field unit.voice_character
+field unit_setup.ambush
+field unit_setup.arrival
+field unit_setup.arrival_barring_flags
+field unit_setup.arrival_flags
+field unit_setup.arrival_turn
+field unit_setup.barring_flags
+field unit_setup.column
+field unit_setup.difficulty_mask
+field unit_setup.facing
+field unit_setup.faction
+field unit_setup.items
+field unit_setup.label
+field unit_setup.level_bonus
+field unit_setup.mark
+field unit_setup.marker
+field unit_setup.object
+field unit_setup.param
+field unit_setup.required_flags
+field unit_setup.row
+field unit_setup.start_kind
+field unit_setup.unit
+field unit_setup.unit_flag
+field voice_setting.color
+field voice_setting.description
+field voice_setting.labels
+field voice_setting.pictures
+field voice_setting.sample_voice
+field voice_setting.sort_key
+field voice_setting.speaker
+scope battle_effect
+scope battle_effect.part
+scope look_class
+scope look_class.look
+scope map
+scope map.row
+scope map.setting
+scope map.units
+module tenmei.adv.adv_hide_window_handler
+module tenmei.adv.adv_show_window_handler
+module tenmei.adv.apply_speaker_text_style
+module tenmei.adv.auto_button_click
+module tenmei.adv.auto_button_enter
+module tenmei.adv.auto_button_leave
+module tenmei.adv.begin_page_voice
+module tenmei.adv.begin_window_transition
+module tenmei.adv.begin_window_transition_1
+module tenmei.adv.begin_window_transition_2
+module tenmei.adv.begin_window_transition_3
+module tenmei.adv.center_voice_pans
+module tenmei.adv.clear_layers_0_to_10
+module tenmei.adv.clear_layers_2_to_10
+module tenmei.adv.clear_message_layer
+module tenmei.adv.clear_message_text
+module tenmei.adv.clear_speaker
+module tenmei.adv.clear_speaker_1
+module tenmei.adv.clear_weather
+module tenmei.adv.cursor_key_0
+module tenmei.adv.cursor_key_1
+module tenmei.adv.cursor_key_2
+module tenmei.adv.cursor_key_3
+module tenmei.adv.cursor_key_7
+module tenmei.adv.cursor_key_8
+module tenmei.adv.draw_message_window
+module tenmei.adv.draw_message_window_1
+module tenmei.adv.draw_nameplate
+module tenmei.adv.draw_nameplate_1
+module tenmei.adv.draw_nameplate_2
+module tenmei.adv.draw_speaker_name
+module tenmei.adv.draw_window_buttons
+module tenmei.adv.draw_window_buttons_1
+module tenmei.adv.fade_message_window
+module tenmei.adv.fade_out_bgm_and_hide_message_window_and_fade_to_black_1600ms
+module tenmei.adv.fade_out_layers_2_to_4_and_hide_message_window_300ms
+module tenmei.adv.get_layer_anchor
+module tenmei.adv.get_layer_anchor_1
+module tenmei.adv.hide_button_click
+module tenmei.adv.hide_button_enter
+module tenmei.adv.hide_button_leave
+module tenmei.adv.hide_message_window_150ms
+module tenmei.adv.history_button_click
+module tenmei.adv.history_button_enter
+module tenmei.adv.history_button_leave
+module tenmei.adv.init_adv_layer_slots
+module tenmei.adv.line
+module tenmei.adv.menu_button_click
+module tenmei.adv.menu_button_enter
+module tenmei.adv.menu_button_leave
+module tenmei.adv.place_layer_graphic
+module tenmei.adv.present_window_transition
+module tenmei.adv.publish_message_text
+module tenmei.adv.publish_message_text_1
+module tenmei.adv.quick_load_button_click
+module tenmei.adv.quick_load_button_enter
+module tenmei.adv.quick_load_button_leave
+module tenmei.adv.quick_save_button_click
+module tenmei.adv.quick_save_button_enter
+module tenmei.adv.quick_save_button_leave
+module tenmei.adv.read_skip_button_click
+module tenmei.adv.read_skip_button_enter
+module tenmei.adv.read_skip_button_leave
+module tenmei.adv.redraw_message_window
+module tenmei.adv.register_adv_hotspots
+module tenmei.adv.resume_adv_after_screen
+module tenmei.adv.resume_adv_skip_service_nested
+module tenmei.adv.reveal_screen_in_staggered_strips
+module tenmei.adv.save_slot_with_thumbnail
+module tenmei.adv.save_slot_with_thumbnail_1
+module tenmei.adv.set_message_window_opacity
+module tenmei.adv.show_layer_graphic
+module tenmei.adv.show_message_window_150ms
+module tenmei.adv.show_speaker
+module tenmei.adv.show_speaker_1
+module tenmei.adv.skip_button_click
+module tenmei.adv.skip_button_enter
+module tenmei.adv.skip_button_leave
+module tenmei.adv.slide_in_picture_0x2a_on_layer_10_from_left_400ms
+module tenmei.adv.slide_in_picture_0x2a_on_layer_10_from_right_400ms
+module tenmei.adv.slide_out_layer_10_left_400ms
+module tenmei.adv.slide_out_layer_10_right_400ms
+module tenmei.adv.speaker
+module tenmei.adv.speaker_0x20d
+module tenmei.adv.speaker_0x234
+module tenmei.adv.speaker_0x238
+module tenmei.adv.speaker_0x239
+module tenmei.adv.speaker_0x23a
+module tenmei.adv.speaker_0x23d
+module tenmei.adv.speaker_0x4
+module tenmei.adv.speaker_0xcb
+module tenmei.adv.start_background_voice
+module tenmei.adv.start_background_voice_1
+module tenmei.adv.suspend_adv_for_screen
+module tenmei.adv.suspend_adv_skip_service_nested
+module tenmei.adv.voice_replay_button_click
+module tenmei.adv.voice_replay_button_enter
+module tenmei.adv.voice_replay_button_leave
+module tenmei.adv.くぷ子
+module tenmei.adv.アプサエル
+module tenmei.adv.アンネイーレ
+module tenmei.adv.アンリエット
+module tenmei.adv.アークエンジェル
+module tenmei.adv.イミレス
+module tenmei.adv.イューティ
+module tenmei.adv.エウクレイアさん
+module tenmei.adv.エベリナエル
+module tenmei.adv.エルヴィール
+module tenmei.adv.エンジェル
+module tenmei.adv.オーク
+module tenmei.adv.カミラ
+module tenmei.adv.クラウス
+module tenmei.adv.クーヴォルフ
+module tenmei.adv.ゴゴナウア
+module tenmei.adv.ザキエル
+module tenmei.adv.ザフィエル
+module tenmei.adv.シムクエル
+module tenmei.adv.スゥーティ
+module tenmei.adv.セルージュ
+module tenmei.adv.ティエネー
+module tenmei.adv.デムト
+module tenmei.adv.ナーガ
+module tenmei.adv.ハルピュア
+module tenmei.adv.ファマ
+module tenmei.adv.フォドラエル
+module tenmei.adv.プロア
+module tenmei.adv.ヘルテ
+module tenmei.adv.ヘルミィナ
+module tenmei.adv.ベアトリース
+module tenmei.adv.ホスログ
+module tenmei.adv.マカト
+module tenmei.adv.マルティエル
+module tenmei.adv.マルティーナ
+module tenmei.adv.マーテル
+module tenmei.adv.メイズ
+module tenmei.adv.メイヴィスレイン
+module tenmei.adv.モルガーナ
+module tenmei.adv.ユイチリ
+module tenmei.adv.ユリアーナ
+module tenmei.adv.ラウマカール
+module tenmei.adv.ラクシュミール
+module tenmei.adv.ラムエル
+module tenmei.adv.ランヴァルト
+module tenmei.adv.リリィ
+module tenmei.adv.ルシエル
+module tenmei.adv.ループス
+module tenmei.adv.レナエイル
+module tenmei.adv.レーヴァロイス
+module tenmei.adv.ヴァンキュール
+module tenmei.adv.ヴィリニ
+module tenmei.adv.憑魅霊
+module tenmei.adv.黒の狩人

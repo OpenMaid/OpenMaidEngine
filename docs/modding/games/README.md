@@ -25,7 +25,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
-| Tenmei no Conquista | `tenmei` | `SYS4482` | P1 (recognized) | none | none yet |
+| Tenmei no Conquista | `tenmei` | `SYS4482` | P1 (recognized) | none | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
 ## Amayui Castle Meister
@@ -241,12 +241,12 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/tenmei/` beside the repository by default |
 | Port saves | disabled (read-only game) |
-| OMS modules | `tenmei.globals`, `tenmei.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `tenmei.globals`, `tenmei.scripts` (generated); `tenmei.adv` ([its source in `tenmei-base`](../../../mods/tenmei-base/oms/adv.oms)) |
+| Speakers | 62 in `tenmei.adv`'s `enum speaker` |
 | Tables | `scene[10000]` (6 fields), `cg_gallery_entry[3000]` (5 fields), `replay[400]` (4 fields), `music[100]` (5 fields), `bgm_position[100]` (1 fields), `room_guide[20]` (6 fields), `glossary_entry[1000]` (5 fields), `profile[1000]` (7 fields), `rules_entry[1000]` (3 fields), `tutorial[1000]` (2 fields), `option_item[4000]` (4 fields), `option_control[8000]` (5 fields), `new_game_setting[40]` (3 fields), `speaker[1000]` (3 fields), `unit[1000]` (18 fields), `voice_setting[1000]` (7 fields), `class[1000]` (23 fields), `class_change[1000]` (7 fields), `awakening_goal[30000]` (10 fields), `class_look[1]` (2 fields), `roster[1000]` (13 fields), `item[4000]` (26 fields), `item_growth[4000]` (3 fields), `skill[2000]` (32 fields), `routine_step[1000]` (9 fields), `battle_animation[2000]` (5 fields), `battle_effect_part[10]` (12 fields), `land_kind[100]` (4 fields), `object_kind[1000]` (18 fields), `stage[1000]` (34 fields), `stage_briefing[1000]` (2 fields), `mission[1000]` (13 fields), `map_setting[1]` (3 fields), `map_row[22]` (5 fields), `unit_setup[50]` (22 fields) ([reference](../../global-reference-tenmei.md)) |
-| Named patch points | `tenmei.boot.data_layered`, `tenmei.boot.data_ready` ([reference](../../patch-point-reference-tenmei.md)) |
-| Publisher's page | none |
-| Guide | none yet |
+| Named patch points | `tenmei.boot.data_layered`, `tenmei.boot.data_ready`, `tenmei.map.after_loader`, `tenmei.class_look.after_loader`, `tenmei.stage.after_victory`, `tenmei.experience.before_add` ([reference](../../patch-point-reference-tenmei.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Tenmei no Conquista's guide](tenmei.md) |
 
 ## Ikusa Megami VERITA
 

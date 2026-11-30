@@ -342,6 +342,10 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(330, tenmei.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(tenmei);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age482J, build);
+        // The launcher's art for it comes from the publisher's site, its banner and its cover.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu20/banner/banner_eu20a.jpg",
+                     tenmei.Launcher!.Banner!.Url.ToString());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv020.png", tenmei.Launcher.Cover!.Url.ToString());
     }
 
     [Fact]

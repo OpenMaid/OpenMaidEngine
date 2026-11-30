@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-tenmei.toml by tools/globals_build.py --build -->
 # Global Variable Reference — tenmei (generated)
 
-4548 globals (579 curated, 3969 auto shape-inferred). Source of truth: `vm-map/globals-tenmei.toml`.
+4549 globals (581 curated, 3968 auto shape-inferred). Source of truth: `vm-map/globals-tenmei.toml`.
 
 ## Tables
 
@@ -730,6 +730,7 @@ A map, by current_map_id (MPINIT's 127 ids: base 1..51, $1$ 101..106, $2$ 201..2
 | `0x1167c9` | profile_unlocked_count | high | investigation | Unlocked character book entries (SETINFO@0x274). Not saved; SETINFO rebuilds it whenever it runs. |
 | `0x1167ce` | glossary_entry_count | high | investigation | Glossary entries (SETINFO@0x131). Not saved; SETINFO rebuilds it whenever it runs. |
 | `0x1167cf` | profile_entry_count | high | investigation | Character book entries (SETINFO@0x27b). Not saved; SETINFO rebuilds it whenever it runs. |
+| `0x12278b` | experience_award | high | investigation | The experience ADDEXP gives field_unit_in_work: FIELD sets it for an action (5 at FIELD@0x6902; an action's award added at FIELD@0x77a0) and TRAININVEST for a training (TRAININVEST@0x8dd..0xa2e). In the field ADDEXP raises it by half for each of the unit's five skills that is 302 or 307 (ADDEXP@0x40..0xb3), draws it, adds it to roster_exp one point at a time, a level for each 100, and clears it at its end (ADDEXP@0xa28). Not saved. |
 | `0x122f8e` | class_child_counts | high | investigation | SETLINK: how many classes change from a class. Not saved; INIT2@0x48d rebuilds it. |
 | `0x12356a` | level_cap_bonus | high | investigation | $2$AUTORUN@0xbe and $3$AUTORUN@0xb4 each add 20; INIT2@0x305..0x344 adds it to every class_level_caps entry (held at 99). Not saved; no script zeroes it. |
 | `0x12356d` | hp_cap_bonus | high | investigation | $2$ and $3$AUTORUN each add 100; CALCSPEC@0x942 and ADDEXP@0x18c hold HP at 200 plus it. Not saved; no script zeroes it. |
@@ -1321,6 +1322,7 @@ A map, by current_map_id (MPINIT's 127 ids: base 1..51, $1$ 101..106, $2$ 201..2
 | `0x229a9c` | routine_step_in_work | high | investigation | The step MVRTN tests and the providers read their parameters by, 0..49 (MVRTN@0xc8..0xde). Not saved. |
 | `0x2d9abb` | unit_setup_cursor | high | investigation | The unit setup slot being placed: FIELD sets it before SETUN (FIELD@0x371b), which copies the slot's cells into the unit (SETUN@0x2c..0x5e); SELSALLY and ASSIGNSALLY read it (SELSALLY@0x7a9, ASSIGNSALLY@0x87e). Not saved. |
 | `0x2e6320` | mission_slot_cursor | high | investigation | The mission slot FIELD and ADDITEM loop over, 0 to 9, when they count progress (FIELD@0x7d91, ADDITEM@0x1bc). Not saved. |
+| `0x30fb32` | field_unit_in_work | high | investigation | The field unit (battle slot) a unit script works on, which 22 scripts set: ADDEXP reads its roster slot G[0x8dc23 + u], class G[0x8db8d + u] and unit G[0x8dbbf + u] (ADDEXP@0x0..0x1f); FIELD sets it to the acting unit G[0x8d9fb] or its target G[0x8d9fc] before ADDEXP (FIELD@0x68fd, @0x851f, @0x8527); SETACTLIST lists its actions. Not saved. |
 | `0x31497a` | join_unit_id | med | investigation | UNITECH's argument: the unit to join. Not saved. |
 | `0x31497b` | current_roster_slot | high | investigation | The roster slot ADDUNIT chose (0 when it fails), and the one later scripts work on. Not saved. |
 | `0x314da4` | installed_appends_mask | high | investigation | Bit n set by $n$AUTORUN ($1$AUTORUN@0x8c, $2$AUTORUN@0x108, $3$AUTORUN@0x10a, $11$AUTORUN@0x82); SAVE copies it into a slot (SAVE@0x135f) and compares a slot's with it (SAVE@0xdab); scene scripts test a scene's needed appends against it ($2$SC0010@0x4f1). Not saved; the appends' AUTORUNs rebuild it at every boot and load. |
@@ -5274,7 +5276,6 @@ A map, by current_map_id (MPINIT's 127 ids: base 1..51, $1$ 101..106, $2$ 201..2
 | `0x2296ad` | — | low | auto-shape | index/counter? |
 | `0x2296af` | — | med | auto-shape | current-entity-index? |
 | `0x30fb31` | — | low | auto-shape | index/counter? |
-| `0x30fb32` | — | low | auto-shape | index/counter? |
 | `0x30fb3c` | — | med | auto-shape | record-table[stride 2] |
 | `0x311a92` | — | low | auto-shape | index/counter? |
 | `0x311a94` | — | med | auto-shape | current-entity-index? |

@@ -2384,6 +2384,24 @@ source = "investigation"
 confidence = "high"
 
 [[global]]
+address = "0x30fb32"
+name = "field_unit_in_work"
+category = "index-pointer"
+type = "int"
+usage = "The field unit (battle slot) a unit script works on, which 22 scripts set: ADDEXP reads its roster slot G[0x8dc23 + u], class G[0x8db8d + u] and unit G[0x8dbbf + u] (ADDEXP@0x0..0x1f); FIELD sets it to the acting unit G[0x8d9fb] or its target G[0x8d9fc] before ADDEXP (FIELD@0x68fd, @0x851f, @0x8527); SETACTLIST lists its actions. Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x12278b"
+name = "experience_award"
+category = "counter"
+type = "int"
+usage = "The experience ADDEXP gives field_unit_in_work: FIELD sets it for an action (5 at FIELD@0x6902; an action's award added at FIELD@0x77a0) and TRAININVEST for a training (TRAININVEST@0x8dd..0xa2e). In the field ADDEXP raises it by half for each of the unit's five skills that is 302 or 307 (ADDEXP@0x40..0xb3), draws it, adds it to roster_exp one point at a time, a level for each 100, and clears it at its end (ADDEXP@0xa28). Not saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
 address = "0x31497a"
 name = "join_unit_id"
 category = "index-pointer"

@@ -1,0 +1,17 @@
+omp = 4
+id = "example.tenmei-map-edits"
+name = "Map edits (天冥のコンキスタ)"
+version = "1.0.0"
+description = "A data file with a boot part and a map's part: item 101 (治癒の水・小) is named [MOD] 治癒の水・小 each time the boot builds the item table, and on map 1, the first stage's, the first プテテット (setup slot 11) comes three levels higher, each time SETMAPDATA writes the map."
+
+[game]
+profile = "tenmei"
+target = "extended"
+
+[[requires]]
+id = "tenmei-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "tenmei.tables"
+file = "map.toml"

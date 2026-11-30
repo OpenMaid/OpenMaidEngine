@@ -1,0 +1,51 @@
+# A stage's map, built on demand, and the stage won (Lua scripting spec §9.2). Hand-written: each event names its point
+# and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "tenmei.map.loaded"
+point = "tenmei.map.after_loader"
+description = """
+A map's loaders have run (MPINIT and USINIT, the base's and each append's): SETMAPDATA has cleared and written the \
+map in play, its size and tile pictures (map_setting), its five cell grids (map_row) and its unit setup, up to 49 \
+slots (unit_setup), and goes on to place each slot on its start cell. FIELD runs it each time it takes the field \
+without a scene to play first, for the map and setup variant STINIT gives current_stage_id; at a stage's start \
+(field_phase 0) FIELD then copies the size and grids into the saved field cells and places the units from the setup, \
+so an edit made here changes the stage. When FIELD comes back to a stage after a scene, the saved grids are already \
+there. INIT2 runs it on a load of a save made in a scene played over the field (scene_over_screen and \
+field_active both set), between tenmei.data.layered and tenmei.data.ready (maid.session.restoring is true). A handler \
+here makes the same change each time. The data files' map parts of \
+tenmei.tables are applied here."""
+
+[[event.field]]
+name = "map"
+at = "current_map_id"               # MPINIT's map, 1 to 503
+type = "int"
+
+[[event.field]]
+name = "variant"
+at = "current_unit_setup_variant"   # USINIT's setup of the map: 1, or 2 for maps 26 and 32
+type = "int"
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"             # the stage in play (STINIT)
+type = "int"
+
+[[event]]
+name = "tenmei.stage.won"
+point = "tenmei.stage.after_victory"
+description = """
+A stage has been won: RESULT has shown the result, and FIELD has set the stage's stage_cleared_flags and counted \
+field_victories. It then counts the played scenes and leaves the stage. It comes once for each win; when the player \
+takes RESULT's option that clears the result, FIELD does not mark the stage and does not come here. These cells are \
+saved."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"             # the stage won
+type = "int"
+
+[[event.field]]
+name = "turn"
+at = "field_turn"                   # the turn the stage ended on
+type = "int"

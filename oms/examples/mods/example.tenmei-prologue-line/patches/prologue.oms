@@ -1,0 +1,11 @@
+oms 1
+// A line before the first page of SC2000, the scene 序説開始 that opens the first stage, 序説　闇の力を操りし者: the
+// first ADV page of a new game, after SN0000's narration. A page of this game starts at the instruction that tests the
+// game mode (G[0x0] == 2, NOVEL), before it resets the text layouts: 0xf34 is that instruction of the first page,
+// after the scene has shown the message window.
+patch "SC2000.BIN" fingerprint "sha256:9ce3661c5b260b32e45dab94dfd825dc4aa35ac7d4e9402f0b7ce4cf658756ba"
+use tenmei.adv
+
+before site 0xf34 {
+    "[OMS] A mod inserted this line before the first stage's opening page."
+}

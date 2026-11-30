@@ -1475,13 +1475,14 @@ stage themselves, each clearing `field_phase` first: SC0000 stage 1 (`SC0000@0xe
 `G[0x164c61]` (`AWAKEEVENT@0x93a`..`0x959`); so do DEBUGFIELD and DEBUGFIELD2. The 26 side stages (`stage_side_flags`:
 101..106, 231..235, 331..342 and 501..503) are never CAMP's offer.
 
-**Entering the field.** FIELD sets `field_active` `G[0x8b4b2]` (`FIELD@0x18`). While `field_phase` is 0 it sets the
-stage up (`FIELD@0x8a`..`0x210`): the map, the variant and the BGM from STINIT (`FIELD@0xa2`, `0xae`, `0xba`..`0xc1`),
-`field_rotation` 0 (`FIELD@0xc6`) and the tint (`FIELD@0xcb`..`0xf4`); it runs SETMAPDATA (`FIELD@0x10e`), copies the
-map's size into `field_width` and `field_height` (`FIELD@0x11f`, `0x124`) and its five grids into the saved
-`field_*_grid` cells (`FIELD@0x14c`..`0x193`), and clears `field_enemy_count` (`FIELD@0x16f`), the 50-cell unit arrays
-(`FIELD@0x19a`..`0x1b8` and on) and `field_object_kind_textures` and `field_object_kind_counts` (`FIELD@0x20b`,
-`0x210`).
+**Entering the field.** FIELD sets `field_active` `G[0x8b4b2]` (`FIELD@0x18`) and walks SCJUMP's context 4; when the
+walk chose a scene it leaves for it (`FIELD@0x8a`). Otherwise, whatever `field_phase` is, it takes the map, the variant
+and the BGM from STINIT (`FIELD@0xa2`, `0xae`, `0xba`..`0xc1`), `field_rotation` 0 (`FIELD@0xc6`) and the tint
+(`FIELD@0xcb`..`0xf4`), and runs SETMAPDATA unless `G[0x57c0]` is set (`FIELD@0x100`..`0x10e`). While `field_phase` is
+0 it then sets the stage up (`FIELD@0x111`..`0x210`): it copies the map's size into `field_width` and `field_height`
+(`FIELD@0x11f`, `0x124`) and its five grids into the saved `field_*_grid` cells (`FIELD@0x14c`..`0x193`), and clears
+`field_enemy_count` (`FIELD@0x16f`), the 50-cell unit arrays (`FIELD@0x19a`..`0x1b8` and on) and
+`field_object_kind_textures` and `field_object_kind_counts` (`FIELD@0x20b`, `0x210`).
 
 **SETMAPDATA** (the chain walker). It clears `map_tile_pictures`, `map_land_grid` and the 50-cell unit setup arrays
 `G[0x2d9abc]`..`G[0x2d9fd0]` (`SETMAPDATA@0x0`..`0x98`), then walks the 32 slots of both chains with `G[0xd89eb]` as the

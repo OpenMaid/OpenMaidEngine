@@ -2893,4 +2893,185 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(["fuukan.data.layered", "fuukan.experience.award character=1 level=1 experience=0 amount=100",
                       "fuukan.data.ready jedal=1/100"], second);
     }
+
+    // ------------------------------------------------------------------------------------------- 天冥のコンキスタ
+
+    private static readonly InstalledGame Tenmei =
+        new("tenmei", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4482"), EngineBuilds.Age482J);
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void TenmeisBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, scripts) = InstallBase(Tenmei);
+        string[] events = ["data.layered", "data.ready", "map.loaded", "stage.won", "class_look.loaded",
+                           "experience.award"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Tenmei, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The boot's two points; the walks of the MPINIT and USINIT chains and of the CPINIT chain; FIELD's victory;
+        // ADDEXP before it adds.
+        Assert.Equal([0x281, 0x6c5], Offsets(linked, "INIT2"));
+        Assert.Equal([0xed], Offsets(linked, "SETMAPDATA"));
+        Assert.Equal([0x51], Offsets(linked, "SETCP"));
+        Assert.Equal([0x11b0b], Offsets(linked, "FIELD"));
+        Assert.Equal([0xba], Offsets(linked, "ADDEXP"));
+
+        GameEvent map = linked.Lua.Stack.Event("tenmei.map.loaded")!;
+        Assert.Equal(["map", "variant", "stage"], map.Fields.Select(item => item.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x14e25, "current_map_id"), map.Field("map")!.Location);
+        Assert.Equal(["stage", "turn"], linked.Lua.Stack.Event("tenmei.stage.won")!.Fields.Select(item => item.Name));
+        Assert.Equal(["class", "unit"],
+                     linked.Lua.Stack.Event("tenmei.class_look.loaded")!.Fields.Select(item => item.Name));
+        GameEvent award = linked.Lua.Stack.Event("tenmei.experience.award")!;
+        Assert.Equal(["amount", "slot", "roster", "unit", "class", "level", "experience"],
+                     award.Fields.Select(item => item.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x12278b, "experience_award"), award.Field("amount")!.Location);
+
+        // At a fresh boot each data event comes once, and no map is built: INIT2 runs SETMAPDATA only on a load of a
+        // save made in a scene played over the field.
+        var (_, log) = RunInit2(Tenmei, linked, scripts);
+        Assert.Equal(["tenmei.data.layered", "tenmei.data.ready"],
+                     log.Where(text => text.StartsWith("tenmei.", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Runs tenmei's <paramref name="name"/> in <paramref name="session"/> with <paramref name="linked"/>'s Lua, up
+    /// to <paramref name="maxSteps"/> steps, and adds its log's texts that start "tenmei." to <paramref name="log"/>.</summary>
+    private void RunTenmeiScene(ModLinkResult linked, Sys4ScriptProvider scripts, GameSession session, string name,
+                                int maxSteps, List<string> log)
+    {
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        SceneResult result = session.RunScene(scripts.RequireByName(name), Tenmei.Table, new HeadlessWaits(),
+                                              new VmOptions(MaxSteps: maxSteps), provider: scripts, build: Tenmei.Build,
+                                              scripting: scripting);
+        Assert.True(result.Halt is null or "exit" or "end", result.Halt);
+        string[] errors = scripting.RecentLog.Where(line => line.Contains(" error ", StringComparison.Ordinal)).ToArray();
+        Assert.True(errors.Length == 0, string.Join("\n", errors));
+        log.AddRange(scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..])
+                                        .Where(text => text.StartsWith("tenmei.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void TenmeisMapAndClassLookPartsAreWrittenAfterTheirLoaders()
+    {
+        // A data file's two scoped parts, each written after its loaders: SETMAPDATA for map 1 with setup variant 1 (the
+        // MPINIT and USINIT chains) and SETCP for class 11 (CPINIT). The map's part comes before SETMAPDATA places the
+        // setup's slots, so slot 1 given slot 2's marker is placed on slot 2's cell. A first run with no data file gives
+        // the loaders' own cells.
+        var (linkBase, scripts) = InstallBase(Tenmei);
+        int map = LayoutAddress(Tenmei, "current_map_id"), variant = LayoutAddress(Tenmei, "current_unit_setup_variant");
+        int units = LayoutAddress(Tenmei, "unit_setup_units"), columns = LayoutAddress(Tenmei, "unit_setup_columns");
+        int rows = LayoutAddress(Tenmei, "unit_setup_rows"), width = LayoutAddress(Tenmei, "map_width");
+        int lookClass = LayoutAddress(Tenmei, "current_class_id"), scale = LayoutAddress(Tenmei, "class_look_scale");
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            var session = new GameSession();
+            void Scene(string name, int maxSteps) => RunTenmeiScene(linked, scripts, session, name, maxSteps, log);
+            Scene("INIT2.BIN", 5_000_000);
+            session.Globals[map] = 1;
+            session.Globals[variant] = 1;
+            Scene("SETMAPDATA.BIN", 1_000_000);
+            session.Globals[lookClass] = 11;
+            Scene("SETCP.BIN", 200_000);
+            return session;
+        }
+
+        string[] events = ["map.loaded", "class_look.loaded"];
+        const string body = "maid.log.info(e.event .. \" \" .. (e.map or e.class))";
+        GameSession control = Run(Subscriber(Tenmei, events, body), []);
+        Assert.Equal(5, control.Globals[width]);                        // MPINIT: map 1 is 5 cells wide
+        Assert.Equal(2, control.Globals[units + 2]);                    // USINIT: slot 2 is ヘルミィナ
+        Assert.NotEqual((control.Globals[columns + 1], control.Globals[rows + 1]),
+                        (control.Globals[columns + 2], control.Globals[rows + 2]));
+        Assert.Equal(50, control.Globals[scale]);                       // CPINIT: class 11's scale
+
+        List<string> log = [];
+        ModPackage file = DataFile(Tenmei, "[map.1.setting.0]\nwidth = 6\n\n[map.1.units.1]\nmarker = 2\n\n"
+                                           + "[map.1.units.2]\nunit = 3\n\n[look_class.11.look.0]\nscale = 40\n");
+        GameSession edited = Run([file, .. Subscriber(Tenmei, events, body)], log);
+        Assert.Equal(6, edited.Globals[width]);
+        Assert.Equal(3, edited.Globals[units + 2]);
+        Assert.Equal((edited.Globals[columns + 2], edited.Globals[rows + 2]),
+                     (edited.Globals[columns + 1], edited.Globals[rows + 1]));
+        Assert.Equal(40, edited.Globals[scale]);
+        Assert.Equal(control.Globals[units + 1], edited.Globals[units + 1]);   // USINIT's own, unchanged
+        Assert.Equal(["tenmei.map.loaded 1", "tenmei.class_look.loaded 11"], log.Distinct());
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void TenmeisHelperRunsTheGamesAddItemAndPutsItsCellsBack()
+    {
+        // Item 101, 治癒の水・小 (class 1, kind 2): two gifts of 600 keep 999, and taking 999 leaves none. Item 1 has no
+        // class or kind, so it is refused, and so is a count of 0.
+        var (linkBase, scripts) = InstallBase(Tenmei);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Tenmei, ["data.ready"], """
+            local cells = game.g.item_in_work .. " " .. game.g.item_count_in_work
+            local first = game.give_item(101, 600)
+            local second = game.give_item(101, 600)
+            local third = game.give_item(101, -999)
+            local none = pcall(game.give_item, 1, 1)
+            local zero = pcall(game.give_item, 101, 0)
+            maid.log.info("tenmei.items " .. first .. " " .. second .. " " .. third .. " refused="
+                          .. tostring(not none and not zero) .. " cells " .. cells .. " -> "
+                          .. game.g.item_in_work .. " " .. game.g.item_count_in_work)
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        session.Globals[LayoutAddress(Tenmei, "item_in_work")] = 7;
+        session.Globals[LayoutAddress(Tenmei, "item_count_in_work")] = 9;
+        List<string> log = [];
+        RunTenmeiScene(linked, scripts, session, "INIT2.BIN", 5_000_000, log);
+        Assert.Equal(["tenmei.items 600 999 0 refused=true cells 7 9 -> 7 9"], log);
+        Assert.Equal(0, session.Globals.GetValueOrDefault(LayoutAddress(Tenmei, "item_counts") + 101));
+        Assert.Equal(1, session.Globals[LayoutAddress(Tenmei, "item_obtained_flags") + 101]);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void TenmeisExamplesNameTheItemRaiseTheEnemyAndLogTheEvents()
+    {
+        // The two base mod examples together, as tools/drive/scenarios/port/tenmei-base-events.steps runs them:
+        // example.tenmei-map-edits names item 101 at the boot and gives map 1's slot 11 three levels at SETMAPDATA, and
+        // example.tenmei-event-log logs each event and gives one of item 101 at each tenmei.data.ready.
+        var (linkBase, scripts) = InstallBase(Tenmei);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage edits = ModPackage.Open(Path.Combine(examples, "example.tenmei-map-edits"));
+        ModPackage events = ModPackage.Open(Path.Combine(examples, "example.tenmei-event-log"));
+        _opened.AddRange([edits, events]);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([edits, events], new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [edits, events, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        List<string> log = [];
+        RunTenmeiScene(linked, scripts, session, "INIT2.BIN", 5_000_000, log);
+        Assert.Equal(["tenmei.data.layered", "tenmei.data.ready potions=1"], log);
+        Assert.Equal("[MOD] 治癒の水・小", session.GlobalStrings[LayoutAddress(Tenmei, "item_names") + 101]);
+        session.Globals[LayoutAddress(Tenmei, "current_map_id")] = 1;
+        session.Globals[LayoutAddress(Tenmei, "current_unit_setup_variant")] = 1;
+        session.Globals[LayoutAddress(Tenmei, "current_stage_id")] = 1;
+        RunTenmeiScene(linked, scripts, session, "SETMAPDATA.BIN", 1_000_000, log);
+        Assert.Equal(3, session.Globals[LayoutAddress(Tenmei, "unit_setup_level_bonuses") + 11]);
+        Assert.Equal(0, session.Globals.GetValueOrDefault(LayoutAddress(Tenmei, "unit_setup_level_bonuses") + 12));
+        Assert.Equal("tenmei.map.loaded map=1 variant=1 stage=1", log[2]);
+
+        // A second boot, as a load's, gives one more to the count the session holds.
+        List<string> second = [];
+        RunTenmeiScene(linked, scripts, session, "INIT2.BIN", 5_000_000, second);
+        Assert.Equal(["tenmei.data.layered", "tenmei.data.ready potions=2"], second);
+    }
 }
