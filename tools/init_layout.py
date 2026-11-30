@@ -599,9 +599,73 @@ FUUKAN: dict[str, Leader] = {
     #   others) are not in the boot image; docs/fuukan-data-tables.md reads them from their listings
 }
 
+# 天冥のコンキスタ: found on the executed boot image of tools/init_image.py (docs/tenmei-data-tables.md, "Tooling").
+TENMEI: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0xdbcc5, 10000),   # scene scripts, ids from 0 (SC0000): four arrays 10000 apart
+    # AFINIT: no leader. A name grid [9][32] by class or kind and number, the item kinds' use flags [5][32] and an
+    #   inline [9][9] grid no script reads
+    "CNINIT": Leader("GS", 0x8ce9, 1000, arrays=(   # speakers 1..973, a speaker id a unit id: the full name, which
+        ("G", 0x11fc49, 2),)),   # every record writes; 18 write their history picture first (the 5 writes before)
+    "EBINIT": Leader("G", 0x120801, 1000),   # units 1..973: the voice character first; it and the sex lie on
+    #   CNINIT's grid (697 mod 1000, the sex †), the rest on 335 mod 1000
+    "ITINIT": Leader("GS", 0x141d0, 4000, arrays=(   # items 101..3908: the name first; the jump bonus has one
+        ("G", 0x19de74, 1),)),   # record (3609, in $1$), too few to win its place
+    "SKINIT": Leader("GS", 0x18ff0, 2000, arrays=(   # skills 1..1903: the name first; the adaptations [6] and the
+        ("G", 0x20eb25, 6), ("G", 0x2121d5, 1))),   # jump bonus (one record, 707) would come out off the grid
+    "CLINIT": Leader("GS", 0xc0e8, 1000),   # classes 11..973: the name first; the 140 cells outside are
+    #   G[0x136a10], the research requirement only the summonable classes 501..973 write
+    # The step's kind, each step's first write (RTINIT@0x0); keyed routine x 50 + step, 50,000 cells: MVRTN reads
+    # lookup-array-2d (G[0x229b01]) routine 0x32 step (MVRTN@0xe5), and the nine arrays lie 50,000 apart. group=50
+    # counts a routine (1..171, 901) as the record, its steps 0..24 as columns.
+    "RTINIT": Leader("G", 0x229b01, 50000, group=50),
+    "IMINIT": Leader("G", 0x1ac8d4, 4000, stride=10, arrays=(   # item growth, keyed by the item: the experience
+        ("G", 0x1b6514, 9), ("G", 0x1bf1b4, 72))),   # per level first [10]; a skill per level [9] and a stat row per
+    #   level [9][8] (72). The three continue ITINIT's grid (3348 mod 4000) and end where SKINIT begins
+    "BRINIT": Leader("G", 0x1415f9, 1000),   # class changes by target class, 0 and 1 the resets: the cost first;
+    #   the 45 cells outside are G[0x143d09] [1000][14], the least stats, written through local pointers
+    "AWINIT": Leader("GS", 0xcca0, 30000, group=30, arrays=(   # awakening goals, 30 x character + goal: the name
+        ("G", 0x17abf1, 60),)),   # first; the two capacity bonuses a goal (60 a character), 14 cells. The portraits
+    #   G[0x1473b9] [1000] are keyed by character (the 1 write before) and stay out of the layout
+    "CVINIT": Leader("G", 0x120fd1, 1000, arrays=(   # voice settings 0..21: the name colour first. Setting r writes
+        ("G", 0x120be9, 1),)),   # G[0x120be9 + voice character] = r, keyed by voice character (the array †)
+    "OPINIT1": Leader("G", 0x10abef, 4000, group=100),   # option items, 100 x page + item: the tab first; the
+    #   [40][200] arrays are keyed 200 x page + item, which no stride expresses
+    "OPINIT2": Leader("G", 0x11676f, 40),   # the option pages' order (CONFIG1@0x13cd)
+    "GSINIT": Leader("G", 0x116797, 40),   # new-game options 1..31: the kind first
+    "CGINIT": Leader("G", 0xea728, 3000, stride=3),   # CG gallery entries 1..1255: the picture and its second
+    #   picture, three cells an id (SETMEMOIR@0xaf, CGVIEWER@0x12d5)
+    "SPINIT": Leader("G", 0x109f3d, 400),   # replays, 10 x page + slot (HMODE@0xcc3)
+    "MUINIT": Leader("G", 0x10a418, 100),   # music tracks 1..21: the unlocking resource first
+    "SNINIT": Leader("G", 0x10a995, 100, stride=4),   # BGM positions: column 1 of G[0x10a994] [track][4]
+    "EUINIT": Leader("G", 0x10ab25, 20, arrays=(   # the extras room's guides 1..4: the character first
+        ("G", 0x10ab89, 5),)),   # five voices a guide (ROOM@0x72e), which three guides write
+    "BIINIT": Leader("G", 0x11eca6, 1000),   # the rules book: the sort key first
+    "VIINIT": Leader("G", 0x1167d4, 1000, arrays=(   # the glossary 1..35: the sort key first; the unlocking
+        ("G", 0x116bbc, 18),)),   # scenes, 18 cells an id (SETINFO@0x70), of which each record writes columns 0, 6, 12
+    "CIINIT": Leader("G", 0x11b5f5, 1000, arrays=(   # the character book 1..24: the sort key first; the
+        ("G", 0x11c595, 9),)),   # unlocking scenes, nine cells an id (SETINFO@0x172), one record ($3$)
+    "TUINIT": Leader("G", 0x11f476, 1000),   # tutorials: the window's x first
+    "LAINIT": Leader("GS", 0x1af30, 100, arrays=(   # land kinds 0..91: the name first; the draw flag has one record
+        ("G", 0x2d53a1, 1),)),   # (land 91), too few to win its place
+    "OBINIT": Leader("GS", 0x1af94, 1000),   # object kinds 1..947: the name first; 17 integer arrays from G[0x2d546b]
+    "STINIT": Leader("GS", 0x1bf66, 1000, arrays=(   # stages 1..503: the title first; the sort key, which no lookup
+        ("G", 0x2daf70, 1), ("G", 0x2e5b50, 1))),   # reads, and the ORGANIZE flag (stage 1 only), which the
+    #   inference does not place
+    "STINIT2": Leader("G", 0x2d9fd0, 1000),   # briefings, stages 2..325: the picture first, then ten lines a stage
+    "MIINIT": Leader("GS", 0x201ce, 1000, stride=10),   # missions, a row of ten slots a stage (1..5 written): the text
+    #   first. Five arrays no layer writes (CHECKMISSION's open and goal tests) lie between the rewards and the kinds
+    # The actor's two frame times, each record's first two writes (BTANINIT2@0x0..0x5); stride 2 as FIELD reads it
+    # (lookup-array-2d (G[0x22528a]) anim 0x2 n, FIELD@0x10b4b). Capacity 2,000: the five arrays lie back to back from
+    # G[0x219eda] at [2000][10], [2000][10], [2000][2], [2000], [2000][2]. Ids 1505..1524 write one effect cell only and
+    # no leader cell (BTANINIT2@0xf00..0xf50, $2$BTANINIT2@0x15e..0x168).
+    "BTANINIT2": Leader("G", 0x22528a, 2000, stride=2),
+    # CPINIT: no leader. Slot 0 of the hook chain G[0x314e46], run by SETCP for current_class_id; not in the boot
+    #   image, docs/tenmei-data-tables.md reads it from its listings
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
-                               "amayui": AMAYUI, "fuukan": FUUKAN}.get(paths.CONTEXT.profile_id, {})
+                               "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 
@@ -619,8 +683,8 @@ class Array:
 
 
 def table_of(script: str) -> tuple[int, str]:
-    """(layer, table) of a boot script name: `$3$CDINIT.BIN` is layer 3 of CDINIT."""
-    match = re.fullmatch(r"(?:\$(\d)\$)?([A-Z0-9]+)\.BIN", script)
+    """(layer, table) of a boot script name: `$3$CDINIT.BIN` is layer 3 of CDINIT, `$11$CDINIT.BIN` layer 11."""
+    match = re.fullmatch(r"(?:\$(\d+)\$)?([A-Z0-9]+)\.BIN", script)
     return int(match.group(1) or 0), match.group(2)
 
 

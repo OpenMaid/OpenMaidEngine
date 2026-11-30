@@ -546,7 +546,8 @@ def test_scopes_lint():
     # blocks; 魔導巧殻 a battlefield map's cells and deploy entries; 天秤のLa DEA。 a dungeon floor's objects and a
     # place's spots; 神のラプソディ a battle's map cells and deployment slots; 珊海王の円環 a battle field's setting,
     # walls, exit areas, objects and cells, and a world's map, zones and sea areas; 天結いキャッスルマイスター a shop's
-    # setting and offers, a training drill's pupils, and a stage's objects, enemies and deployment points.
+    # setting and offers, a training drill's pupils, and a stage's objects, enemies and deployment points;
+    # 天冥のコンキスタ a class's battle look, a battle effect's parts, and a map's setting, rows and unit setup.
     expected = {
         "globals.toml": [("stage", 1, 999, {"enemy": "stage_enemy", "goal": "stage_goal", "object": "stage_object",
                                             "texture": "stage_map_texture"})],
@@ -579,6 +580,9 @@ def test_scopes_lint():
                                 ("field_leader", 1, 20, {"sprite_set": "leader_sprite_set"}),
                                 ("encounter", 1, 632, {"pattern": "encounter_pattern"}),
                                 ("studio_shop", 1, 2, {"ware": "studio_ware"})],
+        "globals-tenmei.toml": [("look_class", 11, 973, {"look": "class_look"}),
+                                ("battle_effect", 10, 713, {"part": "battle_effect_part"}),
+                                ("map", 1, 503, {"setting": "map_setting", "row": "map_row", "units": "unit_setup"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

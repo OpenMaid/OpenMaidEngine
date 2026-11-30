@@ -188,9 +188,14 @@ class InferArraysTests(unittest.TestCase):
         self.assertEqual([(2, "GS", 0x2001, '"a place"'), (2, "G", 0x1001, "0x3"), (7, "G", 0x1002, "(local-int 0x4)")],
                          init_layout.area_writes(listing, RULE))
 
+    def test_a_layer_is_named_by_its_selector(self) -> None:
+        self.assertEqual((0, "CDINIT"), init_layout.table_of("CDINIT.BIN"))
+        self.assertEqual((3, "CDINIT"), init_layout.table_of("$3$CDINIT.BIN"))
+        self.assertEqual((11, "OPINIT2"), init_layout.table_of("$11$OPINIT2.BIN"))   # 天冥のコンキスタ's fourth append
+
     def test_every_leader_names_a_boot_table_a_bank_and_a_capacity(self) -> None:
         for game in (init_layout.ARTERIAL, init_layout.VERITA, init_layout.BG0, init_layout.KOUKAKU,
-                     init_layout.LADEA, init_layout.RHAPSODY, init_layout.SANKAI):
+                     init_layout.LADEA, init_layout.RHAPSODY, init_layout.SANKAI, init_layout.TENMEI):
             for name, leader in game.items():
                 self.assertRegex(name, r"^[A-Z0-9]+INIT[12]?$")   # 珊海王の円環's options are OPINIT1 and OPINIT2
                 self.assertIn(leader.bank, ("G", "GS"))
