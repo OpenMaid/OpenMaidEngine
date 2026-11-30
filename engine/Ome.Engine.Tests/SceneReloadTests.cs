@@ -120,6 +120,9 @@ public class SceneReloadTests
             // scratch arrays and the viewport each walk sets before it draws; and the skipped-light report, once a run
             // (Graphics.Scene3DLowering.cs).
             "_sceneEffectsLastMs", "_leafClip", "_leafLight", "_effectViewport", "_skippedLightReported",
+            // AGE 4.82J's model leaves: the lowering's scratch, refilled for every part it lowers
+            // (Graphics.Scene3DModelLowering.cs).
+            "_modelClip", "_modelColor", "_leafOrder", "_modelCorners", "_modelOverflow",
             // The pixel-shader level start-up reads once, which picks the composite surfaces' kind.
             "_pixelShaderLevel",
             // Parts set after construction, and tracing.

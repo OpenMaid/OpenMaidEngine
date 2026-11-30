@@ -751,9 +751,18 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 70 noise, 6 built or designed elsewhere, 2 the same in
     practice, 4 not modelled, 105 run by no script, and 12 real ones to build: the numbered save's 0x300-byte graphics
     records (ops `0x19e`, `0x1a1`), `system:LimitInactiveInput` and the pads' gate, a movie's linear volume (op
-    `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the untinted
-    leaves (ops `0x329`, `0x32d` to `0x32f`, `0x33f`), and the clone's copy of a drawing (op `0x21d`, built with the
+    `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the leaves (ops
+    `0x329`, `0x32d` to `0x32f`, `0x33f`; built 2026-11-30 on `feature/tenmei-3d`, and the leaves are tinted after all:
+    `engine-re.md`, "4.82J's CMO meshes and leaves"), and the clone's copy of a drawing (op `0x21d`, built with the
     Direct2D drawing).
+  - **4.82J's leaves are not depth-tested, and no stage's leaves were compared with native.** Native draws them in the
+    leaves' order with a depth buffer cleared every frame, so a nearer leaf drawn earlier hides what lies behind it,
+    its transparent texels included; the port, whose polygon items have no depth, lowers them farthest first
+    (`engine-re.md`, "4.82J's CMO meshes and leaves", which lists the port's other departures). STINIT's first stage
+    with leaves is the entry `G[0x2e017c]` (`STINIT@0x1ba`, kind 4), behind the prologue and the first battles, which
+    no driven run has reached; the leaves were looked at only lowered offline from HAPPA.CMO and FIRE.CMO. Done when
+    a stage with weather 3 or 4 is compared with native, and the leaves are depth-tested as native's are unless that
+    comparison shows the difference cannot be seen.
   - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is
     ASF with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
     the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a

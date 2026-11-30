@@ -2051,6 +2051,105 @@ the level poll (`input_poll_xinput_actions@0x49a670`), the edge poll (`0x499ee0`
 
 INITREGINPUT sets the mode to 3, and SYSTEM4 and CONFIG1 set it from the game's setting (`global-int 0xcd34`).
 
+### 4.82J's CMO meshes and leaves (2026-11-30)
+
+AGE 4.82J rebuilt the 3D scene of ops `0x324` to `0x32f` on DirectX Tool Kit: op `0x329` loads a Visual Studio `.CMO`
+model, ops `0x32e` and `0x32f` address BasicEffect's three directional lights, and the leaf effect draws each leaf's
+model with `Model::Draw`. 天冥のコンキスタ's SETMAPTEX builds it for the stages whose weather is 3 or 4
+(`tenmei-data-tables.md`, `stage_weather_kinds`). The functions below are named in `/tenmei/4.82J`, with plates; the
+triage's row is below ("封緘のグラセスタ against 天冥のコンキスタ, triaged").
+
+**The load** (op `0x329`, `gfx_mesh_load_cmo@0x4cdc80`).
+- It loads a name that ends in `.CMO`, compared without case, and returns 1; for anything else the handler throws its
+  load box, as 4.72's does.
+- First it lists every texture name of every material, all eight slots, sorted and without repeats
+  (`cmo_collect_texture_names@0x50bbb0`). Each is upper-cased (`towupper`), made ANSI, found in the catalog by name
+  (`asset_catalog_find_name@0x472f10`: without case, the base catalog then the mounted appends, an id above 0) and
+  read (`asset_open_by_id@0x4730f0`, `asset_handle_lock_seek@0x473000`); a read that fails fails the load.
+  `effect_factory_create_texture_from_memory@0x5050d0` makes the texture (a `.dds` through
+  `CreateDDSTextureFromMemory`, anything else through WIC) and caches it under the upper-cased name. So a material's
+  texture is matched by its name alone: HAPPA.CMO's `_FBX_leaf_happa01.png.dds` opens `_FBX_LEAF_HAPPA01.PNG.DDS`.
+- Then `Model::CreateFromCMO` (`dxtk_model_create_from_cmo@0x509cb0`) reads the file with that factory
+  (`effect_factory_construct@0x503100`), whose `CreateTexture` (`effect_factory_create_texture@0x504af0`) upper-cases
+  the name and finds the cached texture; a name the catalog lacks misses the cache, and DirectX Tool Kit's factory
+  loads a file of that name from disk instead. The loader catches whatever the reader throws, traces it and fails.
+
+**What `CreateFromCMO` reads**, read against DirectX Tool Kit's `Src/ModelLoadCMO.cpp` and `Src/CMO.h`: a count of
+meshes; for each its name (a count of UTF-16 units, then the units), its materials (a name; the 132-byte record of
+ambient, diffuse, specular, specular power, emissive and the UV transform; a pixel shader's name; eight texture names),
+a skeleton byte, the submeshes (material, index buffer, vertex buffer, start index, triangle count), the 16-bit index
+buffers, the vertex buffers of 52-byte vertices (position, normal, tangent, an R8G8B8A8 colour, the texture
+coordinate), the skinning vertex buffers of 32-byte records, and 40 bytes of extents. It reads no bones and no clips.
+A mesh with no material gets the default one at `0x666120` (ambient 0.2, diffuse 0.8, specular 0, power 1, emissive
+0, the identity UV transform). Since the factory is not a DGSL one, a vertex's texture coordinate is multiplied by the
+UV transform of the first submesh whose indices reach it, (u, v, 0, 1) times the matrix. An index past its vertex
+buffer throws "Invalid index found" and a bad submesh "Invalid submesh found". The catalog's two models are HAPPA.CMO
+(`0x1f04`: one mesh, `Happa01`, of 318 vertices and 106 triangles; one material, `Material #25`, diffuse 0.588,
+specular 0, the UV transform v to −v, the texture a 64 by 64 R8G8B8A8 DDS of one level) and FIRE.CMO (`0x1f17`: four
+meshes of 30, 30, 36 and 24 vertices, none with a material).
+
+**The effect** (`effect_factory_impl_create_effect@0x503bf0`) is a BasicEffect for each part: default lighting,
+lighting on and per vertex (no `SetPerPixelLighting`), the material's alpha and diffuse colour, the vertex colour on,
+specular off for a zero specular colour (every catalog material's), the emissive colour when not zero, and the diffuse
+texture.
+
+**The lights and the ambient.** Op `0x32e` (`gfx_set_light@0x4d8830`) and op `0x32f` (`gfx_disable_light@0x4c7f80`)
+compare the index unsigned with 2; past it they trace 「関数：SetLight エラー：無効なインデックス． Index=%d」 (or
+`EraseLight`) and do nothing. Op `0x32e` keeps the direction as the script gives it (BasicEffect's
+`SetLightDirection`, `0x4f8740`, does not normalize) and the colour over 255, and reads neither the type, the position
+nor the range. Both reach the leaf effect through the display (`display_set_light@0x470240`,
+`display_disable_light@0x46ff10`, `effect_leaf_set_lights@0x49d120`). Op `0x32d` (`gfx_set_ambient_light@0x4d6740`)
+writes only `gfx+0xd910`, which the frame walk's mesh-object draw reads (`gfx_draw_mesh_slot_object@0x4c67a0`,
+`gfx_mesh_object_update_effect_lambda@0x4ddbc0`); the leaves take the display's ambient light, which
+`display_construct@0x46fa50` makes (1, 1, 1, 1) and nothing changes.
+
+**The leaf draw** (`effect_leaf_draw@0x49cb50`, for each leaf `leaf_particle_draw_model@0x49c800`):
+- The world is scale · rotation · translation · the effect's world (the identity), the rotation DirectXMath's
+  `XMQuaternionRotationRollPitchYawFromVector` (`0x49d400`) of the leaf's angles read as (pitch, yaw, roll), where
+  4.72 read them as (yaw, pitch, roll). The view and the projection are those the display was handed
+  (`display_scene_effects_set_transforms@0x4704d0`, which `gfx_set_view_look_at@0x4db830` calls).
+- `Model::Draw` (`dxtk_model_draw@0x4f9c30`) runs two lambdas. The effect update
+  (`leaf_draw_update_effect_lambda@0x49d860`) gives each BasicEffect op `0x33f`'s colour (display `+0x504`, over 255)
+  as its diffuse colour, RGB only; the fade sin(π(5 − y)/5) as its alpha (the angle in floats, π `0x40490fdb`); the
+  display's ambient; and lights 0 to 2, the enabled ones' direction and colour, the others off. The custom state
+  (`leaf_draw_custom_state_lambda@0x49d7f0`) sets op `0x33f`'s blend state (display `+0x420`) and the rasterizer state
+  `+0x41c`, which stays null: the default, which culls counter-clockwise triangles.
+- `Model::Draw` draws every mesh's opaque parts, then every mesh's alpha parts (a material's diffuse alpha below 1),
+  with LinearWrap samplers (`common_states_linear_wrap@0x4f5cf0`) and, for opaque parts, DepthDefault. The back buffer
+  has a D24S8 depth buffer (`d3d11_create_depth_stencil@0x4b39c0`) cleared to 1 every frame
+  (`d3d11_clear_back_buffer_and_depth@0x4b38f0`), so the leaves test and write depth.
+- BasicEffect's vertex lighting: diffuse (Σᵢ max(0, −Lᵢ·N) Cᵢ · D + E + A · D) · α and alpha α, both times the vertex
+  colour, N the normal through the world's inverse transpose, normalized again; the pixel is the texel times it,
+  clamped only at the output. With the ambient white the colour is at least D · α: SETMAPTEX's weather 4, which runs
+  no op `0x33f` and so keeps white, draws a leaf at its texture's colours or brighter.
+
+So the triage's "untinted leaves" are tinted: 4.72 multiplied op `0x33f`'s colour into the lit colour, and 4.82J gives
+it to BasicEffect as the diffuse colour, where the white ambient light lifts it.
+
+**The step** (`leaf_particle_step@0x49d050`) moves and turns the leaf, draws the drift's two jitters and drops them
+(`FSTP ST0`), and below the floor tail-calls the respawn (`leaf_particle_respawn@0x49cce0`), whose random height it
+keeps; 4.72's (`0x4cdf50`) adds the jitter and puts the leaf at the top. The respawn's fourteen draws and the
+constants are 4.72's (`leaf_effect_create_particles@0x49cee0`, `effect_leaf_construct@0x49c280`). Op `0x33f`'s modes
+are 4.72's four as blend states (`gfx_create_blend_and_sampler_states@0x4bd2e0`): SRC_ALPHA, INV_SRC_ALPHA; 1
+SRC_ALPHA, ONE; 2 ONE, ZERO; 3 SRC_ALPHA, ONE with REV_SUBTRACT.
+
+**The port.** `Age482J` declares two graphics rules, `DirectXToolKitEffects` and `PlainLeafStep` (`GfxRules`). Under
+them op `0x329` reads the `.CMO` (`Sys4/CmoModelDecoder.cs`) and its textures (`Sys4/DdsDecoder.cs`: R8G8B8A8,
+B8G8R8A8 and B8G8R8X8, the top level; a texture that is not a DDS, or not in the catalog, fails the load); ops
+`0x32e` and `0x32f` take lights 0 to 2 and report any other index as a warning in native's words; and the leaves are
+lowered into polygon items lit as BasicEffect lights them (`Natives/Graphics.Scene3DModelLowering.cs`), one for each
+part and leaf, at Direct3D 11's pixel centres. Where it departs:
+- It has no depth buffer. It lowers the leaves farthest first by their centres in the view, and a leaf's triangles in
+  the file's order once culled; native's depth test lets a nearer leaf drawn earlier hide the parts of later ones
+  behind it, its transparent texels included.
+- A polygon item's colour is a byte, at most 1. Where a part's colour passes 1, the port lowers it a second time with
+  the colour past 1, additive (reverse subtract under op `0x33f`'s mode 3), which adds up to native's texel times the
+  colour except where that product passes 1: native clamps it, the frame only the sum.
+- A polygon item's texture coordinates clamp and native's sampler wraps: each triangle's are moved by whole textures to
+  start in [0, 1), which covers HAPPA.CMO's (each triangle within one texture). A polygon item interpolates linearly,
+  where Direct3D 11 corrects for perspective.
+- It draws no specular light, as no catalog material has any, and loads a missing texture from no loose file.
+
 ### 封緘のグラセスタ against 天冥のコンキスタ, triaged (2026-11-30)
 
 Every one of the report's 199 differing opcodes has a disposition (`adding-a-game.md`, step 4). The 94 the game's
@@ -2119,7 +2218,7 @@ directly. The volume law is 4.72's: a source voice gets master × level / 10⁸,
 | The DrawMode-0 paths dropped: op `0x28` (`0x450a40`=`0x444b00`, `0x489af0`=`0x46e5c0`, moved fields), op `0x32` (`0x4507b0`=`0x4449d0`) | `0x28`, `0x32` | noise |
 | Op `0x326`'s snow (`0x460600`=`0x452460`, `0x52ebe0`=`0x4e03b0`) needs a shader level above 4, which `gfx_device_resources_init@0x4c5890` sets for feature level 11 with shaders; 4.72 needed above 0 | `0x326` | the same in practice: the port follows the shader path |
 | The rain (`0x327` `0x4605c0`=`0x452400`, `rain_effect_construct` `0x4eaf40`=`0x4a5270`): Direct3D 11 buffers and drops of `0x90` bytes (4.72 `0x70`), the same drop constants; the camera (`0x32c` `0x4670d0`=`0x4588e0`, `0x52a460`=`0x4db830`) writes the effect display (`gfx+0xd894`) | `0x327`, `0x32c` | noise |
-| The meshes are `.CMO` (`0x329` `0x45d5e0`=`0x44f620`, `0x516d10`=`gfx_mesh_load_cmo@0x4cdc80`), the lights DirectX Tool Kit's three directional ones (`0x32d` `0x520630`=`gfx_set_ambient_light@0x4d6740`, `0x32e` `0x5254a0`=`gfx_set_light@0x4d8830`, `0x32f` `0x50e580`=`gfx_disable_light@0x4c7f80`), and the leaves untinted; op `0x33f` (`0x4602f0`=`0x4520c0`, `0x50f9c0`=`0x4c93d0`) picks the same four blend modes as blend states (`gfx_create_blend_and_sampler_states@0x4bd2e0`) | `0x329`, `0x32d`, `0x32e`, `0x32f`, `0x33f` | real, to build: the meshes, below |
+| The meshes are `.CMO` (`0x329` `0x45d5e0`=`0x44f620`, `0x516d10`=`gfx_mesh_load_cmo@0x4cdc80`), the lights DirectX Tool Kit's three directional ones (`0x32d` `0x520630`=`gfx_set_ambient_light@0x4d6740`, `0x32e` `0x5254a0`=`gfx_set_light@0x4d8830`, `0x32f` `0x50e580`=`gfx_disable_light@0x4c7f80`), and each leaf a BasicEffect whose diffuse colour is op `0x33f`'s, under a white ambient light op `0x32d` does not reach; op `0x33f` (`0x4602f0`=`0x4520c0`, `0x50f9c0`=`0x4c93d0`) picks the same four blend modes as blend states (`gfx_create_blend_and_sampler_states@0x4bd2e0`) ("4.82J's CMO meshes and leaves", above) | `0x329`, `0x32d`, `0x32e`, `0x32f`, `0x33f` | real, built: the meshes, below |
 | Op `0x2cf`'s switch (`0x436a40`=`0x42c890`): the device reset is gone (`0x51f4b0`=`0x4d5eb0` and `0x51f7e0`=`0x4d5ec0` return 0); the window's sizing is 4.72's | `0x2cf` | not modelled: the port keeps 4.72's sizing frame |
 | Op `0x353` (`0x4676a0`=`0x458e10`, `display_size_window_game_area` `0x448160`=`0x43c480`): the dpi from `GetDpiForMonitor`'s x (`display_get_monitor_dpi@0x4321a0`), imported, where 4.72 loaded Shcore by name (`0x43d720`) | `0x353` | not modelled: the port sizes its own window |
 
@@ -2211,18 +2310,20 @@ scripts run one reads its row first.
   HAPPA.CMO (`0x1f04`: one mesh, `Happa01`, one material, `Material #25`, with Visual Studio's `Phong.dgsl.cso` and
   the texture `_FBX_leaf_happa01.png.dds`, the catalog's `_FBX_LEAF_HAPPA01.PNG.DDS`, 64 by 64, 32 bits, no
   compression) and FIRE.CMO (`0x1f17`, four meshes, no texture) are loaded by SETMAPTEX, from a table `$2$STINIT`
-  fills, and SETWEATHER. Op `0x32e` (`gfx_set_light@0x4d8830`) takes lights 0 to 2, their direction and their diffuse
-  colour over 255, and ignores the type, the position and the range; op `0x32f` turns one off and op `0x32d` sets
-  the ambient over 255, on the effect display (`gfx+0xd894`). The leaf draw (`effect_leaf_draw@0x49cb50`) does not
-  use op `0x33f`'s colour, which 4.72's multiplies in (`Graphics.Scene3DLowering`'s `LitColor`). The port: a CMO and a
-  DDS reader beside the `.X` reader in the Scene3D natives, and a 4.82J rule for the three directional lights and the
-  untinted leaves. Test: read HAPPA.CMO and FIRE.CMO from the catalog (meshes, vertex and index counts, the
-  material's texture).
+  fills, and SETWEATHER. Op `0x32e` (`gfx_set_light@0x4d8830`) takes lights 0 to 2, their direction as given and
+  their diffuse colour over 255, and ignores the type, the position and the range; op `0x32f` turns one off; op
+  `0x32d` never reaches the leaves, whose ambient light stays white; and the leaf draw gives each BasicEffect op
+  `0x33f`'s colour as its diffuse colour and the fade as its alpha ("4.82J's CMO meshes and leaves", above). Built
+  (2026-11-30, on `feature/tenmei-3d`): `Age482J`'s graphics rules `DirectXToolKitEffects` and `PlainLeafStep`, the
+  readers `Sys4/CmoModelDecoder.cs` and `Sys4/DdsDecoder.cs`, and the lowering
+  `Natives/Graphics.Scene3DModelLowering.cs`; tests `CmoModelReaderTests` and `Age482JSceneEffectsTests`, whose
+  workspace tests read HAPPA.CMO and FIRE.CMO from the catalog and lower a HAPPA leaf under SETMAPTEX's weather 4.
 - **The clone takes the Direct2D drawing** (op `0x21d`), with the Direct2D design's object record.
 
-Not settled: how the leaf draw lights its mesh (`0x49c800`, DirectX Tool Kit's effect for a CMO material, not read),
-and how the CMO loader turns a material's texture name into a catalog entry before it opens one (`0x4730f0`): whether
-it matches the name alone, as the catalog's upper-case copy suggests.
+Settled since (2026-11-30, "4.82J's CMO meshes and leaves", above): the leaf draw lights its mesh with DirectX Tool
+Kit's BasicEffect, per vertex, its diffuse colour op `0x33f`'s and its ambient white; the CMO loader matches a
+material's texture name alone, upper-cased, against the catalog's names without case; and
+`dxtk_model_create_from_cmo` is DirectX Tool Kit's `Model::CreateFromCMO`, read line by line.
 
 ### 天結いキャッスルマイスター against 封緘のグラセスタ, triaged (2026-11-30)
 

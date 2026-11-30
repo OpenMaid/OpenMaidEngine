@@ -153,11 +153,13 @@ public sealed partial class VirtualMachine
     }
 
     // 0x32e (index)(type)(position x y z)(direction x y z)(alpha)(rgb)(range): set a light and enable it. Native
-    // indexes its ten light records with the index unchecked.
+    // indexes its ten light records with the index unchecked; AGE 4.82J's three (GfxRules.DirectXToolKitEffects) trace
+    // an index past them and do nothing (gfx_set_light@0x4d8830).
     private StepResult OpSetLight(Instruction ins, int pc)
     {
         var a = ins.Args;
         long index = Read(a[0]);
+        if (_rules.Gfx.DirectXToolKitEffects && EffectLightIgnored(ins, "SetLight", index)) return StepResult.Next;
         if (IndexRefused(ins, "light", index, Scene3DState.LightCount, IndexTest.Unchecked) is { } refused)
             return refused;
         _graphics.SetLight((int)index, unchecked((int)Read(a[1])),
@@ -167,14 +169,26 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x32f (index): disable a light
+    // 0x32f (index): disable a light; under AGE 4.82J's rule an index past the third is traced and ignored
+    // (gfx_disable_light@0x4c7f80).
     private StepResult OpDisableLight(Instruction ins, int pc)
     {
         long index = Read(ins.Args[0]);
+        if (_rules.Gfx.DirectXToolKitEffects && EffectLightIgnored(ins, "EraseLight", index)) return StepResult.Next;
         if (IndexRefused(ins, "light", index, Scene3DState.LightCount, IndexTest.Unchecked) is { } refused)
             return refused;
         _graphics.DisableLight((int)index);
         return StepResult.Next;
+    }
+
+    // AGE 4.82J's light ops compare the index unsigned with 2 and trace one past it in the function's name.
+    private bool EffectLightIgnored(Instruction ins, string function, long index)
+    {
+        int light = unchecked((int)index);
+        if ((uint)light < Scene3DState.DirectXToolKitLightCount) return false;
+        _waits.ReportWarning($"{At(ins)}: light {light} is not one of DirectX Tool Kit's three; ignored, as AGE ignores "
+                             + $"it with the trace 「関数：{function} エラー：無効なインデックス． Index={light}」");
+        return true;
     }
 
     // The colour ops 0x32d and 0x32e build: an alpha above 0xff is 0xff, then its low byte over the RGB's three.

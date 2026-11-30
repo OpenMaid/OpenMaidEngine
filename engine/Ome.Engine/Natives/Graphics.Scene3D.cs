@@ -1,16 +1,38 @@
 using System.Globalization;
 using System.Numerics;
 using Ome.Engine.Devices;
+using Ome.Engine.Model;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Natives;
 
 /// <summary>A mesh slot's file (AGE 4.38D, op 0x329): the catalog record it was loaded from and the mesh read from it,
-/// which a run with no catalog has none of.</summary>
-public readonly record struct Scene3DMesh(long ResourceId, string Name, XMesh? Geometry = null);
+/// which a run with no catalog has none of: a Direct3D <c>.X</c> mesh, or under
+/// <see cref="Graphics.DirectXToolKitEffects"/> a <c>.CMO</c> model.</summary>
+public readonly record struct Scene3DMesh(long ResourceId, string Name, XMesh? Geometry = null,
+                                          Scene3DModel? Model = null);
+
+/// <summary>A picture a <c>.CMO</c> material names, decoded from the catalog record it opens.</summary>
+public readonly record struct Scene3DTexture(string Name, RgbaImage Image, int AssetId);
+
+/// <summary>AGE 4.82J's mesh slot: a <c>.CMO</c> model as DirectX Tool Kit's <c>Model::CreateFromCMO</c> makes it, and
+/// the pictures its materials name, keyed by the name upper-cased, as <c>gfx_mesh_load_cmo@0x4cdc80</c> loads each into
+/// the effect factory's cache before the model and the factory finds it there.</summary>
+public sealed class Scene3DModel(CmoModel model, IReadOnlyDictionary<string, Scene3DTexture> textures)
+{
+    public CmoModel Model { get; } = model;
+    public IReadOnlyDictionary<string, Scene3DTexture> Textures { get; } = textures;
+
+    /// <summary>The picture a material draws: its diffuse texture's, or null for none.</summary>
+    public Scene3DTexture? TextureOf(CmoMaterial material)
+        => material.DiffuseTexture.Length > 0
+           && Textures.TryGetValue(material.DiffuseTexture.ToUpperInvariant(), out Scene3DTexture texture)
+            ? texture : null;
+}
 
 /// <summary>A Direct3D light as op 0x32e sets it (native keeps a D3DLIGHT9): its type, its position, its direction
-/// (normalized, as native stores it), its diffuse colour (0xAARRGGBB) and its range.</summary>
+/// (normalized, as native stores it; under <see cref="Graphics.DirectXToolKitEffects"/> as the script gives it), its
+/// diffuse colour (0xAARRGGBB) and its range.</summary>
 public readonly record struct Scene3DLight(int Type, (float X, float Y, float Z) Position,
                                            (float X, float Y, float Z) Direction, uint DiffuseArgb, float Range);
 
@@ -36,6 +58,10 @@ public sealed class Scene3DState
     public const int MeshSlotCount = 1000;
     /// <summary>Native's light records (manager +0xd5bc) and their enabled flags (+0xd594).</summary>
     public const int LightCount = 10;
+    /// <summary>AGE 4.82J's lights, DirectX Tool Kit's three directional ones (<c>IEffectLights::MaxDirectionalLights</c>):
+    /// ops 0x32e and 0x32f trace an index past them, compared unsigned, and do nothing
+    /// (<c>gfx_set_light@0x4d8830</c>, <c>gfx_disable_light@0x4c7f80</c>).</summary>
+    public const int DirectXToolKitLightCount = 3;
 
     private readonly Dictionary<int, Scene3DMesh> _meshes = new();
     private readonly Scene3DLight?[] _lights = new Scene3DLight?[LightCount];
@@ -104,7 +130,8 @@ public sealed partial class Graphics
     public Scene3DState Scene3D => _scene3D;
 
     /// <summary>Op 0x329: load a catalog file into a mesh slot. Native releases the slot's mesh first, whether or not
-    /// the load then succeeds. False when the file is no text Direct3D .X mesh (<see cref="XMeshDecoder"/>);
+    /// the load then succeeds. False when the file is no text Direct3D .X mesh (<see cref="XMeshDecoder"/>), or under
+    /// <see cref="DirectXToolKitEffects"/> no <c>.CMO</c> model whose textures read (<see cref="LoadModel"/>);
     /// <paramref name="name"/> is then the file native's error names. With no catalog (a headless run) every load
     /// succeeds, and the slot holds no geometry.</summary>
     public bool LoadMesh(long resourceId, int slot, out string name)
@@ -112,25 +139,45 @@ public sealed partial class Graphics
         _scene3D.RemoveMesh(slot);
         name = resourceId.ToString(CultureInfo.InvariantCulture);
         XMesh? geometry = null;
+        Scene3DModel? model = null;
         if (_res != null)
         {
             name = _res.RecordName(resourceId) ?? name;
-            AssetEntry? entry = _res.ResolveMesh(resourceId);
+            AssetEntry? entry = DirectXToolKitEffects ? _res.ResolveModel(resourceId) : _res.ResolveMesh(resourceId);
             if (entry == null) return false;
             name = entry.Name;
             try
             {
-                geometry = _res.DecodeMesh(entry);
+                if (DirectXToolKitEffects) model = LoadModel(entry);
+                else geometry = _res.DecodeMesh(entry);
             }
-            catch (XMeshFormatException error)
+            catch (Exception error) when (error is XMeshFormatException or CmoFormatException or InvalidDataException)
             {
                 _print(error.Message);
                 return false;
             }
         }
-        _scene3D.SetMesh(slot, new Scene3DMesh(resourceId, name, geometry));
+        _scene3D.SetMesh(slot, new Scene3DMesh(resourceId, name, geometry, model));
         _timeline?.Event("mesh-load", new() { ["slot"] = slot, ["resource"] = resourceId, ["name"] = name });
         return true;
+    }
+
+    // gfx_mesh_load_cmo@0x4cdc80: every texture name the materials give, each upper-cased and opened from the catalog,
+    // then the model. A texture that does not open or decode fails the load: native frees what it read and returns
+    // before the model; one the catalog lacks fails Model::CreateFromCMO, whose factory looks for a loose file.
+    private Scene3DModel LoadModel(AssetEntry entry)
+    {
+        CmoModel model = _res!.DecodeModel(entry);
+        var textures = new Dictionary<string, Scene3DTexture>(StringComparer.Ordinal);
+        foreach (string textureName in model.TextureNames())
+        {
+            string key = textureName.ToUpperInvariant();
+            if (textures.ContainsKey(key)) continue;
+            AssetEntry texture = _res.ResolveModelTexture(textureName)
+                ?? throw new InvalidDataException($"{entry.Name}: its texture {textureName} is not in the catalog");
+            textures[key] = new Scene3DTexture(texture.Name, _res.DecodeModelTexture(texture), texture.PackedId);
+        }
+        return new Scene3DModel(model, textures);
     }
 
     /// <summary>Op 0x32a: release a mesh slot.</summary>
@@ -142,6 +189,18 @@ public sealed partial class Graphics
     /// <summary>The engine build's <c>GfxRules.CameraHandsEffectsTheView</c>: whether op 0x32c hands the display's
     /// effects the transforms at once (AGE 4.43B), where older builds hand them at the next device setup.</summary>
     public bool CameraHandsEffectsTheView { get; init; }
+
+    /// <summary>The engine build's <c>GfxRules.DirectXToolKitEffects</c>: whether the 3D scene's meshes, lights and
+    /// leaves are AGE 4.82J's DirectX Tool Kit ones. Op 0x329 loads a <c>.CMO</c> model with its DDS textures, op
+    /// 0x32e keeps the direction as given, and the leaves are drawn as a BasicEffect draws their model
+    /// (Graphics.Scene3DModelLowering.cs); the VM's light ops trace and ignore a light past the third
+    /// (<see cref="Scene3DState.DirectXToolKitLightCount"/>).</summary>
+    public bool DirectXToolKitEffects { get; init; }
+
+    /// <summary>The engine build's <c>GfxRules.PlainLeafStep</c>: whether a leaf's step only moves and turns it, its
+    /// drift's two jitter draws dropped and a fallen leaf left at its respawn's random height
+    /// (<see cref="Scene3DLeafEffect"/>).</summary>
+    public bool PlainLeafStep { get; init; }
 
     /// <summary>Op 0x32c: the camera, a left-handed look-at view from <paramref name="eye"/> to
     /// <paramref name="target"/> with the y axis up. With <see cref="CameraHandsEffectsTheView"/> the display's effects
@@ -165,12 +224,15 @@ public sealed partial class Graphics
     /// <summary>Op 0x32d: the ambient light colour (0xAARRGGBB).</summary>
     public void SetAmbientLight(uint argb) => _scene3D.AmbientArgb = argb;
 
-    /// <summary>Op 0x32e: set a light and enable it. Native normalizes the direction.</summary>
+    /// <summary>Op 0x32e: set a light and enable it. Native normalizes the direction; under
+    /// <see cref="DirectXToolKitEffects"/> it keeps it as given (<c>gfx_set_light@0x4d8830</c>), as BasicEffect's
+    /// SetLightDirection does (0x4f8740).</summary>
     public void SetLight(int index, int type, (float X, float Y, float Z) position,
                          (float X, float Y, float Z) direction, uint diffuseArgb, float range)
     {
         float length = MathF.Sqrt(direction.X * direction.X + direction.Y * direction.Y + direction.Z * direction.Z);
-        if (length > 0) direction = (direction.X / length, direction.Y / length, direction.Z / length);
+        if (length > 0 && !DirectXToolKitEffects)
+            direction = (direction.X / length, direction.Y / length, direction.Z / length);
         _scene3D.SetLight(index, new Scene3DLight(type, position, direction, diffuseArgb, range));
     }
 
@@ -263,7 +325,7 @@ public sealed partial class Graphics
             if (_scene3D.Meshes.TryGetValue(slot, out Scene3DMesh mesh)) meshes.Add(mesh);
             else (empty ??= new List<int>()).Add(slot);
         }
-        _scene3D.Leaf = new Scene3DLeafEffect(count, meshes, GameRandom);
+        _scene3D.Leaf = new Scene3DLeafEffect(count, meshes, GameRandom, PlainLeafStep);
         _timeline?.Event("leaf-effect", new() { ["leaves"] = count, ["meshes"] = meshes.Count });
         return empty ?? (IReadOnlyList<int>)System.Array.Empty<int>();
     }

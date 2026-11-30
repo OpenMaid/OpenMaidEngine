@@ -49,6 +49,35 @@ public sealed class ResourceMap
         => ResolveTypedPacked(resourceId, "mesh", "an X record",
             entry => entry.Name.EndsWith(".X", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Resolve a universal packed SYS4INI/AAI id to a Visual Studio <c>.CMO</c> model record (AGE 4.82J, op
+    /// 0x329: <c>gfx_mesh_load_cmo@0x4cdc80</c> loads only a name whose extension is <c>.CMO</c>, without case).
+    /// </summary>
+    public AssetEntry? ResolveModel(long resourceId)
+        => ResolveTypedPacked(resourceId, "mesh", "a CMO record",
+            entry => entry.Name.EndsWith(".CMO", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Read a <c>.CMO</c> record (<see cref="CmoModelDecoder"/>). Throws <see cref="CmoFormatException"/>
+    /// where DirectX Tool Kit's <c>Model::CreateFromCMO</c> throws.</summary>
+    public CmoModel DecodeModel(AssetEntry entry) => CmoModelDecoder.Decode(_store.ReadAll(entry), entry.Name);
+
+    /// <summary>The catalog record a <c>.CMO</c> material's texture name opens, as <c>gfx_mesh_load_cmo@0x4cdc80</c>
+    /// finds it: the name upper-cased, looked up without case over the base catalog and then the mounted appends
+    /// (<c>asset_catalog_find_name@0x472f10</c>), a record whose id is above 0. Null for none, where native's model load
+    /// fails (its effect factory then looks for a loose file of that name and throws).</summary>
+    public AssetEntry? ResolveModelTexture(string textureName)
+        => _catalog.ResolveMountedName(textureName.ToUpperInvariant()) is { IsPlaceholder: false, PackedId: > 0 } entry
+            ? entry : null;
+
+    /// <summary>Decode a texture a <c>.CMO</c> material names: a DDS (<see cref="DdsDecoder"/>), as the catalog's is.
+    /// AGE 4.82J hands any other extension to WIC, which the port does not read. Throws
+    /// <see cref="InvalidDataException"/> for a texture it cannot read.</summary>
+    public RgbaImage DecodeModelTexture(AssetEntry entry)
+    {
+        if (!entry.Name.EndsWith(".DDS", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{entry.Name}: a model texture the port reads is a DDS");
+        return DdsDecoder.Decode(_store.ReadAll(entry), entry.Name);
+    }
+
     /// <summary>AGE 4.60B's Live2D files: op 0x341's <c>.MOC</c>, op 0x345's <c>.PNG</c> and op 0x34e's <c>.MTN</c>, by
     /// <paramref name="extension"/>.</summary>
     public AssetEntry? ResolveLive2DFile(long resourceId, string extension)
