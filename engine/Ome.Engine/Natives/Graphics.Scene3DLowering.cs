@@ -259,10 +259,11 @@ public sealed partial class Graphics
         }
     }
 
-    // A line as Direct3D 9 draws one, a pixel thick: the part of it inside the depth range, then a parallelogram that
-    // reaches half a pixel either side of it along its shorter screen axis. With the item's pixel-centre rule that
-    // covers one pixel a column of a wide line and one a row of a tall one, as the line rule does; the pixel where two
-    // lines of a ring meet may be covered by both.
+    // A line as Direct3D draws one, a pixel thick (Direct3D 9's and 11's aliased lines take the same diamond-exit rule,
+    // each at its own pixel centres, which Screen accounts for): the part of it inside the depth range, then a
+    // parallelogram that reaches half a pixel either side of it along its shorter screen axis. With the item's
+    // pixel-centre rule that covers one pixel a column of a wide line and one a row of a tall one, as the line rule
+    // does; the pixel where two lines of a ring meet may be covered by both.
     private void LowerLine(Vector3 from, Vector3 to, Matrix4x4 clipFromLocal, uint argb, List<FramePolygonVertex> corners)
     {
         Vector4 a = Vector4.Transform(new Vector4(from, 1f), clipFromLocal);
@@ -362,12 +363,14 @@ public sealed partial class Graphics
         static bool InDepth(Vector4 clip) => clip.W > 0 && clip.Z >= 0 && clip.Z <= clip.W;
     }
 
-    // The viewport's mapping (the screen, or a render target's surface), plus the half pixel that makes the renderers' Direct3D 9 pixel-centre rule
-    // land a corner where Direct3D does: a polygon item's coordinates are native's vertex position + 0.5.
+    // The viewport's mapping (the screen, or a render target's surface). A polygon item's pixel belongs to it when the
+    // pixel's centre, half a pixel in from its corner, is inside: Direct3D 11's rule, so under Direct3D11PixelCentres a
+    // corner lands where the viewport puts it. Direct3D 9 puts the centre on the corner, so for the older builds a
+    // corner lands half a pixel further right and down: native's vertex position + 0.5.
     private (float X, float Y) Screen(Vector4 clip)
     {
-        float x = clip.X / clip.W, y = clip.Y / clip.W;
-        return ((1f + x) * _effectViewport.Width / 2f + 0.5f, (1f - y) * _effectViewport.Height / 2f + 0.5f);
+        float x = clip.X / clip.W, y = clip.Y / clip.W, half = Direct3D11PixelCentres ? 0f : 0.5f;
+        return ((1f + x) * _effectViewport.Width / 2f + half, (1f - y) * _effectViewport.Height / 2f + half);
     }
 
     /// <summary>Op 0x32c's view, D3DXMatrixLookAtLH with the y axis up; identity until the op runs, as Direct3D's view

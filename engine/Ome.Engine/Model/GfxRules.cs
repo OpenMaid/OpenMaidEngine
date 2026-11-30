@@ -32,6 +32,15 @@ namespace Ome.Engine.Model;
 /// <param name="PlainLeafStep">Whether a leaf's step only moves and turns it, as AGE 4.82J's
 /// <c>leaf_particle_step@0x49d050</c> does: it draws the drift's two jitters and keeps neither, and a fallen leaf stays
 /// at its respawn's random height, where 4.72's step jitters the drift and puts the leaf at the top.</param>
+/// <param name="Direct3D11PixelCentres">Whether the 3D effects (the rain, the snow and the leaves) land at Direct3D
+/// 11's pixel centres, half a pixel in from a pixel's corner, as AGE 4.82J's do: their shaders project with the
+/// display's transforms alone and the viewport maps the result, with no half-pixel shift. These are the renderers' own
+/// centres, so the lowering adds nothing. Direct3D 9 puts a pixel's centre on its corner, and older builds draw the
+/// effects there, so the lowering adds half a pixel. The 2D polygons and the sprites need no rule: 4.82J draws a
+/// polygon's vertex where the script puts it and the D3D9 builds half a pixel up and left, which lands each on the
+/// same pixels (docs/engine-re.md, "4.82J's CMO meshes and leaves"). The DirectX Tool Kit draws only through
+/// Direct3D 11, so a build with <paramref name="DirectXToolKitEffects"/> has this too.</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
-                              bool DirectXToolKitEffects = false, bool PlainLeafStep = false);
+                              bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
+                              bool Direct3D11PixelCentres = false);

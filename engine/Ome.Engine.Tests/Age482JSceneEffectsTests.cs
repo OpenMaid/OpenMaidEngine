@@ -13,9 +13,10 @@ using Xunit;
 
 /// <summary>
 /// AGE 4.82J's 3D scene (docs/engine-re.md, "4.82J's CMO meshes and leaves"): its DirectX Tool Kit lights, its
-/// <c>.CMO</c> leaves drawn as BasicEffect draws them, and its plain leaf step, the rules
-/// <see cref="GfxRules.DirectXToolKitEffects"/> and <see cref="GfxRules.PlainLeafStep"/>. The models are written for
-/// the tests (<see cref="CmoTestFiles"/>), but for the workspace tests, which read 天冥のコンキスタ's own.
+/// <c>.CMO</c> leaves drawn as BasicEffect draws them, its plain leaf step and its effects at Direct3D 11's pixel
+/// centres, the rules <see cref="GfxRules.DirectXToolKitEffects"/>, <see cref="GfxRules.PlainLeafStep"/> and
+/// <see cref="GfxRules.Direct3D11PixelCentres"/>. The models are written for the tests (<see cref="CmoTestFiles"/>),
+/// but for the workspace tests, which read 天冥のコンキスタ's own.
 /// </summary>
 public class Age482JSceneEffectsTests
 {
@@ -29,15 +30,20 @@ public class Age482JSceneEffectsTests
             CameraHandsEffectsTheView = EngineBuilds.Age482J.Rules.Gfx.CameraHandsEffectsTheView,
             DirectXToolKitEffects = EngineBuilds.Age482J.Rules.Gfx.DirectXToolKitEffects,
             PlainLeafStep = EngineBuilds.Age482J.Rules.Gfx.PlainLeafStep,
+            Direct3D11PixelCentres = EngineBuilds.Age482J.Rules.Gfx.Direct3D11PixelCentres,
         };
 
     [Fact]
-    public void Age482JsGraphicsRulesAre472sWithDirectXToolKitsEffectsAndThePlainStep()
+    public void Age482JsGraphicsRulesAre472sWithDirectXToolKitsEffectsThePlainStepAndDirect3D11sPixelCentres()
     {
-        Assert.Equal(EngineBuilds.Age472.Rules.Gfx with { DirectXToolKitEffects = true, PlainLeafStep = true },
+        Assert.Equal(EngineBuilds.Age472.Rules.Gfx with
+                     {
+                         DirectXToolKitEffects = true, PlainLeafStep = true, Direct3D11PixelCentres = true,
+                     },
                      EngineBuilds.Age482J.Rules.Gfx);
         Assert.False(EngineBuilds.Age472.Rules.Gfx.DirectXToolKitEffects);
         Assert.False(EngineBuilds.Age472.Rules.Gfx.PlainLeafStep);
+        Assert.False(EngineBuilds.Age472.Rules.Gfx.Direct3D11PixelCentres);
         // gfx_set_view_look_at@0x4db830 hands the display the camera's transforms, as 4.43B's does.
         Assert.True(EngineBuilds.Age482J.Rules.Gfx.CameraHandsEffectsTheView);
     }
@@ -128,6 +134,58 @@ public class Age482JSceneEffectsTests
         Assert.Equal((512f - Off, 288f + Off), (corners[0].X, corners[0].Y), new Near());
         Assert.Equal((512f, 288f - Off), (corners[1].X, corners[1].Y), new Near());
         Assert.Equal((512f + Off, 288f + Off), (corners[2].X, corners[2].Y), new Near());
+    }
+
+    // A graphics native under the pixel-centre rule given, the rest of its rules the older builds'.
+    private static Graphics Centred(bool direct3D11, uint seed = 2)
+        => new(null, new FrameClock(), new Sys4LogicalCanvas(Width, Height), gameRandom: new CrtRandom(seed))
+        {
+            Direct3D11PixelCentres = direct3D11,
+        };
+
+    [Theory]
+    [InlineData(false, 0.5)]
+    [InlineData(true, 0.0)]
+    public void ASnowflakesCornersLandHalfAPixelUpAndLeftAtDirect3D11sPixelCentres(bool direct3D11, double half)
+    {
+        Graphics graphics = Centred(direct3D11);
+        graphics.PublishSurfacePixels(40, Picture);
+        graphics.SetSnowEffect(1, 40, 1f, 1);
+        graphics.Scene3D.Snow!.Place(0, new Scene3DSnowFlake(new Vector3(0, 0, 10), 0.05f));
+
+        FramePolygonVertex[] corners = Assert.Single(graphics.LowerFrame(0).Items).Polygon!.Vertices;
+
+        // 0.05 / 10 · cot(π/8) · 288 = 3.47647 pixels either side of the centre, where the viewport puts it under
+        // Direct3D 11 (CSO resource 0xd6 projects with the display's projection alone) and half a pixel right and down
+        // of it under Direct3D 9, whose pixel centre is the corner.
+        const double Off = 3.47647;
+        Assert.Equal(512 + half - Off, corners[0].X, 3);
+        Assert.Equal(288 + half - Off, corners[0].Y, 3);
+        Assert.Equal(512 + half + Off, corners.Max(corner => corner.X), 3);
+        Assert.Equal(288 + half + Off, corners.Max(corner => corner.Y), 3);
+    }
+
+    [Theory]
+    [InlineData(false, 512)]
+    [InlineData(true, 511)]
+    public void ARainStreakLightsTheColumnItsPixelCentresGive(bool direct3D11, int column)
+    {
+        Graphics graphics = Centred(direct3D11);
+        graphics.SetCameraLookAt((0, 2.5f, -10), (0, 2.5f, 0));
+        graphics.SetAmbientLight(0xffffffff);
+        graphics.SetRainEffect(1);
+        graphics.Scene3D.Rain!.Place(0, new Scene3DRainDrop(new Vector3(0, 2.5f, 0), Vector3.Zero, Vector3.Zero,
+                                                            Vector3.Zero, 1f, false, 0, 0));
+        graphics.SetEffectHandles(0, 0);
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(Width, Height));
+
+        renderer.Draw(graphics.LowerFrame(0));
+
+        // A tall streak on the screen's centre line, a pixel wide either way. Under Direct3D 9 it runs from x 512 to 513
+        // and covers column 512, whose centre is 512.5; under Direct3D 11 from 511.5 to 512.5, and the top-left rule
+        // gives it column 511, whose centre is on its left edge, and not 512, whose centre is on its right.
+        int Red(int x) => renderer.Pixels[(288 * Width + x) * 4];
+        Assert.Equal([column], Enumerable.Range(509, 6).Where(x => Red(x) > 0));
     }
 
     private sealed class Near : IEqualityComparer<(float, float)>

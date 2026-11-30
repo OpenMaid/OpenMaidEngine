@@ -748,12 +748,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-tenmei/`).
   - **Step 4, the triage, is done (2026-11-30):** every one of the 199 rows has a disposition (`engine-re.md`,
-    "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 70 noise, 6 built or designed elsewhere, 2 the same in
-    practice, 4 not modelled, 105 run by no script, and 12 real ones to build: the numbered save's 0x300-byte graphics
+    "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 69 noise, 6 built or designed elsewhere, 1 the same in
+    practice, 4 not modelled, 105 run by no script, and 14 real ones to build: the numbered save's 0x300-byte graphics
     records (ops `0x19e`, `0x1a1`), `system:LimitInactiveInput` and the pads' gate, a movie's linear volume (op
     `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the leaves (ops
     `0x329`, `0x32d` to `0x32f`, `0x33f`; built 2026-11-30 on `feature/tenmei-3d`, and the leaves are tinted after all:
-    `engine-re.md`, "4.82J's CMO meshes and leaves"), and the clone's copy of a drawing (op `0x21d`, built with the
+    `engine-re.md`, "4.82J's CMO meshes and leaves"), the rain's and the snow's Direct3D 11 pixel centres (ops `0x326`,
+    `0x327`; built 2026-11-30 on `feature/tenmei-3d`, where the polygon objects and the sprites were found to land as
+    4.72's do: the same section, "Pixel centres"), and the clone's copy of a drawing (op `0x21d`, built with the
     Direct2D drawing).
   - **4.82J's leaves are not depth-tested, and no stage's leaves were compared with native.** Native draws them in the
     leaves' order with a depth buffer cleared every frame, so a nearer leaf drawn earlier hides what lies behind it,

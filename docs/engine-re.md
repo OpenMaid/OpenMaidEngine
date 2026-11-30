@@ -2133,12 +2133,35 @@ constants are 4.72's (`leaf_effect_create_particles@0x49cee0`, `effect_leaf_cons
 are 4.72's four as blend states (`gfx_create_blend_and_sampler_states@0x4bd2e0`): SRC_ALPHA, INV_SRC_ALPHA; 1
 SRC_ALPHA, ONE; 2 ONE, ZERO; 3 SRC_ALPHA, ONE with REV_SUBTRACT.
 
-**The port.** `Age482J` declares two graphics rules, `DirectXToolKitEffects` and `PlainLeafStep` (`GfxRules`). Under
-them op `0x329` reads the `.CMO` (`Sys4/CmoModelDecoder.cs`) and its textures (`Sys4/DdsDecoder.cs`: R8G8B8A8,
-B8G8R8A8 and B8G8R8X8, the top level; a texture that is not a DDS, or not in the catalog, fails the load); ops
-`0x32e` and `0x32f` take lights 0 to 2 and report any other index as a warning in native's words; and the leaves are
-lowered into polygon items lit as BasicEffect lights them (`Natives/Graphics.Scene3DModelLowering.cs`), one for each
-part and leaf, at Direct3D 11's pixel centres. Where it departs:
+**Pixel centres.** Direct3D 11 puts a pixel's centre half a pixel in from its corner, and Direct3D 9 puts it on the
+corner. What 4.82J's frame walk (`gfx_render_frame_walk@0x4d4350`) draws, read for where it lands:
+- The polygon objects (ops `0x320` to `0x323`). Their vertices hold op `0x320`'s x, y and z as given
+  (`gfx_polygon_build_vertex_buffer@0x4be210`, `gfx_polygon_draw_d3d11@0x4d3f30`), where the Direct3D 9 builds'
+  vertex is x − 0.5, y − 0.5 with rhw 1. The frame walk sets the viewport (0, 0, W, H) and writes the polygons'
+  projection, x' = 2x/W − 1 and y' = 1 − 2y/H, and their vertex shader, CSO resource `0xd0`, multiplies by it alone
+  (`gfx_polygon_draw_buffer@0x4c6f80`). So a vertex lands where the script puts it, at Direct3D 11's centres, and
+  covers the same pixels as the Direct3D 9 builds' shifted vertex at Direct3D 9's.
+- The retained objects. `gfx_object_draw_sprite_batch@0x4c7100` draws through DirectX Tool Kit's SpriteBatch, with the
+  object's transform and the default LinearClamp sampler. SpriteBatch's viewport transform
+  (`dxtk_sprite_batch_get_viewport_transform@0x4fffc0`) scales by 2/W and −2/H and moves by (−1, 1), with no half
+  pixel. So a 1:1 draw at an integer position still puts each pixel centre on a texel centre and copies the texels
+  exactly, as D3DX's sprite does ("Object sampling").
+- The rain and the snow project with the display's transforms, the leaves' too. The rain's vertex shader, CSO `0xd4`,
+  multiplies by World, View and Proj (`rain_drop_draw@0x4a5870`), and the snow's, CSO `0xd6`, by Proj alone
+  (`snow_flake_draw@0x4e0780`); neither adds an offset. So they land at Direct3D 11's centres, half a pixel up and left
+  of where the Direct3D 9 builds draw them.
+
+The shaders were read from AGE.EXE's `CSO` resources, which `gfx_load_vertex_shader_cso@0x4ce5c0` loads.
+
+**The port.** `Age482J` declares three graphics rules, `DirectXToolKitEffects`, `PlainLeafStep` and
+`Direct3D11PixelCentres` (`GfxRules`). Under them op `0x329` reads the `.CMO` (`Sys4/CmoModelDecoder.cs`) and its
+textures (`Sys4/DdsDecoder.cs`: R8G8B8A8, B8G8R8A8 and B8G8R8X8, the top level; a texture that is not a DDS, or not in
+the catalog, fails the load); ops `0x32e` and `0x32f` take lights 0 to 2 and report any other index as a warning in
+native's words; and the leaves are lowered into polygon items lit as BasicEffect lights them
+(`Natives/Graphics.Scene3DModelLowering.cs`), one for each part and leaf. The renderers' pixel centres are Direct3D
+11's, so under `Direct3D11PixelCentres` the rain, the snow and the leaves land where the viewport puts them, and for
+the older builds half a pixel right and down of it (`Screen`, `Natives/Graphics.Scene3DLowering.cs`). The polygon
+objects and the sprites need no rule. Where it departs:
 - It has no depth buffer. It lowers the leaves farthest first by their centres in the view, and a leaf's triangles in
   the file's order once culled; native's depth test lets a nearer leaf drawn earlier hide the parts of later ones
   behind it, its transparent texels included.
@@ -2216,8 +2239,9 @@ directly. The volume law is 4.72's: a source voice gets master × level / 10⁸,
 | Moved fields only: op `0x20e` (`0x44f2b0`=`0x443130`, `0x4fa430`=`0x4b38f0`) | `0x20e` | noise |
 | Textures: op `0x1f9` (`0x45d6f0`=`0x44f730`, `0x515c30`=`0x4cd050`) and `gfx_surface_decode_and_create` (`0x515cc0`=`0x4cd0d0`) make a Direct3D 11 texture in the slot (`gfx+0xb7ec`); op `0x25b`'s loader (`0x516110`=`0x4cd580`) likewise | `0x1f9`, `0x25b` | noise |
 | The DrawMode-0 paths dropped: op `0x28` (`0x450a40`=`0x444b00`, `0x489af0`=`0x46e5c0`, moved fields), op `0x32` (`0x4507b0`=`0x4449d0`) | `0x28`, `0x32` | noise |
-| Op `0x326`'s snow (`0x460600`=`0x452460`, `0x52ebe0`=`0x4e03b0`) needs a shader level above 4, which `gfx_device_resources_init@0x4c5890` sets for feature level 11 with shaders; 4.72 needed above 0 | `0x326` | the same in practice: the port follows the shader path |
-| The rain (`0x327` `0x4605c0`=`0x452400`, `rain_effect_construct` `0x4eaf40`=`0x4a5270`): Direct3D 11 buffers and drops of `0x90` bytes (4.72 `0x70`), the same drop constants; the camera (`0x32c` `0x4670d0`=`0x4588e0`, `0x52a460`=`0x4db830`) writes the effect display (`gfx+0xd894`) | `0x327`, `0x32c` | noise |
+| Op `0x326`'s snow (`0x460600`=`0x452460`, `0x52ebe0`=`snow_effect_construct@0x4e03b0`) needs a shader level above 4, which `gfx_device_resources_init@0x4c5890` sets for feature level 11 with shaders; 4.72 needed above 0. Its flakes draw through CSO `0xd6` (`snow_flake_draw@0x4e0780`) at Direct3D 11's pixel centres ("4.82J's CMO meshes and leaves", "Pixel centres") | `0x326` | real, built: the pixel centres, below; the shader level the same in practice, as the port follows the shader path |
+| The rain (`0x327` `0x4605c0`=`0x452400`, `rain_effect_construct` `0x4eaf40`=`0x4a5270`): Direct3D 11 buffers and drops of `0x90` bytes (4.72 `0x70`), the same drop constants; its drops draw through CSO `0xd4` (`rain_drop_draw@0x4a5870`) at Direct3D 11's pixel centres ("Pixel centres", above) | `0x327` | real, built: the pixel centres, below |
+| The camera (`0x32c` `0x4670d0`=`0x4588e0`, `0x52a460`=`0x4db830`) writes the effect display (`gfx+0xd894`) | `0x32c` | noise |
 | The meshes are `.CMO` (`0x329` `0x45d5e0`=`0x44f620`, `0x516d10`=`gfx_mesh_load_cmo@0x4cdc80`), the lights DirectX Tool Kit's three directional ones (`0x32d` `0x520630`=`gfx_set_ambient_light@0x4d6740`, `0x32e` `0x5254a0`=`gfx_set_light@0x4d8830`, `0x32f` `0x50e580`=`gfx_disable_light@0x4c7f80`), and each leaf a BasicEffect whose diffuse colour is op `0x33f`'s, under a white ambient light op `0x32d` does not reach; op `0x33f` (`0x4602f0`=`0x4520c0`, `0x50f9c0`=`0x4c93d0`) picks the same four blend modes as blend states (`gfx_create_blend_and_sampler_states@0x4bd2e0`) ("4.82J's CMO meshes and leaves", above) | `0x329`, `0x32d`, `0x32e`, `0x32f`, `0x33f` | real, built: the meshes, below |
 | Op `0x2cf`'s switch (`0x436a40`=`0x42c890`): the device reset is gone (`0x51f4b0`=`0x4d5eb0` and `0x51f7e0`=`0x4d5ec0` return 0); the window's sizing is 4.72's | `0x2cf` | not modelled: the port keeps 4.72's sizing frame |
 | Op `0x353` (`0x4676a0`=`0x458e10`, `display_size_window_game_area` `0x448160`=`0x43c480`): the dpi from `GetDpiForMonitor`'s x (`display_get_monitor_dpi@0x4321a0`), imported, where 4.72 loaded Shcore by name (`0x43d720`) | `0x353` | not modelled: the port sizes its own window |
@@ -2318,6 +2342,12 @@ scripts run one reads its row first.
   readers `Sys4/CmoModelDecoder.cs` and `Sys4/DdsDecoder.cs`, and the lowering
   `Natives/Graphics.Scene3DModelLowering.cs`; tests `CmoModelReaderTests` and `Age482JSceneEffectsTests`, whose
   workspace tests read HAPPA.CMO and FIRE.CMO from the catalog and lower a HAPPA leaf under SETMAPTEX's weather 4.
+- **The rain and the snow land at Direct3D 11's pixel centres** (ops `0x326`, `0x327`), half a pixel up and left of
+  where 4.72 draws them: their shaders project with the display's transforms and no offset ("4.82J's CMO meshes and
+  leaves", "Pixel centres", which also shows the polygon objects and the sprites landing where 4.72's do). Built
+  (2026-11-30, on `feature/tenmei-3d`): `Age482J`'s graphics rule `Direct3D11PixelCentres`, which drops the half pixel
+  the effects' lowering adds for Direct3D 9 (`Screen`); tests in `Age482JSceneEffectsTests`, a snowflake's corners
+  under each rule and a rain streak that lights column 512 under Direct3D 9's and 511 under Direct3D 11's.
 - **The clone takes the Direct2D drawing** (op `0x21d`), with the Direct2D design's object record.
 
 Settled since (2026-11-30, "4.82J's CMO meshes and leaves", above): the leaf draw lights its mesh with DirectX Tool

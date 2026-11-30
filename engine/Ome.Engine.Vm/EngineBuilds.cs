@@ -422,8 +422,9 @@ public static class EngineBuilds
             // gfx_mesh_load_cmo@0x4cdc80 loads op 0x329's .CMO through DirectX Tool Kit's Model::CreateFromCMO
             // (0x509cb0), gfx_set_light@0x4d8830 and gfx_disable_light@0x4c7f80 take lights 0 to 2, and the leaves draw
             // as BasicEffect (leaf_draw_update_effect_lambda@0x49d860); leaf_particle_step@0x49d050 drops the drift's
-            // jitter and the move to the top (docs/engine-re.md, "4.82J's CMO meshes and leaves").
-            Gfx = Age472.Rules.Gfx with { DirectXToolKitEffects = true, PlainLeafStep = true },
+            // jitter and the move to the top; the rain's, the snow's and the leaves' shaders (CSO resources 0xd4, 0xd6
+            // and BasicEffect's) project with no half-pixel shift (docs/engine-re.md, "4.82J's CMO meshes and leaves").
+            Gfx = Age472.Rules.Gfx with { DirectXToolKitEffects = true, PlainLeafStep = true, Direct3D11PixelCentres = true },
             Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects),
         },

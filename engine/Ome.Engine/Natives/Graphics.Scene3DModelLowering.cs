@@ -129,7 +129,7 @@ public sealed partial class Graphics
 
         void Corner(int vertex, Vector2 uv)
         {
-            (float x, float y) = ScreenDirect3D11(_modelClip[vertex]);
+            (float x, float y) = Screen(_modelClip[vertex]);
             Vector4 color = _modelColor[vertex];
             uint alphaByte = UnitByte(color.W) << 24, past = Pack(color, 1f);
             overflows |= past != 0;
@@ -145,14 +145,6 @@ public sealed partial class Graphics
     // for the reverse subtract. A replace has no split that sums to native's; the port adds the overflow to it.
     private static FramePolygonBlend OverflowBlend(FramePolygonBlend blend)
         => blend == FramePolygonBlend.Subtractive ? FramePolygonBlend.Subtractive : FramePolygonBlend.Additive;
-
-    // The viewport's mapping with Direct3D 11's pixel centres, which are the renderers' own: a corner lands where the
-    // viewport puts it, without the half pixel Screen adds for Direct3D 9.
-    private (float X, float Y) ScreenDirect3D11(Vector4 clip)
-    {
-        float x = clip.X / clip.W, y = clip.Y / clip.W;
-        return ((1f + x) * _effectViewport.Width / 2f, (1f - y) * _effectViewport.Height / 2f);
-    }
 
     // BasicEffect's vertex lighting (DirectX Tool Kit's Shaders/BasicEffect.fx, Lighting.fxh's ComputeLights) with the
     // constants EffectLights::SetConstants makes of what the leaf's lambda set: the diffuse colour and the alpha, the
