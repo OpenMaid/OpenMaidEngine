@@ -568,6 +568,17 @@ def test_scopes_lint():
                                 ("drill_trainee", 50, 56, {"drill": "drill"}),
                                 ("stage", 1, 999, {"object": "stage_object", "enemy": "stage_enemy",
                                                    "deploy_point": "stage_deploy_point"})],
+        "globals-fuukan.toml": [("cg_event", 10, 9569, {"cg": "event_cg"}),
+                                ("party_formation", 101, 1724, {"slot": "party_slot"}),
+                                ("pack", 1, 999, {"entry": "pack_entry"}),
+                                ("guest_sortie", 1, 5, {"guest": "guest_slot"}),
+                                ("fixed_battle", 1, 257, {"row": "battle_row"}),
+                                ("battle_effect", 1, 515, {"part": "battle_effect_part"}),
+                                ("floor", 1, 182, {"object": "floor_object"}),
+                                ("maze", 40, 125, {"object_cell": "maze_object_cell"}),
+                                ("field_leader", 1, 20, {"sprite_set": "leader_sprite_set"}),
+                                ("encounter", 1, 632, {"pattern": "encounter_pattern"}),
+                                ("studio_shop", 1, 2, {"ware": "studio_ware"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

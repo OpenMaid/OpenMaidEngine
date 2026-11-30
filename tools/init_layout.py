@@ -520,9 +520,88 @@ AMAYUI: dict[str, Leader] = {
     #   DRINIT) are not in the boot image; docs/amayui-data-tables.md reads them from their listings
 }
 
+# 封緘のグラセスタ: found on a static evaluation of the boot tables (docs/fuukan-data-tables.md, "Tooling"); the
+# executed image of tools/init_image.py has not checked them yet.
+FUUKAN: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0x1857c2, 10000),   # scene scripts, ids from 0: five arrays 10000 apart
+    "MBINIT": Leader("G", 0x3dfa58, 100000, group=100, also=(0x3f80f8,), arrays=(   # mobs (row, column): the
+        ("G", 0x629958, 1), ("G", 0x641ff8, 1))),   # portrait, or the sprite for the 13 with none; 353 records. Six
+    #   writes come before a layer's first record (forbidding flags written ahead of their record's portrait); the
+    #   two declared arrays are written for four appearances and read by no script, and come out one cell off undeclared
+    "MSINIT": Leader("G", 0x65a698, 100000, group=100),   # mob places (row, column): the map first; 351 records
+    "CNINIT": Leader("GS", 0xe4d6, 1000, arrays=(   # speakers 1..973, a speaker id a unit id: the full name, which
+        ("G", 0x1c7f19, 2),)),   # every record writes; 71 write their history picture first (the 3 writes before)
+    "EBINIT": Leader("G", 0x1c8ad1, 1000, arrays=(   # units 1..985: the voice character first; it and the sex lie
+        ("G", 0x6d637f, 1000), ("G", 0x7d9407, 31))),   # on CNINIT's grid (545 mod 1000, the sex †); the skill
+    #   levels and the voices, which the inference splits otherwise
+    "ITINIT": Leader("GS", 0x44e4b, 4000, arrays=(   # items 1..3699: the name first; a potion's amount has 40
+        ("G", 0x884a3d, 1),)),   # records, too few to win its place
+    "SKINIT": Leader("G", 0x899647, 1000, arrays=(   # skill families 2..557 of nine levels: the list order first
+        ("GS", 0x4bf93, 18), ("G", 0x8a1eff, 63),   # two lines a level (18), a seven-cell row a level (63)
+        ("G", 0x8b383f, 1))),   # one record (family 438), too few to win
+    "CDINIT": Leader("GS", 0x505e3, 1000, arrays=(   # cards 1..983: the name first; a 回復 card's amount has 32
+        ("G", 0x8d6ea8, 1),)),   # records
+    # AFINIT: no leader. Grids by class and kind ([5][32]) and by two elements ([9][9]), and short name lists
+    "CCINIT": Leader("G", 0x7e1108, 1000, group=10),   # rank titles, id = 10 x character + rank: the item first
+    "CLINIT": Leader("G", 0x7e5f29, 1000, group=10, arrays=(   # clothes, id = 10 x character + clothes: the sort
+        ("G", 0x80a919, 2), ("G", 0x811e49, 31))),   # key first; the battle picture (one record) and the voices
+    "GMINIT": Leader("GS", 0x5119b, 1000),   # 魔王石, the gems: the place first
+    "FOINIT": Leader("G", 0x8dbfea, 20, arrays=(   # formations 1..17: the picture first; the two groups' boosts,
+        ("G", 0x8dbebe, 14),)),   # written through local pointers
+    "CVINIT": Leader("G", 0x1c92a1, 1000, arrays=(   # voice settings 0..45: the name colour first. Setting r writes
+        ("G", 0x1c8eb9, 1),)),   # G[0x1c8eb9 + voice character] = r, which the inference reports at G[0x1c8eb6]
+    "OPINIT1": Leader("G", 0x1bc332, 4000, group=100),   # option items, 100 x page + item: the tab first; the
+    #   [40][200] arrays are keyed 200 x page + item, which no stride expresses
+    "OPINIT2": Leader("G", 0x1c7eb2, 40),   # the option pages' order (CONFIG1@0x1381)
+    "GSINIT": Leader("GS", 0xe4b8, 30),   # new-game options: the name first
+    "CGINIT": Leader("G", 0x194225, 10000),   # CG events at 250 x tab + 10 x thumbnail + k; the variants 10000 on
+    "SPINIT": Leader("G", 0x1a0d72, 400),   # replays, 10 x page + slot (HMODE@0xb09)
+    "MUINIT": Leader("G", 0x1a124d, 100),   # music tracks: the unlocking resource first
+    "EUINIT": Leader("G", 0x1a1518, 10, arrays=(   # the extras room's guides: the character first
+        ("G", 0x1a154a, 5),)),   # five voices a guide (ROOM@0x679)
+    "SNINIT": Leader("G", 0x1a1388, 100, stride=4),   # BGM positions: column 1 of G[0x1a1387] [track][4]
+    "FAINIT": Leader("G", 0x1a157d, 1000),   # objectives: the sort key first, in the appends too
+    "VIINIT": Leader("G", 0x1a6786, 1000),   # the glossary: the sort key first
+    "CIINIT": Leader("G", 0x1b59b7, 1000),   # the character book: the sort key first
+    "BIINIT": Leader("G", 0x1bb390, 1000),   # the rules book: the sort key first
+    "TUINIT": Leader("G", 0x1bbb60, 1000),   # tutorials: the window's x first
+    "MPINIT": Leader("G", 0x2944bb, 1000),   # maps 11..921: the place first; 317 records. GS[0x11035], the places'
+    #   full names keyed by place, is counted with the map records and comes out †
+    "OBINIT": Leader("G", 0x221056, 1000),   # object kinds: the picture first; the 10 cells written before the
+    #   first record are the category list, not a record
+    "OBINIT2": Leader("G", 0x2227c6, 1000),   # object kinds, OBINIT's grid: the draw-order offset first
+    "LAINIT": Leader("G", 0x21db36, 200, arrays=(   # land kinds: the footstep sound first, which 38 of 55 write;
+        ("G", 0x21de56, 1), ("G", 0x21df1e, 1), ("G", 0x21dfe6, 1), ("G", 0x21e0ae, 1), ("G", 0x21e176, 1))),
+    #   the five thin arrays come out † and leave cells outside undeclared
+    "SYINIT": Leader("G", 0x3df60a, 100),   # field symbols 1..99: the picture first
+    "ATINIT": Leader("G", 0x291efb, 200, stride=40),   # minimaps by place: the piece pictures first, 40 a place
+    "FLINIT2": Leader("GS", 0x110fd, 200),   # places: the short name first
+    "AMINIT": Leader("G", 0x8f9c88, 100),   # world areas 1..9: the map first; each layer writes its first area's
+    #   name (GS[0x56031] + area) ahead of it, the 3 writes before
+    "DIINIT": Leader("G", 0x284f2b, 5000, group=5),   # digging, rows of five entries: the chance first
+    # EEINIT: no leader. One grid, G[0x3df5ce] [5][10], the encounter chances
+    "CMINIT": Leader("G", 0x300377, 1000),   # card combinations 1..59: the resulting card first
+    "GAINIT": Leader("GS", 0x115ad, 1000),   # targeting logics 1..244: the name first
+    "RTINIT": Leader("G", 0x31a574, 100000, group=100),   # unit routines, 100 x routine + step: the chance first
+    "ARINIT": Leader("G", 0x8dc271, 400),   # arena matches: the sort key first
+    "MIINIT": Leader("GS", 0x528b9, 2800, group=7, arrays=(   # arena missions, id = 7 x group + slot: the name
+        ("G", 0x8e1ea1, 1),)),   # first; the least value has one record
+    "PRINIT": Leader("G", 0x8e56e1, 1000),   # arena prizes: the exists flag first
+    "HAINIT": Leader("GS", 0x533a9, 400, arrays=(   # brothel girls: the name first; the hiding flags have one
+        ("G", 0x8e9629, 3),)),   # record
+    "QUINIT": Leader("GS", 0x53539, 1000),   # quests: the name first
+    "FCINIT": Leader("G", 0x8f7345, 1000),   # trade facts: the sort key first
+    "CKINIT": Leader("G", 0x8f9a62, 50, group=10),   # clerks, id = 10 x facility + slot: the character first
+    "BTANINIT2": Leader("G", 0x6b266e, 1000, stride=6),   # battle animations 1..518: three parts' effects for two
+    #   sides, six cells an id
+    "BFANINIT": Leader("G", 0x6b49e3, 200),   # whole-screen battle animations 1..154: the picture first
+    # The on-demand tables the hook chains call (SCJUMP, ESINIT, PAINIT, LOINIT, FSINIT, MZINIT, ENINIT and the
+    #   others) are not in the boot image; docs/fuukan-data-tables.md reads them from their listings
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
-                               "amayui": AMAYUI}.get(paths.CONTEXT.profile_id, {})
+                               "amayui": AMAYUI, "fuukan": FUUKAN}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 
