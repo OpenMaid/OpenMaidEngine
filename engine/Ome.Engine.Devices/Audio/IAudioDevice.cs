@@ -3,8 +3,14 @@ namespace Ome.Engine.Devices;
 /// <summary>The mixer bus a channel plays through. Each has a volume and a mute of its own.</summary>
 public enum AudioBus { Master, Music, SoundEffect, Voice, Movie }
 
-/// <summary>How a clip's bytes are encoded.</summary>
-public enum AudioEncoding { OggVorbis, Wave }
+/// <summary>How a clip's bytes are encoded. <see cref="Wave"/> is a RIFF wave of PCM; <see cref="Wma"/> is xWMA (WMA
+/// version 2), in an XWMA RIFF or a wave whose format is WMA (AGE 4.72's <c>.XWM</c> files).</summary>
+public enum AudioEncoding { OggVorbis, Wave, Wma }
+
+/// <summary>Where a play of a PCM wave runs (AGE 4.72's ops 0x35c and 0x35d, in milliseconds): its first pass from
+/// <see cref="StartMs"/> for <see cref="LengthMs"/>, then, looping, from <see cref="LoopStartMs"/> for
+/// <see cref="LoopLengthMs"/>. A length of 0 runs to the data's end.</summary>
+public readonly record struct AudioPlayRange(int StartMs, int LengthMs, int LoopStartMs, int LoopLengthMs);
 
 /// <summary>One sound as the game stores it: the file's name and bytes. The device decodes it.</summary>
 public sealed record AudioClip(string Name, byte[] Bytes, AudioEncoding Encoding);
@@ -31,6 +37,11 @@ public interface IAudioDevice
     /// already playing starts again. If the channel holds no clip, or its clip cannot be decoded, the device reports
     /// the play ended at once.</summary>
     void Play(int channel, bool loop, float volumeDb, int playId);
+
+    /// <summary>As <see cref="Play"/>, over <paramref name="range"/>, for a clip of <see cref="AudioEncoding.Wave"/>. A
+    /// device that cannot keep a range plays as <see cref="Play"/> does.</summary>
+    void Play(int channel, bool loop, float volumeDb, int playId, AudioPlayRange range)
+        => Play(channel, loop, volumeDb, playId);
 
     /// <summary>Stop the channel and keep its clip. A stopped play is not reported as ended.</summary>
     void Stop(int channel);

@@ -1,0 +1,108 @@
+# Driving facts for 封緘のグラセスタ, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 1600x900 canvas (SYS4INI SCREENX, SCREENY). Its engine is AGE 4.72
+# (SYS4472), whose EngineCtx is laid out differently from Himegari's (vm-map/engine-ctx.toml describes Himegari's), so
+# the native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries, read from native on 2026-11-30 (the title shows "Version 1.04.0013" and the four appends'
+# badges): TITLE hit-tests five rectangles 496 by 120 from x 1002, the first at y 100 and each 120 below the last (its
+# find-hit-rectangle at 0x1ea and the inline arrays at 0x118a to 0x11a9), so each point is on its row's words.
+[points]
+"adv.next" = [800, 450]
+"title.start" = [1080, 160]      # Game Start (初めから)
+"title.load" = [1080, 280]       # Load Data (続きから)
+"title.room" = [1080, 400]       # Black Eushully-chan Room (回想)
+"title.option" = [1080, 520]     # Option (環境設定)
+"title.quit" = [1080, 640]       # Quit (ゲームを終了する)
+# GAMESTART's settings (基本設定 with チュートリアル on at first, 引継ぎ設定, 周回プレイ設定), read from native on 2026-11-30:
+# ゲーム開始 starts the prologue's narration at SN0000 (through NOVEL).
+"start.begin" = [1237, 798]      # ゲーム開始
+"start.back" = [1530, 70]        # 戻る
+"start.reset" = [1455, 148]      # 初期化
+# MENU, which a page's right click opens (read from native on 2026-11-30): DUNGEON's party screen with a column of
+# buttons at the right. Its SAVE and LOAD open SAVE, whose slots are rows 70 px apart, and SBUNKI asks セーブしますか？ or
+# ロードしますか？ with はい above いいえ. A right click in SAVE goes back to MENU, and one in MENU to the page.
+"menu.save" = [1500, 325]        # SAVE
+"menu.load" = [1500, 395]        # LOAD
+"slot.0" = [800, 135]            # SAVE/LOAD 000
+"slot.1" = [800, 205]            # SAVE/LOAD 001
+"slot.2" = [800, 275]            # SAVE/LOAD 002
+"confirm.yes" = [800, 413]       # はい
+
+# Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
+# 4.72 still binds display:VirtualFullScreen. It also sizes the window from display:WinWidth and WinHeight, the client
+# size, which a new profile sets to the canvas times the screen's dpi over 96; the driver writes the canvas, 96 dpi's.
+# With display:WindowFlexible 0 (a new profile's) the window's size adds SM_CXEDGE and SM_CYEDGE to its frame, so the
+# client came out 1602x902 on 2026-11-30; WindowFlexible 1 (a sizing frame) adds the frame Windows draws, and the
+# client is the canvas (window_frame_extra_width@0x43e5d0 and _height@0x43e4d0, which age_create_main_window@0x533230
+# adds to the client size).
+[sandbox]
+settings_file = "SYS4REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1
+"display.VirtualFullScreen" = 1
+"display.WinWidth" = 1600
+"display.WinHeight" = 900
+"display.WindowFlexible" = 1
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# Native AGE only. The [native.*] tables are for the install's AGE.EXE, AGE 4.72, which is not packed; Ghidra
+# /fuukan/4.72 is its image at 0x400000 (build/games/fuukan/engine-dump). The build is linked incrementally, so every
+# call goes through a jump thunk (rand through 0x406320, the polling setter through 0x403fc1). Each value was found on
+# 2026-11-30 from 天結いキャッスルマイスター's by its code:
+# - g_pEngineCtx is 0x6d663c: age_win_main allocates 0xb7870 bytes, calls engine_ctx_construct@0x431af0 (through
+#   0x401573) at 0x536970 and stores the result there at 0x53697d (mov [0x6d663c], eax).
+# - cur_ctx_index is ctx+0x6a3bc: op 0x60's handler reads it at 0x45cb89 and stores its instruction length at
+#   ctx+0x6a430 + curCtx*0x78 (cur_ctx_index +0x74). The frame keeps the other builds' layout (codebase +0x14, pc
+#   +0x18, resource id +0x50), as script_frame_load_resource@0x443200 shows (it stores the resource id at +0x6a40c and
+#   the code at +0x6a3d0, and sets the pc +0x6a3d4 to it).
+# - frame_count is the array's 40 records: op 0x3's handler (0x44e390) refuses a call once cur_ctx_index is 0x27, and
+#   SYSTEM4@0x239 preloads DRAWCHAPTER, SETCLOTH, DRAWFRAME and DRAWFIELD into records 28 to 31, where the field runs
+#   them, so a state there reads past record 20. The unused records below them read as #0xffffffff@?.
+[native.engine]
+ctx_global = 0x6d663c
+frame_stride = 0x78
+frame_count = 40
+cur_ctx_index = 0x6a3bc
+frame_codebase = 0x6a3d0
+frame_pc = 0x6a3d4
+frame_script_resource_id = 0x6a40c
+
+# input_set_polling_enabled is 0x4cc7f0 (input manager +0x1a60, the manager at ctx+0x408, so the gate is ctx+0x1e68).
+# age_main_window_proc@0x534a90's WM_ACTIVATE case (it logs "WM_ACTIVATE") calls it through 0x403fc1 at 0x534d96 with
+# windowed (ctx+0xb0d58) && wParam == WA_INACTIVE, as the other builds' case does but in other registers (xor eax, eax;
+# test edi, edi; setz al; push eax), else push 0, and returns to 0x534d9b. Its four other calls push 0 or 1.
+[native.keep_polling]
+setter = 0x4cc7f0
+activate_return = 0x534d9b
+gate = 0x1e68
+
+# The drive step rand-seed replaces op 0x60's rand() draw at the instruction its call returns to: op 0x60's handler at
+# 0x45cb80 (dispatch table entry 0x60, ctx+0xb1e9c) calls _rand@0x5d663c (the MSVC generator, by its 0x343fd
+# multiplier) through 0x406320 at 0x45cbba, before it fetches an operand, as 4.60B's does; the bytes there are the ones
+# the agent checks (push 2; mov ecx, esi; mov [draw], eax).
+[native.rand]
+op60_rand_return = 0x45cbbf
+
+[native.build."4.72"]
+sha256 = "de12753e4dd3f65f064c593e82a86b54eb36058e82bf0f35c3ca77fb7e113cc5"   # not packed, as installed
+
+# A start after a run that did not quit: AGE keeps the marker $$AGE.TMP in the profile folder while it runs
+# (run_marker_path@0x43e050), and when the file is there at start startup_recovery_prompt@0x5340d0 asks this (caption
+# 前回正常終了しませんでした．, MB_YESNO|MB_ICONWARNING); Yes opens the start-up settings dialog. On 2026-11-30 a sandbox whose AGE was killed at the title
+# raised it at the next start, answered No, and the game went on to the title. A run that quits deletes the file.
+[[native.dialog]]
+match = "前回プログラムが正常に終了しなかったこと検知しました．"
+answer = "no"
+reason = "the check after a run that did not quit; No starts the game with its settings unchanged"
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
+# Kept, as the other games' configs keep it, in case it appears on a scratch copy.

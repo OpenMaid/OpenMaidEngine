@@ -106,7 +106,7 @@ public sealed partial class SavesAndSettings
             NativeNumberedSaveFile? file = _store.LoadNumberedFile(slot);
             if (file == null) return NumberedLoad.Missing;
             NativeNumberedSaveState state = NativeNumberedSaveCodec.Decode(
-                file.Document.Payload, _store.Identity.NumberedGfxRecordSize);
+                file.Document.Payload, _store.Identity.NumberedGfxRecordSize, _store.Identity.NumberedSoundEffects);
             GfxPersistenceSnapshot gfxSnapshot = NativeGfxPersistenceCodec.Decode(state);
             NativeTextHistoryCodec.Decoded? history = restoreHistory && file.HistoryTail.Length != 0
                 ? NativeTextHistoryCodec.Decode(file.HistoryTail)
@@ -223,7 +223,9 @@ public sealed partial class SavesAndSettings
         int gfxRecordSize = store.Identity.NumberedGfxRecordSize;
         // Native's header word +4 is the cutoff frame's parent context (context_state_serialize, Himegari's 0x40d320
         // and 4.60B's 0x40cd10: the frame record's first field, read at the cutoff).
-        NativeNumberedSaveState state = (_retained ?? NativeNumberedSaveCodec.Empty(frames, gfxRecordSize)) with
+        NativeNumberedSaveState state = (_retained
+                                         ?? NativeNumberedSaveCodec.Empty(frames, gfxRecordSize,
+                                                                          store.Identity.NumberedSoundEffects)) with
         {
             Frames = frames,
             SavedFrameOwner = frames[^1].ParentContext,

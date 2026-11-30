@@ -91,6 +91,8 @@ public sealed partial class Movies
             if (elapsedMs < movie.StartDelayMs) continue;
             bool frameWasAlreadySeen = _frameSeen.Contains(playbackId);
             _feeds.TryGetValue(playbackId, out var audio);
+            if (audio != null && _streamVolumeDb != null && audio.Route != MovieAudioRoute.Muted)
+                audio.ApplyVolume(_streamVolumeDb((int)audio.Route));
             if (frameWasAlreadySeen) audio?.Update();
             if (movie.Decoder.TryTakeFrame(out var frame))
             {

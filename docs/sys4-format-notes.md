@@ -19,8 +19,8 @@ per format.
 ## SYS4INI directory and per-game settings trailer — CONFIRMED
 
 `SYS4INI.BIN` is not only the asset catalog. Its `S4IC` LZSS stream begins with the archive names and
-80-byte file records documented in `asset-resolution-re.md`, then continues with a 0x90-byte metadata block and a
-NUL-delimited per-game engine-settings trailer. The C# runtime catalog continues through the trailer and exposes
+80-byte file records documented in `asset-resolution-re.md`, then continues with two BGM track lists (0x90 bytes in
+Himegari) and a NUL-delimited per-game engine-settings trailer. The C# runtime catalog continues through the trailer and exposes
 the ordered pairs; `tools/parse_sys4ini.py` emits only the directory, and its `read_settings()` returns the same
 pairs to tools (the native driver derives the save root from `USEAPPDATAFOLDER`/`REGFILEPATH`).
 
@@ -28,8 +28,10 @@ After the directory prefix, Himegari's decompressed stream has this tail:
 
 ```text
 decompressed offset  field
-0x102488             vm_metadata_bytes:u32 = 0x90
-0x10248c             vm_metadata[0x90]
+0x102488             bgm_track_lists_bytes:u32 = 0x90
+0x10248c             first_list_count:u32 = 0
+0x102490             second_list_count:u32 = 34
+0x102494             second_list_ids:u32[34]
 0x10251c             settings_string_bytes:u32 = 0x2bb
 0x102520             setting_pair_count:u32 = 36
 0x102524             repeated { key:cstring, value:cstring }[36]
@@ -156,9 +158,15 @@ reported in a message box. It reads no later record and never the face names: it
 (`engine-re.md`, "Kamidori against Arterial, triaged"). The port does the same (`GameFont.Load`) and gives the
 file to each glyph rasterizer that takes font files (`IGameFontRasterizer`); a file it cannot read is a warning.
 
-The same loader also shows that the 0x90-byte "VM metadata" is not skipped natively: after its byte count, when
-that is 1 or more, two sub-blocks are each read by `0x476920`. Neither is read yet (see the header section below),
-and the port still steps over the block by its count.
+The block after the directory, once called "VM metadata", is two BGM track lists. After its byte count, when that is
+1 or more, native reads two lists, each a count and that many packed resource ids (Himegari `0x476920`, twice; AGE
+4.72's `engine_load_sys4ini_catalog@0x443ed0` through `0x4e68c0`), and gives them to two music routes (4.72's objects
+at `ctx+0xb7678` and `ctx+0xb767c`). It reads nothing by the count. In all 12 installs the two lists fill the block,
+and the first is empty; the second holds one id per BGM track from track 2 on, and a track a game lacks names a
+stand-in (封緘のグラセスタ's track 12 names file 2). The port reads both lists, refuses a first list that holds an id
+(its route is not known) and lists that leave bytes of the block, and keeps the second as
+`Sys4AssetCatalog.BgmTrackFiles` (`Sys4StartupSettings.ReadBgmTrackLists`). AGE 4.72 plays its BGM through it
+(`asset-resolution-re.md`, "Audio").
 
 These lists are the canonical serialized-data inventory. Native consumers, compiled fallbacks, settings
 that are inert under the selected renderer, and current port coverage are cataloged in

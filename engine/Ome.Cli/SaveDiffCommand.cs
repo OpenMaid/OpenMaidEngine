@@ -57,6 +57,7 @@ internal static class SaveDiffCommand
 
         GameModule? names = null;
         IReadOnlyList<string>? unwritten = null;
+        int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount;
         if (profileId is not null)
         {
             string globals = Paths.GlobalsJson(profileId);
@@ -64,14 +65,17 @@ internal static class SaveDiffCommand
             else Console.Error.WriteLine($"save-diff: no {globals}; globals stay unnamed (globals_build.py --build)");
             // The build says which bank sections its writer steps over; the save says its own minor version.
             if (GameProfileRegistry.BuiltIn.Find(profileId) is { } profile)
-                unwritten = NativeSaveDiff.UnwrittenSections(
-                    EngineBuilds.ForProfile(profile).Rules.Saves, a.Metadata.SaveVersion2);
+            {
+                SaveRules saves = EngineBuilds.ForProfile(profile).Rules.Saves;
+                unwritten = NativeSaveDiff.UnwrittenSections(saves, a.Metadata.SaveVersion2);
+                soundEffects = saves.NumberedSoundEffects;
+            }
             else Console.Error.WriteLine($"save-diff: no profile '{profileId}'; every section is compared");
         }
 
         Console.WriteLine($"A  {Describe(files[0], a)}");
         Console.WriteLine($"B  {Describe(files[1], b)}");
-        NativeSaveComparison comparison = NativeSaveDiff.Compare(a, b, unwritten);
+        NativeSaveComparison comparison = NativeSaveDiff.Compare(a, b, unwritten, soundEffects);
         if (!comparison.Numbered)
             Console.WriteLine($"not a numbered save ({comparison.NumberedDecodeError}); payload dwords compared");
         else if (unwritten is not null)

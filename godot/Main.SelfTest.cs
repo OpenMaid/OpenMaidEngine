@@ -80,7 +80,7 @@ public partial class Main
         // start modes reach the stream, a volume reaches the player, an unload drops the stream, and a play with
         // nothing to play is reported ended at once. The envelope, ducking and delays are the native's
         // (AudioNativeTests).
-        const int selfTestChannel = Ome.Engine.Natives.Audio.BgmChannel;
+        const int selfTestChannel = 11;   // the BGM's channel in a build with ten sound-effect channels
         var clip = new AudioClip(bgm.Name, bgm.Bytes, AudioEncoding.OggVorbis);
         LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
         PlayAudioChannel(selfTestChannel, loop: false, volumeDb: 0, playId: 1);

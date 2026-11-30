@@ -47,7 +47,10 @@ public sealed record NativeSaveInfo(
            state.PointerGlobals.Count, state.FloatPointers.Count, state.StringPointers.Count]
         : null;
 
-    public static NativeSaveInfo Read(ReadOnlySpan<byte> file)
+    /// <param name="soundEffects">The sound-effect ids the engine build's numbered save holds
+    /// (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
+    public static NativeSaveInfo Read(ReadOnlySpan<byte> file,
+                                      int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
     {
         NativeSaveDocument document = NativeSaveContainerCodec.Decode(file);
         NativeNumberedSaveState? numbered = null;
@@ -55,7 +58,7 @@ public sealed record NativeSaveInfo(
         bool sectionsAgree = false, bytesAgree = false;
         try
         {
-            numbered = NativeNumberedSaveCodec.Decode(document.Payload);
+            numbered = NativeNumberedSaveCodec.Decode(document.Payload, soundEffects: soundEffects);
             byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered);
             bytesAgree = reencoded.AsSpan().SequenceEqual(document.Payload);
             sectionsAgree = NativeSaveDiff.Compare(document, document with { Payload = reencoded }).Differences.Count == 0;

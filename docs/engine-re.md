@@ -518,7 +518,8 @@ the table:
 `dump_engine.py --game fuukan --spawn` dumped it from a scratch copy, windowed, and the install checked unchanged; the
 module spans 13,094,912 bytes (`build/games/fuukan/engine-dump/`), most of it `.rsrc`. The killed process leaves a
 flag that makes the next start ask 「前回正常終了しませんでした．」 (Yes opens the start-up settings, No starts the game);
-the dump answered No. The table fill (`lea edi, [esi+0xb1d1c]; mov ecx, 0x400; mov eax, 0x40971e; rep stosd` at
+the dump answered No. The flag is 4.24J's marker `$$AGE.TMP` in the profile folder ("The start-up settings dialog",
+"Driving native AGE"). The table fill (`lea edi, [esi+0xb1d1c]; mov ecx, 0x400; mov eax, 0x40971e; rep stosd` at
 `0x432569`) found the constructor at `0x431af0` and the table at `ctx+0xb1d1c`, which holds 559 handlers, to `0x361`.
 `operand_access.py --align-accessors --align-to amayui` aligned 13 of 4.60B's 15 accessors unanimously; a fourteenth,
 `vm_operand_format_as_string` (`0x46f7e0`, the same switch on the operand's type), is op `0x1b2`'s only call, read by
@@ -1993,23 +1994,36 @@ game whose scripts run one reads its row first.
 
 **The real rows, and where they go.**
 - **The numbered save's sound-effect block holds 32 ids** (ops `0x19e`, `0x1a1`). Everything after it lies 0x58
-  bytes on, which is (32 − 10) × 4, so the layout follows from the count.
+  bytes on, which is (32 − 10) × 4, so the layout follows from the count. The port: the save rule
+  `numberedSoundEffects` (32 for `Age472`) shifts the codec's layout, and `save-info` and `save-diff` read it.
 - **32 sound-effect channels** (ops `0xb4`, `0x2bf`, `0x1ba`). A script names the BGM channel as 32 + 1 (`0x21`) and
   the first voice's as 32 + 2 (`0x22`), as 4.60B's are 10 + 1 and 10 + 2. The game's scripts load channels 0 to 3,
-  6, 8 to 11 and 30, and start 10, 11 and 30.
+  6, 8 to 11 and 30, and start 10, 11 and 30. The port: the audio rule `SoundEffectChannels` (32), 37 channels in
+  all.
 - **The volume law** (ops `0xc6`, `0x302`). A source voice's level is linear: master × level / 10⁸ (a voice op
   `0x302` scaled: scale × level / 10⁸, the master left out; 0 when muted), and the mastering voice carries master /
   10⁴ as well, so the master counts twice. At full master a level of 5000 is −6 dB (4.60B −10 dB) and 1000 is −20 dB
   (4.60B −33 dB). The master reaches a source only at that source's next volume set. Movies keep DirectShow's curve
   with the master once. The `sound:Music`, `sound:SE`, `sound:Voice` and `sound:Movie` keys are route switches, as in
-  4.60B; the volumes come only from op `0xc6`.
+  4.60B; the volumes come only from op `0xc6`. The port: the audio rule `LinearVolume`
+  (`NativeAudioVolume.ToLinearDecibels`, the master on the source and again on the bus), and a movie's stream takes
+  the mB curve with the master once (`Audio.MovieStreamVolumeDb`). It gives a master change to every source at once
+  (`docs/backlog.md`).
 - **Op `0x82`'s redraw** adds each character's extent to the pen. The port's redraw does already
-  (`RetainedGlyphLayoutEngine.RenderRedraw`); 4.45D, 4.48I and 4.60B restart it, which is their rule.
+  (`RetainedGlyphLayoutEngine.RenderRedraw`). The builds before restart it, which is their rule,
+  `TextRules.RedrawRestartsPen`: in aspect mode 0 with display:VirtualFullScreenType other than 2, the pen after a
+  character is the record's left plus that character's extent, so a row's characters after the first draw one extent
+  in. Read in 4.33G (`0x4553c0`), 4.38D (`0x460cd0`), 4.43B (`0x463310`), 4.45D (`0x464897`), 4.46E (`0x4633c0`), 4.48I
+  (`0x4657d7`) and 4.60B (`0x466dce`); a record is a whole row (`AdvTextHistory.AppendText`), so it shows. The builds
+  before 4.33G were not read for it.
 - **xWMA.** `xa2info_open_riff_wave_or_xwma@0x53c0c0` reads a RIFF `WAVE` or `XWMA` file (`fmt `, `dpds`, `data`),
   and `xa2info_play@0x53c870` submits the whole buffer with the `dpds` packet table; xWMA is never streamed. Of the
-  base catalog, 11,573 voices and 9 BGM tracks are `.XWM` (format `0x161`, WMA version 2, 48 kHz stereo), and
-  `BGM052` to `BGM054` are `WAVE_FORMAT_EXTENSIBLE` files whose subformat is `0x161`; the other 25 BGM tracks and all
-  182 sound effects are PCM. The port's minimal FFmpeg has neither the `xwma` demuxer nor the `wmav2` decoder.
+  base catalog, 11,573 voices and 9 BGM tracks are `.XWM` (format `0x161`, WMA version 2, stereo), and the `fmt `
+  of `BGM052` to `BGM054` is `WAVE_FORMAT_EXTENSIBLE` with the subformat `0x161`; the other 25 BGM tracks and all
+  182 sound effects are PCM. The port: a clip is `AudioEncoding.Wma` when it is a RIFF `XWMA` file or a `WAVE` whose
+  format is `0x161` (or extensible with that subformat), and the front end decodes it whole to 16-bit PCM through the
+  project's FFmpeg library (`ome_sound_decode`, ABI 4). The release's FFmpeg build has neither the `xwma` demuxer nor
+  the `wmav2` decoder yet (`docs/backlog.md`).
 
 **The opcodes it adds.** Read in `/fuukan/4.72`, each named there with a plate. A channel is a kind and a number:
 kind 0 the sound effect n, 1 the BGM, 2 the voice n; a channel of `0x25` or more is traced
@@ -2029,7 +2043,15 @@ kind 0 the sound effect n, 1 the BGM, 2 the voice n; a channel of `0x25` or more
 The fade's tick (`xa2info_fade_tick@0x53a900`) runs on the sound thread and steps at most once every 101 ms: the full
 level is master × level / 10⁸ (scale × level / 10⁸ with a scale), a fade in gives it × elapsed / duration and a fade out
 × remaining / duration; a channel that stops clears its fade. `0x355` to `0x35a` and `0x35e` are 4.72's too, and no
-script of the game uses them. `0xd8` is older (Kelebek's catalog has it) and no supported game ran it before; it is
+script of the game uses them.
+
+The port runs the five sound ops under two audio rules of `Age472` (`Natives/Audio.Channels.cs`). `ChannelFades`
+gives ops `0x35f`, `0x360` and `0x35b` the fade above, stepped by the audio service, and keeps the BGM's ranges of ops
+`0x35c` and `0x35d` for each play of a PCM wave (the device's ranged play: Godot's loop points and start position);
+op `0x35d`'s count is read and dropped, since each play gives its own. `BgmTrackList` plays track n through the
+catalog's second BGM track list (`sys4-format-notes.md`) and track l << 24 | k through sound list l's entry k, as
+`xa2_bgm_route_play@0x4eabb0` does; the builds before it name the file by the track. Where the port departs is in
+`docs/backlog.md`. `0xd8` is older (Kelebek's catalog has it) and no supported game ran it before; it is
 below.
 
 #### Op 0xd8's interval interrupt
@@ -2975,7 +2997,7 @@ AGE has a compiled fallback, but the shipped game's logical resolution is data-d
 at `0x413860` initializes `EngineCtx.screen_w/screen_h` to `640x480`, and
 `engine_settings_register_defaults@0x46be30` independently registers `set:WinX=640` and
 `set:WinY=480`. During `engine_load_sys4ini_and_mount_append_catalogs@0x4099f0`, the loader advances past
-the archive/file directory and its 0x90-byte metadata block into the remaining SYS4INI data, then calls
+the archive/file directory and its BGM track lists (0x90 bytes) into the remaining SYS4INI data, then calls
 `engine_apply_sys4ini_settings@0x4056d0`. That routine loads the serialized settings through the engine
 settings service and copies `set:WinX`/`set:WinY` into the two context fields before surfaces and the main
 window are created.
@@ -2998,7 +3020,7 @@ The startup order is:
 1. `engine_settings_register_defaults@0x46be30` creates AGE's generic registry.
 2. `engine_load_sys4ini_and_mount_append_catalogs@0x4099f0` reads the 300-byte file header into
    `ctx+0xa0bb8` (the global bank dimensions, see `sys4-format-notes.md`), parses the asset directory and
-   its 0x90-byte metadata block, then passes the remaining length-delimited settings record to
+   its BGM track lists (`sys4-format-notes.md`), then passes the remaining length-delimited settings record to
    `EngineCtx::engine_apply_sys4ini_settings@0x4056d0`.
 3. `engine_settings_import_sys4ini_pairs@0x46da80` reads the pair count followed by NUL-terminated CP932
    key/value strings, matches external names case-insensitively, and inserts their canonical typed keys.
@@ -7318,7 +7340,9 @@ the configured outline color.
      ones.
    - It draws in the render mode the manager had on entry, not the record's `+0x20`.
    - Each character is drawn from the record's rectangle top-left. It advances by its measured extent, or by the
-     reference cell `+0x313e8` in aspect mode (half for a single byte).
+     reference cell `+0x313e8` in aspect mode (half for a single byte). Outside aspect mode and
+     display:VirtualFullScreenType 2, 4.33G to 4.60B set the pen after a character to the record's left plus that
+     character's extent instead, and 4.72 adds it ("天結いキャッスルマイスター against 封緘のグラセスタ, triaged").
    - A ruby record (`+0x28` bit 2) draws in the ruby font, mode 0, advancing by `+0x355d8`.
    - It writes the drawn rectangle back to the record, the same in 4.33G (`0x455cb0`), 4.38D (`0x461640`), 4.43B
      (`0x463c78`) and 4.45D (`0x46450f`), read 2026-11-26. The left and top stay. The right is the pen after the last
@@ -10314,6 +10338,56 @@ stops moving, so native's `settle` does not end on those screens. ゲーム開�
 `SN0000` through NOVEL. Message skip (the menu bar's ﾒｯｾｰｼﾞｽｷｯﾌﾟ) runs on to `SC4000`'s choice of the castle's
 tutorial (迷宮チュートリアルを受けますか？); declining it opens the first stage in FIELD, where ending a turn draws
 (3000 draws at `FIELD@0xb843` over two turns).
+
+**封緘のグラセスタ (SYS4472, AGE 4.72, 2026-11-30).** `tools/drive/fuukan.toml` names its own values, each found from
+天結いキャッスルマイスター's by its code in the image of the installed AGE.EXE, which is not packed (`/fuukan/4.72`). The
+build is linked incrementally, so its calls go through jump thunks:
+
+- `g_pEngineCtx` is `0x6d663c`: `age_win_main` calls `engine_ctx_construct@0x431af0` (through `0x401573`) at
+  `0x536970` and stores the result there at `0x53697d`.
+- `cur_ctx_index` is `ctx+0x6a3bc`, `0xcb3c` on from 4.60B's: op `0x60`'s handler reads it at `0x45cb89` and stores
+  its instruction length at `ctx+0x6a430 + curCtx * 0x78`, and `script_frame_load_resource@0x443200` stores the
+  resource id at `ctx+0x6a40c` and the code at `ctx+0x6a3d0`, so the frame keeps the other builds' layout.
+- The array holds 40 records, as 4.60B's does (both builds' per-frame arrays are 40 entries apart): `op_0x3_call_script`
+  (`0x44e390`) refuses a call at `cur_ctx_index` `0x27`, and `SYSTEM4@0x239` preloads DRAWCHAPTER, SETCLOTH, DRAWFRAME
+  and DRAWFIELD into records 28 to 31, where the field runs them. The other profiles read 20 records; this one reads
+  40 (`frame_count`), so a `state` on the field can read `SYSTEM4 > FIELD > #0xffffffff@? … > DRAWCHAPTER > SETCLOTH >
+  DRAWFRAME`. The records between are unused, and the preloaded ones are not each other's callers.
+- `input_set_polling_enabled` is `0x4cc7f0` (the gate is still `ctx+0x1e68`). `age_main_window_proc@0x534a90`'s
+  `WM_ACTIVATE` case calls it through `0x403fc1` at `0x534d96` and returns to `0x534d9b`. It passes `windowed &&
+  wParam == WA_INACTIVE` (windowed is `ctx+0xb0d58`) as the other builds' case does, but in other registers (`xor eax,
+  eax; test edi, edi; setz al; push eax`), so their call-site bytes do not find it; its four other calls push 0 or 1.
+- Op `0x60`'s handler (`0x45cb80`, dispatch entry `ctx+0xb1e9c`) calls `_rand@0x5d663c` through `0x406320` at
+  `0x45cbba` and resumes at `0x45cbbf`, with the bytes the agent checks there.
+
+4.72 sizes the window from `display:WinWidth` and `WinHeight`, the client's size, which a new profile sets to the
+canvas times the screen's dpi over 96 (`age_create_main_window@0x533230`), and adds a frame that
+`display:WindowFlexible` picks (`window_frame_extra_width@0x43e5d0`, `_height@0x43e4d0`). With 0, a new profile's, the
+frame it adds is `SM_CXEDGE` and `SM_CYEDGE` more than the one Windows draws, so the client came out 1602×902 and `shot`
+captured that; the profile writes 1, a sizing frame, whose size matches, and the client is the 1600×900 canvas.
+
+A driven native run confirmed them the same day (`tools/drive/scenarios/fuukan-opening.steps`). The frame stack reads
+`SYSTEM4@0x2c9 > LOGO`, a 警告 page and then LOGO.MPG (`play-modal-movie-to-surface` at `LOGO@0x197`), which end by
+themselves; then `SYSTEM4@0x2cf > TITLE`, about 19 s after the start. LAV Splitter and LAV Audio load for the movie,
+and it plays to its end, so the profile refuses no class (4.15D's stalled in them: "What the open costs").
+- The title lists five rows on the right (Game Start, Load Data, Black Eushully-chan Room, Option, Quit): TITLE
+  hit-tests rectangles 496 by 120 from x 1002, the first at y 100 (`TITLE@0x1ea`). Game Start goes to
+  `TITLE@0x4bf > GAMESTART`, the settings (チュートリアル on at first, 引継ぎ, 周回プレイ), and its ゲーム開始 to
+  `SYSTEM4@0x741 > NOVEL@0x27b > SN0000`, the prologue's narration, whose first page waits at `SN0000@0x1406` and
+  reads `SN0000@0x1409`.
+- A page's right click calls MENU (`SN0000@0xc3b`), which shows DUNGEON's party screen with a column of buttons at the
+  right. Its SAVE opens SAVE, ten slots a page, and SBUNKI asks セーブしますか？. Slot 001 writes `SAVE01.DAT` with its
+  thumbnail `SAVE01.STH`, and the save writes `SAVE.DAT` and `RT.DAT` too; the quit writes them again, with `.BAK`
+  copies.
+- The opening draws no random number. Message skip runs from SN0000 into the field's tutorial (`FIELD > TUTORIAL`) in
+  under 15 s, and the field draws nothing while the party walks to the first enemy, on 東ウストーヌ渓谷's 谷底の川. That
+  battle's start draws 84: `BTLMAIN@0x485` 52 times, `@0xc6b` 23, `@0x35af` 4, `@0x110b` 3 and `@0x9d` 2.
+- AGE keeps the marker `$$AGE.TMP` in the profile folder while it runs (`run_marker_path@0x43e050`), as 4.24J does
+  ("The start-up settings dialog"), and deletes it when it quits. When the file is there at start,
+  `startup_recovery_prompt@0x5340d0` asks 前回プログラムが正常に終了しなかったこと検知しました． (caption
+  前回正常終了しませんでした．). The profile answers No, which starts the game with its settings unchanged: a sandbox
+  whose AGE was killed at the title raised it at the next start and went on to the title. No registration box appeared
+  on the scratch copy; `fuukan.toml` keeps the other games' answer to it.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

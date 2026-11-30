@@ -1158,6 +1158,66 @@ AGE 4.48I only. Sets ctx+0x14cb8[N] to 1 and +0x14cc4[N] to the scale. The voice
 
 AGE 4.48I only. Sets ctx+0x14cb8[N] to 0x10000 and +0x14cc4[N] to the scale, then voice_apply_volume_scale_now gives channel 12+N the scale and sets its volume at the voice route's level (ctx+0x77974). A muted voice stays muted. The voice's next play finds the flag promoted and clears it. Port: Audio.SetVoiceVolume. 珊海王の円環's CONFIGCV uses it once, as the voice settings page changes a speaker's volume.
 
+### 0x35b `cancel-channel-fade` (35B, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (kind)(n) - end a channel's fade at once, at the channel's level.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x35b`; scope=SYS4472 handler. op_0x35b_cancel_channel_fade@0x44fa10: records length 5; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind 0, 1 and 2 to channel n, 0x21 and 0x22 + n and calls xa2_channel_clear_effect_and_fade on it.
+
+AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade; no op of the port gives a channel an effect.
+
+### 0x35c `set-bgm-play-range` (35C, argc 2)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (start)(length) - the BGM's first pass in milliseconds, for its next play of a PCM wave.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x35c`; scope=SYS4472 handler. op_0x35c_set_bgm_play_range@0x465540: records length 5; with ctx+0xb7864 set, calls xa2_channel_set_play_range(0x21, operand 1, operand 2).
+
+AGE 4.72 only, and only with XAudio2 (ctx+0xb7864, always set in 4.72). Start and length go on the BGM channel's (0x21) XAudio2 object (+0x4c0, +0x4c4), which keeps them until the next op 0x35c. A play that streams a PCM wave reads them (xa2info_stream_begin_with_loop_points@0x53dbb0): the stream starts start × nAvgBytesPerSec / 1000 bytes in, and its first pass ends length's worth later, a length of 0 at the data's end; a position past the data is traced and its value zeroed. An xWMA track plays its whole buffer. 封緘のグラセスタ's 642 sites run `35C t[0] t[1]`, `35D t[2] t[3] -1` and the play, t the track's row of SNINIT's global-int 0x1a1387, in which every first pass starts at 0 and ends where the loop does. Port: VirtualMachine.OpSetBgmPlayRange through Audio.SetBgmPlayRange; the device plays from the start and loops between the loop's points, so a first pass ends where the loop does.
+
+### 0x35d `set-bgm-loop-range` (35D, argc 3)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (start)(length)(count) - the BGM's loop in milliseconds, for its next play of a PCM wave.
+- **operand access:** `1` read · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x35d`; scope=SYS4472 handler. op_0x35d_set_bgm_loop_range@0x465450: records length 7; with ctx+0xb7864 set, calls xa2_channel_set_loop_range(0x21, operand 1, operand 2, operand 3).
+
+AGE 4.72 only, and only with XAudio2. Start and length go on the BGM channel's XAudio2 object (+0x4c8, +0x4cc), and the count to +0x4d0 when above -2 and below 255 (else it is traced); the play overwrites the count from its loop flag, -1 for ever and 0 once. At the first pass's end, the loop's end or the data's end the stream seeks to the loop's start while the count allows (xa2info_tick@0x53e040). Port: VirtualMachine.OpSetBgmLoopRange through Audio.SetBgmLoopRange; the count, which the play replaces, is read and dropped.
+
+### 0x35f `fade-in-channel` (35F, argc 3)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(ms) - fade a playing channel in from silence over ms milliseconds.
+- **operand access:** `1` read · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x35f`; scope=SYS4472 handler. op_0x35f_channel_fade_in@0x465cf0: records length 7; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind as op 0x35b does and calls xa2_channel_fade_in(channel, operand 3).
+
+AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. With the channel playing, ms not 0 and no fade running (xa2info_fade_in_begin@0x53a370), the channel's volume goes to 0 at once; the sound thread's tick (xa2info_fade_tick@0x53a900, every 30 ms) raises it, at most once every 101 ms, to its level times the elapsed share of ms, linear in amplitude, and to its level at the end. A channel that stops loses its fade. 封緘のグラセスタ runs `35F 1 0 ms` (2,000 to 3,000) right after a play-bgm, 12 sites. Port: VirtualMachine.OpFadeInChannel through Audio.FadeInChannel, which the engine tick steps on the frame clock.
+
+### 0x360 `fade-out-channel` (360, argc 3)
+- **observed by:** fuukan (SYS4472)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(ms) - fade a playing channel out to silence over ms milliseconds.
+- **operand access:** `1` read · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x360`; scope=SYS4472 handler. op_0x360_channel_fade_out@0x465da0: records length 7; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind as op 0x35b does and calls xa2_channel_fade_out(channel, operand 3).
+
+AGE 4.72 only. As op 0x35f (xa2info_fade_out_begin@0x53a4a0), falling from the channel's level with no step at its start; at the end the channel plays on silent until its next play sets its volume. 封緘のグラセスタ runs `360 0 0 ms` (1,000 to 3,000) on sound effect 0, 31 sites, and op 0x35b before it loads that channel again. Port: VirtualMachine.OpFadeOutChannel through Audio.FadeOutChannel.
+
 ## compute
 
 ### 0x53 `div` (div, argc 3)
@@ -5842,51 +5902,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=med
 - **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x35b `35B` (35B, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x35c `35C` (35C, argc 2)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35c`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x35d `35D` (35D, argc 3)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x35f `35F` (35F, argc 3)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35f`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x360 `360` (360, argc 3)
-- **observed by:** fuukan (SYS4472)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x360`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x363 `363` (363, argc 3)
 - **observed by:** none in recorded corpora

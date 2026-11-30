@@ -127,6 +127,11 @@ highest-risk area of the port. This doc is the steering state; it feeds the A2b 
      by `play-bgm 0x23→BGM035.OGG` — a real standalone track (BGM set skips 030-034) the old scene model mis-resolved
      to a graphics entry. Implemented as `ResourceMap.ResolveBgm(id)`; the audio native reads it through `ResourceAudioAssets.Bgm`.
      The prior "Frida-confirmed play-bgm 5→BGM006" record was a mis-attribution.
+   - **BGM in AGE 4.72** (封緘のグラセスタ) → **the catalog's BGM track list.** Track n (its top byte 0) plays the
+     packed resource id at n − 2 of the second list after the SYS4INI directory (`sys4-format-notes.md`), and a track
+     outside the list plays nothing; track l << 24 | k plays sound list l's entry k (ops `0x1d7` and `0x1d8`), an empty
+     entry nothing (`xa2_bgm_route_play@0x4eabb0`, on the route object at `ctx+0xb767c`). The audio rule
+     `BgmTrackList` turns it on (`Audio.BgmClip`, `ResourceMap.ResolveBgmFile`). Its tracks are `.WAV` and `.XWM`.
 
    Lily silent = correct (form-gated on `G[0xa57/0xa58/0xa59]`, unseeded). SFX WAV entries use universal
    packed catalog ids through the same byte store while retaining the existing channel lifecycle. See

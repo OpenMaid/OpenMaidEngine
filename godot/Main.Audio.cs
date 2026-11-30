@@ -8,7 +8,8 @@ using Ome.Engine.Persistence;
 
 /// <summary>
 /// The Godot audio device (engine layering spec §6.1, milestone 6): one stream player per channel of the audio native
-/// (sound effects 0..9, BGM 11, voice 12) and Godot's buses. It only plays what it is told: the BGM envelope, the voice
+/// (sound effects 0..9, BGM 11, voices from 12; AGE 4.72's 0..31, 33 and from 34), as many as the largest build's
+/// sound manager has, and Godot's buses. It only plays what it is told: the BGM envelope, the voice
 /// duck, delayed starts and whether a channel plays are the native's (<c>Ome.Engine.Natives.Audio</c>).
 /// <para>The contract of spec §6.2. Each command is deferred to the main thread, in the order sent, as the host's
 /// audio calls were before. Once a frame, before the engine thread is woken, a channel whose play ran out is reported
@@ -16,7 +17,7 @@ using Ome.Engine.Persistence;
 /// </summary>
 public partial class Main : IAudioDevice
 {
-    private const int AudioChannelCount = 13;
+    private const int AudioChannelCount = Ome.Engine.Natives.Audio.MaxChannelCount;
     private readonly AudioStreamPlayer[] _audioChannels = new AudioStreamPlayer[AudioChannelCount];
     private readonly int[] _audioChannelPlayIds = new int[AudioChannelCount];   // main thread: the play each runs, 0 none
     private readonly ConcurrentQueue<AudioChannelEnded> _audioEnded = new();
@@ -40,6 +41,9 @@ public partial class Main : IAudioDevice
 
     void IAudioDevice.Play(int channel, bool loop, float volumeDb, int playId)
         => Callable.From(() => PlayAudioChannel(channel, loop, volumeDb, playId)).CallDeferred();
+
+    void IAudioDevice.Play(int channel, bool loop, float volumeDb, int playId, AudioPlayRange range)
+        => Callable.From(() => PlayAudioChannel(channel, loop, volumeDb, playId, range)).CallDeferred();
 
     void IAudioDevice.Stop(int channel) => Callable.From(() => StopAudioChannel(channel, unload: false)).CallDeferred();
 
@@ -72,14 +76,35 @@ public partial class Main : IAudioDevice
         player.Stop();
         player.Stream = null;
         player.Bus = AudioBusName(bus);
-        AudioStream? stream = clip.Encoding == AudioEncoding.OggVorbis
-            ? AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes)
-            : AudioStreamWav.LoadFromBuffer(RiffWaveSanitizer.PrepareForGodot(clip.Bytes));
-        if (stream == null) GD.Print($"{(clip.Encoding == AudioEncoding.OggVorbis ? "OGG" : "WAV")} load failed {clip.Name}");
+        AudioStream? stream = clip.Encoding switch
+        {
+            AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
+            AudioEncoding.Wma => DecodedWma(clip),
+            _ => AudioStreamWav.LoadFromBuffer(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
+        };
+        if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
         player.Stream = stream;
     }
 
-    private void PlayAudioChannel(int channel, bool loop, float volumeDb, int playId)
+    // Godot reads no WMA: the project's FFmpeg library decodes the file whole to 16-bit PCM (AGE 4.72's xWMA voices and
+    // BGM tracks, which native submits whole too).
+    private static AudioStreamWav? DecodedWma(AudioClip clip)
+    {
+        if (FfmpegSoundDecoder.TryDecode(clip.Bytes, out string? error) is not { } pcm)
+        {
+            GD.Print($"WMA decode failed {clip.Name}: {error}");
+            return null;
+        }
+        return new AudioStreamWav
+        {
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = pcm.SampleRate,
+            Stereo = pcm.Channels == 2,
+            Data = pcm.Bytes,
+        };
+    }
+
+    private void PlayAudioChannel(int channel, bool loop, float volumeDb, int playId, AudioPlayRange? range = null)
     {
         if (AudioChannel(channel) is not { } player) return;
         if (player.Stream == null)
@@ -88,17 +113,41 @@ public partial class Main : IAudioDevice
             _audioEnded.Enqueue(new AudioChannelEnded(channel, playId));
             return;
         }
+        float fromSeconds = 0;
         switch (player.Stream)
         {
             case AudioStreamOggVorbis ogg: ogg.Loop = loop; break;
             case AudioStreamWav wav:
                 wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
+                if (range is { } over) fromSeconds = ApplyPlayRange(wav, over);
                 break;
         }
         player.VolumeDb = volumeDb;
         player.StreamPaused = false;
-        player.Play();
+        player.Play(fromSeconds);
         _audioChannelPlayIds[channel] = playId;
+    }
+
+    // AGE 4.72's play range (xa2info_stream_begin_with_loop_points@0x53dbb0): the first pass starts at its start, and a
+    // loop runs from the loop's start to its end, a length of 0 at the data's end. Native counts in bytes,
+    // ms × nAvgBytesPerSec / 1000, and zeroes a position past the data; the port counts in frames. The first pass ends
+    // where the loop does, as every 封緘のグラセスタ track's does.
+    private static float ApplyPlayRange(AudioStreamWav wav, AudioPlayRange range)
+    {
+        double rate = wav.MixRate;
+        long frames = (long)Math.Round(wav.GetLength() * rate);
+        long Frames(int ms)
+        {
+            long at = (long)Math.Max(ms, 0) * (long)rate / 1000;
+            return at <= frames ? at : 0;
+        }
+        long loopBegin = Frames(range.LoopStartMs);
+        long loopLength = Frames(range.LoopLengthMs);
+        long loopEnd = loopLength == 0 ? frames : Math.Min(frames, loopBegin + loopLength);
+        if (loopEnd <= loopBegin) (loopBegin, loopEnd) = (0, frames);
+        wav.LoopBegin = (int)loopBegin;
+        wav.LoopEnd = (int)loopEnd;
+        return (float)(Frames(range.StartMs) / rate);
     }
 
     // A held player keeps its position; a player that does not play has nothing to hold.

@@ -164,13 +164,21 @@ public sealed class ResourceMap
 
     /// <summary>Resolve opcode 0xb4's universal packed SYS4INI/AAI id to an audio entry.</summary>
     public AssetEntry? ResolveSoundEffect(long packedRawId)
-        => ResolveTypedPacked(packedRawId, "sound effect", "an OGG/WAV record", IsAudio);
+        => ResolveTypedPacked(packedRawId, "sound effect", "an OGG/WAV/XWM record", IsAudio);
 
-    /// <summary>Read a catalog-resolved OGG/WAV payload through the loose-first ALF/AAI byte store.</summary>
+    /// <summary>A BGM file by its packed resource id: an entry of the catalog's BGM track list or of a sound list (AGE
+    /// 4.72's music route, xa2_bgm_route_play@0x4eabb0).</summary>
+    public AssetEntry? ResolveBgmFile(long packedRawId)
+        => ResolveTypedPacked(packedRawId, "BGM", "an OGG/WAV/XWM record", IsAudio);
+
+    /// <summary>The catalog's BGM files by track (<see cref="Sys4AssetCatalog.BgmTrackFiles"/>).</summary>
+    public IReadOnlyList<int> BgmTrackFiles => _catalog.BgmTrackFiles;
+
+    /// <summary>Read a catalog-resolved OGG/WAV/XWM payload through the loose-first ALF/AAI byte store.</summary>
     public AudioPayload ReadAudio(AssetEntry entry)
     {
         if (entry.IsPlaceholder || !IsAudio(entry))
-            throw new InvalidDataException($"not an OGG/WAV asset: {entry.Name}");
+            throw new InvalidDataException($"not an OGG/WAV/XWM asset: {entry.Name}");
         return new AudioPayload(entry.Name, _store.ReadAll(entry));
     }
 
@@ -187,9 +195,11 @@ public sealed class ResourceMap
         return new MoviePayload(entry.Name, bytes);
     }
 
+    // AGE 4.72's .XWM files are xWMA (its voices and some BGM tracks).
     private static bool IsAudio(AssetEntry entry)
         => entry.Name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase)
-        || entry.Name.EndsWith(".WAV", StringComparison.OrdinalIgnoreCase);
+        || entry.Name.EndsWith(".WAV", StringComparison.OrdinalIgnoreCase)
+        || entry.Name.EndsWith(".XWM", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsMovie(AssetEntry entry)
         => entry.Name.EndsWith(".AGF", StringComparison.OrdinalIgnoreCase)

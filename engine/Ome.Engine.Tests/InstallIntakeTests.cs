@@ -196,12 +196,10 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "amayui")]
     public void InstalledAmayuiReadsAsItsObservationRecordsIt() => AssertInstalled("amayui");
 
-    /// <summary>Its scripts still use 9 opcodes the port has no handler for (docs/backlog.md, "Onboard
-    /// 封緘のグラセスタ").</summary>
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "fuukan")]
-    public void InstalledFuukanReadsAsItsObservationRecordsIt() => AssertInstalled("fuukan", complete: false);
+    public void InstalledFuukanReadsAsItsObservationRecordsIt() => AssertInstalled("fuukan");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

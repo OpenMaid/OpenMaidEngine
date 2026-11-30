@@ -67,6 +67,8 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly LiveTextRedraw _liveTextRedraw;   // the build's TextRules.LiveTextRedraw
     private readonly int _liveTextRedrawFirstLayout;   // the build's TextRules.LiveTextRedrawFirstLayout
     private readonly bool _liveTextRedrawClearsEmptyLayouts;   // the build's TextRules.LiveTextRedrawClearsEmptyLayouts
+    private readonly bool _redrawRestartsPen;   // the build's TextRules.RedrawRestartsPen
+    private readonly Sys4RegIniStore? _settingsStore;   // display:VirtualFullScreenType, which op 0x82's pen reads
     private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
     private readonly bool _blankExtentMode;
     private Func<bool> _inputWaiting = static () => false;
@@ -210,6 +212,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// <param name="liveTextRedrawClearsEmptyLayouts">The engine build's
     /// <c>TextRules.LiveTextRedrawClearsEmptyLayouts</c>.</param>
     /// <param name="fontSizes">The engine build's <c>TextRules.FontSizes</c>: how a size becomes a font's height.</param>
+    /// <param name="redrawRestartsPen">The engine build's <c>TextRules.RedrawRestartsPen</c>.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -219,9 +222,11 @@ public sealed partial class TextManager : ISurfaceListener
                        bool layoutPublishersGrowOnce = false, DashStripRows dashStrip = DashStripRows.Cell,
                        LiveTextRedraw liveTextRedraw = LiveTextRedraw.None, int liveTextRedrawFirstLayout = 0,
                        bool liveTextRedrawClearsEmptyLayouts = false,
-                       FontSizeRule fontSizes = FontSizeRule.Adjusted)
+                       FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
+        _redrawRestartsPen = redrawRestartsPen;
+        _settingsStore = settings;
         _fontSizes = fontSizes;
         _liveTextRedraw = liveTextRedraw;
         _liveTextRedrawFirstLayout = Math.Clamp(liveTextRedrawFirstLayout, 0, AdvTextHistory.LayoutCount);

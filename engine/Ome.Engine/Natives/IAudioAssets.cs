@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Ome.Engine.Devices;
 using Ome.Engine.Sys4;
 
@@ -15,6 +16,13 @@ public interface IAudioAssets
 
     /// <summary>A sound effect by its packed resource id (op 0xb4).</summary>
     AudioClip? SoundEffect(long resourceId);
+
+    /// <summary>The catalog's BGM files by track, for a build that names a track's file through it
+    /// (<see cref="AudioRules.BgmTrackList"/>): track n is the packed resource id at n − 2.</summary>
+    IReadOnlyList<int> BgmTrackFiles => [];
+
+    /// <summary>A BGM file by its packed resource id: an entry of <see cref="BgmTrackFiles"/> or of a sound list.</summary>
+    AudioClip? BgmFile(long resourceId) => null;
 }
 
 /// <summary>No sounds: every lookup answers null.</summary>
@@ -37,13 +45,17 @@ public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? w
 
     public AudioClip? SoundEffect(long resourceId) => Read(resources.ResolveSoundEffect(resourceId));
 
+    public IReadOnlyList<int> BgmTrackFiles => resources.BgmTrackFiles;
+
+    public AudioClip? BgmFile(long resourceId) => Read(resources.ResolveBgmFile(resourceId));
+
     private AudioClip? Read(AssetEntry? asset)
     {
         if (asset == null) return null;
         try
         {
             AudioPayload payload = resources.ReadAudio(asset);
-            return new AudioClip(payload.Name, payload.Bytes, EncodingOf(payload.Name));
+            return new AudioClip(payload.Name, payload.Bytes, EncodingOf(payload.Name, payload.Bytes));
         }
         catch (Exception e)
         {
@@ -52,7 +64,35 @@ public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? w
         }
     }
 
-    // BGM and voices are Ogg Vorbis; a sound effect is a RIFF wave or an Ogg file (ResolveSoundEffect filters to those).
-    private static AudioEncoding EncodingOf(string name)
-        => name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase) ? AudioEncoding.OggVorbis : AudioEncoding.Wave;
+    // An Ogg file by its name; any other is a RIFF file (the resolvers filter to those), xWMA when it says so.
+    internal static AudioEncoding EncodingOf(string name, ReadOnlySpan<byte> bytes)
+        => name.EndsWith(".OGG", StringComparison.OrdinalIgnoreCase) ? AudioEncoding.OggVorbis
+            : IsWma(bytes) ? AudioEncoding.Wma : AudioEncoding.Wave;
+
+    private const ushort WmaVersion2 = 0x161, Extensible = 0xfffe;
+
+    // xa2info_open_riff_wave_or_xwma@0x53c0c0 of AGE 4.72 reads a RIFF XWMA or WAVE file; an XWMA is xWMA, and so is a
+    // WAVE whose fmt chunk names format 0x161, itself or as a WAVE_FORMAT_EXTENSIBLE's subformat (BGM052 to BGM054).
+    internal static bool IsWma(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < 12 || !bytes[..4].SequenceEqual("RIFF"u8)) return false;
+        if (bytes.Slice(8, 4).SequenceEqual("XWMA"u8)) return true;
+        if (!bytes.Slice(8, 4).SequenceEqual("WAVE"u8)) return false;
+        for (int at = 12; at + 8 <= bytes.Length;)
+        {
+            uint size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(at + 4, 4));
+            if (bytes.Slice(at, 4).SequenceEqual("fmt "u8))
+            {
+                if (size < 2 || at + 8 + 2 > bytes.Length) return false;
+                ushort tag = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(at + 8, 2));
+                if (tag == WmaVersion2) return true;
+                return tag == Extensible && size >= 26 && at + 8 + 26 <= bytes.Length
+                    && BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(at + 8 + 24, 2)) == WmaVersion2;
+            }
+            long next = at + 8L + size + (size & 1);
+            if (next > bytes.Length) return false;
+            at = (int)next;
+        }
+        return false;
+    }
 }

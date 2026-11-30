@@ -30,6 +30,8 @@ REQUIRED_EXPORTS = frozenset({
     "ome_movie_decode_audio",
     "ome_movie_last_error",
     "ome_movie_close",
+    "ome_sound_decode",
+    "ome_sound_free",
 })
 FORBIDDEN_RUNTIME_IMPORTS = frozenset({"cygwin1.dll", "msys-2.0.dll"})
 # The engine's NativeAOT library (tools/publish_engine.py): what Godot calls to start it, and what it must not need. It

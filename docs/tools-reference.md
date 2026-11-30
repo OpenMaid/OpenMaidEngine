@@ -669,8 +669,8 @@ font's SHA-256 is the one `THIRD_PARTY_NOTICES.md` records.
 
 Before reporting success, the command launches the staged executable as
 `OME --headless -- --package-smoke`. This asset-independent mode runs before game-root discovery
-and proves that the packaged engine can read all 548 embedded opcode records and dynamically load the bundled
-native movie shim plus its local FFmpeg dependencies at ABI version 3. It also reaches the code a NativeAOT release
+and proves that the packaged engine can read all 558 embedded opcode records and dynamically load the bundled
+native movie shim plus its local FFmpeg dependencies at ABI version 4. It also reaches the code a NativeAOT release
 compiles differently from the JIT the tests run under: it reads the embedded game manifests, the shell's strings and
 every shipped package, round-trips a session snapshot, and compiles a Lua chunk. It does not exercise game
 archives, fonts, rendering, audio output, or a desktop window; retain the installed-game self-test below as a
@@ -790,7 +790,7 @@ Windows host, an extracted package can optionally run the same asset-independent
 .\OME.exe --headless -- --package-smoke
 ```
 
-That command proves the embedded 548-opcode table and local FFmpeg ABI 3 load, and reaches the NativeAOT-compiled
+That command proves the embedded 558-opcode table and local FFmpeg ABI 4 load, and reaches the NativeAOT-compiled
 readers the smoke covers. It is a manual acceptance aid, not part of Linux-hosted Windows CI. To play a package's
 engine under the driver, use `drive.py port start --package <folder>` (Game driver).
 
@@ -1540,6 +1540,8 @@ fixed wait, since their Live2D model keeps native's `settle` from ending. Native
 its セーブ and ロード, and `amayui-options.steps` sets the eleven options `sankai-options.steps` sets, in its 設定 at
 the title (4.60B has 4.48I's 設定 pages). Both pass on
 both targets, and the second leaves identical `SYS4REG.INI` files (2026-11-29).
+`fuukan-opening.steps` plays 封緘のグラセスタ's opening through GAMESTART's settings and ゲーム開始 to the fourth page of
+SN0000, the prologue's narration, the game's P2 gate. Native AGE passes it (2026-11-30).
 `ladea-antifont-redraw.steps` and `ladea-antifont-history.steps` switch `message:UseAntiFont` off and on again,
 on SC0000's page 3 and with History open. 4.45D draws the text already shown again each time (`engine-re.md`, "The
 settings redraw"). The port's page shots equal native's in the text window, and its History shots equal native's

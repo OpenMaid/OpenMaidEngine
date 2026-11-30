@@ -48,6 +48,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     // Engine thread only: the movie a release stops, from SurfaceReleasing (native deletes the slot's movie object
     // first, finished or not) to SurfaceReleased.
     private MovieSurfaceRelease _releasing;
+    private readonly Func<int, float>? _streamVolumeDb;
     private int _releasingSlot = -1;
 
     /// <param name="graphics">The graphics native: movies draw into its surfaces, and this native attaches itself to it
@@ -60,10 +61,13 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     /// <param name="time">The wall clock a start delay and the watchdog count on.</param>
     /// <param name="timeline"><c>--timeline-log</c>'s writer.</param>
     /// <param name="print">Where the movie log lines go.</param>
+    /// <param name="streamVolumeDb">A sound's own volume through each mixer category's bus, which the audio native
+    /// gives (<see cref="Audio.MovieStreamVolumeDb"/>); none is 0 dB.</param>
     public Movies(Graphics graphics, IMovieAssets assets, IMovieDecoderFactory? decoders, IAudioStreamDevice? sound,
                   int dependMovieSound, TimeProvider? time = null, TimelineLog? timeline = null,
-                  Action<string>? print = null)
+                  Action<string>? print = null, Func<int, float>? streamVolumeDb = null)
     {
+        _streamVolumeDb = streamVolumeDb;
         _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
         _assets = assets ?? throw new ArgumentNullException(nameof(assets));
         _decoders = decoders;

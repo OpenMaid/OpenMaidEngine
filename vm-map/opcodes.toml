@@ -17545,24 +17545,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "35B"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "cancel-channel-fade"
+category = "audio"
+summary = "(kind)(n) - end a channel's fade at once, at the channel's level."
+details = "AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade; no op of the port gives a channel an effect."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72", scope = "SYS4472 handler", profile_ids = ["fuukan"], engine_revisions = ["SYS4472"], confidence = "high", text = "op_0x35b_cancel_channel_fade@0x44fa10: records length 5; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind 0, 1 and 2 to channel n, 0x21 and 0x22 + n and calls xa2_channel_clear_effect_and_fade on it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -17573,24 +17578,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "35C"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-bgm-play-range"
+category = "audio"
+summary = "(start)(length) - the BGM's first pass in milliseconds, for its next play of a PCM wave."
+details = "AGE 4.72 only, and only with XAudio2 (ctx+0xb7864, always set in 4.72). Start and length go on the BGM channel's (0x21) XAudio2 object (+0x4c0, +0x4c4), which keeps them until the next op 0x35c. A play that streams a PCM wave reads them (xa2info_stream_begin_with_loop_points@0x53dbb0): the stream starts start × nAvgBytesPerSec / 1000 bytes in, and its first pass ends length's worth later, a length of 0 at the data's end; a position past the data is traced and its value zeroed. An xWMA track plays its whole buffer. 封緘のグラセスタ's 642 sites run `35C t[0] t[1]`, `35D t[2] t[3] -1` and the play, t the track's row of SNINIT's global-int 0x1a1387, in which every first pass starts at 0 and ends where the loop does. Port: VirtualMachine.OpSetBgmPlayRange through Audio.SetBgmPlayRange; the device plays from the start and loops between the loop's points, so a first pass ends where the loop does."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72", scope = "SYS4472 handler", profile_ids = ["fuukan"], engine_revisions = ["SYS4472"], confidence = "high", text = "op_0x35c_set_bgm_play_range@0x465540: records length 5; with ctx+0xb7864 set, calls xa2_channel_set_play_range(0x21, operand 1, operand 2)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the first pass's start in milliseconds"
 observed_types = ["l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the first pass's length in milliseconds (0 to the end)"
 observed_types = ["l-ptr"]
 access = ["read"]
 
@@ -17601,30 +17611,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "35D"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-bgm-loop-range"
+category = "audio"
+summary = "(start)(length)(count) - the BGM's loop in milliseconds, for its next play of a PCM wave."
+details = "AGE 4.72 only, and only with XAudio2. Start and length go on the BGM channel's XAudio2 object (+0x4c8, +0x4cc), and the count to +0x4d0 when above -2 and below 255 (else it is traced); the play overwrites the count from its loop flag, -1 for ever and 0 once. At the first pass's end, the loop's end or the data's end the stream seeks to the loop's start while the count allows (xa2info_tick@0x53e040). Port: VirtualMachine.OpSetBgmLoopRange through Audio.SetBgmLoopRange; the count, which the play replaces, is read and dropped."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72", scope = "SYS4472 handler", profile_ids = ["fuukan"], engine_revisions = ["SYS4472"], confidence = "high", text = "op_0x35d_set_bgm_loop_range@0x465450: records length 7; with ctx+0xb7864 set, calls xa2_channel_set_loop_range(0x21, operand 1, operand 2, operand 3)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the loop's start in milliseconds"
 observed_types = ["l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the loop's length in milliseconds (0 to the end)"
 observed_types = ["l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the loop count, which the play replaces"
 observed_types = ["l-int"]
 access = ["read"]
 
@@ -17635,30 +17650,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "35F"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "fade-in-channel"
+category = "audio"
+summary = "(kind)(n)(ms) - fade a playing channel in from silence over ms milliseconds."
+details = "AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. With the channel playing, ms not 0 and no fade running (xa2info_fade_in_begin@0x53a370), the channel's volume goes to 0 at once; the sound thread's tick (xa2info_fade_tick@0x53a900, every 30 ms) raises it, at most once every 101 ms, to its level times the elapsed share of ms, linear in amplitude, and to its level at the end. A channel that stops loses its fade. 封緘のグラセスタ runs `35F 1 0 ms` (2,000 to 3,000) right after a play-bgm, 12 sites. Port: VirtualMachine.OpFadeInChannel through Audio.FadeInChannel, which the engine tick steps on the frame clock."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72", scope = "SYS4472 handler", profile_ids = ["fuukan"], engine_revisions = ["SYS4472"], confidence = "high", text = "op_0x35f_channel_fade_in@0x465cf0: records length 7; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind as op 0x35b does and calls xa2_channel_fade_in(channel, operand 3)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the fade's length in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -17669,30 +17689,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "360"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "fade-out-channel"
+category = "audio"
+summary = "(kind)(n)(ms) - fade a playing channel out to silence over ms milliseconds."
+details = "AGE 4.72 only. As op 0x35f (xa2info_fade_out_begin@0x53a4a0), falling from the channel's level with no step at its start; at the end the channel plays on silent until its next play sets its volume. 封緘のグラセスタ runs `360 0 0 ms` (1,000 to 3,000) on sound effect 0, 31 sites, and op 0x35b before it loads that channel again. Port: VirtualMachine.OpFadeOutChannel through Audio.FadeOutChannel."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72", scope = "SYS4472 handler", profile_ids = ["fuukan"], engine_revisions = ["SYS4472"], confidence = "high", text = "op_0x360_channel_fade_out@0x465da0: records length 7; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind as op 0x35b does and calls xa2_channel_fade_out(channel, operand 3)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the fade's length in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 

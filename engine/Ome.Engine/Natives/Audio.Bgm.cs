@@ -171,7 +171,7 @@ public sealed partial class Audio
     // route's restart (endsFade false), which leaves a running op 0xc2 fade to the tick.
     private void StartBgm(long trackId, int startMode, bool forced, bool endsFade = true)
     {
-        AudioClip? clip = _assets.Bgm(trackId);
+        AudioClip? clip = BgmClip(trackId);
         _timeline?.Event("bgm", new()
         {
             ["id"] = trackId,
@@ -189,7 +189,7 @@ public sealed partial class Audio
         _bgmChannelLoaded = true;
         _bgmChannelHeld = false;
         _device.Load(BgmChannel, AudioBus.Music, clip);
-        PlayChannel(BgmChannel, loop: startMode != 0, NativeAudioVolume.ToDecibels(FullLevel));
+        PlayChannel(BgmChannel, loop: startMode != 0, Db(FullLevel), BgmPlayRange(clip));
     }
 
     /// <summary>
@@ -211,7 +211,7 @@ public sealed partial class Audio
 
     private void StartRetainedTrackSilently()
     {
-        AudioClip? clip = _assets.Bgm(_scene.BgmTrack);
+        AudioClip? clip = BgmClip(_scene.BgmTrack);
         _timeline?.Event("bgm-fade-restart", new()
         {
             ["id"] = _scene.BgmTrack,
@@ -225,7 +225,7 @@ public sealed partial class Audio
         _bgmChannelHeld = false;
         _bgmChannelLevel = 0;
         _device.Load(BgmChannel, AudioBus.Music, clip);
-        PlayChannel(BgmChannel, loop: _scene.BgmStartMode != 0, NativeAudioVolume.ToDecibels(0));
+        PlayChannel(BgmChannel, loop: _scene.BgmStartMode != 0, Db(0), BgmPlayRange(clip));
     }
 
     private void StopBgmSource()
@@ -346,7 +346,7 @@ public sealed partial class Audio
     {
         if (basisPoints == _bgmChannelLevel) return;
         _bgmChannelLevel = basisPoints;
-        if (_bgmChannelLoaded) _device.SetVolume(BgmChannel, NativeAudioVolume.ToDecibels(basisPoints));
+        if (_bgmChannelLoaded) _device.SetVolume(BgmChannel, Db(basisPoints));
     }
 
     // Ops 0xb5/0xba on channel 11 (sound_buffer_start rewinds a buffer that has played): the track the channel holds
@@ -363,7 +363,7 @@ public sealed partial class Audio
             _bgmChannelLoaded = true;
         }
         _bgmChannelHeld = false;
-        PlayChannel(BgmChannel, loop: startMode != 0, NativeAudioVolume.ToDecibels(_bgmChannelLevel));
+        PlayChannel(BgmChannel, loop: startMode != 0, Db(_bgmChannelLevel), BgmPlayRange(clip));
     }
 
     // voice_bgm_duck_begin@0x406de0 (4.43B 0x406e70 the same): at a voice start, with a retained track and unless a

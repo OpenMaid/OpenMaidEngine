@@ -45,7 +45,7 @@ internal sealed class FfmpegMovieSession : IFfmpegFrameSource
     public FfmpegMovieSession(MoviePayload movie)
     {
         ArgumentNullException.ThrowIfNull(movie);
-        if (FfmpegMovieNative.AbiVersion() != 3)
+        if (FfmpegMovieNative.AbiVersion() != FfmpegMovieNative.SupportedAbiVersion)
             throw new InvalidOperationException("unsupported ome_movie_ffmpeg ABI version");
 
         byte[] error = new byte[1024];
@@ -261,6 +261,29 @@ internal static class FfmpegMovieNative
     }
 
     internal static uint AbiVersion() => AbiVersionNative();
+
+    /// <summary>The ABI this binding speaks: 4 adds <see cref="SoundDecode"/>.</summary>
+    internal const uint SupportedAbiVersion = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativeSoundInfo
+    {
+        public int SampleRate;
+        public int Channels;
+        public long FrameCount;
+    }
+
+    [DllImport(LibraryName, EntryPoint = "ome_sound_decode", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int SoundDecode(
+        [In] byte[] bytes,
+        nuint length,
+        out IntPtr pcm,
+        out NativeSoundInfo info,
+        [Out] byte[] errorBuffer,
+        nuint errorBufferSize);
+
+    [DllImport(LibraryName, EntryPoint = "ome_sound_free", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void SoundFree(IntPtr pcm);
 
     [DllImport(LibraryName, EntryPoint = "ome_movie_abi_version", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint AbiVersionNative();

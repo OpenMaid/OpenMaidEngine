@@ -49,12 +49,18 @@ public sealed class Sys4AssetCatalog
     /// <summary>The font files the game ships in its catalog, with the face each provides (the trailer's font list,
     /// AGE 4.38D). Empty for a catalog without the list.</summary>
     public IReadOnlyList<Sys4CatalogFont> Fonts { get; }
+    /// <summary>The BGM files by track, from the trailer's second track list: track n (2 and up) is the packed resource
+    /// id at n − 2, a track the game lacks naming a stand-in file. AGE 4.72's music route plays a track through it
+    /// (docs/asset-resolution-re.md, "BGM"). Empty for an append catalog.</summary>
+    public IReadOnlyList<int> BgmTrackFiles { get; }
     public Sys4LogicalCanvas LogicalCanvas { get; }
 
     private Sys4AssetCatalog(string magic, string title, int packId,
                              List<string> archives, List<AssetEntry> rawSlots,
-                             Sys4StartupSettings startupSettings, IReadOnlyList<Sys4CatalogFont> fonts)
+                             Sys4StartupSettings startupSettings, IReadOnlyList<Sys4CatalogFont> fonts,
+                             IReadOnlyList<int> bgmTrackFiles)
     {
+        BgmTrackFiles = bgmTrackFiles;
         Magic = magic;
         Title = title;
         PackId = packId;
@@ -177,11 +183,12 @@ public sealed class Sys4AssetCatalog
         string magic = ReadCString(data.AsSpan(0, Math.Min(8, data.Length)));
         string title = ReadCString(data.AsSpan(8, Math.Min(256, data.Length - 8)));
         IReadOnlyList<Sys4CatalogFont> fonts = [];
+        IReadOnlyList<int> bgmTracks = [];
         Sys4StartupSettings startupSettings = !isBase ? Sys4StartupSettings.Empty
             : lenient ? Sys4StartupSettings.ParseTrailerLeniently(
-                blob, ref p, name, out fonts, out unreadTrailer, out trailerProblem)
-            : Sys4StartupSettings.ParseTrailer(blob, ref p, name, out fonts);
-        return new Sys4AssetCatalog(magic, title, packId, archives, slots, startupSettings, fonts);
+                blob, ref p, name, out fonts, out bgmTracks, out unreadTrailer, out trailerProblem)
+            : Sys4StartupSettings.ParseTrailer(blob, ref p, name, out fonts, out bgmTracks);
+        return new Sys4AssetCatalog(magic, title, packId, archives, slots, startupSettings, fonts, bgmTracks);
     }
 
     /// <summary>Mount an append catalog by its native header selector. A later mount of the same

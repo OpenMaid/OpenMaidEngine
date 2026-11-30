@@ -92,6 +92,9 @@ public class SceneReloadTests
             "_timedWork",
             // AGE 4.60B's sound lists are the PCM's (ctx+0xaaa14), which no reset touches.
             "_soundLists",
+            // AGE 4.72 keeps a channel's fade and the BGM's play range on the channel's XAudio2 object, which the reset
+            // leaves; a voice's scale stays with the voice that plays. The movie streams' volumes follow the mixer.
+            "_fades", "_fadeSteppedAt", "_runningFades", "_bgmPlayRange", "_voiceChannelScaled", "_movieStreamDbBits",
         ],
         [typeof(EngineTick)] = [],
         [typeof(Graphics)] =

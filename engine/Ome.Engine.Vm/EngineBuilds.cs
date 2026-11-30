@@ -133,6 +133,8 @@ public static class EngineBuilds
                 // text_set_primary_font_size@0x4163f0 and op 0x197's handler (0x41d530) make the size the height,
                 // with no pixel taken off an odd size or 32.
                 FontSizes = FontSizeRule.AsWritten,
+                // text_redraw_retained_group@0x4553c0 restarts the pen from a record's left in aspect mode 0.
+                RedrawRestartsPen = true,
             },
             // Worker 0x486120 tests the record's bound bit before it returns the slot.
             Gfx = Age424J.Rules.Gfx with { UnboundObjectReadsAbsent = true, GuardsFrameSurface = true },
@@ -360,10 +362,28 @@ public static class EngineBuilds
         AbiId = "SYS4472",
         Rules = Age460B.Rules with
         {
+            // The sound manager is XAudio2's, with 32 sound-effect channels where 4.60B's has ten: the BGM moves to 0x21
+            // and the voices to 0x22, and a numbered save holds 32 sound-effect ids, everything after them 0x58 bytes on
+            // (context_state_serialize@0x445840, sfx_reload_saved_channels@0x52e7d0; docs/engine-re.md,
+            // "天結いキャッスルマイスター against 封緘のグラセスタ, triaged").
             Saves = new SaveRules(versionStamp: "472 ", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
-                                  floatSectionsFromMinor: 20),
+                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects),
+            // A level is XAudio2's linear amplitude, and the master counts twice: on each source voice and on the
+            // mastering voice (xa2info_set_volume@0x53d8d0, xa2_set_master_volume@0x53d430; the same triage).
+            // Its music route names a track's file through the catalog's track list (xa2_bgm_route_play@0x4eabb0),
+            // and its XAudio2 wrapper fades a channel and keeps the BGM's play range (ops 0x35b to 0x360).
+            Audio = Age460B.Rules.Audio with
+            {
+                SoundEffectChannels = Age472SoundEffects, LinearVolume = true, BgmTrackList = true,
+                ChannelFades = true,
+            },
+            // Op 0x82's redraw adds each character's extent to the pen in aspect mode 0 too
+            // (text_redraw_retained_group@0x4abd60, 0x4acb6f).
+            Text = Age460B.Rules.Text with { RedrawRestartsPen = false },
         },
     };
+
+    private const int Age472SoundEffects = 32;
 
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =

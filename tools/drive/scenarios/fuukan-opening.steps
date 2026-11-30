@@ -1,0 +1,27 @@
+# 封緘のグラセスタ's opening: the boot (the 警告 page and LOGO's movie, which end by themselves), the title, Game Start,
+# GAMESTART's settings, ゲーム開始, and the first pages of SN0000, the prologue's narration through NOVEL. It is the
+# scenario of the game's P2 gate (docs/adding-a-game.md, step 6). Native AGE passes it since 2026-11-30.
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port start
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port run tools/drive/scenarios/fuukan-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port stop
+# The seed is set so that an op 0x60 draw would be the same on both targets; the opening draws none.
+
+rand-seed 13
+wait-state script=TITLE timeout=120
+wait 3
+shot fuukan-opening-title
+click title.start
+wait-state script=GAMESTART timeout=60
+wait 3
+shot fuukan-opening-settings
+click start.begin
+wait-state top=SN0000@0x1409 timeout=120   # page 1, over the map of the continent
+settle timeout=30
+shot fuukan-opening-page1
+advance 1
+expect top=SN0000@0x17fc                   # page 2
+advance 1
+expect top=SN0000@0x1bef                   # page 3
+advance 1
+expect top=SN0000@0x1fea                   # page 4
+shot fuukan-opening-page4

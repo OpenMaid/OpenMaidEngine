@@ -113,13 +113,13 @@ def directory_end(blob: bytes) -> int:
 
 
 def settings_trailer(blob: bytes, offset: int) -> list[tuple[str, str]]:
-    """Ordered (key, value) pairs after the directory: vm_metadata_bytes:u32, the metadata,
+    """Ordered (key, value) pairs after the directory: bgm_track_lists_bytes:u32, the two BGM track lists,
     settings_string_bytes:u32, pair_count:u32, then NUL-terminated key/value strings (keys ASCII,
     values cp932). Returns [] when the stream ends at the directory (append S4AC catalogs)."""
     if offset + 4 > len(blob):
         return []
-    (metadata_bytes,) = struct.unpack_from("<I", blob, offset)
-    p = offset + 4 + metadata_bytes
+    (track_list_bytes,) = struct.unpack_from("<I", blob, offset)
+    p = offset + 4 + track_list_bytes
     if p + 8 > len(blob):
         raise ValueError(f"settings trailer truncated at {p:#x}")
     string_bytes, count = struct.unpack_from("<II", blob, p)

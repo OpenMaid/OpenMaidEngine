@@ -348,4 +348,37 @@ public class RubyTextLayoutTests
         Assert.Contains(live.Pixels, value => value != 0);
         Assert.Equal(live.Pixels, redrawn.Pixels);
     }
+
+    /// <summary>4.33G to 4.60B's op 0x82 in aspect mode 0 (text_redraw_retained_group, 4.60B 0x466dce): the pen after a
+    /// character is the record's left plus that character's extent, so a row's characters after the first draw one
+    /// extent in and the right written back is the left plus one extent; in aspect mode the pen moves on as 4.72's does
+    /// always.</summary>
+    [Fact]
+    public void ARedrawThatRestartsThePenDrawsEachCharacterOneExtentFromTheLeft()
+    {
+        var engine = new RetainedGlyphLayoutEngine(new SquareRasterizer());
+        AdvTextStyle style = Style();
+        var record = new AdvTextRedrawRecord("今にも", new AdvTextHistoryRect(10, 30, 70, 54), style, false);
+        var moving = new List<int>();
+        IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> moved = engine.RenderRedraw(
+            Image(200, 90), [record], GlyphRasterPolicy.NativeCp932Gray4, true, RubyLayoutRules.FixedOffsets,
+            penRights: moving);
+        var restarting = new List<int>();
+        IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> restarted = engine.RenderRedraw(
+            Image(200, 90), [record], GlyphRasterPolicy.NativeCp932Gray4, true, RubyLayoutRules.FixedOffsets,
+            penRights: restarting, restartsPen: true);
+
+        int extent = moved[1].Cell.Left - moved[0].Cell.Left;
+        Assert.True(extent > 0);
+        Assert.Equal([10, 10 + extent, 10 + 2 * extent], moved.Select(cell => cell.Cell.Left));
+        Assert.Equal([10, 10 + extent, 10 + extent], restarted.Select(cell => cell.Cell.Left));
+        Assert.Equal([10 + 3 * extent], moving);
+        Assert.Equal([10 + extent], restarting);
+
+        AdvTextRedrawRecord aspect = record with { Style = style with { AspectMode = 1 } };
+        var aspectRights = new List<int>();
+        engine.RenderRedraw(Image(200, 90), [aspect], GlyphRasterPolicy.NativeCp932Gray4, true,
+                            RubyLayoutRules.FixedOffsets, penRights: aspectRights, restartsPen: true);
+        Assert.True(aspectRights[0] > 10 + extent);
+    }
 }

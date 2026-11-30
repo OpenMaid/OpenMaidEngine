@@ -38,6 +38,7 @@ public sealed partial class Audio
     private readonly int[] _voiceChannelLevels = [FullLevel, FullLevel, FullLevel];
     // Whether the voice the channel holds was muted: native's channel mute (+0x564), which a volume change leaves.
     private readonly bool[] _voiceChannelMuted = new bool[MaxVoices];
+    private readonly bool[] _voiceChannelScaled = new bool[MaxVoices];   // its level is a scale's (ops 0x2ff, 0x302)
 
     /// <summary>The playback variant voice 0's channel last started with: 0 for a line (op 0xc4), 1 for a History replay
     /// (op 0x1bd). Its audible meaning is unproven; the port only keeps it.</summary>
@@ -78,6 +79,12 @@ public sealed partial class Audio
             ? (int)Math.Clamp((long)FullLevel * factor / 10_000, 0, FullLevel)
             : FullLevel;
 
+    // A voice channel's volume. Under AGE 4.72's law a scaled voice's source gets scale × level / 10⁸ without the master
+    // (xa2info_set_volume@0x53d8d0), which the port's master bus counts twice, so its channel takes the master's source
+    // share back (MasterSourceDb).
+    private float VoiceChannelDb(int voice)
+        => Db(_voiceChannelLevels[voice]) - (_linearVolume && _voiceChannelScaled[voice] ? MasterSourceDb() : 0f);
+
     /// <summary>Op 0x2ff (AGE 4.48I): voice <paramref name="voice"/>'s next play (op 0xc4, 0x2f4 or 0x1bd) is at
     /// <paramref name="scale"/> hundredths of a percent of its level.</summary>
     public void ArmNextVoiceVolume(int voice, int scale)
@@ -96,7 +103,8 @@ public sealed partial class Audio
         _timeline?.Event("voice-volume", new() { ["voice"] = voice, ["scale"] = scale });
         if (!_voiceLoaded[voice] || _voiceChannelMuted[voice]) return;
         _voiceChannelLevels[voice] = ScaledLevel(scale);
-        _device.SetVolume(VoiceChannel + voice, NativeAudioVolume.ToDecibels(_voiceChannelLevels[voice]));
+        _voiceChannelScaled[voice] = true;
+        _device.SetVolume(VoiceChannel + voice, VoiceChannelDb(voice));
     }
 
     /// <summary>Op 0x1bd: a voice replayed from History, on voice 0 with playback variant 1. It plays audibly and
@@ -221,8 +229,9 @@ public sealed partial class Audio
         _voiceLoaded[voice] = true;
         _voiceChannelLevels[voice] = muted ? 0 : ScaledLevel(scale);
         _voiceChannelMuted[voice] = muted;
+        _voiceChannelScaled[voice] = !muted && scale is >= 0;
         _device.Load(VoiceChannel + voice, AudioBus.Voice, clip);
-        PlayChannel(VoiceChannel + voice, loop: false, NativeAudioVolume.ToDecibels(_voiceChannelLevels[voice]));
+        PlayChannel(VoiceChannel + voice, loop: false, VoiceChannelDb(voice));
     }
 
     // Ops 0xb5/0xba on a voice channel: the voice the channel holds plays again from its start at its level, so a muted
@@ -234,7 +243,7 @@ public sealed partial class Audio
         if (!_voiceLoaded[voice]) return;
         _timeline?.Event("sfx-start", new() { ["channel"] = VoiceChannel + voice, ["start_mode"] = startMode });
         _voicePlaybackVariants[voice] = startMode;
-        PlayChannel(VoiceChannel + voice, loop: false, NativeAudioVolume.ToDecibels(_voiceChannelLevels[voice]));
+        PlayChannel(VoiceChannel + voice, loop: false, VoiceChannelDb(voice));
     }
 
     /// <summary>sound:MusicFadeOnVoicePlaying (registered default 1) and sound:MusicFadeOnVoicePlayingVolume (50).</summary>

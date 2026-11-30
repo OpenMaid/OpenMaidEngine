@@ -75,6 +75,27 @@ OME_MOVIE_API int32_t OME_MOVIE_CALL ome_movie_decode_audio(
     int32_t *out_frame_count,
     int64_t *out_pts_ms);
 
+typedef struct ome_sound_info {
+    int32_t sample_rate;
+    int32_t channels;
+    int64_t frame_count;
+} ome_sound_info;
+
+/*
+ * Decodes a whole sound file, as AGE 4.72's xWMA voices and BGM tracks, to interleaved signed 16-bit PCM at its own
+ * rate, in one or two channels (more are mixed to two). Copies bytes before returning. *out_pcm belongs to the
+ * library until ome_sound_free; it is NULL on failure, and also for a file that decodes to no samples.
+ */
+OME_MOVIE_API int32_t OME_MOVIE_CALL ome_sound_decode(
+    const uint8_t *bytes,
+    size_t length,
+    int16_t **out_pcm,
+    ome_sound_info *out_info,
+    char *error_buffer,
+    size_t error_buffer_size);
+
+OME_MOVIE_API void OME_MOVIE_CALL ome_sound_free(int16_t *pcm);
+
 OME_MOVIE_API const char *OME_MOVIE_CALL ome_movie_last_error(const ome_movie *movie);
 OME_MOVIE_API void OME_MOVIE_CALL ome_movie_close(ome_movie *movie);
 

@@ -17,7 +17,8 @@ public sealed record NativeSaveIdentity(
     NativeSaveBankDimensions? BankDimensions = null,
     int NumberedGfxRecordSize = NativeGfxSaveLayout.BaseRecordSize,
     IReadOnlyList<string>? LegacyGameIds = null,
-    bool NumberedSaveKeepsFloats = false)
+    bool NumberedSaveKeepsFloats = false,
+    int NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
 {
     public NativeSaveMetadata CreateMetadata(NativeSystemTime timestamp, uint accumulatedPlaySeconds)
         => new(Magic, CompatibilityId, GameId, timestamp, accumulatedPlaySeconds, SaveVersion1, SaveVersion2);

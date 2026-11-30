@@ -725,6 +725,11 @@ public sealed partial class TextManager
     /// list and the reveal index stay, so the wait indicator keeps its anchor and later text continues the page. This is
     /// not a History presentation, which History's exit would erase.
     /// </summary>
+    /// <summary>Whether op 0x82 restarts the pen from a record's left (<c>TextRules.RedrawRestartsPen</c>): the build's
+    /// rule, unless <c>display:VirtualFullScreenType</c> is 2, whose path adds each extent.</summary>
+    private bool RedrawRestartsPen
+        => _redrawRestartsPen && _settingsStore?.LoadInt("display", "VirtualFullScreenType", 0) != 2;
+
     private void RedrawRetainedTextGroup(
         GfxState gfx,
         AdvTextLayoutPresentationBinding binding,
@@ -748,7 +753,8 @@ public sealed partial class TextManager
         IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> cells = batch.Presented is { } presented
             ? RedrawPresented(updated, binding, batch, presented, text)
             : text.Layout.RenderRedraw(
-                updated, batch.Records, text.Policy, _textAntialias, LiveRubyRules, text.Realization, penRights);
+                updated, batch.Records, text.Policy, _textAntialias, LiveRubyRules, text.Realization, penRights,
+                restartsPen: RedrawRestartsPen);
         IReadOnlyList<(AdvRetainedGlyphRecord Record, GlyphPublication Publication, int? RowOffset)>? redrawnRecords =
             penRights != null ? RedrawnRecords(batch, penRights) : null;
 

@@ -41,4 +41,7 @@ public interface IAudioStream : System.IDisposable
 
     /// <summary>Play at <paramref name="rate"/> times the stream's rate (pitch follows).</summary>
     void SetRate(double rate);
+
+    /// <summary>The stream's own volume on top of its bus's, 0 dB at first.</summary>
+    void SetVolume(float volumeDb) { }
 }

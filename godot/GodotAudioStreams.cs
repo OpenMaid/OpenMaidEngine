@@ -73,6 +73,8 @@ internal sealed class GodotAudioStream : IAudioStream
 
     public void SetRate(double rate) => _player.PitchScale = (float)rate;
 
+    public void SetVolume(float volumeDb) => _player.VolumeDb = volumeDb;
+
     public void Dispose()
     {
         if (_disposed) return;

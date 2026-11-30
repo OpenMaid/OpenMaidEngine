@@ -9,6 +9,7 @@ namespace Ome.Engine.Natives;
 /// <summary>
 /// The audio native (docs/superpowers/specs/2026-11-12-engine-layering-design.md §5.2, milestone 6): native's sound
 /// manager of 13 channels (sound effects 0..9, BGM 11, voice 12), or 15 where the build has three voices (12 to 14),
+/// or AGE 4.72's 37 (sound effects 0..31, BGM 33, voices 34 to 36; <see cref="AudioRules.SoundEffectChannels"/>),
 /// and the engine state around it. It owns the retained BGM track and the BGM envelope (the op 0xc2 fade and the voice
 /// duck with its release, run-state 0x200 and 0x4000), each voice that fast-forward holds back, the mute requests of
 /// ops 0x1d5 and 0x2f7, delayed starts (ops 0x2bf, 0x2c0 and 0x2f5) and the mixer levels. Handlers call it with operands; it drives an <see cref="IAudioDevice"/> with commands, and the engine
@@ -27,17 +28,23 @@ namespace Ome.Engine.Natives;
 /// </remarks>
 public sealed partial class Audio : IFastForwardListener
 {
-    public const int SoundEffectChannelCount = NativeNumberedSaveState.SoundEffectChannelCount;   // 0..9
-    public const int BgmChannel = 11;
-    /// <summary>Voice 0's channel; voice N plays on channel 12 + N.</summary>
-    public const int VoiceChannel = 12;
-    /// <summary>The sound manager's channels of a build with one voice, 0 to 12: the sound effects', then the engine's
-    /// own.</summary>
-    public const int NativeChannelCount = 13;
     /// <summary>The most voices a build has: AGE 4.45D's three (docs/engine-re.md, "魔導巧殻 against 天秤のLa DEA。,
     /// triaged").</summary>
     public const int MaxVoices = 3;
-    private const int MaxChannelCount = VoiceChannel + MaxVoices;
+    /// <summary>The most channels a build's sound manager has: AGE 4.72's 37, which a device that serves every build
+    /// provides.</summary>
+    public const int MaxChannelCount = AudioRules.MaxSoundEffectChannels + 2 + MaxVoices;
+
+    /// <summary>The build's sound-effect channels, 0 to <see cref="SoundEffectChannelCount"/> - 1: ten through 4.60B,
+    /// 32 in AGE 4.72 (<see cref="AudioRules.SoundEffectChannels"/>).</summary>
+    public int SoundEffectChannelCount { get; }
+
+    /// <summary>The BGM's channel, as a script names it: 11 through 4.60B, 33 (0x21) in AGE 4.72. The channel before it
+    /// holds nothing.</summary>
+    public int BgmChannel => SoundEffectChannelCount + 1;
+
+    /// <summary>Voice 0's channel (12, or 34 in AGE 4.72); voice N plays on the channel N after it.</summary>
+    public int VoiceChannel => SoundEffectChannelCount + 2;
 
     private readonly IAudioDevice _device;
     private readonly IAudioAssets _assets;
@@ -47,6 +54,10 @@ public sealed partial class Audio : IFastForwardListener
     private readonly Sys4RegIniStore? _settings;
     private readonly TimelineLog? _timeline;
     private readonly bool _settleFadesAtOnce;
+    private readonly bool _linearVolume;
+    // Each mixer category's movie stream volume (AudioRules.LinearVolume), as float bits: written on the engine thread,
+    // read on the front end's (MovieStreamVolumeDb).
+    private readonly int[] _movieStreamDbBits = new int[AudioMixerSettings.CategoryCount];
 
     private readonly bool[] _playing = new bool[MaxChannelCount];
     private readonly int[] _playIds = new int[MaxChannelCount];
@@ -60,7 +71,7 @@ public sealed partial class Audio : IFastForwardListener
     private sealed class Scene
     {
         public int DuckControl;                // op 0x1cf: bit 0 suppresses the duck and its release; 0x10000 one-shot
-        public readonly DelayedStart?[] DelayedStarts = new DelayedStart?[SoundEffectChannelCount];
+        public readonly DelayedStart?[] DelayedStarts;
         public readonly int[] VoiceMuteFlags = new int[MaxVoices];
         // AGE 4.48I's per-voice volume (ctx+0x14cb8[N] and +0x14cc4[N]): op 0x2ff arms the voice's next play at a scale
         // (bit 0), which the play promotes as it promotes a mute request; op 0x302 sets 0x10000 and applies its scale to
@@ -78,9 +89,11 @@ public sealed partial class Audio : IFastForwardListener
         public long BgmTrack;                  // +0x40c, EngineCtx.current_bgm_track_id: op 0xc0 and numbered saves
         public bool BgmPaused;                 // +0x410: op 0xc1's toggle; a start and a release clear it
         public int BgmStartMode;               // +0x414, EngineCtx.current_bgm_start_mode: 1 loops, 0 plays once
+
+        public Scene(int soundEffects) => DelayedStarts = new DelayedStart?[soundEffects];
     }
 
-    private Scene _scene = new();
+    private Scene _scene;
 
     /// <param name="device">The sound output.</param>
     /// <param name="assets">Where sounds are found.</param>
@@ -105,7 +118,20 @@ public sealed partial class Audio : IFastForwardListener
         ArgumentOutOfRangeException.ThrowIfLessThan(voices, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(voices, MaxVoices);
         _voices = voices;
+        int soundEffects = rules?.SoundEffectChannels ?? AudioRules.ClassicSoundEffectChannels;
+        ArgumentOutOfRangeException.ThrowIfLessThan(soundEffects, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(soundEffects, AudioRules.MaxSoundEffectChannels);
+        SoundEffectChannelCount = soundEffects;
+        _soundEffectNames = new string?[soundEffects];
+        _soundEffectResourceIds = new long[soundEffects];
+        _scene = new Scene(soundEffects);
         BackgroundVoices = rules?.BackgroundVoices ?? false;
+        _linearVolume = rules?.LinearVolume ?? false;
+        _bgmTrackList = rules?.BgmTrackList ?? false;
+        _channelFades = rules?.ChannelFades ?? false;
+        _fades = new ChannelFade?[MaxChannelCount];
+        _fadeSteppedAt = new long[MaxChannelCount];
+        Array.Fill(_fadeSteppedAt, long.MinValue / 2);
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _assets = assets ?? throw new ArgumentNullException(nameof(assets));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -137,11 +163,11 @@ public sealed partial class Audio : IFastForwardListener
     /// (<c>voice_any_playing@0x404c70</c>).</summary>
     public bool BackgroundVoices { get; }
 
-    /// <summary>The sound manager's channels: 13, or 15 with three voices.</summary>
+    /// <summary>The sound manager's channels: 13, or 15 with three voices; 37 in AGE 4.72.</summary>
     public int ChannelCount => VoiceChannel + _voices;
 
-    /// <summary>Op 0x1be: whether a channel plays (0..9 sound effects, 11 BGM, 12 on voice channels; any other channel
-    /// is silent).</summary>
+    /// <summary>Op 0x1be: whether a channel plays (the sound effects, the BGM's and the voices'; any other channel is
+    /// silent).</summary>
     public bool IsChannelPlaying(int channel)
         => (uint)channel < ChannelCount && _playing[channel];
 
@@ -177,6 +203,7 @@ public sealed partial class Audio : IFastForwardListener
         }
         ServiceDuckRelease();
         ServiceFade(now);
+        ServiceChannelFades(now);
         UpdateTimedWork();
     }
 
@@ -187,16 +214,22 @@ public sealed partial class Audio : IFastForwardListener
     }
 
     private void UpdateTimedWork()
-        => _timedWork = _fade != null || HasScheduledVoice() || HasDelayedSoundEffect() || DuckReleaseDue();
+        => _timedWork = _fade != null || HasScheduledVoice() || HasDelayedSoundEffect() || DuckReleaseDue()
+                        || _runningFades > 0;
 
     // ---- channels ----
 
-    private void PlayChannel(int channel, bool loop, float volumeDb)
+    /// <summary>A channel's level in decibels, by the build's law (<see cref="AudioRules.LinearVolume"/>).</summary>
+    private float Db(int basisPoints)
+        => _linearVolume ? NativeAudioVolume.ToLinearDecibels(basisPoints) : NativeAudioVolume.ToDecibels(basisPoints);
+
+    private void PlayChannel(int channel, bool loop, float volumeDb, AudioPlayRange? range = null)
     {
         int playId = ++_lastPlayId;
         _playIds[channel] = playId;
         _playing[channel] = true;
-        _device.Play(channel, loop, volumeDb, playId);
+        if (range is { } over) _device.Play(channel, loop, volumeDb, playId, over);
+        else _device.Play(channel, loop, volumeDb, playId);
     }
 
     private void StopChannel(int channel)
@@ -219,7 +252,7 @@ public sealed partial class Audio : IFastForwardListener
     /// stopping what plays or unloading a channel.</summary>
     public void ResetScene()
     {
-        _scene = new();
+        _scene = new(SoundEffectChannelCount);
         UpdateTimedWork();
     }
 }

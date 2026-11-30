@@ -26,9 +26,9 @@ public partial class Main
                 || label != "mov" || argc != 2)
                 throw new InvalidOperationException("embedded opcode 0x55 metadata is invalid");
             uint ffmpegAbi = FfmpegMovieNative.AbiVersion();
-            if (ffmpegAbi != 3)
+            if (ffmpegAbi != FfmpegMovieNative.SupportedAbiVersion)
                 throw new InvalidOperationException(
-                    $"native FFmpeg shim ABI is {ffmpegAbi}; expected 3");
+                    $"native FFmpeg shim ABI is {ffmpegAbi}; expected {FfmpegMovieNative.SupportedAbiVersion}");
             CheckCompiledPaths();
             GD.Print($"PACKAGE SMOKE OK: opcodes={table.Count} ffmpeg-abi={ffmpegAbi}");
             // --hold keeps the engine running until its standard input closes, so the release smoke can check that the

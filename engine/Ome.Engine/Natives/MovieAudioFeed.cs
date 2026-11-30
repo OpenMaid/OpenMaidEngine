@@ -38,6 +38,15 @@ internal sealed class MovieAudioFeed : IDisposable
     private bool _disposed;
 
     public MovieAudioRoute Route { get; }
+    private float _volumeDb;
+
+    /// <summary>The stream's own volume (<see cref="IAudioStream.SetVolume"/>), sent when it changes.</summary>
+    public void ApplyVolume(float volumeDb)
+    {
+        if (_disposed || volumeDb == _volumeDb) return;
+        _volumeDb = volumeDb;
+        _stream.SetVolume(volumeDb);
+    }
     public long ClockMs => _clockMs;
     public long SubmittedThroughMs => _sampleRate <= 0 ? 0 : _submittedFrames * 1000 / _sampleRate;
     public int BufferUnderruns => _started ? _stream.Underruns : 0;

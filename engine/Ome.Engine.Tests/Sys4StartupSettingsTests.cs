@@ -185,6 +185,29 @@ public class Sys4StartupSettingsTests
             Sys4AssetCatalog.Parse(WrapCatalog(countMismatch), "miscounted-settings"));
     }
 
+    /// <summary>The block after the directory is two lists of packed resource ids, a count before each, for the two
+    /// music routes (engine_load_sys4ini_catalog@0x443ed0 of AGE 4.72). Every game's first list is empty, so one with
+    /// an id is refused, and so are lists that do not fill their block.</summary>
+    [Fact]
+    public void TheBlockAfterTheDirectoryIsTheBgmTrackLists()
+    {
+        static byte[] Lists(params uint[] words)
+            => words.SelectMany(word => BitConverter.GetBytes(word)).ToArray();
+        static Sys4AssetCatalog Read(byte[] lists)
+            => Sys4AssetCatalog.Parse(SyntheticCatalog.Wrap(
+                SyntheticCatalog.Expanded([("SCREENX", "1280")], bgmTrackLists: lists)));
+
+        Sys4AssetCatalog catalog = Read(Lists(0, 3, 1, 2, 1));
+        Assert.Equal([1, 2, 1], catalog.BgmTrackFiles);
+        Assert.Equal("1280", catalog.StartupSettings.GetValueOrDefault("SCREENX"));
+        Assert.Empty(Read([]).BgmTrackFiles);
+        Assert.Contains("first BGM track list holds 1",
+                        Assert.Throws<InvalidDataException>(() => Read(Lists(1, 7, 0))).Message);
+        Assert.Contains("end 4 bytes before",
+                        Assert.Throws<InvalidDataException>(() => Read(Lists(0, 1, 5, 0))).Message);
+        Assert.Contains("exceed", Assert.Throws<InvalidDataException>(() => Read(Lists(0, 4, 5))).Message);
+    }
+
     internal static byte[] BuildCatalog(
         params (string Key, string Value)[] pairs)
         => WrapCatalog(BuildExpanded(pairs));

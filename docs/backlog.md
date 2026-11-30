@@ -741,12 +741,26 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-11-30):** the profile (`Profiles/fuukan.json`, the build `Age472`, writes off), the
     registry's observation and `SYS4472` snapshot, the operand access applied, the catalog scan, the extractions.
   - **Step 4, the triage, is done (2026-11-30):** every differing row has a disposition (`engine-re.md`,
-    "天結いキャッスルマイスター against 封緘のグラセスタ, triaged"). Op `0xd8`, the interval interrupt, and the new
-    ops `0x353`, `0x354` and `0x361` have handlers. Still to port from the real rows: the numbered save's 32
-    sound-effect ids, the 32 sound-effect channels, XAudio2's volume law, the xWMA decoder and the sound ops `0x35b`,
-    `0x35c`, `0x35d`, `0x35f` and `0x360`.
-  - Still to do: steps 5 to 11 of `adding-a-game.md`. A killed native run leaves a flag that makes the next start ask
-    「前回正常終了しませんでした．」; where the flag lives is not found (not `SYS4REG.INI`, not the game's registry key).
+    "天結いキャッスルマイスター against 封緘のグラセスタ, triaged"). Op `0xd8`, the interval interrupt, the new ops
+    `0x353`, `0x354` and `0x361`, and the real rows are ported: the numbered save's 32 sound-effect ids, the 32
+    sound-effect channels, XAudio2's volume law, the BGM's music route through the catalog's track list, the xWMA
+    decoder and the sound ops `0x35b`, `0x35c`, `0x35d`, `0x35f` and `0x360` (each row's "The port:"). What departs:
+    - **The release cannot play xWMA yet.** `ome_sound_decode` needs FFmpeg's `xwma` and `wav` demuxers and its
+      `wmav2` decoder, which the pinned SDK (`ffmpeg-source.json`, `ome-8.1.3-mpeg1-r1`) leaves out, so 11,573 voices
+      and 9 BGM tracks are silent in a release; a dev build plays them against a full SDK. Done when the SDK's
+      revision 2 adds the three to `configure_flags` (the `ffmpeg-sdk` workflow, run on the user's word), the pin
+      names it, and a release plays `BGM002.XWM`.
+    - **The first pass ends at the loop's end.** Godot's wave stream has one loop region, so a first pass that ends
+      elsewhere than the loop is not kept; every track's row of `global-int 0x1a1387` ends both at the same place.
+      A track played without a loop ignores the first pass's end too.
+    - **A master change reaches every source at once**, where native gives it to a source at its next volume set.
+  - **Step 5, native driving, is done (2026-11-30):** `tools/drive/fuukan.toml` and the scenario `fuukan-opening`
+    (`engine-re.md`, "Driving native AGE"). The profile reads 40 frame records, since SYSTEM4 preloads four draw
+    scripts into records 28 to 31, and writes `display:WindowFlexible` 1 for a 1600 by 900 client. A killed native
+    run leaves `$$AGE.TMP` in the profile folder, which makes the next start ask 「前回正常終了しませんでした．」; the
+    profile answers No. Native saves for step 7 are in the driver's sandbox `p3`: slot 1 on SN0000's first page, slot
+    2 on its fourth.
+  - Still to do: steps 6 to 11 of `adding-a-game.md`.
   - Done when 封緘のグラセスタ stands at P3 and M3.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).

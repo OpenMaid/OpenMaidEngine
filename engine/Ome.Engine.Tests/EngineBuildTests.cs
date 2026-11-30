@@ -26,6 +26,17 @@ public sealed class EngineBuildTests
         Assert.Equal(["string-pointer"], NativeSaveDiff.UnwrittenSections(EngineBuilds.Age438D.Rules.Saves, 20));
     }
 
+    /// <summary>A numbered save holds one sound-effect id per channel of the build's sound manager: ten through 4.60B,
+    /// 32 in AGE 4.72, whose BGM and voices move past them.</summary>
+    [Fact]
+    public void ANumberedSaveHoldsOneSoundEffectIdPerChannel()
+    {
+        foreach (EngineBuild build in EngineBuilds.All)
+            Assert.Equal(build.Rules.Audio.SoundEffectChannels, build.Rules.Saves.NumberedSoundEffects);
+        Assert.Equal(10, EngineBuilds.Age460B.Rules.Audio.SoundEffectChannels);
+        Assert.Equal(32, EngineBuilds.Age472.Rules.Audio.SoundEffectChannels);
+    }
+
     /// <summary>The glyph publisher adds the text effect's vertical offset under a cell from 4.33G on
     /// (docs/engine-re.md, "The glyph publisher grows a cell").</summary>
     [Fact]

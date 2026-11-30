@@ -93,6 +93,47 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x35b (kind)(n): a channel's fade ends at once at its level (op_0x35b_cancel_channel_fade@0x44fa10 of AGE 4.72;
+    // Audio.CancelChannelFade).
+    private StepResult OpCancelChannelFade(Instruction ins, int pc)
+    {
+        _audio.CancelChannelFade(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
+    // 0x35c (start)(length): the BGM's first pass in milliseconds (op_0x35c_set_bgm_play_range@0x465540;
+    // Audio.SetBgmPlayRange).
+    private StepResult OpSetBgmPlayRange(Instruction ins, int pc)
+    {
+        _audio.SetBgmPlayRange(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
+    // 0x35d (start)(length)(count): the BGM's loop in milliseconds; the play replaces the count
+    // (op_0x35d_set_bgm_loop_range@0x465450; Audio.SetBgmLoopRange).
+    private StepResult OpSetBgmLoopRange(Instruction ins, int pc)
+    {
+        _audio.SetBgmLoopRange(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])));
+        Read(ins.Args[2]);
+        return StepResult.Next;
+    }
+
+    // 0x35f (kind)(n)(ms): fade a playing channel in (op_0x35f_channel_fade_in@0x465cf0; Audio.FadeInChannel).
+    private StepResult OpFadeInChannel(Instruction ins, int pc)
+    {
+        _audio.FadeInChannel(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                             unchecked((int)Read(ins.Args[2])));
+        return StepResult.Next;
+    }
+
+    // 0x360 (kind)(n)(ms): fade a playing channel out (op_0x360_channel_fade_out@0x465da0; Audio.FadeOutChannel).
+    private StepResult OpFadeOutChannel(Instruction ins, int pc)
+    {
+        _audio.FadeOutChannel(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                              unchecked((int)Read(ins.Args[2])));
+        return StepResult.Next;
+    }
+
     // 0x1d5: the next 0xc4 voice plays at volume 0
     private StepResult OpMuteNextVoice(Instruction ins, int pc)
     {
@@ -222,7 +263,7 @@ public sealed partial class VirtualMachine
             return StepResult.Jump(RaiseInstructionScriptError(
                 AgeBoxMessage.Keyed(AgeBoxText.WaveLoadFailed, _audio.SoundEffectName(resourceId)), pc));
         }
-        if (IndexRefused(ins, "sound channel", channel, Audio.SoundEffectChannelCount, IndexTest.Unchecked)
+        if (IndexRefused(ins, "sound channel", channel, _audio.SoundEffectChannelCount, IndexTest.Unchecked)
             is { } refused)
             return refused;
         _audio.LoadSoundEffect(resourceId, (int)channel);
@@ -270,21 +311,21 @@ public sealed partial class VirtualMachine
     private StepResult OpSfxRelease(Instruction ins, int pc)
     {
         long channel = Read(ins.Args[0]);
-        if (IndexRefused(ins, "sound channel", channel, Audio.SoundEffectChannelCount, IndexTest.Unchecked)
+        if (IndexRefused(ins, "sound channel", channel, _audio.SoundEffectChannelCount, IndexTest.Unchecked)
             is { } refused)
             return refused;
         _audio.ReleaseSoundEffect((int)channel);
         return StepResult.Next;
     }
 
-    // 0x2bf / native SetDelay(channel, start mode, delay ms). sfx_set_delay@0x482720 traces channels of 10 and up,
-    // and its test is signed: a negative channel writes before its arrays.
+    // 0x2bf / native SetDelay(channel, start mode, delay ms). sfx_set_delay@0x482720 traces channels of 10 and up
+    // (AGE 4.72's 0x52e940 32 and up), and its test is signed: a negative channel writes before its arrays.
     private StepResult OpScheduleSfxStart(Instruction ins, int pc)
     {
         var a = ins.Args;
         long channel = Read(a[0]);
-        if (IndexRefused(ins, "sound channel", channel, Audio.SoundEffectChannelCount,
-                         IndexTest.Traced("関数：SetDelay エラー：不正なSound番号です", Audio.SoundEffectChannelCount,
+        if (IndexRefused(ins, "sound channel", channel, _audio.SoundEffectChannelCount,
+                         IndexTest.Traced("関数：SetDelay エラー：不正なSound番号です", _audio.SoundEffectChannelCount,
                                           signed: true)) is { } refused)
             return refused;
         _audio.ScheduleSoundEffectStart((int)channel, (int)Read(a[1]), Read(a[2]));

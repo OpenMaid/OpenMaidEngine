@@ -42,7 +42,8 @@ internal static class SaveInfoCommand
         NativeSaveInfo info;
         try
         {
-            info = NativeSaveInfo.Read(File.ReadAllBytes(file));
+            info = NativeSaveInfo.Read(File.ReadAllBytes(file),
+                                       identity?.NumberedSoundEffects ?? NativeNumberedSaveState.ClassicSoundEffectCount);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
                                               or UnauthorizedAccessException)

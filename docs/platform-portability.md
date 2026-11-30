@@ -54,8 +54,8 @@ Godot 4.7 .NET Linux editor and release template independently; the bootstrap ra
 `tools/build-linux-x64.sh` entry point regenerates runtime metadata, builds the pinned FFmpeg bundle, performs a
 real release export, rejects incomplete/cross-target payloads, and creates a normalized `.tar.gz` carrying the
 project license, third-party notices, build provenance, and a complete SHA-256 ledger. The final staged runtime
-passes an asset-independent headless gate before packaging success is reported: the embedded 548-opcode table
-loads and the project-owned shim resolves its local FFmpeg libraries at ABI 3. This proves artifact assembly and
+passes an asset-independent headless gate before packaging success is reported: the embedded 558-opcode table
+loads and the project-owned shim resolves its local FFmpeg libraries at ABI 4. This proves artifact assembly and
 native loading without weakening the separate installed-game/font/render/audio acceptance gates. A local Ubuntu
 20.04 WSL proof passed using isolated Python 3.11/.NET 8.0.408 toolchains; the hosted job provides those through
 its pinned setup actions.

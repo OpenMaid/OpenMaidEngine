@@ -220,7 +220,7 @@ public class SfxOpsTests
         Assert.Equal(
             [("bgm:24", true), ("bgm:24", true), ("bgm:24", true), ("bgm:24", false), ("bgm:25", false),
              ("bgm:25", true)],
-            rig.Device.Plays.Where(play => play.Channel == Audio.BgmChannel).Select(play => (play.Clip, play.Loop)));
+            rig.Device.Plays.Where(play => play.Channel == ClassicChannels.Bgm).Select(play => (play.Clip, play.Loop)));
         Assert.Equal(2, rig.Device.CommandsStartingWith("unload 11").Count);
         Assert.Equal(0, vm.Globals[currentAfterStop]);
         Assert.Equal(25, vm.Globals[currentAfterRestart]);
@@ -279,7 +279,7 @@ public class SfxOpsTests
                 (0x2, Array.Empty<Operand>()),
             }, Array.Empty<string>());
         var rig = new AudioRig();
-        var host = new EndingHost(rig.Device, Audio.BgmChannel);
+        var host = new EndingHost(rig.Device, ClassicChannels.Bgm);
         var vm = new VirtualMachine(script, table, host, build: EngineBuilds.Age433G,
                                     skipAndAuto: rig.Skip, audio: rig.Audio, tick: rig.Tick);
 

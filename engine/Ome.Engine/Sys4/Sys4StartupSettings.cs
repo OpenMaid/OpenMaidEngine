@@ -6,7 +6,7 @@ using System.Text;
 namespace Ome.Engine.Sys4;
 
 /// <summary>
-/// Ordered per-game key/value pairs stored after the base SYS4INI directory and VM metadata.
+/// Ordered per-game key/value pairs stored after the base SYS4INI directory and its BGM track lists.
 /// Unknown keys are retained so newer AGE profiles remain inspectable before they have consumers.
 /// </summary>
 public sealed class Sys4StartupSettings
@@ -155,13 +155,14 @@ public sealed class Sys4StartupSettings
         => int.TryParse(GetValueOrDefault(key)?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                out int value) ? value : fallback;
 
-    /// <summary>The catalog's trailer: the VM metadata, the settings pairs and, since AGE 4.38D, the font list
+    /// <summary>The catalog's trailer: the BGM track lists, the settings pairs and, since AGE 4.38D, the font list
     /// (docs/sys4-format-notes.md, "SYS4INI trailer"). Anything after the last block the reader knows is refused, so
     /// no game runs past bytes nobody has reversed.</summary>
     internal static Sys4StartupSettings ParseTrailer(
-        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts)
+        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts,
+        out IReadOnlyList<int> bgmTracks)
     {
-        Sys4StartupSettings settings = ReadSettings(blob, ref offset, source);
+        Sys4StartupSettings settings = ReadSettings(blob, ref offset, source, out bgmTracks);
         fonts = offset == blob.Length ? [] : ReadFonts(blob, ref offset, source);
         if (offset != blob.Length)
             throw new InvalidDataException($"{source}: the catalog trailer has {blob.Length - offset} trailing bytes");
@@ -176,15 +177,16 @@ public sealed class Sys4StartupSettings
     /// this reading.
     /// </summary>
     internal static Sys4StartupSettings ParseTrailerLeniently(
-        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts, out byte[] unread,
-        out string? problem)
+        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts,
+        out IReadOnlyList<int> bgmTracks, out byte[] unread, out string? problem)
     {
         int start = offset;
         fonts = [];
+        bgmTracks = [];
         Sys4StartupSettings settings;
         try
         {
-            settings = ReadSettings(blob, ref offset, source);
+            settings = ReadSettings(blob, ref offset, source, out bgmTracks);
         }
         catch (InvalidDataException error)
         {
@@ -215,17 +217,21 @@ public sealed class Sys4StartupSettings
         return settings;
     }
 
-    /// <summary>Reads the VM metadata and the settings pairs, and leaves <paramref name="offset"/> after them. A
+    /// <summary>Reads the BGM track lists and the settings pairs, and leaves <paramref name="offset"/> after them. A
     /// catalog may end before either (an append catalog's has neither).</summary>
-    private static Sys4StartupSettings ReadSettings(byte[] blob, ref int offset, string source)
+    private static Sys4StartupSettings ReadSettings(byte[] blob, ref int offset, string source,
+                                                    out IReadOnlyList<int> bgmTracks)
     {
+        bgmTracks = [];
         if (offset == blob.Length) return Empty;
 
-        uint vmMetadataBytes = ReadU32(blob, ref offset, source, "VM metadata length");
-        if (vmMetadataBytes > blob.Length - offset)
+        uint trackListBytes = ReadU32(blob, ref offset, source, "BGM track lists length");
+        if (trackListBytes > blob.Length - offset)
             throw new InvalidDataException(
-                $"{source}: VM metadata length {vmMetadataBytes} exceeds {blob.Length - offset} remaining bytes");
-        offset += checked((int)vmMetadataBytes);
+                $"{source}: BGM track lists length {trackListBytes} exceeds {blob.Length - offset} remaining bytes");
+        int listsEnd = offset + checked((int)trackListBytes);
+        bgmTracks = ReadBgmTrackLists(blob, offset, listsEnd, source);
+        offset = listsEnd;
         if (offset == blob.Length) return Empty;
 
         uint stringBytes = ReadU32(blob, ref offset, source, "settings string length");
@@ -253,6 +259,41 @@ public sealed class Sys4StartupSettings
             throw new InvalidDataException(
                 $"{source}: settings pair count consumed {offset} bytes through the blob, expected {end}");
         return new Sys4StartupSettings(pairs);
+    }
+
+    /// <summary>
+    /// The block engine_load_sys4ini_catalog (AGE 4.72 0x443ed0) reads after the directory: two lists, each a count
+    /// and that many packed resource ids, which it gives the two music routes (<c>ctx+0xb7678</c> and
+    /// <c>ctx+0xb767c</c>). Native reads them when the length is above 0 and reads nothing by it; in every game the
+    /// two lists fill it. The first list is empty in every game, and its route is not known, so a catalog whose first
+    /// list holds an id is refused; the second is the BGM files by track (<see cref="Sys4AssetCatalog.BgmTrackFiles"/>).
+    /// </summary>
+    private static IReadOnlyList<int> ReadBgmTrackLists(byte[] blob, int offset, int end, string source)
+    {
+        if (offset == end) return [];
+        int start = offset;
+        int first = ReadListCount(blob, ref offset, end, source, "first");
+        if (first != 0)
+            throw new InvalidDataException($"{source}: the first BGM track list holds {first} ids; no game's does");
+        int count = ReadListCount(blob, ref offset, end, source, "second");
+        var tracks = new int[count];
+        for (int i = 0; i < count; i++)
+            tracks[i] = unchecked((int)ReadU32(blob, ref offset, source, $"BGM track {i + 2}"));
+        if (offset != end)
+            throw new InvalidDataException(
+                $"{source}: the BGM track lists end {end - offset} bytes before their {end - start}-byte block does");
+        return tracks;
+    }
+
+    private static int ReadListCount(byte[] blob, ref int offset, int end, string source, string which)
+    {
+        if (end - offset < 4)
+            throw new InvalidDataException($"{source}: the {which} BGM track list's count is truncated");
+        uint count = ReadU32(blob, ref offset, source, $"{which} BGM track list count");
+        if (count > (end - offset) / 4)
+            throw new InvalidDataException(
+                $"{source}: the {which} BGM track list's {count} ids exceed its {end - offset} remaining bytes");
+        return (int)count;
     }
 
     /// <summary>

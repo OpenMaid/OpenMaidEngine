@@ -16,9 +16,37 @@ namespace Ome.Engine.Natives;
 /// 12 + <paramref name="Voices"/> channels. AGE 4.45D has three (ctx+0x14c68[3], the voice facade's per-voice arrays,
 /// ops 0x2f4 to 0x2f8); the builds before it one (docs/engine-re.md, "魔導巧殻 against 天秤のLa DEA。, triaged";
 /// <see cref="Audio.Voices"/>).</param>
+/// <param name="SoundEffectChannels">How many sound-effect channels the build's sound manager has, 0 to n - 1. A script
+/// names the BGM's channel n + 1 and voice N's n + 2 + N; channel n holds nothing. The builds through 4.60B have ten
+/// (the sound manager's 13 or 15 channels); AGE 4.72's XAudio2 manager has 32 (its 37 channels, the BGM at 0x21 and the
+/// voices from 0x22; docs/engine-re.md, "天結いキャッスルマイスター against 封緘のグラセスタ, triaged").</param>
+/// <param name="LinearVolume">Whether a level is XAudio2's linear amplitude, as in AGE 4.72, where the builds before it
+/// give DirectSound and DirectShow an attenuation of 10 dB a halving (<see cref="Model.NativeAudioVolume"/>). 4.72's
+/// source voice gets master × level / 10⁸ (xa2info_set_volume@0x53d8d0; a voice op 0x302 scaled gets scale × level /
+/// 10⁸, without the master) and its mastering voice master / 10⁴ as well (xa2_set_master_volume@0x53d430), so the
+/// master counts twice. Its movies keep DirectShow's curve with the master once (docs/engine-re.md,
+/// "天結いキャッスルマイスター against 封緘のグラセスタ, triaged").</param>
+/// <param name="BgmTrackList">Whether a BGM track names its file through the catalog's BGM track list and the sound
+/// lists, as AGE 4.72's music route does (xa2_bgm_route_play@0x4eabb0): track n below 0x1000000 is the list's entry
+/// n − 2, and track l &lt;&lt; 24 | k entry k of sound list l (ops 0x1d7 and 0x1d8). The builds before it name track n's file
+/// BGMnnn.OGG (docs/asset-resolution-re.md, "BGM").</param>
+/// <param name="ChannelFades">Whether a channel's fade and play range run as AGE 4.72's XAudio2 wrapper runs them (ops
+/// 0x35b to 0x360; <see cref="Audio.FadeInChannel"/>). Without it those ops do nothing, as native's do without
+/// XAudio2.</param>
 /// <param name="BackgroundVoices">Whether a delayed voice whose playback variant has bits 0 and 1 set is a background
 /// voice: AGE 4.45D's tick (0x4a9dc0) loops it, pauses it while another voice plays and starts it again its delay
 /// after they end, and voice_any_playing@0x404c70 does not count it. The tick of 4.43B and before (4.43B 0x4a9110,
 /// 4.24J voice_tick_delayed_playback@0x4884d0) starts it as any other (<see cref="Audio.BackgroundVoices"/>).</param>
 public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsTrack = false, int Voices = 1,
-                                bool BackgroundVoices = false);
+                                bool BackgroundVoices = false,
+                                int SoundEffectChannels = AudioRules.ClassicSoundEffectChannels,
+                                bool LinearVolume = false,
+                                bool BgmTrackList = false,
+                                bool ChannelFades = false)
+{
+    /// <summary>The sound-effect channels of every build through 4.60B.</summary>
+    public const int ClassicSoundEffectChannels = 10;
+
+    /// <summary>The most sound-effect channels a build has: AGE 4.72's.</summary>
+    public const int MaxSoundEffectChannels = 32;
+}

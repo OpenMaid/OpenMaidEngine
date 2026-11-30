@@ -40,16 +40,26 @@ public sealed record NativeNumberedSaveState(
     bool LegacyTightGfxLayout = false,
     int GraphicsRecordSize = NativeGfxSaveLayout.BaseRecordSize)
 {
-    public const int SoundEffectChannelCount = 10;
+    /// <summary>The sound-effect ids of the builds through 4.60B; AGE 4.72's save holds 32
+    /// (<see cref="SaveRules.NumberedSoundEffects"/>).</summary>
+    public const int ClassicSoundEffectCount = 10;
     public const int ResourceRecordsSize = 300 * 4;
     public const int SurfaceRecordsSize = 20_000;
     public const int GfxRecordSize = NativeGfxSaveLayout.BaseRecordSize;
 }
 
-/// <summary>AGE SaveVersion1=3 numbered-save logical payload.</summary>
+/// <summary>AGE SaveVersion1=3 numbered-save logical payload. The sound-effect block's size is the build's: ten ids
+/// through 4.60B, 32 in AGE 4.72, and everything after it lies four bytes on for each further id (4.72's
+/// context_state_serialize@0x445840: the resource records at +0x8c, the frames from 0x535c, the counts at 0x5770; docs/engine-re.md,
+/// "天結いキャッスルマイスター against 封緘のグラセスタ, triaged").</summary>
 public static class NativeNumberedSaveCodec
 {
+    // The offsets of a save with ten sound-effect ids; Shift gives a build's.
     private const int FixedPrefixSize = 0x5304;
+    private const int ResourceRecordsAt = 0x34;
+    private const int SurfaceRecordsAt = 0x4e4;
+    private const int CountsAt = 0x5718;
+    private const int AllocationConstantDwords = 0x53ea;
     private const int FrameSize = 0x414;
     private const int FixedSuffixSize = 0x414;
     private const int FrameReturnCapacity = 256;
@@ -67,8 +77,9 @@ public static class NativeNumberedSaveCodec
         int bankDwords = checked(
             state.IntegerGlobals.Count + state.FloatGlobals.Count + state.StringGlobals.Count
             + state.PointerGlobals.Count + state.FloatPointers.Count + state.StringPointers.Count);
+        int shift = Shift(state.SoundEffectResourceIds.Count);
         int totalDwords = checked(
-            cutoff * 0x105 + 0x53ea + bankDwords + stringDwords
+            cutoff * 0x105 + AllocationConstantDwords + shift / 4 + bankDwords + stringDwords
             + layout.AllocationConstantDwords + state.GfxObjects.Count * layout.AllocationDwordsPerObject);
         byte[] payload = new byte[checked((totalDwords - 2) * 4)];
 
@@ -76,13 +87,13 @@ public static class NativeNumberedSaveCodec
         WriteInt(payload, 4, state.SavedFrameOwner);
         WriteInt(payload, 8, state.BgmTrackId);
         WriteIntList(payload, 0x0c, state.SoundEffectResourceIds);
-        state.ResourceRecords.CopyTo(payload, 0x34);
-        state.SurfaceRecords.CopyTo(payload, 0x4e4);
+        state.ResourceRecords.CopyTo(payload, ResourceRecordsAt + shift);
+        state.SurfaceRecords.CopyTo(payload, SurfaceRecordsAt + shift);
 
         for (int i = 0; i < state.Frames.Count; i++)
-            WriteFrame(payload, FixedPrefixSize + i * FrameSize, state.Frames[i], i == cutoff);
+            WriteFrame(payload, FixedPrefixSize + shift + i * FrameSize, state.Frames[i], i == cutoff);
 
-        int at = checked(0x5718 + cutoff * FrameSize);
+        int at = checked(CountsAt + shift + cutoff * FrameSize);
         int[] counts =
         [
             state.IntegerGlobals.Count, state.FloatGlobals.Count, state.StringGlobals.Count,
@@ -120,21 +131,23 @@ public static class NativeNumberedSaveCodec
         return payload;
     }
 
-    public static NativeNumberedSaveState Decode(ReadOnlySpan<byte> payload, int? expectedGfxRecordSize = null)
+    /// <param name="soundEffects">The build's sound-effect ids (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
+    public static NativeNumberedSaveState Decode(ReadOnlySpan<byte> payload, int? expectedGfxRecordSize = null,
+                                                 int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
     {
-        if (payload.Length < 0x5718)
+        int shift = Shift(soundEffects);
+        if (payload.Length < CountsAt + shift)
             throw new InvalidDataException("Numbered-save layout 3 payload is truncated.");
         int cutoff = ReadNonNegative(payload, 0, "saved frame cutoff");
-        int fixedBytes = checked(0x5718 + cutoff * FrameSize);
+        int fixedBytes = checked(CountsAt + shift + cutoff * FrameSize);
         Require(payload, 0, fixedBytes, "numbered-save fixed state");
 
-        int[] soundEffects = ReadInts(
-            payload, 0x0c, NativeNumberedSaveState.SoundEffectChannelCount);
-        byte[] resources = payload.Slice(0x34, NativeNumberedSaveState.ResourceRecordsSize).ToArray();
-        byte[] surfaces = payload.Slice(0x4e4, NativeNumberedSaveState.SurfaceRecordsSize).ToArray();
+        int[] soundEffectIds = ReadInts(payload, 0x0c, soundEffects);
+        byte[] resources = payload.Slice(ResourceRecordsAt + shift, NativeNumberedSaveState.ResourceRecordsSize).ToArray();
+        byte[] surfaces = payload.Slice(SurfaceRecordsAt + shift, NativeNumberedSaveState.SurfaceRecordsSize).ToArray();
         var frames = new NativeSavedScriptFrame[cutoff + 1];
         for (int i = 0; i < frames.Length; i++)
-            frames[i] = ReadFrame(payload, FixedPrefixSize + i * FrameSize);
+            frames[i] = ReadFrame(payload, FixedPrefixSize + shift + i * FrameSize);
 
         int at = fixedBytes;
         int[] counts = ReadInts(payload, at, 6);
@@ -187,7 +200,7 @@ public static class NativeNumberedSaveCodec
         byte[] rangeRecord = payload.Slice(at + 8, gfxRecordSize).ToArray();
 
         return new NativeNumberedSaveState(
-            ReadInt(payload, 4), ReadInt(payload, 8), soundEffects, resources, surfaces, frames,
+            ReadInt(payload, 4), ReadInt(payload, 8), soundEffectIds, resources, surfaces, frames,
             integers, floats, strings, pointers, floatPointers, stringPointers, objects,
             rangeFirst, rangeCount, rangeRecord, legacyTightGfxLayout, gfxRecordSize);
     }
@@ -212,9 +225,10 @@ public static class NativeNumberedSaveCodec
     }
 
     public static NativeNumberedSaveState Empty(IReadOnlyList<NativeSavedScriptFrame> frames,
-        int gfxRecordSize = NativeGfxSaveLayout.BaseRecordSize)
+        int gfxRecordSize = NativeGfxSaveLayout.BaseRecordSize,
+        int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
         => new(
-            0, 0, new int[NativeNumberedSaveState.SoundEffectChannelCount],
+            0, 0, new int[soundEffects],
             EmptyResourceRecords(),
             EmptySurfaceRecords(),
             frames, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<string>(),
@@ -305,8 +319,8 @@ public static class NativeNumberedSaveCodec
     private static void ValidateState(NativeNumberedSaveState state)
     {
         if (state.Frames.Count == 0) throw new InvalidDataException("A numbered save requires at least one frame.");
-        if (state.SoundEffectResourceIds.Count != NativeNumberedSaveState.SoundEffectChannelCount)
-            throw new InvalidDataException("Numbered-save sound-effect channel count must be 10.");
+        if (!IsSupportedSoundEffectCount(state.SoundEffectResourceIds.Count))
+            throw new InvalidDataException("Numbered-save sound-effect channel count must be 10 or 32.");
         if (state.ResourceRecords.Length != NativeNumberedSaveState.ResourceRecordsSize)
             throw new InvalidDataException("Numbered-save resource table must be 1,200 bytes.");
         if (state.SurfaceRecords.Length != NativeNumberedSaveState.SurfaceRecordsSize)
@@ -315,6 +329,19 @@ public static class NativeNumberedSaveCodec
         if (state.RangeTransformRecord.Length != recordSize
             || state.GfxObjects.Any(item => item.Record.Length != recordSize))
             throw new InvalidDataException($"Numbered-save gfx records must be 0x{recordSize:x} bytes.");
+    }
+
+    /// <summary>The sound-effect block sizes a build is known to write: 10 through 4.60B, 32 in AGE 4.72.</summary>
+    public static bool IsSupportedSoundEffectCount(int soundEffects)
+        => soundEffects is NativeNumberedSaveState.ClassicSoundEffectCount or 32;
+
+    // How far a build's sound-effect block moves what follows it.
+    private static int Shift(int soundEffects)
+    {
+        if (!IsSupportedSoundEffectCount(soundEffects))
+            throw new ArgumentOutOfRangeException(nameof(soundEffects), soundEffects,
+                "a numbered save holds 10 or 32 sound-effect ids");
+        return (soundEffects - NativeNumberedSaveState.ClassicSoundEffectCount) * 4;
     }
 
     private static int[] ReadInts(ReadOnlySpan<byte> source, int offset, int count)

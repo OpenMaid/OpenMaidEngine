@@ -242,6 +242,11 @@ SEMANTICS: dict[int, dict] = {
     0x352: dict(name='set-live2d-fade-override', category='draw', noop=False, confidence='high', source='investigation', summary='(slot)(which)(milliseconds) - the fade-in or fade-out of the next motion a slot loads.'),
     0x353: dict(name='size-window-game-area', category='draw', noop=False, confidence='high', source='investigation', summary="(width)(height) - give the window's game area this size at 96 dpi, leaving fullscreen, unless the width or the height is already the client's."),
     0x354: dict(name='numbered-save-exists', category='control', noop=False, confidence='high', source='investigation', summary="(out)(slot) - 1 when the numbered save's file is there, else 0."),
+    0x35b: dict(name='cancel-channel-fade', category='audio', noop=False, confidence='high', source='investigation', summary="(kind)(n) - end a channel's fade at once, at the channel's level."),
+    0x35c: dict(name='set-bgm-play-range', category='audio', noop=False, confidence='high', source='investigation', summary="(start)(length) - the BGM's first pass in milliseconds, for its next play of a PCM wave."),
+    0x35d: dict(name='set-bgm-loop-range', category='audio', noop=False, confidence='high', source='investigation', summary="(start)(length)(count) - the BGM's loop in milliseconds, for its next play of a PCM wave."),
+    0x35f: dict(name='fade-in-channel', category='audio', noop=False, confidence='high', source='investigation', summary='(kind)(n)(ms) - fade a playing channel in from silence over ms milliseconds.'),
+    0x360: dict(name='fade-out-channel', category='audio', noop=False, confidence='high', source='investigation', summary='(kind)(n)(ms) - fade a playing channel out to silence over ms milliseconds.'),
     0x361: dict(name='store-shared-profile-int-range', category='control', noop=False, confidence='high', source='investigation', summary="(cell)(count) - op 0x1a2 for count global integer cells from the cell on: each cell's value into the shared SAVE.DAT profile under its own global index's key."),
 }
 INFERRED = SEMANTICS  # compatibility alias for older external tooling

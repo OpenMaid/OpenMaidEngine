@@ -27,6 +27,16 @@ public static class NativeAudioVolume
     /// <summary>Native attenuation in decibels.</summary>
     public static float ToDecibels(int basisPoints) => ToMillibels(basisPoints) / 100.0f;
 
+    /// <summary>AGE 4.72's: a level as XAudio2's linear amplitude, level / 10000 (xa2info_set_volume@0x53d8d0), in
+    /// decibels: 20 log10 of it, so a halving costs 6 dB. Level 0 is silence, the floor
+    /// <see cref="ToDecibels"/> gives it too.</summary>
+    public static float ToLinearDecibels(int basisPoints)
+    {
+        if (basisPoints <= 0) return SilentMillibels / 100.0f;
+        int level = Math.Min(basisPoints, AudioMixerSettings.MaximumVolume);
+        return Math.Max(SilentMillibels / 100.0f, (float)(20.0 * Math.Log10(level / 10_000.0)));
+    }
+
     /// <summary>Native interpolation of a BGM fade (bgm_fade_tick@0x464960): progress 0..100 points between the
     /// committed level and the target, in integer basis points.</summary>
     public static int InterpolateFade(int from, int to, int progressPoints)

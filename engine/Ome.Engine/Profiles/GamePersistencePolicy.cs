@@ -84,7 +84,8 @@ public sealed record GamePersistencePolicy
             BankDimensions: BankDimensions,
             NumberedGfxRecordSize: engineSaves.NumberedGfxRecordSize,
             LegacyGameIds: LegacyGameIds,
-            NumberedSaveKeepsFloats: engineSaves.KeepsFloatSections(packed % 100));
+            NumberedSaveKeepsFloats: engineSaves.KeepsFloatSections(packed % 100),
+            NumberedSoundEffects: engineSaves.NumberedSoundEffects);
 }
 
 /// <summary>All Godot-owned writable locations and native persistence policy for one selection.</summary>

@@ -83,6 +83,47 @@ public class NativeNumberedSaveCodecTests
         Assert.Throws<InvalidDataException>(() => NativeNumberedSaveCodec.Decode(encoded));
     }
 
+    /// <summary>AGE 4.72's save holds 32 sound-effect ids, and everything after them lies 0x58 bytes on
+    /// (context_state_serialize@0x445840): the resource records at +0x8c, the frames from 0x535c, the counts at 0x5770
+    /// plus 0x414 a frame past the first.</summary>
+    [Fact]
+    public void ThirtyTwoSoundEffectIdsMoveTheRestOfTheLayout()
+    {
+        var frames = new[]
+        {
+            new NativeSavedScriptFrame(-1, 0x11, new[] { 2 }, 8, 7),
+            new NativeSavedScriptFrame(0, 0x3389, Array.Empty<int>(), 3, -1),
+        };
+        NativeNumberedSaveState classic = NativeNumberedSaveCodec.Empty(frames, 0x2e4) with
+        {
+            BgmTrackId = 9,
+            IntegerGlobals = new[] { 12, -3 },
+            StringGlobals = new[] { "save" },
+        };
+        NativeNumberedSaveState wide = classic with { SoundEffectResourceIds = Enumerable.Range(100, 32).ToArray() };
+        Assert.Equal(32, NativeNumberedSaveCodec.Empty(frames, 0x2e4, soundEffects: 32).SoundEffectResourceIds.Count);
+
+        byte[] classicBytes = NativeNumberedSaveCodec.Encode(classic);
+        byte[] wideBytes = NativeNumberedSaveCodec.Encode(wide);
+
+        Assert.Equal(classicBytes.Length + 0x58, wideBytes.Length);
+        Assert.Equal(131, BinaryPrimitives.ReadInt32LittleEndian(wideBytes.AsSpan(0x0c + 31 * 4)));
+        Assert.Equal(-1, BinaryPrimitives.ReadInt32LittleEndian(wideBytes.AsSpan(0x8c)));     // resource record 0's id
+        Assert.Equal(classicBytes.AsSpan(0x34, 0x5304 - 0x34).ToArray(), wideBytes.AsSpan(0x8c, 0x5304 - 0x34).ToArray());
+        Assert.Equal(classicBytes.AsSpan(0x5304, 2 * 0x414).ToArray(), wideBytes.AsSpan(0x535c, 2 * 0x414).ToArray());
+        Assert.Equal(2, BinaryPrimitives.ReadInt32LittleEndian(wideBytes.AsSpan(0x5770 + 0x414)));   // the integers
+        Assert.Equal(classicBytes.AsSpan(0x5718).ToArray(), wideBytes.AsSpan(0x5770).ToArray());
+
+        NativeNumberedSaveState decoded = NativeNumberedSaveCodec.Decode(wideBytes, 0x2e4, soundEffects: 32);
+        Assert.Equal(wide.SoundEffectResourceIds, decoded.SoundEffectResourceIds);
+        Assert.Equal(wide.IntegerGlobals, decoded.IntegerGlobals);
+        Assert.Equal(0x3389u, decoded.Frames[1].ScriptId);
+        Assert.Equal(wideBytes, NativeNumberedSaveCodec.Encode(decoded));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NativeNumberedSaveCodec.Decode(wideBytes, 0x2e4, soundEffects: 11));
+        Assert.Throws<InvalidDataException>(() => NativeNumberedSaveCodec.Encode(
+            classic with { SoundEffectResourceIds = new int[11] }));
+    }
+
     [Fact]
     public void HistoryTailRoundTripsLogicalEntriesRecordsAndCp932Text()
     {

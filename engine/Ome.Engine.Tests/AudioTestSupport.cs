@@ -35,6 +35,13 @@ internal sealed class RecordingAudioDevice : IAudioDevice
         }
     }
 
+    public void Play(int channel, bool loop, float volumeDb, int playId, AudioPlayRange range)
+    {
+        lock (_lock)
+            Commands.Add($"range {channel} {range.StartMs} {range.LengthMs} {range.LoopStartMs} {range.LoopLengthMs}");
+        Play(channel, loop, volumeDb, playId);
+    }
+
     public void Play(int channel, bool loop, float volumeDb, int playId)
     {
         lock (_lock)
@@ -110,7 +117,7 @@ internal sealed class RecordingAudioDevice : IAudioDevice
     }
 
     /// <summary>The ids of the BGM tracks played (from <see cref="TestAudioAssets"/>' names).</summary>
-    public List<long> BgmTracks => PlayedOn(Audio.BgmChannel).Select(TestAudioAssets.IdOf).ToList();
+    public List<long> BgmTracks => PlayedOn(ClassicChannels.Bgm).Select(TestAudioAssets.IdOf).ToList();
 
     /// <summary>The voices played: id and whether at volume 0.</summary>
     public List<(long Id, bool Muted)> Voices
@@ -118,7 +125,7 @@ internal sealed class RecordingAudioDevice : IAudioDevice
         get
         {
             lock (_lock)
-                return Plays.Where(play => play.Channel == Audio.VoiceChannel)
+                return Plays.Where(play => play.Channel == ClassicChannels.Voice)
                     .Select(play => (TestAudioAssets.IdOf(play.Clip), play.VolumeDb <= NativeAudioVolume.ToDecibels(0)))
                     .ToList();
         }
@@ -140,6 +147,13 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
     public AudioClip? Bgm(long trackId) => Clip("bgm", trackId, AudioEncoding.OggVorbis);
     public AudioClip? Voice(long voiceId) => Clip("voice", voiceId, AudioEncoding.OggVorbis);
     public AudioClip? SoundEffect(long resourceId) => Clip("sfx", resourceId, AudioEncoding.Wave);
+
+    /// <summary>The catalog's BGM files by track (AGE 4.72's music route).</summary>
+    public IReadOnlyList<int> BgmTrackFiles { get; init; } = [];
+
+    /// <summary>A BGM file by its resource id, <c>file:id</c>: an xWMA file from id 1000 on, else a PCM wave.</summary>
+    public AudioClip? BgmFile(long resourceId)
+        => Clip("file", resourceId, resourceId >= 1000 ? AudioEncoding.Wma : AudioEncoding.Wave);
 
     private AudioClip? Clip(string kind, long id, AudioEncoding encoding)
         => missing.Contains(id) ? null : new AudioClip($"{kind}:{id}", [], encoding);
@@ -185,4 +199,12 @@ internal sealed class AudioRig
         Clock.Advance(milliseconds / 1000.0);
         Tick.Service();
     }
+}
+
+/// <summary>The channels a script names in a build with ten sound-effect channels (every build through 4.60B): the
+/// BGM's 11 and voice 0's 12 (<see cref="Ome.Engine.Natives.Audio.BgmChannel"/>).</summary>
+internal static class ClassicChannels
+{
+    public const int Bgm = 11;
+    public const int Voice = 12;
 }

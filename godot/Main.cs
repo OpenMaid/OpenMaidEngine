@@ -684,7 +684,7 @@ public partial class Main : Godot.Control
         _movies = new Movies(_graphics, new ResourceMovieAssets(resources), new FfmpegMovieDecoderFactory(),
                              new GodotAudioStreamDevice(this, _audioOutputLatencySeconds),
                              _catalog.StartupSettings.DependMovieSound, timeline: _timeline,
-                             print: message => GD.Print(message));
+                             print: message => GD.Print(message), streamVolumeDb: _audio.MovieStreamVolumeDb);
         // The text native (milestone 10) draws with the selected gameplay rasterizer, and with the Unicode one while a
         // language is active; it reads its message settings from SYS4REG.INI.
         int glyphCacheCapacity = portableTextPolicy?.GlyphMaskCacheCapacity ?? 2048;
@@ -718,7 +718,8 @@ public partial class Main : Godot.Control
             liveTextRedraw: engineBuild.Rules.Text.LiveTextRedraw,
             liveTextRedrawFirstLayout: engineBuild.Rules.Text.LiveTextRedrawFirstLayout,
             liveTextRedrawClearsEmptyLayouts: engineBuild.Rules.Text.LiveTextRedrawClearsEmptyLayouts,
-            fontSizes: engineBuild.Rules.Text.FontSizes);
+            fontSizes: engineBuild.Rules.Text.FontSizes,
+            redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen);
         // The input and waits native (milestone 11) runs every wait the VM blocks in, over the natives above; the lifted
         // host keeps what is left (the cursor, the Auto delays' seed and the message settings' shutdown write).
         _waits = new InputAndWaits(skipAndAuto, _audio, tick, _graphics, _movies, _shell, _text, _clock, _locator,

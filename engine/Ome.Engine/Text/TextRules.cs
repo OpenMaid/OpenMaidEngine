@@ -62,6 +62,12 @@ namespace Ome.Engine.Text;
 /// <param name="FontSizes">How ops 0x75 and 0x197 turn a size into the height of the font they create: 4.15D, 4.24J
 /// and 4.24N take a pixel off an odd size and 32 and make 33 31; 4.33G and later draw the size as written
 /// (<see cref="FontSizeRule"/>).</param>
+/// <param name="RedrawRestartsPen">Whether op 0x82's redraw (text_redraw_retained_group), in aspect mode 0 with
+/// <c>display:VirtualFullScreenType</c> other than 2, sets the pen after each character of a record to the record's
+/// left plus that character's extent: the next character draws there, and the right it writes back is the left plus
+/// the last character's extent. 4.33G (<c>0x4553c0</c>), 4.38D, 4.43B, 4.45D, 4.46E, 4.48I and 4.60B do (4.60B
+/// <c>0x466dce</c>); 4.72 adds each extent to the pen (<c>0x4acb6f</c>), as the other cases of every build do. The
+/// builds before 4.33G were not read for it.</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -72,7 +78,8 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                LiveTextRedraw LiveTextRedraw = LiveTextRedraw.None,
                                int LiveTextRedrawFirstLayout = 0,
                                bool LiveTextRedrawClearsEmptyLayouts = false,
-                               FontSizeRule FontSizes = FontSizeRule.Adjusted);
+                               FontSizeRule FontSizes = FontSizeRule.Adjusted,
+                               bool RedrawRestartsPen = false);
 
 /// <summary>
 /// What a build draws again when <c>message:UseAntiFont</c> changes (text_set_use_anti_font) and when the screen mode

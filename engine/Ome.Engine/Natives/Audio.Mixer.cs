@@ -51,17 +51,70 @@ public sealed partial class Audio
     private void ApplyMixer(AudioMixerSettingsSnapshot snapshot)
     {
         for (int category = 0; category < AudioMixerSettings.CategoryCount; category++)
-            ApplyBusVolume(category, snapshot.Volumes[category]);
+            ApplyBusVolume(category, snapshot.Volumes[category], snapshot.Volumes[(int)AudioMixerCategory.Master]);
         for (int category = (int)AudioMixerCategory.Music; category < AudioMixerSettings.CategoryCount; category++)
             if (BusOf(category) is { } bus) _device.SetBusMuted(bus, !snapshot.Routes[category]);
     }
 
     private void ApplyBusVolume(int category, int basisPoints)
     {
+        _mixer.TryGetVolume((int)AudioMixerCategory.Master, out int master);
+        ApplyBusVolume(category, basisPoints, category == (int)AudioMixerCategory.Master ? basisPoints : master);
+    }
+
+    private void ApplyBusVolume(int category, int basisPoints, int masterBasisPoints)
+    {
         if (BusOf(category) is not { } bus) return;
         // -1 is native's unconfigured sentinel: the sound object's level stays at full.
-        _device.SetBusVolume(bus, NativeAudioVolume.ToDecibels(basisPoints < 0 ? FullLevel : basisPoints));
+        int level = Level(basisPoints);
+        float db = Db(level);
+        // AGE 4.72's master is on the mastering voice and on every source voice: the bus counts it twice.
+        if (_linearVolume && category == (int)AudioMixerCategory.Master) db = Math.Max(2 * db, Db(0));
+        _device.SetBusVolume(bus, db);
+        if (!_linearVolume) return;
+        if (category == (int)AudioMixerCategory.Master)
+        {
+            for (int voice = 0; voice < _voices; voice++)
+                if (_voiceLoaded[voice] && _voiceChannelScaled[voice])
+                    _device.SetVolume(VoiceChannel + voice, VoiceChannelDb(voice));
+            for (int route = 1; route < AudioMixerSettings.CategoryCount; route++)
+            {
+                _mixer.TryGetVolume(route, out int routeLevel);
+                PublishMovieStreamDb(route, routeLevel, level);
+            }
+        }
+        else PublishMovieStreamDb(category, basisPoints, masterBasisPoints);
     }
+
+    private static int Level(int basisPoints) => basisPoints < 0 ? FullLevel : basisPoints;
+
+    // The master's share of a source voice under AGE 4.72's law.
+    private float MasterSourceDb()
+    {
+        _mixer.TryGetVolume((int)AudioMixerCategory.Master, out int master);
+        return Db(Level(master));
+    }
+
+    // A movie's stream volume under AGE 4.72's law: its movies keep DirectShow's curve with the master once
+    // (route volume × master / 10⁴, movie_put_volume@0x4e2fb0), and the port's buses give it the linear law with the
+    // master twice, so the stream takes the difference. Where either level is silent, the buses already are.
+    private void PublishMovieStreamDb(int category, int basisPoints, int masterBasisPoints)
+    {
+        int level = Level(basisPoints), master = Level(masterBasisPoints);
+        float db = level == 0 || master == 0
+            ? 0f
+            : NativeAudioVolume.ToDecibels((int)((long)level * master / FullLevel))
+              - 2 * NativeAudioVolume.ToLinearDecibels(master) - NativeAudioVolume.ToLinearDecibels(level);
+        Volatile.Write(ref _movieStreamDbBits[category], BitConverter.SingleToInt32Bits(db));
+    }
+
+    /// <summary>The volume a movie's stream through a category's bus takes on top of the buses: 0 dB but under AGE
+    /// 4.72's law, where its movies keep DirectShow's curve (<see cref="AudioRules.LinearVolume"/>). Any thread may ask;
+    /// the movie native applies it each frame.</summary>
+    public float MovieStreamVolumeDb(int category)
+        => (uint)category < AudioMixerSettings.CategoryCount
+            ? BitConverter.Int32BitsToSingle(Volatile.Read(ref _movieStreamDbBits[category]))
+            : 0f;
 
     private void ApplyRoute(int category, bool enabled)
     {
@@ -72,8 +125,8 @@ public sealed partial class Audio
                 RestartBgmForRoute(enabled);
                 break;
             case AudioMixerCategory.SoundEffect when !enabled:
-                // sound_set_sfx_route_enabled@0x408010 stops channels 0..9 and leaves their delayed starts, which the
-                // tick uses up without playing while the route stays off.
+                // sound_set_sfx_route_enabled@0x408010 stops channels 0..9 (AGE 4.72's 0x447cd0 0..31) and leaves
+                // their delayed starts, which the tick uses up without playing while the route stays off.
                 for (int channel = 0; channel < SoundEffectChannelCount; channel++) StopChannel(channel);
                 break;
             case AudioMixerCategory.Voice when !enabled:

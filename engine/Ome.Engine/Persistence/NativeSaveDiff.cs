@@ -65,8 +65,11 @@ public static class NativeSaveDiff
 
     /// <param name="unwritten">Sections of a numbered save to leave out of the comparison
     /// (<see cref="UnwrittenSections"/>); null compares every section.</param>
+    /// <param name="soundEffects">The sound-effect ids the engine build's numbered save holds
+    /// (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
     public static NativeSaveComparison Compare(NativeSaveDocument a, NativeSaveDocument b,
-                                               IReadOnlyCollection<string>? unwritten = null)
+                                               IReadOnlyCollection<string>? unwritten = null,
+                                               int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
@@ -76,8 +79,8 @@ public static class NativeSaveDiff
         string? error = null;
         try
         {
-            left = NativeNumberedSaveCodec.Decode(a.Payload);
-            right = NativeNumberedSaveCodec.Decode(b.Payload);
+            left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects);
+            right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects);
         }
         catch (InvalidDataException exception)
         {

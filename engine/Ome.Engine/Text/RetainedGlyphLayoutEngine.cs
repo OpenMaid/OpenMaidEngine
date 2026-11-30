@@ -361,7 +361,8 @@ public sealed class RetainedGlyphLayoutEngine
     /// <paramref name="penRights"/>, it adds each record's pen after its last character, the right native writes back
     /// (4.45D @0x463b40): a text record's pen moves as its glyphs are laid out, a ruby record's by the ruby size for a
     /// double-byte character and half of it for a single byte (<c>+0x355d8</c>), and a record with no text keeps its
-    /// left.
+    /// left. With <paramref name="restartsPen"/>, a text record in aspect mode 0 draws each character at its left plus
+    /// the extent of the character before it (<c>TextRules.RedrawRestartsPen</c>).
     /// </summary>
     public IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> RenderRedraw(
         RgbaImage destination,
@@ -370,7 +371,8 @@ public sealed class RetainedGlyphLayoutEngine
         bool antialias,
         RubyLayoutRules rules,
         AspectFontRealization? fontRealization = null,
-        IList<int>? penRights = null)
+        IList<int>? penRights = null,
+        bool restartsPen = false)
     {
         ArgumentNullException.ThrowIfNull(records);
         var cells = new List<(AdvRetainedGlyphRecord, bool)>();
@@ -395,6 +397,24 @@ public sealed class RetainedGlyphLayoutEngine
                         pen = checked(pen + (CharacterCells.HalfCells(character.Value) == 1 ? size / 2 : size));
                     penRights.Add(pen);
                 }
+                continue;
+            }
+            if (restartsPen && record.Style.AspectMode == 0)
+            {
+                int pen = record.Rect.Left;
+                foreach (System.Text.Rune character in record.Text.EnumerateRunes())
+                {
+                    GlyphTextLayoutResult one = Render(
+                        destination,
+                        new GlyphTextLayoutOptions(
+                            pen, record.Rect.Top, pen, int.MaxValue, int.MaxValue,
+                            WrapHorizontally: false, record.Style, FontRealization: fontRealization),
+                        ImmediateSurfaceTextRenderer.CreateRequests(
+                            character.ToString(), record.Style, policy, antialias, fontRealization, _fontSizes));
+                    foreach (AdvRetainedGlyphRecord cell in one.Records) cells.Add((cell, false));
+                    pen = checked(record.Rect.Left + (one.CursorX - pen));
+                }
+                penRights?.Add(pen);
                 continue;
             }
             GlyphTextLayoutResult drawn = Render(

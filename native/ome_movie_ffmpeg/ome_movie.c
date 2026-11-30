@@ -16,7 +16,7 @@
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 
-#define OME_MOVIE_ABI_VERSION 3u
+#define OME_MOVIE_ABI_VERSION 4u
 #define OME_MOVIE_IO_BUFFER_SIZE 32768
 #define OME_MOVIE_ERROR_SIZE 512
 
@@ -878,6 +878,196 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
             return OME_MOVIE_ERROR;
         }
     }
+}
+
+static void sound_error(char *buffer, size_t size, const char *operation, int ffmpeg_error) {
+    char detail[AV_ERROR_MAX_STRING_SIZE] = {0};
+    if (av_strerror(ffmpeg_error, detail, sizeof(detail)) < 0)
+        snprintf(detail, sizeof(detail), "FFmpeg error %d", ffmpeg_error);
+    if (buffer != NULL && size != 0) snprintf(buffer, size, "%s: %s", operation, detail);
+}
+
+/* Appends one converted block to the growing PCM buffer. */
+static int sound_append(int16_t **pcm, int64_t *frames, int64_t *capacity, int channels,
+    SwrContext *swr, const uint8_t **input, int input_samples) {
+    int needed = swr_get_out_samples(swr, input_samples);
+    if (needed < 0) return needed;
+    if (*frames + needed > *capacity) {
+        int64_t grown = *capacity > 0 ? *capacity : 65536;
+        while (grown < *frames + needed) {
+            if (grown > INT64_MAX / 2) return AVERROR(ENOMEM);
+            grown *= 2;
+        }
+        if ((uint64_t)grown > SIZE_MAX / sizeof(int16_t) / (size_t)channels) return AVERROR(ENOMEM);
+        int16_t *larger = (int16_t *)av_realloc(*pcm, (size_t)grown * (size_t)channels * sizeof(int16_t));
+        if (larger == NULL) return AVERROR(ENOMEM);
+        *pcm = larger;
+        *capacity = grown;
+    }
+    uint8_t *output = (uint8_t *)(*pcm + *frames * channels);
+    int converted = swr_convert(swr, &output, needed, input, input_samples);
+    if (converted < 0) return converted;
+    *frames += converted;
+    return 0;
+}
+
+int32_t OME_MOVIE_CALL ome_sound_decode(const uint8_t *bytes, size_t length, int16_t **out_pcm,
+    ome_sound_info *out_info, char *error_buffer, size_t error_buffer_size) {
+    if (out_pcm != NULL) *out_pcm = NULL;
+    if (out_info != NULL) memset(out_info, 0, sizeof(*out_info));
+    if (bytes == NULL || length == 0 || out_pcm == NULL || out_info == NULL) {
+        copy_error(error_buffer, error_buffer_size, "invalid sound decode arguments");
+        return OME_MOVIE_INVALID_ARGUMENT;
+    }
+    if (length > SIZE_MAX - AV_INPUT_BUFFER_PADDING_SIZE) {
+        copy_error(error_buffer, error_buffer_size, "sound payload is too large");
+        return OME_MOVIE_ERROR;
+    }
+
+    int32_t status = OME_MOVIE_ERROR;
+    int result = 0;
+    uint8_t *payload = NULL, *io_buffer = NULL;
+    AVIOContext *io = NULL;
+    AVFormatContext *format = NULL;
+    AVCodecContext *codec = NULL;
+    AVPacket *packet = NULL;
+    AVFrame *frame = NULL;
+    SwrContext *swr = NULL;
+    int16_t *pcm = NULL;
+    int64_t frames = 0, capacity = 0;
+    ome_movie_io_state state;
+
+    payload = (uint8_t *)av_mallocz(length + AV_INPUT_BUFFER_PADDING_SIZE);
+    io_buffer = (uint8_t *)av_malloc(OME_MOVIE_IO_BUFFER_SIZE);
+    format = avformat_alloc_context();
+    packet = av_packet_alloc();
+    frame = av_frame_alloc();
+    if (payload == NULL || io_buffer == NULL || format == NULL || packet == NULL || frame == NULL) {
+        copy_error(error_buffer, error_buffer_size, "sound decoder allocation failed");
+        goto done;
+    }
+    memcpy(payload, bytes, length);
+    state.payload = payload;
+    state.payload_size = length;
+    state.position = 0;
+    io = avio_alloc_context(io_buffer, OME_MOVIE_IO_BUFFER_SIZE, 0, &state, read_packet, NULL, seek_payload);
+    if (io == NULL) {
+        copy_error(error_buffer, error_buffer_size, "sound I/O allocation failed");
+        goto done;
+    }
+    io_buffer = NULL;   /* the context owns it */
+    format->pb = io;
+    format->flags |= AVFMT_FLAG_CUSTOM_IO;
+    result = avformat_open_input(&format, NULL, NULL, NULL);
+    if (result < 0) {
+        format = NULL;   /* freed by the failed open */
+        sound_error(error_buffer, error_buffer_size, "open sound file", result);
+        goto done;
+    }
+    result = avformat_find_stream_info(format, NULL);
+    if (result < 0) {
+        sound_error(error_buffer, error_buffer_size, "read sound stream info", result);
+        goto done;
+    }
+    const AVCodec *decoder = NULL;
+    int stream_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, &decoder, 0);
+    if (stream_index < 0 || decoder == NULL) {
+        sound_error(error_buffer, error_buffer_size, "find sound stream",
+            stream_index < 0 ? stream_index : AVERROR_DECODER_NOT_FOUND);
+        goto done;
+    }
+    codec = avcodec_alloc_context3(decoder);
+    if (codec == NULL) {
+        copy_error(error_buffer, error_buffer_size, "sound decoder allocation failed");
+        goto done;
+    }
+    result = avcodec_parameters_to_context(codec, format->streams[stream_index]->codecpar);
+    if (result >= 0) result = avcodec_open2(codec, decoder, NULL);
+    if (result < 0) {
+        sound_error(error_buffer, error_buffer_size, "open sound decoder", result);
+        goto done;
+    }
+    int channels = codec->ch_layout.nb_channels >= 2 ? 2 : 1;
+    if (codec->sample_rate <= 0 || codec->ch_layout.nb_channels <= 0) {
+        copy_error(error_buffer, error_buffer_size, "sound stream has no rate or channels");
+        goto done;
+    }
+    AVChannelLayout output_layout;
+    av_channel_layout_default(&output_layout, channels);
+    result = swr_alloc_set_opts2(&swr, &output_layout, AV_SAMPLE_FMT_S16, codec->sample_rate,
+        &codec->ch_layout, codec->sample_fmt, codec->sample_rate, 0, NULL);
+    if (result >= 0) result = swr_init(swr);
+    if (result < 0) {
+        sound_error(error_buffer, error_buffer_size, "set up the PCM conversion", result);
+        goto done;
+    }
+
+    int input_eof = 0;
+    for (;;) {
+        result = avcodec_receive_frame(codec, frame);
+        if (result >= 0) {
+            result = sound_append(&pcm, &frames, &capacity, channels, swr,
+                (const uint8_t **)frame->extended_data, frame->nb_samples);
+            av_frame_unref(frame);
+            if (result < 0) {
+                sound_error(error_buffer, error_buffer_size, "convert sound to PCM", result);
+                goto done;
+            }
+            continue;
+        }
+        if (result == AVERROR_EOF) break;
+        if (result != AVERROR(EAGAIN)) {
+            sound_error(error_buffer, error_buffer_size, "decode sound", result);
+            goto done;
+        }
+        if (input_eof) break;
+        result = av_read_frame(format, packet);
+        if (result == AVERROR_EOF) {
+            input_eof = 1;
+            result = avcodec_send_packet(codec, NULL);
+        } else if (result >= 0) {
+            if (packet->stream_index == stream_index) result = avcodec_send_packet(codec, packet);
+            av_packet_unref(packet);
+        }
+        if (result < 0 && result != AVERROR(EAGAIN) && result != AVERROR_EOF) {
+            sound_error(error_buffer, error_buffer_size, "read sound", result);
+            goto done;
+        }
+    }
+    /* What the resampler still holds. */
+    result = sound_append(&pcm, &frames, &capacity, channels, swr, NULL, 0);
+    if (result < 0) {
+        sound_error(error_buffer, error_buffer_size, "flush the PCM conversion", result);
+        goto done;
+    }
+
+    out_info->sample_rate = codec->sample_rate;
+    out_info->channels = channels;
+    out_info->frame_count = frames;
+    if (frames > 0) {
+        *out_pcm = pcm;
+        pcm = NULL;
+    }
+    status = 0;
+
+done:
+    av_free(pcm);
+    swr_free(&swr);
+    av_frame_free(&frame);
+    av_packet_free(&packet);
+    avcodec_free_context(&codec);
+    if (format != NULL) avformat_close_input(&format);
+    if (io != NULL) {
+        av_freep(&io->buffer);
+        avio_context_free(&io);
+    }
+    av_free(io_buffer);
+    av_free(payload);
+    return status;
+}
+
+void OME_MOVIE_CALL ome_sound_free(int16_t *pcm) {
+    av_free(pcm);
 }
 
 const char *OME_MOVIE_CALL ome_movie_last_error(const ome_movie *movie) {

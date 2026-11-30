@@ -536,7 +536,7 @@ if (command == "audio")
     var sceneKey = Path.GetFileNameWithoutExtension(sceneName).ToUpperInvariant();
     var res = new ResourceMap(
         catalog, assetStore, Console.Error.WriteLine, assetOptions.AllowBmpAsAgf);
-    var trace = new AudioTrace(res);
+    var trace = new AudioTrace(res, engineBuild.Rules.Audio.SoundEffectChannels + 1);
     var skip = SkipAndAuto.WithSystemClock();
     var audio = new Audio(trace, trace, new FrameClock(), skip, new AudioMixerSettings(), settleFadesAtOnce: true,
                           rules: engineBuild.Rules.Audio);
@@ -954,8 +954,9 @@ sealed class TraceSetup : IDisposable
 
 /// <summary>The `audio` diagnostic: the audio native's lookups and BGM commands, in order. A lookup is a start the
 /// native made (it looks a sound up only to start it); the BGM channel's play gives its mode, and its unload a stop or
-/// a release. Sound effects are not traced.</summary>
-sealed class AudioTrace(ResourceMap res) : IAudioAssets, IAudioDevice
+/// a release. Sound effects are not traced. <paramref name="bgmChannel"/> is the build's BGM channel
+/// (<see cref="Audio.BgmChannel"/>).</summary>
+sealed class AudioTrace(ResourceMap res, int bgmChannel) : IAudioAssets, IAudioDevice
 {
     private readonly ResourceAudioAssets _assets = new(res, Console.Error.WriteLine);
     private readonly Queue<AudioChannelEnded> _ended = new();
@@ -981,7 +982,7 @@ sealed class AudioTrace(ResourceMap res) : IAudioAssets, IAudioDevice
 
     public void Play(int channel, bool loop, float volumeDb, int playId)
     {
-        if (channel == Audio.BgmChannel && !loop && Events.Count > 0 && Events[^1].Kind == "play-bgm")
+        if (channel == bgmChannel && !loop && Events.Count > 0 && Events[^1].Kind == "play-bgm")
             Events[^1] = Events[^1] with { Kind = "play-bgm-once" };
         _ended.Enqueue(new AudioChannelEnded(channel, playId));   // nothing plays: every play ends at once
     }
@@ -990,7 +991,7 @@ sealed class AudioTrace(ResourceMap res) : IAudioAssets, IAudioDevice
 
     public void Unload(int channel)
     {
-        if (channel == Audio.BgmChannel) Events.Add(("stop-bgm", 0, ""));
+        if (channel == bgmChannel) Events.Add(("stop-bgm", 0, ""));
     }
 
     public void SetPaused(int channel, bool paused) { }

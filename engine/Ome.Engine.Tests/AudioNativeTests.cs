@@ -98,10 +98,10 @@ public class AudioNativeTests
         rig.Advance(500);
         Assert.Equal(during, rig.Audio.CurrentBgmTrack);
         Assert.Equal(Volume(5000), rig.Device.CommandsStartingWith("volume 11")[^1]);   // the fade goes on
-        Assert.True(rig.Device.IsLoaded(Audio.BgmChannel));
+        Assert.True(rig.Device.IsLoaded(ClassicChannels.Bgm));
         rig.Advance(500);
         Assert.Equal(0, rig.Audio.CurrentBgmTrack);
-        Assert.False(rig.Device.IsLoaded(Audio.BgmChannel));
+        Assert.False(rig.Device.IsLoaded(ClassicChannels.Bgm));
 
         rig.Audio.PlayBgm(5);
         rig.Audio.FadeBgm(1, 1000, zeroTargetClearsTrack: true);   // only a target of zero
@@ -142,7 +142,7 @@ public class AudioNativeTests
         rig.Advance(500);
 
         rig.Audio.SetBgmTrack(7);   // the fade to zero ends: the source goes and the track clears, then 7 is set
-        Assert.False(rig.Device.IsLoaded(Audio.BgmChannel));
+        Assert.False(rig.Device.IsLoaded(ClassicChannels.Bgm));
         Assert.Equal(7, rig.Audio.CurrentBgmTrack);
     }
 
@@ -167,8 +167,8 @@ public class AudioNativeTests
         rig.Audio.RestartBgm(6, 0);
         rig.Audio.PlayVoice(10);
         rig.Audio.ArmVoiceBgmDuckRelease();
-        rig.Device.End(Audio.BgmChannel);
-        rig.Device.End(Audio.VoiceChannel);
+        rig.Device.End(ClassicChannels.Bgm);
+        rig.Device.End(ClassicChannels.Voice);
         rig.Device.Commands.Clear();
         rig.Advance(0);
         Assert.Equal(["load 11 Music bgm:6", $"play 11 bgm:6 once {Silent}"], rig.Device.CommandsStartingWith("load").Concat(rig.Device.CommandsStartingWith("play")));
@@ -205,7 +205,7 @@ public class AudioNativeTests
             rig.Audio.PlayVoice(10);
             Assert.Equal([Volume(100)], rig.Device.CommandsStartingWith("volume 11"));
             rig.Audio.ArmVoiceBgmDuckRelease();
-            rig.Device.End(Audio.VoiceChannel);
+            rig.Device.End(ClassicChannels.Voice);
             rig.Advance(0);   // the end is reported and the release starts: 100 steps of one point
             rig.Advance(10);
             Assert.Equal(Volume(NativeAudioVolume.InterpolateFade(100, 10000, 1)),
@@ -234,7 +234,7 @@ public class AudioNativeTests
         // It arms a fade and ticks it to its end, after the arm's restarts: a track played once that has run out plays
         // again from its start, at the duck level.
         rig.Audio.RestartBgm(6, 0);
-        rig.Device.End(Audio.BgmChannel);
+        rig.Device.End(ClassicChannels.Bgm);
         rig.Tick.Service();
         rig.Device.Commands.Clear();
         rig.Audio.PlayVoice(11);
@@ -250,7 +250,7 @@ public class AudioNativeTests
         rig.Audio.PlayVoice(10);
         rig.Device.Commands.Clear();
 
-        rig.Device.End(Audio.VoiceChannel);
+        rig.Device.End(ClassicChannels.Voice);
         rig.Advance(2000);
         Assert.Empty(rig.Device.Commands);   // ended, but not armed: BGM stays ducked between lines
 
@@ -271,7 +271,7 @@ public class AudioNativeTests
         rig.Audio.PlayVoice(10);
         Assert.Empty(rig.Device.CommandsStartingWith("volume 11"));
         rig.Audio.ArmVoiceBgmDuckRelease();
-        rig.Device.End(Audio.VoiceChannel);
+        rig.Device.End(ClassicChannels.Voice);
         rig.Advance(3000);
         Assert.Equal(Volume(8000), rig.Device.CommandsStartingWith("volume 11")[^1]);   // no duck, so no release to full
     }
@@ -365,12 +365,12 @@ public class AudioNativeTests
     {
         var rig = new AudioRig();
         rig.Audio.PlayVoice(10);
-        rig.Device.End(Audio.VoiceChannel);   // reported, but not yet taken
+        rig.Device.End(ClassicChannels.Voice);   // reported, but not yet taken
         rig.Audio.PlayVoice(11);
         rig.Tick.Service();
         Assert.True(rig.Audio.IsVoicePlaying);   // the report was of voice 10
 
-        rig.Device.End(Audio.VoiceChannel);
+        rig.Device.End(ClassicChannels.Voice);
         rig.Tick.Service();
         Assert.False(rig.Audio.IsVoicePlaying);
     }
@@ -387,13 +387,13 @@ public class AudioNativeTests
 
         Assert.True(rig.Audio.TrySetRouteEnabled((int)AudioMixerCategory.Music, false));
         Assert.Equal(["stop 11", "bus-mute Music True"], rig.Device.Commands);
-        Assert.False(rig.Audio.IsChannelPlaying(Audio.BgmChannel));
+        Assert.False(rig.Audio.IsChannelPlaying(ClassicChannels.Bgm));
         Assert.False(rig.Audio.BgmPaused);
 
         rig.Device.Commands.Clear();
         Assert.True(rig.Audio.TrySetRouteEnabled((int)AudioMixerCategory.Music, true));
         Assert.Equal(["load 11 Music bgm:5", "play 11 bgm:5 loop 0.0dB", "bus-mute Music False"], rig.Device.Commands);
-        Assert.True(rig.Audio.IsChannelPlaying(Audio.BgmChannel));
+        Assert.True(rig.Audio.IsChannelPlaying(ClassicChannels.Bgm));
     }
 
     [Fact]
@@ -462,7 +462,7 @@ public class AudioNativeTests
         Assert.True(rig.Audio.TrySetRouteEnabled((int)AudioMixerCategory.Music, true));
         // No retained track to start again: the source goes at each change, as bgm_stop_release runs at each.
         Assert.Equal(["unload 11", "bus-mute Music True", "unload 11", "bus-mute Music False"], rig.Device.Commands);
-        Assert.False(rig.Audio.IsChannelPlaying(Audio.BgmChannel));
+        Assert.False(rig.Audio.IsChannelPlaying(ClassicChannels.Bgm));
     }
 
     [Fact]
@@ -499,12 +499,12 @@ public class AudioNativeTests
     {
         // The DirectSound backend's BGM stop only stops channel 11's buffer, which keeps the track.
         var rig = new AudioRig();
-        Assert.False(rig.Audio.ChannelHoldsSound(Audio.BgmChannel));
+        Assert.False(rig.Audio.ChannelHoldsSound(ClassicChannels.Bgm));
         rig.Audio.PlayBgm(5);
         rig.Audio.FadeBgm(5000, 0);
         rig.Device.Commands.Clear();
 
-        rig.Audio.StartSoundEffect(Audio.BgmChannel, 0);
+        rig.Audio.StartSoundEffect(ClassicChannels.Bgm, 0);
         string half = RecordingAudioDevice.Db(NativeAudioVolume.ToDecibels(5000));
         Assert.Equal([$"play 11 bgm:5 once {half}"], rig.Device.Commands);
         // The Music route starts the retained track again with the retained start mode, not the op's, at full level.
@@ -514,9 +514,9 @@ public class AudioNativeTests
 
         rig.Audio.StopBgm();
         rig.Device.Commands.Clear();
-        rig.Audio.StartSoundEffect(Audio.BgmChannel, 1);
+        rig.Audio.StartSoundEffect(ClassicChannels.Bgm, 1);
         Assert.Equal(["load 11 Music bgm:5", "play 11 bgm:5 loop 0.0dB"], rig.Device.Commands);
-        Assert.True(rig.Audio.IsChannelPlaying(Audio.BgmChannel));
+        Assert.True(rig.Audio.IsChannelPlaying(ClassicChannels.Bgm));
         Assert.Equal(0, rig.Audio.CurrentBgmTrack);
     }
 
@@ -524,14 +524,14 @@ public class AudioNativeTests
     public void ChannelTwelvePlaysTheLastVoiceAgainAtItsLevelWithTheOpsStartModeAsItsVariant()
     {
         var rig = new AudioRig();
-        rig.Audio.StartSoundEffect(Audio.VoiceChannel, 0);   // no voice yet
+        rig.Audio.StartSoundEffect(ClassicChannels.Voice, 0);   // no voice yet
         Assert.Empty(rig.Device.Commands);
         rig.Audio.MuteNextVoice();
         rig.Audio.PlayVoice(10);
         rig.Audio.ResetMessageVoiceState();
         rig.Device.Commands.Clear();
 
-        rig.Audio.StartSoundEffect(Audio.VoiceChannel, 1);
+        rig.Audio.StartSoundEffect(ClassicChannels.Voice, 1);
 
         Assert.Equal([$"play 12 voice:10 once {RecordingAudioDevice.Db(NativeAudioVolume.ToDecibels(0))}"],
                      rig.Device.Commands);
@@ -552,8 +552,8 @@ public class AudioNativeTests
         Assert.Empty(rig.Device.Commands);
 
         Assert.True(rig.Audio.TrySetRouteEnabled((int)AudioMixerCategory.SoundEffect, false));
-        rig.Audio.StartSoundEffect(Audio.BgmChannel, 0);
-        rig.Audio.StartSoundEffect(Audio.VoiceChannel, 0);
+        rig.Audio.StartSoundEffect(ClassicChannels.Bgm, 0);
+        rig.Audio.StartSoundEffect(ClassicChannels.Voice, 0);
         Assert.Empty(rig.Device.CommandsStartingWith("play"));
     }
 
@@ -588,7 +588,7 @@ public class AudioNativeTests
         Assert.Equal(7, rig.Audio.CurrentBgmTrack);   // the fade to zero ended before the restore: it cannot clear 7
 
         rig.Audio.RestoreSaved(0, new long[10]);
-        Assert.False(rig.Device.IsLoaded(Audio.BgmChannel));
+        Assert.False(rig.Device.IsLoaded(ClassicChannels.Bgm));
         Assert.Equal(0, rig.Audio.CurrentBgmTrack);
     }
 
@@ -600,7 +600,7 @@ public class AudioNativeTests
         rig.Device.Commands.Clear();
         rig.Audio.PlayBgm(9);
         Assert.Empty(rig.Device.Commands);
-        Assert.True(rig.Audio.IsChannelPlaying(Audio.BgmChannel));
+        Assert.True(rig.Audio.IsChannelPlaying(ClassicChannels.Bgm));
 
         var empty = new AudioRig(assets: new ResourceAudioAssets(HeadlessNativesTests.EmptyResources()));
         empty.Audio.PlayBgm(0x1234);
@@ -638,5 +638,184 @@ public class AudioNativeTests
 
         rig.Audio.PlayVoice(11);
         Assert.Equal([(11L, false)], rig.Device.Voices);
+    }
+
+    /// <summary>AGE 4.72's sound manager has 32 sound-effect channels: a script loads channel 30, names the BGM's
+    /// channel 33 (0x21) and voice 0's 34 (0x22), and a numbered save keeps 32 sound effects
+    /// (docs/engine-re.md, "天結いキャッスルマイスター against 封緘のグラセスタ, triaged").</summary>
+    [Fact]
+    public void Age472HasThirtyTwoSoundEffectChannelsAndTheBgmAndVoicesAfterThem()
+    {
+        AudioRig rig = Age472Rig(24, 25);
+        Assert.Equal((32, 33, 34, 37), (rig.Audio.SoundEffectChannelCount, rig.Audio.BgmChannel,
+                                        rig.Audio.VoiceChannel, rig.Audio.ChannelCount));
+
+        rig.Audio.LoadSoundEffect(40, 30);
+        rig.Audio.StartSoundEffect(30, startMode: 0);
+        rig.Audio.PlayBgm(2);
+        rig.Audio.PlayVoice(11);
+        Assert.Equal(["sfx:40"], rig.Device.PlayedOn(30));
+        Assert.Equal(["file:24"], rig.Device.PlayedOn(33));
+        Assert.Equal(["voice:11"], rig.Device.PlayedOn(34));
+        Assert.True(rig.Audio.ChannelHoldsSound(33));
+        Assert.False(rig.Audio.ChannelHoldsSound(32));   // the channel before the BGM's holds nothing
+
+        rig.Audio.StartSoundEffect(33, startMode: 1);    // a start of the BGM's channel plays its track again
+        Assert.Equal(["file:24", "file:24"], rig.Device.PlayedOn(33));
+
+        NativeNumberedSaveState saved = rig.Audio.WriteSaveRecords(
+            NativeNumberedSaveCodec.Empty([new NativeSavedScriptFrame(-1, 0, [], 0, -1)], soundEffects: 32));
+        Assert.Equal(32, saved.SoundEffectResourceIds.Count);
+        Assert.Equal(40, saved.SoundEffectResourceIds[30]);
+        Assert.Equal(2, saved.BgmTrackId);
+    }
+
+    /// <summary>AGE 4.72's law: a level is a linear amplitude (6 dB a halving, where DirectSound's curve costs 10), and
+    /// the master counts twice, once on the source voice and once on the mastering voice; a voice op 0x302 scaled has
+    /// no master on its source, and a movie keeps DirectShow's curve with the master once.</summary>
+    [Fact]
+    public void Age472LevelsAreLinearAndTheMasterCountsTwice()
+    {
+        Assert.Equal(-6.02f, NativeAudioVolume.ToLinearDecibels(5000), 0.01f);
+        Assert.Equal(-20.0f, NativeAudioVolume.ToLinearDecibels(1000), 0.01f);
+        Assert.Equal(NativeAudioVolume.ToDecibels(0), NativeAudioVolume.ToLinearDecibels(0));
+
+        var rig = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age472.Rules.Audio);
+        Assert.True(rig.Audio.TrySetVolume((int)AudioMixerCategory.Music, 5000));
+        Assert.True(rig.Audio.TrySetVolume((int)AudioMixerCategory.Master, 5000));
+        Assert.Equal(["bus-volume Music -6.0dB", "bus-volume Master -12.0dB"], rig.Device.CommandsStartingWith("bus-volume"));
+
+        // The movie through the Music bus: DirectShow's -20 dB for 2500, of which the buses give -18.
+        Assert.Equal(-20.0f - (-12.04f - 6.02f), rig.Audio.MovieStreamVolumeDb((int)AudioMixerCategory.Music), 0.01f);
+        Assert.Equal(0f, Audio.Silent(SkipAndAuto.WithSystemClock()).MovieStreamVolumeDb((int)AudioMixerCategory.Music));
+
+        rig.Audio.PlayVoice(11);
+        rig.Device.Commands.Clear();
+        rig.Audio.SetVoiceVolume(0, 5000);   // the scale's -6 dB, the master's source share given back
+        Assert.Equal(["volume 34 0.0dB"], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        Assert.True(rig.Audio.TrySetVolume((int)AudioMixerCategory.Master, 10_000));
+        Assert.Equal(["volume 34 -6.0dB"], rig.Device.CommandsStartingWith("volume"));
+
+        var classic = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age460B.Rules.Audio);
+        Assert.True(classic.Audio.TrySetVolume((int)AudioMixerCategory.Master, 5000));
+        Assert.Equal(["bus-volume Master -10.0dB"], classic.Device.CommandsStartingWith("bus-volume"));
+    }
+
+    private static AudioRig Age472Rig(params int[] trackFiles)
+        => new(assets: new TestAudioAssets { BgmTrackFiles = trackFiles }, rules: Ome.Engine.Vm.EngineBuilds.Age472.Rules.Audio);
+
+    private static string Volume(int channel, float db) => $"volume {channel} {RecordingAudioDevice.Db(db)}";
+
+    /// <summary>AGE 4.72's music route (xa2_bgm_route_play@0x4eabb0): track n is the catalog list's file n − 2, and
+    /// track l &lt;&lt; 24 | k sound list l's entry k; a track past the list, or an empty entry, plays nothing. The builds
+    /// before it name the file by the track.</summary>
+    [Fact]
+    public void Age472NamesABgmTracksFileThroughTheCatalogsListAndTheSoundLists()
+    {
+        AudioRig rig = Age472Rig(7, 8);
+        rig.Audio.PlayBgm(3);
+        Assert.Equal(["file:8"], rig.Device.PlayedOn(33));
+        rig.Audio.PlayBgm(4);                                   // past the list
+        rig.Audio.PlayBgm(1);
+        Assert.Equal(["file:8"], rig.Device.PlayedOn(33));
+
+        Assert.Equal(0, rig.Audio.ResetSoundList(1));
+        Assert.Equal(0x1000001, rig.Audio.AddToSoundList(1, 0x3000002));
+        rig.Audio.PlayBgm(0x1000001);
+        rig.Audio.PlayBgm(0x1000002);                           // past the sound list
+        rig.Audio.PlayBgm(0x2000001);                           // no list 2
+        Assert.Equal(["file:8", "file:50331650"], rig.Device.PlayedOn(33));
+
+        var classic = new AudioRig(assets: new TestAudioAssets { BgmTrackFiles = [7, 8] });
+        classic.Audio.PlayBgm(3);
+        Assert.Equal(["bgm:3"], classic.Device.PlayedOn(11));
+    }
+
+    /// <summary>Ops 0x35c and 0x35d keep the BGM's first pass and loop for every later play of a PCM wave
+    /// (xa2info_stream_begin_with_loop_points@0x53dbb0); an xWMA track plays whole, and a build without XAudio2's
+    /// wrapper keeps nothing.</summary>
+    [Fact]
+    public void Age472KeepsTheBgmPlayRangeForItsPlaysOfAPcmWave()
+    {
+        AudioRig rig = Age472Rig(7, 1000);
+        rig.Audio.SetBgmPlayRange(0, 126107);
+        rig.Audio.SetBgmLoopRange(5000, 121107);
+        rig.Audio.PlayBgm(2);
+        Assert.Equal(["range 33 0 126107 5000 121107"], rig.Device.CommandsStartingWith("range"));
+        rig.Device.Commands.Clear();
+        rig.Audio.StartSoundEffect(33, startMode: 1);           // the channel's own start plays the range too
+        Assert.Equal(["range 33 0 126107 5000 121107"], rig.Device.CommandsStartingWith("range"));
+        rig.Device.Commands.Clear();
+        rig.Audio.PlayBgm(3);                                   // xWMA
+        Assert.Empty(rig.Device.CommandsStartingWith("range"));
+        Assert.Equal(["file:7", "file:7", "file:1000"], rig.Device.PlayedOn(33));
+
+        var classic = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age460B.Rules.Audio);
+        classic.Audio.SetBgmPlayRange(0, 1000);
+        classic.Audio.PlayBgm(2);
+        Assert.Empty(classic.Device.CommandsStartingWith("range"));
+    }
+
+    /// <summary>Ops 0x35f and 0x360 (xa2info_fade_tick@0x53a900): a fade in starts silent, a step comes at most every
+    /// 101 ms, linear in amplitude, and the end gives the channel's level; a fade out ends silent with the channel
+    /// playing; op 0x35b ends a running fade at the channel's level; a stop ends a fade, and a channel that does not
+    /// play takes none.</summary>
+    [Fact]
+    public void Age472FadesAChannelInAndOutInStepsOf101Ms()
+    {
+        AudioRig rig = Age472Rig(7);
+        float silent = NativeAudioVolume.ToLinearDecibels(0);
+        rig.Audio.PlayBgm(2);
+        rig.Device.Commands.Clear();
+        rig.Audio.FadeInChannel(1, 0, 1000);
+        Assert.Equal([Volume(33, silent)], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        rig.Advance(500);
+        Assert.Equal([Volume(33, -6.02f)], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        rig.Advance(100);                                       // under 101 ms since the step
+        Assert.Empty(rig.Device.CommandsStartingWith("volume"));
+        rig.Audio.FadeInChannel(1, 0, 1000);                    // a fade runs: nothing
+        rig.Advance(1);
+        Assert.Equal([Volume(33, (float)(20 * Math.Log10(0.601)))], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        rig.Advance(500);
+        Assert.Equal([Volume(33, 0f)], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        rig.Advance(500);
+        Assert.Empty(rig.Device.CommandsStartingWith("volume"));   // ended
+
+        rig.Audio.LoadSoundEffect(40, 0);
+        rig.Audio.StartSoundEffect(0, startMode: 0);
+        rig.Device.Commands.Clear();
+        rig.Audio.FadeOutChannel(0, 0, 1000);
+        Assert.Empty(rig.Device.CommandsStartingWith("volume"));
+        rig.Advance(250);
+        Assert.Equal([Volume(0, -2.50f)], rig.Device.CommandsStartingWith("volume"));
+        rig.Device.Commands.Clear();
+        rig.Audio.CancelChannelFade(0, 0);
+        Assert.Equal([Volume(0, 0f)], rig.Device.CommandsStartingWith("volume"));
+        rig.Audio.FadeOutChannel(0, 0, 1000);
+        rig.Advance(1000);
+        Assert.True(rig.Audio.IsChannelPlaying(0));
+        rig.Device.Commands.Clear();
+        rig.Audio.CancelChannelFade(0, 0);                       // no fade runs: the channel stays silent
+        Assert.Empty(rig.Device.CommandsStartingWith("volume"));
+
+        rig.Audio.FadeOutChannel(1, 0, 1000);
+        rig.Audio.StopBgm();
+        rig.Advance(200);
+        rig.Device.Commands.Clear();
+        rig.Audio.FadeInChannel(1, 0, 1000);                    // not playing: nothing
+        rig.Audio.FadeInChannel(0, -1, 1000);
+        rig.Audio.FadeInChannel(3, 0, 1000);
+        Assert.Empty(rig.Device.CommandsStartingWith("volume"));
+
+        var classic = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age460B.Rules.Audio);
+        classic.Audio.PlayBgm(2);
+        classic.Device.Commands.Clear();
+        classic.Audio.FadeInChannel(1, 0, 1000);
+        Assert.Empty(classic.Device.CommandsStartingWith("volume"));
     }
 }

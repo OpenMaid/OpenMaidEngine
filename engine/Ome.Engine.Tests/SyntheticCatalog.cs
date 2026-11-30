@@ -27,8 +27,10 @@ internal static class SyntheticCatalog
                                string title)
         => Wrap(Expanded(pairs, includeTrailer: true, fileNames), magic, title);
 
+    /// <param name="bgmTrackLists">The block after the directory, the BGM track lists (none by default).</param>
     public static byte[] Expanded(
-        (string Key, string Value)[] pairs, bool includeTrailer = true, IReadOnlyList<string>? fileNames = null)
+        (string Key, string Value)[] pairs, bool includeTrailer = true, IReadOnlyList<string>? fileNames = null,
+        byte[]? bgmTrackLists = null)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Encoding cp932 = Encoding.GetEncoding(932);
@@ -47,7 +49,9 @@ internal static class SyntheticCatalog
         }
         if (!includeTrailer) return blob.ToArray();
 
-        AddU32(blob, 0); // VM metadata bytes
+        bgmTrackLists ??= [];
+        AddU32(blob, checked((uint)bgmTrackLists.Length));   // the BGM track lists' bytes
+        blob.AddRange(bgmTrackLists);
         var strings = new List<byte>();
         foreach (var pair in pairs)
         {
