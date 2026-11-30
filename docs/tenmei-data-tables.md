@@ -1847,7 +1847,7 @@ through the chain tables a load rebuilds, while the saved grids keep the old map
   (UNITECH): what reads them is not decoded. `awakening_goal_notices` is 1 for every goal.
 - CPINIT's pictures: which of the eight a battle draws where (the `CP…`, `CB…`, `CI…` and `CR…` files) is read from
   the asset names only; the battle slot cells they go into (`G[0x8f00f]`, `G[0x8f0a5]`, `G[0x8f109]`, `G[0xd895c]`)
-  are battle's.
+  are not traced into the battle's drawing.
 - HP and SP: the two pools are taken to be HP and SP from the skills' texts and the current-under-maximum clamps; no
   text names a pool's cell. `class_equip_masks` is taken to be the item kinds a class may equip (SETADAPT), and the
   six terrain adaptation names to be the columns of `class_terrain_adaptation`.
