@@ -1,0 +1,392 @@
+# 天冥のコンキスタ's entity declarations: what the project site publishes of the game's data (game data export spec
+# §5). Hand-edited; tools/entities_build.py checks it against vm-map/globals-tenmei.toml (its tables, their
+# [table.refs], its globals), vm-map/patch-points-tenmei.toml and the profile's saved prefix, and writes
+# build/games/tenmei/entities.json for the exporter. The tables are described in docs/tenmei-data-tables.md.
+#
+# The conventions are 封緘のグラセスタ's (vm-map/entities-fuukan.toml): scripts named without the `$n$` prefix and
+# `.BIN`; the story flags and scenes that gate a record left to the modder data; a field published when it means
+# something to a player, so sort keys, routines, voices, animations, sound and sprite machinery stay modder data; what a
+# value means left to the registry's value facets; and a note only where the label and value leave a reader guessing.
+# A field whose meaning the data document does not state, or states only as likely or inferred, is not published.
+#
+# The registry names no column of the seven-stat rows of a unit and a class, so they are published column by column,
+# each labelled with the game's word: 0 腕力, 1 魔力, 2 敏捷, 3 技量, 4 幸運, 5 防御 (BRINIT's condition lines,
+# docs/tenmei-data-tables.md, "EBINIT (units)"); column 6 has no name in any text and is left out. The stat rows of an
+# item and a skill have the registry's column names.
+#
+# Left out of the kinds that are published, and why:
+# - A unit's sex is 1 to 3, of which only the voice settings read 1 and 2 as male and female; its HP and SP and their
+#   growth rest on the reading that its two pools are HP and SP, its gauge maximum on a gauge whose use is not decoded,
+#   and its race name is med; its voice character, append stamp and sort key are machinery. EBINIT has no picture.
+# - A class's terrain adaptations rest on the reading that INIT2's six names are its columns, and its move, jump, HP
+#   and SP bonuses and growth and its equip masks are med; its level cap is 60 for every class (99 with the appends'
+#   bonus); its picture is med, the screen that shows it not decoded, so no class picture is published; its sort key,
+#   listed flag and voices are machinery. A class change's condition lines are strings of a joined table, which the
+#   export publishes only as a kind's own text, and its material's faction, sex and least stats are what they spell.
+# - An item's kind is a number within its class, named by AFINIT's grid by class, which a values_from cannot name (and
+#   the grid is med); its required sex and area shape are med (the shapes are not decoded); its move bonus and carry
+#   exclusion are never written and its unread mark is read by no script; its sort key, list mark and battle animation
+#   are machinery. Of its growth (IMINIT) only the skills are published: the experience a level needs and the stat rows
+#   per level (a row of 72) have no facet that names their columns.
+# - A skill's group is named by a row of AFINIT's grid that depends on its kind; the stats its fire condition compares
+#   and its chance comes from are codes the registry names only in part; its range and reach are stored plus 1, with 0
+#   the item's, which published bare would mislead; its area shape is med, its knockback and capture flags low, and
+#   its move, HP and SP bonuses never written; its sort key, book flag, chance cap, fired-count drop and battle
+#   animation are machinery.
+# - A stage's goal lines are med; its briefing (STINIT2) and its missions' texts are strings keyed by the stage in other
+#   tables, which the export publishes only as a kind's own text, so a mission's kind, target and count, which its text
+#   states, are left out with them; its background, overlays, weather, tint and voice are the field's drawing, its map
+#   and unit variant the keys of the on-demand MPINIT and USINIT, its BGM, sort key and side flag CAMP's machinery, its
+#   route bits and required and barring flags the story's, and its ORGANIZE flag low.
+# - An awakening goal's scene names a scene, which is no kind; its notice is med, its sort key the list's, and its state
+#   saved.
+# - A land kind's colour is med and its draw flag low.
+# - A glossary or character book entry's line conditions and unlock marks are the story's; six character book entries
+#   (11, 12 and 20 to 23) have no picture.
+#
+# What is not a kind here, and why:
+# - The speakers and voice settings (CNINIT, CVINIT), the scenes (SCINIT, SCJUMP), the extras room (CGINIT, SPINIT,
+#   MUINIT, SNINIT, EUINIT), the options and new-game settings (INITCONFIG, OPINIT1, OPINIT2, GSINIT), the tutorials
+#   (TUINIT, TUMES) and AFINIT's grids are story, play or name lists; the routines and the battle animations (RTINIT,
+#   BTANINIT2, BTANINIT) are machinery.
+# - The field's object kinds (OBINIT): most of their flags are med or low, and their pictures are sprite sheets.
+# - The on-demand tables: the map and the unit setup in play (MPINIT, USINIT, by current_map_id), a class's battle look
+#   (CPINIT) and an effect's parts (BTANINIT) are written for the map, class or effect in play; no loader is declared
+#   for them yet, so a stage lists no enemies.
+# - The roster (ADDUNIT) is the player's saved state.
+
+[export]
+# The tables as the game plays with them: INIT2's exit, after every layer (tenmei.boot.data_ready).
+boot = { script = "INIT2", read_at = "tenmei.boot.data_ready" }
+# The scripts whose stored values may be published: INIT2, the *INIT and *INIT2 table scripts and their `$n$` updates,
+# and AUTORUN, which the appends' drivers are.
+builders = ["INIT2", "*INIT", "*INIT2", "AUTORUN"]
+# Never builders, whatever matches them: the CG gallery and the scene replays.
+excluded_builders = ["CGINIT", "SPINIT"]
+# The pictures the site shows blurred until a click: nudity, by catalog name. Found by looking at every picture the
+# declarations publish: on 2026-11-30 18 pictures, the character book's standing pictures CS…, the revealing ones
+# (CS002AAB, CS005AAA, CS006AAA, CS007AAB, CS008AAG, CS010AAA, $2$CS011AAA) enlarged and cropped. None shows a nipple,
+# a bare bottom or a naked figure: cups, cloth and armour lie over the breasts and the groin, so the list is empty.
+explicit_pictures = []
+
+# A unit (EBINIT) is a character, an enemy or a story variant; a character is a unit below 100, and its class is
+# 10 × unit + 1.
+[[kind]]
+id = "unit"
+table = "unit"
+about = "Every character and enemy: faction, class, starting level, stats and their growth, and the items and skills it starts with."
+exists = "name"
+title = "name"
+fields = [
+    "faction", "class", "start_level", "base_stats.0", "base_stats.1", "base_stats.2", "base_stats.3", "base_stats.4",
+    "base_stats.5", "stat_growth.0", "stat_growth.1", "stat_growth.2", "stat_growth.3", "stat_growth.4",
+    "stat_growth.5", "initial_equipment", "initial_skills",
+]
+filters = ["faction"]
+qualifiers = ["class", "start_level"]
+
+[kind.labels]
+start_level = "Starting level"
+"base_stats.0" = "腕力"
+"base_stats.1" = "魔力"
+"base_stats.2" = "敏捷"
+"base_stats.3" = "技量"
+"base_stats.4" = "幸運"
+"base_stats.5" = "防御"
+"stat_growth.0" = "腕力 a level"
+"stat_growth.1" = "魔力 a level"
+"stat_growth.2" = "敏捷 a level"
+"stat_growth.3" = "技量 a level"
+"stat_growth.4" = "幸運 a level"
+"stat_growth.5" = "防御 a level"
+initial_equipment = "Starting items"
+initial_skills = "Starting skills"
+
+[kind.notes]
+"base_stats.0" = "The stat at level 0, before the class's bonuses."
+"stat_growth.0" = "In hundredths of a point a level; the class's growth is added to it."
+initial_equipment = "A joining character gets them and equips each its class allows."
+
+[kind.referenced_as]
+class = "Units of this class"
+initial_equipment = "Starting item of"
+initial_skills = "Starting skill of"
+
+# A class (CLINIT): a character's own classes are 10 × unit + 1 and on, the summonable classes 501 to 973. The class
+# change rule that leads to it (BRINIT) is keyed by the class, so it is published with it.
+[[kind]]
+id = "class"
+table = "class"
+about = "Every class: faction, stat bonuses, growth and caps, its weapon and skills, the class change that leads to it, and what summoning it costs."
+exists = "name"
+title = "name"
+joins = ["class_change"]
+fields = [
+    "faction", "stat_bonuses.0", "stat_bonuses.1", "stat_bonuses.2", "stat_bonuses.3", "stat_bonuses.4",
+    "stat_bonuses.5", "stat_growth.0", "stat_growth.1", "stat_growth.2", "stat_growth.3", "stat_growth.4",
+    "stat_growth.5", "stat_caps.0", "stat_caps.1", "stat_caps.2", "stat_caps.3", "stat_caps.4", "stat_caps.5",
+    "default_weapon", "skills", "skill_levels", "research_requirement", "summon_cost", "class_change.cost",
+    "class_change.source_class", "class_change.level",
+]
+filters = ["faction"]
+
+[kind.labels]
+"stat_bonuses.0" = "腕力"
+"stat_bonuses.1" = "魔力"
+"stat_bonuses.2" = "敏捷"
+"stat_bonuses.3" = "技量"
+"stat_bonuses.4" = "幸運"
+"stat_bonuses.5" = "防御"
+"stat_growth.0" = "腕力 a level"
+"stat_growth.1" = "魔力 a level"
+"stat_growth.2" = "敏捷 a level"
+"stat_growth.3" = "技量 a level"
+"stat_growth.4" = "幸運 a level"
+"stat_growth.5" = "防御 a level"
+"stat_caps.0" = "腕力 cap"
+"stat_caps.1" = "魔力 cap"
+"stat_caps.2" = "敏捷 cap"
+"stat_caps.3" = "技量 cap"
+"stat_caps.4" = "幸運 cap"
+"stat_caps.5" = "防御 cap"
+default_weapon = "Weapon"
+skills = "Skills"
+skill_levels = "Skill levels"
+research_requirement = "Research needed"
+summon_cost = "Summon cost"
+"class_change.cost" = "Class change cost"
+"class_change.source_class" = "Changes from"
+"class_change.level" = "Least levels"
+
+[kind.notes]
+"stat_growth.0" = "In hundredths of a point a level, added to the unit's growth."
+"stat_caps.0" = "With 第二部 and 第三部 installed, as here, each cap holds the 10 points their bonuses add."
+default_weapon = "The weapon the class fights with when the unit equips none."
+skills = "The first is learned with the class; the others at the levels beside them."
+skill_levels = "The level each of the skills after the first is learned at; the first column is unused."
+research_requirement = "The research points a summonable class needs before it can be summoned."
+summon_cost = "The money the first summon costs; each later one costs a fifth more."
+"class_change.source_class" = "The class the unit must have, then the class the material, the unit the change consumes, must have."
+"class_change.level" = "The unit's least level, then the material's."
+
+[kind.referenced_as]
+default_weapon = "Weapon of"
+skills = "Classes that learn it"
+"class_change.source_class" = "Changes into"
+
+[[kind]]
+id = "item"
+table = "item"
+about = "Every item: goods, weapons, armour and accessories, with whom they act on, their range, bonuses, stats, what they restore and the skill they give."
+exists = "name"
+title = "name"
+joins = ["item_growth"]
+text = ["lines"]
+fields = [
+    "item_class", "wearers", "target_kind", "magic", "range_minimum", "range_maximum", "reach_up", "reach_down",
+    "jump_bonus", "hp_bonus", "sp_bonus", "stats.hit", "stats.evasion", "stats.critical", "stats.critical_evasion",
+    "stats.physical_attack", "stats.magic_attack", "stats.physical_defense", "stats.magic_defense", "hp_restore",
+    "sp_restore", "skill", "item_growth.skills",
+]
+filters = ["item_class", "target_kind"]
+
+[kind.labels]
+item_class = "Class"
+lines = "Description"
+wearers = "Characters"
+target_kind = "Acts on"
+magic = "Attacks with magic"
+range_minimum = "Least range"
+range_maximum = "Greatest range"
+reach_up = "Reach up"
+reach_down = "Reach down"
+jump_bonus = "Jump"
+hp_bonus = "ＨＰ"
+sp_bonus = "ＳＰ"
+"stats.hit" = "Hit"
+"stats.evasion" = "Evasion"
+"stats.critical" = "Critical"
+"stats.critical_evasion" = "Critical evasion"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+hp_restore = "ＨＰ回復"
+sp_restore = "ＳＰ回復"
+skill = "Gives skill"
+"item_growth.skills" = "Skills by level"
+
+[kind.notes]
+wearers = "The characters allowed to equip it, up to five; with none listed anyone may."
+reach_up = "How far above the user's height a target may stand."
+reach_down = "How far below the user's height a target may stand."
+"item_growth.skills" = "The skill the item gives in place of its own once its level passes the column's number."
+
+[kind.referenced_as]
+wearers = "Items only it may equip"
+skill = "Given by items"
+"item_growth.skills" = "Given by grown items"
+
+[[kind]]
+id = "skill"
+table = "skill"
+about = "Every skill: techniques, magic, the skills that fire in a fight and those always in force, with whom they act on, their stats, healing and ＳＰ cost."
+exists = "name"
+title = "name"
+text = ["lines"]
+fields = [
+    "kind", "target_kind", "charm", "chance_percent", "adaptations.0", "adaptations.1", "adaptations.2",
+    "adaptations.3", "adaptations.4", "adaptations.5", "jump_bonus", "stats.hit", "stats.evasion", "stats.critical",
+    "stats.critical_evasion", "stats.physical_attack", "stats.magic_attack", "stats.physical_defense",
+    "stats.magic_defense", "hp_regen", "sp_regen", "heal_amount", "sp_cost",
+]
+filters = ["kind", "target_kind"]
+
+[kind.labels]
+lines = "Description"
+target_kind = "Acts on"
+charm = "Charm"
+chance_percent = "Chance to fire (%)"
+"adaptations.0" = "空中適応"
+"adaptations.1" = "地上適応"
+"adaptations.2" = "水上適応"
+"adaptations.3" = "雪原適応"
+"adaptations.4" = "溶岩適応"
+"adaptations.5" = "荒地適応"
+jump_bonus = "Jump"
+"stats.hit" = "Hit"
+"stats.evasion" = "Evasion"
+"stats.critical" = "Critical"
+"stats.critical_evasion" = "Critical evasion"
+"stats.physical_attack" = "Physical attack"
+"stats.magic_attack" = "Magic attack"
+"stats.physical_defense" = "Physical defense"
+"stats.magic_defense" = "Magic defense"
+hp_regen = "ＨＰ regenerated"
+sp_regen = "ＳＰ regenerated"
+heal_amount = "ＨＰ healed"
+sp_cost = "ＳＰ cost"
+
+[kind.notes]
+charm = "Only a unit of the player's side may use it."
+chance_percent = "A percentage of one of the user's stats; 0 fires without a roll."
+"adaptations.0" = "Added to the unit's adaptation to the terrain."
+sp_cost = "Written as a negative number, the ＳＰ taken."
+
+# A stage (STINIT), with its missions' rewards (MIINIT, five slots a stage, keyed by the stage).
+[[kind]]
+id = "stage"
+table = "stage"
+about = "Every stage: the enemies' level, the turn limit, the stage that opens it, and what its missions pay."
+exists = "name"
+title = "name"
+joins = ["mission"]
+fields = ["enemy_level", "turn_limit", "turn_limit_win", "prerequisite", "mission.reward", "mission.reward_item"]
+
+[kind.labels]
+enemy_level = "Enemy level"
+turn_limit = "Turn limit"
+turn_limit_win = "Won at the turn limit"
+prerequisite = "Opens after"
+"mission.reward" = "Mission rewards"
+"mission.reward_item" = "Mission items"
+
+[kind.notes]
+enemy_level = "The level the stage's units start from, before each slot's bonus and the difficulty."
+turn_limit_win = "Reaching the turn limit wins the stage; otherwise it loses it."
+prerequisite = "The stage is offered once this one is cleared."
+"mission.reward" = "The money each achieved mission pays, by mission slot 1 to 5."
+"mission.reward_item" = "The item each achieved mission gives, by mission slot 1 to 5."
+
+[kind.referenced_as]
+prerequisite = "Opens"
+"mission.reward_item" = "Mission reward"
+
+# An awakening goal (AWINIT), keyed by 30 × character + goal: the unit owns its goals.
+[[kind]]
+id = "awakening_goal"
+table = "awakening_goal"
+about = "The characters' awakening goals: the level each opens at, the battle it fights, and the money, skill and army capacity it pays."
+exists = "name"
+title = "name"
+fields = ["level", "battle", "skill", "money", "bonuses"]
+
+[kind.labels]
+level = "Opens at level"
+battle = "Battle"
+skill = "Skill reward"
+money = "Money reward"
+bonuses = "Army capacity"
+
+[kind.notes]
+level = "The character's best level at which the goal opens."
+bonuses = "What achieving it adds to the army's two capacities."
+
+[kind.referenced_as]
+battle = "Awakening goal of"
+skill = "Awakening reward of"
+
+[[kind]]
+id = "terrain"
+table = "land_kind"
+about = "The kinds of land a map is made of, and the adaptation a unit moves over each with."
+exists = "name"
+title = "name"
+fields = ["adaptation"]
+# Kinds of land share a name (橋, 壁, 目的地) and differ by adaptation.
+qualifiers = ["adaptation"]
+
+[kind.labels]
+adaptation = "Adaptation"
+
+[[kind]]
+id = "glossary_entry"
+table = "glossary_entry"
+about = "The glossary: the world's places, peoples and terms."
+exists = "title"
+title = "title"
+text = ["lines"]
+
+[kind.labels]
+lines = "Text"
+
+[[kind]]
+id = "character_profile"
+table = "profile"
+about = "The character book: each character's picture and text."
+exists = "name"
+title = "name"
+text = ["lines"]
+pictures = { picture = "picture" }
+
+[kind.labels]
+lines = "Text"
+
+[[kind]]
+id = "topic"
+table = "rules_entry"
+about = "The rules book: how the game's systems work."
+exists = "title"
+title = "title"
+text = ["lines"]
+
+[kind.labels]
+lines = "Text"
+
+# The script relations (spec §6.7, export plan §4.5): where a script sets a helper's arguments to constants and calls
+# it. ADDITEM adds item_count_in_work of item_in_work (ADDITEM@0x1..0x24b).
+[[script_relation]]
+id = "given_in"
+call = "ADDITEM"
+kind = "item"
+key = "item_in_work"
+count = "item_count_in_work"
+exclude = ["DEBUG*"]
+
+# UNITECH makes join_unit_id join.
+[[script_relation]]
+id = "joins_in"
+call = "UNITECH"
+kind = "unit"
+key = "join_unit_id"
+exclude = ["DEBUG*"]

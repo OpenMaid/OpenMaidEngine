@@ -1622,6 +1622,7 @@ name = "unit_factions"
 category = "data-table"
 type = "int[1000]"
 usage = "EBINIT: a unit's faction, 1..5 (AFINIT's names 天, 冥, 理, 造, 神 at GS[0xb8ef]..); SETUN@0x8e puts it in the battle slot's G[0x8e3c1] where the class has none. Not saved; INIT2 rebuilds it on every boot and load."
+values = { "1" = "天", "2" = "冥", "3" = "理", "4" = "造", "5" = "神" }
 source = "investigation"
 confidence = "high"
 
@@ -1874,6 +1875,7 @@ name = "class_factions"
 category = "data-table"
 type = "int[1000]"
 usage = "CLINIT: a class's faction, 1..5 (天, 冥, 理, 造, 神); SETUN@0x6a puts it in the battle slot's G[0x8e3c1] (else unit_factions); CHECKVICT@0xa6 tests class_change_factions against it. Not saved; INIT2 rebuilds it on every boot and load."
+values = { "1" = "天", "2" = "冥", "3" = "理", "4" = "造", "5" = "神" }
 source = "investigation"
 confidence = "high"
 
@@ -4661,6 +4663,7 @@ name = "land_kind_adaptations"
 category = "data-table"
 type = "int[100]"
 usage = "LAINIT's land kind adaptation class, 1 to 6 (0 impassable): INIT2 names them in GS[0xb911] + class, 移動不可 … 荒地適応 (INIT2@0xa0..0xbe), which FIELD's cell panel shows (FIELD@0x116a0); MVSEEK, SETRANGE, SETROUTE, ATSEEK, SETCUBE and CHECKSS2 read it (MVSEEK@0x47a, SETCUBE@0x2c6 …). Not saved."
+values_from = { global = "adaptation_names", first = 0 }
 source = "investigation"
 confidence = "high"
 
