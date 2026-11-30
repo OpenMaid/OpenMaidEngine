@@ -25,6 +25,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
+| Tenmei no Conquista | `tenmei` | `SYS4482` | P1 (recognized) | none | none yet |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
 ## Amayui Castle Meister
@@ -226,6 +227,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `sankai.boot.data_layered`, `sankai.boot.data_ready`, `sankai.world.after_loaders_new`, `sankai.world.after_loaders_restore`, `sankai.world.after_loaders_prompt`, `sankai.world.after_loaders_debug_map`, `sankai.world.after_loaders_debug_field`, `sankai.field.after_loaders_battle`, `sankai.field.after_loaders_briefing`, `sankai.field.after_loaders_map`, `sankai.battle.aftermath`, `sankai.experience.before_add` ([reference](../../patch-point-reference-sankai.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Sankaiou no Yubiwa's guide](sankai.md) |
+
+## Tenmei no Conquista
+
+| Fact | Value |
+|---|---|
+| Game id | `tenmei` (`--game tenmei`) |
+| Title | Tenmei no Conquista (天冥のコンキスタ) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.82J` |
+| Engine ABI | `SYS4482` |
+| Catalog revision | `S4IC482` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/tenmei/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `tenmei.scripts` (generated; no `tenmei.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Ikusa Megami VERITA
 

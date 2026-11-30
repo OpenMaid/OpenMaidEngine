@@ -1,0 +1,33 @@
+{
+  "id": "tenmei",
+  "displayTitle": "Tenmei no Conquista",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S4IC482",
+      "title": "天冥のコンキスタ"
+    }
+  ],
+  "scriptRevisions": ["SYS4482"],
+  "sysFrontendId": "SYS4",
+  "engineBuild": "4.82J",
+  "engineAbiId": "SYS4482",
+  "naturalBootScript": "SYSTEM4.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "tenmei",
+    "writesEnabled": false,
+    "readOnlyReason": "天冥のコンキスタ is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "magic": "S4SD",
+    "gameId": "天冥のコンキスタ",
+    "expectedPackedSaveVersion": 330,
+    "bankDimensions": {
+      "integerGlobals": 887236,
+      "floatGlobals": 1,
+      "stringGlobals": 1010,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

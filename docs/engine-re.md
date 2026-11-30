@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Twelve builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Thirteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -196,6 +196,7 @@ revision changes; a sweep then checks the rows that matter. Twelve builds have d
 | `sankai` | 珊海王の円環, being added | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
 | `amayui` | 天結いキャッスルマイスター, being added | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
 | `fuukan` | 封緘のグラセスタ, being added | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
+| `tenmei` | 天冥のコンキスタ, being added | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -532,6 +533,40 @@ the 17 handlers named from the registry and the 14 accessors, 636 functions got 
 names were reached by neither an opcode nor a string (4.48I to 4.60B left 415 of 1,264 unported). Its imports are not
 typed.
 
+**天冥のコンキスタ (`tenmei`).** `games/tenmei/` was taken in on 2026-11-30 (`Ome.Cli intake`; the report is
+`build/games/tenmei/intake.json`). Its `AGE.EXE` (3,403,776 bytes, dated 2020-05-29, SHA-256
+`bdec7f6343601bc07b97c155b2bc69df2cdc589b13415748b8f585842947d91e`) reads `FileVersion` `4.82J`, and its product
+version is 4.82.10.0. Its catalog is `S4IC482` and its scripts are `SYS4482`, with four appends (`APPEND01.AAI` to
+`APPEND03.AAI` and `APPEND11.AAI`, selector 11; `APPEND03.AAI`'s records are in two archives, `APPEND03_01.ALF` and
+`APPEND03_02.ALF`). Like 4.72 it is not packed (its ten sections are `.always`, `.smile`, `.2020`, six with no name and
+`.rsrc`; the dump's code is the file's byte for byte), is linked incrementally (8,841 jumps at `0x401005` to
+`0x40bcad`, pinned as `jumps`) and is built by Visual Studio 2017 (linker 14.16). What its imports change:
+- **Its graphics are Direct3D 11**, with Direct2D (`d2d1.dll`) and DirectWrite (`DWrite.dll`) where 4.72 imports
+  `d3d9.dll`, `D3DX9_43.dll` and `dxva2.dll`. The strings name DirectX Tool Kit's `SpriteBatch`,
+  `CreateDDSTextureFromFile` and `CreateWICTextureFromFile`, and its catalog ships `.CMO` meshes (Visual Studio's
+  compiled mesh object) and a `.DDS` texture, file types no other game has.
+- **Its movies are Media Foundation's media engine** (`IMFMediaEngineEx`, `MFPlat.DLL`), where 4.72 imports `mf.dll`
+  and `evr.dll`; its catalog's 8 movies are `.MP4` and one is `.WMV`.
+- **It reads XInput** (`XINPUT1_4.dll`) and sizes for the monitor's dpi (`api-ms-win-shcore-scaling-l1-1-1.dll`).
+  `XAPOFX1_5.dll` is gone from its imports; its sounds are still `.XWM` (16,419).
+
+`dump_engine.py --game tenmei --spawn` dumped it from a scratch copy, and the install checked unchanged; the module
+spans 12,972,032 bytes (`build/games/tenmei/engine-dump/`). A new profile starts it in full screen, which the spawned
+process cannot create: it shows 「DirectXGraphicsオブジェクトの生成に失敗しました．プログラムを終了します．」 and exits, so
+the dump's sandbox profile was given a `SYS4REG.INI` with `display:ScreenMode` 1 first, as the driver writes. The
+table fill (`lea edi, [esi+0xa5abc]; mov ecx, 0x400; mov eax, 0x403c42; rep stosd` at `0x428a38`) found the constructor
+at `0x427fa0` and the table at `ctx+0xa5abc`, which holds 568 handlers, to `0x39c`. `operand_access.py
+--align-accessors --align-to fuukan` aligned 13 of 4.72's 14 accessors unanimously; the fourteenth,
+`vm_operand_format_as_string` (`0x4608e0`), is op `0x1b2`'s first call, read by hand. The C runtime starts at
+`operator new` (`0x520cef`, 4.72's instruction for instruction). The context shrank: `cur_ctx_index` is `ctx+0x5e14c`
+(4.72's `0x6a3bc`), and the frame stride is still `0x78`. Two handlers are emptied: op `0x89` (`draw-adv-string`,
+`0x459ea0`) and op `0x2f8` (`set-voice-pan`, `0x458980`) only set the instruction's length, so their operands are
+ignored in `SYS4482` (`operand_access.py` `EMPTY_HANDLERS`); its scripts call `0x2f8` 14,114 times and `0x89` never.
+The Ghidra image is `/tenmei/4.82J/range_00400000.bin`. `tools/ghidra_port_names.py fuukan tenmei` paired 2,057
+functions (96 of them by a unique string) and ported 648 of `/fuukan/4.72`'s 3,400 named functions; with the 27
+handlers named from the registry and the 14 accessors, 683 functions got a name and plate, 102 of them new functions.
+Its imports are not typed.
+
 **Himegari against Verita (2026-11-24). 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
@@ -663,6 +698,18 @@ calls show beyond that:
   their constants and the context's size, which step 7's save check settles.
 
 The triage is below ("天結いキャッスルマイスター against 封緘のグラセスタ, triaged").
+
+**封緘のグラセスタ against 天冥のコンキスタ (2026-11-30).** 4.72 against 4.82J: 287 `same`, 55 `minor`, 199 `differs`;
+helpers 64 / 22 / 45, 29 unpaired (`build/revision-diff/fuukan-tenmei.md`). 27 opcodes are only 4.82J's (`0x30b`,
+`0x30c` and `0x384` to `0x39c`), and 18 only 4.72's: the Live2D ops `0x341` to `0x352`, which no 4.72 script runs
+(天結いキャッスルマイスター's run eight of them). The rows
+that differ most are the renderer's move to Direct3D 11 (above): the device and present code under `0x353`, `0x2cf`,
+`0x20c`, `0x222`, `0x25b` and `0x1c9`, the texture loaders under `0x329` and `0x1f9`, the numbered loads (`0xab`,
+`0x190`, `0x19f`, `0x1a1`), whose surface readers are new, the fades `0x21` to `0x36`, which gain a size check of the
+two textures, and the scene copy `0x21d`, which builds Direct2D geometry; and the movies' move to the media engine
+(`0x20f`, `0x236`, `0x240`, `0x241`, `0x24d`, `0x1c0`, `0x1c6`). The text ops (`0x6e`, `0x7d`, `0x82`, `0x196`,
+`0x1d1`, `0x204`, `0x205`) read `set:BlankExtentMode`, and their helpers' constants differ (4.72's `div 10`,
+`div 50` and `cmp 126` are gone). Its triage is step 4 (`backlog.md`, "Onboard 天冥のコンキスタ").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 

@@ -106,6 +106,21 @@ LOOP_INDEXED = {
     ("fuukan", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                             7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("fuukan", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 4.82J's op_0x2ef_handler@0x450cd0 and op_0x2f1_handler@0x445f30 are 4.72's: the revision diff calls both "same"
+    # (build/revision-diff/fuukan-tenmei.json).
+    ("tenmei", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                            7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("tenmei", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+}
+
+# Handlers a build empties: the handler only sets the instruction's length (frame record +0x74) and returns, so every
+# operand is untouched in that build and recorded as "ignored" for its ABI. build() checks the walk found no call.
+# {(engine id, op): where it was read}.
+EMPTY_HANDLERS = {
+    # 4.82J's draw-adv-string (0x459ea0, length 9) and set-voice-pan (0x458980, length 5), read by hand 2026-11-30;
+    # 4.72's read their operands and draw or pan (docs/engine-re.md, "封緘のグラセスタ against 天冥のコンキスタ").
+    ("tenmei", 0x89): "0x459ea0",
+    ("tenmei", 0x2F8): "0x458980",
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -368,6 +383,27 @@ _FUUKAN_ACCESSORS = {
     0x46D610: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 天冥のコンキスタ's 4.82J, from --align-accessors against fuukan (every alignment unanimous, 2026-11-30). Like 4.72 it is
+# linked incrementally (the jumps at 0x401005 to 0x40bcad), and each address is the body a jump goes to.
+# vm_operand_format_as_string is op 0x1b2's first call, read by hand: 4.72's switch on the operand's type, the frame
+# records at ctx+0x5e14c and +0x5e164 where 4.72's are at +0x6a3bc and +0x6a3d4.
+_TENMEI_ACCESSORS = {
+    0x45EF10: Accessor("read", 1, "vm_operand_fetch"),
+    0x45E200: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x45FCC0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x460210: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4608E0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x45CCF0: Accessor("write", 1, "vm_operand_write"),
+    0x45D470: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x45C6D0: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x45C1D0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x45D2E0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x45F480: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x460130: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x45F3A0: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x45E6D0: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -422,6 +458,12 @@ ENGINES: dict[str, EngineFacts] = {
     # Universal CRT's, starts at operator new 0x5c5e6a (its loop over malloc and _callnewh); memset is 0x5c8af0.
     "fuukan": EngineFacts(0x431AF0, 0xB1D1C, _FUUKAN_ACCESSORS, runtime_start=0x5C5E6A, version="4.72",
                           jumps=(0x401005, 0x40EB15)),
+    # 天冥のコンキスタ, AGE 4.82J, dumped 2026-11-30 (a profile since the same day). Like 4.72 its AGE.EXE is not packed and
+    # is linked incrementally. The ctx constructor at 0x427fa0 (4.72's prologue; the table fill 0xa98 bytes in) fills the
+    # opcode table at ctx+0xa5abc (default handler 0x403c42's body; 568 handlers, to 0x39c). The C runtime starts at
+    # operator new 0x520cef, 4.72's 0x5c5e6a instruction for instruction.
+    "tenmei": EngineFacts(0x427FA0, 0xA5ABC, _TENMEI_ACCESSORS, runtime_start=0x520CEF, version="4.82J",
+                          jumps=(0x401005, 0x40BCAD)),
 }
 
 
@@ -747,6 +789,10 @@ def registry_contracts(model: M.Model, reports: dict[str, dict]) -> dict[int, di
             for index in range(1, oc.argc + 1):
                 kinds = record["args"].get(str(index))
                 if kinds is None and (op, index) in VERIFIED_IGNORED:
+                    kinds = ["ignored"]
+                if kinds is None and (profile_id, op) in EMPTY_HANDLERS:
+                    if record["calls"] or record["unresolved_calls"]:
+                        raise SystemExit(f"{profile_id} 0x{op:x}: EMPTY_HANDLERS names a handler that calls accessors")
                     kinds = ["ignored"]
                 if kinds is None and (op, index) in SWITCH_CASES:
                     kinds = list(SWITCH_CASES[(op, index)])

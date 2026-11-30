@@ -324,6 +324,26 @@ public sealed class GameProfileSelectionTests
         Assert.True(4_141_316 <= Ome.Launcher.Core.ArtLimits.Defaults.DownloadBytes);
     }
 
+    /// <summary>天冥のコンキスタ is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it would
+    /// write, and its build is declared from 4.72.</summary>
+    [Fact]
+    public void TenmeiIsAddedFromFuukansBuild()
+    {
+        GameProfileManifest tenmei = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("tenmei"));
+
+        Assert.Equal(("SYS4", "4.82J", "SYS4482", "SYSTEM4.BIN"),
+                     (tenmei.SysFrontendId, tenmei.EngineBuildId, tenmei.EngineAbiId, tenmei.NaturalBootScript));
+        Assert.Equal(["SYS4482"], tenmei.ScriptRevisions);
+        Assert.True(tenmei.Matches(new GameCatalogIdentity("S4IC482", "天冥のコンキスタ")));
+        Assert.Equal(("P1", "none"), (tenmei.Support.PlayId, tenmei.Support.ModdingId));
+        Assert.False(tenmei.Support.IsPlayable);
+        Assert.False(tenmei.PersistenceWritesEnabled);
+        Assert.NotNull(tenmei.Persistence.ReadOnlyReason);
+        Assert.Equal(330, tenmei.Persistence.ExpectedPackedSaveVersion);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(tenmei);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age482J, build);
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -611,6 +631,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("fuukan");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("fuukan");
+    }
+
+    /// <summary>天冥のコンキスタ's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void InstalledTenmeiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("tenmei");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("tenmei");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

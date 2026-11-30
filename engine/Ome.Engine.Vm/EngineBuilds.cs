@@ -409,9 +409,24 @@ public static class EngineBuilds
 
     private const int Age472SoundEffects = 32;
 
+    /// <summary>AGE 4.82J, 天冥のコンキスタ's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
+    /// changes are the real rows of the revision diff against 4.72; each joins this definition as it is ported, and the
+    /// ones the port does not have yet are in the game's item in docs/backlog.md. The opcodes it adds need no rule: no
+    /// older build's script runs them.</summary>
+    public static EngineBuild Age482J { get; } = Age472 with
+    {
+        Id = "4.82J",
+        AbiId = "SYS4482",
+        Rules = Age472.Rules with
+        {
+            Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
+                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472];
+        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

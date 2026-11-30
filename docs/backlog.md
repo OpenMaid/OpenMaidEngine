@@ -713,6 +713,35 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
+  get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
+  `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is
+  封緘のグラセスタ's 4.72. Work is on `feature/tenmei`. It stands at **P1** since 2026-11-30 (its manifest's `support`).
+  - **Step 1, the intake, is done (2026-11-30):** every check passes (`build/games/tenmei/intake.json`). 605 scripts
+    (336 base, 269 in four appends: `APPEND01.AAI` to `APPEND03.AAI` and `APPEND11.AAI`, selectors 1 to 3 and 11, with
+    362, 5,565, 6,674 and 263 entries; `APPEND03.AAI`'s records are in two archives), 2,303,692 instructions, 343
+    distinct opcodes. Catalog: 8,314 entries in five archives, two of them placeholders; it ships the font AGE Extend
+    (`AGE-EXTEND.TTF`, file 23). Saved prefix `[887236, 1, 1010, 1, 1, 1]`, full banks
+    `[3231372, 30, 151567, 2, 2, 2]`. 53 settings pairs, two keys the other games lack: `FONTLINESPACE` (80) and
+    `SEARCHREGFILE` (0); its screen is 1600 by 900 and `SAVEVERSION` is 330. Four file types no other game has:
+    `.MP4` (8, its movies), `.WMV` (1), `.CMO` (2, Visual Studio's compiled meshes) and `.DDS` (1); its sounds are
+    `.XWM` (16,419), as 封緘のグラセスタ's are.
+    - **11 opcodes have no handler, at 450 sites:** `0x392` (112, in 39 scripts), `0x389` (84, in 47), `0x38f` (81,
+      in 46), `0x384` (55, in 38), `0x387` and `0x388` (50 each, in 38), `0x399` (6, in 3), `0x30c` (5, in 3: CONFIG1,
+      INITREGINPUT, SYSTEM4), `0x396` (3), `0x386` and `0x390` (2 each, SELACT and STATUS). No supported game uses any
+      of them; `0x384` to `0x39c` are new in 4.82J.
+    - **Opcodes it uses that a supported game never does:** 封緘のグラセスタ 17, 天結いキャッスルマイスター 28, 珊海王の円環 34,
+      神のラプソディ 48, 天秤のLa DEA。 55, 魔導巧殻 58, 創刻のアテリアル 68, Kamidori 103, Verita 106, Himegari 113, 戦女神ZERO
+      117.
+  - **Step 2, the dump, is done (2026-11-30):** its `AGE.EXE` is not packed and is linked incrementally, as 4.72's is;
+    its graphics are Direct3D 11 with Direct2D and DirectWrite, and its movies Media Foundation's media engine
+    (`engine-re.md`, "天冥のコンキスタ"). The build is pinned in `ENGINES` with 14 accessors; it empties ops `0x89` and
+    `0x2f8` (`EMPTY_HANDLERS`). The Ghidra image `/tenmei/4.82J` has 683 names ported from `/fuukan/4.72` and the
+    registry. The revision diff against 封緘のグラセスタ has 199 rows that differ (`engine-re.md`, "封緘のグラセスタ against
+    天冥のコンキスタ").
+  - **Step 3 is done (2026-11-30):** the profile (`Profiles/tenmei.json`, the build `Age482J`, writes off), the
+    registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
+    (`../extracted-tenmei/`).
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's

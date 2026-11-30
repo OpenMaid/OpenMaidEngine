@@ -225,6 +225,38 @@ def test_apply_keeps_the_lines_it_does_not_own_in_place():
           "an opcode the plan does not cover keeps its access line")
 
 
+def test_an_emptied_handler_ignores_its_operands_in_its_build_only():
+    from types import SimpleNamespace as NS
+    model = NS(opcodes={0x2F8: NS(observed_by={"older", "newer"}, argc=2)},
+               observations={"older": NS(engine_abi_id="SYS4472"), "newer": NS(engine_abi_id="SYS4482")})
+    read_both = {"args": {"1": ["read"], "2": ["read"]}, "calls": [{"arg": 1}], "unresolved_calls": []}
+    empty = {"args": {}, "calls": [], "unresolved_calls": []}
+    reports = {"older": {"opcodes": {"0x2f8": read_both}}, "newer": {"opcodes": {"0x2f8": empty}}}
+    saved = dict(A.EMPTY_HANDLERS)
+    try:
+        A.EMPTY_HANDLERS.clear()
+        A.EMPTY_HANDLERS[("newer", 0x2F8)] = "0x458980"
+        plan = A.registry_contracts(model, reports)
+        check(plan[0x2F8][1] == {"SYS4472": ["read"], "SYS4482": ["ignored"]},
+              "an emptied handler's operands are ignored in its build's ABI and read in the other")
+        reports["newer"]["opcodes"]["0x2f8"] = {"args": {}, "calls": [{"arg": 1}], "unresolved_calls": []}
+        try:
+            A.registry_contracts(model, reports)
+            check(False, "a handler named empty that calls an accessor stops the report")
+        except SystemExit:
+            check(True, "a handler named empty that calls an accessor stops the report")
+        A.EMPTY_HANDLERS.clear()
+        reports["newer"]["opcodes"]["0x2f8"] = empty
+        try:
+            A.registry_contracts(model, reports)
+            check(False, "without the entry the empty handler is a gap")
+        except SystemExit:
+            check(True, "without the entry the empty handler is a gap")
+    finally:
+        A.EMPTY_HANDLERS.clear()
+        A.EMPTY_HANDLERS.update(saved)
+
+
 def main():
     test_synthetic_x86()
     test_packer_stub_junk_byte()
@@ -232,6 +264,7 @@ def main():
     test_contracts_reject_out_of_range()
     test_apply_to_registry()
     test_apply_keeps_the_lines_it_does_not_own_in_place()
+    test_an_emptied_handler_ignores_its_operands_in_its_build_only()
     print("FAILURES:", len(FAILS))
     return 1 if FAILS else 0
 
