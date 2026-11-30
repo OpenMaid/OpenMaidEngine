@@ -141,11 +141,18 @@ class PackageSmokeTests(unittest.TestCase):
         self.assertEqual(["--headless", "--", "--package-smoke", "--hold"], command[1:])
         self.assertEqual(Path("/opt/OME-linux-x64/OME"), Path(command[0]))
 
-    def test_every_copy_of_the_opcode_count_is_the_registrys(self) -> None:
+    def test_every_copy_of_the_smoke_marker_is_its_sources(self) -> None:
         # The engine's smoke counts the embedded opcode table, whose catalog layer has every opcode the registry
-        # names. A game that adds opcodes changes the count; this keeps the release build from finding out first.
+        # names, and reports the FFmpeg shim's ABI. A game that adds opcodes changes the count, and one that widens the
+        # shim (封緘のグラセスタ's xWMA, ABI 4) changes the ABI; this keeps the release build from finding out first.
         count = len(age_opcodes.OPCODES)
-        marker = f"PACKAGE SMOKE OK: opcodes={count} ffmpeg-abi=3"
+        shim = (package_linux_x64.REPO / "native/ome_movie_ffmpeg/ome_movie.c").read_text(encoding="utf-8")
+        abi = re.search(r"^#define OME_MOVIE_ABI_VERSION (\d+)u$", shim, re.MULTILINE)
+        self.assertIsNotNone(abi)
+        native = package_linux_x64.REPO / "engine/Ome.Engine.Frontend/FfmpegMovieNative.cs"
+        engine = native.read_text(encoding="utf-8")
+        self.assertIn(f"internal const uint SupportedAbiVersion = {abi[1]};", engine)
+        marker = f"PACKAGE SMOKE OK: opcodes={count} ffmpeg-abi={abi[1]}"
         self.assertEqual(marker, package_linux_x64.SMOKE_MARKER)
         smoke = (package_linux_x64.REPO / "godot/Main.PackageSmoke.cs").read_text(encoding="utf-8")
         self.assertIn(f"if (table.Count != {count})", smoke)

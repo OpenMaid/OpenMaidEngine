@@ -76,8 +76,9 @@ ELF_MACHINE_X86_64 = 62
 FFMPEG_DEPENDENCY = REPO / "native/ome_movie_ffmpeg/dependency-linux-x64.json"
 PROJECT_FILES = ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md")
 # The opcode count is the registry's (tools/age_opcodes.py's OPCODES), as in godot/Main.PackageSmoke.cs and
-# tools/build-linux-x64.sh; test_package_linux_x64.py checks all three.
-SMOKE_MARKER = "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=3"
+# tools/build-linux-x64.sh, and the FFmpeg shim's ABI is native/ome_movie_ffmpeg/ome_movie.c's OME_MOVIE_ABI_VERSION, as
+# FfmpegMovieNative.SupportedAbiVersion is; test_package_linux_x64.py checks every copy.
+SMOKE_MARKER = "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4"
 SMOKE_TIMEOUT_S = 120.0
 # Godot's notices and the license of the font OME.dll embeds.
 PINNED_NOTICES = package_notices.pinned_notices() + package_notices.pinned_notices(package_notices.NOTO_NOTICES)

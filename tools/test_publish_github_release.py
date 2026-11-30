@@ -534,7 +534,7 @@ class PublishGithubReleaseTests(unittest.TestCase):
     def test_refuses_a_smoke_log_without_the_launchers_steps(self) -> None:
         # Launcher plan §9.4, modding from a release plan §3.4: the engine's smoke, the launcher's check, the tool's
         # step and the hand-over each leave their line.
-        self.assertEqual(("PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=3", "LAUNCHER CHECK OK: checks=6",
+        self.assertEqual(("PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4", "LAUNCHER CHECK OK: checks=6",
                           "TOOL OK: gates=2,5,7", "HAND-OVER OK"), publish_github_release.SMOKE_MARKERS)
         engine, check, tool, hand_over = publish_github_release.SMOKE_MARKERS
         cases = (
