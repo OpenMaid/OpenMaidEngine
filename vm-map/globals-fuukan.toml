@@ -7947,10 +7947,10 @@ confidence = "high"
 
 [[global]]
 address = "0x8eaff2"
-name = "quest_maps"
+name = "quest_places"
 category = "data-table"
 type = "int[1000]"
-usage = "QUINIT: the map a kind 1 defeat must be on, G[0xa9963] (BTLMAIN@0x35d9); DRAWBILL names it (DRAWBILL@0x9d..0xef). 61 records, maps 2..162. Not saved; INIT2 rebuilds it on every boot and load."
+usage = "QUINIT: the place a kind 1 defeat must be in, compared with field_current_place G[0xa9963] (BTLMAIN@0x35d9); DRAWBILL names it from place_full_names, else place_names (DRAWBILL@0x9d..0xef). 61 records, places 2..162. Not saved; INIT2 rebuilds it on every boot and load."
 source = "investigation"
 confidence = "high"
 
@@ -9179,7 +9179,7 @@ name = "quest_names"
 client = "quest_clients"
 bill_lines = "quest_bill_lines"
 order = "quest_sort_keys"
-map = "quest_maps"
+place = "quest_places"
 prerequisite = "quest_prerequisites"
 open_flags = "quest_open_flags"
 closed_flags = "quest_closed_flags"
@@ -9195,6 +9195,7 @@ report_flag = "quest_report_flags"
 [table.refs]
 prerequisite = "quest"
 reward_items = "item"
+place = "place"
 
 [[table]]
 name = "arena_match"

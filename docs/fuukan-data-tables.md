@@ -321,10 +321,10 @@ them; GAMESTART and the screens that own them change them afterwards.
 | `G[0xe545f]`, `G[0xe5653]` | 1, 1 | `formation_placements` and `formation_placement_facings` of formation 1, cell 12, the grid's centre: character 1 stands there, facing 1. |
 | `G[0xd149]` `asset_sort_bits` | 1 | GAMECLEAR stores it in the shared profile and GAMESTART loads it (`GAMECLEAR@0x1078`, `GAMESTART@0xba3`); SETASSETSORT tests its low and high halves (`SETASSETSORT@0x6`, `@0xe4`). Not decoded further. |
 
-TITLE and GAMESTART run INITGAME. It sets the character in play `G[0x6d1090]` to 1 and UNITECH's argument `G[0x185444]`
-to 0, runs UNITECH, and, in a scene (`system_mode` 1), clears `G[0x1d187b]`, sets `G[0x1d187d]` to 2 and runs SHOWPOP
-(`INITGAME@0x0`..`0x25`). The first party is in "People: units, speakers, voices, classes and parties" below ("The first
-party").
+TITLE and GAMESTART run INITGAME. It sets the character in play `G[0x6d1090]` to 1 and UNITECH's argument
+`script_argument` `G[0x185444]` to 0, runs UNITECH, and, in a scene (`system_mode` 1), clears `G[0x1d187b]`, sets
+`G[0x1d187d]` to 2 and runs SHOWPOP (`INITGAME@0x0`..`0x25`). The first party is in "People: units, speakers, voices,
+classes and parties" below ("The first party").
 
 ### INIT2 (the boot driver)
 
@@ -1296,7 +1296,7 @@ pictures, battle picture, cut-in picture and voices over the unit's where set.
 ### The characters' state
 
 A character is a unit id 1..99, and the saved state is `[100]` arrays by it, all below the prefix. UNITECH (character
-`G[0x6d1090]`, argument `G[0x185444]`) makes one join:
+`G[0x6d1090]`, argument `script_argument` `G[0x185444]`) makes one join:
 
 - It sets `current_unit_id` to the character (UNITECH@0x2f). On a first join (level `G[0x11dee1 + ch]` 0) it takes the
   start level, the initial equipment into `G[0x136db5]` `[100][3]` and the bag, the drop items into the bag, the cards
@@ -1325,11 +1325,11 @@ SETCHLIST (`SETCHLIST@0x0..0x20f`) lists the characters with bit 0 set into `G[0
 `unit_sort_keys`), reversed by bit 16 of the mode, and pushes to the end those the filter `G[0xd14a]` hides (bit 30 of
 the key). INIT2@0x45e runs it at every boot and load, so the list is rebuilt, not saved.
 
-ADDEXP (character `G[0x6d1090]`, amount `G[0x185444]`; `ADDEXP@0x0..0x150`): below the level cap, it adds the amount
-to the experience `G[0x11df45 + ch]` and raises the level while the experience reaches (level² / 2 + 1) × 120 (capped
-at 999,999), taking that much off each time; experience is capped at 999,999, and a character at the cap keeps 0. A
-changed level reruns CALCCC and CALCREVISE. RESULT@0xba1..0xc69 gives each party member the pool × `G[0x8f9a56]` × 10 /
-100, at least 10.
+ADDEXP (character `G[0x6d1090]`, amount `script_argument` `G[0x185444]`; `ADDEXP@0x0..0x150`): below the level cap, it
+adds the amount to the experience `G[0x11df45 + ch]` and raises the level while the experience reaches (level² / 2 + 1)
+× 120 (capped at 999,999), taking that much off each time; experience is capped at 999,999, and a character at the cap
+keeps 0. A changed level reruns CALCCC and CALCREVISE. RESULT@0xba1..0xc69 gives each party member the pool ×
+`G[0x8f9a56]` × 10 / 100, at least 10.
 
 CALCREVISE (character `G[0x6d1090]`; `CALCREVISE@0x0..0x947`) recomputes the derived state from the saved inputs. A
 joined character (level above 0) uses its level, experience and `character_equipment` (CALCREVISE@0x1a..0x5d); one not

@@ -656,9 +656,9 @@ quest_counts
 quest_cursor
 quest_fail_flags
 quest_kinds
-quest_maps
 quest_names
 quest_open_flags
+quest_places
 quest_prerequisites
 quest_progress
 quest_ready_count
@@ -1344,10 +1344,10 @@ field quest.closed_flags
 field quest.count
 field quest.fail_flags
 field quest.kind
-field quest.map
 field quest.name
 field quest.open_flags
 field quest.order
+field quest.place
 field quest.prerequisite
 field quest.report_flag
 field quest.reward_gp

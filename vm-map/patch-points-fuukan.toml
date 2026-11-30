@@ -13,7 +13,7 @@
 # through its AUTORUN ($1$AUTORUN to $4$AUTORUN), which op 0x143 runs at the boot in selector order, and the
 # on-demand tables and the game's handlers through its slot of the hook chains (slots 1 to 4), which the screens
 # walk. The first two points sit after the boot's layers and at INIT2's exit. The base mod's points (step 10, M3)
-# follow: each of the next four sits after a walk of one of the 29 chains (docs/fuukan-data-tables.md, "Hook
+# follow: each of the next four sits after a walk of one of the 26 chains (docs/fuukan-data-tables.md, "Hook
 # chains"), so a fragment or a Lua hook there sees every layer's work: FLINIT (SETFLOOROBJ, a place's objects), SHINIT
 # (SETSALE, the studio's wares), ESINIT (SETPARTY, an enemy formation) and ENINIT (SETENC, an encounter group); and one
 # in ADDEXP, which no chain reaches. The chains without one: SCJUMP (the scene dispatch); EVINIT, CSINIT and NKINIT

@@ -952,7 +952,7 @@ QUINIT's guild quests, ids 1..618 (188: 187 base, 1 $2$). CHECKCONTRACT opens an
 | client | quest_clients | `GS 0x53921` | `string[1000]` | |
 | bill_lines | quest_bill_lines | `GS 0x53d09` | `string[1000][8]` | |
 | order | quest_sort_keys | `0x8eac0a` | `int[1000]` | |
-| map | quest_maps | `0x8eaff2` | `int[1000]` | |
+| place | quest_places | `0x8eaff2` | `int[1000]` | `place` |
 | prerequisite | quest_prerequisites | `0x8eb3da` | `int[1000]` | `quest` |
 | open_flags | quest_open_flags | `0x8eb7c2` | `int[1000][3]` | |
 | closed_flags | quest_closed_flags | `0x8ec37a` | `int[1000][3]` | |
@@ -1824,7 +1824,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x8ea8e9` | brothel_girl_flags | high | investigation | HAINIT: a story flag set once the visits exceed column 3 (BROTHELMAIN@0xe68..0xe8b). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8eaa79` | brothel_girl_pictures | high | investigation | HAINIT: the picture, HA001.AGF..HA011.AGF; a record without one is not listed (BROTHELMAIN@0x8ff, @0xb16). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8eac0a` | quest_sort_keys | high | investigation | QUINIT: the sort key, 10..6180 (QUEST@0x9c5, INFOQU@0xc30, GUILDREWARD@0xcf9). Not saved; INIT2 rebuilds it on every boot and load. |
-| `0x8eaff2` | quest_maps | high | investigation | QUINIT: the map a kind 1 defeat must be on, G[0xa9963] (BTLMAIN@0x35d9); DRAWBILL names it (DRAWBILL@0x9d..0xef). 61 records, maps 2..162. Not saved; INIT2 rebuilds it on every boot and load. |
+| `0x8eaff2` | quest_places | high | investigation | QUINIT: the place a kind 1 defeat must be in, compared with field_current_place G[0xa9963] (BTLMAIN@0x35d9); DRAWBILL names it from place_full_names, else place_names (DRAWBILL@0x9d..0xef). 61 records, places 2..162. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8eb3da` | quest_prerequisites | high | investigation | QUINIT: the quest that must be reported first (bit 3 of its quest_states; CHECKCONTRACT@0x11b..0x151). 136 records. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8eb7c2` | quest_open_flags | high | investigation | QUINIT: story flags all needed to open the quest (CHECKCONTRACT@0x152..0x1a9); only column 0 written, 92 records. Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x8ec37a` | quest_closed_flags | high | investigation | QUINIT: story flags that keep the quest from opening (CHECKCONTRACT@0x1ac..0x203); never written. Not saved; INIT2 rebuilds it on every boot and load. |
