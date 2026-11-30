@@ -733,7 +733,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **11 opcodes have no handler, at 450 sites:** `0x392` (112, in 39 scripts), `0x389` (84, in 47), `0x38f` (81,
       in 46), `0x384` (55, in 38), `0x387` and `0x388` (50 each, in 38), `0x399` (6, in 3), `0x30c` (5, in 3: CONFIG1,
       INITREGINPUT, SYSTEM4), `0x396` (3), `0x386` and `0x390` (2 each, SELACT and STATUS). No supported game uses any
-      of them; `0x384` to `0x39c` are new in 4.82J.
+      of them; `0x384` to `0x39c` are new in 4.82J. All have handlers since 2026-11-30: op `0x30c`'s pad mode and the
+      ten Direct2D ops (`superpowers/specs/2026-11-30-direct2d-drawing-design.md`).
     - **Opcodes it uses that a supported game never does:** 封緘のグラセスタ 17, 天結いキャッスルマイスター 28, 珊海王の円環 34,
       神のラプソディ 48, 天秤のLa DEA。 55, 魔導巧殻 58, 創刻のアテリアル 68, Kamidori 103, Verita 106, Himegari 113, 戦女神ZERO
       117.
@@ -746,11 +747,27 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-11-30):** the profile (`Profiles/tenmei.json`, the build `Age482J`, writes off), the
     registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-tenmei/`).
+  - **Step 4, the triage, is done (2026-11-30):** every one of the 199 rows has a disposition (`engine-re.md`,
+    "封緘のグラセスタ against 天冥のコンキスタ, triaged"): 70 noise, 6 built or designed elsewhere, 2 the same in
+    practice, 4 not modelled, 105 run by no script, and 12 real ones to build: the numbered save's 0x300-byte graphics
+    records (ops `0x19e`, `0x1a1`), `system:LimitInactiveInput` and the pads' gate, a movie's linear volume (op
+    `0xc6`), the movies' codecs (ops `0x20f`, `0x236`, `0x241`), the CMO meshes, the three lights and the untinted
+    leaves (ops `0x329`, `0x32d` to `0x32f`, `0x33f`), and the clone's copy of a drawing (op `0x21d`, built with the
+    Direct2D drawing).
+  - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is
+    ASF with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
+    the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a
+    new `deps-ffmpeg` release, which the workflow publishes only when dispatched, and H.264 and AAC are the user's
+    decision. Done when the shim opens all nine and decodes a frame and audio of each.
+  - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
+    a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
+    a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
+    design §4). Done when a language package's entry replaces a drawn text and the text hooks see it.
   - **Step 5, native driving, is done (2026-11-30):** `tools/drive/tenmei.toml` and the scenario `tenmei-opening`
     (the title, GAMESTART's メインシナリオ card, SN0000's first four pages) pass on native AGE (`engine-re.md`,
-    "Driving native AGE"). The port boots through the `*INIT` chain and TITLE into GAMESTART since op `0x30c` (the pad
-    mode, `Age482JPadModeTests`), and stops at GAMESTART's first Direct2D op; the drawing is designed in
-    `superpowers/specs/2026-11-30-direct2d-drawing-design.md`.
+    "Driving native AGE"). Since op `0x30c` (the pad mode, `Age482JPadModeTests`) and the Direct2D drawing
+    (`superpowers/specs/2026-11-30-direct2d-drawing-design.md`, its §9) the port's natural boot reaches SN0000's first
+    page, and the scenario passes on the port too; the natural boot test and the full level's terminal gate check it.
   - **Step 9 is done (2026-11-30), M2's work** (on `feature/tenmei-m2`; the manifest's `support` entry is left to the
     branch that raises it). The data document `tenmei-data-tables.md` (the boot and its options, the 30 tables INIT2
     calls, the four appends' AUTORUN, the 9 hook chains and the 4 tables run on demand, laid out on the executed boot
