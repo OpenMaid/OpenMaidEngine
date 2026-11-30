@@ -205,6 +205,7 @@ public sealed partial class VirtualMachine
             ["read-primary-touch"] = static (vm, ins, pc) => vm.OpReadPrimaryTouch(ins, pc),
             ["read-touch-points"] = static (vm, ins, pc) => vm.OpReadTouchPoints(ins, pc),
             ["set-joystick-axes-ignored"] = static (vm, ins, pc) => vm.OpSetJoystickAxesIgnored(ins, pc),
+            ["set-pad-mode"] = static (vm, ins, pc) => vm.OpSetPadMode(ins, pc),
             ["read-joystick-buttons"] = static (vm, ins, pc) => vm.OpReadJoystickButtons(ins, pc),
             ["map-joystick-button"] = static (vm, ins, pc) => vm.OpMapJoystickButton(ins, pc),
             ["get-mouse-button-state"] = static (vm, ins, pc) => vm.OpGetMouseButtonState(ins, pc),

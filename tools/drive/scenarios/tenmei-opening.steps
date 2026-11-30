@@ -1,0 +1,35 @@
+# 天冥のコンキスタ's opening: the boot (the 警告 page and LOGO, which a click passes), the title, which takes input once its
+# intro has played, GAME START, GAMESTART's scenario cards back to メインシナリオ, its plate, and the first pages of
+# SN0000, the prologue's narration through NOVEL. It is the scenario of the game's P2 gate (docs/adding-a-game.md,
+# step 6).
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port start
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port run tools/drive/scenarios/tenmei-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port stop
+# The seed is set so that an op 0x60 draw would be the same on both targets.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait-state at=TITLE@0x16f timeout=60       # the title's input loop, after its intro
+wait 3
+shot tenmei-opening-title
+click title.start
+wait-state script=GAMESTART timeout=60
+wait 3
+shot tenmei-opening-cards
+click start.previous
+wait 1
+click start.previous
+wait 1
+shot tenmei-opening-main
+click start.begin
+wait-state top=SN0000@0xe19 timeout=120   # page 1, over the battle of angels and demons
+wait 2                                     # the background moves, so the screen never settles
+shot tenmei-opening-page1
+click adv.next
+wait-state top=SN0000@0x1061 timeout=30   # page 2
+click adv.next
+wait-state top=SN0000@0x129a timeout=30   # page 3
+click adv.next
+wait-state top=SN0000@0x14e2 timeout=30   # page 4
+wait 2
+shot tenmei-opening-page4

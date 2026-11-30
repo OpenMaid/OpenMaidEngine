@@ -4426,8 +4426,9 @@ The scene reset zeroes the mask. No script of 創刻のアテリアル uses it.
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari, kamidori; revisions=SYS4422, SYS4433; artifact=`Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G`; site=`vm-map/opcodes.toml opcode 0x106`; scope=matching input capability handlers and complete Kamidori corpus. SYS4422 op_0x106_get_joystick_button_count@0x428b30 writes EngineCtx.joystick_physical_button_count (+0x898) to operand 1; SYS4433 @0x4299a0 writes its matching +0x898 field. Kamidori has one global-int output call at CONFIG@0x12; Himegari installs the equivalent handler without a decoded corpus call.
+- **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J`; site=`vm-map/opcodes.toml opcode 0x106`; scope=SYS4482 handler. op 0x106@0x448160 reads ctx+0x1f24 (op 0x30c's pad mode) and ctx+0x898: with bit 0 it writes 12, else with bit 1 it writes 0 (cmovne at 0x44819f), else ctx+0x898.
 
-Both native handlers directly return the input manager field populated from the active joystick device capabilities. The portable VM reads the equivalent optional input-host capability and defaults to zero for headless or hosts without controller enumeration. Kamidori's sole CONFIG@0x12 call stores the result in global 0xfd49b for its controller-configuration path.
+Both native handlers directly return the input manager field populated from the active joystick device capabilities. The portable VM reads the equivalent optional input-host capability and defaults to zero for headless or hosts without controller enumeration. Kamidori's sole CONFIG@0x12 call stores the result in global 0xfd49b for its controller-configuration path. AGE 4.82J answers from op 0x30c's pad mode first: 12 with its bit 0 (XInput), whether a pad is connected or not, else 0 with its bit 1 (no WinMM joystick); the port's InputBindings.JoystickButtonCount does the same, and the pad mode is 0 in every earlier build.
 
 ### 0x107 `map-joystick-button` (u0041E500, argc 2)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -4773,6 +4774,7 @@ joyGetPosEx is polled at most every 20 ms by this reader; within that it gives t
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=ladea; revisions=SYS4445; artifact=`天秤のLa DEA。 SYS4445 Ghidra /ladea/4.45D and the complete 天秤のLa DEA。 catalog`; site=`vm-map/opcodes.toml opcode 0x2fa`; scope=SYS4445 handler. op_0x2fa_set_joystick_axes_ignored@0x425e40 records length 3 and writes operand 1 to ctx+0x1e7c, the input manager's +0x1a74. input_poll_joystick_action_bits@0x474450 and input_poll_joystick_action_edges@0x474660 skip the axis directions when its bit 0 is set and the POV is centred; with the POV pressed they take the directions from it either way. 4.43B's polls (0x473ed0, 0x473fe0) have neither the flag nor the POV.
+- **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J`; site=`vm-map/opcodes.toml opcode 0x2fa`; scope=SYS4482 XInput polls. Under op 0x30c's XInput mode, input_poll_xinput_actions@0x49a670 and the edge poll 0x499ee0 take the left stick's directions only while bit 0 is clear and the d-pad is not held, and give the triggers (physical buttons 10 and 11) only while bit 1 is clear; op 0x2fb's reader 0x49aac0 tests bit 1 for the triggers too (0x49abf5). InputBindings.XInputActions follows both bits.
 
 Port: VirtualMachine.OpSetJoystickAxesIgnored sets InputBindings.JoystickAxesFlags, which the level poll (op 0xff) reads. FIELD sets it from a configured bit while the field runs and clears it on leaving, so an analog stick read through op 0x2f9 does not also step the cursor; CONFIRMSTICK2 and FACT likewise.
 
@@ -4859,6 +4861,18 @@ AGE 4.60B only. Native registers the window (RegisterTouchWindow, TWF_WANTPALM) 
 - **evidence:** method=native-re; confidence=high; profiles=amayui; revisions=SYS4450; artifact=`天結いキャッスルマイスター SYS4450 Ghidra /amayui/4.60B and the complete 天結いキャッスルマイスター catalog`; site=`vm-map/opcodes.toml opcode 0x30a`; scope=SYS4450 handler. op_0x30a_set_touch_gesture_entry@0x426b60 records length 5, fetches operand 2 then operand 1, and with operand 1 below 0x20 and operand 2 below 8 (unsigned) stores ctx+0x1ec4 + operand 2 * 4 = operand 1 (the input manager at ctx+0x408, so its +0x1abc); otherwise it throws 「SetGesKeyの引数が不正です．」 (0x520360) with flags 0x10005. input_manager_initialize_defaults@0x477dd0 sets the eight entries to -1 at 0x477fa5 to 0x477fcf; input_touch_gesture_action_bit@0x477c50 is the only reader. The op and the reader are new in 4.60B (build/revision-diff/sankai-amayui.md).
 
 AGE 4.60B only. Native keeps the action in the input manager's table of eight gestures (+0x1abc, each -1 at first), and while input is polled its action-mask poll ORs in the current gesture's action (input_touch_gesture_action_bit@0x477c50). An action of 32 or more or a gesture of 8 or more, unsigned, throws SetGesKey's argument error. SYSTEM4 runs 30A 6 5, beside its joystick and mouse maps. Port: VirtualMachine.OpMapTouchGesture through InputBindings.MapTouchGesture, which keeps the table; with no touch input no gesture is ever current.
+
+### 0x30c `set-pad-mode` (30C, argc 1)
+- **observed by:** tenmei (SYS4482)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`
+- **semantic status:** investigated
+- **summary:** (mode) - AGE 4.82J's pad mode: bit 0 reads the pads through XInput, bit 1 turns the WinMM joystick off, bit 4 reads every XInput pad and then the WinMM joystick, where without it the polls stop at the first connected XInput pad.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x30c`; scope=SYS4482 handler and every reader of the mode. op_0x30c_set_pad_mode@0x454d10 records length 3 and writes operand 1 to ctx+0x1f24, the input manager's +0x1b1c. Its readers: op 0x106@0x448160 (12 with bit 0, else 0 with bit 1, else ctx+0x898); input_poll_xinput_actions@0x49a670 (the level poll), the edge poll 0x499ee0, op 0x2f9's reader 0x499720 and op 0x2fb's reader 0x49aac0, which take XInputGetState for users 0 to 3 with bit 0, leave after the first connected pad unless bit 4 is set (test at 0x49a82b), and read the WinMM joystick unless bit 1 is set; and 0x49bc40 under op 0x30b. The corpus has five sites in three scripts: INITREGINPUT `30C 0x3`, SYSTEM4@0x230 and CONFIG1 from global-int 0xcd34. docs/engine-re.md, "Op 0x30c (pad mode)".
+
+Port: VirtualMachine.OpSetPadMode sets InputBindings.PadMode. With bit 0 the action poll reads the front end's pad as an XInput pad in native's numbering (InputBindings.XInputActions) and op 0x106 reports 12 buttons; with bit 1 alone there is no pad. 天冥のコンキスタ's INITREGINPUT sets 3, and SYSTEM4 and CONFIG1 set the game's setting (global-int 0xcd34). Ops 0x2f9 and 0x2fb read XInput too in native, but the port's hosts report no pad to them (docs/backlog.md, "The joystick reaches the port in Godot's numbering").
 
 ## marker
 
@@ -5880,15 +5894,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2d9`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x30c `30C` (30C, argc 1)
-- **observed by:** tenmei (SYS4482)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x30c`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x358 `358` (358, argc 5)
 - **observed by:** none in recorded corpora

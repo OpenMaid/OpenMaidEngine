@@ -1932,6 +1932,83 @@ profile, which LOADCONFIG reads. TITLE, BTL (six tests) and INFOEN (one) read it
 still picture (`set-texture 0x5273`) when it is 1, and BTL and INFOEN load a model only when it is 0 and the unit's
 row of table `0x527d8c` names one, and draw a still picture otherwise (INFOEN's from table `0x523b24`).
 
+### 4.82J's Direct2D drawing (2026-11-30)
+
+天冥のコンキスタ draws the text of its menus and screens with Direct2D and DirectWrite, through ops only AGE 4.82J has.
+Its scripts use ten of them (eight for drawing, at 391 sites in 46 scripts: GAMESTART, FIELD and the DRAW*, INFO*,
+SEL* and SHOW* scripts among them). The functions below are named in `/tenmei/4.82J`, with plates. The port's design
+is `superpowers/specs/2026-11-30-direct2d-drawing-design.md`.
+
+**The slots.** The graphics manager (`ctx+0x4f3d0`) keeps 10 brushes at `gfx+0x7d0` (`ID2D1Brush`), 10 text formats
+at `gfx+0x7f8` (`IDWriteTextFormat`) and 100 text layouts at `gfx+0x820` (`IDWriteTextLayout`), all null when it is
+built (`gfx_manager_construct@0x4b8460`). Its Direct2D device context is `gfx+0x740`'s `+0x42c`, and its DirectWrite
+factory `+0x434`. A call the API refuses traces a line with the slot and the HRESULT and leaves the slot empty.
+
+| Op | Operands | What it does |
+|---|---|---|
+| `0x384` | (brush, alpha, rgb) | Releases the slot's brush and makes a solid colour brush of `alpha` (above 255 is 255) and `rgb`'s low 24 bits, each channel over 255 (`d2d_create_solid_brush@0x4bc8c0`). |
+| `0x386` | (brush, positions, alphas, colours, count, cx, cy, ox, oy, rx, ry) | With `count` above 1, makes a radial gradient brush of `count` stops: the position from the float array, the colour `alpha[i] << 24 \| colour[i] & 0xffffff` from the two integer arrays, the centre (cx, cy), the origin offset (ox, oy) and the radii (`d2d_create_radial_gradient_brush@0x4bcf90`). It reads the integer cells through the context's cell key (`ctx+0x5f564`), as native keeps them. A smaller count traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」. |
+| `0x387` | (format, family, size, weight, stretch, style, spacing, extra) | Releases the slot's format and makes one from the system's fonts: the family (a cp932 string, at most 31 characters once converted), the size in DIPs, DirectWrite's weight, stretch and style, and the user's locale (`d2d_create_text_format@0x4bda70`). With `spacing` above 0 the line spacing is uniform: `size + extra` high, the baseline at 80% of it, or at `set:FontLineSpacePer` percent of it when that setting is not 0. |
+| `0x388` | (format, text alignment, paragraph alignment) | Sets each alignment that is not negative (`d2d_set_text_format_alignment@0x4db310`); an empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません．」. |
+| `0x389` | (layout, format, width, height, text, feature) | Releases the slot's layout and lays the text out in the format at that maximum width and height (`d2d_create_text_layout@0x4bdc70`). The text is converted from cp932, and each `\n` (backslash, n) in it becomes a line feed. A `feature` other than 0 is set as a typography feature over the whole text; the scripts pass `0x746c6664`, "dflt", which names no OpenType feature. An empty text or format slot traces a script error (「関数：CTextLayout エラー：…」). |
+| `0x38f` | (object, brush, layout, x, y, options) | Attaches the layout to the retained object as its drawing (`gfx_object_attach_text_layout@0x4d8600`). |
+| `0x390` | (object, brush, cx, cy, rx, ry, stroke) | Attaches an ellipse (`gfx_object_attach_ellipse@0x4d7c40`). |
+| `0x392` | (brush) | Releases the slot's brush (`d2d_release_brush@0x4c91c0`). |
+| `0x396` | (object, cx, cy, sx, sy) | Sets the drawing's scale to `sx`, `sy` percent about (cx, cy), at once (`gfx_object_set_draw_scale@0x4d8110`). |
+| `0x399` | (object, delay, duration, cx, cy, sx, sy) | Animates that scale (`gfx_object_animate_draw_scale@0x4d8400`), when the object has a drawing. |
+
+**The object's drawing.** The attach ops write into the retained object's record (the map at `gfx+0x428`, records of
+240 bytes; `gfx_object_get_or_create@0x4c3ea0` makes a missing one): flag bit 0 at `+0`, the kind at `+4` (0 a text
+layout, 1 an ellipse, 2 a geometry, which no op tenmei's scripts use makes), the brush at `+8`, the layout at
+`+0xc`, the origin or the ellipse at `+0x10` to `+0x1c`, the text options at `+0x20` and the stroke at `+0x24`. The
+frame walk calls `gfx_object_draw_d2d@0x4ce940` (nine call sites, `0x4cee60` the first) for an object whose flags
+have bit 0 and not bit 16, in its place among the objects. It reads the slots then, so a layout or brush made again
+later changes what an attached object shows. Each kind begins and ends its own draw on the device context:
+- a text layout: `DrawTextLayout` at the origin, with the brush and the options (`d2d_draw_text_layout@0x4c6430`); an
+  empty brush or layout slot traces 「関数：DrawD2DText エラー：ブラシが作成されていません．」 or its layout twin and
+  draws nothing;
+- an ellipse: `FillEllipse` when the stroke is 0 or less, else `DrawEllipse` with the stroke as its width
+  (`d2d_draw_ellipse@0x4c5d70`);
+- a geometry: `FillGeometry` or `DrawGeometry` the same way (`d2d_draw_geometry@0x4c60f0`).
+
+**The drawing's transform** (`gfx_object_d2d_transform@0x4c0900`). The record keeps three transforms, each a matrix
+and its animation: a scale about a centre (matrix `+0x5c`; from and to at record dwords `0x29` to `0x30`), a rotation
+about a centre (`+0x74`; dwords `0x31` to `0x36`) and a translation (`+0x8c`; dwords `0x37` to `0x3a`). Flag bit 1 says
+one is animating. An animation starts at the frame clock (`gfx+0xc7a0`, milliseconds) of its first evaluation (dword
+`0xb`); each channel has a delay and a duration (dwords `0xd`/`0x12`, `0xe`/`0x13`, `0xf`/`0x14`) and moves linearly
+from its start to its target between them. At its end, or while the graphics manager's complete-all request
+(`gfx+0xc7ac`) is 1 and the record's dword `0x3b` bit 0 does not exempt it, the target becomes the matrix. The
+request is set by `gfx_request_complete_all@0x43d220` (unless `gfx+0xc7bc` bit 1 is set) and cleared each frame.
+While a channel runs the function sets `gfx+0xc7b0`, which `gfx_effects_running@0x4351e0` returns to the effect wait.
+The draw uses the scale's, then the rotation's, then the translation's matrix when the record's `+0x58` is set.
+- Op `0x396` sets the scale matrix `[sx, 0, 0, sy, cx - cx·sx, cy - cy·sy]` and its from-values, and sets `+0x58`.
+- Op `0x399` sets flag bit 1, clears the start, and sets the delay, the duration, the target centre and the target
+  scale.
+- No op tenmei's scripts use animates the rotation or the translation.
+
+**Op `0x30c` (pad mode).** It stores operand 1 in the input manager's `+0x1b1c` (`ctx+0x1f24`). Five readers use it:
+the level poll (`input_poll_xinput_actions@0x49a670`), the edge poll (`0x499ee0`), op `0x2f9`'s axes (`0x499720`), op
+`0x2fb`'s buttons (`0x49aac0`) and op `0x106` (`0x448160`).
+- Bit 0 reads the pads through XInput, users 0 to 3. Without bit 4 each poll stops at the first connected pad and reads
+  no WinMM joystick then (`0x49a82b`); with it, it reads every pad and goes on to the joystick. Bit 1 turns the WinMM
+  joystick off.
+- Op `0x106` reports 12 buttons with bit 0, whether a pad is connected or not; else 0 with bit 1; else the WinMM
+  device's count.
+- The physical buttons are A, B, X, Y, LB, RB, Back, Start, LS and RS (the masks at `+0x1aec`, set in
+  `input_reset_bindings@0x499240`), then LT and RT (10 and 11, pressed above 30 of 255, unless op `0x2fa`'s bit 1 is
+  set). A binding past 11 reads the words after the table.
+- The d-pad gives the four directions; with none of it held, the left stick does past 7,849 either way, unless op
+  `0x2fa`'s bit 0 is set.
+- Op `0x2fb` gives the ten buttons as bits 0 to 9 and the triggers as 10 and 11. Op `0x2f9` gives the left stick, the
+  left trigger, the right stick and the right trigger as its six values: a stick over 65,535 after adding 32,768, 0.5
+  inside its dead zone (7,849 for the left, 8,689 for the right; XInput's y is up), a trigger over 255, 0 at 30 or
+  less. Its first operand is 1 for a connected pad when bit 1 is set or an axis is past its dead zone; otherwise it
+  reads the joystick.
+- Every poll skips the pads while the window is inactive when `system:LimitInactiveInput` bit 0 is set, and always when
+  `system:LimitJoy` is 1.
+
+INITREGINPUT sets the mode to 3, and SYSTEM4 and CONFIG1 set it from the game's setting (`global-int 0xcd34`).
+
 ### 天結いキャッスルマイスター against 封緘のグラセスタ, triaged (2026-11-30)
 
 Every one of the report's 271 differing opcodes has a disposition (`adding-a-game.md`, step 4). The 159 the game's
@@ -10742,6 +10819,34 @@ and it plays to its end, so the profile refuses no class (4.15D's stalled in the
   前回正常終了しませんでした．). The profile answers No, which starts the game with its settings unchanged: a sandbox
   whose AGE was killed at the title raised it at the next start and went on to the title. No registration box appeared
   on the scratch copy; `fuukan.toml` keeps the other games' answer to it.
+
+**天冥のコンキスタ (SYS4482, AGE 4.82J, 2026-11-30).** `tools/drive/tenmei.toml` names its own values, each found from
+封緘のグラセスタ's by its code in `/tenmei/4.82J` (the file's comments give each instruction):
+- `g_pEngineCtx` is `0x66d900` (`engine_ctx_construct@0x427fa0` through `0x401541` at `0x4e5370`, stored at
+  `0x4e537d`); `cur_ctx_index` is `ctx+0x5e14c`, and the frame keeps the other builds' layout and its 40 records (op
+  `0x3`, `0x442240`, refuses a call at index `0x27`).
+- `input_set_polling_enabled` is `0x49bc20` (the gate is still `ctx+0x1e68`); the window procedure's `WM_ACTIVATE`
+  case calls it through `0x406208` at `0x4e38c0` and returns to `0x4e38c5`, passing `windowed && wParam ==
+  WA_INACTIVE` in yet other registers (`sete al`).
+- Op `0x60`'s handler (`0x44f150`) calls the Universal CRT's `rand@0x558bd0` through `0x401a82` at `0x44f18a` and
+  resumes at `0x44f18f`.
+
+The sandbox's `SYS4REG.INI` is 4.72's (windowed, 1600×900, a sizing frame): 4.82J binds the same display keys, and a
+new profile's full screen cannot be created by a spawned AGE (above, "天冥のコンキスタ"). A driven native run confirmed
+the values the same day (`tools/drive/scenarios/tenmei-opening.steps`), and the install checked unchanged:
+- LOGO leads to `SYSTEM4 > TITLE` (the scenario clicks through it), whose intro runs about 9 s before the title
+  takes input (`TITLE@0x16f`); a click during it does nothing. Its mouse callback is op `0xcc`'s, every 16 ms, and acts on the
+  button's release. The title shows "Version 1.07.0016" and the three appends' badges, and six rows at x 480, 60 px
+  apart from y 480 (GAME START to QUIT).
+- GAME START goes to `TITLE > GAMESTART`: the settings on the left and a scenario card on the right. A new profile
+  shows the newest card, the third (天上決戦編); the card's arrows (x 912 and 1366, y 688) step through メインシナリオ,
+  the second and the third, and its name plate (x 1140) starts it. GAMESTART draws its text with 4.82J's Direct2D
+  ops ("4.82J's Direct2D drawing").
+- メインシナリオ starts `SYSTEM4@0x703 > NOVEL@0x224 > SN0000`, whose first page waits at `SN0000@0xe19` and reads
+  「ラウルバーシュ大陸西方北東部。人里離れたこの地は天使が勢力圏として治めていた。」; pages 2 to 4 wait at `0x1061`,
+  `0x129a` and `0x14e2`. The page's background moves, so the screen never settles there: the scenario waits on the VM.
+- A start after a killed run asks 前回プログラムが正常に終了しなかったこと検知しました．, as 4.72's does, and the profile
+  answers No. No registration box appeared on the scratch copy; `tenmei.toml` keeps the other games' answer to it.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

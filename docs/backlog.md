@@ -206,8 +206,12 @@ it; git history keeps the record.
   guide, start, …; the sticks, then the triggers from 0 to 1), where native reads WinMM's `joyGetPosEx`: the device's
   own buttons (`dwButtons`) and axes X, Y, Z, R, U and V, and a hat as the POV. So a script's button bindings (op
   `0xff`), op `0x2f9`'s six axes and op `0x2fb`'s buttons see another numbering than natively; La DEA's d-pad POV is
-  made from Godot's four d-pad buttons. Done when the front end reports a pad as WinMM does, or the mapping is chosen
-  and documented, checked with a pad on both targets.
+  made from Godot's four d-pad buttons. AGE 4.82J's pad mode (op `0x30c`) reads XInput pads instead, in a fixed
+  numbering (`engine-re.md`, "Op `0x30c` (pad mode)"). The port follows it in the action poll and op `0x106`
+  (`InputBindings.XInputActions`), but no host reports a pad's presence (`IInputAndWaits.JoystickButtonCount` is 0),
+  so ops `0x2f9` and `0x2fb` still report none, where 4.82J gives a connected pad's XInput axes and buttons. Done when
+  the front end reports a pad as WinMM does, or the mapping is chosen and documented, and reports a connected pad to
+  4.82J's two readers, checked with a pad on both targets.
 - **4.43B's 音声終了まで待つ writes display:ForceScreen (unverified).** On the ｵｰﾄﾒｯｾｰｼﾞ page, 4.43B's AGERC
   procedure (`0x6ff24880`) also calls the host's `+0xdc` (`0x473390`) on the check's click, which writes
   `display:ForceScreen`; 4.45D's page does not (`engine-re.md`, "魔導巧殻 against 天秤のLa DEA。, triaged", step 7).
@@ -742,6 +746,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-11-30):** the profile (`Profiles/tenmei.json`, the build `Age482J`, writes off), the
     registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-tenmei/`).
+  - **Step 5, native driving, is done (2026-11-30):** `tools/drive/tenmei.toml` and the scenario `tenmei-opening`
+    (the title, GAMESTART's メインシナリオ card, SN0000's first four pages) pass on native AGE (`engine-re.md`,
+    "Driving native AGE"). The port boots through the `*INIT` chain and TITLE into GAMESTART since op `0x30c` (the pad
+    mode, `Age482JPadModeTests`), and stops at GAMESTART's first Direct2D op; the drawing is designed in
+    `superpowers/specs/2026-11-30-direct2d-drawing-design.md`.
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's

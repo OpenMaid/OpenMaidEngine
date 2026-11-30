@@ -305,11 +305,20 @@ public sealed partial class VirtualMachine : IInterpreterInput
         Write(a[0], _mouseButtonState); return StepResult.Next;
     }
 
-    // 0x106: active-device capability, zero when absent
+    // 0x106: active-device capability, zero when absent; under AGE 4.82J's pad mode 12 for XInput, 0 with no WinMM
+    // joystick (InputBindings.JoystickButtonCount)
     private StepResult OpGetJoystickButtonCount(Instruction ins, int pc)
     {
         var a = ins.Args;
-        Write(a[0], System.Math.Max(0, _waits.JoystickButtonCount)); return StepResult.Next;
+        Write(a[0], InputBindings.JoystickButtonCount(_waits.JoystickButtonCount)); return StepResult.Next;
+    }
+
+    // 0x30c (mode): AGE 4.82J's pad mode (op_0x30c_set_pad_mode@0x454d10 stores operand 1 in the input manager's
+    // +0x1b1c; InputBindings.PadMode)
+    private StepResult OpSetPadMode(Instruction ins, int pc)
+    {
+        InputBindings.PadMode = unchecked((int)Read(ins.Args[0]));
+        return StepResult.Next;
     }
 
     // 0x2f9 (out present)(out x)(out y)(out z)(out r)(out u)(out v): joystick 0's six axes, each its position over

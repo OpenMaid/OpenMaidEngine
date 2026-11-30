@@ -10909,7 +10909,7 @@ abi_source = "kelebek+decode-validated"
 name = "get-joystick-button-count"
 category = "input"
 summary = "(out_count) — return the active joystick device's physical button capability count; zero when no device/capability is exposed."
-details = "Both native handlers directly return the input manager field populated from the active joystick device capabilities. The portable VM reads the equivalent optional input-host capability and defaults to zero for headless or hosts without controller enumeration. Kamidori's sole CONFIG@0x12 call stores the result in global 0xfd49b for its controller-configuration path."
+details = "Both native handlers directly return the input manager field populated from the active joystick device capabilities. The portable VM reads the equivalent optional input-host capability and defaults to zero for headless or hosts without controller enumeration. Kamidori's sole CONFIG@0x12 call stores the result in global 0xfd49b for its controller-configuration path. AGE 4.82J answers from op 0x30c's pad mode first: 12 with its bit 0 (XInput), whether a pad is connected or not, else 0 with its bit 1 (no WinMM joystick); the port's InputBindings.JoystickButtonCount does the same, and the pad mode is 0 in every earlier build."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -10917,7 +10917,8 @@ source = "investigation"
 confidence = "high"
 depends_on = []
 evidence = [
-  { method = "native-re", artifact = "Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G", scope = "matching input capability handlers and complete Kamidori corpus", profile_ids = ["himegari", "kamidori"], engine_revisions = ["SYS4422", "SYS4433"], confidence = "high", text = "SYS4422 op_0x106_get_joystick_button_count@0x428b30 writes EngineCtx.joystick_physical_button_count (+0x898) to operand 1; SYS4433 @0x4299a0 writes its matching +0x898 field. Kamidori has one global-int output call at CONFIG@0x12; Himegari installs the equivalent handler without a decoded corpus call." }
+  { method = "native-re", artifact = "Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G", scope = "matching input capability handlers and complete Kamidori corpus", profile_ids = ["himegari", "kamidori"], engine_revisions = ["SYS4422", "SYS4433"], confidence = "high", text = "SYS4422 op_0x106_get_joystick_button_count@0x428b30 writes EngineCtx.joystick_physical_button_count (+0x898) to operand 1; SYS4433 @0x4299a0 writes its matching +0x898 field. Kamidori has one global-int output call at CONFIG@0x12; Himegari installs the equivalent handler without a decoded corpus call." },
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J", scope = "SYS4482 handler", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op 0x106@0x448160 reads ctx+0x1f24 (op 0x30c's pad mode) and ctx+0x898: with bit 0 it writes 12, else with bit 1 it writes 0 (cmovne at 0x44819f), else ctx+0x898." },
 ]
 
 [[opcode.semantics.args]]
@@ -15175,6 +15176,7 @@ confidence = "high"
 depends_on = []
 evidence = [
   { method = "native-re", artifact = "天秤のLa DEA。 SYS4445 Ghidra /ladea/4.45D and the complete 天秤のLa DEA。 catalog", scope = "SYS4445 handler", profile_ids = ["ladea"], engine_revisions = ["SYS4445"], confidence = "high", text = "op_0x2fa_set_joystick_axes_ignored@0x425e40 records length 3 and writes operand 1 to ctx+0x1e7c, the input manager's +0x1a74. input_poll_joystick_action_bits@0x474450 and input_poll_joystick_action_edges@0x474660 skip the axis directions when its bit 0 is set and the POV is centred; with the POV pressed they take the directions from it either way. 4.43B's polls (0x473ed0, 0x473fe0) have neither the flag nor the POV." },
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J", scope = "SYS4482 XInput polls", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "Under op 0x30c's XInput mode, input_poll_xinput_actions@0x49a670 and the edge poll 0x499ee0 take the left stick's directions only while bit 0 is clear and the d-pad is not held, and give the triggers (physical buttons 10 and 11) only while bit 1 is clear; op 0x2fb's reader 0x49aac0 tests bit 1 for the triggers too (0x49abf5). InputBindings.XInputActions follows both bits." },
 ]
 
 [[opcode.semantics.args]]
@@ -15679,18 +15681,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "30C"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-pad-mode"
+category = "input"
+summary = "(mode) - AGE 4.82J's pad mode: bit 0 reads the pads through XInput, bit 1 turns the WinMM joystick off, bit 4 reads every XInput pad and then the WinMM joystick, where without it the polls stop at the first connected XInput pad."
+details = "Port: VirtualMachine.OpSetPadMode sets InputBindings.PadMode. With bit 0 the action poll reads the front end's pad as an XInput pad in native's numbering (InputBindings.XInputActions) and op 0x106 reports 12 buttons; with bit 1 alone there is no pad. 天冥のコンキスタ's INITREGINPUT sets 3, and SYSTEM4 and CONFIG1 set the game's setting (global-int 0xcd34). Ops 0x2f9 and 0x2fb read XInput too in native, but the port's hosts report no pad to them (docs/backlog.md, \"The joystick reaches the port in Godot's numbering\")."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog", scope = "SYS4482 handler and every reader of the mode", profile_ids = ["tenmei"], engine_revisions = ["SYS4482"], confidence = "high", text = "op_0x30c_set_pad_mode@0x454d10 records length 3 and writes operand 1 to ctx+0x1f24, the input manager's +0x1b1c. Its readers: op 0x106@0x448160 (12 with bit 0, else 0 with bit 1, else ctx+0x898); input_poll_xinput_actions@0x49a670 (the level poll), the edge poll 0x499ee0, op 0x2f9's reader 0x499720 and op 0x2fb's reader 0x49aac0, which take XInputGetState for users 0 to 3 with bit 0, leave after the first connected pad unless bit 4 is set (test at 0x49a82b), and read the WinMM joystick unless bit 1 is set; and 0x49bc40 under op 0x30b. The corpus has five sites in three scripts: INITREGINPUT `30C 0x3`, SYSTEM4@0x230 and CONFIG1 from global-int 0xcd34. docs/engine-re.md, \"Op 0x30c (pad mode)\"." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the pad mode: bit 0 XInput, bit 1 no WinMM joystick, bit 4 every pad"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 

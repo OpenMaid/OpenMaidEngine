@@ -83,6 +83,32 @@ public sealed class InputBindings
     /// directions; the POV still does.</summary>
     public int JoystickAxesFlags { get; set; }
 
+    /// <summary>Op 0x30c's value (AGE 4.82J: the input manager's <c>+0x1b1c</c>; docs/engine-re.md, "Op <c>0x30c</c>
+    /// (pad mode)"). With <see cref="PadModeXInput"/> the pad is read as an XInput pad
+    /// (<see cref="PollActionMask"/>), and op 0x106 reports its twelve buttons; with <see cref="PadModeNoWinMM"/> alone
+    /// there is no pad. 0 in every build before 4.82J, which has no op 0x30c.</summary>
+    public int PadMode { get; set; }
+
+    /// <summary>Pad mode bit 0: the pads are read through XInput.</summary>
+    public const int PadModeXInput = 1;
+
+    /// <summary>Pad mode bit 1: the WinMM joystick is not read.</summary>
+    public const int PadModeNoWinMM = 2;
+
+    /// <summary>The buttons an XInput pad has in native's numbering: A, B, X, Y, LB, RB, Back, Start, LS, RS, then
+    /// LT and RT.</summary>
+    public const int XInputButtonCount = 12;
+
+    /// <summary>
+    /// Op 0x106 under the pad mode (4.82J's op_0x106@0x448160): <see cref="XInputButtonCount"/> with XInput, whether a
+    /// pad is connected or not; else 0 with the WinMM joystick off; else <paramref name="hostCount"/>, the joystick's
+    /// own count.
+    /// </summary>
+    public int JoystickButtonCount(int hostCount)
+        => (PadMode & PadModeXInput) != 0 ? XInputButtonCount
+            : (PadMode & PadModeNoWinMM) != 0 ? 0
+            : Math.Max(0, hostCount);
+
     public int ActionCount
     {
         get { return _actionCount; }
@@ -253,11 +279,87 @@ public sealed class InputBindings
             if ((_heldMouseButtons & (1u << button)) != 0)
                 mask |= 1 << ((_mouseButtonSlots[button] + 4) & 31);
 
+        if ((PadMode & PadModeXInput) != 0) return mask | XInputActions();
+        if ((PadMode & PadModeNoWinMM) != 0) return mask;
+
         mask |= JoystickDirections();
 
         for (int physicalButton = 0; physicalButton < 32; physicalButton++)
             if ((_heldJoystickButtons & (1u << physicalButton)) != 0)
                 mask |= JoystickButtonActions(physicalButton);
+        return mask;
+    }
+
+    // XINPUT_GAMEPAD's wButtons bit for each button the front end reports, by its index in SDL's game-controller layout
+    // (Godot's JoyButton: A, B, X, Y, back, guide, start, the sticks, the shoulders, then the d-pad's up, down, left
+    // and right). XInput reports no guide button.
+    private static readonly int[] XInputMaskOfButton =
+        [0x1000, 0x2000, 0x4000, 0x8000, 0x20, 0, 0x10, 0x40, 0x80, 0x100, 0x200, 0x1, 0x2, 0x4, 0x8];
+
+    // The wButtons bit of each of native's physical buttons 0 to 9 (input_reset_bindings@0x499240 fills them at
+    // +0x1aec): A, B, X, Y, LB, RB, Back, Start, LS, RS. Buttons 10 and 11 are the triggers.
+    private static readonly int[] XInputMaskOfPhysicalButton =
+        [0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200, 0x20, 0x10, 0x40, 0x80];
+
+    private const int XInputDpadMask = 0xf, XInputDpadUp = 0x1, XInputDpadDown = 0x2, XInputDpadLeft = 0x4,
+                      XInputDpadRight = 0x8;
+
+    /// <summary>input_poll_xinput_actions@0x49a670's left stick dead zone (it tests past 7,849 either way).</summary>
+    public const int XInputStickDeadZone = 7849;
+
+    /// <summary>A trigger counts as a pressed button above this, of 255.</summary>
+    public const int XInputTriggerThreshold = 30;
+
+    private int XInputButtons()
+    {
+        int buttons = 0;
+        for (int button = 0; button < XInputMaskOfButton.Length; button++)
+            if ((_heldJoystickButtons & (1u << button)) != 0) buttons |= XInputMaskOfButton[button];
+        return buttons;
+    }
+
+    // Godot reports a trigger from 0 to 1 (axes 4 and 5) and a stick from -1 to 1 with down positive, where XInput
+    // gives a byte and a signed 16-bit value with up positive.
+    private int XInputTrigger(int axis) => (int)Math.Round(Math.Clamp(_joystickAxes[axis], 0.0, 1.0) * 255.0);
+
+    private int XInputThumb(int axis, bool flip)
+        => (int)Math.Round((flip ? -_joystickAxes[axis] : _joystickAxes[axis]) * 32767.0);
+
+    private bool XInputPhysicalButtonHeld(int physicalButton, int buttons)
+    {
+        // Native indexes its mask table with any binding; past button 11 it reads the words after the table. The port
+        // gives such a binding nothing.
+        if (physicalButton is 10 or 11)
+            return (JoystickAxesFlags & 2) == 0
+                   && XInputTrigger(physicalButton == 10 ? 4 : 5) > XInputTriggerThreshold;
+        return (uint)physicalButton < XInputMaskOfPhysicalButton.Length
+               && (buttons & XInputMaskOfPhysicalButton[physicalButton]) != 0;
+    }
+
+    // input_poll_xinput_actions@0x49a670 (AGE 4.82J), for the pad the front end reports as the first connected one: the
+    // d-pad makes the four directions, or, with none of it held, the left stick past the dead zone unless op 0x2fa's
+    // bit 0 is set; each action slot's physical button makes slot + 4, the triggers unless op 0x2fa's bit 1 is set.
+    // With the pad mode's bit 4 native goes on to the other XInput pads and the WinMM joystick; the port has one pad.
+    private int XInputActions()
+    {
+        int buttons = XInputButtons(), mask = 0;
+        if ((buttons & XInputDpadMask) != 0)
+        {
+            if ((buttons & XInputDpadUp) != 0) mask |= 1 << 0;
+            if ((buttons & XInputDpadRight) != 0) mask |= 1 << 1;
+            if ((buttons & XInputDpadDown) != 0) mask |= 1 << 2;
+            if ((buttons & XInputDpadLeft) != 0) mask |= 1 << 3;
+        }
+        else if ((JoystickAxesFlags & 1) == 0)
+        {
+            int x = XInputThumb(0, flip: false), y = XInputThumb(1, flip: true);
+            if (x < -XInputStickDeadZone) mask |= 1 << 3;
+            else if (x > XInputStickDeadZone) mask |= 1 << 1;
+            if (y < -XInputStickDeadZone) mask |= 1 << 2;
+            else if (y > XInputStickDeadZone) mask |= 1 << 0;
+        }
+        for (int slot = 0; slot < _actionCount; slot++)
+            if (XInputPhysicalButtonHeld(_joystickButtons[slot], buttons)) mask |= 1 << ((slot + 4) & 31);
         return mask;
     }
 
