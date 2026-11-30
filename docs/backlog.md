@@ -742,6 +742,27 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-11-30):** the profile (`Profiles/tenmei.json`, the build `Age482J`, writes off), the
     registry's observation and `SYS4482` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-tenmei/`).
+  - **Step 9 is done (2026-11-30), M2's work** (on `feature/tenmei-m2`; the manifest's `support` entry is left to the
+    branch that raises it). The data document `tenmei-data-tables.md` (the boot and its options, the 30 tables INIT2
+    calls, the four appends' AUTORUN, the 9 hook chains and the 4 tables run on demand, laid out on the executed boot
+    image), the registry `vm-map/globals-tenmei.toml` with 579 names, 35 record tables and the scopes `look_class` (11
+    to 973), `battle_effect` (10 to 713) and `map` (1 to 503), the boot's two patch points (`tenmei.boot.data_layered`,
+    `tenmei.boot.data_ready`), the script index (605 scripts), 286 script notes (`vm-map/scripts-tenmei.toml`) and the
+    entity declarations (`vm-map/entities-tenmei.toml`: 10 kinds and the relations `given_in` and `joins_in`; none of
+    the export's 18 pictures is explicit). The layout tool gained 天冥のコンキスタ's 29 leaders and reads a selector of
+    two digits (`$11$`). No boot table needs an opcode the port lacks; SYSTEM4 runs op `0x30c` on every boot and load
+    (`SYSTEM4@0x230`), and SETMAPTEX, which INIT2 runs on a load in the field, ends with `0x384`, `0x387` and `0x388`
+    (`SETMAPTEX@0x367`..`0x386`). What M2 leaves open:
+    - **The data document's "What is not decoded":** fields read but not understood (the scene pass's five state cells,
+      CLINIT's `G[0x1371e0]`, the battle gauge, the area shapes, the army counts, stat column 6), whether a load adds
+      the appends' cap bonuses a second time, why FIELD copies the item and unit routine arrays and back, the SCJUMP
+      contexts in play terms, and arrays with no reader or no writer. Each is done when that document and the registry
+      say it.
+    - **What the export leaves out:** 252 cells the builders write with no name (191 in CLINIT's undecoded
+      `G[0x1371e0]`, the rest INIT2's own constants), 15 ADDITEM calls whose arguments are computed, no loader for the
+      on-demand MPINIT and USINIT (so a stage lists no enemies), the briefings and the missions' texts (strings of
+      tables keyed by the stage, which the export publishes only as a kind's own text), the class pictures (the screen
+      that shows them is not decoded) and the field's object kinds.
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
