@@ -67,6 +67,44 @@ public class NativeSaveDiffTests
             comparison.Differences);
     }
 
+    /// <summary>Two shared SAVE.DAT files compare by their cells and unlocks: the unlock tables' words are
+    /// encrypted under each session's key, and the tail, which differs here, is heap residue.</summary>
+    [Fact]
+    public void SharedProfilesCompareByTheirCellsAndUnlocksNotTheirWords()
+    {
+        static NativeSaveDocument Shared(uint cell, string text, long[] seen, uint residue)
+        {
+            var profile = new SharedProfile();
+            profile.ConfigureCatalogUnlockSlots(16);
+            foreach (long id in seen) profile.MarkCatalogResourceOpened(id);
+            SharedProfilePayload snapshot = profile.Snapshot();
+            var payload = new SharedProfilePayload(
+                snapshot.CatalogCompatibilityValues, new Dictionary<int, uint> { [0x20] = cell, [0x30] = 7 },
+                new Dictionary<int, string> { [0x40] = text }, snapshot.ExtendedSelectorCounts,
+                snapshot.ExtendedValues, [0, residue, 0, 0, 0, 0, 0, 0, 0]);
+            return NativeSaveContainerCodec.Decode(NativeSaveContainerCodec.Encode(
+                SharedProfilePayloadCodec.Encode(payload, Metadata), Metadata));
+        }
+
+        NativeSaveComparison same = NativeSaveDiff.Compare(Shared(1, "a", [2, 5], 0), Shared(1, "a", [2, 5], 9));
+        Assert.True(same.SharedProfile);
+        Assert.Empty(same.Differences);
+
+        NativeSaveComparison comparison =
+            NativeSaveDiff.Compare(Shared(1, "a", [2, 5], 0), Shared(3, "b", [2, 6], 0));
+        Assert.True(comparison.SharedProfile);
+        Assert.False(comparison.Numbered);
+        Assert.Equal(
+            new[]
+            {
+                new NativeSaveDifference(NativeSaveDiff.SharedIntegers, 0x20, "", "1", "3"),
+                new NativeSaveDifference(NativeSaveDiff.SharedStrings, 0x40, "", "\"a\"", "\"b\""),
+                new NativeSaveDifference(NativeSaveDiff.Unlocks, 5, "seen", "yes", "no"),
+                new NativeSaveDifference(NativeSaveDiff.Unlocks, 6, "seen", "no", "yes"),
+            },
+            comparison.Differences);
+    }
+
     [Fact]
     public void PayloadsThatAreNotNumberedSavesCompareByDword()
     {

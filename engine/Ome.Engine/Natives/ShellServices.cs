@@ -28,9 +28,29 @@ namespace Ome.Engine.Natives;
 /// characters dialog 10's comment holds (AGE 4.60B's DLL, <c>+0x1b10</c> in the running game; docs/engine-re.md,
 /// "珊海王の円環 against 天結いキャッスルマイスター, triaged", the shell). A build without it has no such export, and op
 /// 0x14c's binding of it throws.</param>
+/// <param name="ForceScreenGraysFullScreen">Whether display:ForceScreen 1 grays ﾌﾙｽｸﾘｰﾝ (<c>0x9c5a</c>) when the menu
+/// refreshes (<c>EnableMenuItem(0x9c5a, MF_GRAYED)</c>): every AGERC read from 4.24N on does (4.24N, 4.33G, 4.38D,
+/// 4.43B, 4.45D, 4.46E, 4.48I, 4.60B and 4.72); 4.24J's refresh reads no ForceScreen (docs/engine-re.md,
+/// "天結いキャッスルマイスター against 封緘のグラセスタ, triaged", the shell).</param>
+/// <param name="SystemInfoGated">Whether op 0x142's gate grays このｺﾝﾋﾟｭｰﾀの動作環境 (<c>0x9c6d</c>) with the 設定
+/// commands: AGE 4.45D's refresh adds it after ｵｰﾄﾒｯｾｰｼﾞの設定 (<c>0x9c70</c>), as 4.46E's, 4.48I's, 4.60B's and 4.72's
+/// do; 4.38D's and 4.43B's gate <c>0x9c70</c> and not it.</param>
+/// <param name="ScreenMenu">Whether menu 110 is AGE 4.72's: a 画面 popup second on the bar, where 画像の保存 was, holds
+/// 画面表示, ウインドウサイズ初期化 (<c>0x9c71</c>), ウインドウサイズ固定 (<c>0x9c72</c>) and 画像の保存; 設定 has no 画面表示
+/// and no separator before BGMの設定; and the prune removes 設定's items each at the position the removals before it
+/// leave, Menu_MesSpeed among them (4.72's <c>agerc472_menu_prune_by_settings@0x1000ae70</c>).</param>
+/// <param name="FullWidthKatakana">Whether AGERC writes its katakana full-width, as AGE 4.72's menu, dialogs and labels
+/// do: the shell's Japanese takes them widened, but for the three texts 4.72 writes otherwise
+/// (<c>ShellStrings.WithFullWidthKatakana</c> in the front end).</param>
+/// <param name="UnsetMusicVolumeReadsZero">Whether 設定's BGM trackbar reads an unset music volume (sound:Volume1 -1) as
+/// 0, as AGE 4.72's does: IAGEService +0x48 reads the XAudio2 BGM channel's stored level (0x4eaa40, channel 0x21's
+/// +0x49c), which the manager's constructor sets to 0 and only a volume set stores. OK writes the 0, and ｷｬﾝｾﾙ applies
+/// it. The builds before it read the sound object's level, 10000 until set.</param>
 public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true,
                                 bool MessageWindowOpacity = true, bool WheelSkipChecks = false,
-                                bool NameLengthExport = false);
+                                bool NameLengthExport = false, bool ForceScreenGraysFullScreen = false,
+                                bool SystemInfoGated = false, bool ScreenMenu = false,
+                                bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false);
 
 /// <summary>message:MessageSpeed, MesWinAlpha and AutoMessageTime0/1, as the 設定 dialog reads and commits them, and
 /// on a build with the ｵｰﾄﾒｯｾｰｼﾞ page message:AutoMessagePitch0/1 and AutoMessageOption too. A commit applies the

@@ -5,9 +5,9 @@ using Ome.Engine.Vm;
 using Ome.Script.Modules;
 
 /// <summary><c>save-diff A B [--game ID] [--section NAME]... [--limit N]</c>: compare two native save containers
-/// (numbered SAVEnn.DAT, or any S3SD/S4SD file) by their decoded payloads (NativeSaveDiff). With --game (the last
-/// one winning), global differences carry the names of that game's registry, and the bank
-/// sections its engine build never writes are left out (NativeSaveDiff.UnwrittenSections). Exit code 0 when the saves
+/// (numbered SAVEnn.DAT, the shared SAVE.DAT, or any S3SD/S4SD file) by their decoded payloads (NativeSaveDiff).
+/// With --game (the last one winning), global and shared-cell differences carry the names of that game's registry,
+/// and the bank sections its engine build never writes are left out (NativeSaveDiff.UnwrittenSections). Exit code 0 when the saves
 /// match, 1 when they differ, 2 on a usage or decode error.</summary>
 internal static class SaveDiffCommand
 {
@@ -76,7 +76,10 @@ internal static class SaveDiffCommand
         Console.WriteLine($"A  {Describe(files[0], a)}");
         Console.WriteLine($"B  {Describe(files[1], b)}");
         NativeSaveComparison comparison = NativeSaveDiff.Compare(a, b, unwritten, soundEffects);
-        if (!comparison.Numbered)
+        if (comparison.SharedProfile)
+            Console.WriteLine("shared profiles: their cells and the resources their unlock tables mark seen compared, "
+                              + "not the tables' words, which each session encrypts under its own key");
+        else if (!comparison.Numbered)
             Console.WriteLine($"not a numbered save ({comparison.NumberedDecodeError}); payload dwords compared");
         else if (unwritten is not null)
             Console.WriteLine($"not compared, since native never writes them: {string.Join(", ", unwritten)}");
@@ -123,9 +126,9 @@ internal static class SaveDiffCommand
     {
         int type = d.Section switch
         {
-            NativeSaveDiff.IntegerGlobals => 0x3,
+            NativeSaveDiff.IntegerGlobals or NativeSaveDiff.SharedIntegers => 0x3,
             NativeSaveDiff.FloatGlobals => 0x4,
-            NativeSaveDiff.StringGlobals => 0x5,
+            NativeSaveDiff.StringGlobals or NativeSaveDiff.SharedStrings => 0x5,
             _ => 0,
         };
         if (type == 0 || names is null || d.Key < 0) return d.Field;

@@ -16,8 +16,7 @@
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "fuukan",
-    "writesEnabled": false,
-    "readOnlyReason": "封緘のグラセスタ is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "writesEnabled": true,
     "magic": "S4SD",
     "gameId": "封緘のグラセスタ",
     "expectedPackedSaveVersion": 320,

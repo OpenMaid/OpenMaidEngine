@@ -541,7 +541,12 @@ MENU_COMMANDS = {
     "image-folder": 0x9c47, "fullscreen": 0x9c5a, "windowed": 0x9c5b, "skip": 0x9c63, "hide": 0x9c64,
     "auto": 0x9c65, "sound-settings": 0x9c68, "message-settings": 0x9c6c, "system-info": 0x9c6d,
     "other-settings": 0x9c6e, "read-skip": 0x9c6f, "auto-settings": 0x9c70,
+    # AGE 4.72's 画面 popup: ウインドウサイズ初期化 and ウインドウサイズ固定.
+    "window-size-reset": 0x9c71, "window-size-fixed": 0x9c72,
 }
+# The commands whose handler calls SetWindowPos without SWP_NOACTIVATE (AGE 4.72's display_size_window_game_area and
+# display_toggle_window_flexible), which can lift the window above the user's: the native driver sends it back down.
+WINDOW_POSITIONING_MENU_COMMANDS = (0x9c71, 0x9c72)
 
 
 # The options `option` sets (docs/superpowers/specs/2026-11-09-engine-shell-design.md §5.3; the port's ShellOptions):

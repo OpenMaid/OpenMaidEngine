@@ -419,6 +419,13 @@ public sealed class SharedProfile
         }
     }
 
+    /// <summary>The resources the unlock tables mark seen, by packed id (the catalog selector in the top byte, the
+    /// entry below it), in order.</summary>
+    public IReadOnlyList<uint> UnlockedCatalogResources()
+    {
+        lock (_catalogUnlockLock) return _unlockedCatalogResources.Order().ToArray();
+    }
+
     /// <summary>Native opcode 0x19d's profile-wide resource-seen predicate.</summary>
     public bool IsCatalogResourceUnlocked(long packedId)
     {

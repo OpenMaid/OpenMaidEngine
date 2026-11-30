@@ -55,7 +55,7 @@ public class Age445DVoiceTests
         Assert.Equal(parent.Gfx, child.Gfx);
         Assert.Equal(parent.Audio with { Voices = 3, BackgroundVoices = true }, child.Audio);
         Assert.Equal(parent.Settings.BoundKeys, child.Settings.BoundKeys);
-        Assert.Equal(parent.Shell with { VoiceEndDisablesVoicePitch = false }, child.Shell);
+        Assert.Equal(parent.Shell with { VoiceEndDisablesVoicePitch = false, SystemInfoGated = true }, child.Shell);
         Assert.Equal(parent.Input with { JoystickPovDirections = true }, child.Input);
         Assert.Equal("445D", child.Saves.VersionStamp);
     }

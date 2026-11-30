@@ -97,6 +97,9 @@ public static class EngineBuilds
             // The stamp follows the version, as 4.24J's and 4.33G's do, and the record size is 4.24J's: both read
             // from a native save on 2026-11-25 (sys4-format-notes.md, "Observed profile identities").
             Saves = new SaveRules(versionStamp: "424N", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
+            // Its AGERC's refresh grays ﾌﾙｽｸﾘｰﾝ under display:ForceScreen 1 (0x10002eaa in the running game); 4.24J's
+            // reads no ForceScreen.
+            Shell = Age424J.Rules.Shell with { ForceScreenGraysFullScreen = true },
         },
     };
 
@@ -150,6 +153,8 @@ public static class EngineBuilds
             // save's minor version is above 0x13; 4.24J's have no such branch.
             Saves = new SaveRules(versionStamp: "433G", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
                                   floatSectionsFromMinor: 20),
+            // Its AGERC's refresh grays ﾌﾙｽｸﾘｰﾝ under display:ForceScreen 1 (0x6fe92ebc in the running game).
+            Shell = Age424J.Rules.Shell with { ForceScreenGraysFullScreen = true },
         },
     };
 
@@ -193,7 +198,7 @@ public static class EngineBuilds
             Saves = new SaveRules(versionStamp: "438D", numberedGfxRecordSize: NativeGfxSaveLayout.RotationCacheRecordSize,
                                   floatSectionsFromMinor: 20),
             // Its AGERC menu 110 and 設定 dialog, read from the running game.
-            Shell = new ShellRules(AutoMessagePage: true),
+            Shell = Age433G.Rules.Shell with { AutoMessagePage = true },
             // gfx_draw_surface_through_sprite@0x48c6d0 sets D3DRS_ALPHATESTENABLE to 0 after the sprite's Begin;
             // 4.33G's (0x47dac0) does not.
             Gfx = Age433G.Rules.Gfx with { SpriteAlphaTest = false },
@@ -272,7 +277,8 @@ public static class EngineBuilds
             // 音声終了まで待つ leaves the voice group's 文字単位時間 enabled: AGERC's ｵｰﾄﾒｯｾｰｼﾞ page procedure
             // (0x6fea4d60 in the running game) handles only WM_INITDIALOG and WM_HSCROLL (docs/engine-re.md, the same
             // triage, the shell).
-            Shell = Age443B.Rules.Shell with { VoiceEndDisablesVoicePitch = false },
+            // Op 0x142's gate grays このｺﾝﾋﾟｭｰﾀの動作環境 too (0x6fea2fd0's refresh).
+            Shell = Age443B.Rules.Shell with { VoiceEndDisablesVoicePitch = false, SystemInfoGated = true },
         },
     };
 
@@ -387,6 +393,13 @@ public static class EngineBuilds
                 .BindingAfter("MultiSample", new Sys4RegIniKey("display", "WinWidth", "0"))
                 .BindingAfter("WinWidth", new Sys4RegIniKey("display", "WinHeight", "0"))
                 .BindingAfter("WinHeight", new Sys4RegIniKey("display", "WindowFlexible", "0")),
+            // Its AGERC's menu 110 has the 画面 popup with the two window-size commands, prunes 設定 item by item
+            // (agerc472_menu_prune_by_settings@0x1000ae70), and writes its katakana full-width; its 設定 reads the BGM's
+            // level from the XAudio2 BGM channel, 0 until a volume is set (0x4eaa40).
+            Shell = Age460B.Rules.Shell with
+            {
+                ScreenMenu = true, FullWidthKatakana = true, UnsetMusicVolumeReadsZero = true,
+            },
         },
     };
 

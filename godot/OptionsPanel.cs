@@ -24,11 +24,12 @@ public partial class OptionsPanel : Control
     /// <param name="SwitchScreenMode">The screen-mode command; false when nothing changed.</param>
     /// <param name="ForceScreen">display:ForceScreen 1 keeps the window.</param>
     /// <param name="Languages">The languages the mounted stack defines, with their names (localization spec §10).</param>
+    /// <param name="Japanese">The engine build's Japanese, which the driver reads and presses.</param>
     public sealed record Context(ShellStrings Strings, ShellOptionsDraft Draft, PortOptions PortOptions, Vector2I Canvas,
                                  IReadOnlyList<(int Width, int Height)> WindowSizes, Func<bool> Windowed,
                                  Func<bool, bool> SwitchScreenMode, bool ForceScreen, ShellAbout About,
                                  ShellDiagnostics Diagnostics, Texture2D Icon,
-                                 IReadOnlyList<(string Tag, string? Name)> Languages);
+                                 IReadOnlyList<(string Tag, string? Name)> Languages, ShellStrings Japanese);
 
     /// <summary>決定, with the edited port options.</summary>
     public event Action<PortOptions>? Committed;
@@ -40,7 +41,6 @@ public partial class OptionsPanel : Control
     private const int NameWidth = 188, RangeWidth = 34, ValueWidth = 72;
     private static readonly Color Text = new("e8ebf2"), Dim = new("a3acbe"), Accent = new("8fb0ff"),
                                   Warning = new("ffcf70"), CardColor = new("1c212b"), Border = new("3a4458");
-    private static readonly ShellStrings Ja = ShellStrings.Japanese;
 
     private readonly Context _context;
     private readonly VBoxContainer _content = new();
@@ -57,6 +57,7 @@ public partial class OptionsPanel : Control
     private bool _completed;
 
     private ShellStrings S => _context.Strings;
+    private ShellStrings Ja => _context.Japanese;
 
     public OptionsPanel(Context context, ShellSection section)
     {

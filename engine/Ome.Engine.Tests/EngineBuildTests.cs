@@ -211,7 +211,7 @@ public sealed class EngineBuildTests
         Assert.Equal(parent.Text with { FuriganaArmsGlyphTimer = true }, child.Text);
         Assert.Equal(parent.Gfx with { GuardsFrameSurface = true }, child.Gfx);
         Assert.Equal(parent.Audio with { ZeroFadeClearsTrack = true }, child.Audio);
-        Assert.Equal(parent.Shell, child.Shell);
+        Assert.Equal(parent.Shell with { ForceScreenGraysFullScreen = true }, child.Shell);
         Assert.Equal("424N", child.Saves.VersionStamp);
         Assert.Equal(parent.Saves.NumberedGfxRecordSize, child.Saves.NumberedGfxRecordSize);
 

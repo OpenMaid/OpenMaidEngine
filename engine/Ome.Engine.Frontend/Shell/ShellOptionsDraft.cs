@@ -25,8 +25,8 @@ public interface IShellSettingsHost
     /// the text manager.</summary>
     void SetTextAntialias(bool enabled);
 
-    /// <summary>IAGEService +0x40/+0x48/+0x50/+0x58: the live master, music, SE or voice level in basis points.
-    /// </summary>
+    /// <summary>The live master, music, SE or voice level in basis points, or -1 where none is set (sound:VolumeN -1
+    /// leaves the device's level). The draft reads it as IAGEService +0x40/+0x48/+0x50/+0x58 does.</summary>
     int Volume(int category);
 
     /// <summary>IAGEService +0x3c/+0x44/+0x4c/+0x54: apply a level live, without writing sound:VolumeN.</summary>
@@ -75,7 +75,7 @@ public sealed class ShellOptionsDraft
         ReadOnly = readOnly;
         Shell = shell ?? ShellOptions.OldestShell;
         Visible = ShellOptions.All.Where(o => o.IsVisible(settings, Shell, boundKeys)).ToArray();
-        for (int category = 0; category < 4; category++) _openedVolumes[category] = host.Volume(category);
+        for (int category = 0; category < 4; category++) _openedVolumes[category] = OpenedVolume(category);
         for (int category = 1; category < 4; category++) _openedRoutes[category] = host.RouteEnabled(category);
         foreach (ShellOption option in ShellOptions.All)
         {
@@ -86,6 +86,16 @@ public sealed class ShellOptionsDraft
     }
 
     public bool ReadOnly { get; }
+
+    /// <summary>A trackbar's level as the page opens: the live level, or for one never set the sound object's 10000,
+    /// but 0 for the music where 4.72's XAudio2 BGM channel gives it
+    /// (<see cref="ShellRules.UnsetMusicVolumeReadsZero"/>).</summary>
+    private int OpenedVolume(int category)
+    {
+        int level = _host.Volume(category);
+        if (level >= 0) return level;
+        return category == 1 && Shell.UnsetMusicVolumeReadsZero ? 0 : Ome.Engine.Model.AudioMixerSettings.MaximumVolume;
+    }
 
     /// <summary>The engine build's shell rules.</summary>
     public ShellRules Shell { get; }

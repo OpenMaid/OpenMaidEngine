@@ -1,3 +1,4 @@
+using Ome.Engine.Natives;
 using Ome.Engine.Vm;
 
 namespace Ome.Engine.Frontend.Shell;
@@ -12,4 +13,9 @@ public enum ShellSection { Message, Auto, Sound, Other, Screen, Ome, Info }
 /// </summary>
 /// <param name="Windowed">IAGEService +0x08: the game runs in a window.</param>
 /// <param name="Vm">The VM's menu state (<see cref="IVmMenuServices.MenuState"/>), which carries op 0x142's gate.</param>
-public readonly record struct ShellState(bool Windowed, VmMenuState Vm);
+/// <param name="ForceScreen">display:ForceScreen 1: the game keeps its window.</param>
+/// <param name="WindowFlexible">display:WindowFlexible 1 (AGE 4.72): the window has a sizing frame.</param>
+/// <param name="Rules">The engine build's shell rules, which some commands' rules read; null reads as a build with none
+/// of their members set.</param>
+public readonly record struct ShellState(bool Windowed, VmMenuState Vm, bool ForceScreen = false,
+                                         bool WindowFlexible = false, ShellRules? Rules = null);

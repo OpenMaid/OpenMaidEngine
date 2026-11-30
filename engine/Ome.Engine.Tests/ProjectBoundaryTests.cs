@@ -430,7 +430,8 @@ public class ProjectBoundaryTests
     {
         // Milestone 9's done-when: the screen mode, the message toggles and the 設定 values are the shell native's, so
         // the front end's shell services and the interpreter's menu services keep only what neither native owns.
-        Assert.Equal(["ChooseImageFolder", "HoldVm", "OpenPanel", "Quit", "RequestClose", "ReturnToTitle", "SaveScreenshot"],
+        Assert.Equal(["ChooseImageFolder", "HoldVm", "OpenPanel", "Quit", "RequestClose", "ResetWindowSize",
+                      "ReturnToTitle", "SaveScreenshot"],
                      typeof(IShellHost).GetMethods().Select(method => method.Name).Order());
         Assert.Empty(typeof(IShellHost).GetProperties());
         Assert.Equal(["get_MenuState", "RequestMenuHideWindow"],

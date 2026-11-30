@@ -161,6 +161,13 @@ public partial class Main : IWindowDevice
         GD.Print($"[window] op 0x353: game area {width}x{height} at {dpi:0.##}x, window {_windowedSize.X}x{_windowedSize.Y}");
     }
 
+    /// <summary>AGE 4.72's display:WindowFlexible: a window the player may size by its frame, or not.</summary>
+    void IWindowDevice.ShowWindowSizeable(bool sizeable)
+    {
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.ResizeDisabled, !sizeable);
+        GD.Print($"[window] display:WindowFlexible: the window {(sizeable ? "sizes by its frame" : "keeps its size")}");
+    }
+
     /// <summary>The monitor's dpi over 96, as native's LOGPIXELSX/LOGPIXELSY over 96.</summary>
     private static double DpiScale()
     {

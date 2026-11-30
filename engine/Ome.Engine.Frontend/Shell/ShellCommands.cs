@@ -66,8 +66,11 @@ public static class ShellCommands
     public const int SoundSettings = 0x9c68, MessageSettings = 0x9c6c, SystemInfo = 0x9c6d, OtherSettings = 0x9c6e;
     public const int ReadMessageSkip = 0x9c6f;
 
-    /// <summary>ｵｰﾄﾒｯｾｰｼﾞの設定, which only AGE 4.38D's menu 110 has.</summary>
+    /// <summary>ｵｰﾄﾒｯｾｰｼﾞの設定, which AGE 4.38D's menu 110 adds.</summary>
     public const int AutoSettings = 0x9c70;
+
+    /// <summary>ウインドウサイズ初期化 and ウインドウサイズ固定, which only AGE 4.72's menu 110 has.</summary>
+    public const int WindowSizeReset = 0x9c71, WindowSizeFixed = 0x9c72;
 
     public static IReadOnlyList<ShellCommand> All { get; } =
     [
@@ -130,7 +133,9 @@ public static class ShellCommands
         },
         new()
         {
+            // From 4.24N, display:ForceScreen 1 grays it (EnableMenuItem(0x9c5a, MF_GRAYED)).
             Name = "fullscreen", Id = FullScreen, Kind = ShellCommandKind.Radio, LabelKey = "command.fullscreen",
+            EnabledRule = s => !(s.ForceScreen && s.Rules?.ForceScreenGraysFullScreen == true),
             CheckedRule = s => !s.Windowed,
             Action = (_, shell, _) => shell.SwitchScreenMode(windowed: false, "menu ﾌﾙｽｸﾘｰﾝ"),   // IAGEService +0x1c(0)
         },
@@ -139,6 +144,21 @@ public static class ShellCommands
             Name = "windowed", Id = Windowed, Kind = ShellCommandKind.Radio, LabelKey = "command.windowed",
             CheckedRule = s => s.Windowed,
             Action = (_, shell, _) => shell.SwitchScreenMode(windowed: true, "menu ｳｲﾝﾄﾞｳ"),   // IAGEService +0x1c(1)
+        },
+        new()
+        {
+            // 4.72's refresh enables both while DWM composition is on, then grays them when GetWindowRect differs
+            // from the window placement's normal rect (a minimized or maximized window, which the port's never is
+            // with its menu open).
+            Name = "window-size-reset", Id = WindowSizeReset, Kind = ShellCommandKind.Action,
+            LabelKey = "command.window-size-reset",
+            Action = (host, _, _) => host.ResetWindowSize(),   // IAGEService +0xf0(set:WinX, set:WinY)
+        },
+        new()
+        {
+            Name = "window-size-fixed", Id = WindowSizeFixed, Kind = ShellCommandKind.Toggle,
+            LabelKey = "command.window-size-fixed", CheckedRule = s => !s.WindowFlexible,
+            Action = (_, shell, _) => shell.ToggleWindowFlexible(),   // IAGEService +0xf4
         },
         new()
         {
@@ -154,8 +174,10 @@ public static class ShellCommands
         },
         new()
         {
+            // From 4.45D, op 0x142's gate grays it too.
             Name = "system-info", Id = SystemInfo, Kind = ShellCommandKind.Section, LabelKey = "command.system-info",
             Section = ShellSection.Info, Diagnostics = true,
+            EnabledRule = s => s.Rules?.SystemInfoGated != true || s.Vm.SystemMenuEnabled,
             Action = (host, _, _) => host.OpenPanel(ShellSection.Info, diagnostics: true),
         },
         new()

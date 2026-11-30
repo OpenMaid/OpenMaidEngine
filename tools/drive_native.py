@@ -1163,6 +1163,9 @@ class Daemon:
         if not item["enabled"]:
             raise DriveError(f"menu command 0x{command:x} ({item['label']}) is grayed")
         win32().post(target, WM_COMMAND, command, 0)
+        if command in core.WINDOW_POSITIONING_MENU_COMMANDS and not self.arguments.foreground:
+            time.sleep(0.5)                                  # the command runs from AGE's message loop
+            win32().send_to_bottom(self.require_window())
         return {"command": command, **item}
 
     def menu_target(self) -> int:

@@ -7,12 +7,14 @@ namespace Ome.Engine.Persistence;
 public sealed record NativeSaveDifference(string Section, long Key, string Field, string A, string B);
 
 /// <summary>The differences between two decoded saves. <see cref="Numbered"/> is false when either payload is not a
-/// numbered save (layout 3); the payloads are then compared dword by dword in the section "payload", and
-/// <see cref="NumberedDecodeError"/> says why.</summary>
+/// numbered save (layout 3), and <see cref="NumberedDecodeError"/> says why. Two shared profiles (SAVE.DAT) are then
+/// compared by their cells and unlocks (<see cref="SharedProfile"/> true); other payloads dword by dword in the
+/// section "payload".</summary>
 public sealed record NativeSaveComparison(
     bool Numbered,
     string? NumberedDecodeError,
-    IReadOnlyList<NativeSaveDifference> Differences);
+    IReadOnlyList<NativeSaveDifference> Differences,
+    bool SharedProfile = false);
 
 /// <summary>
 /// Compares two native save containers by their decoded payloads. Files cannot be compared directly: the reversible
@@ -35,13 +37,17 @@ public static class NativeSaveDiff
     public const string StringPointers = "string-pointer";
     public const string GfxObjects = "gfx";
     public const string RangeTransform = "range-transform";
+    public const string SharedIntegers = "shared-int";
+    public const string SharedStrings = "shared-string";
+    public const string Unlocks = "unlock";
     public const string Payload = "payload";
 
     /// <summary>Every section, in report order.</summary>
     public static readonly IReadOnlyList<string> Sections =
     [
         Metadata, Header, SoundEffects, ResourceRecords, SurfaceRecords, Frames, IntegerGlobals, FloatGlobals,
-        StringGlobals, PointerGlobals, FloatPointers, StringPointers, GfxObjects, RangeTransform, Payload,
+        StringGlobals, PointerGlobals, FloatPointers, StringPointers, GfxObjects, RangeTransform, SharedIntegers,
+        SharedStrings, Unlocks, Payload,
     ];
 
     /// <summary>
@@ -88,6 +94,7 @@ public static class NativeSaveDiff
         }
         if (left is null || right is null)
         {
+            if (CompareShared(a, b, differences)) return new NativeSaveComparison(false, error, differences, true);
             CompareDwords(Payload, 0, a.Payload, b.Payload, differences);
             return new NativeSaveComparison(false, error, differences);
         }
@@ -130,6 +137,39 @@ public static class NativeSaveDiff
         Add(d, RangeTransform, 0, "first", Hex(a.RangeTransformFirst), Hex(b.RangeTransformFirst));
         Add(d, RangeTransform, 0, "count", a.RangeTransformCount.ToString(), b.RangeTransformCount.ToString());
         CompareDwords(RangeTransform, 0, a.RangeTransformRecord, b.RangeTransformRecord, d);
+    }
+
+    /// <summary>
+    /// Two shared profiles (SAVE.DAT, docs/sys4-format-notes.md, "Shared SAVE.DAT logical payload"), by what they
+    /// hold: the integer and string cells, and the resources the unlock tables mark seen. Their words cannot be
+    /// compared: each session encrypts the unlock tables under a key of its own, and the tail after the last section
+    /// is heap residue native's reader ignores. False, with nothing added, when either payload is not one.
+    /// </summary>
+    private static bool CompareShared(NativeSaveDocument a, NativeSaveDocument b, List<NativeSaveDifference> d)
+    {
+        SharedProfile left = new(), right = new();
+        try
+        {
+            left.Replace(SharedProfilePayloadCodec.Decode(a.Payload, a.Metadata));
+            right.Replace(SharedProfilePayloadCodec.Decode(b.Payload, b.Metadata));
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+        foreach (int address in left.IntegerCells.Keys.Union(right.IntegerCells.Keys).Order())
+            Add(d, SharedIntegers, address, "",
+                left.IntegerCells.TryGetValue(address, out uint x) ? Value(unchecked((int)x)) : "absent",
+                right.IntegerCells.TryGetValue(address, out uint y) ? Value(unchecked((int)y)) : "absent");
+        foreach (int address in left.StringCells.Keys.Union(right.StringCells.Keys).Order())
+            Add(d, SharedStrings, address, "",
+                left.StringCells.TryGetValue(address, out string? x) ? Quote(x) : "absent",
+                right.StringCells.TryGetValue(address, out string? y) ? Quote(y) : "absent");
+        var seenA = left.UnlockedCatalogResources().ToHashSet();
+        var seenB = right.UnlockedCatalogResources().ToHashSet();
+        foreach (uint id in seenA.Union(seenB).Order())
+            Add(d, Unlocks, id, "seen", seenA.Contains(id) ? "yes" : "no", seenB.Contains(id) ? "yes" : "no");
+        return true;
     }
 
     private static void CompareFrames(IReadOnlyList<NativeSavedScriptFrame> a, IReadOnlyList<NativeSavedScriptFrame> b,

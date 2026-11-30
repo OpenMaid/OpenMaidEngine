@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Frontend.Shell;
@@ -85,20 +86,56 @@ public sealed class ShellMenu
         Tree[4],
     ];
 
+    /// <summary>Menu 110 as AGE 4.72's AGERC.DLL holds it (封緘のグラセスタ's file, read 2026-11-30): a 画面 popup, second
+    /// on the bar where 画像の保存 was, holds 画面表示, ウインドウサイズ初期化, ウインドウサイズ固定 and 画像の保存; 設定
+    /// holds neither 画面表示 nor the separator before BGMの設定. <see cref="PruneInOrder"/> prunes it.</summary>
+    public static IReadOnlyList<ShellMenuNode> TreeWithScreenMenu { get; } =
+    [
+        Tree[0],
+        new ShellMenuPopup("menu.screen-bar",
+            [((ShellMenuPopup)Tree[3]).Items[0], C("window-size-reset"), C("window-size-fixed"), Tree[1]]),
+        TreeWithAutoPage[2],
+        new ShellMenuPopup("menu.settings",
+        [
+            .. ((ShellMenuPopup)Tree[3]).Items.Skip(1).Take(4),
+            .. ((ShellMenuPopup)Tree[3]).Items.Skip(6).Take(2),
+            C("message-settings"),
+            C("auto-settings"),
+            C("sound-settings"),
+            C("other-settings"),
+        ]),
+        Tree[4],
+    ];
+
     private readonly ShellStrings _strings;
     private readonly Func<string, int> _setting;
     private readonly IReadOnlyList<ShellMenuNode> _tree;
+    private readonly bool _pruneInOrder;
+
+    /// <param name="rules">The engine build's shell rules, which pick the tree and the prune
+    /// (<see cref="ShellRules.AutoMessagePage"/>, <see cref="ShellRules.ScreenMenu"/>).</param>
+    public ShellMenu(ShellStrings strings, Sys4StartupSettings settings, ShellRules rules)
+        : this(strings, key => Setting(settings, key), rules) { }
 
     /// <param name="autoMessagePage">The engine build's <c>ShellRules.AutoMessagePage</c>.</param>
     public ShellMenu(ShellStrings strings, Sys4StartupSettings settings, bool autoMessagePage = false)
-        : this(strings, key => Setting(settings, key), autoMessagePage) { }
+        : this(strings, key => Setting(settings, key), new ShellRules(autoMessagePage)) { }
 
     public ShellMenu(ShellStrings strings, Func<string, int> setting, bool autoMessagePage = false)
+        : this(strings, setting, new ShellRules(autoMessagePage)) { }
+
+    public ShellMenu(ShellStrings strings, Func<string, int> setting, ShellRules rules)
     {
         _strings = strings;
         _setting = setting;
-        _tree = autoMessagePage ? TreeWithAutoPage : Tree;
+        _tree = TreeFor(rules);
+        _pruneInOrder = rules.ScreenMenu;
     }
+
+    /// <summary>The build's menu 110: <see cref="TreeWithScreenMenu"/>, <see cref="TreeWithAutoPage"/> or
+    /// <see cref="Tree"/>.</summary>
+    public static IReadOnlyList<ShellMenuNode> TreeFor(ShellRules rules)
+        => rules.ScreenMenu ? TreeWithScreenMenu : rules.AutoMessagePage ? TreeWithAutoPage : Tree;
 
     public ShellStrings Strings => _strings;
 
@@ -106,7 +143,8 @@ public sealed class ShellMenu
     public List<MenuItem> CreateBar()
     {
         List<MenuItem> bar = Build(_tree, _strings);
-        Prune(bar, _setting);
+        if (_pruneInOrder) PruneInOrder(bar, _setting);
+        else Prune(bar, _setting);
         return bar;
     }
 
@@ -129,6 +167,9 @@ public sealed class ShellMenu
     /// <see cref="TreeWithAutoPage"/>.</summary>
     public static List<MenuItem> Build(ShellStrings strings, bool autoMessagePage = false) =>
         Build(autoMessagePage ? TreeWithAutoPage : Tree, strings);
+
+    /// <summary>The build's whole tree as menu items, before any pruning (<see cref="TreeFor"/>).</summary>
+    public static List<MenuItem> Build(ShellStrings strings, ShellRules rules) => Build(TreeFor(rules), strings);
 
     private static List<MenuItem> Build(IEnumerable<ShellMenuNode> nodes, ShellStrings strings)
     {
@@ -211,6 +252,30 @@ public sealed class ShellMenu
         {
             sound++;
             RemoveAt(SubMenu(bar, 3), sound);
+        }
+        if (setting("MENU_MESSAGE") == 0) RemoveAt(bar, 2);
+    }
+
+    /// <summary>AGE 4.72's prune (agerc472_menu_prune_by_settings@0x1000ae70), of <see cref="TreeWithScreenMenu"/>:
+    /// Menu_Save 0 removes ｹﾞｰﾑ's separator, ｾｰﾌﾞ and ﾛｰﾄﾞ as the older prune does; then 設定's first six items go, in
+    /// order, where their key is 0, each at the position the removals before it leave: the right click (Menu_RClick),
+    /// 文字表示 (Menu_UseAntiFont), ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ (Menu_MesSpeed), the window's opacity (Menu_MesWinA), and BGM and SE
+    /// (Menu_SoundONOFF, read twice). Menu_Message 0 removes ﾒｯｾｰｼﾞ.</summary>
+    public static void PruneInOrder(List<MenuItem> bar, Func<string, int> setting)
+    {
+        if (setting("MENU_SAVE") == 0)
+        {
+            RemoveAt(SubMenu(bar, 0), 2);
+            RemoveCommand(bar, 0x9c43);
+            RemoveCommand(bar, 0x9c44);
+        }
+        List<MenuItem> settings = SubMenu(bar, 3);
+        int position = 0;
+        foreach (string key in (string[])["MENU_RCLICK", "MENU_USEANTIFONT", "MENU_MESSPEED", "MENU_MESWINA",
+                                          "MENU_SOUNDONOFF", "MENU_SOUNDONOFF"])
+        {
+            if (setting(key) == 0) RemoveAt(settings, position);
+            else position++;
         }
         if (setting("MENU_MESSAGE") == 0) RemoveAt(bar, 2);
     }

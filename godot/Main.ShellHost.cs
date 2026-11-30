@@ -8,8 +8,13 @@ using Ome.Engine.Frontend.Shell;
 /// </summary>
 public partial class Main : IShellHost
 {
-    /// <summary>The shell's text, in OME.INI's ui:Language (spec §5.6; Main.OptionsPanel.cs).</summary>
+    /// <summary>The shell's text, in OME.INI's ui:Language (spec §5.6; Main.OptionsPanel.cs), for the engine build's
+    /// shell (<see cref="ShellStrings.For"/>).</summary>
     private ShellStrings _shellStrings = ShellStrings.Japanese;
+
+    /// <summary>The Japanese the driver reports and presses, whatever the player's language (spec §8): the engine
+    /// build's, full-width where its AGERC writes so.</summary>
+    private ShellStrings DriverStrings => ShellStrings.JapaneseFor(_engineBuild.Rules.Shell);
 
     private IShellHost Shell => this;
 
@@ -21,6 +26,13 @@ public partial class Main : IShellHost
     void IShellHost.SaveScreenshot() => SaveScreenshotFromMenu();
 
     void IShellHost.ChooseImageFolder() => ChooseScreenshotFolder();
+
+    /// <summary>ウインドウサイズ初期化: the canvas as the window's game area, as op 0x353 sizes it.</summary>
+    void IShellHost.ResetWindowSize()
+    {
+        Godot.GD.Print($"[window] ウインドウサイズ初期化: the game area {_screenWidth}x{_screenHeight}");
+        ((Ome.Engine.Devices.IWindowDevice)this).SizeWindowGameArea(_screenWidth, _screenHeight);
+    }
 
     void IShellHost.Quit() => GetTree().Quit(0);   // _ExitTree stops the VM and runs the shutdown flush
 

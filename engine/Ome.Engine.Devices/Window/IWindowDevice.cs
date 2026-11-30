@@ -18,4 +18,7 @@ public interface IWindowDevice
     /// <summary>Give a window's game area this size at 96 dpi, for this run, within the screen: now in a window, and
     /// at the next switch to one in fullscreen.</summary>
     void SizeWindowGameArea(int width, int height) { }
+
+    /// <summary>Let the player size the window by its frame, or not (AGE 4.72's display:WindowFlexible).</summary>
+    void ShowWindowSizeable(bool sizeable) { }
 }

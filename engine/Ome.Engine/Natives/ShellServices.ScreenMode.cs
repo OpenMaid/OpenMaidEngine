@@ -26,6 +26,11 @@ public sealed partial class ShellServices
     /// <summary>display:ForceScreen 1: the maximize box, Alt+Enter and every switch keep the window.</summary>
     public bool ForceScreen => _forceScreen;
 
+    /// <summary>display:WindowFlexible 1, which only AGE 4.72 binds: the window has a sizing frame
+    /// (age_create_main_window@0x533230 adds WS_THICKFRAME). False where the build binds no such key.</summary>
+    public bool WindowFlexible => _settings is { } settings && settings.Binds("display", "WindowFlexible")
+                                  && settings.LoadInt("display", "WindowFlexible", 0) == 1;
+
     /// <summary>engine_initialize_graphics_from_settings: display_windowed = (display:ScreenMode != 0), and
     /// display:ForceScreen. <paramref name="windowedArgument"/> (<c>--windowed</c>) starts a window without changing
     /// the setting; so does a run without SYS4REG.INI (self-test, read-only persistence). Fullscreen is shown at once;
@@ -36,6 +41,9 @@ public sealed partial class ShellServices
         _forceScreen = _settings is { } settings && settings.Binds("display", "ForceScreen")
                        && settings.LoadInt("display", "ForceScreen", 0) == 1;
         bool windowed = _settings == null || _settings.LoadInt("display", "ScreenMode", 0) != 0 || windowedArgument;
+        // A build that binds display:WindowFlexible (AGE 4.72) gives the window a sizing frame only while it is 1.
+        if (_settings is { } bound && bound.Binds("display", "WindowFlexible"))
+            _window?.ShowWindowSizeable(WindowFlexible);
         _print($"[display] starting {(windowed ? "in a window" : "fullscreen")} " +
                $"(display:ScreenMode={_settings?.LoadInt("display", "ScreenMode", 0).ToString() ?? "none"}" +
                $"{(windowedArgument ? ", --windowed" : "")}, " +
@@ -63,6 +71,19 @@ public sealed partial class ShellServices
         Queue(new Queued(QueuedKind.ScreenModeSwitched));   // script_launch_by_name("CALLBACK_WINDOW.BIN")
         _print($"[display] {source}: {(windowed ? "window" : "fullscreen")}; CALLBACK_WINDOW.BIN queued");
         return true;
+    }
+
+    /// <summary>IAGEService +0xf4 (display_toggle_window_flexible@0x4470c0), AGE 4.72's ウインドウサイズ固定: flip
+    /// display:WindowFlexible and give the window a sizing frame or take it away. Native changes the frame only in a
+    /// window and the switch to one reads the key; the port's window takes it in either mode. Native then stores the
+    /// client's size in display:WinWidth and WinHeight, which the port does not: its window's size is its own option.
+    /// </summary>
+    public void ToggleWindowFlexible()
+    {
+        bool flexible = !WindowFlexible;
+        _settings?.SaveInt("display", "WindowFlexible", flexible ? 1 : 0);
+        _window?.ShowWindowSizeable(flexible);
+        _print($"[display] ウインドウサイズ固定: display:WindowFlexible={(flexible ? 1 : 0)}");
     }
 
     /// <summary>Op 0x2cf (op_0x2cf_handler@0x425370), from the engine thread: the front end switches at its next

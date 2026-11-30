@@ -34,15 +34,18 @@ public partial class ExitConfirmationDialog : Win32Dialog
     private readonly char? _quitKey;
     private readonly char? _titleKey;
     private readonly ShellExitDialog _shown;
+    private readonly ShellExitDialog _japanese;
     private bool _completed;
 
     public event Action<Choice>? Completed;
 
     /// <param name="shown">The texts in the player's language.</param>
-    public ExitConfirmationDialog(ShellExitDialog shown)
+    /// <param name="japanese">The engine build's Japanese texts, which the driver reads and presses.</param>
+    public ExitConfirmationDialog(ShellExitDialog shown, ShellExitDialog japanese)
         : base(shown.Title, ClientSize, closeEnabled: true)   // dialog 3 has WS_SYSMENU
     {
         _shown = shown;
+        _japanese = japanese;
         Win32Font font = Win32DialogStyle.DialogFont;
         Place(new Win32DialogIcon(Win32DialogIcon.Kind.Asterisk), IconRect);
         Place(new Win32StaticText(shown.Prompt, font, PromptRect.Size.X), PromptRect);
@@ -125,13 +128,13 @@ public partial class ExitConfirmationDialog : Win32Dialog
     }
 
     /// <summary>The texts the driver's <c>dialogs</c> step reads from the native dialog, in Japanese.</summary>
-    public string Text => ShellExitDialog.Japanese.DriveText;
+    public string Text => _japanese.DriveText;
 
     /// <summary>The dialog as the drive protocol lists it: its Japanese texts, as the native driver reads dialog 3.
     /// </summary>
     public System.Text.Json.Nodes.JsonObject Describe()
     {
-        ShellExitDialog ja = ShellExitDialog.Japanese;
+        ShellExitDialog ja = _japanese;
         var buttons = new System.Text.Json.Nodes.JsonArray();
         foreach (string text in ja.Buttons) buttons.Add((System.Text.Json.Nodes.JsonNode?)text);
         return new System.Text.Json.Nodes.JsonObject
@@ -145,7 +148,7 @@ public partial class ExitConfirmationDialog : Win32Dialog
     public string? Press(string button)
     {
         string wanted = Normalize(button);
-        ShellExitDialog ja = ShellExitDialog.Japanese;
+        ShellExitDialog ja = _japanese;
         int index = IndexOf(ja.Buttons, wanted);
         if (index < 0) index = IndexOf(_shown.Buttons, wanted);
         switch (index)

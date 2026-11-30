@@ -238,12 +238,15 @@ public class ShellModelTests
 
         menu.Refresh(bar, state with { Vm = state.Vm with { SystemMenuEnabled = false } });
 
-        foreach (ShellCommand command in ShellCommands.All)
+        ShellCommand[] held = ShellCommands.All.Where(c => MenuItem.Find(bar, c.Id) != null).ToArray();
+        Assert.Equal([ShellCommands.WindowSizeReset, ShellCommands.WindowSizeFixed],
+                     ShellCommands.All.Except(held).Select(c => c.Id));
+        foreach (ShellCommand command in held)
             Assert.Equal(!gated.Contains(command.Id), MenuItem.Find(bar, command.Id)!.Enabled);
         Assert.Equal(gated.Order(), ShellCommands.All.Where(c => c.SystemMenuGated).Select(c => c.Id).Order());
 
         menu.Refresh(bar, state);
-        Assert.All(ShellCommands.All, c => Assert.True(MenuItem.Find(bar, c.Id)!.Enabled, c.Name));
+        Assert.All(held, c => Assert.True(MenuItem.Find(bar, c.Id)!.Enabled, c.Name));
     }
 
     // ---- commands ----
@@ -257,6 +260,7 @@ public class ShellModelTests
             Calls.Add($"panel {section}{(diagnostics ? " diagnostics" : "")}");
         public void SaveScreenshot() => Calls.Add("screenshot");
         public void ChooseImageFolder() => Calls.Add("folder");
+        public void ResetWindowSize() => Calls.Add("window size");
         public void Quit() => Calls.Add("quit");
         public void ReturnToTitle() => Calls.Add("title");
         public void HoldVm(bool hold) => Calls.Add($"hold {hold}");
@@ -271,6 +275,7 @@ public class ShellModelTests
     private sealed class RecordingWindow(List<string> calls) : IWindowDevice
     {
         public void ShowScreenMode(bool windowed) => calls.Add(windowed ? "window" : "fullscreen");
+        public void ShowWindowSizeable(bool sizeable) => calls.Add(sizeable ? "sizeable" : "fixed");
     }
 
     [Theory]
@@ -288,6 +293,8 @@ public class ShellModelTests
     [InlineData("other-settings", "panel Other")]
     [InlineData("system-info", "panel Info diagnostics")]
     [InlineData("version", "panel Info")]
+    [InlineData("window-size-reset", "window size")]
+    [InlineData("window-size-fixed", "sizeable")]
     public void EachCommandCallsItsService(string name, string call)
     {
         var recorder = new Recorder();
@@ -411,6 +418,142 @@ public class ShellModelTests
         Assert.Null(ShellCommands.Find(0x9c43));
     }
 
+    // ---- AGE 4.72's shell ----
+
+    private static readonly ShellRules Rules472 = EngineBuilds.Age472.Rules.Shell;
+
+    [Fact]
+    public void FourSeventyTwosTreePrunedByFuukansKeysIsTheBarItsWindowShows()
+    {
+        // 封緘のグラセスタ's Menu_* keys are the shipped games' (every key 0 but Menu_Message). Its live bar: ゲーム holds
+        // 終了 alone; 画面 the screen mode, the two window-size commands and 画像の保存; 設定 the four dialog commands.
+        List<MenuItem> bar = new ShellMenu(ShellStrings.FullWidthJapanese, Settings(ShippedMenuKeys), Rules472)
+            .CreateBar();
+
+        Assert.Equal(["ゲーム(&G)", "画面(&S)", "メッセージ(&M)", "設定(&O)", "ヘルプ(&H)"], Labels(bar));
+        Assert.Equal(["終了(&X)\tESC"], Labels(bar[0].Children));
+        Assert.Equal(["画面表示(&W)", "ウインドウサイズ初期化(&S)", "ウインドウサイズ固定(&E)", "画像の保存(&C)"],
+                     Labels(bar[1].Children));
+        Assert.Equal(["フルスクリーン(&F)", "ウインドウ(&W)"], Labels(bar[1].Children[0].Children));
+        Assert.Equal([40049, 40050], bar[1].Children.Skip(1).Take(2).Select(i => i.Id));
+        Assert.Equal(["表示画面を保存(&S)", "画像の保存場所(&P)..."], Labels(bar[1].Children[3].Children));
+        Assert.Equal(["メッセージスキップ(&S)", "既読メッセージスキップ(&R)", "メッセージウインドウを消す(&H)",
+                      "オートメッセージﾞ(&A)"], Labels(bar[2].Children));
+        Assert.Equal([40044, 40048, 40040, 40046], bar[3].Children.Select(i => i.Id));
+        Assert.Equal(["このコンピュータの動作環境(&S)...", "-", "バージョン情報(&V)..."], Labels(bar[4].Children));
+    }
+
+    [Fact]
+    public void FourSeventyTwosPruneRemovesEachSettingsItemWhereTheRemovalsBeforeItLeaveIt()
+    {
+        // agerc472_menu_prune_by_settings: 設定's first six items each go where their key is 0, Menu_MesSpeed read.
+        static string[] SettingsPopup(params (string, string)[] keys) => Labels(new ShellMenu(
+            ShellStrings.FullWidthJapanese, Settings([.. keys, ("MENU_MESSAGE", "1")]), Rules472)
+            .CreateBar()[3].Children);
+        string[] commands = ["メッセージの設定(&M)...", "オートメッセージの設定(&A)...", "サウンド設定(&S)...", "その他の設定(&X)..."];
+
+        Assert.Equal(["マウスの右クリック時の動作(&M)", "メッセージスピード(&T)", "メッセージウインドウの透過(&A)",
+                      "BGMの設定(&B)", "SEの設定(&E)", .. commands], SettingsPopup());
+        Assert.Equal(["マウスの右クリック時の動作(&M)", "メッセージウインドウの透過(&A)", "BGMの設定(&B)",
+                      "SEの設定(&E)", .. commands], SettingsPopup(("MENU_MESSPEED", "0")));
+        Assert.Equal(["文字表示(&A)", "メッセージスピード(&T)", "BGMの設定(&B)", "SEの設定(&E)", .. commands],
+                     SettingsPopup(("MENU_RCLICK", "0"), ("MENU_USEANTIFONT", "1"), ("MENU_MESWINA", "0")));
+        Assert.Equal(["マウスの右クリック時の動作(&M)", "メッセージスピード(&T)", "メッセージウインドウの透過(&A)",
+                      .. commands], SettingsPopup(("MENU_SOUNDONOFF", "0")));
+    }
+
+    [Fact]
+    public void TheBuildsRulesGraySystemInfoUnderOp142AndFullscreenUnderForceScreen()
+    {
+        static MenuItem Refreshed(ShellRules rules, ShellState state, int id)
+        {
+            var menu = new ShellMenu(Ja, Settings(), rules);
+            List<MenuItem> bar = ShellMenu.Build(Ja, rules);
+            menu.Refresh(bar, state with { Rules = rules });
+            return MenuItem.Find(bar, id)!;
+        }
+        var gatedOff = new ShellState(Windowed: true, TextWaitWithHandler with { SystemMenuEnabled = false });
+        var forced = new ShellState(Windowed: true, TextWaitWithHandler, ForceScreen: true);
+
+        // From 4.45D, op 0x142's gate grays このｺﾝﾋﾟｭｰﾀの動作環境; 4.43B's does not.
+        Assert.True(Refreshed(EngineBuilds.Age443B.Rules.Shell, gatedOff, ShellCommands.SystemInfo).Enabled);
+        Assert.False(Refreshed(EngineBuilds.Age445D.Rules.Shell, gatedOff, ShellCommands.SystemInfo).Enabled);
+        Assert.False(Refreshed(Rules472, gatedOff, ShellCommands.SystemInfo).Enabled);
+        // From 4.24N, display:ForceScreen 1 grays ﾌﾙｽｸﾘｰﾝ; 4.24J's refresh reads no ForceScreen.
+        Assert.True(Refreshed(EngineBuilds.Age424J.Rules.Shell, forced, ShellCommands.FullScreen).Enabled);
+        Assert.False(Refreshed(EngineBuilds.Age424N.Rules.Shell, forced, ShellCommands.FullScreen).Enabled);
+        Assert.False(Refreshed(EngineBuilds.Age433G.Rules.Shell, forced, ShellCommands.FullScreen).Enabled);
+        Assert.False(Refreshed(EngineBuilds.Age438D.Rules.Shell, forced, ShellCommands.FullScreen).Enabled);
+        Assert.True(Refreshed(Rules472, forced with { ForceScreen = false }, ShellCommands.FullScreen).Enabled);
+        // ウインドウサイズ固定 is checked unless display:WindowFlexible is 1.
+        Assert.True(Refreshed(Rules472, forced, ShellCommands.WindowSizeFixed).Checked);
+        Assert.False(Refreshed(Rules472, forced with { WindowFlexible = true }, ShellCommands.WindowSizeFixed).Checked);
+    }
+
+    [Fact]
+    public void FullWidthJapaneseWidensTheKatakanaButFourSeventyTwosOwnTexts()
+    {
+        Assert.Equal("ゲーム(&G)", ShellStrings.WidenKatakana("ｹﾞｰﾑ(&G)"));
+        Assert.Equal("パワーヴァ", ShellStrings.WidenKatakana("ﾊﾟﾜｰｳﾞｧ"));
+        Assert.Equal("ジﾞ, ・「」", ShellStrings.WidenKatakana("ｼﾞﾞ, ･｢｣"));   // a mark that joins nothing stays
+        Assert.Equal("BGMの設定(&B) 速い", ShellStrings.WidenKatakana("BGMの設定(&B) 速い"));
+
+        ShellStrings wide = ShellStrings.FullWidthJapanese;
+        Assert.Equal("オートメッセージﾞ(&A)", wide["command.auto"]);
+        Assert.Equal("既読メッセージスキップ(&R)", wide["command.read-skip"]);
+        Assert.Equal("ﾉｰｳｴｲﾄ", wide["value.no-wait"]);   // a string 4.72's AGERC formats in code, half-width
+        Assert.Equal("キャンセル", wide["dialog.cancel"]);
+        Assert.Equal("メッセージウインドウを表示する(&O)", wide["command.hide.hidden"]);
+        Assert.Equal(ShellStrings.Japanese.Keys.Order(), wide.Keys.Order());
+        Assert.All(wide.Keys.Except(["command.auto", "value.no-wait"]),
+                   key => Assert.DoesNotContain(wide[key], c => c is >= '\uff61' and <= '\uff9f'));
+
+        // The rules pick the table; a package's or another language's entries stay as written.
+        Assert.Same(ShellStrings.Japanese, ShellStrings.Japanese.For(EngineBuilds.Age460B.Rules.Shell));
+        Assert.Same(wide, ShellStrings.Japanese.For(Rules472));
+        Assert.Same(wide, ShellStrings.JapaneseFor(Rules472));
+        Assert.Equal("&Skip", ShellStrings.Load("en").For(Rules472)["command.skip"]);
+        var package = new ShellStrings("de", new Dictionary<string, string> { ["command.skip"] = "ﾃｽﾄ" },
+                                       ShellStrings.Japanese);
+        ShellStrings layered = package.For(Rules472);
+        Assert.Equal("ﾃｽﾄ", layered["command.skip"]);
+        Assert.Equal("ゲーム(&G)", layered["menu.game"]);
+    }
+
+    [Fact]
+    public void WindowSizeFixedFlipsDisplayWindowFlexibleAndTheWindowsFrame()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ome-472-shell-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string path = Path.Combine(directory, Ome.Engine.Persistence.Sys4RegIniStore.FileName);
+            File.WriteAllText(path, "[display]\r\nScreenMode=1\r\nWindowFlexible=0\r\n");
+            var calls = new List<string>();
+            var shell = new ShellServices(new Ome.Engine.Persistence.Sys4RegIniStore(
+                path, 0, settingsRules: EngineBuilds.Age472.Rules.Settings), new RecordingWindow(calls));
+
+            shell.StartScreenMode(windowedArgument: false);   // a build that binds the key tells the window
+            Assert.Equal(["fixed"], calls);
+            Assert.False(shell.WindowFlexible);
+
+            ShellCommands.Find("window-size-fixed")!.Run(new Recorder(), shell, new Recorder());
+            Assert.True(shell.WindowFlexible);
+            Assert.Equal(["fixed", "sizeable"], calls);
+
+            // A build that binds no display:WindowFlexible leaves the window as it is.
+            var older = new List<string>();
+            new ShellServices(new Ome.Engine.Persistence.Sys4RegIniStore(
+                path, 0, settingsRules: EngineBuilds.Age460B.Rules.Settings), new RecordingWindow(older))
+                .StartScreenMode(windowedArgument: false);
+            Assert.Empty(older);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // ---- strings ----
 
     /// <summary>Every key the shell's model names.</summary>
@@ -423,6 +566,7 @@ public class ShellModelTests
             _ => Array.Empty<string>(),
         });
         return TreeKeys(ShellMenu.Tree)
+            .Concat(TreeKeys(ShellMenu.TreeWithScreenMenu))
             .Concat(ShellCommands.All.SelectMany(c => new[] { c.LabelKey, c.AcceleratorKey }.OfType<string>()))
             .Append("command.hide.hidden")
             .Concat(["exit.title", "exit.prompt", "exit.quit", "exit.return-to-title", "dialog.ok", "dialog.cancel"])

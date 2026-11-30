@@ -79,7 +79,7 @@ public partial class Main
         Shell.HoldVm(true);
         FreezePresentedFrame(true);
         SetExitDim(128 / 255.0f);
-        var dialog = new ExitConfirmationDialog(ShellExitDialog.For(_shellStrings));
+        var dialog = new ExitConfirmationDialog(ShellExitDialog.For(_shellStrings), ShellExitDialog.For(DriverStrings));
         _exitConfirmation = dialog;
         dialog.Completed += choice =>
         {

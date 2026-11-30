@@ -25,6 +25,11 @@ public interface IShellHost
     /// the folder picker is open.</summary>
     void ChooseImageFolder();
 
+    /// <summary>ウインドウサイズ初期化 (AGE 4.72): give the window the game's canvas, SYS4INI's SCREENX by SCREENY, as its
+    /// game area at the monitor's dpi, as op 0x353 sizes it (IAGEService +0xf0 with set:WinX and set:WinY,
+    /// display_size_window_game_area@0x448160); in fullscreen, at the next switch to a window.</summary>
+    void ResetWindowSize();
+
     /// <summary>Quit, as the 終了 dialog's quit does. The shutdown flush still writes the settings and the shared
     /// profile.</summary>
     void Quit();

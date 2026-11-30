@@ -34,7 +34,7 @@ public partial class Main
     {
         _menuItems = null;
         _menuBarHeight = 0;
-        _shellMenu = new ShellMenu(_shellStrings, settings, _engineBuild.Rules.Shell.AutoMessagePage);
+        _shellMenu = new ShellMenu(_shellStrings, settings, _engineBuild.Rules.Shell);
         if (Array.IndexOf(userArgs, "--no-menu-bar") >= 0) return;
         _menuItems = _shellMenu.CreateBar();
         _menuBarHeight = NativeMenuBar.BarHeight;
@@ -108,7 +108,8 @@ public partial class Main
     /// <summary>The shell's state snapshot, rebuilt each time a surface opens; null before the VM exists. The VM's
     /// part is read on the engine thread.</summary>
     private ShellState? ShellSnapshot() =>
-        _vm == null ? null : new ShellState(Windowed, _waits.Invoke(() => _vm.MenuState));
+        _vm == null ? null : new ShellState(Windowed, _waits.Invoke(() => _vm.MenuState), ForceScreen,
+                                            _shell?.WindowFlexible == true, _engineBuild.Rules.Shell);
 
     private EngineThreadMenuServices? _menuServices;
 
@@ -154,8 +155,8 @@ public partial class Main
 
     /// <summary>The driver's <c>menu</c> step: resolve the command through the shell's table, refresh the menu as
     /// opening it does, refuse a grayed or missing command, and run an enabled one. In fullscreen the menu is the
-    /// top-edge strip's, which must be showing. The label is the Japanese one, whatever the player's language, as the
-    /// native driver reads it.</summary>
+    /// top-edge strip's, which must be showing. The label is the build's Japanese one, whatever the player's language,
+    /// as the native driver reads it.</summary>
     private System.Text.Json.Nodes.JsonObject ChooseMenuCommand(int id)
     {
         if (_menuItems == null) throw new DriveProtocolException("this run has no menu bar");
@@ -168,7 +169,7 @@ public partial class Main
             throw new DriveProtocolException($"the shell has no command 0x{id:x}");
         if (MenuItem.Find(items, id) is not { Kind: MenuItemKind.Command } item)
             throw new DriveProtocolException($"the menu bar has no command 0x{id:x} ({command.Name})");
-        string label = command.Text(ShellStrings.Japanese, state);
+        string label = command.Text(DriverStrings, state);
         var result = new System.Text.Json.Nodes.JsonObject
         {
             ["command"] = id,

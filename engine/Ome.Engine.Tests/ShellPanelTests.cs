@@ -338,6 +338,28 @@ public class ShellPanelTests
         Assert.Equal("message 5 - 500 2000 auto 0 0 0; CALLBACK_SETTING", host.Calls[^1]);
     }
 
+    /// <summary>A volume never set (-1) opens at 10000, but 4.72's BGM trackbar reads the XAudio2 BGM channel's level,
+    /// 0: OK writes it, and ｷｬﾝｾﾙ applies it.</summary>
+    [Fact]
+    public void Age472sMusicTrackbarReadsAnUnsetVolumeAsZero()
+    {
+        var older = new Host();
+        older.Volumes[1] = -1;
+        older.Volumes[2] = -1;
+        var draft = new ShellOptionsDraft(older, AntiFont, readOnly: false, EngineBuilds.Age460B.Rules.Shell);
+        Assert.Equal((10000, 10000), (draft.Value("bgm-volume"), draft.Value("se-volume")));
+
+        var host = new Host();
+        host.Volumes[1] = -1;
+        host.Volumes[2] = -1;
+        draft = new ShellOptionsDraft(host, AntiFont, readOnly: false, EngineBuilds.Age472.Rules.Shell);
+        Assert.Equal((0, 10000), (draft.Value("bgm-volume"), draft.Value("se-volume")));
+        draft.Cancel();
+        Assert.Equal(0, host.Volumes[1]);
+        Assert.True(new ShellOptionsDraft(host, AntiFont, readOnly: false, EngineBuilds.Age472.Rules.Shell).Commit());
+        Assert.Contains("save volume 1=0", host.Calls);
+    }
+
     /// <summary>Before 4.48I the two checks are each a whole key, and the second checks are not there.</summary>
     [Fact]
     public void BeforeAge448ITheWheelAndEffectChecksAreWholeKeys()

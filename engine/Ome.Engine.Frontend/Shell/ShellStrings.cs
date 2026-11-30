@@ -1,9 +1,11 @@
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Ome.Engine.Localization;
 using Ome.Engine.Model;
+using Ome.Engine.Natives;
 
 namespace Ome.Engine.Frontend.Shell;
 
@@ -25,6 +27,13 @@ public sealed partial class ShellStrings
 
     /// <summary>The Japanese table: what the driver reports, whatever the player's language (spec §8).</summary>
     public static ShellStrings Japanese { get; } = new(FallbackLanguage, JapaneseTable(), null, embedded: true);
+
+    /// <summary>The Japanese of an AGERC that writes its katakana full-width (<c>ShellRules.FullWidthKatakana</c>, AGE
+    /// 4.72): every text of <see cref="Japanese"/> with its half-width katakana widened
+    /// (<see cref="WidenKatakana"/>), but for the texts <c>Strings/ja-full-width.json</c> gives as 4.72 writes them.
+    /// </summary>
+    public static ShellStrings FullWidthJapanese { get; } =
+        new(FallbackLanguage, FullWidthTable(), null, embedded: true);
 
     private readonly IReadOnlyDictionary<string, string> _table;
     private readonly ShellStrings? _fallback;
@@ -54,6 +63,23 @@ public sealed partial class ShellStrings
         string wanted = (language ?? "").Trim().ToLowerInvariant();
         if (wanted == FallbackLanguage || ReadTable(wanted) is not { } table) return Japanese;
         return new ShellStrings(wanted, table, Japanese, embedded: true);
+    }
+
+    /// <summary>The Japanese table the driver reports for an engine build's shell (spec §8).</summary>
+    public static ShellStrings JapaneseFor(ShellRules rules) => rules.FullWidthKatakana ? FullWidthJapanese : Japanese;
+
+    /// <summary>These tables for an engine build's shell: with <see cref="FullWidthJapanese"/> in place of the embedded
+    /// Japanese where its rules say so. A package's or a game's entries stay as they are written.</summary>
+    public ShellStrings For(ShellRules rules) => rules.FullWidthKatakana ? WithFullWidthKatakana() : this;
+
+    /// <summary>These tables with <see cref="FullWidthJapanese"/> in place of the embedded Japanese at the chain's end.
+    /// </summary>
+    public ShellStrings WithFullWidthKatakana()
+    {
+        if (_fallback == null)
+            return _embedded && Language == FallbackLanguage ? FullWidthJapanese : this;
+        ShellStrings fallback = _fallback.WithFullWidthKatakana();
+        return ReferenceEquals(fallback, _fallback) ? this : new ShellStrings(Language, _table, fallback, _embedded);
     }
 
     /// <summary>
@@ -153,11 +179,62 @@ public sealed partial class ShellStrings
         return table;
     }
 
-    private static Dictionary<string, string>? ReadTable(string language)
+    private static Dictionary<string, string> FullWidthTable()
     {
-        if (!Languages.Contains(language)) return null;
+        var table = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, text) in Japanese._table) table[key] = WidenKatakana(text);
+        foreach (var (key, text) in ReadResource("ja-full-width")!)
+        {
+            if (!table.ContainsKey(key)) throw new InvalidDataException($"ja-full-width.json names no text '{key}'");
+            table[key] = text;
+        }
+        return table;
+    }
+
+    // Half-width katakana U+FF61 to U+FF9D and their full-width forms, as NFKC maps them.
+    private const string HalfWidthKana =
+        "｡｢｣､･ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
+    private const string FullWidthKana =
+        "。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン";
+    private const string Voiceable = "カキクケコサシスセソタチツテトハヒフヘホウワヲ";
+    private const string Voiced = "ガギグゲゴザジズゼゾダヂヅデドバビブベボヴヷヺ";
+    private const string SemiVoiceable = "ハヒフヘホ";
+
+    /// <summary><paramref name="text"/> with its half-width katakana widened as NFKC widens them: a voiced or
+    /// semi-voiced mark joins the kana before it where the pair has one character (ｶﾞ ガ, ﾊﾟ パ, ｳﾞ ヴ, ﾜﾞ ヷ). A mark
+    /// that joins nothing stays half-width, as 4.72's オートメッセージﾞ keeps one, and every other character is kept.
+    /// </summary>
+    public static string WidenKatakana(string text)
+    {
+        if (text.AsSpan().IndexOfAnyInRange('\uff61', '\uff9f') < 0) return text;
+        var widened = new StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            int kana = HalfWidthKana.IndexOf(c);
+            if (kana >= 0)
+            {
+                widened.Append(FullWidthKana[kana]);
+                continue;
+            }
+            int voiceable = widened.Length > 0 ? Voiceable.IndexOf(widened[^1]) : -1;
+            char before = widened.Length > 0 ? widened[^1] : '\0';
+            if (c == '\uff9e' && voiceable >= 0)
+                widened[^1] = Voiced[voiceable];
+            else if (c == '\uff9f' && SemiVoiceable.Contains(before))
+                widened[^1] = (char)(before + 2);
+            else
+                widened.Append(c);
+        }
+        return widened.ToString();
+    }
+
+    private static Dictionary<string, string>? ReadTable(string language)
+        => Languages.Contains(language) ? ReadResource(language) : null;
+
+    private static Dictionary<string, string>? ReadResource(string name)
+    {
         using Stream? stream = Assembly.GetExecutingAssembly()
-            .GetManifestResourceStream($"Ome.Engine.Frontend.Shell.Strings.{language}.json");
+            .GetManifestResourceStream($"Ome.Engine.Frontend.Shell.Strings.{name}.json");
         return stream == null ? null : JsonSerializer.Deserialize(stream, TableJsonContext.Default.DictionaryStringString);
     }
 

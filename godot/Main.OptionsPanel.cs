@@ -39,7 +39,7 @@ public partial class Main
             saved = _omeIni.Load();
         }
         _portOptions = PortOptionsRun.Resolve(saved, userArgs);
-        _shellStrings = ShellStrings.Load(_portOptions.Effective.Language);
+        _shellStrings = ShellStrings.Load(_portOptions.Effective.Language).For(_engineBuild.Rules.Shell);
         PortOptions effective = _portOptions.Effective;
         GD.Print($"[options] {(_omeIni?.FilePath ?? "no OME.INI (self-test)")}: language={effective.Language} " +
                  $"window={(effective.CanvasWindowSize ? "canvas" : $"{effective.WindowWidth}x{effective.WindowHeight}")} " +
@@ -82,7 +82,7 @@ public partial class Main
         var context = new OptionsPanel.Context(
             _shellStrings, draft, opened, new Vector2I(_screenWidth, _screenHeight), PanelWindowSizes(opened),
             () => Windowed, toWindow => SwitchScreenMode(toWindow, "the options panel"), ForceScreen, About(),
-            Diagnostics(), OmeIcon, _languageLaunch?.Languages() ?? []);
+            Diagnostics(), OmeIcon, _languageLaunch?.Languages() ?? [], DriverStrings);
         var panel = new OptionsPanel(context, section);
         panel.Committed += edited => CloseOptionsPanel(panel, draft, opened, edited, fromSettings);
         panel.Cancelled += () => CloseOptionsPanel(panel, draft, opened, null, fromSettings);
@@ -175,7 +175,7 @@ public partial class Main
     {
         string previous = _portOptions.Effective.Language;
         OptionsPanel panel = OpenPanelForDriver(ShellSection.Info);
-        panel.Press(ShellStrings.Japanese[ShellPanel.Section(ShellSection.Ome).TitleKey]);
+        panel.Press(DriverStrings[ShellPanel.Section(ShellSection.Ome).TitleKey]);
         if (!panel.SetLanguage(tag, out IReadOnlyList<string> offered))
         {
             panel.Press("cancel");
@@ -238,12 +238,12 @@ public partial class Main
         ApplyGameLanguage(language, startup: false);
     }
 
-    /// <summary>The shell's texts: the bar and the strip switch tables. The 終了 dialog, the folder picker and AGE's
-    /// boxes read the table when they open.</summary>
+    /// <summary>The shell's texts, for the engine build's shell: the bar and the strip switch tables. The 終了 dialog,
+    /// the folder picker and AGE's boxes read the table when they open.</summary>
     private void UseShellStrings(ShellStrings strings)
     {
-        _shellStrings = strings;
-        _shellMenu = new ShellMenu(_shellStrings, _catalog.StartupSettings, _engineBuild.Rules.Shell.AutoMessagePage);
+        _shellStrings = strings.For(_engineBuild.Rules.Shell);
+        _shellMenu = new ShellMenu(_shellStrings, _catalog.StartupSettings, _engineBuild.Rules.Shell);
         if (_menuItems != null) _shellMenu.Relabel(_menuItems);
         if (_menuStrip != null) _shellMenu.Relabel(_menuStrip.Bar.Items);
         RefreshMenu();
@@ -353,7 +353,7 @@ public partial class Main
         public int Volume(int category) => main._waits.Invoke(() =>
             main._audio.TryGetVolume(category, out int level) && level >= 0
                 ? level
-                : AudioMixerSettings.MaximumVolume);
+                : AudioMixerSettings.UnconfiguredVolume);
 
         public void ApplyVolume(int category, int basisPoints)
             => main._waits.Invoke(() => main._audio.PreviewVolume(category, basisPoints));

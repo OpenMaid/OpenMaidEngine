@@ -1964,7 +1964,7 @@ them.
 | Surface copies: op `0x25` (`0x41d590`=`0x4523a0`) the same wait and frames; op `0x35`'s `gfx_mosaic_texture` (`0x4a54a0`=`0x515290`), `0x4a0430`=`0x510600`, `0x4a1c50`=`0x4ffb30` (vsprintf_s) | `0x25`, `0x35` | noise |
 | Op `0x25b` inlines the display background's load (`0x425e20`=`0x4628b0`); pair `0x408440`=`0x503560` is mis-paired (a canvas fill) | `0x25b` | noise |
 | Op `0x23f` (`0x4307b0`=`0x4553e0`): the movie's stop time (int)(t x 1000.0) in SSE2 doubles and Media Foundation's value unsigned; the port takes the stop time from its own decoder | `0x23f` | noise |
-| Op `0x2cf`'s switch (`display_toggle_screen_mode_and_menu_bar` `0x413dd0`=`0x436a40`) adds window sizing: display:WindowFlexible a thick frame, the client display:WinWidth and display:WinHeight at 96 dpi scaled by LOGPIXELSX/Y, the game's size when absent, written back, SetWindowPos; the rest the same (also `0x406050`=`0x435e90`, `0x406220`=`0x445540`, `0x43b520`=`0x47cb00`, `0x486f70`=`0x4e17d0`, `0x4a7da0`=`0x51f7e0`, `0x4b4040`=`0x51d840`) | `0x2cf` | not modelled: the port's window size is its own option |
+| Op `0x2cf`'s switch (`display_toggle_screen_mode_and_menu_bar` `0x413dd0`=`0x436a40`) adds window sizing: display:WindowFlexible a thick frame, the client display:WinWidth and display:WinHeight at 96 dpi scaled by LOGPIXELSX/Y, the game's size when absent, written back, SetWindowPos; the rest the same (also `0x406050`=`0x435e90`, `0x406220`=`0x445540`, `0x43b520`=`0x47cb00`, `0x486f70`=`0x4e17d0`, `0x4a7da0`=`0x51f7e0`, `0x4b4040`=`0x51d840`) | `0x2cf` | real in part: the port gives its window the sizing frame display:WindowFlexible says ("The shell, the settings and the saves", below); its window's size is its own option |
 | Presents and the frame walk (`0x4b06d0`=`0x516ec0`, `0x4a2d50`=`0x50d570`, `0x49fcd0`=`0x51c1b0`, `0x4b4460`=`0x51e1f0`): the same calls, techniques and blend modes. The CPU blur fallback (`0x4a62a0`=`0x502230`, also op `0x37`'s), taken only without the blur effect or below pixel shader 2.0, changed its radial kernel (33 samples at (i - 16) x step, the middle weighted 3, in doubles) | `0x20c`, `0x222` | the same in practice: the port follows the shader path |
 | Op `0x32`'s clip (`gfx_scale_copy_surface_rect` `0x4a87a0`=`0x52af20`): the same algorithm, its ratio in SSE2 doubles against 4.60B's 24-bit x87, so an edge-crossing rectangle can clip a pixel otherwise; the port does not model the clipped path | `0x32` | the same in practice |
 
@@ -2035,6 +2035,55 @@ natural boot reaches SN0000's first page with no opcode skipped (the gate `natur
 callback hit-tests its rows only once the pointer has moved since the position it seeded (its locals `0x404` and
 `0x405`, set at `TITLE@0xe5`), so the boot test moves the pointer off the row for longer than the 16 ms callback
 interval and back before each press. The Godot self-test plays the game's first PCM wave, since it has no Ogg file.
+
+**The shell, the settings and the saves (step 7, 2026-11-30).**
+- **The shell.** 4.72's `AGERC.DLL` is not packed. It was read in `/fuukan/4.72/AGERC.DLL` (base `0x10000000`), and
+  the live bar in the running game with `GetMenuString`. Menu 110 gets a 画面(&S) popup, second on the bar where
+  画像の保存 was: 画面表示 (ﾌﾙｽｸﾘｰﾝ and ｳｲﾝﾄﾞｳ, gone from 設定), ウインドウサイズ初期化(&S) (`0x9c71`), ウインドウサイズ固定(&E)
+  (`0x9c72`) and 画像の保存. 設定 loses the separator before BGMの設定. Every katakana in the menus, dialogs and labels
+  is full-width but in three texts: オートメッセージﾞ(&A), with a stray half-width dakuten; 既読メッセージスキップ(&R),
+  without the older space; and 設定's ﾉｰｳｴｲﾄ, still half-width.
+  - The prune (`agerc472_menu_prune_by_settings@0x1000ae70`) removes 設定's first six items in order where their
+    `Menu_*` key is 0, each at the position the removals before it leave. It reads `Menu_MesSpeed` for
+    ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ, where the older prune reads `Menu_MesWinA` for both it and the window's opacity.
+  - `0x9c71` calls IAGEService `+0xf0`, `display_size_window_game_area@0x448160`: the canvas as the client area.
+    `0x9c72` calls `+0xf4`, `display_toggle_window_flexible@0x4470c0`. It flips display:WindowFlexible. In a window
+    it then sets the style with or without `WS_THICKFRAME`, calls `SetWindowPos(HWND_NOTOPMOST, …, 0x2b)`, and stores
+    the client's size in display:WinWidth and WinHeight. The refresh checks `0x9c72` unless WindowFlexible is 1.
+  - display:WindowFlexible is registered as 0 (`0x4ee230`). `sys4ini_apply_startup_settings@0x4f0e00` copies the
+    SYS4INI key `WINDOWFLEX` into it; 封緘のグラセスタ's SYS4INI has none. Ops `0x355` (`op_0x355_set_window_flexible`,
+    a write) and `0x356` (`op_0x356_get_window_flexible`, a read) reach it; no script of the game runs either. The
+    driver's sandbox seeds it as 1 (`tools/drive/fuukan.toml`).
+  - 設定's BGM trackbar reads IAGEService `+0x48`. In 4.72 that is `bgm_get_music_volume@0x4e5640`, the BGM route's
+    `xa2_bgm_route_get_volume@0x4eaa40`: XAudio2 channel `0x21`'s stored level (its record's `+0x49c`).
+    `xa2_manager_ctor@0x538ee0` zeroes it, and only a volume set stores one. So with sound:Volume1 unset (-1) the
+    trackbar opens at 0, OK writes `Volume1=0`, and ｷｬﾝｾﾙ applies 0 (`agerc472_settings_dialog_proc@0x1000e8e0`
+    applies the four levels its sound page read). The other three read 10000, as before. The game's own op `0xc5`
+    reads the registry and is unaffected.
+  - Two rules the read found in the older builds too. The refresh grays ﾌﾙｽｸﾘｰﾝ under display:ForceScreen 1 in
+    every AGERC from 4.24N on (4.24N `0x10002eaa`, 4.33G `0x6fe92ebc`, each in the running game); 4.24J's reads no
+    ForceScreen. Op `0x142`'s gate grays このｺﾝﾋﾟｭｰﾀの動作環境 (`0x9c6d`) from 4.45D on (`0x6fea2fd0`'s refresh).
+  The port: `ShellRules` gains `ScreenMenu` (`ShellMenu.TreeWithScreenMenu`, pruned in order), `FullWidthKatakana`
+  (`ShellStrings.WithFullWidthKatakana`, with `Strings/ja-full-width.json` for the three texts),
+  `UnsetMusicVolumeReadsZero`, all three set in `Age472`, and `ForceScreenGraysFullScreen` (`Age424N` on) and
+  `SystemInfoGated` (`Age445D` on). ウインドウサイズ初期化 sizes the game area to the canvas. ウインドウサイズ固定
+  flips the key and the window's sizing frame in either mode, and the start applies the key. The port stores no
+  WinWidth or WinHeight, since its window's size is its own option. The driver reads and presses the build's
+  Japanese, and names the two commands `window-size-reset` and `window-size-fixed`. Native's `SetWindowPos` lifts
+  the window, so the native driver sends it back to the bottom after either.
+- **The settings.** `tools/drive/scenarios/fuukan-options.steps` sets 4.60B's options at the title, flips
+  ウインドウサイズ固定 twice and chooses ウインドウサイズ初期化. Both targets list the same values at each `options`
+  and leave byte-identical `SYS4REG.INI` files, `Volume1=0` and `WindowFlexible=1` among them. As for
+  天結いキャッスルマイスター, the port needed its profile to write.
+- **The saves.** Native's numbered save carries the stamp `472 ` (save version 3.20, graphics record `0x2e4`), as
+  `Age472`'s `Saves` say, and round-trips in the port's codec (`save-info`).
+  `tools/drive/scenarios/fuukan-save-load.steps` saves on SN0000's page 4 from MENU (SAVE, slot 1, はい), reads on a
+  page and loads the save back to page 4. The two targets' saves of that page in fresh sandboxes decode alike but
+  for the time written, and so do their thumbnails. Each loads the other's: seeded with `drive.py --seed`, a save
+  made after the load differs from the loaded one only in the time. The shared `SAVE.DAT`s hold the same cells and
+  unlocks, though their words differ: each session encrypts the unlock tables under a key of its own, and the tail
+  after the last section is heap residue. `save-diff` compares two shared profiles by their cells and unlocks for
+  that reason.
 
 **The opcodes it adds.** Read in `/fuukan/4.72`, each named there with a plate. A channel is a kind and a number:
 kind 0 the sound effect n, 1 the BGM, 2 the voice n; a channel of `0x25` or more is traced
