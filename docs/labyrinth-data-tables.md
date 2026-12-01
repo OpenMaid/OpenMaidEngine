@@ -2360,6 +2360,8 @@ A field the scripts copy into a saved cell is saved there: the BGM (`G[0x57310]`
 - **`ornament_frame_rows`** (`G[0x635aba]`, 1..8) is read by no script.
 - **Keeper 105.** The 雑貨屋's keeper has no name in CNINIT's names; who it is is not decoded.
 - **Item source bit 5** (a furnace recipe makes the item) is written by ALINIT and read by no script.
+- **Story flag 8001** (`G[0x2f08]`) gates all 18 offers of `$2$SHINIT`, 47 workshop recipes and every unit's first
+  drop (`unit_drop_required_flags`); which script sets it is not traced.
 - **`G[0x637b18]`**, the sell mode SHOP gives PAWN (choice − 3, `SHOP@0x87e`), and the workshop's UI cells
   `G[0x636764]`..`G[0x636766]`, `G[0x637cb4]` and `G[0x637cb5]` are left unnamed.
 

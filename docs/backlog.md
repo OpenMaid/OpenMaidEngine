@@ -748,6 +748,30 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-01):** the profile (`Profiles/labyrinth.json`, the build `Age485Q`, writes off), the
     registry's observation and `SYS4485` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-labyrinth/`).
+  - **Step 9 is done (2026-12-01), M2's work.** The data document `labyrinth-data-tables.md` (the boot and its options,
+    the 40 tables INIT2 calls, the two appends' AUTORUN, the 22 hook chains, and the 12 tables and 10 chain scripts run
+    on demand, laid out on the executed boot image), the registry `vm-map/globals-labyrinth.toml` with 730 names, 54
+    record tables and the scopes `town` (1 to 99), `shop` (1) and `stage` (1 to 999), the boot's two patch points
+    (`labyrinth.boot.data_layered`, `labyrinth.boot.data_ready`), the script index (609 scripts), 255 script notes
+    (`vm-map/scripts-labyrinth.toml`) and the entity declarations (`vm-map/entities-labyrinth.toml`: 24 kinds, a loader
+    for a stage's enemies, and the relations `given_in` and `joins_in`; of the export's 438 pictures, six are explicit).
+    The layout tool gained 天結いラビリンスマイスター's 38 leaders. Every boot table lies above the saved prefix, so INIT2 rebuilds
+    them on every boot and load; its load restore runs ops `0x358` and `0x35a`, the channel effects
+    (`INIT2@0x546`..`0x783`). What M2 leaves open:
+    - **The data document's "What is not decoded":** fields read but not understood (INIT's `G[0xf091]` and
+      `G[0x50f45]`, the SCJUMP contexts 2 to 10 in play terms, the played flags 7000 to 7120, EBINIT's `G[0x3da5c4]`,
+      the voice columns, the routine providers and battle animation cases, the growth level values, the terrain layers,
+      the per-stage cells `G[0xf47c]` and `G[0x10804]`), the writer of story flag 8001, which gates `$2$SHINIT`'s
+      offers, 47 recipes and every unit's first drop, the readings left likely (an item's column 0 price, a condition's
+      turns, a stage's select number and battle music, the allied sides of COMMITBTL), and arrays with no reader or no
+      writer. Each is done when that document and the registry say it.
+    - **What the export leaves out:** 610 cells the builders write with no name (EBINIT's `G[0x3da5c4]`, GEINIT's
+      `G[0x2afede]`, LAINIT's and OBINIT's undecoded flags, SKINIT's single cells and INIT2's constants at
+      `G[0x3b1a64]`), 20 ADDITEM calls and one UNITECH call whose arguments are computed, the on-demand tables but a
+      stage's enemies (the town's sites, the shop's offers, the card lists, the floor maps, and a stage's objects,
+      deployment points and conditions), a stage's allies (which sides are allied is not decoded), the class changes
+      (every one a level rule, with no loader), the dig tables (no reference from an object to its table), and the
+      speakers, styles and voice settings.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is
