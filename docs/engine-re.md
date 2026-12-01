@@ -2963,8 +2963,9 @@ Every one of the report's 92 opcode rows (62 `differs`, 30 `minor`) and 24 helpe
 and `/labyrinth/4.85Q` (the unpacked image, `build/games/labyrinth/engine-dump`) with
 `tools/ghidra/DecompileToFile.java` and compared with each build's addresses, context offsets and names masked
 (`tools/decomp_pair_diff.py`), the `minor` rows too. In the tables addresses are 4.82J's first, then 4.85Q's; the names
-are in the 4.85Q image, with plates. The paragraphs after the tables read the opcodes only 4.85Q has and four that
-4.82J's scripts never ran, with 4.85Q's addresses; the Live2D ops `0x341` to `0x352` are read in "4.85Q's Live2D".
+are in the 4.85Q image, with plates. The paragraphs after the tables read, with 4.85Q's addresses, the opcodes only
+4.85Q has and the 4.82J ones no script of 天冥のコンキスタ's ran (`0x358`, `0x35a`, `0x391`, `0x393`, `0x398`, `0x39b`,
+`0x1c9`); the Live2D ops `0x341` to `0x352` are read in "4.85Q's Live2D".
 
 Two facts hold for every group. The context moved: `cur_ctx_index` is `ctx+0x5f26c` (4.82J `ctx+0x5e14c`), and the
 frame's code base `ctx+0x5f280`, which the compiler now writes as `(index + 0xcb0) * 0x78` where it wrote 4.82J's
