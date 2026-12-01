@@ -535,6 +535,48 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
+    /// 天結いラビリンスマイスター's first scene through the game's ADV module, and its line is the first page of SC0000's scene 1,
+    /// the first ADV scene a natural new game plays once SN0000's narration is done (SN0000 ends by setting scene 1 and
+    /// the scene mode). The scene pass enters SC0000 twice: scene 0 only hands the prologue to NOVEL.</summary>
+    [Fact]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("labyrinth");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"labyrinth install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("labyrinth")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("labyrinth", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("labyrinth"));
+        string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.labyrinth-prologue-line");
+        using var mod = Ome.Mods.Packages.ModPackage.Open(source);
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-labyrinth-line-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(layer, "SC0000.BIN"), link.Scripts["SC0000.BIN"].Bytes);
+            // The title's Game Start and GAMESTART's start.begin, as the boot test above.
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage(
+                "labyrinth", gameRoot, [layer, gameRoot], 415, 450, maxSteps: 40_000_000, firstScene: "SC0000.BIN",
+                firstSceneEntry: 2, movePointerOnto: true, gameStartPointers: [(413, 825)]);
+            Assert.Contains("SN0000.BIN", entered);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the first scene's opening page.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天冥のコンキスタ's first stage scene through the game's ADV module, and its line is the first page of SC2000, the
     /// first ADV scene a natural new game plays once SN0000's narration is done (FIELD's start for stage 1 walks
     /// SCJUMP's context 4, which chooses scene 2000).</summary>

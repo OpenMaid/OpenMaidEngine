@@ -205,6 +205,20 @@ ran the same scenarios on native AGE.
   run in the port only. `ModLuaLinkTests` runs the two headless on INIT2 and SETMAPDATA;
   `tools/drive/scenarios/port/tenmei-base-events.steps` checks the boot's part, the gift and the events at the title,
   then the map part and the map and class look events in the first stage.
+- `example.labyrinth-prologue-line` is 天結いラビリンスマイスター's first mod (`docs/modding/games/labyrinth.md`): a line
+  before the first page of scene 1, 序章, in SC0000 (site 0xfb2, the instruction that tests the game mode), through
+  `labyrinth.adv`. `NaturalBootIntegrationTests` plays a new game to it, past SN0000's narration;
+  `tools/drive/scenarios/labyrinth-prologue-line.steps` plays it on both targets: in the port, and on native AGE
+  from its exported `SC0000.BIN` in a scratch copy.
+- `example.labyrinth-shop-edits` is 天結いラビリンスマイスター's base mod example (M3): a data file of
+  `labyrinth.tables` with a boot part, which renames item 201 (水色の木の実) at `labyrinth.data.layered`, a town's part,
+  which moves the 雑貨屋 (site 4 of area 2) to x 400 at `labyrinth.town.loaded`, and a shop's part, which has the
+  general store's offer 2 sell item 201 for 100 from the start at `labyrinth.shop.loaded`.
+  `example.labyrinth-event-log` logs every event `labyrinth-base` raises, with its fields, gives one 水色の木の実 at
+  each `labyrinth.data.ready` through the base mod's `give_item`, and keeps the list for the driver's `lua` step. Both
+  target `extended`, so they run in the port only. `ModLuaLinkTests` runs the two headless on INIT2, TOWN and MART;
+  `tools/drive/scenarios/port/labyrinth-base-events.steps` checks the boot's part, the gift and the events at the
+  title.
 
 - `example.double-exp-lua` (Lua scripting gate 4) is the Lua version of the Himegari guide's experience patch: a
   handler on `himegari.experience.after_calculation` doubles `L[0x1]`. `ModLuaLinkTests` links it and runs

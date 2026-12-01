@@ -1,0 +1,17 @@
+omp = 4
+id = "example.labyrinth-shop-edits"
+name = "Shop edits (天結いラビリンスマイスター)"
+version = "1.0.0"
+description = "A data file with a boot part, a town's part and a shop's part: item 201 (水色の木の実) is named [MOD] 水色の木の実 each time the boot builds the item table, the town's 雑貨屋 moves to x 400 each time the town writes its sites, and the general store offers item 201 for 100 from the start, in its second offer, which the game opens only after a clear or a story flag, each time its buy screen writes the offers."
+
+[game]
+profile = "labyrinth"
+target = "extended"
+
+[[requires]]
+id = "labyrinth-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "labyrinth.tables"
+file = "shop.toml"

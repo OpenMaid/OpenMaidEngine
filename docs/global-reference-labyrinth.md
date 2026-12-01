@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-labyrinth.toml by tools/globals_build.py --build -->
 # Global Variable Reference — labyrinth (generated)
 
-10176 globals (730 curated, 9446 auto shape-inferred). Source of truth: `vm-map/globals-labyrinth.toml`.
+10177 globals (731 curated, 9446 auto shape-inferred). Source of truth: `vm-map/globals-labyrinth.toml`.
 
 ## Tables
 
@@ -1771,6 +1771,7 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x2aa371` | card_in_play | high | investigation | The field card drawn (FIELD@0xac04, @0xace4) and acted on by its type (FIELD@0xad0c..0xb22b). Not saved. |
 | `0x2ace6a` | card_list_in_play | high | investigation | The card list CDINIT builds: a card object's primary parameter (FIELD@0xab7a). Not saved. |
 | `0x2aef3c` | genma_point_in_play | high | investigation | The 玄磨ポイント a 古びた石碑 gives, its primary parameter (FIELD@0xb3c4), which ADDGEM takes. Not saved. |
+| `0x3b1a9b` | stage_result | med | investigation | How the floor in play ended: FIELD sets 0 as it enters a floor (FIELD@0x297), then 1 for a clear (勝利条件達成 FIELD@0xe792, the turn limit on a stage it wins FIELD@0xc8c4, or 探索を終了 from the menu FIELD@0x29fa) or 2 for a defeat (全滅 FIELD@0xe2fb, 拠点陥落 @0xe421, 敗北条件達成 @0xe453, the turn limit on a stage it loses @0xc8cc). FIELD's loops test it to leave the floor; the STAGECLOSE chain runs with it (FIELD@0x11a81..0x11a86), and on a 1 FIELD updates the objects' owners first and counts the clear after (FIELD@0x1192e, @0x11aaa..0x11afc). ALLMAP, DEAL, DEBUGFIELD and FIELD's own exits to the world map and the town set 1 as they drop a floor left in progress (field_active), and scene scripts set it too. Not saved. |
 | `0x3b2909` | current_battle_slot | high | investigation | The battle slot SETEN, SETCOS and CALCREVISE work on, 0..49. Not saved. |
 | `0x3b290a` | current_slot_stage_enemy | low | investigation | The slot's slot_stage_enemies entry while SETEN builds it (SETEN@0xc..0x13); when nonzero SETEN reads the stage_enemy arrays by it (SETEN@0x54..0xb7, @0x1cd, @0x235). Not saved. |
 | `0x3b290b` | current_unit_id | high | investigation | The unit the people scripts work on; UNITECH takes it from join_unit_ids (UNITECH@0x1e..0x25), SETCH puts it into slot_unit_ids (SETCH@0x33..0x3a). Not saved. |

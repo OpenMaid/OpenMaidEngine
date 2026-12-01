@@ -1,0 +1,17 @@
+# The boot part is applied at labyrinth.data.layered, after every layer has written the item table and before the
+# boot's last work. The boot tables are not saved: a load builds them again, and the name is written again.
+[item.201]
+name = "[MOD] 水色の木の実"            # 水色の木の実
+
+# A town's part is applied at labyrinth.town.loaded, each time TOWN has walked the SIINIT chain for world area 2
+# (world_area_in_play), on every pass of the town. TOWN sorts and draws the sites by their x after the event.
+[town.2.site.4]
+x = 400                                 # the 雑貨屋, at 456
+
+# A shop's part is applied at labyrinth.shop.loaded, each time MART has walked the SHINIT chain for shop 1
+# (shop_in_play), at each visit to the buy screen. SHINIT writes offer 2 (item 205 for 720) only once a game has been
+# cleared or a story flag is set, so before that the shop lists it only with this part. MART builds its list from the
+# offers after the event.
+[shop.1.offer.2]
+item = 201                              # 205 after a clear
+price = 100                             # 720 after a clear

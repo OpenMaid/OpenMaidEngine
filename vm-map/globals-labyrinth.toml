@@ -5796,6 +5796,15 @@ source = "investigation"
 confidence = "med"
 
 [[global]]
+address = "0x3b1a9b"
+name = "stage_result"
+category = "index-pointer"
+type = "int"
+usage = "How the floor in play ended: FIELD sets 0 as it enters a floor (FIELD@0x297), then 1 for a clear (勝利条件達成 FIELD@0xe792, the turn limit on a stage it wins FIELD@0xc8c4, or 探索を終了 from the menu FIELD@0x29fa) or 2 for a defeat (全滅 FIELD@0xe2fb, 拠点陥落 @0xe421, 敗北条件達成 @0xe453, the turn limit on a stage it loses @0xc8cc). FIELD's loops test it to leave the floor; the STAGECLOSE chain runs with it (FIELD@0x11a81..0x11a86), and on a 1 FIELD updates the objects' owners first and counts the clear after (FIELD@0x1192e, @0x11aaa..0x11afc). ALLMAP, DEAL, DEBUGFIELD and FIELD's own exits to the world map and the town set 1 as they drop a floor left in progress (field_active), and scene scripts set it too. Not saved."
+source = "investigation"
+confidence = "med"
+
+[[global]]
 address = "0xf094"
 name = "stage_availability_bits"
 category = "data-table"

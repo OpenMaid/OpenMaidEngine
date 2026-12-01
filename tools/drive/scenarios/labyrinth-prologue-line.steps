@@ -1,0 +1,28 @@
+# 天結いラビリンスマイスター's first scene with oms/examples/mods/example.labyrinth-prologue-line: the title, Game Start,
+# GAMESTART's 探索開始, SN0000's narration (NOVEL) clicked through, and the first page of scene 1, which SC0000 plays,
+# which is the mod's line: SN0000 ends by setting scene 1 and the scene mode.
+# Native AGE takes the exported patch in its own scratch copy:
+#   Ome.Cli omp export --game labyrinth --output-dir build/games/labyrinth/prologue-export --mod oms/examples/mods/example.labyrinth-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game labyrinth --name prologue --replace --overlay build/games/labyrinth/prologue-export/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native start --exe build/games/labyrinth/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth port start --mod oms/examples/mods/example.labyrinth-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth <target> run tools/drive/scenarios/labyrinth-prologue-line.steps
+# The route is labyrinth-opening.steps'. The line waits at SC0000@0x1005 and the game's first page after it, フィア's
+# line, at SC0000@0x1204 (0x11b1 unpatched). Written 2026-12-01 from a port run and the headless test
+# NaturalBootIntegrationTests.LabyrinthPrologueFragmentIsTheFirstAdvPage; the port draws both at those positions, and
+# so does native AGE on the exported SC0000.BIN in its scratch copy (2026-12-01).
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+click start.begin                                                 # 探索開始
+wait-state top=SN0000@0xe7a timeout=120                           # SN0000's first page
+wait 2
+wait-state top=SC0000@0x1005 timeout=600 click=adv.next every=3   # the mod's line, past SN0000's pages
+wait 2
+shot labyrinth-prologue-line-page1
+advance
+expect top=SC0000@0x1204                                          # the game's first page
+shot labyrinth-prologue-line-page2

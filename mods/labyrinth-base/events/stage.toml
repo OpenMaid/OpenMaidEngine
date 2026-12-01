@@ -1,0 +1,74 @@
+# A stage's life (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the
+# names layout/globals.json exports.
+
+[[event]]
+name = "labyrinth.stage.loaded"
+point = "labyrinth.stage.after_loader"
+description = """
+The loaders of a stage have run (STINIT, the base's and each append's): SETSTAGE has cleared and written the stage's \
+settings, objects, enemies and deployment points, and has not yet done its own work on them (a cleared stage's \
+victory list). Four scripts run SETSTAGE, and so raise this: FIELD at every entry to one of the stage's floors, \
+INIT2 on a load of a save made inside the stage (between labyrinth.data.layered and labyrinth.data.ready, while \
+maid.session.restoring is true), the stage select for the stage under its cursor, and the party screen for the \
+stage it sets out to. The loaders write their tables afresh each time, so a handler makes the same change each time. \
+On a fresh entry to a floor FIELD then places the stage's enemies and objects from these tables, so a handler that \
+rewrites an enemy or object slot changes what the floor places; a floor resumed from a save keeps what the save \
+holds. The data files' stage parts of labyrinth.tables are applied here."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event]]
+name = "labyrinth.stage.ready"
+point = "labyrinth.stage.after_ready_handlers"
+description = """
+Once per entry to a floor afresh, at its start: the floor's map is copied, its enemies are placed and every layer's \
+ready handler has run (STAGEREADY, then each append's). A floor resumed from a save or from the town does not raise \
+it."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event]]
+name = "labyrinth.stage.round"
+point = "labyrinth.stage.after_round_handlers"
+description = """
+The start of the player's phase in each turn after the first, after every layer's round handler (STAGEROUND, then \
+each append's), and before the handlers that set story flags (SETSTAGEFLAG)."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event.field]]
+name = "turn"
+at = "field_turn_number"
+type = "int"
+
+[[event]]
+name = "labyrinth.stage.close"
+point = "labyrinth.stage.after_close_handlers"
+description = """
+The floor ends with a result, after every layer's close handler (STAGECLOSE, then each append's) and before FIELD \
+stores the stage's occupation and, on a clear, counts it. A floor left for a scene, to come back to, does not raise \
+it."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event.field]]
+name = "result"
+at = "stage_result"            # 1 a clear (or 探索を終了 from the menu), 2 a defeat
+type = "int"
+
+[[event.field]]
+name = "turn"
+at = "field_turn_number"
+type = "int"
