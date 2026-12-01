@@ -254,7 +254,13 @@ public sealed class Live2DCubism3Tests
     [Fact]
     public void Age485QsGraphicsRulesAre482JsWithCubism3()
     {
-        Assert.Equal(EngineBuilds.Age482J.Rules.Gfx with { Live2DCubism3 = true }, EngineBuilds.Age485Q.Rules.Gfx);
+        // 4.85Q's other graphics rules are its Direct2D slot counts and op 0x9's slot release (the triage's).
+        Assert.Equal(EngineBuilds.Age482J.Rules.Gfx with
+                     {
+                         D2DBrushSlots = 100, D2DTextFormatSlots = 100, D2DTextLayoutSlots = 1000,
+                         SceneResetReleasesLive2DSlots = true, Live2DCubism3 = true,
+                     },
+                     EngineBuilds.Age485Q.Rules.Gfx);
         Assert.False(EngineBuilds.Age460B.Rules.Gfx.Live2DCubism3);
     }
 

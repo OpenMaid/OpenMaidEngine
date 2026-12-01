@@ -106,8 +106,11 @@ public class SceneReloadTests
             // target's snapshot (op 0x9 releases them only under set:AutoFreeTex).
             "_images", "_surfaceImages", "_surfaceColorKeys", "_surfaceResources", "_surfaceCopySources", "_slotDims",
             "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
-            // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run.
-            "_live2DModels", "_live2DMotions",
+            // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run; and AGE 4.85Q's
+            // Cubism 3 models and motions alike.
+            "_live2DModels", "_live2DMotions", "_live2DCubism3Models", "_live2DCubism3Motions",
+            // The Cubism 3 lowering's mask channel and a group's drawing, scratch it fills before each use.
+            "_live2DMaskTexels", "_live2DMaskGroupTexels",
             // AGE 4.82J's Direct2D drawings: each handle's image, kept by what it draws, which a drawing of the next scene
             // compares before it uses it; the warnings said once a run; the glyph rasterizer, asked once; and the
             // language's fonts, which follow the language, not the scene.
@@ -144,6 +147,8 @@ public class SceneReloadTests
             // AGE 4.60B's Live2D slots: op 0x9 clears the Live2D map and keeps the models loaded. The screen the
             // models are drawn on is the device's, and the handle list a snapshot's walk rebuilds each time.
             "_live2DSlots", "Live2DScreen", "_live2DOrder",
+            // Which wrapper the slots run (AGE 4.85Q's Cubism 3 or 4.60B's), the engine build's, set at composition.
+            "Live2DCubism3",
             // AGE 4.82J's Direct2D slots: op 0x9 clears the drawings and keeps the brushes, text formats and text
             // layouts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md §2).
             "_d2dBrushes", "_d2dTextFormats", "_d2dTextLayouts",
