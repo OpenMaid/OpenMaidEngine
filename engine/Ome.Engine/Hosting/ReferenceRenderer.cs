@@ -107,7 +107,8 @@ public sealed class ReferenceRenderer
                     destination.Pixels, destination.Width, destination.Height,
                     item.Polygon!.Vertices, item.Polygon.Blend, item.Opacity,
                     first?.Pixels, first?.Width ?? 0, first?.Height ?? 0,
-                    second?.Pixels, second?.Width ?? 0, second?.Height ?? 0);
+                    second?.Pixels, second?.Width ?? 0, second?.Height ?? 0,
+                    item.Polygon.Addressing, item.Polygon.Mask);
                 continue;
             }
             if (!item.TryClipToImage(out FrameItem clipped)) continue;
@@ -165,7 +166,8 @@ public sealed class ReferenceRenderer
                                     out secondWidth, out secondHeight);
         SoftwareAffineRasterizer.DrawPolygonRgba(
             _pixels, _width, _height, item.Polygon!.Vertices, item.Polygon.Blend, item.Opacity,
-            first, firstWidth, firstHeight, second, secondWidth, secondHeight);
+            first, firstWidth, firstHeight, second, secondWidth, secondHeight, item.Polygon.Addressing,
+            item.Polygon.Mask);
         Perf?.RecordRaster(_width, _height, new Affine2D(1, 0, 0, 1, 0, 0), _width, _height, item.Dynamic,
                            BlendKind.Alpha, PerformanceFrameLog.Timestamp() - rasterStarted);
     }

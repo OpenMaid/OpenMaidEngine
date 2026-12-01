@@ -122,9 +122,33 @@ public readonly record struct PolygonRenderState(
 /// for the mesh's texture number (its packed resource id; -1 for none). AGE 4.60B's vertices carry the mesh's opacity
 /// in alpha and the model's texture colour in RGB, and <paramref name="Opacity"/> is 1; AGE 4.85Q's carry the model
 /// colour, opaque, and the mesh's opacity is <paramref name="Opacity"/>, a float, as native's shader constant is
-/// (docs/superpowers/specs/2026-12-01-cubism3-design.md §3.5).</summary>
+/// (docs/superpowers/specs/2026-12-01-cubism3-design.md §3.5). A masked mesh's <paramref name="Mask"/> names its
+/// channel's masks and how it looks them up (§3.7).</summary>
 public readonly record struct Live2DMeshRenderState(Ome.Engine.Devices.FramePolygonGeometry Geometry,
-                                                    long TextureResourceId, float Opacity = 1f);
+                                                    long TextureResourceId, float Opacity = 1f,
+                                                    Live2DMeshMask? Mask = null);
+
+/// <summary>A masked mesh's mask (AGE 4.85Q): the channel its group's masks are drawn in, the map from a pixel of the
+/// frame to that channel's texture coordinates as native's masked shader looks them up, and whether the mask is
+/// inverted.</summary>
+public readonly record struct Live2DMeshMask(Live2DMaskChannel Channel, Affine2D ScreenToMask, bool Inverted);
+
+/// <summary>One channel of AGE 4.85Q's mask texture (<c>cubism_CubismClippingManager_D3D11_setup_clipping_context
+/// @0x5601a0</c>; docs/engine-re.md, "4.85Q's Live2D"): <see cref="Size"/> texels square, cleared to 1, and each of its
+/// groups' mask meshes drawn into the group's rectangle, a texel keeping 1 less the masks' coverage. The frame lowering
+/// draws it once for a frame, and <see cref="Key"/> names the image apart from every asset.</summary>
+public sealed class Live2DMaskChannel(long key, Live2DMaskGroupDraw[] groups)
+{
+    public const int Size = 256;
+    public long Key { get; } = key;
+    public IReadOnlyList<Live2DMaskGroupDraw> Groups { get; } = groups;
+}
+
+/// <summary>A mask group's draw: its rectangle in texels (left and top inclusive, right and bottom exclusive), the
+/// texel centres native's setup shader keeps, and each enabled mask mesh in texels with black vertices and its
+/// texture's resource id.</summary>
+public sealed record Live2DMaskGroupDraw(int Left, int Top, int Right, int Bottom,
+                                         (Ome.Engine.Devices.FramePolygonGeometry Geometry, long Texture)[] Meshes);
 
 /// <summary>A Live2D model in a snapshot (AGE 4.60B, docs/superpowers/specs/2026-11-29-live2d-design.md §3.4; AGE
 /// 4.85Q, docs/superpowers/specs/2026-12-01-cubism3-design.md §3.5): its drawn meshes in draw order (4.85Q's render

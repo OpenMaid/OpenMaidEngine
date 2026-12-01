@@ -494,3 +494,35 @@ What the checks of §5 found, and what the build adds to the design.
 - **Op `0x350`** also sets `which` to 0 (`age_live2d_model_stop_motions@0x4a9360`), so no restart of A follows it.
 - **`live2d_check.py`** read the profile from `--game` after `paths.py` had taken it from the command line, so it always
   checked amayui; it reads the selected profile now.
+- **M3, masks, wrapping and the screen (2026-12-01).** `live2d_check.py` on native's debug battle with a scratch
+  DEBUGBTL that fields unit 850 against 855: `BM850A`, 20 draws of 20, each with 13,580 coordinates, 122 enabled meshes
+  and up to 66 warp points from outside the square, equal native's bit for bit, the matrix with them. Native's battle
+  shows `BM850A`, but the port's stops before its models (below), so the scratch script is a TITLE patch: OMS inserted
+  before `TITLE@0xa0`, which the port takes as a mod and native's scratch install as the exported TITLE, loads `BM850A`
+  and `BM855A` (11 UVs outside 0 to 1), attaches them to objects `0x2a000` and `0x2a001` and moves them 400 pixels
+  apart. At rest, with no motion, the two targets' shots differ by more than 8 in 0.002% of the screen and by more than
+  24 nowhere, the masked mesh's box included; with their motions they draw alike a moment apart. `reference-diff` on it
+  counts 192 polygons, 191 of them wrapped and one masked (`ArtMesh120`, additive at 0.35), and none of the 1,440,000
+  pixels over the tolerance, at most 3 apart. As regressions, amayui's title (61 clamped polygons) and arterial's
+  DEBUG polygon test and effects (the replace and subtractive blends and two textures, the shaders' path) are 0 over.
+- **The frame's cost.** Four battle models moving on the title (`BM850A`, `BM855A`, `BM240A`, `BM001A`), in an
+  optimized port with `--perf-log`, 20 s past the fade-in, at a 10 ms display frame: the main loop took 4.95 ms a frame
+  at the median and 6.02 at the 95th percentile (the title alone 0.10), the GPU renderer's polygon work 2.75 ms, and
+  the snapshot 0.33 ms. No frame missed its display interval; 59 of 2,023 ran over 10 ms. The lowering made 1.64 MB a
+  frame on the engine thread, 1.34 MB of it the four models' poses and geometry, which a held frame may draw again, and
+  68 collections ran in the 20 s. The mask's channel is drawn into buffers kept between lowerings, and its coverage is
+  the one image a frame makes for it.
+- **What M3 could not compare.** On this branch the port's BTL stops at `BTL@0x2387`: op `0x384` names brush slot 80,
+  and 4.82J's rule has 10 slots, where `feature/labyrinth` gives 4.85Q 100. The information screen's unit pages
+  (INFOEN, which draws a unit's model in slot 0) list no unit in a fresh save (0 of 239), so neither target shows a
+  model there. Both comparisons are in the backlog.
+- **The mask as built.** §3.7's image for each group at its part's size is not built: the engine draws each channel as
+  native's texture holds it, 256 by 256 in native's layout, and a masked mesh looks it up as native does, with 1 added
+  where native's wrapping sampler brings a group at the bottom back into the texture, and clamped. So a group's texels
+  are native's, and the ninths' quirk, where groups at `ly` 1/3 and 2/3 read each other's masks, is kept
+  (`engine-re.md`, "The mask's coordinates"). The groups are made at the model's first draw, and the bounds and the
+  layout at each draw, from the masked meshes' points; a mask mesh's triangles are culled unless it is double-sided.
+  The lowering draws a channel once for each of its coverages and makes the coverage a new image, under the key
+  slot × 4 + channel, twice, plus 1 for an inverted mask, which the GPU renderer caches apart from every asset.
+- **`reference-diff`** counts a frame's wrapped and masked polygons (`polygon_wrapped`, `polygon_masked`), and its items
+  file gives each polygon's vertex count, bounds, blend, addressing and mask key.

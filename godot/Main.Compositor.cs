@@ -164,6 +164,8 @@ public partial class Main : IFramePresenter
             ["polygons"] = counts.Polygons,
             ["polygon_textured"] = counts.Textured,
             ["polygon_two_textures"] = counts.TwoTextures,
+            ["polygon_wrapped"] = counts.Wrapped,
+            ["polygon_masked"] = counts.Masked,
             ["polygon_blends"] = string.Join(",", System.Linq.Enumerable.Select(
                 System.Linq.Enumerable.OrderBy(counts.Blends, pair => pair.Key),
                 pair => $"{pair.Key.ToString().ToLowerInvariant()}:{pair.Value}")),
@@ -211,19 +213,42 @@ public partial class Main : IFramePresenter
                     ["multiply_tint"] = item.MultiplyTint,
                     ["blend"] = item.Blend.ToString(),
                     ["color_key"] = item.ColorKey,
+                    ["polygon"] = item.Polygon is { } polygon ? DescribePolygon(polygon) : null,
                 });
         return described;
     }
 
+    // A polygon's vertex count and bounds in canvas pixels, its blend and addressing, and its mask's key and channel.
+    private static JsonObject DescribePolygon(FramePolygonGeometry polygon)
+    {
+        float left = float.PositiveInfinity, top = float.PositiveInfinity;
+        float right = float.NegativeInfinity, bottom = float.NegativeInfinity;
+        foreach (FramePolygonVertex vertex in polygon.Vertices)
+        {
+            left = Math.Min(left, vertex.X); top = Math.Min(top, vertex.Y);
+            right = Math.Max(right, vertex.X); bottom = Math.Max(bottom, vertex.Y);
+        }
+        return new JsonObject
+        {
+            ["vertices"] = polygon.Vertices.Length,
+            ["bounds"] = polygon.Vertices.Length == 0 ? null : new JsonArray(left, top, right, bottom),
+            ["blend"] = polygon.Blend.ToString(),
+            ["addressing"] = polygon.Addressing.ToString(),
+            ["mask"] = polygon.Mask?.Key,
+        };
+    }
+
     private sealed record FrameCounts(int Items, int Transformed, int Polygons, int Textured, int TwoTextures,
+                                      int Wrapped, int Masked,
                                       System.Collections.Generic.Dictionary<FramePolygonBlend, int> Blends);
 
     // The frame's draws (a screen transition's source and target included); how many of them are textures whose
     // matrix is not a whole-pixel translation; and its polygon draws, the textured ones, the ones with a second
-    // texture and each blend's count, which say which of the GPU renderer's polygon paths a comparison covered.
+    // texture, the wrapped and the masked ones and each blend's count, which say which of the GPU renderer's polygon
+    // paths a comparison covered.
     private static FrameCounts CountItems(FrameDescription? frame)
     {
-        int items = 0, transformed = 0, polygons = 0, textured = 0, twoTextures = 0;
+        int items = 0, transformed = 0, polygons = 0, textured = 0, twoTextures = 0, wrapped = 0, masked = 0;
         var blends = new System.Collections.Generic.Dictionary<FramePolygonBlend, int>();
         if (frame != null)
             foreach (var list in frame.ScreenTransition is { } screen
@@ -238,10 +263,12 @@ public partial class Main : IFramePresenter
                     polygons++;
                     if (item.Pixels != null) textured++;
                     if (item.SecondTexture != null) twoTextures++;
-                    FramePolygonBlend blend = item.Polygon!.Blend;
+                    if (item.Polygon!.Addressing == FramePolygonAddressing.Wrap) wrapped++;
+                    if (item.Polygon.Mask != null) masked++;
+                    FramePolygonBlend blend = item.Polygon.Blend;
                     blends[blend] = (blends.TryGetValue(blend, out int seen) ? seen : 0) + 1;
                 }
-        return new FrameCounts(items, transformed, polygons, textured, twoTextures, blends);
+        return new FrameCounts(items, transformed, polygons, textured, twoTextures, wrapped, masked, blends);
     }
 
     private static void SavePng(Image image, string path)

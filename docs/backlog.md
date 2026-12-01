@@ -745,9 +745,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD,
       SHOWPOP), `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1
       each, DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op
-      `0x341`, which has a handler but reads only Cubism 2's `.MOC`; 4.85Q's Cubism 3 runtime is read
-      (`engine-re.md`, "4.85Q's Live2D") and the design to draw the models, accepted 2026-12-01, is
-      `superpowers/specs/2026-12-01-cubism3-design.md`, built on `feature/labyrinth-live2d`.
+      `0x341`, Cubism 3's `.MOC3`, which the port reads, moves and draws on `feature/labyrinth-live2d`
+      (`superpowers/specs/2026-12-01-cubism3-design.md` §10); the next item keeps what its checks could not compare.
     - **Opcodes it uses that a supported game never does:** 天冥のコンキスタ 28, 封緘のグラセスタ 38, 天結いキャッスルマイスター
       39, 珊海王の円環 56, 神のラプソディ 68, 天秤のLa DEA。 71, 魔導巧殻 76, 創刻のアテリアル 86, Kamidori 118, Verita 122,
       Himegari 130, 戦女神ZERO 134.
@@ -761,6 +760,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-01):** the profile (`Profiles/labyrinth.json`, the build `Age485Q`, writes off), the
     registry's observation and `SYS4485` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-labyrinth/`).
+- **labyrinth's Live2D in a battle and on the information screen, against native (found 2026-12-01).** The Cubism 3
+  design's M3 (`superpowers/specs/2026-12-01-cubism3-design.md` §10) compared the models on native's debug battle (the
+  vertex check) and on a scratch TITLE on both targets, but not on the screens the game draws them on. On
+  `feature/labyrinth-live2d` the port's BTL stops at `BTL@0x2387`, where op `0x384` names brush slot 80 and 4.82J's rule
+  has 10 slots (`feature/labyrinth` gives 4.85Q 100), so the port's debug battle (戦闘 in the debug menu that a scratch
+  TITLE opens, §10) never attaches a model. The information screen's unit pages (INFOEN, which draws a unit's model in
+  slot 0) list no unit in a fresh save (0 of 239), so neither target shows a model there. Done when, with both branches
+  in one build, a debug battle's models and an INFOEN unit page are compared with native's shots (shift-tolerant where
+  the pose holds still) and with `reference-diff` on the port.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is

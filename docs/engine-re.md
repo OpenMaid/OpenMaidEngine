@@ -2248,7 +2248,8 @@ the four channels of `(1 - texel) × the channel's flag`, or 1 less that sum for
 
 The masks (`cubism_CubismClippingManager_D3D11_ctor@0x55bb30`) draw into one offscreen texture of 256 by 256, whose R,
 G, B and A channels hold up to 36 mask groups (`…setup_layout@0x5608f0`: in each channel one group fills it, two take
-halves, three or four quarters, five to nine ninths; more is an error). For each group
+halves, three or four quarters, five to nine ninths; more is an error, and each of them then fills channel R). A group
+is a distinct set of masks, in the order of the meshes that first have it (`…initialize@0x55ecf0`). For each group
 `cubism_CubismClippingManager_D3D11_setup_clipping_context@0x5601a0` takes the bounds of its masked meshes' vertices,
 grown by 5% of their width and height on each side. It maps those bounds onto the group's part of the texture, with one
 matrix to draw the masks and one for the masked mesh to look its mask up. It clears the texture to (1, 1, 1, 1) and
@@ -2256,6 +2257,22 @@ draws each mask mesh that is enabled (dynamic bit 5), whatever its opacity, with
 channel's flag times the texel's alpha, inside the group's rectangle. A texel thus keeps 1 less the masks' coverage, and
 the masked mesh reads the coverage back, sampled bilinearly from 256 by 256 texels over its bounds, wrapping at the
 edges. labyrinth's one masked mesh makes one group, which fills channel R.
+
+**The mask's coordinates** (read for the cubism3 design's M3, 2026-12-01). The groups that have points are laid out in
+order: channel c takes their count over 4, and one more while c is below its remainder. In a channel the j-th group's
+part `(lx, ly, lw, lh)` of the texture is `(0, 0, 1, 1)` alone; `(0.5 (j mod 2), 0, 0.5, 1)` of two; `(0.5 (j mod 2),
+0.5 (j div 2), 0.5, 0.5)` of three or four; and `((j mod 3) / 3, (j div 3) / 3, t, t)` of five to nine, `t` the float
+`0x3eaaaaab`. The bounds are the minimum and maximum of the group's masked meshes' points in canvas units, grown by
+`cubism_csmRectF_expand@0x575b30`: `x - dx`, `y - dy`, `(dx + dx) + width`, `(dy + dy) + height`, with `dx` and `dy`
+0.05 times the width and height. With them `(rx, ry, rw, rh)` and `s = (lw / rw, lh / rh)`, the mask draw's matrix
+takes a point `p` to `n = l + s (p - r)` and then to clip space `2 n - 1`, so its texel is column `256 n.x` and row
+`256 (1 - n.y)`, the render target's rows running down; the setup pixel shader keeps only the pixels whose centres lie
+inside the part (`step` tests against its edges). A mask mesh's triangles are culled unless it is double-sided
+(`cubism_CubismModel_get_drawable_culling@0x562440`, the constant flags' bit 2). The masked mesh's matrix gives its
+lookup `u = lx + sx (x - rx)`, `v = ly - sy (y - ry)`, through the wrapping sampler. For a part at `ly` 0, `v` runs
+from `-lh` to 0 and wraps onto the rows its draw wrote, as it does for the others of halves and quarters; under ninths
+it does not: a group at `ly` 1/3 looks up the rows the group at `ly` 2/3 drew, and that group the first's, so a channel
+of five to nine groups gives those groups each other's masks. No labyrinth model has more than one group.
 
 **The precision and the clock.** The Core's arithmetic is SSE single precision, so float arithmetic in the code's order
 reproduces it, except the rotation's `sin` and `cos` (the CRT's, in double) and the angle's `atan2`s (the x87 in

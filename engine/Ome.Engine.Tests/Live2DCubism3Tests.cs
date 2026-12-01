@@ -122,6 +122,113 @@ public sealed class Live2DCubism3Tests
         Assert.NotNull(objects[1].Drawing);
     }
 
+    // ---- wrapped coordinates and masks (cubism3 design §3.7) ----
+
+    // A square from (x0, y0) to (x1, y1) in pixels as two triangles, its texture coordinates from (u0, 0) to (u1, 1).
+    private static FramePolygonVertex[] Quad(float x0, float y0, float x1, float y1, uint argb, float u0 = 0f,
+                                             float u1 = 1f)
+        =>
+        [
+            new(x0, y0, argb, u0, 0f), new(x1, y0, argb, u1, 0f), new(x0, y1, argb, u0, 1f),
+            new(x1, y0, argb, u1, 0f), new(x1, y1, argb, u1, 1f), new(x0, y1, argb, u0, 1f),
+        ];
+
+    [Fact]
+    public void AWrappedTextureRepeatsWhereAClampedOneKeepsItsEdge()
+    {
+        byte[] texture = [255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255];          // red, blue, green
+        byte[] Draw(float u0, float u1, FramePolygonAddressing addressing)
+        {
+            var pixels = new byte[6 * 1 * 4];
+            SoftwareAffineRasterizer.DrawPolygonRgba(pixels, 6, 1, Quad(0, 0, 6, 1, 0xffffffff, u0, u1),
+                                                     FramePolygonBlend.Replace, 1f, texture, 3, 1, null, 0, 0,
+                                                     addressing);
+            return pixels;
+        }
+
+        Assert.Equal(Draw(0f, 1f, FramePolygonAddressing.Wrap), Draw(1f, 2f, FramePolygonAddressing.Wrap));
+        // Clamped, every pixel past the texture's right edge is its last texel.
+        byte[] clamped = Draw(1f, 2f, FramePolygonAddressing.Clamp);
+        Assert.All(Enumerable.Range(0, 6), x => Assert.Equal([0, 255, 0, 255], clamped.AsSpan(x * 4, 4).ToArray()));
+        // Wrapped, the first pixel blends the last texel into the first, as a repeating sampler does.
+        byte[] wrapped = Draw(0f, 1f, FramePolygonAddressing.Wrap);
+        Assert.Equal([191, 64, 0, 255], wrapped.AsSpan(0, 4).ToArray());
+    }
+
+    [Fact]
+    public void AMasksCoverageMultipliesTheSourceAlphaAtThePixelsCentre()
+    {
+        // Coverage 0 on the left texel and 1 on the right, over the four pixels' width.
+        var coverage = new RgbaImage(2, 1, [255, 255, 255, 0, 255, 255, 255, 255]);
+        var mask = new FramePolygonMask(coverage, 1, new Affine2D(0.25, 0, 0, 1, 0, 0));
+        var pixels = new byte[4 * 1 * 4];
+
+        SoftwareAffineRasterizer.DrawPolygonRgba(pixels, 4, 1, Quad(0, 0, 4, 1, 0xffffffff), FramePolygonBlend.Alpha,
+                                                 1f, null, 0, 0, null, 0, 0, mask: mask);
+
+        Assert.Equal([0, 0, 0, 0], pixels.AsSpan(0, 4).ToArray());
+        Assert.Equal([255, 255, 255, 255], pixels.AsSpan(12, 4).ToArray());
+        Assert.InRange(pixels[4], 1, 254);                                          // between the texels
+    }
+
+    // A mask mesh, the left half of a square, with an opacity of 0, and the square, masked by it: a point (x, y) of the
+    // file lands at ((2x + 1) × 32, (1 + 2y) × 32).
+    private static Moc3Model Masked(byte maskedFlags = 4)
+    {
+        var w = new Moc3TestWriter { PixelsPerUnit = 64f, OriginX = 32f, OriginY = 32f, Width = 64f, Height = 64f,
+                                     DrawOrderMinimum = 400, DrawOrderMaximum = 600 };
+        w.Bindings.Add(new());
+        w.Parts.Add(new("PARTS", 0, [500f]));
+        float[] uvs = [0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f];
+        ushort[] square = [0, 1, 2, 1, 3, 2];
+        w.Meshes.Add(new("Mask", 0, 0, -1, uvs, square,
+                         [new MeshKeyform(0f, 500f, [-0.25f, -0.25f, 0f, -0.25f, -0.25f, 0.25f, 0f, 0.25f])]));
+        w.Meshes.Add(new("Square", 0, 0, -1, uvs, square,
+                         [new MeshKeyform(1f, 600f, [-0.25f, -0.25f, 0.25f, -0.25f, -0.25f, 0.25f, 0.25f, 0.25f])],
+                         Flags: maskedFlags, Masks: [0]));
+        return Moc3Reader.Read(w.Build(), "test");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMaskedMeshDrawsOnlyWhereItsMasksCover(bool inverted)
+    {
+        var (graphics, clock) = WithModel(Masked(inverted ? (byte)12 : (byte)4));
+
+        FrameDescription frame = graphics.LowerFrame(clock.NowMs);
+
+        // The mask mesh's opacity is 0, so the square alone is drawn, masked and wrapped.
+        FramePolygonGeometry square = Assert.Single(frame.Items).Polygon!;
+        Assert.NotNull(square.Mask);
+        Assert.Equal(FramePolygonAddressing.Wrap, square.Addressing);
+        var reference = new ReferenceRenderer(new Sys4LogicalCanvas(64, 64));
+        reference.Draw(frame);
+        byte At(int x, int y) => reference.Pixels[(y * 64 + x) * 4];
+        Assert.Equal(inverted ? 0 : 255, At(20, 32));                              // under the mask
+        Assert.Equal(inverted ? 255 : 0, At(44, 32));                              // the square's right half
+        Assert.Equal(0, At(8, 32));                                                // outside the square
+    }
+
+    [Fact]
+    public void MeshesWithTheSameMasksInAnyOrderShareAGroup()
+    {
+        var w = new Moc3TestWriter();
+        w.Bindings.Add(new());
+        w.Parts.Add(new("PARTS", 0, [500f]));
+        float[] uvs = [0f, 0f, 1f, 0f, 0f, 1f];
+        MeshKeyform[] keyforms = [new MeshKeyform(1f, 500f, [0f, 0f, 0.25f, 0f, 0f, 0.25f])];
+        foreach (string id in new[] { "A", "B" }) w.Meshes.Add(new(id, 0, 0, -1, uvs, [0, 1, 2], keyforms));
+        w.Meshes.Add(new("AB", 0, 0, -1, uvs, [0, 1, 2], keyforms, Masks: [0, 1]));
+        w.Meshes.Add(new("BA", 0, 0, -1, uvs, [0, 1, 2], keyforms, Masks: [1, 0]));
+        w.Meshes.Add(new("JustA", 0, 0, -1, uvs, [0, 1, 2], keyforms, Masks: [0]));
+
+        (int[][] groups, int[] meshGroups) = GfxState.Live2DCubism3MaskGroups(Moc3Reader.Read(w.Build(), "test"));
+
+        Assert.Equal([[0, 1], [0]], groups);
+        Assert.Equal([-1, -1, 0, 0, 1], meshGroups);
+    }
+
     // ---- the ops under the rule ----
 
     private const int Exit = 0x2, LoadModel = 0x341, LoadTexture = 0x345, RotateOp = 0x348, RotationTween = 0x34c,
