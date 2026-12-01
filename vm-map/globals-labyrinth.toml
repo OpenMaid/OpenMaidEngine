@@ -2154,6 +2154,7 @@ name = "unit_sexes"
 category = "data-table"
 type = "int[1000]"
 usage = "EBINIT, for every unit and speaker: 1 男, 2 女, 3 無 (sex_labels). Every scene puts the speaker's into current_speaker_sex (SC0000@0x1069..0x1070), which picks a mob voice setting and the male voice switch. On CNINIT's grid. Not saved; INIT2 rebuilds it at every boot and load."
+values = { 1 = "Male", 2 = "Female", 3 = "Neither" }
 source = "investigation"
 confidence = "high"
 
@@ -3508,6 +3509,8 @@ descriptions = "bond_descriptions"
 
 [table.refs]
 level_skills = "skill"
+character_pair = "unit"
+element_pair = "element"
 
 [[table]]
 name = "class_change"
@@ -3704,6 +3707,8 @@ name = "item_least_ranges"
 category = "data-table"
 type = "int[5000]"
 usage = "The weapon's least range, one above what a line shows (CALCARM@0x46, CALCSCOPE@0x40, BTL@0x266, INFOIT@0x2646). ITINIT. Not saved."
+offset = -1
+none = 0
 source = "investigation"
 confidence = "high"
 
@@ -3712,7 +3717,9 @@ address = "0x40e20a"
 name = "item_greatest_ranges"
 category = "data-table"
 type = "int[5000]"
-usage = "The weapon's greatest range (CALCARM@0x52, CALCSCOPE@0x4c, BTL@0x274, SELACT@0x1803, INFOIT@0x2611). ITINIT. Not saved."
+usage = "The weapon's greatest range, one above what a line shows (CALCARM@0x52, CALCSCOPE@0x4c, BTL@0x274, SELACT@0x1803, INFOIT@0x2611). ITINIT. Not saved."
+offset = -1
+none = 0
 source = "investigation"
 confidence = "high"
 
@@ -3967,6 +3974,8 @@ name = "skill_least_ranges"
 category = "data-table"
 type = "int[1000]"
 usage = "The least range, one above what the line shows (CALCSCOPE@0x16b, CALCBTPARAM@0x325, CALCREVISE@0x7b6, DRAWART@0xa9e). SKINIT. Not saved."
+offset = -1
+none = 0
 source = "investigation"
 confidence = "high"
 
@@ -3975,7 +3984,9 @@ address = "0x48cd63"
 name = "skill_greatest_ranges"
 category = "data-table"
 type = "int[1000]"
-usage = "The greatest range (CALCSCOPE@0x187, CALCREVISE@0x7ee, INFOSK@0x22de). SKINIT. Not saved."
+usage = "The greatest range, one above what the line shows (skill 312: 2 and 5 for 射程1-4) (CALCSCOPE@0x187, CALCREVISE@0x7ee, INFOSK@0x22de). SKINIT. Not saved."
+offset = -1
+none = 0
 source = "investigation"
 confidence = "high"
 
@@ -4571,7 +4582,7 @@ bundled_skills = "skill"
 battle_animation = "battle_animation"
 holder_units = "unit"
 union_units = "unit"
-element_plus_one = { table = "element", offset = -1 }
+element_plus_one = { table = "element", offset = -1, zero = true }
 area_pictures = "picture"
 
 
@@ -5681,6 +5692,7 @@ cost = "recipe_costs"
 [table.refs]
 output = "item"
 ingredient_items = "item"
+character = "unit"
 
 [[table]]
 name = "equipment_growth"
@@ -7080,6 +7092,7 @@ name = "mission_kinds"
 category = "data-table"
 type = "int[5000]"
 usage = "MIINIT, by mission (5 x stage + slot): 1 all, 2 first clear, 3 turns, 4 gates or enemies, 5 occupation, 6 collect, 7 defeats (CHECKMISSION@0x1d..0x3e2). Not saved; INIT2 rebuilds it at every boot and load."
+values = { 1 = "Every mission", 2 = "First clear", 3 = "Turns", 4 = "Gates or enemies", 5 = "Occupation", 6 = "Collection", 7 = "Defeats" }
 source = "investigation"
 confidence = "high"
 
@@ -7125,6 +7138,7 @@ name = "card_types"
 category = "data-table"
 type = "int[200]"
 usage = "CDINIT2, by card: 2 item, 3 money, 4 recovery, 5 trap, 6 transfer (FIELD@0xafdb). Not saved; INIT2 rebuilds it at every boot and load."
+values = { 2 = "Item", 3 = "Money", 4 = "Recovery", 5 = "Trap", 6 = "Transfer" }
 source = "investigation"
 confidence = "high"
 
@@ -7385,6 +7399,15 @@ source = "investigation"
 confidence = "high"
 
 [[global]]
+address = "0x2bc422"
+name = "unit_stage_appearances"
+category = "data-table"
+type = "int[1000][1000]"
+usage = "STINIT2, by unit and stage (1000 x unit + stage): 1 where the unit appears in the stage, 749 cells; INFOEN@0x203b..0x21b5 lists them as the unit's 出現ステージ, with イベント戦闘 for labyrinth -1. Not saved; INIT2 rebuilds it at every boot and load."
+source = "investigation"
+confidence = "high"
+
+[[global]]
 address = "0x3b1a53"
 name = "party_sortie_limit"
 category = "data-table"
@@ -7432,6 +7455,10 @@ treat_as_cleared = "stage_treat_as_cleared_flags"
 event_entry_flag = "stage_event_entry_flags"
 sortie_limit = "stage_sortie_limits"
 sort_key = "stage_sort_keys"
+
+[table.refs]
+labyrinth_id = "labyrinth"
+prerequisite_labyrinth_id = "labyrinth"
 
 [[table]]
 name = "stage_object"

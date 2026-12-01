@@ -1868,8 +1868,8 @@ No layer writes a base id. The same as amayui's catalog but for the missing pict
 | `GS[0x1079b]` | 1 |  | 106 | 機械仕掛けの巡回廊 / 巨大歯車回廊 / 魔術源流の中枢部 | `stage_display_names`: AIM@0x445, INFOEN@0x21c8, SELSTAGE@0x1c95, STAGECLEAR@0x705 |
 
 - The labyrinths' names come first in the base; the tool shows them as a stray string array of stride 2.
-- A unit's stages: STINIT2 also writes `G[0x2bc422]` [unit][1000], 1 where a unit appears in a stage (749 cells,
-  reported outside); INFOEN@0x203b..0x21b5 lists them as a unit's 出現ステージ, with イベント戦闘 for labyrinth −1.
+- A unit's stages: STINIT2 also writes `unit_stage_appearances` `G[0x2bc422]` [unit][1000], 1 where a unit appears in
+  a stage (749 cells); INFOEN@0x203b..0x21b5 lists them as a unit's 出現ステージ, with イベント戦闘 for labyrinth −1.
 - Opening: CHECKSTAGE (ALLMAP@0x184, TOWN@0xe8c) walks stages 0..999 with a labyrinth above 0. When the required flags
   are set, no forbidden flag is, and the prerequisite stage is cleared (`stage_cleared_flags` `G[0xf864]`), or the debug
   switch `G[0x64af0b]` is on, it sets bits 0 and 1 of `stage_availability_bits` `G[0xf094][stage]`; otherwise it clears

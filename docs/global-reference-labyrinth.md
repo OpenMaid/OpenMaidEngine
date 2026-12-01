@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-labyrinth.toml by tools/globals_build.py --build -->
 # Global Variable Reference — labyrinth (generated)
 
-10176 globals (729 curated, 9447 auto shape-inferred). Source of truth: `vm-map/globals-labyrinth.toml`.
+10176 globals (730 curated, 9446 auto shape-inferred). Source of truth: `vm-map/globals-labyrinth.toml`.
 
 ## Tables
 
@@ -315,8 +315,8 @@ DUINIT bonds (天縁の絆 and its kind) keyed by bond id, 1..34 for unit pairs 
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
-| character_pair | bond_character_pairs | `0x4a02fa` | `int[400][2]` | |
-| element_pair | bond_element_pairs | `0x4a061a` | `int[400][2]` | |
+| character_pair | bond_character_pairs | `0x4a02fa` | `int[400][2]` | `unit` |
+| element_pair | bond_element_pairs | `0x4a061a` | `int[400][2]` | `element` |
 | sort_key | bond_sort_keys | `0x4a093a` | `int[400]` | |
 | level_points | bond_level_points | `0x4a0aca` | `int[400][5]` | |
 | level_stats | bond_level_stats | `0x4a129a` | `int[400][45]` | |
@@ -410,7 +410,7 @@ SKINIT skills keyed by skill id, 1 to 988 (535 base; 19 and 32 from $1$ and $2$S
 | weapon_category_mask | skill_weapon_category_masks | `0x48e4d3` | `int[1000]` | |
 | area_target | skill_area_targets | `0x48e8bb` | `int[1000]` | |
 | area_shape | skill_area_shapes | `0x48eca3` | `int[1000]` | |
-| element_plus_one | skill_elements | `0x48f08b` | `int[1000]` | `element` (value − 1) |
+| element_plus_one | skill_elements | `0x48f08b` | `int[1000]` | `element` (value − 1) (1 names record 0) |
 | conditions | skill_conditions | `0x48f473` | `int[1000][30]` | |
 | stats | skill_stats | `0x4969a3` | `int[1000][12]` | |
 | extra_bonus | skill_extra_bonuses | `0x499883` | `int[1000]` | |
@@ -634,7 +634,7 @@ ALINIT recipes keyed by recipe id: the furnace's 1 to 66 (base) and the workshop
 | ingredient_counts | recipe_ingredient_counts | `0x639426` | `int[1000][5]` | |
 | required_flags | recipe_required_flags | `0x63a7ae` | `int[1000][3]` | |
 | barring_flags | recipe_barring_flags | `0x63b366` | `int[1000][3]` | |
-| character | recipe_characters | `0x63bf1e` | `int[1000]` | |
+| character | recipe_characters | `0x63bf1e` | `int[1000]` | `unit` |
 | character_min_level | recipe_character_min_levels | `0x63c306` | `int[1000]` | |
 | open_after_clear | recipe_open_after_clear | `0x63c6ee` | `int[1000]` | |
 | cost | recipe_costs | `0x63cad6` | `int[1000]` | |
@@ -690,20 +690,20 @@ Built by: `boot`.
 
 STINIT2's stage catalog keyed by stage id, the id current_stage_id and the stage scope take: 106 stages, ids 11..907 (base 95, $1$ 5, $2$ 6). CHECKSTAGE opens them, SELSTAGE lists them, FIELD reads the labyrinth, floor, sortie limit and cleared row.
 
-| field | global | address | type |
-|---|---|---|---|
-| name | stage_display_names | `GS 0x1079b` | `string[1000]` |
-| labyrinth_id | stage_labyrinth_ids | `0x13bcec` | `int[1000]` |
-| floor_number | stage_floor_numbers | `0x13c0d4` | `int[1000]` |
-| prerequisite_labyrinth_id | stage_prerequisite_labyrinth_ids | `0x13c4bc` | `int[1000]` |
-| prerequisite_floor_number | stage_prerequisite_floor_numbers | `0x13c8a4` | `int[1000]` |
-| required_story_flags | stage_required_story_flag_ids | `0x13cc8c` | `int[1000][7]` |
-| forbidden_story_flags | stage_forbidden_story_flag_ids | `0x13e7e4` | `int[1000][7]` |
-| select_number | stage_select_numbers | `0x14033c` | `int[1000]` |
-| treat_as_cleared | stage_treat_as_cleared_flags | `0x140724` | `int[1000]` |
-| event_entry_flag | stage_event_entry_flags | `0x140b0c` | `int[1000]` |
-| sortie_limit | stage_sortie_limits | `0x140ef4` | `int[1000]` |
-| sort_key | stage_sort_keys | `0x1412dc` | `int[1000]` |
+| field | global | address | type | refers to |
+|---|---|---|---|---|
+| name | stage_display_names | `GS 0x1079b` | `string[1000]` | |
+| labyrinth_id | stage_labyrinth_ids | `0x13bcec` | `int[1000]` | `labyrinth` |
+| floor_number | stage_floor_numbers | `0x13c0d4` | `int[1000]` | |
+| prerequisite_labyrinth_id | stage_prerequisite_labyrinth_ids | `0x13c4bc` | `int[1000]` | `labyrinth` |
+| prerequisite_floor_number | stage_prerequisite_floor_numbers | `0x13c8a4` | `int[1000]` | |
+| required_story_flags | stage_required_story_flag_ids | `0x13cc8c` | `int[1000][7]` | |
+| forbidden_story_flags | stage_forbidden_story_flag_ids | `0x13e7e4` | `int[1000][7]` | |
+| select_number | stage_select_numbers | `0x14033c` | `int[1000]` | |
+| treat_as_cleared | stage_treat_as_cleared_flags | `0x140724` | `int[1000]` | |
+| event_entry_flag | stage_event_entry_flags | `0x140b0c` | `int[1000]` | |
+| sortie_limit | stage_sortie_limits | `0x140ef4` | `int[1000]` | |
+| sort_key | stage_sort_keys | `0x1412dc` | `int[1000]` | |
 
 ### stage_object[50]
 
@@ -1168,7 +1168,7 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x138162` | title_voice_speakers | med | investigation | 2, 13 and 14 at indexes 1..3 (INIT2@0x136..0x14a): the speaker of each title voice; TITLE reads it by the voice it picks, G[0x138161] (TITLE@0xd5, 0x1bd). Not saved; INIT2 writes it at every boot and load. |
 | `0x138176` | title_voices | high | investigation | FIA1928.XWM, KUN1723.XWM and ANB1837.XWM at indexes 1..3 (INIT2@0x13b..0x14f): the voice TITLE plays, by the one it picks (TITLE@0xc7, 0x273). Not saved; INIT2 writes it at every boot and load. |
 | `0x13818d` | speaker_ct_pictures | med | investigation | CNINIT: the speaker's CT###.AGF picture, for 40 speakers. STAGEREADY sets G[0x9b4dc + s] for each speaker 0..99 that has one (STAGEREADY@0x5cc..0x5ef) and TOWN tests it (TOWN@0x13bf); what draws the picture is not decoded. Not saved; INIT2 rebuilds it at every boot and load. |
-| `0x138575` | unit_sexes | high | investigation | EBINIT, for every unit and speaker: 1 男, 2 女, 3 無 (sex_labels). Every scene puts the speaker's into current_speaker_sex (SC0000@0x1069..0x1070), which picks a mob voice setting and the male voice switch. On CNINIT's grid. Not saved; INIT2 rebuilds it at every boot and load. |
+| `0x138575` | unit_sexes | high | investigation | EBINIT, for every unit and speaker: 1 男, 2 女, 3 無 (sex_labels). Every scene puts the speaker's into current_speaker_sex (SC0000@0x1069..0x1070), which picks a mob voice setting and the male voice switch. On CNINIT's grid. Not saved; INIT2 rebuilds it at every boot and load. Values: 1 Male, 2 Female, 3 Neither. |
 | `0x13895d` | speaker_voice_characters | high | investigation | EBINIT, for every unit and speaker: the id whose voice setting its lines use, its own for 219 of 257 (150 and 151 → 30, 855 → 18, monsters → speakers 81..90; $2$ 53 → 52). Every scene reads voice_settings_by_character of it (SC0000@0x1075..0x1098). Written by EBINIT, not CNINIT, unlike amayui. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x138d45` | voice_settings_by_character | high | investigation | CVINIT, keyed by voice character (not by setting): the voice setting, 4..32 for 29 speakers; every scene reads it for the speaker's speaker_voice_characters, and takes setting 1, 2 or 3 by sex where it is 0 (SC0000@0x1075..0x10cc). Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x13912d` | voice_setting_name_colors | high | investigation | CVINIT: the setting's default name colour (0xffffff for 0..3, 0xffe100 for アヴァロ). INIT2 copies it into voice_name_colors where the profile left that negative (INIT2@0x29e..0x2e2), INITCONFIG4 resets them all to it (INITCONFIG4@0x68..0xa1); CONFIGCV@0x627 reads it. Not saved. |
@@ -1293,11 +1293,11 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x29cc99` | mission_money_rewards | high | investigation | MIINIT, by mission (5 x stage + slot): AIM@0x85a, CHECKMISSION@0x1f5, STAGECLEAR@0x91d. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x29e021` | mission_reward_item_ids | high | investigation | MIINIT, by mission (5 x stage + slot): AIM@0x889, STAGECLEAR@0x94c. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x29f3a9` | mission_reward_item_counts | high | investigation | MIINIT, by mission (5 x stage + slot): CHECKMISSION@0x208, STAGECLEAR@0x9a6. Not saved; INIT2 rebuilds it at every boot and load. |
-| `0x2a1ab9` | mission_kinds | high | investigation | MIINIT, by mission (5 x stage + slot): 1 all, 2 first clear, 3 turns, 4 gates or enemies, 5 occupation, 6 collect, 7 defeats (CHECKMISSION@0x1d..0x3e2). Not saved; INIT2 rebuilds it at every boot and load. |
+| `0x2a1ab9` | mission_kinds | high | investigation | MIINIT, by mission (5 x stage + slot): 1 all, 2 first clear, 3 turns, 4 gates or enemies, 5 occupation, 6 collect, 7 defeats (CHECKMISSION@0x1d..0x3e2). Not saved; INIT2 rebuilds it at every boot and load. Values: 1 Every mission, 2 First clear, 3 Turns, 4 Gates or enemies, 5 Occupation, 6 Collection, 7 Defeats. |
 | `0x2a2e41` | mission_counted_ids | med | investigation | MIINIT, by mission (5 x stage + slot): the object kind kind 6 counts or the unit kind 7 counts (FIELD@0x9f77, SETOBJ@0xf5). Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2a41c9` | mission_required_counts | high | investigation | MIINIT, by mission (5 x stage + slot): the target (CHECKMISSION@0x199, @0x2c5, @0x350). Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2a5551` | mission_required_story_flags | high | investigation | MIINIT, by mission (5 x stage + slot): flags that must be set (CHECKMISSION@0x395). Not saved; INIT2 rebuilds it at every boot and load. |
-| `0x2aa372` | card_types | high | investigation | CDINIT2, by card: 2 item, 3 money, 4 recovery, 5 trap, 6 transfer (FIELD@0xafdb). Not saved; INIT2 rebuilds it at every boot and load. |
+| `0x2aa372` | card_types | high | investigation | CDINIT2, by card: 2 item, 3 money, 4 recovery, 5 trap, 6 transfer (FIELD@0xafdb). Not saved; INIT2 rebuilds it at every boot and load. Values: 2 Item, 3 Money, 4 Recovery, 5 Trap, 6 Transfer. |
 | `0x2aa8ea` | card_item_ids | high | investigation | CDINIT2, by card: the item given (FIELD@0xae9d..0xaef1). Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2aa9b2` | card_item_counts | high | investigation | CDINIT2, by card: FIELD@0xaeca. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2aab42` | card_money_minimums | high | investigation | CDINIT2, by card: FIELD@0xaef4..0xaf3f. Not saved; INIT2 rebuilds it at every boot and load. |
@@ -1324,6 +1324,7 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x2baea6` | genma_panel_gather_levels | high | investigation | GEINIT, by panel: 採取ＬＶ and 発掘ＬＶ, in tenths (COUNTGENMA@0x159). Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2bb676` | genma_panel_icons | med | investigation | GEINIT, by panel: 0..13, GENMAPANEL@0x9459; likely its icon. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x2bba5e` | genma_panel_board | high | investigation | GEINIT, by row and column: the panel there, one cell a panel, rows 0..44 and columns 0..22 written (GENMAPANEL@0x1b56..0x1ca3). Not saved; INIT2 rebuilds it at every boot and load. |
+| `0x2bc422` | unit_stage_appearances | high | investigation | STINIT2, by unit and stage (1000 x unit + stage): 1 where the unit appears in the stage, 749 cells; INFOEN@0x203b..0x21b5 lists them as the unit's 出現ステージ, with イベント戦闘 for labyrinth -1. Not saved; INIT2 rebuilds it at every boot and load. |
 | `0x3b0662` | item_source_bits | high | investigation | By item: where it can be had, a bit each: 0 and 1 DIINIT, 2 EBINIT, 3 ALINIT (a workshop recipe makes it), 4 SHINIT2 (the shop sells it), 5 ALINIT (a furnace recipe makes it); each with its fragments. INFOIT draws a mark per set bit 0..4 (INFOIT@0x272d..0x279c); no script reads bit 5. Not saved. |
 | `0x3b1a53` | party_sortie_limit | high | investigation | The most units the party deploys on this floor: stage_sortie_limits clamped to 1..15 (FIELD@0x690..0x6bd); DRAWCHP@0x11ae and FIELD@0x54fe, @0x5c82 read it. Not saved; FIELD sets it on entry. |
 | `0x3b1a5a` | direction_step_x | high | investigation | 0, 0, −1, 0, 1 (INIT2@0xf0): a step's x by direction 0..4; ATSEEK, BOMBSEEK, DRAWMAP, FIELD, MVSEEK, SETROOM and SETROUTE index it by a direction (ATSEEK@0xb4). Not saved; INIT2 writes it at every boot and load. |
@@ -1378,8 +1379,8 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x4093ea` | item_categories | high | investigation | The category 0..27 (item_category_names; 101 reads in 32 scripts); ADDITEM gives nothing of category 0 (ADDITEM@0x1..0xf). ITINIT. Not saved. |
 | `0x40a772` | item_book_flags | high | investigation | 1 when the item has a book entry (INFO@0x4ec, INFOIT@0xc5b, SETTOOLLIST@0x1d4); SETSLOT gives an item without it no slot (SETSLOT@0xc). ITINIT. Not saved. |
 | `0x40bafa` | item_not_carried_flags | high | investigation | 1 on the 27 key items 4..30 that a new game from a cleared one does not carry over: GAMESTART loads the stock arrays from the shared profile only for items of category above 0 without it (GAMESTART@0xe62..0xf1a). ITINIT. Not saved. |
-| `0x40ce82` | item_least_ranges | high | investigation | The weapon's least range, one above what a line shows (CALCARM@0x46, CALCSCOPE@0x40, BTL@0x266, INFOIT@0x2646). ITINIT. Not saved. |
-| `0x40e20a` | item_greatest_ranges | high | investigation | The weapon's greatest range (CALCARM@0x52, CALCSCOPE@0x4c, BTL@0x274, SELACT@0x1803, INFOIT@0x2611). ITINIT. Not saved. |
+| `0x40ce82` | item_least_ranges | high | investigation | The weapon's least range, one above what a line shows (CALCARM@0x46, CALCSCOPE@0x40, BTL@0x266, INFOIT@0x2646). ITINIT. Not saved. Shown as the value − 1. 0 means none. |
+| `0x40e20a` | item_greatest_ranges | high | investigation | The weapon's greatest range, one above what a line shows (CALCARM@0x52, CALCSCOPE@0x4c, BTL@0x274, SELACT@0x1803, INFOIT@0x2611). ITINIT. Not saved. Shown as the value − 1. 0 means none. |
 | `0x40f592` | item_elements | high | investigation | The attack's element 1..7, an element_names id (47 reads in 31 scripts; BTRTN@0x2ac takes it when the skill names no element). ITINIT. Not saved. |
 | `0x41091a` | item_affinity_changes | high | investigation | An affinity change per element, in levels, columns 1..7 (CALCARM@0x0, INFOIT@0x2680). ITINIT. Not saved. Column names: `element_names`, element 0 naming column 0. |
 | `0x41a55a` | item_wearers | high | investigation | The characters who may equip it, from column 0; a nonempty list lets only those equip it (SETARMSTATE@0x100..0x154; DRAWFIT@0x33f, SETUSABLE@0xe7). ITINIT. Not saved. |
@@ -1398,8 +1399,8 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x48a653` | skill_categories | high | investigation | The category 1..14 (skill_category_names; 124 reads in 26 scripts: BTL@0x2b2, CALCBTPARAM@0x22a, CALCDMG@0x60, CALCREVISE@0x78c, FIELD). SKINIT. Not saved. |
 | `0x48ae23` | skill_book_flags | high | investigation | 1 when the skill has a book entry (INFO@0x57d, INFOSK@0xc5b). SKINIT. Not saved. |
 | `0x48b5f3` | skill_bundled_skills | high | investigation | The skills it brings with it; ADDSKILL and ADDITEM mark them learned and known (ADDSKILL@0x132, ADDITEM@0x1db); FIELD reads them 33 times. SKINIT. Not saved. |
-| `0x48c97b` | skill_least_ranges | high | investigation | The least range, one above what the line shows (CALCSCOPE@0x16b, CALCBTPARAM@0x325, CALCREVISE@0x7b6, DRAWART@0xa9e). SKINIT. Not saved. |
-| `0x48cd63` | skill_greatest_ranges | high | investigation | The greatest range (CALCSCOPE@0x187, CALCREVISE@0x7ee, INFOSK@0x22de). SKINIT. Not saved. |
+| `0x48c97b` | skill_least_ranges | high | investigation | The least range, one above what the line shows (CALCSCOPE@0x16b, CALCBTPARAM@0x325, CALCREVISE@0x7b6, DRAWART@0xa9e). SKINIT. Not saved. Shown as the value − 1. 0 means none. |
+| `0x48cd63` | skill_greatest_ranges | high | investigation | The greatest range, one above what the line shows (skill 312: 2 and 5 for 射程1-4) (CALCSCOPE@0x187, CALCREVISE@0x7ee, INFOSK@0x22de). SKINIT. Not saved. Shown as the value − 1. 0 means none. |
 | `0x48d14b` | skill_holder_units | high | investigation | On the union attacks 841..988, the unit that holds it, column 0: CALCREVISE counts the skill only for a slot whose unit is in the list (CALCREVISE@0xe8e..0xee7). SKINIT. Not saved. |
 | `0x48e4d3` | skill_weapon_category_masks | high | investigation | On 27 必殺 skills, a mask over item categories (bits 17 機杖 to 25 投擲): CALCSCOPE sets the bit of each weapon the unit holds and compares (CALCSCOPE@0x511..0x549). SKINIT. Not saved. |
 | `0x48e8bb` | skill_area_targets | med | investigation | For an area skill, whom it strikes, 3 on the 範回 ones (BOMBSEEK@0xc, SETBOMBTARGET@0x9f, FIELD@0x8b95). SKINIT. Not saved. |
@@ -11158,7 +11159,6 @@ A stage, by current_stage_id. STINIT's branches are stages 11 to 907 (labyrinths
 | `0x2ae76c` | — | med | auto-shape | record-table[stride 10] |
 | `0x2b02c6` | — | med | auto-shape | record-table[stride 2] |
 | `0x2b0a96` | — | med | auto-shape | record-table[stride 2] |
-| `0x2bc422` | — | med | auto-shape | record-table[stride 1000] |
 | `0x3b1a55` | — | low | auto-shape | index/counter? |
 | `0x3b1a9d` | — | med | auto-shape | current-entity-index? |
 | `0x3b1eec` | — | med | auto-shape | current-entity-index? |

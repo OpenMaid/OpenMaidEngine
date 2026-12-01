@@ -1812,9 +1812,9 @@
         "stage_select_numbers": [0, 5, 0],
         "stage_sort_keys": [0, 5, 0],
         "stage_sortie_limits": [0, 5, 0],
-        "stage_treat_as_cleared_flags": [0, 3, 0]
-      },
-      "unnamed": [0, 17, 0]
+        "stage_treat_as_cleared_flags": [0, 3, 0],
+        "unit_stage_appearances": [0, 17, 0]
+      }
     },
     "$1$TUINIT.BIN": {
       "id": 16777521,
@@ -3572,9 +3572,9 @@
         "stage_select_numbers": [0, 6, 0],
         "stage_sort_keys": [0, 6, 0],
         "stage_sortie_limits": [0, 6, 0],
-        "stage_treat_as_cleared_flags": [0, 3, 0]
-      },
-      "unnamed": [0, 20, 0]
+        "stage_treat_as_cleared_flags": [0, 3, 0],
+        "unit_stage_appearances": [0, 20, 0]
+      }
     },
     "$2$TUINIT.BIN": {
       "id": 33555045,
@@ -8582,11 +8582,12 @@
         "unit_sexes": [0, 0, 1],
         "unit_skills": [0, 0, 1],
         "unit_sort_keys": [0, 0, 1],
+        "unit_stage_appearances": [0, 0, 1],
         "unit_start_levels": [0, 0, 1],
         "unit_titles": [0, 0, 2],
         "unit_wide_picture_flags": [0, 0, 3]
       },
-      "unnamed": [5, 11, 14],
+      "unnamed": [5, 11, 13],
       "waits": {
         "mark-frame-yield": 1,
         "sleep": 1
@@ -24398,9 +24399,9 @@
         "stage_select_numbers": [0, 94, 0],
         "stage_sort_keys": [0, 95, 0],
         "stage_sortie_limits": [0, 94, 0],
-        "stage_treat_as_cleared_flags": [0, 20, 0]
-      },
-      "unnamed": [0, 712, 0]
+        "stage_treat_as_cleared_flags": [0, 20, 0],
+        "unit_stage_appearances": [0, 712, 0]
+      }
     },
     "SYSTEM4.BIN": {
       "id": 0,
