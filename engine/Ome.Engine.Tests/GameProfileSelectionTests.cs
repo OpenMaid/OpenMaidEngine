@@ -324,8 +324,8 @@ public sealed class GameProfileSelectionTests
         Assert.True(4_141_316 <= Ome.Launcher.Core.ArtLimits.Defaults.DownloadBytes);
     }
 
-    /// <summary>天結いラビリンスマイスター is being added (docs/adding-a-game.md): it boots (P2), its saves are written as
-    /// native writes them, and its build is declared from 4.82J.</summary>
+    /// <summary>天結いラビリンスマイスター is supported (docs/adding-a-game.md): P3 and M3, its saves written as native
+    /// writes them, and its build declared from 4.82J.</summary>
     [Fact]
     public void LabyrinthIsAddedFromTenmeisBuild()
     {
@@ -337,9 +337,9 @@ public sealed class GameProfileSelectionTests
                       labyrinth.NaturalBootScript));
         Assert.Equal(["SYS4485"], labyrinth.ScriptRevisions);
         Assert.True(labyrinth.Matches(new GameCatalogIdentity("S4IC485", "天結いラビリンスマイスター")));
-        Assert.Equal(("P2", "M3"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
-        Assert.False(labyrinth.Support.IsPlayable);
-        Assert.True(labyrinth.PersistenceWritesEnabled);
+        Assert.Equal(("P3", "M3"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
+        Assert.True(labyrinth.Support.IsPlayable);
+        Assert.True(labyrinth.PersistenceWritesEnabled);   // its saves match native's both ways (adding-a-game.md, step 7)
         Assert.Null(labyrinth.Persistence.ReadOnlyReason);
         Assert.Equal(330, labyrinth.Persistence.ExpectedPackedSaveVersion);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(labyrinth);

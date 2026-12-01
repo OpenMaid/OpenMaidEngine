@@ -732,7 +732,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
   compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest
   build taken in; the nearest supported one is 天冥のコンキスタ's 4.82J. Work is on `feature/labyrinth`. It stands at
-  **P2** and **M3** since 2026-12-01 (its manifest's `support`).
+  **P3** and **M3** since 2026-12-01 (its manifest's `support`).
   - **Step 1, the intake, is done (2026-12-01):** every check passes (`build/games/labyrinth/intake.json`). 609 scripts
     (458 base, 151 in two appends: `APPEND01.AAI` and `APPEND02.AAI`, selectors 1 and 2, with 502 and 877 entries),
     2,588,187 instructions, 366 distinct opcodes. Catalog: 23,094 entries in five archives, none a placeholder; it ships
@@ -818,8 +818,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     the port and on native AGE, from the exported `SC0000.BIN` in a scratch copy. `docs/modding/games/labyrinth.md` is
     written.
   - **Step 10's M3 is done (2026-12-01)**. The survey of the 22 hook chains puts seven new points in
-    `vm-map/patch-points-labyrinth.toml` (nine with the boot's): after SETSTAGE's walk of STINIT, after FIELD's walks
-    of STAGEREADY, STAGEROUND and STAGECLOSE, after TOWN's walk of SIINIT and MART's of SHINIT, and in ADDEXP before an
+    `vm-map/patch-points-labyrinth.toml` (nine with the boot's): after SETSTAGE's walk of STINIT, after FIELD's walks of
+    STAGEREADY, STAGEROUND and STAGECLOSE, after TOWN's walk of SIINIT and MART's of SHINIT, and in ADDEXP before an
     award to a member is applied. `mods/labyrinth-base/` declares nine events: `labyrinth.data.layered` and `.ready`,
     `labyrinth.stage.loaded`, `.ready`, `.round` and `.close`, `labyrinth.town.loaded`, `labyrinth.shop.loaded` and
     `labyrinth.experience.award` (its amount `experience_award_amounts[member]`, read and write); the registry gains
@@ -829,9 +829,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     INIT2, SETSTAGE, TOWN and MART with a data file's scoped parts, the helper, and the two examples,
     `example.labyrinth-shop-edits` and `example.labyrinth-event-log`. The chains with no point, and why, are in the
     points file's header. In the port, `port/labyrinth-base-events.steps` checks the boot's events, the item's name and
-    the gift at the title. The manifest says M3, which `docs/adding-a-game.md` has wait for P3 ("M3 needs M2 and P3");
-    the user's goal of 2026-12-01 asked for M3 at P2, and the events not raised in play below are what P3's play would
-    prove. What it leaves open:
+    the gift at the title. The manifest said M3 while play was P2, which `docs/adding-a-game.md` has wait for P3 ("M3
+    needs M2 and P3"); P3 came the same day, and the events not raised in play below are what play past the prologue
+    would prove. What it leaves open:
     - **The events not yet raised in play:** `labyrinth.stage.loaded`, `.ready`, `.round` and `.close`,
       `labyrinth.town.loaded`, `labyrinth.shop.loaded` and `labyrinth.experience.award`, and a stage's, the town's or
       the shop's part seen on screen. No driven run has gone past the prologue's scene 1 to the town or a floor. Done

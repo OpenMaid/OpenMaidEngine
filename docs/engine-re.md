@@ -3496,7 +3496,11 @@ time written and in one graphics field, `+0x34` of the panning background (objec
 is `timeGetTime`'s, the port's its clock's. The pan runs past 80 s, so the thumbnails catch it at different points.
 `SAVE.DAT` differs only in the time, `RT.DAT` only in the first record's pointer, which native's loader ignores and the
 port writes as 0. Each target loads the other's save, seeded with `drive.py --seed`, and resumes page 4 with the pan
-near the same place.
+near the same place. The saves each then makes on the loaded page (slot 2) differ from each other only in the time and
+that stamp, and each differs from the save it loaded by the same nine rows (surfaces `0x13`, `0xc3`, `0xc4` and `0xc6`
+made; globals `0x3ef`, `0xfa7` and `font_setup_state`; strings `0x3e9` and `0x7d1`, the chapter's titles); native also
+writes its own clock into the stamp of the port's save it loaded, and the port keeps native's. The shared `SAVE.DAT`s
+after the cross loads hold the same cells and unlocks, and differ in the time alone.
 
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
