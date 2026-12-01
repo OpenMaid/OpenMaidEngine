@@ -161,10 +161,20 @@ public partial class Main : IWindowDevice
         GD.Print($"[window] op 0x353: game area {width}x{height} at {dpi:0.##}x, window {_windowedSize.X}x{_windowedSize.Y}");
     }
 
-    /// <summary>AGE 4.72's display:WindowFlexible: a window the player may size by its frame, or not.</summary>
+    /// <summary>AGE 4.72's display:WindowFlexible: a window the player may size by its frame, or not. Windows keeps
+    /// the outer rectangle when the frame changes, so a window gets its client's size and place back: without that
+    /// the thinner frame left 10 more client rows and columns, which the kept aspect letterboxed above the menu bar,
+    /// and moved the client 5 px up and left, which SAVEWINPOS then kept.</summary>
     void IWindowDevice.ShowWindowSizeable(bool sizeable)
     {
+        bool window = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed;
+        Vector2I size = DisplayServer.WindowGetSize(), position = DisplayServer.WindowGetPosition();
         DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.ResizeDisabled, !sizeable);
+        if (window)
+        {
+            DisplayServer.WindowSetSize(size);
+            DisplayServer.WindowSetPosition(position);
+        }
         GD.Print($"[window] display:WindowFlexible: the window {(sizeable ? "sizes by its frame" : "keeps its size")}");
     }
 
