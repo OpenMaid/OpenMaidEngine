@@ -3,7 +3,8 @@
 site's reference section reads, built from the repository alone.
 
   --output DIR    build the zip into DIR (its name carries the version)
-  --version V     the OME version it names (default: `git describe --tags --always --dirty`; a release passes its tag)
+  --version V     the OME version it names (default: `git describe --tags --match "v[0-9]*" --always --dirty`, release
+                  tags only, as the build's version stamp; a release passes its tag)
   --check         check the script notes against the committed script indexes and build the bundle in memory (every
                   input must read and lint); writes nothing. A core gate.
   --verify ZIP    check a built zip: its bundle.json and every file's hash
@@ -436,7 +437,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"verify: {args.verify.name} is version {manifest['ome']['version']} of "
                   f"{manifest['ome']['commit'][:12]}, {len(manifest['files'])} files, games {manifest['games']}")
             return 0
-        version = args.version or _git("describe", "--tags", "--always", "--dirty").strip()
+        version = args.version or _git("describe", "--tags", "--match", "v[0-9]*", "--always", "--dirty").strip()
         archive_name(version)
         commit = _git("rev-parse", "HEAD").strip()
         dirty = bool(_git("status", "--porcelain", "--untracked-files=no").strip())

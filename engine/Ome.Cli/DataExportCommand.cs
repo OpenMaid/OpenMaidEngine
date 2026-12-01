@@ -380,7 +380,10 @@ internal static class DataExportCommand
         }
     }
 
-    private static string OmeVersion() => Git("describe", "--tags", "--always", "--dirty") ?? "unknown";
+    // Release tags only, as the build's own version stamp (Directory.Build.targets): another tag, such as a dependency's
+    // (`deps-ffmpeg-ome-…`), would otherwise name the export.
+    private static string OmeVersion()
+        => Git("describe", "--tags", "--match", "v[0-9]*", "--always", "--dirty") ?? "unknown";
 
     private static string OmeCommit() => Git("rev-parse", "HEAD") ?? "unknown";
 
