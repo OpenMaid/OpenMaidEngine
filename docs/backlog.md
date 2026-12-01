@@ -734,7 +734,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD,
       SHOWPOP), `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1
       each, DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op
-      `0x341`, which has a handler but reads only Cubism 2's `.MOC`.
+      `0x341`, which has a handler but reads only Cubism 2's `.MOC`; 4.85Q's Cubism 3 runtime is read
+      (`engine-re.md`, "4.85Q's Live2D") and the design to draw the models is
+      `superpowers/specs/2026-12-01-cubism3-design.md`, on `feature/labyrinth-live2d`.
     - **Opcodes it uses that a supported game never does:** 天冥のコンキスタ 28, 封緘のグラセスタ 38, 天結いキャッスルマイスター
       39, 珊海王の円環 56, 神のラプソディ 68, 天秤のLa DEA。 71, 魔導巧殻 76, 創刻のアテリアル 86, Kamidori 118, Verita 122,
       Himegari 130, 戦女神ZERO 134.
