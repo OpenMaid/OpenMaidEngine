@@ -195,7 +195,8 @@ class InferArraysTests(unittest.TestCase):
 
     def test_every_leader_names_a_boot_table_a_bank_and_a_capacity(self) -> None:
         for game in (init_layout.ARTERIAL, init_layout.VERITA, init_layout.BG0, init_layout.KOUKAKU,
-                     init_layout.LADEA, init_layout.RHAPSODY, init_layout.SANKAI, init_layout.TENMEI):
+                     init_layout.LADEA, init_layout.RHAPSODY, init_layout.SANKAI, init_layout.TENMEI,
+                     init_layout.LABYRINTH):
             for name, leader in game.items():
                 self.assertRegex(name, r"^[A-Z0-9]+INIT[12]?$")   # 珊海王の円環's options are OPINIT1 and OPINIT2
                 self.assertIn(leader.bank, ("G", "GS"))

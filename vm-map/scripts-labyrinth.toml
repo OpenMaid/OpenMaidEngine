@@ -1,0 +1,1650 @@
+# What 天結いラビリンスマイスター's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-labyrinth.json, into the
+# reference bundle's games/labyrinth/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here comes
+# from docs/labyrinth-data-tables.md.
+#
+# The install has two appends, selectors 1 and 2, whose $n$ layers get the base script's note on the site (the
+# bundle's `layer_of`). A layer has its own note below where the document says what it holds; an empty layer's note
+# says it is empty.
+
+# ---- boot, the appends' drivers and the new game
+
+[[script]]
+name = "INIT2"
+summary = """The boot tables' driver, which SYSTEM4 runs on every boot and load. It writes the scene layers' graphic \
+element numbers, the screen polygon's floats, alphas and colours, the rarity, sex and element names, the direction \
+steps, the stat bounds, the item book's tabs by category and the title voices; calls 40 tables in order (SCINIT to \
+BTANINIT2); fills slot 0 of the 22 hook chains and the CG gallery's, replay room's and music room's pictures; and \
+runs op 0x143, the appends' AUTORUNs. Afterwards it gives each voice setting CVINIT's values where the shared \
+profile left none, and puts back what a save needs: the weather in a scene; in a scene or NOVEL the picture slots \
+(through the CSINIT chain), the event picture (through the EVINIT chain) and the polygons; the voice; in a stage \
+(field_active) SETSTAGE, SETMAPTEX, SETHALLTEX, SETOBJ and RESETMAPAN; COUNTGEM; and while load_restore_pending is \
+set the BGM from its SNINIT positions. Last it sets boot_done."""
+source = "docs/labyrinth-data-tables.md (Boot; INIT2)"
+[script.arguments]
+field_active = "rebuilds the stage in play while set"
+load_restore_pending = "restores the BGM while set"
+
+[[script]]
+name = "INIT"
+summary = """Sets the new game's first cells at every root run, before TITLE: new_game_difficulty at 1, G[0xf091] at \
+4 and G[0x50f45] at 3, which FIELD reads; the chapter's placeholder title and subtitle; the nine decks' names, 女神と使徒 \
+and eight times 初期配置なし; the deck in use, 1, and units 1 and 2 in its slots 0 and 2."""
+source = "docs/labyrinth-data-tables.md (Boot; INIT and INITGAME)"
+
+[[script]]
+name = "INITGAME"
+summary = """The new game's party, which TITLE and GAMESTART run: for units 1 and 2 in turn it puts the unit in \
+join_unit_ids with join_count at 1 and join_modes at 0 and runs UNITECH, which adds it to the party; in a scene it \
+runs SHOWPOP before each. Last it runs COUNTGEM."""
+source = "docs/labyrinth-data-tables.md (Boot; INIT and INITGAME)"
+
+[[script]]
+name = "$1$AUTORUN"
+summary = """The first append's driver, which op 0x143 runs from INIT2: it calls its 40 $1$ table layers in INIT2's \
+order, fills slot 1 of the 22 hook chains, writes cg_tab_sheets' tab 20 and replay_page_sheets' page 10, and sets \
+bit 1 of installed_appends_mask."""
+source = "docs/labyrinth-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "$2$AUTORUN"
+summary = """The second append's driver, which op 0x143 runs from INIT2 after $1$AUTORUN: it calls its 40 $2$ table \
+layers in INIT2's order, fills slot 2 of the 22 hook chains, writes cg_tab_sheets' tab 21 and replay_page_sheets' \
+page 11, and sets bit 2 of installed_appends_mask."""
+source = "docs/labyrinth-data-tables.md (Boot; The appends' drivers)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = """Ends by setting load_restore_pending, the cell INIT2 tests before it restores the BGM; no script clears \
+it."""
+source = "docs/labyrinth-data-tables.md (Boot; INIT2)"
+
+# ---- scenes, extras, books and options
+
+[[script]]
+name = "SYSTEM4"
+summary = """The mode loop, after the boot: it plays the scene queue, runs a scene (mode 1) by its SCINIT script, \
+sets the font, the seen flag and runs SETFATE after it, and otherwise runs NOVEL (2), ALLMAP (3), FIELD (4), TOWN \
+(6) or DEAL (7) by system_mode (SYSTEM4@0x328..0x7e2). Before the loop it loads or sets the options \
+(SYSTEM4@0x1b0..0x1cb)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; The mode loop and the scene pass)"
+
+[[script]]
+name = "SCINIT"
+summary = """The scenes, a boot table: 334 scene ids 0 to 6854, each with its script, the SCJUMP context that offers \
+it and, for 55 of them, the over-screen flag. Scenes 6720 to 6722 are written twice, context 2 then 9 (SCINIT@0xba4, \
+@0xd43)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$1$SCINIT"
+summary = """The first append's layer of SCINIT: it adds 19 scenes: 200 to 203, 800 to 807, 1470 and 1471, 4210 to \
+4212, 6870 and 6871."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "$2$SCINIT"
+summary = """The second append's layer of SCINIT: it adds 18 scenes: 220 to 222, 820 to 822, 1250 to 1257, 6230 to \
+6233."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCINIT (scenes))"
+
+[[script]]
+name = "SCJUMP"
+summary = """Slot 0 of scjump_chain_script_ids, run on demand: rules by scjump_context_id that offer the next scene. \
+333 rules: 55 in context 1 (scenes 0 to 188), 20 in 2, 14 in 7, 23 in 9, 1 in 10, 64 in 11, and 156 in 12, which \
+fill the town's site arrays (SCJUMP@0x0..0xb6)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCJUMP (on demand: choosing the next scene))"
+
+[[script]]
+name = "$1$SCJUMP"
+summary = """The first append's layer of SCJUMP: 21 rules: scenes 200 to 203 (context 1), 4210 to 4212 (2), 6871 \
+(7), 6870 (9), 803 and 805 (11), and eight town site scenes (12)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCJUMP (on demand: choosing the next scene))"
+
+[[script]]
+name = "$2$SCJUMP"
+summary = """The second append's layer of SCJUMP: 18 rules: scenes 220 to 222 (context 1), 6230 to 6233 (8), 820 to \
+822 (11) and 1250 to 1257 (12)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SCJUMP (on demand: choosing the next scene))"
+
+[[script]]
+name = "SETADVFLAG"
+summary = """Run before a walk of the SCJUMP chain: it walks ready_chain_script_ids, sets scjump_priority 0x7fffffff \
+and the scene queue's count 0, and in context 12 clears the town's site arrays (SETADVFLAG@0x0..0x68)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SETADVFLAG and the READY chain)"
+
+[[script]]
+name = "READY"
+summary = """Slot 0 of ready_chain_script_ids, which SETADVFLAG walks: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SETADVFLAG and the READY chain)"
+
+[[script]]
+name = "$1$READY"
+summary = """The first append's layer of READY: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SETADVFLAG and the READY chain)"
+
+[[script]]
+name = "$2$READY"
+summary = """The second append's layer of READY: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SETADVFLAG and the READY chain)"
+
+[[script]]
+name = "EVINIT"
+summary = """Slot 0 of evinit_chain_script_ids, run on demand: by cg_event_id and cg_variation it fills the \
+pictures, overlays, their places and the save picture of each pass. 362 branches for 151 events, 1 to 331 \
+(EVINIT@0x0..0x49). A scene walks it when its CG changes (SC0000@0x130c), INIT2 after a load (INIT2@0x84e), \
+SETMEMOIR and CGVIEWER for the gallery."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EVINIT (on demand: a scene's CG))"
+
+[[script]]
+name = "$1$EVINIT"
+summary = """The first append's layer of EVINIT: 6 branches, events 400 to 402."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EVINIT (on demand: a scene's CG))"
+
+[[script]]
+name = "$2$EVINIT"
+summary = """The second append's layer of EVINIT: 17 branches, events 500 to 504."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EVINIT (on demand: a scene's CG))"
+
+[[script]]
+name = "TUINIT"
+summary = """The tutorials, a boot table: the window's place, x 325 and y 610, for tutorials 1 to 25."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "$1$TUINIT"
+summary = """The first append's layer of TUINIT: it adds tutorial 101."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "$2$TUINIT"
+summary = """The second append's layer of TUINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "TUTORIAL"
+summary = """Shows tutorial_id page by page: for each page it clears tutorial_page_flags and walks \
+tumes_chain_script_ids until a layer sets it (TUTORIAL@0x50f..0x557). 14 scripts run it."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "TUMES"
+summary = """Slot 0 of tumes_chain_script_ids, run on demand: the pages of tutorials 1 to 25 (191 pages), by \
+tutorial_id and tutorial_page; each page sets bit 0 of tutorial_page_flags, the last of each tutorial bit 1 too."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "$1$TUMES"
+summary = """The first append's layer of TUMES: tutorial 101's six pages."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "$2$TUMES"
+summary = """The second append's layer of TUMES: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; TUINIT and the TUMES chain (tutorials))"
+
+[[script]]
+name = "EUINIT"
+summary = """The extras room's guides, a boot table: guide 1, character 20, with a chance, a BGM, a picture, a \
+background and five voices."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$1$EUINIT"
+summary = """The first append's layer of EUINIT: it adds guide 2, character 21."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "$2$EUINIT"
+summary = """The second append's layer of EUINIT: it adds guide 3, character 52."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "ROOM"
+summary = """The extras room: it sets extras_room_active, draws a guide by weight into room_guide_id, plays its BGM \
+and voices, runs SETMEMOIR and opens CGMODE, HMODE and MMODE (ROOM@0x0..0x885)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; EUINIT (the extras room's guides))"
+
+[[script]]
+name = "CGINIT"
+summary = """The CG gallery, a boot table: 356 cells, 250 × tab + 10 × page + place, on tabs 0 to 6, each naming a \
+CG event and variation; cells 121 to 123 have an alternative unlock."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "$1$CGINIT"
+summary = """The first append's layer of CGINIT: it adds 6 cells on tab 20."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "$2$CGINIT"
+summary = """The second append's layer of CGINIT: it adds 17 cells on tab 21."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "SETMEMOIR"
+summary = """Counts the extras for ROOM: the CG gallery's passes seen per page through EVINIT and cg_seen_bits \
+(SETMEMOIR@0x0..0x248), the replays unlocked (@0x24f..0x306) and the music tracks unlocked (@0x30d..0x3e6), each \
+with a count and a percent."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CGINIT (the CG gallery))"
+
+[[script]]
+name = "SPINIT"
+summary = """The scene replays, a boot table: 44 replays, 10 × page + slot, on pages 0 to 4 and 30 (the two movies), \
+each with its script or movie, its kind and title."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SPINIT (the scene replays))"
+
+[[script]]
+name = "$1$SPINIT"
+summary = """The first append's layer of SPINIT: it adds a replay on page 10."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SPINIT (the scene replays))"
+
+[[script]]
+name = "$2$SPINIT"
+summary = """The second append's layer of SPINIT: it adds four replays on page 11."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SPINIT (the scene replays))"
+
+[[script]]
+name = "SETEROS"
+summary = """Puts the title of the replay whose script a scene names in G[0xed05f] into GS[0xbba], or question marks \
+when none matches (SETEROS@0x0..0x93). 25 scripts run it."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SPINIT (the scene replays))"
+
+[[script]]
+name = "MUINIT"
+summary = """The music room, a boot table: tracks 1 to 38, each with its unlock resource, BGM number, page, place \
+and title."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$1$MUINIT"
+summary = """The first append's layer of MUINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "$2$MUINIT"
+summary = """The second append's layer of MUINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; MUINIT (the music room))"
+
+[[script]]
+name = "SNINIT"
+summary = """BGM ranges, a boot table: four cells for each of 23 tracks, 4 to 62 (the appends' tracks at their \
+number + 60), which INIT2 and ROOM pass to the BGM ops when a track restarts."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SNINIT (BGM ranges))"
+
+[[script]]
+name = "$1$SNINIT"
+summary = """The first append's layer of SNINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SNINIT (BGM ranges))"
+
+[[script]]
+name = "$2$SNINIT"
+summary = """The second append's layer of SNINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; SNINIT (BGM ranges))"
+
+[[script]]
+name = "OPINIT1"
+summary = """The options screen's items, a boot table: 75 items, 100 × page + item, each with its tab, order, name \
+and two help lines, and controls keyed 200 × page + item (kind, slider style, maximum, step)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "$1$OPINIT1"
+summary = """The first append's layer of OPINIT1: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "$2$OPINIT1"
+summary = """The second append's layer of OPINIT1: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "OPINIT2"
+summary = """The options screen's pages, a boot table: the order of pages 1 to 4 and 6 to 13."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "$1$OPINIT2"
+summary = """The first append's layer of OPINIT2: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "$2$OPINIT2"
+summary = """The second append's layer of OPINIT2: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; OPINIT1 and OPINIT2 (the options screen))"
+
+[[script]]
+name = "GSINIT"
+summary = """The new-game options, a boot table: options 1, 2, 11 to 14, 21 to 23 and 31, each with a kind, a name \
+and two help lines, which GAMESTART offers."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; GSINIT (the new-game options))"
+
+[[script]]
+name = "$1$GSINIT"
+summary = """The first append's layer of GSINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; GSINIT (the new-game options))"
+
+[[script]]
+name = "$2$GSINIT"
+summary = """The second append's layer of GSINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; GSINIT (the new-game options))"
+
+[[script]]
+name = "VIINIT"
+summary = """The glossary, a boot table: entries 1 to 99, each with its order, category, title, ten lines and six \
+seen-scene conditions a line; it names the nine categories too (VIINIT@0x0..0x28)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$1$VIINIT"
+summary = """The first append's layer of VIINIT: it adds entries 111 to 115."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "$2$VIINIT"
+summary = """The second append's layer of VIINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "INFO"
+summary = """The book: it loads scene_seen_flags from the shared profile, finds the open glossary entries and \
+profiles, counts each tab and runs the tab's script, INFOVO, INFOCH, INFOEN, INFOIT, INFOSK, INFOBA or INFOMA \
+(INFO@0x4c..0x618)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; VIINIT (the glossary))"
+
+[[script]]
+name = "CIINIT"
+summary = """The character profiles, a boot table: profiles 1 to 28 and 30 to 34, each with its order, category, \
+frame, picture, name and five lines with their conditions and characters; it names ten categories too."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CIINIT (the character profiles))"
+
+[[script]]
+name = "$1$CIINIT"
+summary = """The first append's layer of CIINIT: it adds profile 29."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CIINIT (the character profiles))"
+
+[[script]]
+name = "$2$CIINIT"
+summary = """The second append's layer of CIINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; CIINIT (the character profiles))"
+
+[[script]]
+name = "BIINIT"
+summary = """The information topics, a boot table: 91 topics, 1 to 182, each with its order, category, picture, name \
+and seven lines; it names eight categories too."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; BIINIT (the information topics))"
+
+[[script]]
+name = "$1$BIINIT"
+summary = """The first append's layer of BIINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; BIINIT (the information topics))"
+
+[[script]]
+name = "$2$BIINIT"
+summary = """The second append's layer of BIINIT: writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; BIINIT (the information topics))"
+
+[[script]]
+name = "FAINIT"
+summary = """The objectives, a boot table: objectives 1 to 82, each with its order, name and the played flags that \
+open it and set bits 1 and 2 of its state."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; FAINIT and SETFATE (the objectives))"
+
+[[script]]
+name = "$1$FAINIT"
+summary = """The first append's layer of FAINIT: it adds objectives 83 and 84."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; FAINIT and SETFATE (the objectives))"
+
+[[script]]
+name = "$2$FAINIT"
+summary = """The second append's layer of FAINIT: it adds objectives 85 to 87."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; FAINIT and SETFATE (the objectives))"
+
+[[script]]
+name = "SETFATE"
+summary = """Updates objective_states from scene_played_flags after every scene and at a new game: bit 0 while bits \
+1 and 2 are clear, then bit 1 or bit 2 from their flags (SETFATE@0x0..0x30f)."""
+source = "docs/labyrinth-data-tables.md (Scenes, extras and progression; FAINIT and SETFATE (the objectives))"
+
+[[script]]
+name = "INITCONFIG"
+summary = """The options' first values, run once (SYSTEM4@0x1c0): INITCONFIG0 to INITCONFIG5, five pad cells, two \
+stick arrays, then INITCONFIG6; each cell is stored in the shared profile (INITCONFIG@0x0..0x78)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG0"
+summary = """Options of tabs 1 and 4: autosave, comments, cursor, Live2D, movies, H scenes, the confirmations and \
+the five fonts."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG1"
+summary = """Options of tab 2: the labyrinth switches, the HP gauge's ticks, the animations, and G[0xfb3]."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG2"
+summary = """Options of the message window: the text edge, the speaker's colours, the window's colour, alphas and \
+frame, the full names; it sets font_setup_state 0 (INITCONFIG2@0x40)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG3"
+summary = """Options of the voices and sounds: voice continuation, the male voice, the shop voice, the background \
+sound and voice."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG5"
+summary = """Options of tab 6, the input: the pad mode, drag to move and the field keys."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIG6"
+summary = """Copies the twelve buttons of pad_button_layout's inline list into pad_button_map \
+(INITCONFIG6@0x0..0x3a)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "INITCONFIGALL"
+summary = """The options screen's full reset: INITCONFIG0 to INITCONFIG5 and INITREGWIN, INITREGMES, INITREGSOUND \
+and INITREGINPUT (INITCONFIGALL@0x0..0x1b)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "LOADCONFIG"
+summary = """Loads every option cell INITCONFIG stores back from the shared profile (LOADCONFIG@0x0..0x10e)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+[[script]]
+name = "CHECKCONFIG"
+summary = """Replaces a font the system lacks, then sets the text and edge colours and the render mode from the \
+options (CHECKCONFIG@0x0..0x10e)."""
+source = "docs/labyrinth-data-tables.md (Boot; INITCONFIG (the options))"
+
+# ---- people: units, speakers, voices, styles and bonds
+
+[[script]]
+name = "CNINIT"
+summary = """The speakers, which INIT2 calls at boot and load: for speakers 1 to 118, 50 of them, the full name and \
+name forms 0 to 3 (the short name, a description before the name is known, another character's name while minds are \
+swapped, a title), and for 40 a CT picture. A speaker id is a unit id."""
+source = "docs/labyrinth-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$1$CNINIT"
+summary = """The first append's speakers: speaker 21 ミクリ's CT picture, full name, short name and the description \
+shown before her name is known."""
+source = "docs/labyrinth-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "$2$CNINIT"
+summary = """The second append's speakers: speaker 53 嵐燐結騎's CT picture, full name and short name."""
+source = "docs/labyrinth-data-tables.md (People; CNINIT (speakers))"
+
+[[script]]
+name = "EBINIT"
+summary = """The units, which INIT2 calls at boot and load: for 212 units (1 to 855) the voice character, sex, name, \
+title, sort key, race, element, resistances, equipment, spells, skills, levels, the 12-column stat row with its \
+growth and caps, experience reward, drops and their flags, pictures, Live2D model and motion, voices and routines; \
+for 23 speakers who are no unit only the voice character and sex. Its tail sets bit 2 of the item source bits for \
+each item an enemy drops."""
+source = "docs/labyrinth-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$1$EBINIT"
+summary = """The first append's units: 21 ミクリ and 900 to 909, each stamped 1 in unit_append_stamps, and one more \
+item source bit."""
+source = "docs/labyrinth-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "$2$EBINIT"
+summary = """The second append's units: 53 嵐燐結騎 and 911 to 920, each stamped 2 in unit_append_stamps; unit 53 and \
+914 take speaker 52's voice character."""
+source = "docs/labyrinth-data-tables.md (People; EBINIT (units))"
+
+[[script]]
+name = "COINIT"
+summary = """The styles (スタイル), which INIT2 calls at boot and load, keyed 30 × character + style: 45 styles, each \
+with its name, heading, description and sort key; 17 with pictures, 13 with voices and 10 with a Live2D model and \
+motion that replace the unit's."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+
+[[script]]
+name = "$1$COINIT"
+summary = """The first append's style: 21.1, 魔術師, with its sort key, name, heading and description."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+
+[[script]]
+name = "$2$COINIT"
+summary = """The second append's style: 53.1, 結騎, with its sort key, name, heading and description."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+
+[[script]]
+name = "DUINIT"
+summary = """The bonds, which INIT2 calls at boot and load: bonds 1 to 29 between two units and 301 to 307 between \
+two units of one element, each with its sort key and five levels of points needed, names, descriptions, nine stat \
+bonuses, 痛打 and 発動率 bonuses and three skills."""
+source = "docs/labyrinth-data-tables.md (People; DUINIT (bonds))"
+
+[[script]]
+name = "$1$DUINIT"
+summary = """The first append's bonds: 30 常越の絆 (units 2 and 21) and 31 親戚の絆 (14 and 21)."""
+source = "docs/labyrinth-data-tables.md (People; DUINIT (bonds))"
+
+[[script]]
+name = "$2$DUINIT"
+summary = """The second append's bonds: 32 秘密の関係 (units 1 and 53), 33 契約の力 (2 and 53) and 34 偶然の接点 (7 and 53)."""
+source = "docs/labyrinth-data-tables.md (People; DUINIT (bonds))"
+
+[[script]]
+name = "CVINIT"
+summary = """The voice settings, which INIT2 calls at boot and load: settings 0 ナレーション, 1 to 3 the mobs and 4 to 30 \
+the characters, each with its default name colour and volume, speaker, sort key, sample voice, pictures and labels; \
+and for each character's voice character its setting in voice_settings_by_character."""
+source = "docs/labyrinth-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$1$CVINIT"
+summary = """The first append's voice setting: 31, ミクリ, for speaker 21."""
+source = "docs/labyrinth-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "$2$CVINIT"
+summary = """The second append's voice setting: 32, 嵐燐結騎, for voice character 52."""
+source = "docs/labyrinth-data-tables.md (People; CVINIT (voice settings))"
+
+[[script]]
+name = "CCINIT"
+summary = """Slot 0 of ccinit_chain_script_ids, the class change rules, which CALCCC runs for current_character_id: \
+62 level rules for characters 1 to 35, each firing once when bit 0 of its character_class_change_state column is \
+clear and the character's level has reached 15, 30, 50 or 99; it sets the bit, takes the title when its level beats \
+the level so far, and adds its deltas to the class change block."""
+source = "docs/labyrinth-data-tables.md (People; CCINIT (class change rules) and CALCCC)"
+[script.arguments]
+current_character_id = "the character whose rules are tested"
+
+[[script]]
+name = "$1$CCINIT"
+summary = """The first append's class change rules: four level rules for character 21."""
+source = "docs/labyrinth-data-tables.md (People; CCINIT (class change rules) and CALCCC)"
+[script.arguments]
+current_character_id = "the character whose rules are tested"
+
+[[script]]
+name = "$2$CCINIT"
+summary = """The second append's class change rules: two level rules for character 53, at 50 and 99."""
+source = "docs/labyrinth-data-tables.md (People; CCINIT (class change rules) and CALCCC)"
+[script.arguments]
+current_character_id = "the character whose rules are tested"
+
+[[script]]
+name = "CSINIT"
+summary = """Slot 0 of csinit_chain_script_ids: for the scene picture asked for in G[0xecfd7], one of 1,738 pictures \
+in 152 groups, sets scene_picture_body to its group's whole body and scene_picture_face with its place to the face \
+drawn on it, or the face to 0 for the body itself."""
+source = "docs/labyrinth-data-tables.md (People; CSINIT (scene picture groups))"
+
+[[script]]
+name = "$1$CSINIT"
+summary = """The first append's scene picture group: CS021, ten pictures."""
+source = "docs/labyrinth-data-tables.md (People; CSINIT (scene picture groups))"
+
+[[script]]
+name = "$2$CSINIT"
+summary = """Empty: a bare exit."""
+source = "docs/labyrinth-data-tables.md (People; CSINIT (scene picture groups))"
+
+[[script]]
+name = "SETL2DMOC"
+summary = """Slot 0 of setl2dmoc_chain_script_ids: for the model file in live2d_model_file_arg, one of 214, loads \
+the .MOC3 into Live2D slot live2d_slot_arg and its textures. BTL and INFOEN walk it."""
+source = "docs/labyrinth-data-tables.md (People; SETL2DMOC (the Live2D models))"
+[script.arguments]
+live2d_model_file_arg = "the model file to load"
+live2d_slot_arg = "the Live2D slot to load it into"
+
+[[script]]
+name = "$1$SETL2DMOC"
+summary = """The first append's Live2D models: seven, each with its texture."""
+source = "docs/labyrinth-data-tables.md (People; SETL2DMOC (the Live2D models))"
+[script.arguments]
+live2d_model_file_arg = "the model file to load"
+live2d_slot_arg = "the Live2D slot to load it into"
+
+[[script]]
+name = "$2$SETL2DMOC"
+summary = """The second append's Live2D models: ten, each with its texture."""
+source = "docs/labyrinth-data-tables.md (People; SETL2DMOC (the Live2D models))"
+[script.arguments]
+live2d_model_file_arg = "the model file to load"
+live2d_slot_arg = "the Live2D slot to load it into"
+
+[[script]]
+name = "CALCCC"
+summary = """Works out a class change for current_character_id, which ADDEXP and UNITECH run: zeroes the class \
+change block, runs every slot of ccinit_chain_script_ids, and when a rule fired keeps the old title, level, stats \
+and skill flags, then adds the block's resistance, stat and stat cap deltas to the character (stats held at their \
+caps and stat_bounds), sets its learned skills (and, for a character in the roster, skill_known_flags in the shared \
+profile) and writes its title."""
+source = "docs/labyrinth-data-tables.md (People; CCINIT (class change rules) and CALCCC)"
+[script.arguments]
+current_character_id = "the character to work on"
+
+[[script]]
+name = "UNITECH"
+summary = """Adds the units of join_unit_ids, join_count of them, to the party: on a character's first join it sets \
+the level, experience, stats, stat caps, resistances, learned skills and title from EBINIT, with the growth of the \
+levels up to join_levels, and runs CALCCC; it fills a free roster entry with the unit, its flags by join_modes, \
+equipment, spells and skills (a unit that comes back gives its items to the inventory instead), and gives the items \
+of drops whose chance is 100 or more."""
+source = "docs/labyrinth-data-tables.md (People; The characters' state)"
+[script.arguments]
+join_unit_ids = "the units to add"
+join_modes = "how each joins"
+join_levels = "the level each joins at"
+join_count = "how many to add"
+
+[[script]]
+name = "SETEN"
+summary = """Builds battle slot current_battle_slot from its unit (slot_unit_ids) and record (slot_stage_enemies): \
+routines, voices, pictures, Live2D files, stats, level, resistances, equipment, spells and skills, from EBINIT and, \
+for a record, the stage enemy arrays."""
+source = "docs/labyrinth-data-tables.md (People; The characters' state)"
+[script.arguments]
+current_battle_slot = "the slot to build"
+
+[[script]]
+name = "SETCH"
+summary = """Puts the roster entry in G[0x4afec4] into battle slot current_battle_slot: its unit and character, its \
+style into style_in_play and SETCOS, then the character's stats, level and resistances and the entry's equipment, \
+spells and skills."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+[script.arguments]
+current_battle_slot = "the slot to fill"
+
+[[script]]
+name = "SETCOS"
+summary = """Applies style_in_play to battle slot current_battle_slot: each voice and picture from the style where \
+it has one, else from the unit; the Live2D model, motion and wide picture flag from the style when it has a model, \
+else from the unit."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+[script.arguments]
+current_battle_slot = "the slot to dress"
+style_in_play = "the style, 30 × character + style's style part"
+
+[[script]]
+name = "ADDCOS"
+summary = """Gives current_character_id the style style_in_play: sets its bit in character_styles_owned, sets it on \
+the character's roster entries that are with the party, and ORs it into style_seen_flags in the shared profile."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+[script.arguments]
+style_in_play = "the style to give"
+
+[[script]]
+name = "CHANGECOS"
+summary = """Changes the style of the unit current_unit_id to style_in_play, a style below 2 being the unit's own \
+look (0), when the character owns it: sets it on the roster entries of the unit or its character that are with the \
+party."""
+source = "docs/labyrinth-data-tables.md (People; COINIT (styles))"
+[script.arguments]
+style_in_play = "the style to change to"
+
+[[script]]
+name = "CALCREVISE"
+summary = """Works out a battle slot's derived figures; for the people tables: its element from unit_elements, the \
+skills of its spells into skill columns 9 to 11, and for a union its bond, the first matching in bond_sort_keys \
+order by unit or element pair, whose level from bond_points adds stats, 痛打 and 発動率 bonuses and skills."""
+source = "docs/labyrinth-data-tables.md (People; DUINIT (bonds))"
+
+[[script]]
+name = "INITCONFIG4"
+summary = """Resets the voice page: clears voice_mute_switches and sets voice_volumes and voice_name_colors to \
+CVINIT's defaults for every setting, keeping them in the shared profile."""
+source = "docs/labyrinth-data-tables.md (People; CVINIT (voice settings))"
+
+# ---- items, skills and the battle
+
+[[script]]
+name = "AFINIT"
+summary = """Writes the races 1..15 and their percent per condition group (race_condition_percents, copied inline \
+row by row), the affinity levels 0..11 with their names and damage percents, the item categories 0..27 with their \
+names, icon frames and equipment slot masks, and the skill categories 1..14 with their names and icon frames, each \
+cell by cell. INIT2 calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; AFINIT)"
+
+[[script]]
+name = "$1$AFINIT"
+summary = """The first append's layer of AFINIT: it writes nothing."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; AFINIT)"
+
+[[script]]
+name = "$2$AFINIT"
+summary = """The second append's layer of AFINIT: it writes nothing."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; AFINIT)"
+
+[[script]]
+name = "ITINIT"
+summary = """Builds the item table: 463 items of the base game, ids 1 to 4125, each with its name first, then its \
+texts, sort key, rank, category, ranges, element, affinity changes, wearers, conditions, granted skill, stat row of \
+12 columns, extra bonus, recovery, battle animation and prices. INIT2 calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT)"
+
+[[script]]
+name = "$1$ITINIT"
+summary = """The first append's layer of ITINIT: 34 items, among them 1021, 1071..1074, 2761..2765 and 3069..3071; \
+it writes no base id."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT)"
+
+[[script]]
+name = "$2$ITINIT"
+summary = """The second append's layer of ITINIT: 34 items, among them 41, 1022, 1023, 2766..2768 and 3073..3075; it \
+writes no base id."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT)"
+
+[[script]]
+name = "SKINIT"
+summary = """Builds the skill table: 535 skills of the base game, ids 1 to 980, each with its name first, then its \
+texts, sort key, category, ranges, element, area, conditions, stat row, recovery, bundled skills, union units, \
+chance, battle animation and area pictures. INIT2 calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; SKINIT)"
+
+[[script]]
+name = "$1$SKINIT"
+summary = """The first append's layer of SKINIT: 19 skills (31..34, 294, 473..477, 724, 871, 872, 901, 902, 951, \
+952, 981, 982)."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; SKINIT)"
+
+[[script]]
+name = "$2$SKINIT"
+summary = """The second append's layer of SKINIT: 32 skills (271..282, 420, 481, 482, 725, 811..814, 903..908, \
+983..988)."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; SKINIT)"
+
+[[script]]
+name = "ILINIT"
+summary = """Builds the condition table: 26 conditions, ids 1 to 4 and 6 to 27, each with five level names and three \
+lines per level, its race group, ward skill, flags, icon, turns, stat and 痛打 changes and per-turn recovery. INIT2 \
+calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ILINIT)"
+
+[[script]]
+name = "$1$ILINIT"
+summary = """The first append's layer of ILINIT: it writes nothing."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ILINIT)"
+
+[[script]]
+name = "$2$ILINIT"
+summary = """The second append's layer of ILINIT: it writes nothing."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ILINIT)"
+
+[[script]]
+name = "RTINIT"
+summary = """Builds the unit routines: 174 routines of the base game (1..87, 101..181, 301..305, 999), each a list \
+of up to 50 steps with a provider, a chance and parameters, in a move half that MVRTN walks and a battle half that \
+BTRTN walks. INIT2 calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; RTINIT)"
+
+[[script]]
+name = "$1$RTINIT"
+summary = """The first append's layer of RTINIT: routines 201 to 205."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; RTINIT)"
+
+[[script]]
+name = "$2$RTINIT"
+summary = """The second append's layer of RTINIT: routines 206 to 216."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; RTINIT)"
+
+[[script]]
+name = "BTANINIT2"
+summary = """Builds the battle animations: 328 animations of the base game, ids 1 to 760, each with six parts' \
+effects and times and the animation's length. INIT2 calls it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+
+[[script]]
+name = "$1$BTANINIT2"
+summary = """The first append's layer of BTANINIT2: animations 92, 520, 521, 731, 732, 761 and 762."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+
+[[script]]
+name = "$2$BTANINIT2"
+summary = """The second append's layer of BTANINIT2: animations 93..96, 209, 624, 625 and 763..768."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+
+[[script]]
+name = "BTANINIT"
+summary = """Slot 0 of the BTANINIT chain, which BTL walks for the animation in play: it clears the part cells, then \
+for each of the animation's six parts writes the parameters of the part's effect into them, a case per effect (264 \
+cases, 1 to 760)."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+[script.arguments]
+battle_animation_in_play = "the animation whose parts it fills"
+
+[[script]]
+name = "$1$BTANINIT"
+summary = """Slot 1 of the BTANINIT chain: the cases of the effects 129, 520, 521, 731, 732, 761 and 762."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+[script.arguments]
+battle_animation_in_play = "the animation whose parts it fills"
+
+[[script]]
+name = "$2$BTANINIT"
+summary = """Slot 2 of the BTANINIT chain: the cases of the effects 15, 16, 130 to 134, 569, 570 and 763 to 768."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; BTANINIT2 and BTANINIT)"
+[script.arguments]
+battle_animation_in_play = "the animation whose parts it fills"
+
+[[script]]
+name = "ADDITEM"
+summary = """Gives item_count_in_work of item_in_work, nothing for category 0: raises item_stock up to 99 (1 for \
+category 1), sells what passes the cap into money and G[0x9dcb4], sets item_obtained_flags and, outside the \
+exceptions it tests, item_known_flags, the item's skill and that skill's bundled skills in skill_known_flags, each \
+stored in the shared profile. A key item (category 1) also becomes a flag in G[0xfc8 + 9000 + item]."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT)"
+[script.arguments]
+item_in_work = "the item to give"
+item_count_in_work = "how many to give"
+
+[[script]]
+name = "CALCARM"
+summary = """Works out an equipped item's figures from the item G[0x3b24de] and its growth level G[0x3b24df]: its \
+affinity row, stat row, extra bonus, skill and ranges into G[0x3b24e0] to G[0x3b24f7]. To ITINIT's values it adds \
+the reached levels' equipment_growth_stat_bonuses, equipment_growth_param_bonuses and equipment_growth_extra_values, \
+and it takes the last equipment_growth_skills set."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT. The town; IMINIT)"
+
+[[script]]
+name = "SETSLOT"
+summary = """Puts an item with a book entry in the first equipment slot 0 to 5 whose bit 4 x slot its category's \
+item_category_slot_masks has, into G[0x13ac9e] (-1 for none)."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; AFINIT)"
+
+[[script]]
+name = "SETARMSTATE"
+summary = """Marks which items the character in G[0x4afec6] may equip in the slot in work: an item whose category \
+takes that slot (for slot 5, 玄磨, whose element fits), whose item_wearers list is empty or names the character, and \
+whose race and outfit masks allow the unit."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ITINIT)"
+
+[[script]]
+name = "ADDSKILL"
+summary = """Teaches skill_in_work to the character in G[0x4afec6] (G[0x82dd8 + 1000 x character + skill]), marks it \
+known in skill_known_flags and the shared profile, and does the same for its bundled skills."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; SKINIT)"
+[script.arguments]
+skill_in_work = "the skill to teach"
+
+[[script]]
+name = "ADDILLSUB"
+summary = """Adds condition_level_in_work to the slot's level of condition_in_work (G[0x75a29]), kept between the \
+level its equipment gives (G[0x77199]) and 5, unless the unit's race has 0 for the condition's group or, for a level \
+above 0, the slot holds the condition's ward skill."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ILINIT)"
+[script.arguments]
+condition_in_work = "the condition to give"
+condition_level_in_work = "the level to give"
+
+[[script]]
+name = "CALCILL"
+summary = """Decides whether condition_in_work reaches the slot in work and then calls ADDILL: not when the level \
+its equipment gives is 5 or more, a condition without condition_unrestricted_flags not on a unit whose G[0x3c1b3c + \
+unit] is set, and a level above 0 only when the target's pre-rolled number is below the race's percent for the \
+condition's group."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; ILINIT)"
+[script.arguments]
+condition_in_work = "the condition to test"
+condition_level_in_work = "the level to give"
+
+[[script]]
+name = "MVRTN"
+summary = """Runs a slot's move routine: for each step of routine_in_work it reads the provider, rolls the step's \
+chance, tests the step's required and forbidden flags and its use limit, and calls RTN_M<p>, until a step with \
+provider 0."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; RTINIT)"
+
+[[script]]
+name = "BTRTN"
+summary = """Runs a slot's battle routine: for each step of routine_in_work it reads the provider, compares the \
+step's chance with the slot's pre-rolled number, tests the step's flags and use limit, and calls RTN_B<p>, until a \
+step with provider 0."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; RTINIT)"
+
+[[script]]
+name = "COMMITBTL"
+summary = """Commits a fight: sets battle_outcome_bits, counts a side-1 unit's going down or defeat, works out \
+battle_exp_awards for the side-1 slot and its union partner from the level gap and the outcome, and in mode 5 calls \
+ADDEXP with them; then counts the defeated unit and rolls its drops for REWARD."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; Experience)"
+
+[[script]]
+name = "ADDEXP"
+summary = """Adds experience to the slot in work G[0x3b2909] and its union partner: each amount raised by the ORINIT \
+rows' percent and skills 50 (努力家) and 89 (エリート), kept to 0..999 and to what the level cap leaves, counted up in \
+hundredths of a level with the level's growth (SHOWGROW, CALCCC, SHOWCC); a union also gains union experience and \
+rank (SHOWRANKUP). It ends with COMMITGROW and CALCREVISE."""
+source = "docs/labyrinth-data-tables.md (Items, skills and the battle; Experience)"
+[script.arguments]
+experience_award_amounts = "the experience for the slot (cell 0) and its union partner (cell 1)"
+
+# ---- the town, the world map, the workshop and the shops
+
+[[script]]
+name = "AMINIT2"
+summary = """The world areas, a boot table (INIT2@0x157): 11 base areas, 2..11 and 14, each with its name, name \
+banner, picture, kind (1 a labyrinth, 2 the town メフィ・リウェロン, area 2) and place on the map. AMINIT writes their sort \
+keys, destinations and states on each world map walk."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT2 (world areas))"
+
+[[script]]
+name = "$1$AMINIT2"
+summary = """The first append's layer of AMINIT2: it adds areas 12 ヘタレス遺跡 and 13 睡魔女王の隠し迷宮, labyrinths."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT2 (world areas))"
+
+[[script]]
+name = "$2$AMINIT2"
+summary = """The second append's layer of AMINIT2: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT2 (world areas))"
+
+[[script]]
+name = "AMINIT"
+summary = """The areas' state, run on demand: slot 0 of aminit_chain_script_ids, which ALLMAP walks after clearing \
+all but bit 0 of every world_area_states. For areas 2..11 and 14 it writes the sort key (10 x area), the destination \
+labyrinth, and state 3 (listed and open) where the area's story flags hold; area 2, the town, always."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT (the areas' state, on demand))"
+
+[[script]]
+name = "$1$AMINIT"
+summary = """The first append's slot of aminit_chain_script_ids: the sort keys, destinations (13 and 14) and states \
+of areas 12 and 13, open with story flags 801 and 803."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT (the areas' state, on demand))"
+
+[[script]]
+name = "$2$AMINIT"
+summary = """The second append's slot of aminit_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT (the areas' state, on demand))"
+
+[[script]]
+name = "ALLMAP"
+summary = """The world map, SYSTEM4's mode 3. It walks close_chain_script_ids, clears all but bit 0 of every \
+world_area_states and walks aminit_chain_script_ids; for each open area it looks for a scene on arrival (context \
+11), marking bit 2; it lists the areas with bit 0 by world_area_sort_keys, runs SETORN, and on a choice sets mode 6 \
+(TOWN) for the town or the labyrinth in play and SELSTAGE for a labyrinth."""
+source = "docs/labyrinth-data-tables.md (The town; AMINIT (the areas' state, on demand))"
+
+[[script]]
+name = "WDINIT"
+summary = """The world map's ornaments, a boot table (INIT2@0x15a): 12 ornaments, ids 1..10, 14 and 15, each with \
+its picture, size, frames, animation length, scale, order, layer, place and move, and for ornament 15 the story \
+flags that show it (8002) or hide it (1230). SETORN lists those shown and DRAWORN draws them."""
+source = "docs/labyrinth-data-tables.md (The town; WDINIT (the world map's ornaments))"
+
+[[script]]
+name = "$1$WDINIT"
+summary = """The first append's layer of WDINIT: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; WDINIT (the world map's ornaments))"
+
+[[script]]
+name = "$2$WDINIT"
+summary = """The second append's layer of WDINIT: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; WDINIT (the world map's ornaments))"
+
+[[script]]
+name = "SETORN"
+summary = """Lists the world map's ornaments: it clears ornament_timers, sorts the 100 ids by ornament_orders and \
+keeps in ornament_list each one with a picture whose required story flags are all set and whose barring flags are \
+all clear, loading its picture as texture 400 + index. ALLMAP and SHOWALLMAP run it."""
+source = "docs/labyrinth-data-tables.md (The town; WDINIT (the world map's ornaments))"
+
+[[script]]
+name = "DRAWORN"
+summary = """Draws and animates the ornaments of ornament_list, preloaded by SYSTEM4 into script slot 0x1c: size, \
+scale, layer, frames and moves from WDINIT's arrays. With bit 3 of the option G[0xe89a] set it erases every \
+ornament."""
+source = "docs/labyrinth-data-tables.md (The town; WDINIT (the world map's ornaments))"
+
+[[script]]
+name = "SIINIT"
+summary = """The town and its sites, run on demand: slot 0 of siinit_chain_script_ids, which TOWN walks on every \
+pass (and SELSTAGE for a town area). For area 2 it writes the town's music and background and twelve sites: name, \
+picture and place, the scripts of 3 占い屋 (AUGURATE), 4 雑貨屋 (SHOP, shop 1) and 9 工房 (ATELIER) with their screens' \
+pictures, keepers and voices, site 11's labyrinth 10, and the story flags that show or hide a site."""
+source = "docs/labyrinth-data-tables.md (The town; SIINIT (the town's sites, on demand))"
+[script.arguments]
+world_area_in_play = "the area; SIINIT writes only for 2"
+
+[[script]]
+name = "$1$SIINIT"
+summary = """The first append's slot of siinit_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; SIINIT (the town's sites, on demand))"
+
+[[script]]
+name = "$2$SIINIT"
+summary = """The second append's slot of siinit_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; SIINIT (the town's sites, on demand))"
+
+[[script]]
+name = "TOWN"
+summary = """The town, SYSTEM4's mode 6. On the first entry it walks start_chain_script_ids; it clears the town's \
+cells and walks siinit_chain_script_ids, then gives each site that shows (picture, flags) a state bit for what \
+choosing it does: a queued scene, a labyrinth with an open stage (SELSTAGE), a script (mode 7, DEAL) or site 1 (back \
+to the map)."""
+source = "docs/labyrinth-data-tables.md (The town; SIINIT (the town's sites, on demand))"
+
+[[script]]
+name = "DEAL"
+summary = """A town site's screen, SYSTEM4's mode 7: it copies the site's shop number into shop_in_play and its \
+background, keeper, figure and voices into the deal_ cells, calls the site's script, then looks for a scene in \
+context 13 and returns to mode 6."""
+source = "docs/labyrinth-data-tables.md (The town; SIINIT (the town's sites, on demand))"
+[script.arguments]
+town_site_in_play = "the site chosen in TOWN"
+
+[[script]]
+name = "SHINIT"
+summary = """The general store's offers, run on demand: slot 0 of shinit_chain_script_ids, which MART walks after \
+clearing the offers. For shop 1 it writes 89 offers, an item and a price each, 51 of them only once the game was \
+cleared or a story flag is set."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+[script.arguments]
+shop_in_play = "the shop; SHINIT writes only for 1"
+
+[[script]]
+name = "$1$SHINIT"
+summary = """The first append's slot of shinit_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+
+[[script]]
+name = "$2$SHINIT"
+summary = """The second append's slot of shinit_chain_script_ids: 18 more offers for shop 1, slots 90..107, each \
+needing story flag 8001 and all but one also open after a clear."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+[script.arguments]
+shop_in_play = "the shop; it writes only for 1"
+
+[[script]]
+name = "SHINIT2"
+summary = """A boot table (INIT2@0x15d) of 89 bit-sets of bit 4 into item_source_bits, one for each item SHINIT \
+offers."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+
+[[script]]
+name = "$1$SHINIT2"
+summary = """The first append's layer of SHINIT2: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+
+[[script]]
+name = "$2$SHINIT2"
+summary = """The second append's layer of SHINIT2: 18 bit-sets of bit 4 into item_source_bits, one for each item \
+$2$SHINIT offers."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+
+[[script]]
+name = "MART"
+summary = """The general store's buy screen, which SHOP runs: it clears the offers, walks shinit_chain_script_ids, \
+keeps each offer's price by item for an item whose category has a tab in item_category_tabs, sorts the items and \
+charges the sum of what is bought."""
+source = "docs/labyrinth-data-tables.md (The town; SHINIT and SHINIT2)"
+
+[[script]]
+name = "ORINIT"
+summary = """The fortunes, a boot table (INIT2@0x166): 15 fortunes in five kinds of three grades (経験, 相性, 成長, 判定 and \
+個数 の占術, 人 地 天), each with its name, heading and description, effects, order and price. AUGURATE sells them."""
+source = "docs/labyrinth-data-tables.md (The town; ORINIT (fortunes))"
+
+[[script]]
+name = "$1$ORINIT"
+summary = """The first append's layer of ORINIT: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; ORINIT (fortunes))"
+
+[[script]]
+name = "$2$ORINIT"
+summary = """The second append's layer of ORINIT: it writes nothing (a bare exit)."""
+source = "docs/labyrinth-data-tables.md (The town; ORINIT (fortunes))"
+
+[[script]]
+name = "AUGURATE"
+summary = """The 占い屋's screen, run by DEAL: it lists the fortunes with a price by fortune_orders, sells uses (at \
+most 99 held) into fortune_uses_left, charges the money and adds it to town_money_spent's second element."""
+source = "docs/labyrinth-data-tables.md (The town; ORINIT (fortunes))"
+
+[[script]]
+name = "ALINIT"
+summary = """The recipes, a boot table (INIT2@0x160): the furnace's 1..66, which make items 4001..4125, and 155 of \
+the workshop's 501..725; each an item made from up to five ingredients, with story flags, a party character and \
+level, the open-after-clear flag and, for the workshop's, a cost. It ends with bit-sets into item_source_bits: bit 5 \
+for each furnace product, bit 3 for each workshop product."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "$1$ALINIT"
+summary = """The first append's layer of ALINIT: 24 workshop recipes (519..679), with bit 3 into item_source_bits \
+for each product."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "$2$ALINIT"
+summary = """The second append's layer of ALINIT: 25 workshop recipes (701..725), with bit 3 into item_source_bits \
+for each product."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "ATELIER"
+summary = """The 工房's screen, run by DEAL: it offers ALCHEMY (the workshop's recipes), IMPROVE (equipment growth) \
+and FURNACE (the furnace's recipes), playing the keeper's voices from deal_voices."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "ALCHEMY"
+summary = """The workshop: it lists the recipes whose product's category has one of its tabs and that pass their \
+tests (a held category-1 product, the open-after-clear flag, the story flags, the party character's level), takes \
+the ingredients, gives the product through ADDITEM, charges the summed recipe_costs and adds them to \
+town_money_spent."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "FURNACE"
+summary = """The furnace: it fills furnace_material_slots from furnace_material_items and draws the forty materials \
+as a grid, and lists the recipes whose product is of category 6 and that pass ALCHEMY's tests; its recipes cost \
+nothing."""
+source = "docs/labyrinth-data-tables.md (The town; ALINIT (recipes: the furnace and the workshop))"
+
+[[script]]
+name = "IMINIT"
+summary = """Equipment growth, a boot table (INIT2@0x163), keyed by item id: 215 items from 1001, each with the \
+levels it has (up to nine), a price, materials and their counts, twelve stat values and a replacement value for each \
+level."""
+source = "docs/labyrinth-data-tables.md (The town; IMINIT (equipment growth))"
+
+[[script]]
+name = "$1$IMINIT"
+summary = """The first append's layer of IMINIT: the growth of 29 more items (1071..2765)."""
+source = "docs/labyrinth-data-tables.md (The town; IMINIT (equipment growth))"
+
+[[script]]
+name = "$2$IMINIT"
+summary = """The second append's layer of IMINIT: the growth of 29 more items (1022..2768)."""
+source = "docs/labyrinth-data-tables.md (The town; IMINIT (equipment growth))"
+
+[[script]]
+name = "IMPROVE"
+summary = """Equipment growth at the 工房: it offers the items with growth levels, charges each level's price and \
+materials, adds the levels bought to equipment_growth_levels_reached and the money to town_money_spent."""
+source = "docs/labyrinth-data-tables.md (The town; IMINIT (equipment growth))"
+
+[[script]]
+name = "INFOIT"
+summary = """The item information screen; among its marks, one for each of bits 0..4 of item_source_bits, lit when \
+set."""
+source = "docs/labyrinth-data-tables.md (The town; The item source bits)"
+
+[[script]]
+name = "CLOSE"
+summary = """Slot 0 of close_chain_script_ids, which ALLMAP walks on entering the world map: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "$1$CLOSE"
+summary = """The first append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "$2$CLOSE"
+summary = """The second append's slot of close_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "START"
+summary = """Slot 0 of start_chain_script_ids, which TOWN walks on its first entry: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "$1$START"
+summary = """The first append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "$2$START"
+summary = """The second append's slot of start_chain_script_ids: a bare exit."""
+source = "docs/labyrinth-data-tables.md (The town; CLOSE and START (chains without a table))"
+
+[[script]]
+name = "CHECKCONSUME"
+summary = """Sets story flags as the money spent grows: for each element of town_money_spent (the workshop, the \
+fortune teller) it caps the sum and sets a flag at each of four thresholds reached."""
+source = "docs/labyrinth-data-tables.md (The town; What is saved)"
+
+# ---- stages, their maps and the field
+
+[[script]]
+name = "STINIT2"
+summary = """The stage catalog, by stage id: each stage's labyrinth and floor, the stage cleared before it, the \
+flags that open it, its select number, sortie limit, sort key and name, and the flags that treat it as cleared or \
+enter it at once; also the labyrinths' names and a unit's stages. 95 stages, 11 to 907 (labyrinths 2 to 12 and the \
+event battles 901 to 907, labyrinth -1). INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT2 (the stage catalog))"
+
+[[script]]
+name = "$1$STINIT2"
+summary = """Append 1's stages for the catalog: 231 to 233 and 251, 252, labyrinths 13 and 14, and their names."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT2 (the stage catalog))"
+
+[[script]]
+name = "$2$STINIT2"
+summary = """Append 2's stages for the catalog: 78, 79, 116, 117, 159 and 160, two more floors of labyrinths 5, 7 \
+and 9."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT2 (the stage catalog))"
+
+[[script]]
+name = "STINIT"
+summary = """The stage in play's settings, branch by branch on current_stage_id: the background, tint and tile \
+pictures, the BGM and battle BGM, the turn limit and its outcome, the victory and defeat conditions and their texts, \
+the cell colour, and the stage's object slots (50), enemy slots (50) and deployment points (20). 95 stages in the \
+base (11 to 907). SETSTAGE clears its cells and walks the chain (stinit_chain_script_ids), base first, at every \
+floor entry."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
+[script.arguments]
+current_stage_id = "the stage, 11 to 907"
+
+[[script]]
+name = "$1$STINIT"
+summary = """Append 1's stages for the stage loader: 231 to 233, 251 and 252 (labyrinths 13 and 14); it rewrites no \
+base stage."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
+[script.arguments]
+current_stage_id = "the stage"
+
+[[script]]
+name = "$2$STINIT"
+summary = """Append 2's stages for the stage loader: 78, 79, 116, 117, 159 and 160; two of them give the sides' \
+alliances and objects whose use sets a flag by side. It rewrites no base stage."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
+[script.arguments]
+current_stage_id = "the stage"
+
+[[script]]
+name = "MPINIT"
+summary = """The floor in play's map, branch by branch on current_labyrinth_id and current_floor_number: the width \
+and height, and every entry of floor_map_template, terrain ids for the cells at (2y, 2x) and for what lies between \
+them. 94 floors (labyrinths 2 to 12 and -1). SETFIELD clears the map and walks the chain (mpinit_chain_script_ids)."""
+source = "docs/labyrinth-data-tables.md (Stages; MPINIT (a floor's map))"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$MPINIT"
+summary = """Append 1's floors: labyrinth 13 floors 1 to 3 and labyrinth 14 floors 1 and 2."""
+source = "docs/labyrinth-data-tables.md (Stages; MPINIT (a floor's map))"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$2$MPINIT"
+summary = """Append 2's floors: labyrinth 5 floors 8 and 9, labyrinth 7 floors 6 and 7, labyrinth 9 floors 9 and 10."""
+source = "docs/labyrinth-data-tables.md (Stages; MPINIT (a floor's map))"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "LAINIT"
+summary = """The terrain kinds, by terrain id (the values of the floor maps): name, tile graphic, layer, element, \
+movement cost, the skills that let a unit in, footstep sound and battle picture; and the default picture of each \
+tile graphic. 36 kinds, 1 to 39. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; LAINIT (terrain))"
+
+[[script]]
+name = "$1$LAINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; LAINIT (terrain))"
+
+[[script]]
+name = "$2$LAINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; LAINIT (terrain))"
+
+[[script]]
+name = "OBINIT"
+summary = """The map object kinds, by kind (the values of a stage's object kinds): name, description, picture and \
+its size and frames, mode, use limits, the flag, side, units and skill a use needs, the skills that spare a unit a \
+hazard, the bonuses and per-turn change for a unit on it, barriers, door modes and state pictures. 45 kinds, 1 to \
+71. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; OBINIT (map object kinds))"
+
+[[script]]
+name = "$1$OBINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; OBINIT (map object kinds))"
+
+[[script]]
+name = "$2$OBINIT"
+summary = """Append 2's object kinds: 81 ロキの扉, a door that needs flag 9042, and two events only units 914 and 14 \
+use, 82 and 83."""
+source = "docs/labyrinth-data-tables.md (Stages; OBINIT (map object kinds))"
+
+[[script]]
+name = "HAINIT"
+summary = """The hall art: 158 pictures, each placed on a floor's cell or the room around it by labyrinth, floor, \
+cell and flags. SETROOM places them and SETHALLTEX loads them. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; HAINIT (hall art))"
+
+[[script]]
+name = "$1$HAINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; HAINIT (hall art))"
+
+[[script]]
+name = "$2$HAINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; HAINIT (hall art))"
+
+[[script]]
+name = "DIINIT"
+summary = """The gathering drop tables: ten slots a table, each a roll threshold and an item; table (object kind - \
+31) x 100 + the point's primary parameter. 836 slots in 164 tables. It also sets the item source bits of the items \
+it drops. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; DIINIT (dig tables: the drops of the gathering points))"
+
+[[script]]
+name = "$1$DIINIT"
+summary = """Append 1's drop tables 94, 95, 97, 98 and 194, 195, 197, 198 (33 slots), with their item source bits."""
+source = "docs/labyrinth-data-tables.md (Stages; DIINIT (dig tables: the drops of the gathering points))"
+
+[[script]]
+name = "$2$DIINIT"
+summary = """Append 2's drop tables 91 to 93 and 191 to 193 (29 slots), with their item source bits."""
+source = "docs/labyrinth-data-tables.md (Stages; DIINIT (dig tables: the drops of the gathering points))"
+
+[[script]]
+name = "CDINIT2"
+summary = """The field cards, by card: type (item, money, recovery, trap, transfer), the item and count, the money, \
+recovery and damage ranges, the conditions given, the movie, name and message. 91 cards, 1 to 133. INIT2 runs it at \
+every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT2 (field cards))"
+
+[[script]]
+name = "$1$CDINIT2"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT2 (field cards))"
+
+[[script]]
+name = "$2$CDINIT2"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT2 (field cards))"
+
+[[script]]
+name = "CDINIT"
+summary = """A card object's card list, branch by branch on card_list_in_play: entries of a card and three weights. \
+23 lists (1 to 21, 31, 32). FIELD sets the list from the object's primary parameter, walks the chain \
+(cdinit_chain_script_ids) and draws one card by weight."""
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT (a card object's card list, on demand))"
+[script.arguments]
+card_list_in_play = "the card list"
+
+[[script]]
+name = "$1$CDINIT"
+summary = """Append 1's card lists 22 and 23, of cards 113 to 120."""
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT (a card object's card list, on demand))"
+[script.arguments]
+card_list_in_play = "the card list"
+
+[[script]]
+name = "$2$CDINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; CDINIT (a card object's card list, on demand))"
+
+[[script]]
+name = "MIINIT"
+summary = """The missions, five a stage (id 5 x stage + slot): name, kind, target, the object kind or unit counted, \
+money and item rewards and the flags they need. 326 missions. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; MIINIT (missions))"
+
+[[script]]
+name = "$1$MIINIT"
+summary = """Append 1's missions for stages 231 to 233, 251 and 252 (14)."""
+source = "docs/labyrinth-data-tables.md (Stages; MIINIT (missions))"
+
+[[script]]
+name = "$2$MIINIT"
+summary = """Append 2's missions for stages 78, 79, 116, 117, 159 and 160 (18)."""
+source = "docs/labyrinth-data-tables.md (Stages; MIINIT (missions))"
+
+[[script]]
+name = "GMINIT"
+summary = """The 玄磨ポイント, by point: name, how it is got, and the points it gives (1). 120 points. A 古びた石碑's primary \
+parameter names one. INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "$1$GMINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "$2$GMINIT"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "GEINIT"
+summary = """The 玄磨パネル, by panel: name, description, cost, icon, its party-wide effects (element power and \
+resistance, the enemies' resistance, stats, skill rate, SP cost, the enemies' skill rate, gathering levels) and its \
+cell on the board. 120 panels in the board's middle (rows 9 to 35). INIT2 runs it at every boot and load."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "$1$GEINIT"
+summary = """Append 1's 60 panels (ids 25 to 352) and their cells on the board."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "$2$GEINIT"
+summary = """Append 2's 72 panels (ids 21 to 355) and their cells on the board."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "STAGEREADY"
+summary = """A floor's setup events, branch by branch on the labyrinth and floor (45 floors): on an uncleared stage \
+it sets the BGM and the condition texts, and it changes terrain in a rectangle (SETLAND). FIELD walks it at \
+FIELD@0xcf0, after placing the enemies."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$STAGEREADY"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "$2$STAGEREADY"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "STAGECLOSE"
+summary = """A floor's closing checks, branch by branch on the labyrinth and floor (21 floors): it sets a story flag \
+when side 1 holds given object slots. FIELD walks it at FIELD@0x11a86, after DRAWCHP."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$STAGECLOSE"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "$2$STAGECLOSE"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "STAGEROUND"
+summary = "Empty: a bare exit. FIELD walks the chain each round (FIELD@0xc840)."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "$1$STAGEROUND"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "$2$STAGEROUND"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "STAGERAID"
+summary = """A floor's events while G[0x3b30] is 9, branch by branch on the labyrinth and floor (28 floors): it \
+changes terrain (SETLAND), shows places and messages (LOOK, MES, RENDERMAP), tutorials (TUTORIAL) and removes an \
+enemy (DELEN). FIELD walks it at FIELD@0xe183."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$STAGERAID"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "$2$STAGERAID"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "SETSTAGEFLAG"
+summary = """A floor's flag checks, branch by branch on the labyrinth and floor (18 floors): it counts units in a \
+rectangle (COUNTUNIT) and sets a story flag when there are any. FIELD walks it from label_e213, which it calls at \
+FIELD@0x1324 and nine more places."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$SETSTAGEFLAG"
+summary = """Append 1's flag check for labyrinth 13 floor 1: a story flag once side 1 holds one of object slots 20 \
+to 23."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$2$SETSTAGEFLAG"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "STAGESTART"
+summary = """A floor's tutorials, branch by branch on the labyrinth and floor (4 floors): it shows a tutorial \
+(TUTORIAL) while it has not been seen. FIELD walks it at FIELD@0xc889, after STAGEROUND."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$1$STAGESTART"
+summary = """Append 1's tutorial for labyrinth 13 floor 1."""
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "$2$STAGESTART"
+summary = "Empty: a bare exit."
+source = "docs/labyrinth-data-tables.md (Stages; The stage chains)"
+
+[[script]]
+name = "SETSTAGE"
+summary = """The stage loader: clears STINIT's arrays and walks stinit_chain_script_ids for current_stage_id, then \
+sets the cell defaults and, for a cleared stage, the cleared conditions (win by lasting to the turn limit). FIELD \
+runs it at every floor entry, after SETFIELD; SELSTAGE and ORGANIZE for a preview; INIT2 at a load while a field is \
+active."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
+[script.arguments]
+current_stage_id = "the stage"
+
+[[script]]
+name = "SETFIELD"
+summary = """The floor loader: clears floor_map_template and the floor's size, then walks mpinit_chain_script_ids \
+for current_labyrinth_id and current_floor_number. FIELD runs it at every floor entry; ORGANIZE too. A load does not \
+run it: the map is saved."""
+source = "docs/labyrinth-data-tables.md (Stages; MPINIT (a floor's map))"
+
+[[script]]
+name = "CHECKSTAGE"
+summary = """Opens the stages: for each stage of a labyrinth above 0, sets bits 0 and 1 of stage_availability_bits \
+when its required flags are set, no forbidden flag is and the stage before it is cleared, else clears bit 1. ALLMAP \
+and TOWN run it."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT2 (the stage catalog))"
+
+[[script]]
+name = "CHECKMISSION"
+summary = """Updates current_stage_id's five missions: offers those whose flags are set and marks achieved those \
+whose kind's count (first clear, turns, occupation, progress) reaches the target. AIM, FIELD and SELSTAGE run it."""
+source = "docs/labyrinth-data-tables.md (Stages; MIINIT (missions))"
+[script.arguments]
+current_stage_id = "the stage"
+
+[[script]]
+name = "ADDGEM"
+summary = """Takes the 玄磨ポイント genma_point_in_play: marks it in genma_points_taken and recounts the points \
+(COUNTGEM). FIELD runs it when a 古びた石碑 is used."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+[script.arguments]
+genma_point_in_play = "the point taken"
+
+[[script]]
+name = "COUNTGEM"
+summary = """Recounts the 玄磨ポイント: the points gained from the taken points, the points spent on bought panels, and \
+the points available (0 to 9999). INIT2 and INITGAME run it, and ADDGEM, FIELD, GAMESTART and GENMAPANEL."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "COUNTGENMA"
+summary = """Sums the bought 玄磨パネル's effects into the party totals (element power and resistance, the enemies' \
+resistance, stats, skill rates, SP cost, gathering levels). GAMESTART and GENMAPANEL run it."""
+source = "docs/labyrinth-data-tables.md (Stages; GMINIT and GEINIT (玄磨ポイント and the 玄磨パネル))"
+
+[[script]]
+name = "DIG"
+summary = """Spends dig_table_pending_rolls: for each roll of a table it tries the ten slots and gives a slot's item \
+when the drawn value reaches its threshold. FIELD runs it (FIELD@0x11c24)."""
+source = "docs/labyrinth-data-tables.md (Stages; DIINIT (dig tables: the drops of the gathering points))"
+
+[[script]]
+name = "SETOBJ"
+summary = """Places the stage's objects: copies stage_object_type_ids into the live kinds and marks each slot \
+present by difficulty, flags and its kind's mode. FIELD, AIM and RENDERMAP run it, and INIT2 at a load while a field \
+is active."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
+
+[[script]]
+name = "SETROOM"
+summary = """Places the hall art of the floor in play: the records of its labyrinth and floor whose flags allow, on \
+their cell or the cell's room. FIELD and RENDERMAP run it."""
+source = "docs/labyrinth-data-tables.md (Stages; HAINIT (hall art))"
+[script.arguments]
+current_labyrinth_id = "the labyrinth"
+current_floor_number = "the floor"
+
+[[script]]
+name = "SETHALLTEX"
+summary = """Loads the hall art pictures of the floor in play. FIELD, RENDERMAP and INIT2 run it."""
+source = "docs/labyrinth-data-tables.md (Stages; HAINIT (hall art))"
+
+[[script]]
+name = "SETMAPTEX"
+summary = """Loads the floor's pictures: the stage's background, each tile graphic's picture (the stage's, else \
+terrain_tile_default_picture_ids) and the object kinds' pictures, and sets the tint. FIELD and INIT2 run it."""
+source = "docs/labyrinth-data-tables.md (Stages; STINIT (the stage in play))"
