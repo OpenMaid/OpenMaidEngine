@@ -33,6 +33,13 @@ internal static class OmsRebuildCheck
             ? "LOOP:line" + halt[times..]
             : halt;
 
+    /// <summary>The seed of each run's game generator. Op 0x60 draws from it, and a generator seeded from the tick
+    /// count would draw differently in the original and the rebuilt run: 天結いラビリンスマイスター's $2$SC6230 ends in TITLE, which
+    /// picks a title voice with <c>random_modulo</c> into G[0x138161], so the two final states differed by chance.
+    /// Every run starts from this seed, so an equivalent rebuild draws the same values at the same
+    /// instructions.</summary>
+    private const uint RandomSeed = 1;
+
     /// <summary>Serves rebuilt bytes for scripts and the original bytes for every other asset.</summary>
     private sealed class RebuiltAssetStore(IAssetStore inner, Func<AssetEntry, byte[], byte[]> rebuild) : IAssetStore
     {
@@ -161,7 +168,8 @@ internal static class OmsRebuildCheck
             {
                 var waits = new SimulatedClockWaits();
                 session.RunScene(provider.RequireByName(name), table, waits, options, provider,
-                    probed ? new StepRecorder(InsertedStep, () => waits.Discounted++) : null, build);
+                    probed ? new StepRecorder(InsertedStep, () => waits.Discounted++) : null, build,
+                    random: new Ome.Engine.Hosting.CrtRandom(RandomSeed));
             }
             return session.ToJson();
         }
@@ -184,7 +192,7 @@ internal static class OmsRebuildCheck
                 Script script = provider.GetByMountedName(scene)
                     ?? throw new FileNotFoundException($"script is not in the catalogs: {scene}", scene);
                 SceneResult result = session.RunScene(script, table, waits, playOptions,
-                    provider, recorder, build);
+                    provider, recorder, build, random: new Ome.Engine.Hosting.CrtRandom(RandomSeed));
                 return (recorder, result, session.ToJson());
             }
             var a = Play(originalProvider, originalBaseline, options, probed: false);

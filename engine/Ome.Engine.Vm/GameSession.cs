@@ -68,12 +68,15 @@ public sealed partial class GameSession
     /// <param name="presenter">The language the run presents its text in (localization spec §5.2), or null for the
     /// source text. A run with one records the string stores, from the session's, so a drawn string resolves at the
     /// instruction that stored it, as it does in the port (game data export spec §6.4).</param>
+    /// <param name="random">The run's game generator, which op 0x60 draws from (<see cref="CrtRandom"/>), or null for
+    /// one seeded from the tick count, as native seeds its own. Two runs given generators of one seed draw alike, which
+    /// a comparison of two runs needs (OMS gate 3).</param>
     public SceneResult RunScene(Script script, OpcodeTable table, IInputAndWaits waits,
                                 VmOptions? options = null, IScriptProvider? provider = null,
                                 ITraceSink? sink = null,
                                 EngineBuild? build = null, Func<SkipAndAuto, Audio>? audio = null,
                                 Scripting? scripting = null, ITextListener? textListener = null,
-                                TextPresenter? presenter = null)
+                                TextPresenter? presenter = null, CrtRandom? random = null)
     {
         // Each run has its own skip and auto native, and an audio native over it (audio builds one; without it the run
         // plays nothing). The mixer settings are the session's. Its save native reads and writes the session's profile
@@ -86,6 +89,7 @@ public sealed partial class GameSession
             saves: new SavesAndSettings(SharedProfile, NativeDatStore), shell: shell, build: build, skipAndAuto: skip,
             audio: audio?.Invoke(skip)
                    ?? Audio.Silent(skip, AudioMixerSettings, EngineBuilds.ForVm(build, table).Rules.Audio),
+            graphics: random is null ? null : Graphics.Headless(random),
             scripting: scripting);
         if (textListener != null) vm.Text.Listen(textListener);
         if (presenter != null)
