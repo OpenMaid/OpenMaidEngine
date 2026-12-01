@@ -547,7 +547,9 @@ def test_scopes_lint():
     # place's spots; 神のラプソディ a battle's map cells and deployment slots; 珊海王の円環 a battle field's setting,
     # walls, exit areas, objects and cells, and a world's map, zones and sea areas; 天結いキャッスルマイスター a shop's
     # setting and offers, a training drill's pupils, and a stage's objects, enemies and deployment points;
-    # 天冥のコンキスタ a class's battle look, a battle effect's parts, and a map's setting, rows and unit setup.
+    # 天冥のコンキスタ a class's battle look, a battle effect's parts, and a map's setting, rows and unit setup;
+    # 天結いラビリンスマイスター a town's setting and sites, a shop's offers, and a stage's objects, enemies and deployment
+    # points.
     expected = {
         "globals.toml": [("stage", 1, 999, {"enemy": "stage_enemy", "goal": "stage_goal", "object": "stage_object",
                                             "texture": "stage_map_texture"})],
@@ -583,6 +585,10 @@ def test_scopes_lint():
         "globals-tenmei.toml": [("look_class", 11, 973, {"look": "class_look"}),
                                 ("battle_effect", 10, 713, {"part": "battle_effect_part"}),
                                 ("map", 1, 503, {"setting": "map_setting", "row": "map_row", "units": "unit_setup"})],
+        "globals-labyrinth.toml": [("town", 1, 99, {"setting": "town_setting", "site": "town_site"}),
+                                   ("shop", 1, 1, {"offer": "shop_offer"}),
+                                   ("stage", 1, 999, {"object": "stage_object", "enemy": "stage_enemy",
+                                                      "deploy_point": "stage_deploy_point"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

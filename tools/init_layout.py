@@ -663,9 +663,119 @@ TENMEI: dict[str, Leader] = {
     #   image, docs/tenmei-data-tables.md reads it from its listings
 }
 
+# 天結いラビリンスマイスター: found on the executed boot image of tools/init_image.py (docs/labyrinth-data-tables.md,
+# "Tooling").
+LABYRINTH: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0xf02c6, 10000),   # scenes 0 to 6871 (334 base, 19 from $1$, 18 from $2$): the script
+    #   first; the offer context 10000 cells on and the over-screen flag 30000 on (+20000 is never written)
+    "AMINIT2": Leader("GS", 0x20f2c, 100),   # world areas: the name first; 13 records, ids 2..14 (base 11, $1$ 12
+    #   and 13, $2$ empty). The grid is seven arrays of 100 from G[0x63566e]: AMINIT2 writes the two pictures, the
+    #   kind and the map x, y; AMINIT writes the sort key G[0x635736] and the destination G[0x6357fe] on each
+    #   ALLMAP walk
+    "WDINIT": Leader("G", 0x63592a, 100, arrays=(   # world map ornaments 1..15 (12, base only): the picture first;
+        ("G", 0x636032, 5), ("G", 0x636226, 5))),   # the required and hiding flags have one record each
+    # No leader: SHINIT2 (89 bit-sets of bit 4 into item_source_bits G[0x3b0662], $2$ 18, one per item SHINIT offers;
+    #   $1$ empty): its cells are reported alone
+    "ALINIT": Leader("G", 0x637cb6, 1000),   # recipes (270): the product first; the furnace's 1..66 (base) and the
+    #   workshop's 501..725 (base 155, $1$ 24, $2$ 25). Each layer ends with bit-sets into item_source_bits
+    #   G[0x3b0662] (bit 5 for the furnace's products, bit 3 for the workshop's), read as two arrays off the grid
+    "IMINIT": Leader("G", 0x61ce9f, 5000, stride=10, arrays=(   # equipment growth by item id (273, 1001..2768): the
+        ("G", 0x4b395f, 11), ("G", 0x4c1037, 10), ("G", 0x52ee07, 120),   # price of each level leads; a level's twelve
+        ("G", 0x5c15c7, 10), ("G", 0x5d9c67, 5), ("G", 0x5dfe0f, 50))),   # values are written through a local pointer
+    #   (lookup-array-2d … 0x78) ahead of it and its two material counts too, so every array is declared
+    "ORINIT": Leader("GS", 0x20fae, 100),   # the fortunes 1..29 (15, base only): the name first
+    # AFINIT: no leader. Races 1..15, affinity levels 0..11, item categories 0..27 and skill categories 1..14, each by
+    #   its own id, and the race grid G[0x4a8006] (10 a race), written cell by cell; its cells are reported alone
+    "CNINIT": Leader("GS", 0xdc2d, 1000),   # speakers 1..118, a speaker id a unit id: the full name leads; a record's
+    #   CT picture G[0x13818d + id], when it has one, comes first, so each layer shows one write before its first record
+    "EBINIT": Leader("G", 0x13895d, 1000, arrays=(   # units 1..920 and 23 speakers who are no unit: every record writes
+        ("G", 0x3bc934, 15), ("G", 0x3c03cc, 1), ("G", 0x3d9a0c, 1))),   # voice character and sex first, on CNINIT's
+    #   grid (349 mod 1000; the unit arrays are 132 mod 1000). The pictures, the Live2D models and the one-record field
+    #   object type are declared: the inference merges the models into the pictures and misses the last. The tail's
+    #   bit-set writes (EBINIT@0x136cb on) are the item source bits G[0x3b0662 + item], reported as G[0x3b0472] off the
+    #   grid and 39 cells outside. G[0x3c1f24], G[0x3c4a1c] and G[0x3d829c] are read and never written
+    "ITINIT": Leader("GS", 0x18781, 5000),   # items, ids 1..4125: the name first; 463 base, 34 from $1$, 34 from $2$;
+    #   the stat row G[0x46e902] has 12 columns here (no ＣＰ), which init_layout finds by itself
+    "SKINIT": Leader("GS", 0x1e929, 1000, arrays=(   # skills, ids 1..988: the name first; 535 base, 19 and 32 from
+        ("G", 0x489e83, 1), ("G", 0x48aa3b, 1), ("G", 0x49a823, 1))),   # $1$ and $2$; 3, 6 and 33 records, too few to
+    #   win (else the 33 experience rewards show as cells outside)
+    "ILINIT": Leader("GS", 0x1fcb1, 30, stride=5, arrays=(   # conditions 1..27: the five level names; two cells of
+        ("G", 0x49fa69, 1), ("G", 0x49fa87, 1),   # condition 1 come first; the two flags (else one off the grid,
+        ("G", 0x49fb59, 45), ("G", 0x4a009f, 5), ("G", 0x4a0135, 15))),   # the other outside), the stat change per
+    #   level, 9 x 5, the critical step per level and the turn recovery per level, 3 x 5 (else strides 40 and 16, off
+    #   the grid)
+    "COINIT": Leader("G", 0x3dadb8, 3000, group=30, arrays=(   # styles, 30 x character + style (styles 1..29): the sort
+        ("G", 0x3dc528, 15), ("G", 0x3e74f0, 40))),   # key leads; the pictures and voices are written through local
+    #   pointers (lookup-array-2d with a computed column), so their cells are outside every record otherwise
+    "DUINIT": Leader("G", 0x4a02fa, 400, stride=2, also=(0x4a061a,), arrays=(   # bonds 1..34 and 301..307: a record
+        ("G", 0x4a129a, 45),)),   # writes its unit pair first, or for 301..307 its element pair; the stat rows
+    #   (5 levels x 9 columns) are declared, which the inference splits into a stride-40 piece and one off the grid
+    "LAINIT": Leader("GS", 0x10b83, 40),   # terrain kinds: the name first; 36 records, ids 1..39, all in the base.
+    #   The default tile pictures G[0x297567] [20], keyed by tile graphic, follow the records cell by cell and are
+    #   reported outside (12 cells)
+    "OBINIT": Leader("GS", 0x10bab, 100),   # object kinds: the name first; 48 records, ids 1..83 (3 from $2$). The
+    #   array G[0x297770] has one record (kind 16), too few for an array: its cell is reported outside
+    "RTINIT": Leader("G", 0x1416c6, 1000, stride=50, also=(0x1ec526,), arrays=(   # unit routines 1..999, 50 steps an
+        # id, no strings; the move half from G[0x1416c6] (MVRTN) and the battle half from G[0x1ec526] (BTRTN), 14 slots
+        # of 50000 cells each: eight arrays of one cell a step and two of three; most have one record or none, so all
+        # are named (the move half's 0x18aaa6 and the battle half's 0x210f16..0x235906 are neither written nor read and
+        # are left out)
+        ("G", 0x1416c6, 50), ("G", 0x14da16, 50), ("G", 0x159d66, 50), ("G", 0x1660b6, 50), ("G", 0x172406, 50),
+        ("G", 0x17e756, 50), ("G", 0x196df6, 50), ("G", 0x1a3146, 150), ("G", 0x1c7b36, 150),
+        ("G", 0x1ec526, 50), ("G", 0x1f8876, 50), ("G", 0x204bc6, 50), ("G", 0x241c56, 50), ("G", 0x24dfa6, 150),
+        ("G", 0x272996, 150))),
+    "STINIT2": Leader("G", 0x13bcec, 1000, arrays=(   # stages: the labyrinth first; 106 records, ids 11..907 (base 95,
+        ("G", 0x140b0c, 1),)),   # $1$ 5, $2$ 6). G[0x140b0c] holds one cell, stage 21's. The labyrinths' names
+    #   GS[0x10727] [100] are keyed by labyrinth and show as the stray string array GS[0x10713] (stride 2, 7 records);
+    #   G[0x2bc422] [unit][1000] (a unit's stages, 749 cells) is reported outside
+    "HAINIT": Leader("G", 0x298649, 1000, arrays=(   # hall art: the labyrinth first; 158 records, ids 1..158, all in
+        ("G", 0x299db9, 1), ("G", 0x29a1a1, 1), ("G", 0x29a589, 1))),   # the base. Three DRAWMAP switches with one
+    #   record each (DRAWMAP@0x25a, @0x1f4, @0x23e); the required and forbidden flags G[0x29a971] and G[0x29b141],
+    #   two cells an id (SETROOM@0x195, @0x1f8), are found by stride
+    "DIINIT": Leader("G", 0x2acffc, 2000, group=10),   # dig tables, id = 10 x table + slot (table = (object kind -
+    #   31) x 100 + payload): the slot's threshold first; 898 slots (base 836, $1$ 33, $2$ 29), ids 10..1994. The
+    #   layers' bit-sets into the item source bits (G[0x3b0033] and up) are not dig arrays
+    "CDINIT2": Leader("G", 0x2aa372, 200, arrays=(   # field cards 1..133: the kind first; 91 records, all in the base
+        ("G", 0x2aacd2, 3), ("G", 0x2aaf2a, 3),   # the recovery ranges of three values: 3 records each
+        ("G", 0x2ab182, 3), ("G", 0x2ab3da, 3),   # the damage ranges
+        ("G", 0x2ab632, 30))),   # the conditions given, a column a condition: 3 records
+    "MIINIT": Leader("GS", 0x10cd7, 5000, group=5),   # missions, id = 5 x stage + slot (slots 0..4): the name first;
+    #   358 records (base 326, $1$ 14, $2$ 18), ids 55..4535
+    "GMINIT": Leader("GS", 0x121ef, 1000),   # 玄磨ポイント, the points a 古びた石碑 gives: the name first; 120 records, ids
+    #   1..120, all in the base
+    "GEINIT": Leader("GS", 0x13577, 1000),   # 玄磨パネル, the party-wide effects bought with points: the name first; 252
+    #   records (base 120, $1$ 60, $2$ 72), ids 1..355. The panel board G[0x2bba5e] [row][50], keyed by position,
+    #   shows as the † array G[0x2bbbb8] and 111 cells outside: one cell a panel
+    "CVINIT": Leader("G", 0x13912d, 1000, arrays=(   # voice settings 0..32: the default name colour leads
+        ("G", 0x138d45, 1),)),   # each voice character's setting, keyed by voice character (off the setting grid)
+    "OPINIT1": Leader("G", 0x1117c6, 4000, group=100),   # options screen items, 100 x page + item: the tab first; the
+    #   five control arrays from G[0x113706] are keyed 200 x page + item (CONFIG1@0x195e), which no stride expresses,
+    #   so the tool shows them off the grid
+    "OPINIT2": Leader("G", 0x11d346, 40),   # the options screen's pages 1 to 4 and 6 to 13: their order
+    "GSINIT": Leader("GS", 0x6649, 40),   # new-game options 1, 2, 11 to 14, 21 to 23 and 31: the name first
+    "CGINIT": Leader("G", 0xfef4f, 10000, group=250),   # CG gallery cells, 250 x tab + 10 x page + place
+    #   (SETMEMOIR@0x7e): the event first, the variation 10000 on, three alternative unlocks a cell 40000 on
+    "SPINIT": Leader("G", 0x1108bc, 400, group=10),   # replays, 10 x page + slot (HMODE@0xbfc, SETMEMOIR@0x2a4)
+    "MUINIT": Leader("G", 0x110e5f, 100),   # music tracks 1 to 38: the page first (MUINIT@0x0)
+    "SNINIT": Leader("G", 0x11156c, 100, stride=4),   # BGM ranges, four cells a track: column 1 (column 0 is never
+    #   written); the tracks of the appends sit 60 on (INIT2@0x46a)
+    "EUINIT": Leader("G", 0x1116fc, 20, arrays=(   # the extras room's guides 1 to 3: the character first
+        ("G", 0x111760, 5),)),   # five voices a guide (ROOM@0x747)
+    "FAINIT": Leader("G", 0x11d397, 1000),   # objectives 1 to 87: the sort key first; the six flag arrays are three
+    #   cells an id (SETFATE@0xbe)
+    "VIINIT": Leader("G", 0x121dd0, 1000, arrays=(   # glossary entries 1 to 99 and 111 to 115: the sort key first;
+        ("G", 0x1221b8, 60),)),   # six conditions for each of ten lines (INFO@0x1c5, INFOVO@0x113a)
+    "CIINIT": Leader("G", 0x131001, 1000),   # character profiles 1 to 34: the sort key first
+    "BIINIT": Leader("G", 0x136dc2, 1000),   # information topics 1 to 182: the sort key first
+    "TUINIT": Leader("G", 0x13797a, 1000),   # tutorials 1 to 25 and 101: the window's x first
+    "BTANINIT2": Leader("G", 0x4a889e, 1000, stride=6, arrays=(   # battle animations 1..768, six parts an id, no
+        ("G", 0x4aa00e, 6), ("G", 0x4ab77e, 1))),   # strings; 328 base, 7 from $1$, 13 from $2$; arrays back to back
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
-                               "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI}.get(paths.CONTEXT.profile_id, {})
+                               "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
+                               "labyrinth": LABYRINTH}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 
