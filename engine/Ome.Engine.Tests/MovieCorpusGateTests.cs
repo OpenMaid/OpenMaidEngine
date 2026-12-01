@@ -121,13 +121,15 @@ public class MovieCorpusGateTests
     }
 
     [Fact]
-    public void DiscoverySelectsMoviesByPackHeaderRegardlessOfName()
+    public void DiscoverySelectsMoviesByContainerSignatureRegardlessOfName()
     {
         byte[] movie = SyntheticPayload(16, 16);
         var store = new NamedStore(new Dictionary<string, byte[]>
         {
             ["OPENING.MPG"] = movie,
             ["EFFECT.AGF"] = movie,
+            ["OP.MP4"] = [0, 0, 0, 0x18, .. "ftypmp42"u8, 0, 0, 0, 0],
+            ["LOGO.WMV"] = [0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11, 0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c],
             ["STILL.AGF"] = "ACIF"u8.ToArray(),
             ["VOICE.OGG"] = "OggS"u8.ToArray(),
             ["SHORT.MPG"] = [0, 0, 1],
@@ -141,11 +143,13 @@ public class MovieCorpusGateTests
             Packed(4, "VOICE.OGG"),
             Packed(5, "SHORT.MPG"),
             new(6, new AssetEntry("PLACEHOLDER.MPG", "DATA1.ALF", 0, movie.Length, IsPlaceholder: true)),
+            Packed(7, "OP.MP4"),
+            Packed(8, "LOGO.WMV"),
         ];
 
-        IReadOnlyList<PackedAssetEntry> found = MovieCorpusDiscovery.DiscoverMpegMovies(assets, store);
+        IReadOnlyList<PackedAssetEntry> found = MovieCorpusDiscovery.DiscoverMovies(assets, store);
 
-        Assert.Equal(["OPENING.MPG", "EFFECT.AGF"], found.Select(packed => packed.Asset.Name));
+        Assert.Equal(["OPENING.MPG", "EFFECT.AGF", "OP.MP4", "LOGO.WMV"], found.Select(packed => packed.Asset.Name));
         Assert.DoesNotContain("PLACEHOLDER.MPG", store.Opened);
     }
 

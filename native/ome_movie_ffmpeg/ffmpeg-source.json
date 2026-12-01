@@ -9,8 +9,8 @@
   "signing_key_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8",
   "license": "LGPL-2.1-or-later",
   "license_file": "COPYING.LGPLv2.1",
-  "sdk_revision": 1,
-  "mirror_version": "ome-8.1.3-mpeg1-r1",
+  "sdk_revision": 2,
+  "mirror_version": "ome-8.1.3-r2",
   "configure_flags": [
     "--disable-everything",
     "--disable-autodetect",
@@ -22,9 +22,9 @@
     "--disable-debug",
     "--disable-static",
     "--enable-shared",
-    "--enable-demuxer=mpegps,mpegvideo",
-    "--enable-decoder=mpeg1video,mp1,mp1float,mp2,mp2float",
-    "--enable-parser=mpegvideo,mpegaudio"
+    "--enable-demuxer=mpegps,mpegvideo,mov,asf,xwma,wav",
+    "--enable-decoder=mpeg1video,mp1,mp1float,mp2,mp2float,h264,aac,wmv2,wmav2",
+    "--enable-parser=mpegvideo,mpegaudio,h264,aac"
   ],
   "target_configure_flags": {
     "linux-x64": [

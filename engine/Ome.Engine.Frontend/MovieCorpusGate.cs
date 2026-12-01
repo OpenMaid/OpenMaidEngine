@@ -49,19 +49,18 @@ internal sealed record MovieCorpusReport(
 
 internal static class MovieCorpusDiscovery
 {
-    private static ReadOnlySpan<byte> MpegPackStart => [0, 0, 1, 0xba];
-
-    public static IReadOnlyList<PackedAssetEntry> DiscoverMpegMovies(
+    public static IReadOnlyList<PackedAssetEntry> DiscoverMovies(
         Sys4AssetCatalog catalog, IAssetStore store)
-        => DiscoverMpegMovies(catalog.EnumerateAssets(), store);
+        => DiscoverMovies(catalog.EnumerateAssets(), store);
 
-    /// <summary>Selects movies by their MPEG pack header rather than their name: Himegari stores them under
-    /// <c>.AGF</c> names (shared with still images) and Kamidori under <c>.MPG</c> names.</summary>
-    public static IReadOnlyList<PackedAssetEntry> DiscoverMpegMovies(
+    /// <summary>Selects movies by their container's signature rather than their name (<see cref="MovieContainers"/>):
+    /// Himegari stores MPEG program streams under <c>.AGF</c> names (shared with still images), Kamidori under
+    /// <c>.MPG</c> names, and 天冥のコンキスタ MP4 and ASF under <c>.MP4</c> and <c>.WMV</c>.</summary>
+    public static IReadOnlyList<PackedAssetEntry> DiscoverMovies(
         IEnumerable<PackedAssetEntry> assets, IAssetStore store)
     {
         var movies = new List<PackedAssetEntry>();
-        Span<byte> signature = stackalloc byte[4];
+        Span<byte> signature = stackalloc byte[MovieContainers.SignatureLength];
         foreach (var packed in assets)
         {
             if (packed.Asset.IsPlaceholder) continue;
@@ -73,7 +72,7 @@ internal static class MovieCorpusDiscovery
                 if (read == 0) break;
                 length += read;
             }
-            if (length == signature.Length && signature.SequenceEqual(MpegPackStart)) movies.Add(packed);
+            if (MovieContainers.Identify(signature[..length]) != MovieContainer.None) movies.Add(packed);
         }
         return movies;
     }
@@ -152,7 +151,11 @@ internal sealed class MovieCorpusGate
             phase.Stop();
             readMs = phase.ElapsedMilliseconds;
             payloadBytes = payload.Bytes.LongLength;
-            if (!MovieCorpusDiscovery.TryReadSequenceDimensions(payload.Bytes, out expectedWidth, out expectedHeight))
+            // An MPEG stream's sequence header gives its dimensions apart from the decoder; an MP4's or an ASF's are
+            // the decoder's alone (ExpectedWidth and ExpectedHeight 0 in the report).
+            bool mpeg = MovieContainers.Identify(payload.Bytes) == MovieContainer.MpegProgramStream;
+            if (mpeg && !MovieCorpusDiscovery.TryReadSequenceDimensions(payload.Bytes, out expectedWidth,
+                    out expectedHeight))
                 throw new InvalidDataException("MPEG sequence header was not found");
 
             phase.Restart();
@@ -168,7 +171,7 @@ internal sealed class MovieCorpusGate
             hasAudio = info.HasAudio;
             audioSampleRate = info.AudioSampleRate;
             audioChannels = info.AudioChannels;
-            if (width != expectedWidth || height != expectedHeight)
+            if (mpeg && (width != expectedWidth || height != expectedHeight))
                 throw new InvalidDataException(
                     $"decoder dimensions {width}x{height} differ from MPEG sequence {expectedWidth}x{expectedHeight}");
             if (width <= 0 || height <= 0 || stopTimeMs <= 0

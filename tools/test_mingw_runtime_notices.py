@@ -11,7 +11,7 @@ import mingw_runtime_notices as notices
 GCC = "/usr/lib/gcc/x86_64-w64-mingw32/13-posix"
 SYSROOT = f"{GCC}/../../../../x86_64-w64-mingw32/lib"
 ROOTS = ("/usr/lib/gcc/x86_64-w64-mingw32/13-posix", "/usr/x86_64-w64-mingw32/lib")
-SDK = "/work/build/ffmpeg-sdk/ome-ffmpeg-8.1.3-mpeg1-r1-win64-lgpl-shared/lib"
+SDK = "/work/build/ffmpeg-sdk/ome-ffmpeg-8.1.3-r2-win64-lgpl-shared/lib"
 
 
 def link_map(*members: str, loads: tuple[str, ...] = ()) -> str:

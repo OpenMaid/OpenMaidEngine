@@ -38,10 +38,10 @@ public sealed class ResourceMap
     public AssetEntry? ResolveVoice(long resourceId)
         => ResolveTypedPacked(resourceId, "voice", "an OGG/WAV record", IsAudio);
 
-    /// <summary>Resolve a universal packed SYS4INI/AAI id to an AGF- or MPG-named movie record.
-    /// ReadMovie validates the MPEG signature because still images also use AGF.</summary>
+    /// <summary>Resolve a universal packed SYS4INI/AAI id to an AGF-, MPG-, MP4- or WMV-named movie record.
+    /// ReadMovie validates the container's signature because still images also use AGF.</summary>
     public AssetEntry? ResolveMovie(long resourceId)
-        => ResolveTypedPacked(resourceId, "movie", "an AGF/MPG record", IsMovie);
+        => ResolveTypedPacked(resourceId, "movie", "an AGF/MPG/MP4/WMV record", IsMovie);
 
     /// <summary>Resolve a universal packed SYS4INI/AAI id to a Direct3D .X mesh record (AGE 4.38D, op 0x329).
     /// </summary>
@@ -211,16 +211,17 @@ public sealed class ResourceMap
         return new AudioPayload(entry.Name, _store.ReadAll(entry));
     }
 
-    /// <summary>Read a catalog-resolved MPEG program-stream movie through the same loose-first VFS as
-    /// scripts, graphics, and audio. AGE games use both .AGF and .MPG basenames; the MPEG pack start
-    /// code remains the authoritative payload check.</summary>
+    /// <summary>Read a catalog-resolved movie through the same loose-first VFS as scripts, graphics, and audio.
+    /// AGE games store MPEG program streams under .AGF and .MPG basenames, and AGE 4.82J MP4 and ASF under .MP4 and
+    /// .WMV; the container's signature (<see cref="MovieContainers"/>) remains the authoritative payload check.
+    /// </summary>
     public MoviePayload ReadMovie(AssetEntry entry)
     {
         if (entry.IsPlaceholder)
             throw new InvalidDataException($"placeholder movie asset: {entry.Name}");
         byte[] bytes = _store.ReadAll(entry);
-        if (bytes.Length < 4 || bytes[0] != 0 || bytes[1] != 0 || bytes[2] != 1 || bytes[3] != 0xba)
-            throw new InvalidDataException($"not an MPEG program stream: {entry.Name}");
+        if (MovieContainers.Identify(bytes) == MovieContainer.None)
+            throw new InvalidDataException($"not an MPEG program stream, MP4 or ASF movie: {entry.Name}");
         return new MoviePayload(entry.Name, bytes);
     }
 
@@ -230,9 +231,12 @@ public sealed class ResourceMap
         || entry.Name.EndsWith(".WAV", StringComparison.OrdinalIgnoreCase)
         || entry.Name.EndsWith(".XWM", StringComparison.OrdinalIgnoreCase);
 
+    // AGE 4.82J's movies are .MP4 and .WMV (docs/engine-re.md, "The movies are H.264 and Windows Media").
     private static bool IsMovie(AssetEntry entry)
         => entry.Name.EndsWith(".AGF", StringComparison.OrdinalIgnoreCase)
-        || entry.Name.EndsWith(".MPG", StringComparison.OrdinalIgnoreCase);
+        || entry.Name.EndsWith(".MPG", StringComparison.OrdinalIgnoreCase)
+        || entry.Name.EndsWith(".MP4", StringComparison.OrdinalIgnoreCase)
+        || entry.Name.EndsWith(".WMV", StringComparison.OrdinalIgnoreCase);
 
     private AssetEntry? ResolveTypedPacked(long resourceId, string kind, string expected,
                                             Func<AssetEntry, bool> matches)

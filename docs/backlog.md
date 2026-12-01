@@ -767,14 +767,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     no driven run has reached; the leaves were looked at only lowered offline from HAPPA.CMO and FIRE.CMO. Done when
     a stage with weather 3 or 4 is compared with native, and the leaves are depth-tested as native's are unless that
     comparison shows the difference cannot be seen.
-  - **The movies need an FFmpeg SDK with more codecs.** Its eight `.MP4`s are H.264 with AAC (mp42), and LOGO.WMV is ASF
-    with WMV2 and WMA v2; the shim's SDK (`native/ome_movie_ffmpeg/ffmpeg-source.json`) decodes only MPEG-1. It needs
-    the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders, in a new
-    `deps-ffmpeg` release, which the workflow publishes only when dispatched, and H.264 and AAC are the user's decision.
-    The resource map takes only `.AGF` and `.MPG` as movies too (`ResourceMap.IsMovie`; `ReadMovie` wants an MPEG
-    program stream), so the port never opens LOGO.WMV and its `SAVE.DAT` never marks it seen (unlock `0x200e`), as
-    native's does once LOGO has played it (`engine-re.md`, the triage's step 7). Done when the shim opens all nine and
-    decodes a frame and audio of each, and a run marks LOGO.WMV seen.
+  - **A release cannot play its movies yet.** The resource map takes its MP4 and ASF movies, and revision 2 of the
+    FFmpeg SDK's pin (`native/ome_movie_ffmpeg/ffmpeg-source.json`, `ome-8.1.3-r2`) adds their codecs, by the user's
+    decision of 2026-11-30 (`engine-re.md`, "The movies are H.264 and Windows Media"); a build of its components
+    decoded all nine in WSL, and a dev build with a full FFmpeg plays LOGO and marks LOGO.WMV seen (unlock `0x200e`),
+    as native does. But the dependency manifests pin revision 1 until the `ffmpeg-sdk` workflow, dispatched with
+    `publish` on the user's word, drafts the release `deps-ffmpeg-ome-8.1.3-r2` and the user publishes it. Done when
+    the manifests pin revision 2 and the installed-movie gate passes with it on Himegari (213), Kamidori (280) and
+    天冥のコンキスタ (9).
   - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
     a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
     a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
@@ -873,10 +873,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     sound-effect channels, XAudio2's volume law, the BGM's music route through the catalog's track list, the xWMA
     decoder and the sound ops `0x35b`, `0x35c`, `0x35d`, `0x35f` and `0x360` (each row's "The port:"). What departs:
     - **The release cannot play xWMA yet.** `ome_sound_decode` needs FFmpeg's `xwma` and `wav` demuxers and its
-      `wmav2` decoder, which the pinned SDK (`ffmpeg-source.json`, `ome-8.1.3-mpeg1-r1`) leaves out, so 11,573 voices
-      and 9 BGM tracks are silent in a release; a dev build plays them against a full SDK. Done when the SDK's
-      revision 2 adds the three to `configure_flags` (the `ffmpeg-sdk` workflow, run on the user's word), the pin
-      names it, and a release plays `BGM002.XWM`.
+      `wmav2` decoder, which revision 2 of the SDK's pin (`ffmpeg-source.json`, `ome-8.1.3-r2`) adds, but the
+      dependency manifests pin revision 1, which leaves them out, so 11,573 voices and 9 BGM tracks are silent in a
+      release; a dev build plays them against a full SDK. Done when the manifests pin revision 2 (with 天冥のコンキスタ's
+      movie item) and a release plays `BGM002.XWM`.
     - **The first pass ends at the loop's end.** Godot's wave stream has one loop region, so a first pass that ends
       elsewhere than the loop is not kept; every track's row of `global-int 0x1a1387` ends both at the same place.
       A track played without a loop ignores the first pass's end too.

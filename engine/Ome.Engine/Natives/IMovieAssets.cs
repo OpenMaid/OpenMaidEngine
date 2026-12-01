@@ -8,7 +8,8 @@ public interface IMovieAssets
     /// <summary>The movie a packed resource id names (ops 0x20f, 0x236, 0x241 and 0x24d), or null when there is none.</summary>
     AssetEntry? Resolve(long resourceId);
 
-    /// <summary>The movie's file. Throws when it cannot be read or is not an MPEG program stream.</summary>
+    /// <summary>The movie's file. Throws when it cannot be read or is not an MPEG program stream, MP4 or ASF movie.
+    /// </summary>
     MoviePayload Read(AssetEntry movie);
 }
 

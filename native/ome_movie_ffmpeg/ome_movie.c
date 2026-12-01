@@ -467,7 +467,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
     int result = open_format_context(movie, &movie->video_io_state,
         &movie->video_io, &movie->video_format);
     if (result < 0) {
-        set_error(movie, "open MPEG program stream", result);
+        set_error(movie, "open movie", result);
         goto failure;
     }
     movie->timeline_origin_ms = determine_timeline_origin_ms(movie->video_format);
@@ -475,7 +475,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
     const AVCodec *video_decoder = NULL;
     result = av_find_best_stream(movie->video_format, AVMEDIA_TYPE_VIDEO, -1, -1, &video_decoder, 0);
     if (result < 0 || video_decoder == NULL) {
-        set_error(movie, "find MPEG video stream", result < 0 ? result : AVERROR_DECODER_NOT_FOUND);
+        set_error(movie, "find video stream", result < 0 ? result : AVERROR_DECODER_NOT_FOUND);
         goto failure;
     }
     movie->video_stream_index = result;
@@ -500,7 +500,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
     }
     result = avcodec_open2(movie->video_codec, video_decoder, NULL);
     if (result < 0) {
-        set_error(movie, "open MPEG-1 video decoder", result);
+        set_error(movie, "open video decoder", result);
         goto failure;
     }
     movie->width = movie->video_codec->width;
@@ -517,7 +517,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
     int64_t duration_ms = 0;
     result = rewind_for_decode(movie, stream);
     if (result < 0) {
-        set_error(movie, "rewind MPEG stream for duration scan", result);
+        set_error(movie, "rewind movie for duration scan", result);
         goto failure;
     }
     result = determine_duration(movie, stream, &duration_ms);
@@ -528,7 +528,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
     movie->stop_time_ms = duration_ms;
     result = rewind_for_decode(movie, stream);
     if (result < 0) {
-        set_error(movie, "rewind MPEG stream", result);
+        set_error(movie, "rewind movie", result);
         goto failure;
     }
 
@@ -554,13 +554,13 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
         result = open_format_context(movie, &movie->audio_io_state,
             &movie->audio_io, &movie->audio_format);
         if (result < 0) {
-            set_error(movie, "open MPEG audio program stream", result);
+            set_error(movie, "open movie for audio", result);
             goto failure;
         }
         result = av_find_best_stream(movie->audio_format, AVMEDIA_TYPE_AUDIO,
             -1, -1, &audio_decoder, 0);
         if (result < 0 || audio_decoder == NULL) {
-            set_error(movie, "find MPEG audio stream",
+            set_error(movie, "find audio stream",
                 result < 0 ? result : AVERROR_DECODER_NOT_FOUND);
             goto failure;
         }
@@ -583,7 +583,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
         }
         result = avcodec_open2(movie->audio_codec, audio_decoder, NULL);
         if (result < 0) {
-            set_error(movie, "open MPEG audio decoder", result);
+            set_error(movie, "open audio decoder", result);
             goto failure;
         }
         movie->audio_sample_rate = movie->audio_codec->sample_rate;
@@ -609,7 +609,7 @@ int32_t OME_MOVIE_CALL ome_movie_open(const uint8_t *bytes, size_t length,
         }
         result = rewind_audio_for_decode(movie, audio_stream);
         if (result < 0) {
-            set_error(movie, "rewind MPEG audio stream", result);
+            set_error(movie, "rewind audio stream", result);
             goto failure;
         }
         movie->audio_packet = av_packet_alloc();
@@ -650,12 +650,12 @@ int32_t OME_MOVIE_CALL ome_movie_seek(ome_movie *movie, int64_t position_ms) {
 
     int result = seek_video_for_decode(movie, position_ms);
     if (result < 0) {
-        set_error(movie, "seek MPEG video stream", result);
+        set_error(movie, "seek video stream", result);
         return OME_MOVIE_ERROR;
     }
     result = seek_audio_for_decode(movie, position_ms);
     if (result < 0) {
-        set_error(movie, "seek MPEG audio stream", result);
+        set_error(movie, "seek audio stream", result);
         return OME_MOVIE_ERROR;
     }
     return 0;
@@ -736,7 +736,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_video(ome_movie *movie,
             if (!movie->video_decoder_draining) {
                 result = avcodec_send_packet(movie->video_codec, NULL);
                 if (result < 0 && result != AVERROR_EOF) {
-                    set_error(movie, "flush MPEG-1 video decoder", result);
+                    set_error(movie, "flush video decoder", result);
                     return OME_MOVIE_ERROR;
                 }
                 movie->video_decoder_draining = 1;
@@ -753,7 +753,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_video(ome_movie *movie,
                 break;
             }
             if (result < 0) {
-                set_error(movie, "read MPEG video packet", result);
+                set_error(movie, "read video packet", result);
                 return OME_MOVIE_ERROR;
             }
             if (movie->video_packet->stream_index != movie->video_stream_index) {
@@ -769,7 +769,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_video(ome_movie *movie,
         if (result == AVERROR_INVALIDDATA && movie->video_seek_preroll)
             continue;
         if (result < 0) {
-            set_error(movie, "send MPEG video packet", result);
+            set_error(movie, "send video packet", result);
             return OME_MOVIE_ERROR;
         }
     }
@@ -804,6 +804,11 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
             } else {
                 *out_pts_ms = rescale_ms_down(timestamp, movie->audio_time_base)
                               - movie->timeline_origin_ms;
+                /* A frame without a timestamp, as the last one a drained WMA decoder gives, follows the last frame
+                 * that had one by the samples decoded since, not the stream's start by every sample decoded: an
+                 * ASF's audio can start after its stream's start time (LOGO.WMV's at 86 ms). */
+                movie->audio_fallback_origin_ms = *out_pts_ms;
+                movie->decoded_audio_sample_count = 0;
             }
             if (*out_pts_ms < 0) *out_pts_ms = 0;
 
@@ -812,7 +817,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
                 (const uint8_t **)movie->audio_frame->extended_data,
                 movie->audio_frame->nb_samples);
             if (converted < 0) {
-                set_error(movie, "convert MPEG audio to stereo PCM", converted);
+                set_error(movie, "convert audio to stereo PCM", converted);
                 return OME_MOVIE_ERROR;
             }
             *out_frame_count = converted;
@@ -841,7 +846,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
             if (!movie->audio_decoder_draining) {
                 result = avcodec_send_packet(movie->audio_codec, NULL);
                 if (result < 0 && result != AVERROR_EOF) {
-                    set_error(movie, "flush MPEG audio decoder", result);
+                    set_error(movie, "flush audio decoder", result);
                     return OME_MOVIE_ERROR;
                 }
                 movie->audio_decoder_draining = 1;
@@ -858,7 +863,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
                 break;
             }
             if (result < 0) {
-                set_error(movie, "read MPEG audio packet", result);
+                set_error(movie, "read audio packet", result);
                 return OME_MOVIE_ERROR;
             }
             if (movie->audio_packet->stream_index != movie->audio_stream_index) {
@@ -874,7 +879,7 @@ int32_t OME_MOVIE_CALL ome_movie_decode_audio(ome_movie *movie,
         if (result == AVERROR_INVALIDDATA && movie->audio_seek_preroll)
             continue;
         if (result < 0) {
-            set_error(movie, "send MPEG audio packet", result);
+            set_error(movie, "send audio packet", result);
             return OME_MOVIE_ERROR;
         }
     }

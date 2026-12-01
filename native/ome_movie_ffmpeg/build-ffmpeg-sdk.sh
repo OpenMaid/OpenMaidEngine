@@ -4,7 +4,7 @@
 #   build-ffmpeg-sdk.sh <linux-x64|win64> [output-directory]
 #
 # Inputs:  ffmpeg-source.json (source pin, configure flags), dependency-linux-x64.json (glibc baseline).
-# Outputs: <output>/ome-ffmpeg-<version>-mpeg1-r<rev>-<target>-lgpl-shared.{tar.xz|zip}, its .sha256, and
+# Outputs: <output>/ome-ffmpeg-<version>-r<rev>-<target>-lgpl-shared.{tar.xz|zip}, its .sha256, and
 #          <output>/BUILD-CONFIG-<target>.txt. The SDK keeps the include/ lib/ bin/ LICENSE.txt layout the
 #          bootstraps consume and adds BUILD-CONFIG.txt (win64 also MinGW-w64-runtime-COPYING.txt). Linux must
 #          run in a glibc-2.28 (manylinux_2_28) environment; win64 cross-compiles with the MinGW-w64 toolchain

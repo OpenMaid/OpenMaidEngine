@@ -2327,10 +2327,17 @@ scripts run one reads its row first.
   with H.264 video and AAC audio; LOGO.WMV is ASF with WMV2 video and Windows Media Audio V8 (WMA version 2). LOGO
   plays LOGO.WMV (`0x200e`, op `0x20f`); OP, ED and the appends' ED play the opening and the endings by their
   caller's id and HMODE one its locals name (op `0x20f`); CAMP plays ALTAR0 and ALTAR1, PRECC and SHOWRECRUIT AURA,
-  FIELD FEATHER (op `0x236`), and CALLBACK_LOAD a saved one again (ops `0x236`, `0x241`). The port plays movies
-  through its FFmpeg library, whose build reads MPEG-1 only (`native/ome_movie_ffmpeg/ffmpeg-source.json`). The port:
-  add the `mov` and `asf` demuxers, the `h264` decoder and parser, and the `aac`, `wmv2` and `wmav2` decoders to that
-  build. Test: the library opens each of the nine and decodes its first frame and audio.
+  FIELD FEATHER (op `0x236`), and CALLBACK_LOAD a saved one again (ops `0x236`, `0x241`). The port: the resource map
+  takes `.MP4` and `.WMV` records as movies and tells an MPEG program stream, an MP4 and an ASF apart by their first
+  bytes (`MovieContainers`), and its FFmpeg library's build has the `mov` and `asf` demuxers, the `h264` and `aac`
+  decoders and parsers, and the `wmv2` and `wmav2` decoders from its revision 2
+  (`native/ome_movie_ffmpeg/ffmpeg-source.json`). The movies are 1600 by 900, 904 (LOGO) or 912 (OP, ED), and 400 by
+  400 (AURA); ALTAR0's, ALTAR1's, AURA's and FEATHER's audio tracks are silent. LOGO.WMV's audio starts at 86 ms and
+  its drained decoder's last frame has no timestamp, so the library times such a frame from the last one that had a
+  timestamp, by the samples decoded since. Test (`MovieOpcodeTests`): each of the nine resolves, reads as MP4 or ASF,
+  and the library decodes a frame and audio of each; the movie corpus gate decodes all of them, their timestamps
+  never going back (`--expected-count 9`; 2026-11-30, against a full FFmpeg build, and revision 2's components built
+  in WSL decode them alike).
 - **The meshes are `.CMO`** (op `0x329`, with ops `0x32d`, `0x32e`, `0x32f` and `0x33f`). `gfx_mesh_load_cmo@0x4cdc80`
   loads a mesh only when its name ends in `.CMO` (compared without case), through DirectX Tool Kit's
   `Model::CreateFromCMO` (`0x509cb0`), and loads a material's texture from the catalog by the name the file gives.
@@ -2395,8 +2402,9 @@ material's texture name alone, upper-cased, against the catalog's names without 
   other's thumbnail; the saves each then makes on the loaded page (slot 2) differ from each other only in the time,
   and each differs from the save it loaded by the same 8 rows (surfaces `0x13`, `0xc3`, `0xc4` and `0xc6` made;
   globals `0x3ef`, `0x1777`, `0x1b5f` and `font_setup_state`). The shared `SAVE.DAT`s after the
-  cross loads hold the same cells and unlocks. One unlock differs on a fresh run: native marks LOGO.WMV (`0x200e`)
-  seen when LOGO plays it, and the port, which reads no `.WMV` (the movies' row above), never opens it.
+  cross loads hold the same cells and unlocks. Both mark LOGO.WMV (`0x200e`) seen when LOGO plays it: the port since
+  it reads MP4 and ASF movies (the movies' row above), with an FFmpeg library that has revision 2's codecs (a port
+  run to the title on 2026-11-30 left it seen, as native's opening run does).
   `save-diff` leaves out the padding of a `0x300` record (`NativeGfxSaveLayout.IsPadding`), which native never
   writes, so it holds stack or heap residue. `Profiles/tenmei.json` writes since.
 
@@ -2537,8 +2545,9 @@ game whose scripts run one reads its row first.
   of `BGM052` to `BGM054` is `WAVE_FORMAT_EXTENSIBLE` with the subformat `0x161`; the other 25 BGM tracks and all
   182 sound effects are PCM. The port: a clip is `AudioEncoding.Wma` when it is a RIFF `XWMA` file or a `WAVE` whose
   format is `0x161` (or extensible with that subformat), and the front end decodes it whole to 16-bit PCM through the
-  project's FFmpeg library (`ome_sound_decode`, ABI 4). The release's FFmpeg build has neither the `xwma` demuxer nor
-  the `wmav2` decoder yet (`docs/backlog.md`).
+  project's FFmpeg library (`ome_sound_decode`, ABI 4), whose build has the `xwma` and `wav` demuxers and the
+  `wmav2` decoder from its revision 2 (`native/ome_movie_ffmpeg/ffmpeg-source.json`). Test: a build of revision 2's
+  components decodes `BGM002`, `BGM052` and `BGM053` whole (2026-11-30).
 - **Three more `SYS4REG.INI` keys.** The loader (`0x4f28b0`) and the writer (`0x4f4440`) bind `display:WinWidth`,
   `WinHeight` and `WindowFlexible` after `MultiSample`, each registered as 0 (`0x4ee230`): the client's size, which
   `display_size_window_game_area@0x448160` stores, and whether the window has a sizing frame. A native run writes the

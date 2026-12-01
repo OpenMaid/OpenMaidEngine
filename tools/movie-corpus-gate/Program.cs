@@ -41,9 +41,9 @@ Environment.SetEnvironmentVariable("OME_FFMPEG_NATIVE_DIR", nativeDirectory);
 var catalog = Sys4AssetCatalog.Load(sys4Ini);
 var store = new Sys4AssetStore(catalog, gameRoot, assetOptions.LooseRoots.ToArray());
 var resources = new ResourceMap(catalog, store);
-Console.WriteLine($"discovering MPEG program streams in {gameRoot} " +
+Console.WriteLine($"discovering movies (MPEG program streams, MP4 and ASF) in {gameRoot} " +
                   $"(loose roots: {string.Join(", ", assetOptions.LooseRoots)})...");
-var discovered = MovieCorpusDiscovery.DiscoverMpegMovies(catalog, store);
+var discovered = MovieCorpusDiscovery.DiscoverMovies(catalog, store);
 var inputs = discovered.Select(packed => new MovieCorpusInput(
     packed.PackedId, packed.Asset.Name, () => resources.ReadMovie(packed.Asset))).ToArray();
 Console.WriteLine($"discovered {inputs.Length} movies; decoding every frame without presentation waits");

@@ -84,8 +84,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
             "https://github.com/OpenMaid/OpenMaidEngine/releases/download/"
             f"deps-ffmpeg-{source['mirror_version']}"
         )
-        self.assertRegex(source["mirror_version"], r"^ome-\d+\.\d+\.\d+-mpeg1-r\d+$")
-        self.assertEqual(f"ome-{source['version']}-mpeg1-r{source['sdk_revision']}", source["mirror_version"])
+        self.assertRegex(source["mirror_version"], r"^ome-\d+\.\d+\.\d+-r\d+$")
+        self.assertEqual(f"ome-{source['version']}-r{source['sdk_revision']}", source["mirror_version"])
         self.assertEqual(f"https://ffmpeg.org/releases/{source['archive']}", source["url"])
         self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")
         self.assertEqual("LGPL-2.1-or-later", source["license"])

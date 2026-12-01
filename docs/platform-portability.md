@@ -308,22 +308,27 @@ VM op 0x236 (non-modal) / op 0x20f (modal) / op 0x24d (green-mask transition)
   -> timestamped stereo float PCM -> MovieAudioFeed -> IAudioStreamDevice (Godot: an AudioStreamGenerator per playback)
 ```
 
-Everything before and after the selected decoder is portable. The replacement decision is an in-process FFmpeg
-backend behind a project-owned C ABI, not raw FFmpeg structs in Godot/C# and not a subprocess. Since 2026-10-06 the
-shim links a **project-built minimal FFmpeg 8.1.3** (step 6 of
-`docs/superpowers/plans/2026-10-05-github-cicd-refit.md`): `build-ffmpeg-sdk.sh` builds the official,
-signature-checked release tarball pinned in `ffmpeg-source.json`, unmodified, with every component disabled except
-the MPEG program-stream demuxer, the raw `mpegvideo` demuxer that labels PES video during probing, the MPEG-1 video
-and Layer I/II audio decoders, their parsers, `swscale`, and `swresample` — no external libraries, no programs, LGPL
-version 2.1 or later. Each target manifest pins its SDK by exact URL, byte size, and SHA-256; this repository's
-release `deps-ffmpeg-ome-8.1.3-mpeg1-r1` holds both SDKs, the exact source tarball they were built from, and each
-target's `BUILD-CONFIG.txt` (configure line and toolchain). The Linux SDK rebuilds byte-identically; the Windows SDK
-differs between builds only in the PE timestamps and checksums MinGW stamps at link time. The five runtime libraries
-total about 4.3 MB, against 109 MB for the previous BtbN `lgpl-shared` build (FFmpeg `n8.1.2-44-g7c533d0f86` plus
-about 50 bundled external libraries under LGPL v3), which the project used until 2026-10-06. Changing the pin
-requires a new `deps-ffmpeg-*` release and a rerun of the complete installed-movie gate for both profiles. The shim
-dynamically links `libavformat`, `libavcodec`, `libavutil`, `libswscale`, and `libswresample`. Release artifacts
-must carry the matching FFmpeg source/configuration and notices required by FFmpeg's [license
+Everything before and after the selected decoder is portable. The replacement decision is an in-process FFmpeg backend
+behind a project-owned C ABI, not raw FFmpeg structs in Godot/C# and not a subprocess. Since 2026-10-06 the shim links a
+**project-built minimal FFmpeg 8.1.3** (step 6 of `docs/superpowers/plans/2026-10-05-github-cicd-refit.md`):
+`build-ffmpeg-sdk.sh` builds the official, signature-checked release tarball pinned in `ffmpeg-source.json`, unmodified,
+with every component disabled except what the games' movies and sounds need, `swscale`, and `swresample` — no external
+libraries, no programs, LGPL version 2.1 or later. Revision 1 had the MPEG program-stream demuxer, the raw `mpegvideo`
+demuxer that labels PES video during probing, the MPEG-1 video and Layer I/II audio decoders and their parsers, for
+Himegari's and Kamidori's movies. Revision 2 (`ome-8.1.3-r2`) adds FFmpeg's own decoders for AGE 4.72's and 4.82J's
+media: the `mov` demuxer with the `h264` and `aac` decoders and parsers for 天冥のコンキスタ's MP4 movies, the `asf` demuxer
+with the `wmv2` and `wmav2` decoders for its LOGO.WMV, and the `xwma` and `wav` demuxers for 封緘のグラセスタ's xWMA voices and
+BGM (`docs/engine-re.md`, "The movies are H.264 and Windows Media" and "xWMA"). H.264, AAC and the Windows Media formats
+may be covered by patents in some countries, and FFmpeg's licence grants no patent rights; the user decided on
+2026-11-30 to ship their decoders, since the project takes no money. Each target manifest pins its SDK by exact URL,
+byte size, and SHA-256; this repository's release `deps-ffmpeg-ome-8.1.3-mpeg1-r1` holds both SDKs, the exact source
+tarball they were built from, and each target's `BUILD-CONFIG.txt` (configure line and toolchain). The Linux SDK
+rebuilds byte-identically; the Windows SDK differs between builds only in the PE timestamps and checksums MinGW stamps
+at link time. The five runtime libraries total about 4.3 MB, against 109 MB for the previous BtbN `lgpl-shared` build
+(FFmpeg `n8.1.2-44-g7c533d0f86` plus about 50 bundled external libraries under LGPL v3), which the project used until
+2026-10-06. Changing the pin requires a new `deps-ffmpeg-*` release and a rerun of the complete installed-movie gate for
+both profiles. The shim dynamically links `libavformat`, `libavcodec`, `libavutil`, `libswscale`, and `libswresample`.
+Release artifacts must carry the matching FFmpeg source/configuration and notices required by FFmpeg's [license
 checklist](https://ffmpeg.org/legal.html).
 
 **FFmpeg license checklist walk-through (2026-10-06).** Each item of <https://ffmpeg.org/legal.html> against the

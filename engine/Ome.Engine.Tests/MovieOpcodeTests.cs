@@ -1143,6 +1143,80 @@ public class MovieOpcodeTests
         Assert.Equal(expectedWidth, final.Width);
     }
 
+    // AGE 4.82J's movies are MP4 and ASF beside the older builds' MPEG program streams (docs/engine-re.md, "The movies
+    // are H.264 and Windows Media"); a still picture under an AGF name is none of them.
+    [Fact]
+    public void MovieContainersTellTheThreeContainersApart()
+    {
+        byte[] asf = [0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11, 0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c, 0];
+
+        Assert.Equal(MovieContainer.MpegProgramStream, MovieContainers.Identify([0, 0, 1, 0xba, 0x44]));
+        Assert.Equal(MovieContainer.Mp4, MovieContainers.Identify([0, 0, 0, 0x18, .. "ftypmp42"u8]));
+        Assert.Equal(MovieContainer.Asf, MovieContainers.Identify(asf));
+        Assert.Equal(MovieContainer.None, MovieContainers.Identify("ACIF"u8));
+        Assert.Equal(MovieContainer.None, MovieContainers.Identify([0, 0, 1]));
+        Assert.Equal(MovieContainer.None, MovieContainers.Identify(asf.AsSpan(0, 8)));
+        Assert.Equal(MovieContainer.None, MovieContainers.Identify("ftyp"u8));
+    }
+
+    // 天冥のコンキスタ's nine movies: the base's six MP4s and LOGO.WMV (0x200e, which LOGO plays), and two appends' EDs.
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void TenmeisMoviesResolveAndReadAsMp4OrAsf()
+    {
+        (ResourceMap resources, PackedAssetEntry[] movies) = TenmeiMovies();
+
+        Assert.Equal(9, movies.Length);
+        Assert.Contains(movies, movie => movie.PackedId == 0x200e && movie.Asset.Name == "LOGO.WMV");
+        foreach (PackedAssetEntry movie in movies)
+        {
+            AssetEntry? entry = resources.ResolveMovie(movie.PackedId);
+            Assert.Equal(movie.Asset.Name, entry?.Name);
+            MoviePayload payload = resources.ReadMovie(entry!);
+            MovieContainer expected = movie.Asset.Name.EndsWith(".WMV", StringComparison.OrdinalIgnoreCase)
+                ? MovieContainer.Asf : MovieContainer.Mp4;
+            Assert.Equal(expected, MovieContainers.Identify(payload.Bytes));
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void FfmpegShimDecodesAFrameAndAudioOfEachOfTenmeisMovies()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        ConfigureFfmpegNativeProbe();
+        (ResourceMap resources, PackedAssetEntry[] movies) = TenmeiMovies();
+
+        foreach (PackedAssetEntry movie in movies)
+        {
+            using var session = new FfmpegMovieSession(resources.ReadMovie(movie.Asset));
+            FfmpegMovieInfo info = session.Info;
+            Assert.True(info.Width > 0 && info.Height > 0 && info.StopTimeMs > 0, $"{movie.Asset.Name}: {info}");
+            Assert.True(info.HasAudio, $"{movie.Asset.Name} has audio");
+            Assert.True(session.TryDecodeNextVideoFrame(out FfmpegVideoFrame frame), $"{movie.Asset.Name}: a frame");
+            Assert.Equal(info.Width * info.Height * 4, frame.Image.Pixels.Length);
+            Assert.True(session.TryDecodeNextAudioChunk(out FfmpegAudioChunk chunk), $"{movie.Asset.Name}: audio");
+            Assert.True(chunk.FrameCount > 0, $"{movie.Asset.Name}: audio frames");
+        }
+    }
+
+    private static (ResourceMap Resources, PackedAssetEntry[] Movies) TenmeiMovies()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"tenmei install not found at {gameRoot}");
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
+        PackedAssetEntry[] movies = catalog.EnumerateAssets()
+            .Where(packed => !packed.Asset.IsPlaceholder
+                && (packed.Asset.Name.EndsWith(".MP4", StringComparison.OrdinalIgnoreCase)
+                    || packed.Asset.Name.EndsWith(".WMV", StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        return (resources, movies);
+    }
+
     private static void ConfigureFfmpegNativeProbe()
     {
         string nativeDirectory = Environment.GetEnvironmentVariable("OME_FFMPEG_NATIVE_DIR")
