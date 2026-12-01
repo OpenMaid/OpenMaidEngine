@@ -2132,18 +2132,25 @@ writes last, and deletes an entry once it has finished, after the update in whic
 `QueryPerformanceCounter` timer (`age_live2d_timer_tick@0x4ac410`), updates every model under the lock
 (`age_live2d_manager_update_all@0x4a83b0`) and sleeps 16 ms, over and over. `age_live2d_model_update@0x4a9380` runs only
 for a model drawn once (`+0x11c`) and not being released (`+0x84`). It takes the timer's step
-(`age_live2d_timer_delta@0x4ac090`) and loads the saved parameters. When the queue has finished, the last motion
-loaded was a B (`+0x110` is 1) and an A is held (`+0xd8`), it stops the queue and starts A again; otherwise it steps
-the queue. Then it saves the parameters and updates the model (`cubism_CubismModel_update@0x5637e0`: `csmUpdateModel`,
-then a reset of the dynamic flags). The eye blink, breath, expressions, physics, lip sync and pose run only when made,
-and AGE's load makes none.
+(`age_live2d_timer_delta@0x4ac090`) and loads the saved parameters. When the queue has finished, the last motion loaded
+was a B with `which` 1 (`+0x110` is 1, not merely not 0) and an A is held (`+0xd8`), it stops the queue
+(`cubism_CubismMotionQueueManager_stop_all_motions@0x568110`) and starts A again
+(`cubism_CubismMotionManager_start_motion_priority@0x568280`) and steps nothing that update: the queue's time does not
+advance and no motion writes. Otherwise it steps the queue (`cubism_CubismMotionManager_update_motion@0x5682c0`), which
+adds the step to the queue's time even when nothing plays; a B loaded with any other `which` leaves the queue empty once
+it ends. The model's own time (`+0x60`) takes the step either way. Then it saves the parameters and updates the model
+(`cubism_CubismModel_update@0x5637e0`: `csmUpdateModel`, then a reset of the dynamic flags). The eye blink, breath,
+expressions, physics, lip sync and pose run only when made, and AGE's load makes none. A model is evaluated once at its
+load: `cubism_core_initialize_model_in_place@0x584620` calls `cubism_core_update_model@0x58a600` (at `0x5846be`), and
+`cubism_CubismUserModel_load_model@0x5647e0` calls no update of its own, so the first draw shows the default parameters'
+pose, with every change bit set.
 
 | Op | Operands | What it does |
 |---|---|---|
 | `0x341` | file, slot | `gfx_live2d_slot_load_model@0x4e3590`, `age_live2d_load_model@0x4a6ff0`: releases what the slot holds, waits about 11 ms, makes the model (`age_live2d_manager_create_model@0x4a79c0`) and loads it (`age_live2d_model_load@0x4a8a90`); a failure throws 「L2Dモデルファイル %s の読み込みに失敗しました」 with flags `0x10007`, as 4.60B's does |
 | `0x342`, `0x343` | slot; none | marks the model released (`age_live2d_manager_release_slot@0x4a77b0`: no longer updated or drawn) and deletes it two counts of `age_live2d_manager_tick_releases@0x4a76c0` later, which every slot draw runs; all ten |
 | `0x344` | object, slot | the object's Live2D record gets flag bit 0 and the slot at `+0x4` (`gfx_live2d_record_attach@0x4ef9f0`) |
-| `0x345` | file, slot, number | decodes a `.PNG` through WIC and binds it as the texture of that number, below 10 (`gfx_live2d_slot_load_texture@0x4e3800`, `age_live2d_model_load_texture@0x4a8ae0`); with no model in the slot it returns `E_INVALIDARG` after a message box, 「Live2Dモデルの読み込みに失敗しました。」, and throws nothing |
+| `0x345` | file, slot, number | decodes a `.PNG` through WIC and binds it as the texture of that number, below 10 (`gfx_live2d_slot_load_texture@0x4e3800`, `age_live2d_model_load_texture@0x4a8ae0`). On a failure (`E_INVALIDARG` with no model in the slot, 2 for a record that does not read, the decoder's result) the handler (`op_0x345_load_live2d_texture@0x45f7f0`) shows a message box of its own, 「L2Dテクスチャファイル %s の読み込みに失敗しました。　%x」 with the record's name and the result, captioned 「エラー」 with `MB_ICONERROR`, and goes on; it throws nothing |
 | `0x346` | object | the record's scale, rotation, translation and axis matrices to the identity and `+0x4c` to 0 (`gfx_live2d_record_reset@0x4df350`) |
 | `0x347`, `0x349`, `0x34a` | object, … | the scale in percent and the translation, which set `+0x4c`, and the pivot, which does not (`gfx_live2d_record_set_scale@0x4ef790`, `…set_translation@0x4ef890`, `…set_pivot@0x4ef700`) |
 | `0x348`, `0x34c` | object, … | nothing: the handlers only step over their operands |
@@ -2163,13 +2170,16 @@ Live2D record first at an equal handle, and draws a record whose flags have bit 
 (`gfx_live2d_record_draw@0x4ea4a0`) when its slot holds a model. It composes the record's world matrix
 (`gfx_model_compose_world_matrix@0x4d54e0`, 4.60B's steps), but uses it only while `+0x4c` is set. The 3D camera's
 matrices follow only when `+0xc8c0` is set, which nothing does, and the view (`+0xc700`) is the identity.
-`age_live2d_manager_draw_slot@0x4a7d00` gets that matrix `M`, the screen's size `w` by `h` (1,600 by 900), the
-viewport's and two ratio sizes, which are 0 when the target is not the screen. Under the lock, for a model held and not
+`age_live2d_manager_draw_slot@0x4a7d00` gets that matrix `M`, the screen's size `w` by `h` (1,600 by 900, whatever
+the target), and two more pairs. Drawing to the screen (`ctx+0xd9b8` 0, no surface target at `+0xd86c` other than
+`0x26`, and the device's `+0x484` not 1) they are the device's back buffer size (`+0x468`, `+0x46c`) and the letterboxed
+screen's size within it (`+0x490`, `+0x494`, which `0x4c6400` sets to the back buffer's size less both borders);
+otherwise the screen's size and 0. Under the lock, for a model held and not
 being released, it starts the renderer's frame (`cubism_CubismRenderer_D3D11_start_frame@0x560c50`) and builds a
 projection from `M[0]`, `M[5]`, `M[12]` and `M[13]` alone, so a rotation in `M` is dropped:
 
-- the translation `M[12] / (w × 0.5)` and `M[13] / (h × 0.5)`, each scaled by its ratio size over the viewport's
-  when that is not 0 (`cubism_CubismMatrix44_translate@0x561390` sets it);
+- the translation `M[12] / (w × 0.5)` and `M[13] / (h × 0.5)`, each scaled by the letterboxed size over the back
+  buffer's when that is not 0 (`cubism_CubismMatrix44_translate@0x561390` sets it);
 - while the canvas is at most 1 unit wide or `h ≤ w`, the scale `M[0] × h / w` and `M[5]`, with the same ratios
   (`cubism_CubismMatrix44_scale@0x561220`); otherwise the model matrix gets a width of 2 and the scale is `M[0]` and
   `M[5] × w / h`.
@@ -2235,14 +2245,16 @@ to 3): it sets the two globals and calls the loaders of hook table `0x64adc9`, t
 `34E <motion> 0 <slot> 1`, a looping motion A with no fade-in. It attaches each slot to an object, slides it with
 `0x349` and `0x34d` (delays of 0, 100 and 400 ms, durations of 100, 200 and 600) and releases slots 0 to 3 at the end.
 INFOEN does the same with one model in slot 0, on object 120,200. OPINIT1 has the option 「Ｌｉｖｅ２Ｄ」
-(「Ｌｉｖｅ２Ｄによるキャラクターモーションの使用を変更」, 「ＯＦＦで静止画を表示」), as amayui does; its global
-and its readers are not read here.
+(「Ｌｉｖｅ２Ｄによるキャラクターモーションの使用を変更」, 「ＯＦＦで静止画を表示」), as amayui does: global-int `0xe893`,
+0 for on. INITCONFIG0 sets it to 0 and stores it in the shared profile, LOADCONFIG loads it, CONFIG1 turns it over,
+and BTL and INFOEN load their models only while it is 0.
 
 The 230 motions (`BM009A` has none) are `Version`, `Meta` and `Curves` alone: a `Duration` of 5 to 10 seconds, an `Fps`
 of 30, `Loop` true, `AreBeziersRestricted` true and no fades. Their 2,928 curves have only `Target`, `Id` and
 `Segments`: 2,927 drive a parameter (119 distinct ids) and one, in `BM600A`, a part `PartSketch0` that no model has.
-Every curve starts at time 0, and their 20,542 segments are 41 linear and 20,501 bezier, every bezier's control
-points at exactly a third and two thirds of its span, so the time fraction is the curve's own parameter.
+Every curve starts at time 0, and their 20,542 segments are 41 linear and 20,501 bezier. Every bezier's control
+points lie within 0.00067 seconds of a third and two thirds of its span (both exactly, in double, in 3,649), so the
+time fraction is the curve's own parameter only that nearly; native evaluates on the fraction whatever they are.
 
 ### 4.82J's Direct2D drawing (2026-11-30)
 
