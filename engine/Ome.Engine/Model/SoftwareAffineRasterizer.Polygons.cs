@@ -8,7 +8,8 @@ namespace Ome.Engine.Model;
 // covered when its centre is inside the triangle, with the top-left rule on an edge; colours and texture coordinates
 // are interpolated linearly; a texture is sampled with clamped coordinates and bilinear filtering. The fragment, the
 // colour times the texture times the opacity, is worked out in floats and rounded once, as the sprites' is
-// (docs/engine-re.md, "The blend's arithmetic").
+// (docs/engine-re.md, "The blend's arithmetic"). AGE 4.85Q's Live2D meshes wrap their coordinates and may carry a
+// mask, whose coverage at the pixel's centre multiplies the fragment's alpha (cubism3 design §3.7).
 public static partial class SoftwareAffineRasterizer
 {
     // Vertex positions are snapped to 1/256 of a pixel, so that the edge tests are exact integers.
@@ -18,12 +19,16 @@ public static partial class SoftwareAffineRasterizer
     /// <summary>
     /// Draw <paramref name="vertices"/>, a triangle list in destination pixels, into <paramref name="dst"/>.
     /// <paramref name="first"/> and <paramref name="second"/> are the polygon's textures as RGBA8 pixels with their
-    /// colour keys already applied, or null; <paramref name="opacity"/> scales the source alpha.
+    /// colour keys already applied, or null; <paramref name="opacity"/> scales the source alpha;
+    /// <paramref name="addressing"/> says how the textures sample outside 0 to 1, and <paramref name="mask"/>'s
+    /// coverage, when there is one, multiplies the source alpha.
     /// </summary>
     public static void DrawPolygonRgba(byte[] dst, int dstW, int dstH, FramePolygonVertex[] vertices,
                                        FramePolygonBlend blend, float opacity,
                                        byte[]? first, int firstW, int firstH,
-                                       byte[]? second, int secondW, int secondH)
+                                       byte[]? second, int secondW, int secondH,
+                                       FramePolygonAddressing addressing = FramePolygonAddressing.Clamp,
+                                       FramePolygonMask? mask = null)
     {
         float alphaScale = System.Math.Clamp(opacity, 0f, 1f);
         if (alphaScale == 0 && blend != FramePolygonBlend.Replace) return;
@@ -35,16 +40,17 @@ public static partial class SoftwareAffineRasterizer
         }
         if (second != null && (secondW <= 0 || secondH <= 0)) second = null;
         if (first != null && (firstW <= 0 || firstH <= 0)) first = null;
+        bool wrap = addressing == FramePolygonAddressing.Wrap;
         for (int index = 0; index + 2 < vertices.Length; index += 3)
             DrawTriangle(dst, dstW, dstH, vertices[index], vertices[index + 1], vertices[index + 2], blend, alphaScale,
-                         first, firstW, firstH, second, secondW, secondH);
+                         first, firstW, firstH, second, secondW, secondH, wrap, mask);
     }
 
     private static void DrawTriangle(byte[] dst, int dstW, int dstH,
                                      FramePolygonVertex a, FramePolygonVertex b, FramePolygonVertex c,
                                      FramePolygonBlend blend, float alphaScale,
                                      byte[]? first, int firstW, int firstH,
-                                     byte[]? second, int secondW, int secondH)
+                                     byte[]? second, int secondW, int secondH, bool wrap, FramePolygonMask? mask)
     {
         long ax = Snap(a.X), ay = Snap(a.Y), bx = Snap(b.X), by = Snap(b.Y), cx = Snap(c.X), cy = Snap(c.Y);
         long area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
@@ -93,12 +99,13 @@ public static partial class SoftwareAffineRasterizer
                 if (first != null)
                 {
                     double u = a.U * wa + b.U * wb + c.U * wc, v = a.V * wa + b.V * wb + c.V * wc;
-                    SampleClamped(first, firstW, firstH, u, v, out int r0, out int g0, out int b0, out int a0);
+                    SampleTexture(first, firstW, firstH, u, v, wrap, out int r0, out int g0, out int b0, out int a0);
                     float tr = r0, tg = g0, tb = b0, ta = a0;
                     if (second != null)
                     {
                         // Stage 1 blends over stage 0 by its own alpha, colour and alpha alike.
-                        SampleClamped(second, secondW, secondH, u, v, out int sr, out int sg, out int sb, out int sa);
+                        SampleTexture(second, secondW, secondH, u, v, wrap, out int sr, out int sg, out int sb,
+                                      out int sa);
                         float over = sa / 255f, under = 1 - over;
                         tr = sr * over + tr * under;
                         tg = sg * over + tg * under;
@@ -111,8 +118,18 @@ public static partial class SoftwareAffineRasterizer
                     alpha = ta * alpha / 255f;
                 }
 
+                float coverage = 1f;
+                if (mask != null)
+                {
+                    RgbaImage image = mask.Coverage;
+                    (double mu, double mv) = mask.ScreenToMask.Apply(x + 0.5, y + 0.5);
+                    SampleClamped(image.Pixels, image.Width, image.Height, mu, mv, out _, out _, out _,
+                                  out int covered);
+                    coverage = covered / 255f;
+                }
+
                 BlendPolygon(dst, (y * dstW + x) * 4, FragmentUnorm(red), FragmentUnorm(green), FragmentUnorm(blue),
-                             FragmentUnorm(alpha * alphaScale), blend);
+                             FragmentUnorm(alpha * alphaScale * coverage), blend);
             }
         }
     }
@@ -142,6 +159,30 @@ public static partial class SoftwareAffineRasterizer
         Tap(u * width, width, out int xa, out int xb, out int wx);
         Tap(v * height, height, out int ya, out int yb, out int wy);
         Sample(texture, width, xa, xb, wx, ya, yb, wy, out r, out g, out b, out a);
+    }
+
+    private static void SampleTexture(byte[] texture, int width, int height, double u, double v, bool wrap,
+                                      out int r, out int g, out int b, out int a)
+    {
+        if (!wrap)
+        {
+            SampleClamped(texture, width, height, u, v, out r, out g, out b, out a);
+            return;
+        }
+        TapWrapped(u * width, width, out int xa, out int xb, out int wx);
+        TapWrapped(v * height, height, out int ya, out int yb, out int wy);
+        Sample(texture, width, xa, xb, wx, ya, yb, wy, out r, out g, out b, out a);
+    }
+
+    // Tap's two texels for wrapped coordinates: each index taken modulo the size.
+    private static void TapWrapped(double position, int size, out int first, out int second, out int weight)
+    {
+        double centred = position - 0.5;
+        double floor = System.Math.Floor(centred);
+        weight = (int)System.Math.Round((centred - floor) * WeightOne);
+        long index = (long)System.Math.Clamp(floor, -(double)(1L << 40), 1L << 40);
+        first = (int)(((index % size) + size) % size);
+        second = first + 1 == size ? 0 : first + 1;
     }
 
     private static void BlendPolygon(byte[] d, int i, int r, int g, int b, int a, FramePolygonBlend blend)

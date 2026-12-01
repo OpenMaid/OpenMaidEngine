@@ -1265,8 +1265,8 @@ def describe(result: dict[str, Any]) -> str:
     for key in ("error", "path", "location", "settled", "pokes", "seconds", "answered", "exit_code",
                 "cursor_moved_to", "label", "checked", "seed", "previous_seed", "draws", "option", "value",
                 "section", "language", "previous", "armed", "renderer", "items", "transformed", "polygons",
-                "polygon_textured", "polygon_two_textures", "polygon_blends", "over", "max", "mean", "bbox",
-                "result"):
+                "polygon_textured", "polygon_two_textures", "polygon_wrapped", "polygon_masked", "polygon_blends",
+                "over", "max", "mean", "bbox", "result"):
         if key in result and result[key] is not None:
             details.append(f"{key}={result[key]}")
     if "frames" in result:

@@ -52,8 +52,16 @@ namespace Ome.Engine.Model;
 /// <c>op_0x9_reset_scene_and_reload_root@0x459fc0</c> does (<c>gfx_live2d_slot_release@0x4de470</c> for slots 0 to
 /// 9); 4.60B's (<c>0x428a60</c>) releases only the surfaces, and its models stay loaded (docs/engine-re.md,
 /// "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").</param>
+/// <param name="Live2DCubism3">Whether the Live2D ops run AGE 4.85Q's Cubism 3 wrapper: op 0x341 reads a <c>.MOC3</c>,
+/// op 0x34e a motion3 JSON and op 0x345 a <c>.PNG</c>; the slots keep the 4.85Q wrapper's state; a record draws through
+/// its projection (the canvas fills the screen, y up, from the record matrix's scales and translation); ops 0x348 and
+/// 0x34c change nothing; a failed op 0x345 is logged and the script goes on; op 0x352 sets the fades in seconds for the
+/// motions the slot holds too; and op 0x34f sets the model colour. A file of the other format fails the load
+/// (docs/engine-re.md, "4.85Q's Live2D"; docs/superpowers/specs/2026-12-01-cubism3-design.md §3.1). Older builds run
+/// 4.60B's Cubism 2 wrapper.</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
                               bool Direct3D11PixelCentres = false, int D2DBrushSlots = 10, int D2DTextFormatSlots = 10,
-                              int D2DTextLayoutSlots = 100, bool SceneResetReleasesLive2DSlots = false);
+                              int D2DTextLayoutSlots = 100, bool SceneResetReleasesLive2DSlots = false,
+                              bool Live2DCubism3 = false);

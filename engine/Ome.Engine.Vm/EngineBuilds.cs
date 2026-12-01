@@ -462,10 +462,12 @@ public static class EngineBuilds
             // (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").
             // op_0x9_reset_scene_and_reload_root@0x459fc0 releases the ten Live2D slots after the 1000 surfaces
             // (gfx_live2d_slot_release@0x4de470), under the same AutoFreeTex gate; 4.60B's 0x428a60 keeps them.
+            // Its Live2D ops run the Cubism 3 wrapper (age_live2d_manager_instance@0x4a7810; docs/engine-re.md,
+            // "4.85Q's Live2D").
             Gfx = Age482J.Rules.Gfx with
             {
                 D2DBrushSlots = 100, D2DTextFormatSlots = 100, D2DTextLayoutSlots = 1000,
-                SceneResetReleasesLive2DSlots = true,
+                SceneResetReleasesLive2DSlots = true, Live2DCubism3 = true,
             },
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,

@@ -1,8 +1,12 @@
-"""Check the port's Live2D evaluation against native AGE 4.60B on the frames a running game draws.
+"""Check the port's Live2D evaluation against native AGE 4.60B or 4.85Q on the frames a running game draws.
 
 Usage:
   py -3.11 -X utf8 tools/live2d_check.py --model TITLE.MOC [--motion TITLE.MTN] [--frames 3] [--pid PID]
          [--context ADDRESS] [--game amayui] [--keep DIR]
+  py -3.11 -X utf8 tools/live2d_check.py --game labyrinth --model BM850A.MOC3 [--frames 3] [--every N] [--wait S]
+         [--context SLOT] [--keep DIR] [--native DIR/native.json]
+  py -3.11 -X utf8 tools/live2d_check.py --game labyrinth --model BM240A.MOC3 --motion BM240A.MOTION3.JSON
+         [--frames 1500] [--wait S] [--keep DIR] [--native DIR/native.json]
 
 It attaches to a running native AGE late (never at its start, which trips the game's protection; start it with
 `drive.py --game amayui native start`), and reads, for each model draw of the next frames:
@@ -24,6 +28,26 @@ skipped. `--context ADDRESS` (as the listing prints it) keeps one context's draw
 Exit 0 when every draw of the model compared equal, 1 when one did not or none was the model's, 2 on a usage or attach
 error. The addresses are 4.60B's (/amayui/4.60B in Ghidra); the live2d design's §5 says what the
 check is for.
+
+A game whose profile's engine build is 4.85Q (labyrinth, /labyrinth/4.85Q in Ghidra) draws Cubism 3 models, and the
+check reads them through the Core's own accessors (the cubism3 design's §3.8): at each
+`cubism_CubismRenderer_D3D11_do_draw_model@0x55d6c0`, under the manager's lock, the parameters' float bits
+(`csmGetParameterValues@0x580590`), and for each mesh in the model's order its points (`…VertexPositions@0x580370`),
+opacity (`…Opacities@0x580270`), render order (`…RenderOrders@0x5802b0`) and dynamic flags (`…DynamicFlags@0x5800f0`),
+and the renderer's matrix (set by `cubism_CubismRenderer_set_mvp_matrix@0x564dd0`); and from
+`age_live2d_manager_draw_slot@0x4a7d00` the slot, the record matrix's four elements it reads and the sizes. Then
+`Ome.Cli live2d-pose --model X.MOC3 --param-bits FILE --projection …` evaluates the model at native's bits, and every
+render order and visible and enabled flag (bits 0 and 5), every enabled mesh's opacity and points, and the matrix must
+equal native's bit for bit. A draw is the model's when its parameter count and its meshes' vertex counts are the
+model's; another model's draws are listed and skipped.
+
+With `--motion` under 4.85Q it checks the motions instead, per update: at each `age_live2d_model_update@0x4a9380` of a
+model drawn and not released, the step it takes (`age_live2d_timer_delta`'s double as a float), the model's time before
+it (`+0x60`) and, after it, the parameters' float bits. For each model (its wrapper) whose parameter count is the
+model's, from the update whose model time is 0, `live2d-pose --motion X.MOTION3.JSON --steps FILE` loads the motion as
+labyrinth's BTL and INFOEN do (fade-in 0, a looping motion A) and runs the engine's own update for each of native's
+steps, and every parameter after every update must equal native's bit for bit. Start the capture before the model
+loads; a capture without the model's first update fails. `--frames` counts updates here, of every model.
 """
 from __future__ import annotations
 
@@ -81,18 +105,217 @@ Interceptor.attach(base.add(0x4c1ea0), {      // live2d_DrawParam_D3D_drawTextur
 """
 
 
+AGENT_485Q = r"""
+const base = Process.getModuleByName('AGE.EXE').base.sub(0x400000);
+const core = (address, type) => new NativeFunction(base.add(address), type, ['pointer'], 'mscdecl');
+const parameterCount = core(0x580450, 'int'), parameterValues = core(0x580590, 'pointer');
+const drawableCount = core(0x580070, 'int'), vertexCounts = core(0x580330, 'pointer');
+const positions = core(0x580370, 'pointer'), opacities = core(0x580270, 'pointer');
+const renderOrders = core(0x5802b0, 'pointer'), dynamicFlags = core(0x5800f0, 'pointer');
+let left = %FRAMES%, every = %EVERY%, seen = 0, slot = null;
+Interceptor.attach(base.add(0x4a7d00), {      // age_live2d_manager_draw_slot(this, slot, M, w, h, tw, th, fw, fh)
+  onEnter() {
+    const sp = this.context.esp, m = sp.add(8).readPointer();
+    const sizes = [];
+    for (let i = 0; i < 6; i++) sizes.push(sp.add(0xc + 4 * i).readS32());
+    slot = { slot: sp.add(4).readU32(), m: [0, 5, 12, 13].map(i => m.add(4 * i).readFloat()), sizes };
+  },
+  onLeave() { slot = null; }
+});
+Interceptor.attach(base.add(0x55d6c0), {      // cubism_CubismRenderer_D3D11_do_draw_model (ecx = the renderer)
+  onEnter() {
+    if (left <= 0 || seen++ % every !== 0) return;
+    const renderer = this.context.ecx;
+    const model = renderer.add(0x64).readPointer().add(0x64).readPointer();    // CubismModel, then the Core's model
+    const bits = [], matrix = [], meshes = [];
+    const values = parameterValues(model);
+    for (let i = 0, n = parameterCount(model); i < n; i++) bits.push(values.add(4 * i).readU32());
+    for (let i = 0; i < 16; i++) matrix.push(renderer.add(8 + 4 * i).readFloat());
+    const counts = vertexCounts(model), points = positions(model), opacity = opacities(model);
+    const orders = renderOrders(model), flags = dynamicFlags(model);
+    for (let d = 0, n = drawableCount(model); d < n; d++) {
+      const count = counts.add(4 * d).readS32(), xy = points.add(4 * d).readPointer(), p = [];
+      for (let j = 0; j < 2 * count; j++) p.push(xy.add(4 * j).readFloat());
+      meshes.push({ opacity: opacity.add(4 * d).readFloat(), order: orders.add(4 * d).readS32(),
+                    flags: flags.add(d).readU8(), points: p });
+    }
+    send({ draw: slot, parameters: bits, matrix, meshes });
+    left--;
+  }
+});
+"""
+
+AGENT_485Q_MOTION = r"""
+const base = Process.getModuleByName('AGE.EXE').base.sub(0x400000);
+const core = (address, type) => new NativeFunction(base.add(address), type, ['pointer'], 'mscdecl');
+const parameterCount = core(0x580450, 'int'), parameterValues = core(0x580590, 'pointer');
+const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+let left = %FRAMES%;
+Interceptor.attach(base.add(0x4a9380), {      // age_live2d_model_update (ecx = AGE's model wrapper)
+  onEnter() {
+    const w = this.context.ecx;
+    this.w = null;
+    if (left <= 0 || w.add(0x84).readU8() !== 0 || w.add(8).readPointer().isNull() || w.add(0x11c).readU8() === 0)
+      return;
+    this.w = w;
+    f32[0] = base.add(0x742ed0).readDouble();                // age_live2d_timer_delta: the tick's step as a float
+    this.step = u32[0];
+    this.time = w.add(0x60).readU32();                        // the model's own time before this update
+  },
+  onLeave() {
+    if (this.w === null) return;
+    const model = this.w.add(8).readPointer().add(0x64).readPointer();
+    const values = parameterValues(model), bits = [];
+    for (let i = 0, n = parameterCount(model); i < n; i++) bits.push(values.add(4 * i).readU32());
+    send({ wrapper: this.w.toString(), step: this.step, time: this.time, parameters: bits });
+    left--;
+  }
+});
+"""
+
+
+def check_485q_motion(args: argparse.Namespace, pid: int | None) -> int:
+    """The Cubism 3 motion check (4.85Q): every update of the model from its first, replayed by live2d-pose."""
+    if args.native:
+        updates = json.loads(args.native.read_text(encoding="utf-8"))
+    else:
+        try:
+            updates = capture(pid, args.frames, AGENT_485Q_MOTION, 1, args.wait)
+        except frida.ProcessNotFoundError as error:
+            print(f"live2d_check: {error}", file=sys.stderr)
+            return 2
+    folder = args.keep or Path(tempfile.mkdtemp(prefix="live2d-check-"))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "native.json").write_text(json.dumps(updates, indent=1), encoding="utf-8")
+    shape = pose(args.game, args.model, folder / "shape.json", [])
+    runs: dict[str, list[dict]] = {}
+    for update in updates:
+        runs.setdefault(update["wrapper"], []).append(update)
+    failed = False
+    checked = 0
+    for wrapper, run in runs.items():
+        if len(run[0]["parameters"]) != len(shape["parameters"]):
+            print(f"skip model {wrapper}: {len(run[0]['parameters'])} parameters, another model")
+            continue
+        first = next((i for i, update in enumerate(run) if update["time"] == 0), None)
+        if first is None:
+            print(f"FAIL model {wrapper}: the capture has {len(run)} updates but not the first, which the replay needs")
+            failed = True
+            continue
+        run = run[first:]
+        checked += 1
+        steps_file = folder / f"steps-{wrapper}.txt"
+        steps_file.write_text(" ".join(f"{update['step']:08x}" for update in run), encoding="utf-8")
+        port = pose(args.game, args.model, folder / f"port-{wrapper}.json",
+                    ["--motion", args.motion, "--steps", str(steps_file)])
+        equal = 0
+        first_difference = None
+        for index, (native, ours) in enumerate(zip(run, port["steps"])):
+            same = [f"{bits:08x}" for bits in native["parameters"]] == ours
+            equal += same
+            if not same and first_difference is None:
+                first_difference = index
+        seconds = sum(struct.unpack("f", struct.pack("I", update["step"]))[0] for update in run)
+        ok = equal == len(run)
+        print(("ok   " if ok else "FAIL ") + f"model {wrapper}: {equal}/{len(run)} updates over {seconds:.2f} s equal "
+              f"in all {len(shape['parameters'])} parameters" +
+              ("" if first_difference is None else f"; the first that differs is update {first_difference}"))
+        failed |= not ok
+    if checked == 0:
+        print(f"live2d_check: none of the {len(runs)} models updated was {args.model}", file=sys.stderr)
+        failed = True
+    if args.keep:
+        print(f"live2d_check: JSON in {folder}")
+    return 1 if failed else 0
+
+
+def engine_build(game: str) -> str:
+    manifest = paths.PROFILE_MANIFEST_DIR / f"{game}.json"
+    return json.loads(manifest.read_text(encoding="utf-8")).get("engineBuild", "")
+
+
+def check_485q(args: argparse.Namespace, pid: int | None) -> int:
+    """The Cubism 3 check (4.85Q): every captured draw of the model against live2d-pose at native's bits."""
+    if args.motion:
+        return check_485q_motion(args, pid)
+    if args.native:
+        draws = json.loads(args.native.read_text(encoding="utf-8"))
+    else:
+        try:
+            draws = capture(pid, args.frames, AGENT_485Q, args.every, args.wait)
+        except frida.ProcessNotFoundError as error:
+            print(f"live2d_check: {error}", file=sys.stderr)
+            return 2
+    if not draws:
+        print(f"live2d_check: native drew no Live2D model within {args.wait:g} seconds", file=sys.stderr)
+        return 1
+    folder = args.keep or Path(tempfile.mkdtemp(prefix="live2d-check-"))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "native.json").write_text(json.dumps(draws, indent=1), encoding="utf-8")
+    shape = pose(args.game, args.model, folder / "shape.json", [])
+    counts = [len(mesh["points"]) for mesh in shape["meshes"]]
+    failed = False
+    checked = 0
+    for index, draw in enumerate(draws):
+        where = draw["draw"] or {}
+        label = f"slot {where.get('slot', '?')}"
+        if args.context and str(where.get("slot")) != str(args.context):
+            continue
+        native_counts = [len(mesh["points"]) for mesh in draw["meshes"]]
+        if len(draw["parameters"]) != len(shape["parameters"]) or native_counts != counts:
+            print(f"skip draw {index}: {label} has {len(draw['parameters'])} parameters and "
+                  f"{len(draw['meshes'])} meshes of other sizes: another model")
+            continue
+        checked += 1
+        bits_file = folder / f"bits-{index}.txt"
+        bits_file.write_text(" ".join(f"{bits:08x}" for bits in draw["parameters"]), encoding="utf-8")
+        extra = ["--param-bits", str(bits_file)]
+        if where:
+            m = ",".join(repr(value) for value in where["m"])
+            extra += ["--projection", m + "," + ",".join(str(size) for size in where["sizes"])]
+        port = pose(args.game, args.model, folder / f"port-{index}.json", extra)
+        orders = flags = opacities = 0
+        equal = total = 0
+        for n, p in zip(draw["meshes"], port["meshes"]):
+            orders += n["order"] != p["renderOrder"]
+            flags += (n["flags"] & 0x21) != (p["dynamicFlags"] & 0x21)
+            if not n["flags"] & 0x20:
+                continue
+            opacities += f32(n["opacity"]) != f32(p["opacity"])
+            for a, b in zip(n["points"], p["points"]):
+                total += 1
+                equal += f32(a) == f32(b)
+        matrix_equal = bool(port.get("matrix")) and all(
+            f32(a) == f32(b) for a, b in zip(draw["matrix"], port["matrix"]))
+        ok = total > 0 and equal == total and orders == 0 and flags == 0 and opacities == 0 and (
+            matrix_equal or not where)
+        enabled = sum(1 for mesh in draw["meshes"] if mesh["flags"] & 0x20)
+        print(("ok   " if ok else "FAIL ") +
+              f"{label} draw {index}: {len(draw['meshes'])} meshes ({enabled} enabled), coordinates equal "
+              f"{equal}/{total}, render orders differing {orders}, flags {flags}, opacities {opacities}, matrix "
+              f"{'equal' if matrix_equal else 'differs'}; port: blended corners {port['blendedCorners']}, warp points "
+              f"from outside {port['outsideWarpPoints']}")
+        failed |= not ok
+    if checked == 0:
+        print(f"live2d_check: none of the {len(draws)} draws captured was {args.model}'s", file=sys.stderr)
+        failed = True
+    if args.keep:
+        print(f"live2d_check: JSON in {folder}")
+    return 1 if failed else 0
+
+
 def f32(value: float) -> float:
     return struct.unpack("f", struct.pack("f", value))[0]
 
 
-def capture(pid: int, frames: int) -> list[dict]:
+def capture(pid: int, frames: int, agent: str = AGENT, every: int = 1, wait: float = 20) -> list[dict]:
     session = frida.attach(pid)
     received: list[dict] = []
-    script = session.create_script(AGENT.replace("%FRAMES%", str(frames)))
+    script = session.create_script(agent.replace("%FRAMES%", str(frames)).replace("%EVERY%", str(every)))
     script.on("message", lambda message, data: received.append(message["payload"]) if message["type"] == "send"
               else print(f"live2d_check: {message}", file=sys.stderr))
     script.load()
-    deadline = time.time() + 20
+    deadline = time.time() + wait
     while len(received) < frames and time.time() < deadline:
         time.sleep(0.05)
     script.unload()
@@ -126,15 +349,25 @@ def compare_points(native: dict, port: dict) -> tuple[int, int, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", required=True, help="the .MOC native draws")
-    parser.add_argument("--motion", help="the .MTN its op 0x34e loaded, to check the motion too")
+    parser.add_argument("--model", required=True, help="the .MOC (or 4.85Q's .MOC3) native draws")
+    parser.add_argument("--motion", help="the .MTN its op 0x34e loaded, to check the motion too (4.60B); 4.85Q: the "
+                        "motion3 JSON, to check every update's parameters instead")
     parser.add_argument("--frames", type=int, default=3, help="model draws to capture (default 3)")
     parser.add_argument("--pid", type=int, help="AGE.EXE's process (default: the only one running)")
-    parser.add_argument("--context", help="keep only the draws of this model context (an address the run lists)")
+    parser.add_argument("--context", help="keep only the draws of this model context (an address the run lists; "
+                        "4.85Q: a slot number)")
     parser.add_argument("--game", default="amayui", help="the game id Ome.Cli reads the model from (default amayui)")
     parser.add_argument("--keep", type=Path, help="a folder to keep native's and the port's JSON in")
+    parser.add_argument("--every", type=int, default=1, help="4.85Q: capture one model draw in this many (default 1)")
+    parser.add_argument("--wait", type=float, default=20, help="4.85Q: seconds to wait for the draws (default 20)")
+    parser.add_argument("--native", type=Path, help="4.85Q: check the draws a run kept (its native.json) instead of "
+                        "capturing")
     args = parser.parse_args()
+    # paths.py takes --game before the parser sees it; Himegari, its default, has no Live2D, so amayui stands in for it.
+    args.game = paths.CONTEXT.profile_id if paths.CONTEXT.profile_id != "himegari" else "amayui"
 
+    if args.native and engine_build(args.game) == "4.85Q":
+        return check_485q(args, None)
     pid = args.pid
     if pid is None:
         running = [p.pid for p in frida.get_local_device().enumerate_processes() if p.name.upper() == "AGE.EXE"]
@@ -142,6 +375,8 @@ def main() -> int:
             print(f"live2d_check: {len(running)} AGE.EXE processes run; give --pid", file=sys.stderr)
             return 2
         pid = running[0]
+    if engine_build(args.game) == "4.85Q":
+        return check_485q(args, pid)
     try:
         draws = capture(pid, args.frames)
     except frida.ProcessNotFoundError as error:

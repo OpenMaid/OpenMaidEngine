@@ -229,6 +229,16 @@ it; git history keeps the record.
   pixels. 4.60B's record shares the map and the transform ops, and its world matrix is read
   (`gfx_model_compose_world_matrix@0x4a07f0`, `engine-re.md`, "4.60B's Live2D"): the `+0x8` floats are a pivot.
   4.43B's code is not compared with it yet.
+- **Live2D's multiply blend (AGE 4.60B and 4.85Q).** A Live2D mesh can multiply what is under it: Cubism 2's blend
+  and Cubism 3's mesh flag bit 1, which 4.85Q draws with `DEST_COLOR`, `INV_SRC_ALPHA` on the premultiplied colour
+  (`engine-re.md`, "4.85Q's Live2D"). The polygon items have no such blend, so the port draws such a mesh with the
+  normal blend (`superpowers/specs/2026-12-01-cubism3-design.md` §4). No amayui or labyrinth mesh multiplies. Done when
+  the polygon items have a multiply blend in both renderers and a mod's multiplying mesh matches native's pixels.
+- **Op `0x345`'s failure box (AGE 4.85Q).** A failed Live2D texture load (no model in the slot, or a texture that does
+  not load) shows a message box of the handler's own, 「L2Dテクスチャファイル %s の読み込みに失敗しました。　%x」 captioned
+  エラー (`op_0x345_load_live2d_texture@0x45f7f0`), and the script goes on. It is not one of AGE's boxes, the only ones
+  the port's front end and driver show, so the port writes the message to its log and goes on. No labyrinth script
+  reaches it. Done when the port shows the box and waits for its OK, as native does, and the driver can answer it.
 - **GDI's 64-bit curve flattener.** AGE 4.43B's region tests (ops `0x2f0` to `0x2f2`) take an ellipse from
   `CreateEllipticRgnIndirect`, which flattens it with GDI's 32-bit forward-differencing flattener; the port has that
   one exactly (`engine-re.md`, "The region tests"). A quarter whose bounds reach `0x4000` in 28.4, an ellipse 2048
@@ -546,12 +556,13 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `NumberFormat = Lua` and formats `print`'s numbers the same way (`LuaModSession.Show`), drops `LuaSource.Prepare`
   once its test passes raw, passes the conformance run of plan §5 again, and `modding/lua.md` and
   `modding/troubleshooting.md` describe numbers as the new build writes them.
-- **A package cannot ship a PNG, which 4.60B's Live2D reads (found 2026-11-29).** `ModLayout` refuses a PNG in plain
-  `assets/` ("a plain asset is what native AGE reads (AGF)"), and the packages guide says so. But 天結いキャッスルマイスター's
-  4.60B reads PNG: its 437 Live2D textures are `.PNG` records that op `0x345` loads (`engine-re.md`, "4.60B's
-  Live2D"). So a mod can replace a model (`.MOC`) or a motion (`.MTN`) by name, but not a texture, and a new model
-  cannot bring its own. Done when a package can override or add a `.PNG` for a build that reads one, in the port and
-  in a native export, and the packages guide says which builds those are.
+- **A package cannot ship a PNG, which 4.60B's and 4.85Q's Live2D read (found 2026-11-29).** `ModLayout` refuses a PNG
+  in plain `assets/` ("a plain asset is what native AGE reads (AGF)"), and the packages guide says so. But
+  天結いキャッスルマイスター's 4.60B reads PNG: its 437 Live2D textures are `.PNG` records that op `0x345` loads (`engine-re.md`,
+  "4.60B's Live2D"), and 天結いラビリンスマイスター's 4.85Q reads its 244 the same way ("4.85Q's Live2D"). So a mod can replace a
+  model (`.MOC`, `.MOC3`) or a motion (`.MTN`, `.MOTION3.JSON`) by name, but not a texture, and a new model cannot bring
+  its own. Done when a package can override or add a `.PNG` for a build that reads one, in the port and in a native
+  export, and the packages guide says which builds those are.
 
 ## Localization
 
@@ -731,11 +742,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     types no other game has: `.MOC3` (231, Live2D Cubism 3 models; `engine-re.md`, "天結いラビリンスマイスター") and
     `.JSON` (230); its movies are `.MP4` (201) and its sounds `.XWM` (16,424), as 天冥のコンキスタ's are.
     - **11 opcodes have no handler, at 43,436 sites:** `0x364` (28,911, in 123 scripts), `0x363` (14,457, in 124),
-      `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD, SHOWPOP),
-      `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1 each,
-      DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op `0x341`,
-      which has a handler but reads only Cubism 2's `.MOC`. All eleven have handlers since 2026-12-01 (`engine-re.md`,
-      "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"); the Cubism 3 models do not load yet.
+      `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD,
+      SHOWPOP), `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1
+      each, DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op
+      `0x341`, Cubism 3's `.MOC3`, which the port reads, moves and draws since 2026-12-01
+      (`superpowers/specs/2026-12-01-cubism3-design.md` §10); the next item keeps what its checks could not compare.
     - **Opcodes it uses that a supported game never does:** 天冥のコンキスタ 28, 封緘のグラセスタ 38, 天結いキャッスルマイスター
       39, 珊海王の円環 56, 神のラプソディ 68, 天秤のLa DEA。 71, 魔導巧殻 76, 創刻のアテリアル 86, Kamidori 118, Verita 122,
       Himegari 130, 戦女神ZERO 134.
@@ -828,6 +839,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **The town's second walk:** SELSTAGE walks the SIINIT chain for a town area of the world map, only to test its
       background (`SELSTAGE@0xcb4`..`0xd01`), and raises no event, so a town part that empties the background is not
       seen there. Done when SELSTAGE's walk has a point, or play shows the test needs none.
+- **labyrinth's Live2D in a battle and on the information screen, against native (found 2026-12-01).** The Cubism 3
+  design's M3 (`superpowers/specs/2026-12-01-cubism3-design.md` §10) compared the models on native's debug battle (the
+  vertex check) and on a scratch TITLE on both targets, but not on the screens the game draws them on. On
+  `feature/labyrinth-live2d` the port's BTL stops at `BTL@0x2387`, where op `0x384` names brush slot 80 and 4.82J's rule
+  has 10 slots (`feature/labyrinth` gives 4.85Q 100), so the port's debug battle (戦闘 in the debug menu that a scratch
+  TITLE opens, §10) never attaches a model. The information screen's unit pages (INFOEN, which draws a unit's model in
+  slot 0) list no unit in a fresh save (0 of 239), so neither target shows a model there. Done when, with both branches
+  in one build, a debug battle's models and an INFOEN unit page are compared with native's shots (shift-tolerant where
+  the pose holds still) and with `reference-diff` on the port.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is

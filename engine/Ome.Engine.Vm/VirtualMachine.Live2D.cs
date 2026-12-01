@@ -5,7 +5,10 @@ namespace Ome.Engine.Vm;
 // AGE 4.60B's Live2D ops (docs/engine-re.md, "4.60B's Live2D"): the slots' loads through the graphics native
 // (Graphics.Live2D.cs) and the Live2D map's records (GfxState.Live2D.cs). Each handler reads its operands as native does
 // and calls the worker once. The slots are indexed unchecked, as native indexes the manager's +0xda04; the port halts
-// where native would read another field as a wrapper.
+// where native would read another field as a wrapper. Under GfxRules.Live2DCubism3 (AGE 4.85Q; docs/engine-re.md,
+// "4.85Q's Live2D"; docs/superpowers/specs/2026-12-01-cubism3-design.md §3.4) ops 0x348 and 0x34c change nothing, a
+// failed op 0x345 is reported and the script goes on, and ops 0x34f to 0x352 reach the Cubism 3 wrapper, whose manager
+// leaves a slot with no model alone.
 public sealed partial class VirtualMachine
 {
     private StepResult? Live2DSlotRefused(Instruction ins, long slot)
@@ -70,11 +73,28 @@ public sealed partial class VirtualMachine
         long number = Read(a[2]);
         long slot = Read(a[1]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
-        if (IndexRefused(ins, "Live2D texture", number, GfxState.Live2DTextureCount, IndexTest.Unchecked) is { } bad)
+        bool cubism3 = _rules.Gfx.Live2DCubism3;
+        if (!cubism3 &&
+            IndexRefused(ins, "Live2D texture", number, GfxState.Live2DTextureCount, IndexTest.Unchecked) is { } bad)
             return bad;
-        if (!_graphics.LoadLive2DTexture((int)slot, (int)number, file, out string name))
+        // AGE 4.85Q's model binds a texture number below 10 only (age_live2d_model_load_texture@0x4a8ae0); another
+        // fails the load.
+        string name = "";
+        if (cubism3 && (ulong)number >= GfxState.Live2DTextureCount ||
+            !_graphics.LoadLive2DTexture((int)slot, (int)number, file, out name))
+        {
+            // AGE 4.85Q's handler (op_0x345_load_live2d_texture@0x45f7f0) shows a message box of its own,
+            // 「L2Dテクスチャファイル %s の読み込みに失敗しました。　%x」 with the result, and goes on; the port has no such
+            // box, so it reports the message and goes on (cubism3 design §4).
+            if (cubism3)
+            {
+                _waits.ReportWarning($"{At(ins)}: L2Dテクスチャファイル {name} の読み込みに失敗しました (slot {slot}, "
+                                     + $"texture {number}, file {file}); AGE shows this in a message box and goes on");
+                return StepResult.Next;
+            }
             return StepResult.Jump(RaiseInstructionScriptError(
                 AgeBoxMessage.Keyed(AgeBoxText.Live2DTextureLoadFailed, name), pc));
+        }
         return StepResult.Next;
     }
 
@@ -103,6 +123,8 @@ public sealed partial class VirtualMachine
     // (op_0x348_set_live2d_object_rotation@0x427ea0)
     private StepResult OpSetLive2DRotation(Instruction ins, int pc)
     {
+        // AGE 4.85Q's handler (op_0x348_set_live2d_rotation@0x45f340) only steps over its operands.
+        if (_rules.Gfx.Live2DCubism3) return StepResult.Next;
         var a = ins.Args;
         float x = ReadFloat(a[1]), y = ReadFloat(a[2]), z = ReadFloat(a[3]), degrees = ReadFloat(a[4]);
         Gfx.SetLive2DModelRotation(Read(a[0]), x, y, z, degrees);
@@ -142,6 +164,8 @@ public sealed partial class VirtualMachine
     // slot (op_0x34c_start_live2d_object_rotation_tween@0x4280d0)
     private StepResult OpStartLive2DRotationTween(Instruction ins, int pc)
     {
+        // AGE 4.85Q's handler (op_0x34c_start_live2d_rotation_tween@0x45f640) only steps over its operands.
+        if (_rules.Gfx.Live2DCubism3) return StepResult.Next;
         var a = ins.Args;
         float x = ReadFloat(a[3]), y = ReadFloat(a[4]), z = ReadFloat(a[5]), degrees = ReadFloat(a[6]);
         long duration = Read(a[2]), delay = Read(a[1]);
@@ -171,7 +195,9 @@ public sealed partial class VirtualMachine
         long file = Read(a[0]);
         long loop = Read(a[3]), slot = Read(a[2]), which = Read(a[1]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
-        if (!_graphics.LoadLive2DMotion((int)slot, file, which, unchecked((int)loop) > 0, out string name))
+        // AGE 4.85Q's worker (gfx_live2d_slot_load_motion@0x4e36b0) loops on any operand not 0; 4.60B's on one above 0.
+        bool loops = _rules.Gfx.Live2DCubism3 ? unchecked((int)loop) != 0 : unchecked((int)loop) > 0;
+        if (!_graphics.LoadLive2DMotion((int)slot, file, which, loops, out string name))
             return StepResult.Jump(RaiseInstructionScriptError(
                 AgeBoxMessage.Keyed(AgeBoxText.Live2DMotionLoadFailed, name), pc));
         return StepResult.Next;
@@ -187,6 +213,12 @@ public sealed partial class VirtualMachine
         float red = Channel(color >> 16), green = Channel(color >> 8), blue = Channel(color);
         long slot = Read(a[0]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
+        // AGE 4.85Q (op_0x34f_set_live2d_color@0x45f2b0, age_live2d_model_set_color@0x4a9150): the model colour.
+        if (_rules.Gfx.Live2DCubism3)
+        {
+            Gfx.SetLive2DCubism3Color((int)slot, color);
+            return StepResult.Next;
+        }
         if (!Gfx.SetLive2DTextureColor((int)slot, red, green, blue)) return EmptyLive2DSlot(ins, slot);
         return StepResult.Next;
 
@@ -198,6 +230,12 @@ public sealed partial class VirtualMachine
     {
         long slot = Read(ins.Args[0]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
+        // AGE 4.85Q (gfx_live2d_slot_stop_motions@0x4f35a0) stops a loaded slot's queue and leaves an empty slot alone.
+        if (_rules.Gfx.Live2DCubism3)
+        {
+            Gfx.StopLive2DCubism3Motions((int)slot);
+            return StepResult.Next;
+        }
         if (!Gfx.StopLive2DMotions((int)slot)) return EmptyLive2DSlot(ins, slot);
         return StepResult.Next;
     }
@@ -212,6 +250,12 @@ public sealed partial class VirtualMachine
         string part = ReadStr(a[1]);
         long slot = Read(a[0]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
+        // AGE 4.85Q (gfx_live2d_slot_set_part_opacity@0x4ef6b0): a loaded slot's part; an empty slot is left alone.
+        if (_rules.Gfx.Live2DCubism3)
+        {
+            Gfx.SetLive2DCubism3PartOpacity((int)slot, part, opacity);
+            return StepResult.Next;
+        }
         if (!Gfx.SetLive2DPartOpacity((int)slot, part, opacity)) return EmptyLive2DSlot(ins, slot);
         return StepResult.Next;
     }
@@ -223,6 +267,12 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         long milliseconds = Read(a[2]), which = Read(a[1]), slot = Read(a[0]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
+        // AGE 4.85Q (gfx_live2d_slot_set_fade_override@0x4ef9a0): seconds, for the motions the slot holds too.
+        if (_rules.Gfx.Live2DCubism3)
+        {
+            Gfx.SetLive2DCubism3FadeOverride((int)slot, which, unchecked((int)milliseconds));
+            return StepResult.Next;
+        }
         if (!Gfx.SetLive2DFadeOverride((int)slot, which, unchecked((int)milliseconds))) return EmptyLive2DSlot(ins, slot);
         return StepResult.Next;
     }

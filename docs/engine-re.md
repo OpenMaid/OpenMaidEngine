@@ -579,7 +579,8 @@ to `0x40f876`, pinned as `jumps`). What its strings show it links:
   names, the check `moc3 ver:[%d]. This moc3 ver is [%d].`) and the Framework with its Direct3D 11 renderer
   (`CubismFramework`, `CubismClippingManager_D3D11`, `CubismEyeBlink`, `CubismBreath`, `CubismExpressionMotion`). Its
   catalog ships 231 `.MOC3` models and 230 `.JSON` files, file types no other game has; the models' header reads
-  `MOC3` and version 2. 天結いキャッスルマイスター's 4.60B linked the Cubism 2 SDK instead ("4.60B's Live2D").
+  `MOC3` and version 2. 天結いキャッスルマイスター's 4.60B linked the Cubism 2 SDK instead ("4.60B's Live2D"). How
+  4.85Q reads, moves and draws them is "4.85Q's Live2D" below.
 - **Its graphics are Direct3D 11**, as 4.82J's are (`d3d11.dll`).
 
 `dump_engine.py --game labyrinth --spawn` dumped it from a scratch copy, with the sandbox's `SYS4REG.INI` set to a
@@ -1974,6 +1975,330 @@ is global `0xa9d0`: CONFIG1 writes 1 - the selection, INITCONFIG0 writes 0 (on),
 profile, which LOADCONFIG reads. TITLE, BTL (six tests) and INFOEN (one) read it, and nothing else: the title draws a
 still picture (`set-texture 0x5273`) when it is 1, and BTL and INFOEN load a model only when it is 0 and the unit's
 row of table `0x527d8c` names one, and draw a still picture otherwise (INFOEN's from table `0x523b24`).
+
+### 4.85Q's Live2D (2026-12-01)
+
+天結いラビリンスマイスター draws its characters with Live2D in battle (BTL) and on the info screen (INFOEN). AGE 4.85Q
+links Live2D's Cubism SDK for Native statically ("天結いラビリンスマイスター" above): the Cubism Core, which reports
+version 04.00.0000 and whose code, from `0x580000` to `0x58bc70`, computes in SSE single-precision floats, and the
+Framework (`Live2D::Cubism::Framework::` classes, named by their RTTI) with its Direct3D 11 renderer. The names below
+are in `/labyrinth/4.85Q` with plates (167 functions, 2026-12-01): the Core's API functions by the names their
+messages give (`csmUpdateModel@0x580990`, `csmGetDrawableVertexPositions@0x580370`, …), its inner functions
+`cubism_core_…`, the Framework's `cubism_<class>_…`, and AGE's own `age_live2d_…` and `gfx_live2d_…`. What the port does
+with it is `superpowers/specs/2026-12-01-cubism3-design.md`.
+
+**The models.** A `.MOC3` (`cubism_core_revive_moc@0x5819b0`, under `csmReviveMocInPlace@0x580900`) starts with `MOC3`,
+a version byte and an endian byte. The Core takes versions up to 3; every labyrinth model is version 2 and
+little-endian (0). At `0x40` a table of 160 offsets places the sections, of which version 2 uses 102.
+`csmReviveMocInPlace@0x580900` wants the buffer's address and its size to be multiples of 64 (the sections themselves
+are not: the id arrays start anywhere), and the revive turns the offsets into pointers in place. Section 0 holds 23
+counts, and section 1 the canvas: the pixels per unit, the origin's x and y and the width and height in pixels
+(floats), then a flag byte. The others are arrays with a value for each element counted:
+
+| Sections | What they hold, for each element |
+|---|---|
+| parts (2 to 9) | an id, a keyform binding, its keyforms (first and count), visible and enabled flags, its parent part |
+| deformers (10 to 18) | an id, a keyform binding, visible and enabled flags, its parent part and parent deformer, its type (0 warp, 1 rotation) and its number among that type |
+| warps (19 to 24, and 101 from version 2) | a keyform binding, its keyforms, its grid's point count, rows and columns, and a flag that blends a cell's four corners (below) |
+| rotations (25 to 28) | a keyform binding, its keyforms, a base angle |
+| meshes (29 to 48) | an id, a keyform binding, its keyforms, visible and enabled flags, its parent part and deformer, a texture number, a flag byte (bit 0 additive, bit 1 multiply, bit 2 double-sided, bit 3 an inverted mask), its vertex count, its UVs, its indices and its masks (first and count) |
+| parameters (49 to 57) | an id, the maximum, minimum and default, a repeat flag, a number of decimals, its parameter bindings |
+| keyforms (58 to 70) | a part's draw order; a warp's opacity and points; a rotation's opacity, angle, origin, scale and two reflect flags; a mesh's opacity, draw order and points |
+| shared (71 to 80) | the points (float pairs), the binding indices, the keyform bindings (their parameter bindings), the parameter bindings (their keys), the keys, the UVs, the indices (16-bit), the masks (mesh numbers) |
+| draw order groups (81 to 88) | each group's objects and range of draw orders; each object's kind (0 a mesh), number and group |
+| glue (89 to 100) | pairs of meshes whose vertices are pulled together, with weights and intensities |
+
+An id is 64 bytes of NUL-ended UTF-8. While the canvas flag's bit 0 is clear, as in all 231 models, the revive swaps
+each triangle's first and third index and turns each UV's v into `1 - v`, and every update negates each vertex's y
+(`cubism_core_flip_y@0x587e30`), so the model's y runs up. A scratch reader written to these rules reads all 231
+models: every section lies in its file, none overlaps another, every index is within its mesh, and every warp's grid
+has `(rows + 1) × (columns + 1)` points.
+
+225 canvases are 1,600 by 900 pixels with the origin at (800, 450) and 900 pixels to a unit, and six are 3,840 by
+2,160 with the origin at the centre and 2,160 to a unit: every canvas is 16:9 and one unit high, its origin in the
+middle. Together the models have 355 parts (at most 14 in a model, 93 with a parent part; 31 models have none),
+4,894 deformers and 5,449 meshes (at most 122 in a model; 276,698 vertices, at most 1,066 in a mesh; 397,812
+triangles). Of the deformers, 1,790 are warps, every one with the corner flag and at most 100 cells, and 3,104 are
+rotations, every base angle 0 and none reflected. Rotations sit under rotations (2,090), under warps (768) or at the
+top (246), and warps under rotations (1,331), under warps (448) or at the top (11). 3,350 meshes hang from a rotation,
+2,092 from a warp and 7 from none. In every model each deformer comes after its parent, and every part, deformer and
+mesh has its visible and enabled flags set. There are 2,944 parameters (at most 39 in a model), all with three
+decimals and none repeating, and a keyform binding has at most two parameters. 43 meshes key their draw order and 308
+their opacity, and every draw order is a whole number. No model has glue, and each has one draw order group, whose
+objects are its meshes. The mesh flags are 4 (5,403 meshes) and 5 (46): every mesh is double-sided, 46 add, none
+multiplies and none inverts a mask. One mesh is masked: `ArtMesh120` of `DATA1\BM850A`, by `ArtMesh0`. A model has
+one texture (219 models), two (11) or three (1). The 244 textures are 8-bit RGBA PNGs, 213 of 1,024 by 1,024 and 31 of
+2,048 by 2,048, with straight alpha: in every eighth of them, 709,892 of the 1,209,130 partly transparent pixels have a
+colour channel above their alpha. 91 vertices of 29 meshes in 13 models have UVs outside 0 to 1 (from -0.073 to
+1.344), where the sampler wraps.
+
+**The evaluation.** `csmUpdateModel@0x580990` runs `cubism_core_update_model@0x58a600`, which calls its interpolations
+through pointers `cubism_core_select_update_steps@0x58bc00` sets. In order:
+
+1. When the dynamic flags were reset since the last update (`csmResetDrawableDynamicFlags@0x5808c0`), it keeps the
+   render orders, draw orders and opacities as the previous ones, to tell what changed.
+2. It clamps each parameter to its range (a repeating one wraps instead) and marks those whose value changed.
+3. It places each parameter binding's value among its keys (`cubism_core_find_keys@0x58a1e0`, below). A keyform
+   binding is outside when any of its parameters is, and gets its corners' weights
+   (`cubism_core_keyform_weights@0x584d90`).
+4. The parts: their own opacities, which op `0x351` writes through `csmGetPartOpacities@0x580650`, are clamped to 0
+   to 1 (`cubism_core_clamp_part_opacities@0x58b340`). A part is enabled when its flag is, its parent part is and its
+   binding is not outside, and its keyforms are gathered and blended (`cubism_core_gather_part_keyforms@0x58b040`,
+   `cubism_core_interpolate_parts@0x586520`).
+5. The deformers, enabled when their flag is, their part and parent deformer are and their binding is not outside:
+   warps and rotations are gathered and blended apart (`cubism_core_gather_warp_keyforms@0x58b860`,
+   `cubism_core_interpolate_warps@0x587560`, `cubism_core_gather_rotation_keyforms@0x58b540`,
+   `cubism_core_interpolate_rotations@0x586830`).
+6. The meshes, enabled by the same rule: opacity, draw order and points (`cubism_core_gather_mesh_keyforms@0x5898f0`,
+   `cubism_core_interpolate_meshes@0x5857d0`); then the glue (`0x589cd0`, `0x5861f0`).
+7. Each part's opacity becomes its own times its parent's.
+8. Each deformer, in index order, is set up against its parent (below).
+9. Each mesh's opacity is multiplied by its part's and its deformer's, and its points are mapped through its deformer.
+10. The glue pulls its pairs together; the y flip; the render orders (`cubism_core_update_render_orders@0x584fe0`);
+    the dynamic flags (`cubism_core_update_dynamic_flags@0x587b60`).
+
+`cubism_core_find_keys` works with `ε = 0.1^decimals`, computed in double and kept as a float (0.001 for every labyrinth
+parameter). With one key, it takes that key, outside unless the value lies within ε of it. Below the first key by more
+than ε it takes the first key, outside; within ε of a key it takes that key with a fraction of 0; between two keys
+closer together than 1.5 ε it takes the lower one with 0; between two others it takes the lower one and the fraction
+`(v - lower) / (upper - lower)`; above the last it takes the last, outside. `cubism_core_keyform_weights` then makes a
+bit mask of the parameters whose fraction is not 0. For each combination of those bits, a corner's keyform is the sum of
+each parameter's key index plus its bit times its stride, the first parameter varying fastest, and its weight the
+product, from 1 in parameter order, of `t` for a set bit and `1 - t` for a clear one. The interpolators add up the
+corners' keyforms times their weights: each value, and each point's x and y, is a sum from 0 in corner order, and a
+mesh's draw order is that sum plus 0.001, truncated. They multiply and add four values at a time (`mulps`, `addps`),
+which gives each the scalar result; the Core has no `rcpss`, `rsqrtss` or `sqrtss`, so nothing in it approximates.
+
+`cubism_core_rotation_setup@0x5880a0` gives a rotation at the top its own opacity and scale. Under a parent it probes
+the parent's map at its origin with `(0, -0.1)`, or `(0, -10)` under a rotation: forward, `parent(o + p f) - parent(o)`,
+or failing that backward and negated, `f` shortened tenfold up to ten times before a warning that keeps the last
+values. `cubism_core_angle_between@0x58be10` measures the turn from the probe to its image, the difference of two
+`atan2` in the x87's double precision brought within ±π, in degrees, and the rotation's angle loses it. The origin is
+mapped through the parent, the opacity is the parent's times its own, and so is the scale.
+`cubism_core_rotation_transform@0x588410` maps a point with `a = ((angle + base angle) × π) / 180` and the CRT's `sin`
+and `cos` (`0x5efa80`, `0x5ef850`), `s` the scale and `rx`, `ry` -1 where reflected: `x' = (y (-(s sin a) ry) +
+x ((s cos a) rx)) + ox` and `y' = (y ((s cos a) ry) + x ((s sin a) rx)) + oy`.
+
+`cubism_core_warp_setup@0x589780` gives a warp at the top its own opacity and a scale of 1. Under a parent it maps the
+grid's points through the parent in place, takes the parent's opacity times its own, and the parent's scale.
+`cubism_core_warp_transform@0x588710` maps a point of the unit square into the grid: with the corner flag set, as on
+every labyrinth warp, it blends the cell's four corners bilinearly, and without it, the two triangles of the cell as
+4.60B's warp does. Outside the square it follows an affine map fitted to the grid, alone beyond -2 and 3 on either axis
+and in a band of cells between, as 4.60B's does ("4.60B's Live2D"). Its sums and products, in the instructions' order,
+are `Moc3Pose.MapThroughWarp`'s (`engine/Ome.Engine/Moc3/Moc3Pose.cs`).
+
+`cubism_core_update_render_orders` numbers the meshes for drawing. Within a group each object takes its draw order, or
+the group's minimum when it is disabled; the objects are bucketed by that value in object order, and numbered in
+rising order, a part object's group numbered in its place. `cubism_core_update_dynamic_flags` sets bit 0 (visible)
+when a mesh is enabled and its opacity is not 0, and bit 5 when it is enabled. After a reset it also sets bit 1 when
+the visibility changed, bit 2 the opacity, bit 3 the draw order and bit 4 the render order; the first update sets them
+all.
+
+**The motions.** A motion is a `.MOTION3.JSON` file (catalog type `.JSON`). The Framework parses it
+(`cubism_CubismJson_parse_bytes@0x574600`) with each number read by the CRT's `strtof`
+(`cubism_CubismJson_parse_value@0x574f00`), so a value is a float rounded once from its text.
+`cubism_CubismMotion_parse@0x570610` reads `Meta`'s `Duration`, `Loop`, `Fps` and the counts it sizes its arrays by,
+and its `FadeInTime` and `FadeOutTime`, 1 second when absent or negative. A curve has a `Target` (`Model`,
+`Parameter` or `PartOpacity`), an `Id`, its own `FadeInTime` and `FadeOutTime` (-1 when absent) and `Segments`: the
+first point's time and value, then each segment's type, truncated to an integer, and its points, one for linear (0),
+stepped (2) and inverse stepped (3) and three for bezier (1). The image has no `AreBeziersRestricted`: every bezier is
+evaluated on the time fraction alone.
+
+`cubism_CubismMotion_evaluate_curve@0x570290` takes the first segment whose last point lies after the time, or the
+curve's last value when none does. `cubism_motion_segment_linear@0x5705c0` gives `r (v1 - v0) + v0`, with
+`r = max(0, (t - t0) / (t1 - t0))`. `cubism_motion_segment_bezier@0x56f660` takes `r` over the segment's whole span and
+blends the four values in steps of `(b - a) r + a`: `p01`, `p12` and `p23` from the values, `p012` and `p123` from
+those, and the result from those two. Stepped gives the start value (`0x5716f0`) and inverse stepped the end value
+(`0x570570`). `cubism_CubismMotion_get_duration@0x570360` is -1 for a looping motion.
+
+A motion's update (`cubism_ACubismMotion_update_parameters@0x5673f0`) starts it on its first call: its start time is
+the time less its offset, its fade-in starts then, and its end time, unless set, is the start plus its duration, or -1
+when the duration is not above 0. The fade-in is 1 when the motion's fade-in time is 0, else the eased share of it
+since the fade-in started; the fade-out is 1 when its time is 0 or the end is -1, else the eased share of it before
+the end. The ease (`cubism_ease_sine@0x567290`) is 0 below 0 and 1 above 1, else `0.5 - (float)cos(π x) × 0.5` in
+double. The weight is the fade-in times the motion's weight (1) times the fade-out.
+`cubism_CubismMotion_do_update_parameters@0x56f950` takes the time since the start (at least 0), and for a looping
+motion takes the duration off while it is longer. It walks the curves in the file's order in three runs, the `Model`
+curves, then the `Parameter` curves, then the `PartOpacity` curves, each run ending at the first curve of another
+target, so a curve out of that order is never read. For each `Parameter` curve it reads the parameter's value,
+evaluates the curve and writes `source + (value - source) × weight` through
+`cubism_CubismModel_set_parameter_value@0x563570`. A curve with a fade-in or a fade-out of its own (either not below
+0) writes `source + (value - source) × the motion's weight × fade-in × fade-out` instead, each fade its own where it
+has one and the motion's where it has none. The fades here use the ease inlined, which is 0 for a share that is not at
+least 0 (NaN included), and so does the motion's fade-in in `update_parameters`. The setter, at the weight of 1 every
+motion write passes, stores `v <= max ? v : max`, then `min <= v ? v : min`. An id the model lacks gets a parameter of
+its own in a side table (`cubism_CubismModel_get_parameter_index@0x5627a0` gives it the next index past the model's),
+unclamped. `PartOpacity` curves are looked up as parameters, not parts, and written unweighted, and `Model` curves
+drive the eye blink and lip sync, which AGE's models do not have. When the time reaches the duration, a one-shot
+motion finishes and a looping one starts again from that time, its fade-in too (`+0x31`, set when the motion is
+made; `cubism_CubismMotion_set_loop@0x570580` sets the loop at `+0x30`).
+
+**The motion queue.** `cubism_CubismMotionQueueManager_start_motion@0x567f60` asks each queued entry to fade out,
+keeping its motion's fade-out in the entry (`cubism_queue_entry_request_fade_out@0x57d640`: `+0x28`, and `+0x2c` set),
+and appends the new one. `cubism_CubismMotionQueueManager_do_update_motion@0x567a80` updates the entries oldest first,
+so the newest writes last, and deletes an entry once it has finished, after the update in which its end time passed.
+After an entry's update, one asked to fade out that has no end yet (`cubism_queue_entry_fade_out_pending@0x57d5e0`)
+gets an end (`cubism_queue_entry_set_end_for_fade_out@0x57d6d0`). The length it is given is not the fade-out but
+`cubism_queue_entry_has_fade_out@0x57d520`, a bool of the fade-out not being 0, as a float: the end is the time plus
+1 or plus 0. Only a looping motion has no end, so a one-shot asked to fade out plays on to its own end. A looping one
+keeps its full weight until its fade-out's length before that end, fades over that length, and finishes once the time
+passes the end; one with no fade-out finishes at the update after.
+`cubism_CubismMotionManager_update_motion@0x5682c0` adds the step to the queue's own time first. The motion check
+(`tools/live2d_check.py --motion`) replays native's steps from a model's first update and matched every update.
+
+**AGE's wrapper.** `age_live2d_manager_instance@0x4a7810` holds ten slots (`+0x28`) and a lock (`+0x5c`).
+`age_live2d_manager_init@0x4a6ea0` starts the Framework and a thread (`age_live2d_update_thread@0x4a6f30`) that ticks a
+`QueryPerformanceCounter` timer (`age_live2d_timer_tick@0x4ac410`), updates every model under the lock
+(`age_live2d_manager_update_all@0x4a83b0`) and sleeps 16 ms, over and over. `age_live2d_model_update@0x4a9380` runs only
+for a model drawn once (`+0x11c`) and not being released (`+0x84`). It takes the timer's step
+(`age_live2d_timer_delta@0x4ac090`) and loads the saved parameters. When the queue has finished, the last motion loaded
+was a B with `which` 1 (`+0x110` is 1, not merely not 0) and an A is held (`+0xd8`), it stops the queue
+(`cubism_CubismMotionQueueManager_stop_all_motions@0x568110`) and starts A again
+(`cubism_CubismMotionManager_start_motion_priority@0x568280`) and steps nothing that update: the queue's time does not
+advance and no motion writes. Otherwise it steps the queue (`cubism_CubismMotionManager_update_motion@0x5682c0`), which
+adds the step to the queue's time even when nothing plays; a B loaded with any other `which` leaves the queue empty once
+it ends. The model's own time (`+0x60`) takes the step either way. Then it saves the parameters and updates the model
+(`cubism_CubismModel_update@0x5637e0`: `csmUpdateModel`, then a reset of the dynamic flags). The eye blink, breath,
+expressions, physics, lip sync and pose run only when made, and AGE's load makes none. A model is evaluated once at its
+load: `cubism_core_initialize_model_in_place@0x584620` calls `cubism_core_update_model@0x58a600` (at `0x5846be`), and
+`cubism_CubismUserModel_load_model@0x5647e0` calls no update of its own, so the first draw shows the default parameters'
+pose, with every change bit set.
+
+| Op | Operands | What it does |
+|---|---|---|
+| `0x341` | file, slot | `gfx_live2d_slot_load_model@0x4e3590`, `age_live2d_load_model@0x4a6ff0`: releases what the slot holds, waits about 11 ms, makes the model (`age_live2d_manager_create_model@0x4a79c0`) and loads it (`age_live2d_model_load@0x4a8a90`); a failure throws 「L2Dモデルファイル %s の読み込みに失敗しました」 with flags `0x10007`, as 4.60B's does |
+| `0x342`, `0x343` | slot; none | marks the model released (`age_live2d_manager_release_slot@0x4a77b0`: no longer updated or drawn) and deletes it two counts of `age_live2d_manager_tick_releases@0x4a76c0` later, which every slot draw runs; all ten |
+| `0x344` | object, slot | the object's Live2D record gets flag bit 0 and the slot at `+0x4` (`gfx_live2d_record_attach@0x4ef9f0`) |
+| `0x345` | file, slot, number | decodes a `.PNG` through WIC and binds it as the texture of that number, below 10 (`gfx_live2d_slot_load_texture@0x4e3800`, `age_live2d_model_load_texture@0x4a8ae0`). On a failure (`E_INVALIDARG` with no model in the slot, 2 for a record that does not read, the decoder's result) the handler (`op_0x345_load_live2d_texture@0x45f7f0`) shows a message box of its own, 「L2Dテクスチャファイル %s の読み込みに失敗しました。　%x」 with the record's name and the result, captioned 「エラー」 with `MB_ICONERROR`, and goes on; it throws nothing |
+| `0x346` | object | the record's scale, rotation, translation and axis matrices to the identity and `+0x4c` to 0 (`gfx_live2d_record_reset@0x4df350`) |
+| `0x347`, `0x349`, `0x34a` | object, … | the scale in percent and the translation, which set `+0x4c`, and the pivot, which does not (`gfx_live2d_record_set_scale@0x4ef790`, `…set_translation@0x4ef890`, `…set_pivot@0x4ef700`) |
+| `0x348`, `0x34c` | object, … | nothing: the handlers only step over their operands |
+| `0x34b`, `0x34d` | object, delay, duration, … | the timed scale and translation of an attached record, which set `+0x4c` (`gfx_live2d_record_start_scale_tween@0x4efa50`, `…start_translation_tween@0x4efbd0`) |
+| `0x34e` | file, which, slot, loop | parses a motion (`age_live2d_model_load_motion@0x4a8d40`), gives it the slot's fade-in and fade-out overrides when not negative, makes it motion A with the loop flag (which 0) or B, not looping (any other), starts it at priority 0, and keeps `which` at `+0x110` |
+| `0x352` | slot, which, milliseconds | a duration not negative becomes seconds in the slot's fade-in (which 0) or fade-out override, and in its loaded A's and B's (`gfx_live2d_slot_set_fade_override@0x4ef9a0`) |
+| `0x34f`, `0x350`, `0x351` | slot, … | for a loaded slot below 10: the renderer's model colour, red from bits 16 to 23, green and blue, each byte over 255, and alpha 1 (`age_live2d_model_set_color@0x4a9150`); stops the motions and sets `which` to 0 (`gfx_live2d_slot_stop_motions@0x4f35a0`, `age_live2d_model_stop_motions@0x4a9360`); a part's opacity by its name, 0 to 255 over 255 (`gfx_live2d_slot_set_part_opacity@0x4ef6b0`). An empty slot is left alone |
+
+A slot's fade overrides start at 0 (`age_live2d_model_ctor@0x4a84a0`), so every motion fades in and out in no time
+unless op `0x352` gives it a length, and a motion file's own fades never matter. The record ops behave as 4.60B's; the
+revision diff against 天結いキャッスルマイスター shows ops `0x348` and `0x34c` emptied, op `0x345`'s new error path,
+op `0x352`'s seconds and op `0x34e`'s new loader.
+
+**The draw.** The frame walk (`gfx_render_frame_walk@0x4eade0`) merges the Live2D map (`+0x430`) with the other four
+(`+0x408`, `+0x418`, `+0x420` and the Direct2D drawings' `+0x428`, "4.82J's Direct2D drawing") in handle order, a
+Live2D record first at an equal handle, and draws a record whose flags have bit 0 and not bit 16
+(`gfx_live2d_record_draw@0x4ea4a0`) when its slot holds a model. It composes the record's world matrix
+(`gfx_model_compose_world_matrix@0x4d54e0`, 4.60B's steps), but uses it only while `+0x4c` is set. The 3D camera's
+matrices follow only when `+0xc8c0` is set, which nothing does, and the view (`+0xc700`) is the identity.
+`age_live2d_manager_draw_slot@0x4a7d00` gets that matrix `M`, the screen's size `w` by `h` (1,600 by 900, whatever
+the target), and two more pairs. Drawing to the screen (`ctx+0xd9b8` 0, no surface target at `+0xd86c` other than
+`0x26`, and the device's `+0x484` not 1) they are the device's back buffer size (`+0x468`, `+0x46c`) and the letterboxed
+screen's size within it (`+0x490`, `+0x494`, which `0x4c6400` sets to the back buffer's size less both borders);
+otherwise the screen's size and 0. Under the lock, for a model held and not
+being released, it starts the renderer's frame (`cubism_CubismRenderer_D3D11_start_frame@0x560c50`) and builds a
+projection from `M[0]`, `M[5]`, `M[12]` and `M[13]` alone, so a rotation in `M` is dropped:
+
+- the translation `M[12] / (w × 0.5)` and `M[13] / (h × 0.5)`, each scaled by the letterboxed size over the back
+  buffer's when that is not 0 (`cubism_CubismMatrix44_translate@0x561390` sets it);
+- while the canvas is at most 1 unit wide or `h ≤ w`, the scale `M[0] × h / w` and `M[5]`, with the same ratios
+  (`cubism_CubismMatrix44_scale@0x561220`); otherwise the model matrix gets a width of 2 and the scale is `M[0]` and
+  `M[5] × w / h`.
+
+In float, in order: the translation is `M[12] + 0`, times the ratio when the letterboxed width is not 0, over
+`w × 0.5`; the first scale is `M[0] × (h / w)`, times its ratio, and `(fh / th) × M[5]` or `M[5]`; the second is
+`(w / h) × M[5]` and `M[0]`, each times its ratio. `w` and `h` compare as unsigned integers. `scale` and `translate`
+set the elements and multiply nothing, and the model matrix's width of 2 stays for the model's later draws.
+
+`age_live2d_model_draw@0x4a89b0` marks the model drawn (`+0x11c`), multiplies the projection by the model matrix
+(`cubism_CubismModelMatrix_ctor@0x563800`: a scale of 2 over the canvas's height in units on both axes), sets it as the
+renderer's (`cubism_CubismRenderer_set_mvp_matrix@0x564dd0`) and draws. The product
+(`cubism_CubismMatrix44_multiply@0x5610f0`) is the model matrix times the projection, row-major for row vectors, each
+element a sum from 0 in k order. The renderer keeps the 16 floats at `+0x8` and the `CubismModel` at `+0x64`, whose
+own `+0x64` is the Core's model; the Core's getters are cdecl. With `M` the identity, a vertex at `(x, y)`
+units lands at `(2 x h / w, 2 y)` in clip space for these one-unit-high canvases: the canvas fills the screen, centred.
+The record's translation is in pixels with y up, where 4.60B's screen y runs down.
+
+`cubism_CubismRenderer_D3D11_do_draw_model@0x55d6c0` sets the masks up first when any mesh has one, then draws the
+meshes with dynamic bit 0 in render order. A mesh is culled unless its constant flags have bit 2; it adds with bit 0,
+multiplies with bit 1, blends normally otherwise, and inverts its mask with bit 3.
+`cubism_CubismRenderer_D3D11_draw_mesh@0x55df30` skips a mesh whose opacity is not above 0, except when drawing a mask.
+Its colour is the model colour (white until op `0x34f`) with the alpha times the opacity; it is premultiplied only in
+premultiplied mode, which `cubism_CubismRenderer_ctor@0x564a80` clears and nothing sets (the setters `0x564ce0` and
+`0x564d10`, for the anisotropy, have no callers). A vertex is four floats, the position and the UV, the indices 16-bit,
+the draw an indexed triangle list. `cubism_CubismRenderer_D3D11_execute_draw@0x55e1f0` picks the states
+`cubism_render_state_create_states@0x576d80` made:
+
+| Blend | Colour (source, destination) | Alpha (source, destination) |
+|---|---|---|
+| normal | `ONE`, `INV_SRC_ALPHA` | `ONE`, `INV_SRC_ALPHA` |
+| add | `ONE`, `ONE` | `ZERO`, `ONE` |
+| multiply | `DEST_COLOR`, `INV_SRC_ALPHA` | `ZERO`, `ONE` |
+| mask | `ZERO`, `INV_SRC_COLOR` | `ZERO`, `INV_SRC_ALPHA` |
+
+The rasterizer fills solid, counter-clockwise front faces, with no culling or with back faces culled; the depth test is
+off; the sampler filters linearly for minification, magnification and mips and wraps (with no anisotropy, as here).
+A texture has one level (`gfx_wic_texture_from_memory@0x50e5f0`, `gfx_wic_texture_create@0x50cf30`): op `0x345` gives
+the loader no device context to make mips with. It is read as sRGB only where the file says so, and none of the 244
+does.
+The shaders are HLSL text in the image (`0x6e67d8`, 3,291 bytes) that `cubism_shader_D3D11_compile@0x579340` compiles at
+start. In words: each vertex shader maps the position by the matrix and turns `v` into `1 - v`, undoing the Core's
+flip, so a file's UVs have their origin at the texture's top left. The normal pixel shader multiplies the texel by the
+colour and then its RGB by its alpha, so with the `ONE, INV_SRC_ALPHA` blend it draws a straight-alpha texture with
+the usual alpha blend, and the add is `SRC_ALPHA, ONE`; the multiply draws `dest × colour × alpha` plus
+`dest × (1 - alpha)`. The masked pixel shader multiplies that colour by the mask's value at the pixel: the sum over
+the four channels of `(1 - texel) × the channel's flag`, or 1 less that sum for an inverted mask.
+
+The masks (`cubism_CubismClippingManager_D3D11_ctor@0x55bb30`) draw into one offscreen texture of 256 by 256, whose R,
+G, B and A channels hold up to 36 mask groups (`…setup_layout@0x5608f0`: in each channel one group fills it, two take
+halves, three or four quarters, five to nine ninths; more is an error, and each of them then fills channel R). A group
+is a distinct set of masks, in the order of the meshes that first have it (`…initialize@0x55ecf0`). For each group
+`cubism_CubismClippingManager_D3D11_setup_clipping_context@0x5601a0` takes the bounds of its masked meshes' vertices,
+grown by 5% of their width and height on each side. It maps those bounds onto the group's part of the texture, with one
+matrix to draw the masks and one for the masked mesh to look its mask up. It clears the texture to (1, 1, 1, 1) and
+draws each mask mesh that is enabled (dynamic bit 5), whatever its opacity, with the mask blend, its colour the
+channel's flag times the texel's alpha, inside the group's rectangle. A texel thus keeps 1 less the masks' coverage, and
+the masked mesh reads the coverage back, sampled bilinearly from 256 by 256 texels over its bounds, wrapping at the
+edges. labyrinth's one masked mesh makes one group, which fills channel R.
+
+**The mask's coordinates** (read for the cubism3 design's M3, 2026-12-01). The groups that have points are laid out in
+order: channel c takes their count over 4, and one more while c is below its remainder. In a channel the j-th group's
+part `(lx, ly, lw, lh)` of the texture is `(0, 0, 1, 1)` alone; `(0.5 (j mod 2), 0, 0.5, 1)` of two; `(0.5 (j mod 2),
+0.5 (j div 2), 0.5, 0.5)` of three or four; and `((j mod 3) / 3, (j div 3) / 3, t, t)` of five to nine, `t` the float
+`0x3eaaaaab`. The bounds are the minimum and maximum of the group's masked meshes' points in canvas units, grown by
+`cubism_csmRectF_expand@0x575b30`: `x - dx`, `y - dy`, `(dx + dx) + width`, `(dy + dy) + height`, with `dx` and `dy`
+0.05 times the width and height. With them `(rx, ry, rw, rh)` and `s = (lw / rw, lh / rh)`, the mask draw's matrix
+takes a point `p` to `n = l + s (p - r)` and then to clip space `2 n - 1`, so its texel is column `256 n.x` and row
+`256 (1 - n.y)`, the render target's rows running down; the setup pixel shader keeps only the pixels whose centres lie
+inside the part (`step` tests against its edges). A mask mesh's triangles are culled unless it is double-sided
+(`cubism_CubismModel_get_drawable_culling@0x562440`, the constant flags' bit 2). The masked mesh's matrix gives its
+lookup `u = lx + sx (x - rx)`, `v = ly - sy (y - ry)`, through the wrapping sampler. For a part at `ly` 0, `v` runs
+from `-lh` to 0 and wraps onto the rows its draw wrote, as it does for the others of halves and quarters; under ninths
+it does not: a group at `ly` 1/3 looks up the rows the group at `ly` 2/3 drew, and that group the first's, so a channel
+of five to nine groups gives those groups each other's masks. No labyrinth model has more than one group.
+
+**The precision and the clock.** The Core's arithmetic is SSE single precision, so float arithmetic in the code's order
+reproduces it, except the rotation's `sin` and `cos` (the CRT's, in double) and the angle's `atan2`s (the x87 in
+double), which are rounded to float only when stored. The update thread, not the frame, sets the pace: every model is
+updated about every 16 ms on the performance counter, from its first draw on, whether or not it is drawn, and the draw
+takes the pose of the last update, under the manager's lock.
+
+**The scripts.** labyrinth's scripts use ops `0x341` (231 sites), `0x342` (7), `0x344` (2), `0x345` (244), `0x349` (4),
+`0x34d` (4), `0x34e` (2) and `0x352` (2), and none of `0x343`, `0x346` to `0x348`, `0x34a` to `0x34c` or `0x34f` to
+`0x351`. SETL2DMOC (214 models) and its two append copies (7 and 10) load the model that global `0xeff5d` names, by its
+file number, into the slot of global `0xeff5e`, with its one to three textures. BTL handles up to four units (slots 0
+to 3): it sets the two globals and calls the loaders of hook table `0x64adc9`, then runs `352 <slot> 0 0` and
+`34E <motion> 0 <slot> 1`, a looping motion A with no fade-in. It attaches each slot to an object, slides it with
+`0x349` and `0x34d` (delays of 0, 100 and 400 ms, durations of 100, 200 and 600) and releases slots 0 to 3 at the end.
+INFOEN does the same with one model in slot 0, on object 120,200. OPINIT1 has the option 「Ｌｉｖｅ２Ｄ」
+(「Ｌｉｖｅ２Ｄによるキャラクターモーションの使用を変更」, 「ＯＦＦで静止画を表示」), as amayui does: global-int `0xe893`,
+0 for on. INITCONFIG0 sets it to 0 and stores it in the shared profile, LOADCONFIG loads it, CONFIG1 turns it over,
+and BTL and INFOEN load their models only while it is 0.
+
+The 230 motions (`BM009A` has none) are `Version`, `Meta` and `Curves` alone: a `Duration` of 5 to 10 seconds, an `Fps`
+of 30, `Loop` true, `AreBeziersRestricted` true and no fades. Their 2,928 curves have only `Target`, `Id` and
+`Segments`: 2,927 drive a parameter (119 distinct ids) and one, in `BM600A`, a part `PartSketch0` that no model has.
+Every curve starts at time 0, and their 20,542 segments are 41 linear and 20,501 bezier. Every bezier's control
+points lie within 0.00067 seconds of a third and two thirds of its span (both exactly, in double, in 3,649), so the
+time fraction is the curve's own parameter only that nearly; native evaluates on the fraction whatever they are.
 
 ### 4.82J's Direct2D drawing (2026-11-30)
 

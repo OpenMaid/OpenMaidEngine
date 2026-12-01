@@ -58,12 +58,16 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         public Color[] Colors = [];
         public Vector2[] Uvs = [];
         public Godot.Collections.Array? Arrays;
-        // A polygon a shader draws (the replace blend, or two textures) has a material of its own, which holds its
-        // textures, and the shader it was made with.
+        // A polygon a shader draws (the replace blend, two textures, or a mask) has a material of its own, which holds
+        // its textures, and the shader it was made with.
         public ShaderMaterial? ShaderMaterial;
         public Shader? MaterialShader;
     }
     private readonly ByteBudgetCache<(int AssetId, long ColorKey, long DynamicKey), CachedTexture> _textures =
+        new(TextureBudgetBytes, (_, cached) => cached.Texture.Dispose());
+    // AGE 4.85Q's Live2D masks (FramePolygonMask), under their own keys, apart from every asset's: an image made for a
+    // frame, uploaded again when the pixels are another array.
+    private readonly ByteBudgetCache<long, CachedTexture> _maskTextures =
         new(TextureBudgetBytes, (_, cached) => cached.Texture.Dispose());
     private readonly ByteBudgetCache<(long Tint, int Strength, BlendKind Blend), ShaderMaterial> _lerpMaterials =
         new(MaterialBudget, (_, material) => material.Dispose());
@@ -74,7 +78,8 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     private static readonly Godot.Collections.Dictionary NoLods = new();
     private readonly CanvasItemMaterial _additiveMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
     private readonly CanvasItemMaterial _subtractiveMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Sub };
-    private readonly Dictionary<(FramePolygonBlend Blend, bool TwoTextures), Shader> _polygonShaders = new();
+    private readonly Dictionary<(FramePolygonBlend Blend, bool TwoTextures, bool Wrap, bool Masked), Shader>
+        _polygonShaders = new();
     private readonly ImageTexture _whiteTexture;
     private readonly Shader _lerpShader;
     private readonly Shader _additiveLerpShader;
@@ -105,6 +110,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         {
             // An appended frame adds to the one before it, whose sprites still show that frame's textures.
             _textures.BeginFrame();
+            _maskTextures.BeginFrame();
             _lerpMaterials.BeginFrame();
         }
 
@@ -143,6 +149,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         FrameStats stats = EndFrame();
         Perf?.RecordGpu(stats.DrawItems, stats.TextureUploads, stats.TextureUploadTicks);
         _textures.Trim();
+        _maskTextures.Trim();
         _lerpMaterials.Trim();
         return true;
     }
@@ -165,16 +172,38 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     // times the interpolated vertex colour, alpha included; with two textures the second goes over the first by its
     // own alpha, colour and alpha alike, before that. The textures are uniforms and the node draws none: a canvas
     // item's COLOR in fragment() is already the vertex colour times the node's texture, so with the node's own texture
-    // the texture would count twice. The node's white leaves COLOR the vertex colour times the item's opacity.
-    private static string PolygonShaderCode(string blendMode, bool twoTextures) => $$"""
-        shader_type canvas_item;
-        render_mode {{blendMode}}, unshaded;
-        uniform sampler2D ome_first : filter_linear, repeat_disable;
-        {{(twoTextures ? "uniform sampler2D ome_second : filter_linear, repeat_disable;" : "")}}
-        void fragment() {
-            vec4 source = texture(ome_first, UV);
-            {{(twoTextures ? "vec4 second = texture(ome_second, UV); source = mix(source, second, second.a);" : "")}}
-            COLOR = source * COLOR;
+    // the texture would count twice. The node's white leaves COLOR the vertex colour times the item's opacity. The
+    // textures clamp or wrap as the geometry says. A mask (AGE 4.85Q's Live2D clipping) is sampled at the pixel's
+    // centre through the map from the frame's pixels, which the vertex shader applies to the vertex's position in
+    // canvas pixels, and its alpha multiplies the source's.
+    private static string PolygonShaderCode(string blendMode, bool twoTextures, bool wrap, bool masked)
+    {
+        string repeat = wrap ? "repeat_enable" : "repeat_disable";
+        return $$"""
+            shader_type canvas_item;
+            render_mode {{blendMode}}, unshaded;
+            uniform sampler2D ome_first : filter_linear, {{repeat}};
+            {{(twoTextures ? $"uniform sampler2D ome_second : filter_linear, {repeat};" : "")}}
+            {{(masked ? MaskDeclarations : "")}}
+            void fragment() {
+                vec4 source = texture(ome_first, UV);
+                {{(twoTextures ? SecondTextureOver : "")}}
+                COLOR = source * COLOR;
+                {{(masked ? "COLOR.a *= texture(ome_mask, ome_mask_uv).a;" : "")}}
+            }
+            """;
+    }
+
+    private const string SecondTextureOver =
+        "vec4 second = texture(ome_second, UV); source = mix(source, second, second.a);";
+
+    private const string MaskDeclarations = """
+        uniform sampler2D ome_mask : filter_linear, repeat_disable;
+        uniform vec3 ome_mask_u;
+        uniform vec3 ome_mask_v;
+        varying vec2 ome_mask_uv;
+        void vertex() {
+            ome_mask_uv = vec2(dot(ome_mask_u, vec3(VERTEX, 1.0)), dot(ome_mask_v, vec3(VERTEX, 1.0)));
         }
         """;
 
@@ -293,11 +322,15 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         }
         MeshInstance2D node = polygon.Node;
         node.Modulate = new Color(1, 1, 1, Math.Clamp(item.Opacity, 0, 1));
-        if (second != null || geometry.Blend == FramePolygonBlend.Replace)
+        bool wrap = geometry.Addressing == FramePolygonAddressing.Wrap;
+        // The pool's node may have drawn the other addressing last.
+        node.TextureRepeat = wrap ? CanvasItem.TextureRepeatEnum.Enabled : CanvasItem.TextureRepeatEnum.Disabled;
+        if (second != null || geometry.Blend == FramePolygonBlend.Replace || geometry.Mask != null)
         {
             // A shader draws it, with its textures as uniforms (PolygonShaderCode).
             node.Texture = null;
-            node.Material = PolygonShaderMaterial(polygon, geometry.Blend, first ?? _whiteTexture, second);
+            node.Material = PolygonShaderMaterial(polygon, geometry.Blend, first ?? _whiteTexture, second, wrap,
+                                                  geometry.Mask);
         }
         else
         {
@@ -351,14 +384,17 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     }
 
     // The textures are shader parameters, so a polygon a shader draws has a material of its own; the shaders are
-    // shared, one for each blend with one texture or two.
+    // shared, one for each blend with one texture or two, clamped or wrapped, masked or not.
     private ShaderMaterial PolygonShaderMaterial(PolygonNode polygon, FramePolygonBlend blend, Texture2D first,
-                                                 Texture2D? second)
+                                                 Texture2D? second, bool wrap, FramePolygonMask? mask)
     {
-        var key = (blend, second != null);
+        var key = (blend, second != null, wrap, mask != null);
         if (!_polygonShaders.TryGetValue(key, out Shader? shader))
         {
-            shader = new Shader { Code = PolygonShaderCode(RenderMode(blend), twoTextures: second != null) };
+            shader = new Shader
+            {
+                Code = PolygonShaderCode(RenderMode(blend), twoTextures: second != null, wrap, masked: mask != null),
+            };
             _polygonShaders[key] = shader;
         }
         if (polygon.ShaderMaterial == null || !ReferenceEquals(polygon.MaterialShader, shader))
@@ -369,7 +405,46 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         }
         polygon.ShaderMaterial.SetShaderParameter("ome_first", first);
         if (second != null) polygon.ShaderMaterial.SetShaderParameter("ome_second", second);
+        if (mask != null)
+        {
+            Affine2D map = mask.ScreenToMask;
+            polygon.ShaderMaterial.SetShaderParameter("ome_mask", ResolveMaskTexture(mask));
+            polygon.ShaderMaterial.SetShaderParameter("ome_mask_u", new Vector3((float)map.XX, (float)map.YX,
+                                                                                (float)map.TX));
+            polygon.ShaderMaterial.SetShaderParameter("ome_mask_v", new Vector3((float)map.XY, (float)map.YY,
+                                                                                (float)map.TY));
+        }
         return polygon.ShaderMaterial;
+    }
+
+    // A mask's image under its own key, uploaded again when its pixels are another array.
+    private Texture2D ResolveMaskTexture(FramePolygonMask mask)
+    {
+        RgbaImage source = mask.Coverage;
+        bool found = _maskTextures.TryGet(mask.Key, out CachedTexture? cached);
+        if (found && cached!.IsFrom(source.Pixels)) return cached.Texture;
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, source.Pixels);
+        if (found && cached!.Width == source.Width && cached.Height == source.Height)
+            cached.Texture.Update(image);
+        else
+        {
+            // A node that still shows the old texture keeps its own reference to it.
+            ImageTexture? old = found ? cached!.Texture : null;
+            cached = new CachedTexture
+            {
+                Texture = ImageTexture.CreateFromImage(image),
+                Width = source.Width,
+                Height = source.Height,
+                SourcePixels = new WeakReference<byte[]>(source.Pixels),
+            };
+            old?.Dispose();
+            _maskTextures.Set(mask.Key, cached, TextureBytes(source));
+        }
+        cached.SourcePixels = new WeakReference<byte[]>(source.Pixels);
+        _textureUploadTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
+        _textureUploads++;
+        return cached.Texture;
     }
 
     public FrameStats EndFrame()

@@ -598,17 +598,92 @@ public sealed partial class Graphics
     private int LowerLive2D(Live2DRenderState model, float opacity, List<FrameItem> items)
     {
         int drawn = 0;
+        Dictionary<(Live2DMaskChannel, bool), RgbaImage>? coverages = null;
+        Live2DMaskChannel? channelDrawn = null;
         foreach (Live2DMeshRenderState mesh in model.Meshes)
         {
             if (mesh.Geometry.Vertices.Length == 0) continue;
             SurfaceTexture? texture = mesh.TextureResourceId >= 0 ? ResolveLive2DTexture(mesh.TextureResourceId) : null;
+            // AGE 4.85Q's mesh opacity is the item's, times the caller's (cubism3 design §3.5); 4.60B's is 1.
+            float itemOpacity = opacity * mesh.Opacity;
+            FramePolygonGeometry geometry = mesh.Geometry;
+            if (mesh.Mask is { } mask)
+            {
+                // A channel is drawn once a lowering for each of its coverages, which a renderer may keep: a new image
+                // each frame, since a held frame may be drawn again.
+                coverages ??= new();
+                if (!coverages.TryGetValue((mask.Channel, mask.Inverted), out RgbaImage? coverage))
+                {
+                    if (!ReferenceEquals(channelDrawn, mask.Channel)) DrawLive2DMaskChannel(mask.Channel);
+                    channelDrawn = mask.Channel;
+                    coverages[(mask.Channel, mask.Inverted)] = coverage = Live2DMaskCoverage(mask.Inverted);
+                }
+                geometry = new FramePolygonGeometry(geometry.Vertices, geometry.Blend)
+                {
+                    Addressing = geometry.Addressing,
+                    Mask = new FramePolygonMask(coverage, mask.Channel.Key * 2 + (mask.Inverted ? 1 : 0),
+                                                mask.ScreenToMask),
+                };
+            }
             items.Add(texture is { } picture
-                ? FrameItem.PolygonItem(mesh.Geometry, opacity, picture.Image, picture.AssetId, picture.IsDynamic,
+                ? FrameItem.PolygonItem(geometry, itemOpacity, picture.Image, picture.AssetId, picture.IsDynamic,
                                         picture.AssetId, -1)
-                : FrameItem.PolygonItem(mesh.Geometry, opacity));
+                : FrameItem.PolygonItem(geometry, itemOpacity));
             drawn++;
         }
         return drawn;
+    }
+
+    // The mask channel last drawn, and a group's drawing while a channel holds more than one: kept between lowerings,
+    // on the engine thread, since no frame holds them.
+    private readonly byte[] _live2DMaskTexels = new byte[Live2DMaskChannel.Size * Live2DMaskChannel.Size * 4];
+    private byte[]? _live2DMaskGroupTexels;
+
+    // One channel of AGE 4.85Q's mask texture (cubism3 design §3.7): cleared to white, each group's enabled mask meshes
+    // drawn black by their textures' alpha with the alpha blend, which leaves each texel at the product of 1 - alpha
+    // over the masks as native's mask blend does, and kept only inside the group's rectangle, as native's setup shader
+    // draws. The red channel holds it.
+    private void DrawLive2DMaskChannel(Live2DMaskChannel channel)
+    {
+        const int size = Live2DMaskChannel.Size;
+        byte[] texels = _live2DMaskTexels;
+        Array.Fill(texels, (byte)255);
+        byte[]? scratch = channel.Groups.Count > 1 ? _live2DMaskGroupTexels ??= new byte[texels.Length] : null;
+        foreach (Live2DMaskGroupDraw group in channel.Groups)
+        {
+            byte[] target = scratch ?? texels;
+            if (scratch != null) Array.Fill(scratch, (byte)255);
+            foreach ((FramePolygonGeometry geometry, long resourceId) in group.Meshes)
+            {
+                SurfaceTexture? texture = resourceId >= 0 ? ResolveLive2DTexture(resourceId) : null;
+                RgbaImage? image = texture?.Image;
+                SoftwareAffineRasterizer.DrawPolygonRgba(target, size, size, geometry.Vertices, geometry.Blend, 1f,
+                    image?.Pixels, image?.Width ?? 0, image?.Height ?? 0, null, 0, 0, geometry.Addressing);
+            }
+            // One group alone fills its rectangle; outside it the channel stays white either way.
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    bool inside = x >= group.Left && x < group.Right && y >= group.Top && y < group.Bottom;
+                    if (scratch != null ? inside : !inside)
+                        texels[(y * size + x) * 4] = scratch != null ? scratch[(y * size + x) * 4] : (byte)255;
+                }
+        }
+    }
+
+    // The coverage a masked mesh multiplies its alpha by, from the channel last drawn: 1 less the channel, or the
+    // channel itself for an inverted mask, in alpha, over white.
+    private RgbaImage Live2DMaskCoverage(bool inverted)
+    {
+        const int size = Live2DMaskChannel.Size;
+        byte[] texels = _live2DMaskTexels;
+        var pixels = new byte[size * size * 4];
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+            pixels[i + 3] = inverted ? texels[i] : (byte)(255 - texels[i]);
+        }
+        return new RgbaImage(size, size, pixels);
     }
 
     private static Affine2D ObjectMatrix(in RenderObject item)

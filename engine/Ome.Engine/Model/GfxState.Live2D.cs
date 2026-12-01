@@ -55,6 +55,9 @@ public sealed partial class GfxState
         /// <summary>The clock at which the slot's motions last stepped: a snapshot at that moment or before it does not
         /// step them again (<see cref="UpdateLive2DMotions"/>).</summary>
         public long LastStepMs = long.MinValue;
+        /// <summary>The Cubism 3 model under AGE 4.85Q's wrapper (<see cref="Live2DCubism3"/>), in place of
+        /// <see cref="Model"/> and its state; null under a Cubism 2 build.</summary>
+        public Live2DCubism3Model? Cubism3;
     }
 
     private readonly Live2DSlot?[] _live2DSlots = new Live2DSlot?[Live2DSlotCount];
@@ -360,9 +363,14 @@ public sealed partial class GfxState
     {
         GfxModel record = _scene.Live2DModels[handle];
         if (!Live2DRecordDrawn(record)) return;
+        Live2DSlot slot = _live2DSlots[record.MeshSlot]!;
+        if (slot.Cubism3 is { } cubism3)
+        {
+            SnapshotLive2DCubism3(handle, record, cubism3, nowMs, list);
+            return;
+        }
         bool tweening = record.Tweening;
         Matrix4x4 recordMatrix = record.ComposeWorldMatrix(nowMs);
-        Live2DSlot slot = _live2DSlots[record.MeshSlot]!;
         if (slot.Pose is not { } pose) return;
         bool moving = slot.MotionAPlaying || slot.MotionBPlaying;
         UpdateLive2DMotions(slot, pose, nowMs);
@@ -385,7 +393,8 @@ public sealed partial class GfxState
         foreach (GfxModel record in _scene.Live2DModels.Values)
             if (Live2DRecordDrawn(record) &&
                 (record.Tweening || _live2DSlots[record.MeshSlot] is { Pose: not null } slot &&
-                 (slot.MotionAPlaying || slot.MotionBPlaying)))
+                 (slot.MotionAPlaying || slot.MotionBPlaying) ||
+                 _live2DSlots[record.MeshSlot]?.Cubism3 is { } cubism3 && !cubism3.Queue.IsFinished))
                 return true;
         return false;
     }
