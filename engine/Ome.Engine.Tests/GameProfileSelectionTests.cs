@@ -324,8 +324,8 @@ public sealed class GameProfileSelectionTests
         Assert.True(4_141_316 <= Ome.Launcher.Core.ArtLimits.Defaults.DownloadBytes);
     }
 
-    /// <summary>天結いラビリンスマイスター is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it
-    /// would write, and its build is declared from 4.82J.</summary>
+    /// <summary>天結いラビリンスマイスター is being added (docs/adding-a-game.md): it boots (P2), reads nothing it would
+    /// write, and its build is declared from 4.82J.</summary>
     [Fact]
     public void LabyrinthIsAddedFromTenmeisBuild()
     {
@@ -337,7 +337,7 @@ public sealed class GameProfileSelectionTests
                       labyrinth.NaturalBootScript));
         Assert.Equal(["SYS4485"], labyrinth.ScriptRevisions);
         Assert.True(labyrinth.Matches(new GameCatalogIdentity("S4IC485", "天結いラビリンスマイスター")));
-        Assert.Equal(("P1", "none"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
         Assert.False(labyrinth.Support.IsPlayable);
         Assert.False(labyrinth.PersistenceWritesEnabled);
         Assert.NotNull(labyrinth.Persistence.ReadOnlyReason);

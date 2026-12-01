@@ -211,7 +211,7 @@ public sealed class InstallIntakeTests : IDisposable
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "labyrinth")]
-    public void InstalledLabyrinthReadsAsItsObservationRecordsIt() => AssertInstalled("labyrinth", complete: false);
+    public void InstalledLabyrinthReadsAsItsObservationRecordsIt() => AssertInstalled("labyrinth");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

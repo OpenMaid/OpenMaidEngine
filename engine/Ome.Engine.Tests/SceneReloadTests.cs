@@ -95,6 +95,9 @@ public class SceneReloadTests
             // AGE 4.72 keeps a channel's fade and the BGM's play range on the channel's XAudio2 object, which the reset
             // leaves; a voice's scale stays with the voice that plays. The movie streams' volumes follow the mixer.
             "_fades", "_fadeSteppedAt", "_runningFades", "_bgmPlayRange", "_voiceChannelScaled", "_movieStreamDbBits",
+            // AGE 4.85Q keeps a channel's effect and its next-load flag on the channel's record in the XAudio2 manager
+            // (+0x510, +0x4b5), which the reset leaves: it only pauses the channels (scene_context_init_reset@0x43cf80).
+            "_effects", "_effectAtNextLoad",
         ],
         [typeof(EngineTick)] = [],
         [typeof(Graphics)] =

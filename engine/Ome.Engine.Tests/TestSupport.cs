@@ -65,6 +65,7 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     public readonly List<bool> AdvPagePresentationSuspended = new();
     public readonly List<(AdvLiveTextRun Run, int GlyphDelayMilliseconds)> LiveTextRuns = new();
     public int CursorClearCount;
+    public readonly List<(long Resource, int HotspotX, int HotspotY)> DrawnCursors = new();
     public int SceneContextResets;
     public void ReportWarning(string message) => Warnings.Add(message);
     public void ShowDiagnosticMessage(DiagnosticMessage message)
@@ -170,6 +171,8 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     public void SetCursorResource(long resourceId) => CursorResources.Add(resourceId);
     public void ClearCursorResource() => CursorClearCount++;
     public void WarpCursor(int virtualX, int virtualY) => CursorWarps.Add((virtualX, virtualY));
+    public void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY)
+        => DrawnCursors.Add((resourceId, hotspotX, hotspotY));
     /// <summary>The clock an <see cref="AudioRig"/>'s natives run on: each sleep moves it by the sleep's
     /// length.</summary>
     public FrameClock? Clock { get; set; }

@@ -136,6 +136,24 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x262 (slot), 0x263 (slot): AGE 4.85Q maps a CPU copy of the surface's texture, which fill-surface-rect then
+    // writes, and copies it back (op_0x262_lock_surface_pixels@0x456070, op_0x263_unlock_surface_pixels@0x465140). A
+    // fill locks and unlocks by itself otherwise, so the pair only batches fills; the port's fills write the surface at
+    // once. Native indexes the surface table unchecked and traces an empty slot.
+    private StepResult OpLockSurfacePixels(Instruction ins, int pc) => SurfacePixelLock(ins, "LockTextureEx");
+
+    private StepResult OpUnlockSurfacePixels(Instruction ins, int pc) => SurfacePixelLock(ins, "UnLockTextureEx");
+
+    private StepResult SurfacePixelLock(Instruction ins, string function)
+    {
+        long slot = Read(ins.Args[0]);
+        if (SurfaceSlotRefused(ins, slot) is { } refused) return refused;
+        if (!_graphics.TryGetSurfaceSize((int)slot, out _))
+            ReportScriptErrorTrace(ins, $"surface {slot} holds no texture",
+                                   $"関数：{function} エラー：テクスチャが作成されていません． TEXTURE={slot}");
+        return StepResult.Next;
+    }
+
     // 0x207: paired-clipped source-to-destination surface copy
     private StepResult OpCopySurfaceRect(Instruction ins, int pc)
     {

@@ -721,7 +721,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
   compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest
   build taken in; the nearest supported one is 天冥のコンキスタ's 4.82J. Work is on `feature/labyrinth`. It stands at
-  **P1** since 2026-12-01 (its manifest's `support`).
+  **P2** since 2026-12-01 (its manifest's `support`).
   - **Step 1, the intake, is done (2026-12-01):** every check passes (`build/games/labyrinth/intake.json`). 609 scripts
     (458 base, 151 in two appends: `APPEND01.AAI` and `APPEND02.AAI`, selectors 1 and 2, with 502 and 877 entries),
     2,588,187 instructions, 366 distinct opcodes. Catalog: 23,094 entries in five archives, none a placeholder; it ships
@@ -731,10 +731,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     types no other game has: `.MOC3` (231, Live2D Cubism 3 models; `engine-re.md`, "天結いラビリンスマイスター") and
     `.JSON` (230); its movies are `.MP4` (201) and its sounds `.XWM` (16,424), as 天冥のコンキスタ's are.
     - **11 opcodes have no handler, at 43,436 sites:** `0x364` (28,911, in 123 scripts), `0x363` (14,457, in 124),
-      `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD,
-      SHOWPOP), `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1
-      each, DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op
-      `0x341`, which has a handler but reads only Cubism 2's `.MOC`.
+      `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD, SHOWPOP),
+      `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1 each,
+      DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op `0x341`,
+      which has a handler but reads only Cubism 2's `.MOC`. All eleven have handlers since 2026-12-01 (`engine-re.md`,
+      "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"); the Cubism 3 models do not load yet.
     - **Opcodes it uses that a supported game never does:** 天冥のコンキスタ 28, 封緘のグラセスタ 38, 天結いキャッスルマイスター
       39, 珊海王の円環 56, 神のラプソディ 68, 天秤のLa DEA。 71, 魔導巧殻 76, 創刻のアテリアル 86, Kamidori 118, Verita 122,
       Himegari 130, 戦女神ZERO 134.
@@ -748,6 +749,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-01):** the profile (`Profiles/labyrinth.json`, the build `Age485Q`, writes off), the
     registry's observation and `SYS4485` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-labyrinth/`).
+  - **Steps 5 and 6 are done (2026-12-01):** the native driving facts (`tools/drive/labyrinth.toml`) and the opening
+    scenario, which both targets run; with the channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`) the port's
+    natural boot reaches SN0000's first page, as native's does (the boot test and its `validate.py` gate). It stands
+    at **P2**.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is

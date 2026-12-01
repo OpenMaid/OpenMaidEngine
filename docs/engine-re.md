@@ -3021,6 +3021,32 @@ as straight alpha, where native shares them as premultiplied, which is the same 
 movie). It rasterizes a polyline as it rasterizes an ellipse (`Graphics.Direct2D.cs`), each pixel near an edge sampled
 at 4 × 4 points, and bevels a mitre past the limit, which Direct2D clips.
 
+**The drawn cursor (op `0x1c9`).** 4.82J's handler, which 4.85Q's GENMAPANEL is the first script to run
+(`1c9 0x5914 0 0`, SO019A.AGF, as it starts): `op_0x1c9_set_drawn_cursor@0x463030` (picture, hotspot x, hotspot y) opens
+the picture as op `0x86` opens a cursor, with no catch, decodes it into surface slot `0x22` and makes the frame's cursor
+object of it (`gfx_cursor_object_load_picture@0x4dae10`, `gfx+0xea20`); it sets the drawn-cursor flag (`ctx+0x46fc`),
+puts the exe's blank cursor `0x87` in place of the system's (`cursor_set_null_os_cursor@0x4f9720`), keeps the hotspot
+(`ctx+0x4700`, `+0x4704`) and puts the object at the pointer minus the hotspot (`cursor_move_drawn_image@0x4f8de0`), in
+the virtual screen. WM_MOUSEMOVE moves it; leaving the client area parks it, hidden
+(`cursor_park_drawn_image_on_leave@0x4faa90`). Ops `0x86` and `0x87` end it
+(`cursor_invalidate_software_image@0x4f8e50`: slot `0x22` released, the flag cleared). The scene reset
+(`scene_context_init_reset@0x43cf80`) puts the system's cursor back as op `0x87` does
+(`cursor_restore_default_os_cursor@0x4f9640`; Himegari's and 4.82J's resets do too) but leaves the flag; the port's
+reset clears its cursor device's pointer. The port gives the picture to its cursor device as the pointer's image
+(`IInputAndWaits.SetDrawnCursor`), which puts it at the same place but at the picture's own size, where native's scales
+with the frame; it leaves slot `0x22` alone, which no script of the port's games names.
+
+**The pixel lock (ops `0x262`, `0x263`).** New in 4.85Q. `op_0x262_lock_surface_pixels@0x456070` (slot) makes a staging
+copy of the surface's texture and maps it for writing (`gfx_surface_lock_pixels@0x4b63e0`, the surface's vtable
+`+0x40`); `op_0x263_unlock_surface_pixels@0x465140` unmaps it and copies it over the texture
+(`gfx_surface_unlock_pixels@0x4b8080`, `+0x44`). An empty slot traces LockTextureEx's or UnLockTextureEx's
+テクスチャが作成されていません. fill-surface-rect writes the mapped copy (`gfx_surface_fill_rect_pixels@0x4b6140`, `+0x18`) and locks
+and unlocks around itself when the surface is not locked, so the pair only batches fills: DRAWMINIMAP locks surface
+`0x4c` around its map's fills. A GPU write into a locked surface would be lost at the unlock; DRAWMINIMAP copies only
+into other surfaces. The port's handlers trace and do nothing else, its fills writing the surface at once. The fill
+writes `rgb | alpha << 24`, or keeps the pixel's alpha for an alpha below 0, which no script of the port's games passes
+(each passes a literal from 0 to 255).
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,

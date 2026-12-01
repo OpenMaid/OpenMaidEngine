@@ -3653,6 +3653,30 @@ Scripts place declaration chains immediately after opcode 0x259 clears both fiel
 
 Native sets the display background mode to 2 and keeps the id, and only when not windowed loads the picture now, scaled to the device size; in a window the color surface stays as it was. Port: GfxState.DisplayBackgroundPicture keeps the id and op 0x25a clears it; the port draws no frame around the game, so the picture shows nowhere (docs/backlog.md). 神のラプソディ's SYSTEM4@0x27c selects SO048.AGF (0x4a0c) during start-up.
 
+### 0x262 `lock-surface-pixels` (262, argc 1)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (slot) - AGE 4.85Q: map a CPU copy of the surface for the fills that follow, until op 0x263.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x262`; scope=SYS4485 handler. op_0x262_lock_surface_pixels@0x456070 records length 3; an empty ctx+0x5bcbc+slot*4 traces DAT_006714d8 with host_write_trace_plain, else the surface's vtable +0x40, gfx_surface_lock_pixels@0x4b63e0: CreateTexture2D (usage staging, CPU write) into +0x468, CopyResource, IDXGISurface into +0x46c, Map(DXGI_MAP_WRITE) into +0x460, +0x45c = 1.
+
+AGE 4.85Q. A staging copy of the surface's texture, mapped for writing. A fill-surface-rect writes the mapped copy (gfx_surface_fill_rect_pixels@0x4b6140, the surface's vtable +0x18) and, while the surface is not locked, locks and unlocks around itself; so the pair only batches fills. Native indexes the surface table unchecked. An empty slot traces 「関数：LockTextureEx エラー：テクスチャが作成されていません． TEXTURE=%d」. 天結いラビリンスマイスター's DRAWMINIMAP locks surface 0x4c around its map's fills. Port: VirtualMachine.OpLockSurfacePixels, the trace only; the port's fills write the surface at once. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
+
+### 0x263 `unlock-surface-pixels` (263, argc 1)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (slot) - AGE 4.85Q: copy the surface's mapped CPU copy back over its texture.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x263`; scope=SYS4485 handler. op_0x263_unlock_surface_pixels@0x465140 records length 3; an empty slot traces DAT_00671530, else the surface's vtable +0x44, gfx_surface_unlock_pixels@0x4b8080: Unmap, CopyResource(texture, staging), release both, +0x45c = 0.
+
+AGE 4.85Q. Unmaps op 0x262's copy and copies it over the texture, so a GPU write to the texture while it was locked is lost. A fill-surface-rect writes the mapped copy (gfx_surface_fill_rect_pixels@0x4b6140, the surface's vtable +0x18) and, while the surface is not locked, locks and unlocks around itself; so the pair only batches fills. Native indexes the surface table unchecked. An empty slot traces 「関数：UnLockTextureEx エラー：テクスチャが作成されていません． TEXTURE=%d」. Port: VirtualMachine.OpUnlockSurfacePixels, the trace only. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
+
 ### 0x2cf `request-screen-mode` (request-screen-mode, argc 1)
 - **observed by:** amayui (SYS4450), fuukan (SYS4472), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -4407,7 +4431,7 @@ AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. Only a made d
 - **summary:** Clear the active custom cursor and refresh the OS cursor when the game window is active.
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
-- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x87`; scope=Himegari SYS4422. Ghidra /v2: op_0x87_clear_cursor_resource@0x416400 calls the cursor clear/release helper at 0x4856b0 and then the same active-window cursor refresh used by op 0x86. HIDEWIN.BIN calls it when leaving an edge region and on exit.
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x87`; scope=Himegari SYS4422. Ghidra /v2: op_0x87_clear_cursor_resource@0x416400 calls the cursor clear/release helper at 0x4856b0 (cursor_restore_default_os_cursor: SetCursor(the default cursor)) and then the same active-window cursor refresh used by op 0x86. HIDEWIN.BIN calls it when leaving an edge region and on exit. The scene reset calls the same restore (scene_context_init_reset@0x40b3b0; 4.82J @0x433800 -> 0x4e18e0, 4.85Q @0x43cf80 -> 0x4f9640), and so does the port's (InputAndWaits.ResetScene).
 
 ### 0x88 `set-message-skip` (u0041B290, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -4915,6 +4939,18 @@ It clears run-state 0x08000000 however it started. Logical action 6 sets that bi
 - **grounding:** source=investigation, confidence=high
 - **depended on by:** 0x20c, 0x20d, 0x21c, 0x223
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c7`; scope=Himegari SYS4422. Ghidra /v2: handler 0x4272b0 reads ctx+0xa0ce4 bit 0x08000000 and vm_operand_write(1, 1|0). adv_interpreter_tick@0x410fb0 first polls the configured logical-action mask; action 6 is bit 0x40 and therefore drives this transient run state from SYSTEM4's C/LeftCtrl bindings or the retained native Backspace default. Persistent op-0x88 state injects the same bit. SC0000 label_1235a ORs the result with op 0x1cc.
+
+### 0x1c9 `set-drawn-cursor` (u0041B8E0, argc 3)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (picture)(hotspot x)(hotspot y) - the picture is drawn as the pointer, the hotspot at the pointer, until op 0x86 or 0x87.
+- **operand access:** `1` read · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x1c9`; scope=SYS4485 handler. op_0x1c9_set_drawn_cursor@0x463030 records length 7; asset_open_by_id(operand 1), cursor_load_drawn_image@0x4f8d90 -> gfx_cursor_object_load_picture@0x4dae10 (gfx_surface_slot_decode_picture@0x4e28c0 into slot 0x22, the object gfx+0xea20 of kind 0x22) and ctx+0x46fc = 1; cursor_set_null_os_cursor@0x4f9720 (LoadCursor(ctx+0x6066c, 0x87), SetCursor); ctx+0x4700/0x4704 = operands 2 and 3; cursor_move_drawn_image@0x4f8de0 at the pointer. WM_MOUSEMOVE moves it (FUN_004fb2d0), cursor_park_drawn_image_on_leave@0x4faa90 parks it; ops 0x86 and 0x87 call cursor_invalidate_software_image@0x4f8e50 (gfx_surface_slot_release(0x22), flag 0).
+
+Read in AGE 4.85Q, the first build whose scripts run it; its handler is 4.82J's by the revision diff, and the earlier builds' match it (tools/ghidra_port_names.py), not read. Opens the picture as op 0x86 opens a cursor, with no catch, decodes it into surface slot 0x22 and makes the frame's cursor object of it; the system cursor becomes the exe's blank cursor 0x87 (a failure traces 「関数：SetNullCursor エラー：カーソルの読み込みに失敗しました」). The object follows the pointer minus the hotspot, and hides when the pointer leaves the client area. Op 0x86 or 0x87 ends it: slot 0x22 released and the drawn cursor off. 天結いラビリンスマイスター's GENMAPANEL runs `1c9 0x5914 0 0` (SO019A.AGF) at 0x9c9, as it starts, and at 0x1919; its ops 0x86 and 0x87 at 0x14f8, 0x190d, 0x9bfd and 0x9c06 end it. Port: VirtualMachine.OpSetDrawnCursor through IInputAndWaits.SetDrawnCursor, which decodes the picture and gives it to the cursor device as the pointer's image; it leaves surface slot 0x22 alone, which no script of the port's games names. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
 ### 0x1ca `set-read-message-skip` (u0041B9B0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -5934,15 +5970,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c6`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x1c9 `u0041B8E0` (u0041B8E0, argc 3)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c9`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x1d6 `u0041DA40` (u0041DA40, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -6046,24 +6073,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x245`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x262 `262` (262, argc 1)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x262`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x263 `263` (263, argc 1)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x263`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x264 `264` (264, argc 5)
 - **observed by:** none in recorded corpora
