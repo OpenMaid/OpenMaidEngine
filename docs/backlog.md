@@ -767,10 +767,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     no driven run has reached; the leaves were looked at only lowered offline from HAPPA.CMO and FIRE.CMO. Done when
     a stage with weather 3 or 4 is compared with native, and the leaves are depth-tested as native's are unless that
     comparison shows the difference cannot be seen.
-  - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
-    a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
-    a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
-    design §4). Done when a language package's entry replaces a drawn text and the text hooks see it.
   - **Step 5, native driving, is done (2026-11-30):** `tools/drive/tenmei.toml` and the scenario `tenmei-opening`
     (the title, GAMESTART's メインシナリオ card, SN0000's first four pages) pass on native AGE (`engine-re.md`,
     "Driving native AGE"). Since op `0x30c` (the pad mode, `Age482JPadModeTests`) and the Direct2D drawing

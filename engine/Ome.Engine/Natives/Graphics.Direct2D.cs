@@ -22,14 +22,34 @@ public sealed partial class Graphics
     private const int DrawingGlyphCacheCapacity = 2048;
     private readonly Dictionary<long, DrawingImage> _drawingImages = new();
     private readonly HashSet<(long Handle, int Trace, int Slot)> _drawingWarnings = new();
-    private IGlyphMaskRasterizer? _drawingGlyphs;
+    private IGlyphMaskRasterizer? _drawingGlyphSource;
+    private CachedGlyphMaskRasterizer? _drawingGlyphs;
     private bool _drawingGlyphsResolved;
+    private Func<string, IReadOnlyList<string>?>? _drawingFonts;
 
     /// <summary>The source of the Unicode glyph rasterizer (<see cref="GlyphRasterPolicy.PortableUnicode"/>) a text
     /// drawing is laid out and drawn with, asked once at the first text drawing. The Godot front end gives the one the
     /// text native draws presented text with, so a drawing uses the game's fonts and a language's. Without one a text
     /// drawing draws nothing, which is said once; an ellipse still draws.</summary>
     public Func<IGlyphMaskRasterizer>? DrawingGlyphs { get; init; }
+
+    /// <summary>
+    /// The language's fonts (localization spec §7.4) for the text drawings, as the text native's
+    /// <see cref="TextManager.UsePresentedFonts"/> gives them to presented text: put in front of the drawing
+    /// rasterizer's own substitutes while the language is active. Null (the source language, or a language without font
+    /// tables) removes them. A switch drops the glyph masks made so far; a drawing already laid out keeps its glyphs, as
+    /// text already drawn stays. The Godot front end gives the drawings the rasterizer the text native presents with,
+    /// which then hears the same fonts from both.
+    /// </summary>
+    public void UseDrawingFonts(Ome.Engine.Localization.TextLanguage? language)
+    {
+        Func<string, IReadOnlyList<string>?>? fonts = language is { Fonts.Count: > 0 } ? language.FontsFor : null;
+        if (fonts == null && _drawingFonts == null) return;
+        _drawingFonts = fonts;
+        if (_drawingGlyphSource is not ILanguageFontRasterizer rasterizer) return;
+        rasterizer.UseLanguageFonts(fonts);
+        _drawingGlyphs?.Clear();
+    }
 
     // A drawing's image: what it draws, laid out, with its bounds in the drawing's own space, and the image of the part
     // of them the canvas showed when it was made (null when that drew nothing).
@@ -110,6 +130,8 @@ public sealed partial class Graphics
         if (_drawingGlyphsResolved) return _drawingGlyphs;
         _drawingGlyphsResolved = true;
         IGlyphMaskRasterizer? source = DrawingGlyphs?.Invoke();
+        _drawingGlyphSource = source;
+        if (_drawingFonts != null) (source as ILanguageFontRasterizer)?.UseLanguageFonts(_drawingFonts);
         _drawingGlyphs = source != null ? new CachedGlyphMaskRasterizer(source, DrawingGlyphCacheCapacity) : null;
         if (_drawingGlyphs == null)
             _print("[d2d] no glyph rasterizer is given: Direct2D text drawings draw nothing");

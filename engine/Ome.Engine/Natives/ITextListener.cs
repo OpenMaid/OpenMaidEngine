@@ -35,6 +35,10 @@ public interface ITextListener
     void VerticalStringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
                              PresentedText? presented) { }
 
+    /// <summary>Op 0x389 (AGE 4.82J): a Direct2D text layout made in a slot from <paramref name="text"/>, which a
+    /// drawing shows once op 0x38f attaches it; <paramref name="presented"/> when the presenter replaced it.</summary>
+    void TextLayoutCreated(int layoutSlot, string text, PresentedText? presented) { }
+
     /// <summary>Op 0x1d1: a History group drawn into its target layout.</summary>
     void HistoryGroupDrawn(AdvTextLayoutPresentationBinding binding, AdvTextHistoryRenderBatch batch) { }
 

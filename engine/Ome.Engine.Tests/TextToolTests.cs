@@ -74,6 +74,35 @@ public sealed class TextToolTests : IDisposable
         Assert.Equal(OmsPatchPlan.FingerprintOf(Scene()), corpus.Fingerprints["SC0100"]);
     }
 
+    [Fact]
+    public void TheScannerFindsWhatAge482JsTextLayoutsLayOut()
+    {
+        // op 0x389 (layout)(format)(width)(height)(text)(feature): a literal it lays out, and a frame local composed
+        // before it (Lv and a global string).
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4482");
+        int setString = table.ByLabel("set-string")!.Value, concat = table.ByLabel("concat")!.Value;
+        Operand local = new(0xb, 0);
+        byte[] script = ScriptAssembler.AssembleBytes(
+        [
+            (0x389, [I(1), I(1), I(490), I(120), new Operand(2, 0), I(0x746c6664)]),
+            (setString, [local, new Operand(2, 1)]),
+            (concat, [local, local, GlobalString(2)]),
+            (0x389, [I(2), I(1), I(490), I(120), local, I(0x746c6664)]),
+            (Exit, []),
+        ], ["攻撃力", "Lv"], table.AbiId);
+
+        var strings = ScriptTextCorpus.Scan(new ScriptTextScanner(table, Contracts), [("DRAWMES.BIN", () => script)])
+            .Scripts["DRAWMES"];
+
+        int[] layouts = Sys4Loader.Parse(script, table, "DRAWMES").Instructions
+            .Where(instruction => instruction.Opcode == 0x389).Select(instruction => instruction.Offset).ToArray();
+        Assert.Contains((ScriptStringKind.DrawLiteral, "攻撃力", layouts[0]),
+                        strings.Select(found => (found.Kind, found.Source, found.Offset)));
+        ScriptString composed = Assert.Single(strings, found => found.Kind == ScriptStringKind.Composed);
+        Assert.StartsWith("Lv{v1", composed.Source);
+        Assert.Equal(layouts[1], composed.Offset);
+    }
+
     // ---- extract -------------------------------------------------------------------------------------------------
 
     private static Dictionary<string, TextCatalogFile> Reread(IReadOnlyDictionary<string, TextCatalogFile> files,

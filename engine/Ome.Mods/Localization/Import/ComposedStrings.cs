@@ -13,13 +13,13 @@ public sealed record ComposedString(int ConsumerOffset, string Source, string Te
 
 /// <summary>
 /// Finds the strings a script composes with <c>concat</c> and <c>toString</c>. It starts from each instruction that
-/// stores a string variable into another (<c>set-string</c>) or draws it (<c>draw-string</c>, <c>show-text</c>), and
-/// walks back along each path inside the function to the write that starts the variable's value. The writes on the
-/// path give a template. Paths join before a store (<c>SHOWCC@0x8c</c> joins the <c>－</c> and <c>＋</c> forms of one
-/// notice), so a store can have several. A walk gives up at <see cref="MaxPaths"/> paths, at a loop, at the
-/// function's entry and after <see cref="MaxSteps"/> instructions; the store is then reported as skipped. A call on
-/// the path is stepped over: a callee that writes the variable is not seen, which costs at most a pattern that never
-/// matches, since the drawn string then has another form.
+/// stores a string variable into another (<c>set-string</c>) or draws it (<c>draw-string</c>, <c>show-text</c>, AGE
+/// 4.82J's <c>create-text-layout</c>), and walks back along each path inside the function to the write that starts the
+/// variable's value. The writes on the path give a template. Paths join before a store (<c>SHOWCC@0x8c</c> joins the
+/// <c>－</c> and <c>＋</c> forms of one notice), so a store can have several. A walk gives up at
+/// <see cref="MaxPaths"/> paths, at a loop, at the function's entry and after <see cref="MaxSteps"/> instructions;
+/// the store is then reported as skipped. A call on the path is stepped over: a callee that writes the variable is not
+/// seen, which costs at most a pattern that never matches, since the drawn string then has another form.
 /// </summary>
 internal sealed class ComposedStringFinder
 {
@@ -31,7 +31,10 @@ internal sealed class ComposedStringFinder
     private static readonly HashSet<int> StringTypes = [5, 8, 11, 14];
 
     private readonly OpcodeContracts _contracts;
-    private readonly int _setString, _concat, _toString, _drawString, _showText, _jcc;
+    private readonly int _setString, _concat, _drawString, _showText, _jcc;
+    // A revision's table holds the opcodes its corpus uses: 神のラプソディ's (SYS4446) and 天冥のコンキスタ's (SYS4482) have
+    // no toString, and only AGE 4.82J's has create-text-layout.
+    private readonly int? _toString, _textLayout;
 
     public ComposedStringFinder(OpcodeTable table, OpcodeContracts contracts)
     {
@@ -40,10 +43,11 @@ internal sealed class ComposedStringFinder
             ?? throw new InvalidDataException($"opcode table {table.AbiId} has no '{label}' opcode");
         _setString = Require("set-string");
         _concat = Require("concat");
-        _toString = Require("toString");
+        _toString = table.ByLabel("toString");
         _drawString = Require("draw-string");
         _showText = Require("show-text");
         _jcc = Require("jcc");
+        _textLayout = table.ByLabel("create-text-layout");
     }
 
     /// <summary>The composed strings of a changed script, each with its translated template.</summary>
@@ -99,6 +103,7 @@ internal sealed class ComposedStringFinder
         int argument = instruction.Opcode == _setString ? 1
             : instruction.Opcode == _drawString ? 3
             : instruction.Opcode == _showText ? 1
+            : instruction.Opcode == _textLayout ? 4
             : -1;
         if (argument < 0 || instruction.Args.Count <= argument) return null;
         Operand operand = instruction.Args[argument];

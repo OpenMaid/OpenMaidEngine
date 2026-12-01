@@ -412,6 +412,21 @@ public sealed partial class TextManager
         });
     }
 
+    /// <summary>Op 0x389 (AGE 4.82J): a Direct2D text layout made in <paramref name="layoutSlot"/> from
+    /// <paramref name="text"/>, or from <paramref name="presented"/>'s text when the presenter replaced it
+    /// (localization spec §5.2). The graphics native lays it out and draws it (direct2d drawing design §2); the text
+    /// native only tells its listeners and the timeline.</summary>
+    public void TextLayoutCreated(int layoutSlot, string text, Ome.Engine.Localization.PresentedText? presented)
+    {
+        foreach (ITextListener listener in _listeners) listener.TextLayoutCreated(layoutSlot, text, presented);
+        _timeline?.Event("text-layout", new()
+        {
+            ["slot"] = layoutSlot,
+            ["text"] = text,
+            ["presented"] = presented?.Text,
+        });
+    }
+
     /// <summary>Op 0x221 (text_draw_vertical_string_to_surface@0x455820 in 4.48I): <paramref name="text"/> down a column
     /// of the surface (<see cref="ImmediateSurfaceTextRenderer.RenderVertical"/>). Native draws nothing for an empty
     /// string or a slot with no surface, and neither does this. A presented string draws down the column as the source

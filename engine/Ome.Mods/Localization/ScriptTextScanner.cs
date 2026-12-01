@@ -17,7 +17,7 @@ public enum ScriptStringKind
     Run,
     /// <summary>A message with variable runs: a pattern with a placeholder per variable run.</summary>
     Pattern,
-    /// <summary>A literal <c>draw-string</c> draws.</summary>
+    /// <summary>A literal <c>draw-string</c> draws, or AGE 4.82J's <c>create-text-layout</c> lays out.</summary>
     DrawLiteral,
     /// <summary>A literal <c>set-string</c> stores into a global string cell (recorded, spec §5.2).</summary>
     StoredLiteral,
@@ -51,7 +51,7 @@ public sealed class ScriptTextScanner
     private readonly OpcodeTable _table;
     private readonly OpcodeContracts _contracts;
     private readonly TextOpcodes _text;
-    private readonly int? _drawString, _setString;
+    private readonly int? _drawString, _textLayout, _setString;
     private readonly ComposedStringFinder? _composed;
 
     /// <exception cref="InvalidDataException">The opcode table lacks a text opcode.</exception>
@@ -61,6 +61,7 @@ public sealed class ScriptTextScanner
         _contracts = contracts;
         _text = TextOpcodes.FromTable(table);
         _drawString = table.ByLabel("draw-string");
+        _textLayout = table.ByLabel("create-text-layout");
         _setString = table.ByLabel("set-string");
         try
         {
@@ -152,7 +153,7 @@ public sealed class ScriptTextScanner
     }
 
     private ScriptStringKind? LiteralKind(Instruction instruction)
-        => instruction.Opcode == _drawString ? ScriptStringKind.DrawLiteral
+        => instruction.Opcode == _drawString || instruction.Opcode == _textLayout ? ScriptStringKind.DrawLiteral
             : instruction.Opcode != _setString || instruction.Args.Count < 2 ? null
             : instruction.Args[0].Type == LocalStringType ? ScriptStringKind.FrameLiteral
             : ScriptStringKind.StoredLiteral;

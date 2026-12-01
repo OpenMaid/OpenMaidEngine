@@ -103,7 +103,7 @@ pages; this game's scenes have more furigana than La DEA's.
 
 ## Text and language packages
 
-`omp text extract` writes a catalog for every script that draws text (172 files and about 27,000 entries for this
+`omp text extract` writes a catalog for every script that draws text (177 files and about 27,500 entries for this
 install). The game's text uses private-use characters (`U+E000`, `U+E001`, `U+E003` and `U+E010`), which it draws
 with its own font, `AGE Extend`: the opening's first page's source is `悠久に近しき刻の彼方`, `U+E001` and `U+E003`, and
 its page joins the two into one long dash. They do not show in most editors, so copy a `source` from the extracted catalog

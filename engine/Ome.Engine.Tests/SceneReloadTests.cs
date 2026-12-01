@@ -106,8 +106,10 @@ public class SceneReloadTests
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run.
             "_live2DModels", "_live2DMotions",
             // AGE 4.82J's Direct2D drawings: each handle's image, kept by what it draws, which a drawing of the next scene
-            // compares before it uses it; the warnings said once a run; and the glyph rasterizer, asked once.
-            "_drawingImages", "_drawingWarnings", "_drawingGlyphs", "_drawingGlyphsResolved",
+            // compares before it uses it; the warnings said once a run; the glyph rasterizer, asked once; and the
+            // language's fonts, which follow the language, not the scene.
+            "_drawingImages", "_drawingWarnings", "_drawingGlyphSource", "_drawingGlyphs", "_drawingGlyphsResolved",
+            "_drawingFonts",
             // The front end's frames and the presentation request (the reset makes one).
             "_frames", "_frameObjects", "_frameScreenTransitions", "_nextFrame", "_presentRequested", "_terminalSample",
             // Op 0x252's flags: native's graphics manager zeroes the field when it is built, and only the opcode

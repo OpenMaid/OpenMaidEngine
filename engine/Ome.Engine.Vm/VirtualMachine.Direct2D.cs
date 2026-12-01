@@ -1,3 +1,4 @@
+using Ome.Engine.Localization;
 using Ome.Engine.Model;
 
 namespace Ome.Engine.Vm;
@@ -114,7 +115,9 @@ public sealed partial class VirtualMachine
 
     // 0x389 (layout)(format)(width)(height)(text)(feature): the slot releases its layout, then lays the text out in the
     // format (op 0x389@0x441e40, d2d_create_text_layout@0x4bdc70); each \n in the text (a backslash and an n) becomes a
-    // line feed. An empty text or format traces and leaves the slot empty.
+    // line feed. An empty text or format traces and leaves the slot empty. The text is a presentation site
+    // (localization spec §5.2): the layout is made from the presented text, whose backslash-n become line feeds as the
+    // script's would, and keeps it until the script makes the layout again.
     private StepResult OpCreateTextLayout(Instruction ins, int pc)
     {
         var a = ins.Args;
@@ -138,8 +141,10 @@ public sealed partial class VirtualMachine
                                    $"関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo={formatSlot}");
             return StepResult.Next;
         }
-        Gfx.SetD2DTextLayout((int)slot, new GfxState.D2DTextLayout(text.Replace("\\n", "\n"), format, maxWidth,
-                                                                    maxHeight, feature));
+        PresentedText? presented = Present(text, ins, a[4]);
+        string laid = (presented?.Text ?? text).Replace("\\n", "\n");
+        Gfx.SetD2DTextLayout((int)slot, new GfxState.D2DTextLayout(laid, format, maxWidth, maxHeight, feature));
+        _text.TextLayoutCreated((int)slot, text, presented);
         return StepResult.Next;
     }
 

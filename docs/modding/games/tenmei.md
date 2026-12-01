@@ -112,9 +112,20 @@ as `……`. They do not show in most editors, so copy a `source` from the extra
 names on the name plates are strings the boot tables store: an entry of `_global.toml` translates one wherever it is
 drawn (`source = "クラウス"`, `text = "Klaus"`).
 
+The menus' text (unit names, numbers, help lines, GAMESTART's card descriptions) is drawn as Direct2D text layouts,
+which take entries as the message window does. Of the 84 places that lay text out, 79 lay out a copy the script made in
+a variable of its own, so an entry scoped to the script that stored the string, or to the instruction its `note` names
+(`GSINIT@0xa`), does not reach it there: write a global entry, or scope it to the script and instruction that lay it
+out, which `--text-log` writes (GAMESTART's card descriptions are laid out at `GAMESTART@0x22ab`). A `\n` in such a
+source is the script's own line break, a backslash and an `n`, which the catalog writes `\\n`; in a translation either
+that or a line feed breaks the line.
+
 A language package with SN0000's first two lines (its first page), SC2000's first page and the name クラウス passes
 `omp text check` with no warning, and in the port, with its language chosen in the options panel, both pages are drawn
-in it, the name plate too (2026-11-30). Nothing larger has been tried on this game.
+in it, the name plate too (2026-11-30). In another, with a font table, GAMESTART's descriptions of チュートリアル's two
+choices and 難易度's 通常 are drawn in English in the table's font, wrapped at their line breaks, and follow a switch of
+language in the options panel; an untranslated description is logged at `GAMESTART@0x22ab` (2026-11-30). Nothing larger
+has been tried on this game.
 
 ## Data edits
 

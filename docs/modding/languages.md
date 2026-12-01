@@ -203,7 +203,10 @@ The link report and the port's `[text]` lines say what was dropped and why. With
 locator prints the patched script's offsets: take `at` from a run without it, or from `extract`.
 
 A string stored in a table and drawn later (an item name, a quest line) is looked up at the instruction that stored
-it too, so `text/en/QUINIT.toml` with `script = "QUINIT"` translates what QUINIT stores.
+it too, so `text/en/QUINIT.toml` with `script = "QUINIT"` translates what QUINIT stores. A script that copies the
+string into a variable of its own before drawing it keeps no such link: there, global entries and the entries of the
+script and instruction that draw it reach it, and `--text-log` gives that instruction. Your game's notes say where
+its scripts do so.
 
 ### Messages
 

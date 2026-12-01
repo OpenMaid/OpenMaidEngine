@@ -105,6 +105,11 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     public void VerticalStringDrawn(int surfaceSlot, int x, int y, string text, AdvTextStyle style,
                                     Ome.Engine.Localization.PresentedText? presented)
         => VerticalSurfaceStrings.Add((surfaceSlot, x, y, presented?.Text ?? text));
+    /// <summary>AGE 4.82J's Direct2D text layouts (op 0x389): the slot, the script's text and the presented text.
+    /// </summary>
+    public readonly List<(int Slot, string Text, string? Presented)> TextLayouts = new();
+    public void TextLayoutCreated(int layoutSlot, string text, Ome.Engine.Localization.PresentedText? presented)
+        => TextLayouts.Add((layoutSlot, text, presented?.Text));
     public void HistoryGroupDrawn(AdvTextLayoutPresentationBinding binding, AdvTextHistoryRenderBatch batch)
     {
         RetainedHistoryRenders.Add((binding, batch));

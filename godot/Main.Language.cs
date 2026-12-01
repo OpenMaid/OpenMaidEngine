@@ -95,11 +95,13 @@ public partial class Main
         ApplyEngineText(language, selection, startup);
         SelectLanguageAssets(selection, startup);
         TextPresenter? presenter = selection.Presenter;
-        // The text native switches rasterizer before it presents, and keeps the Unicode one for any presented run. It
-        // is the engine thread's, so the switch lands at its next instruction boundary or wait.
+        // The text native switches rasterizer before it presents, and keeps the Unicode one for any presented run; the
+        // graphics native's Direct2D text drawings take the same fonts. Both are the engine thread's, so the switch
+        // lands at its next instruction boundary or wait.
         _waits.Invoke(() =>
         {
             _text.UsePresentedFonts(presenter?.Language);
+            _graphics?.UseDrawingFonts(presenter?.Language);
             if (presenter != null) _text.PresentsText = true;
             _text.Presenter = presenter;
             if (presenter == null) _text.PresentsText = false;
