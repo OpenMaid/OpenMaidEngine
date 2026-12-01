@@ -22,7 +22,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P2 (boots) | none | [the guide](labyrinth.md) |
+| Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P2 (boots) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
@@ -175,7 +175,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `labyrinth` (`--game labyrinth`) |
 | Title | Amayui Labyrinth Meister (天結いラビリンスマイスター) |
-| Support | play P2 (boots); modding none |
+| Support | play P2 (boots); modding M3 (base mod) |
 | Engine build | AGE `4.85Q` |
 | Engine ABI | `SYS4485` |
 | Catalog revision | `S4IC485` |

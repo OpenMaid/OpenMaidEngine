@@ -721,7 +721,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
   compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest
   build taken in; the nearest supported one is 天冥のコンキスタ's 4.82J. Work is on `feature/labyrinth`. It stands at
-  **P2** since 2026-12-01 (its manifest's `support`).
+  **P2** and **M3** since 2026-12-01 (its manifest's `support`).
   - **Step 1, the intake, is done (2026-12-01):** every check passes (`build/games/labyrinth/intake.json`). 609 scripts
     (458 base, 151 in two appends: `APPEND01.AAI` and `APPEND02.AAI`, selectors 1 and 2, with 502 and 877 entries),
     2,588,187 instructions, 366 distinct opcodes. Catalog: 23,094 entries in five archives, none a placeholder; it ships
@@ -784,6 +784,41 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       deployment points and conditions), a stage's allies (which sides are allied is not decoded), the class changes
       (every one a level rule, with no loader), the dig tables (no reference from an object to its table), and the
       speakers, styles and voice settings.
+  - **Step 10's M1 is done (2026-12-01)**, on `feature/labyrinth-modding`: every script gate passes (609 scripts: the
+    round trip at core, fixed point and idiomatic level; 124 of 124 scenes equivalent in the core, idiomatic and
+    patch-probe rebuilds; the empty plans reproduce all 609 byte for byte). One fault was the gate's, not the game's:
+    `$2$SC6230` ends in TITLE, which draws a title voice with op `0x60`, so the original and rebuilt runs differed by
+    chance; `oms-rebuild` now gives both runs a generator of one seed. `labyrinth-base` has its manifest, `layout/` and
+    the ADV module `oms/adv.oms` (49 speakers, the line template with the face, the header's handlers and 57 library
+    subs; the idiomatic round trip makes 26,235 template lifts, of the 26,652 pages the scripts start, and covers 75.8%
+    of the instructions). The text catalogs export (175 files, 34,627 entries), and a small language package checks
+    clean and draws SN0000's page and SC0000's first page of scene 1 in the port. The first mod,
+    `example.labyrinth-prologue-line`, is scene 1's first page in a headless new game (`NaturalBootIntegrationTests`),
+    and `labyrinth-prologue-line.steps` draws it at `SC0000@0x1005` and the game's page after it at `SC0000@0x1204` in
+    the port and on native AGE, from the exported `SC0000.BIN` in a scratch copy. `docs/modding/games/labyrinth.md` is
+    written.
+  - **Step 10's M3 is done (2026-12-01)**. The survey of the 22 hook chains puts seven new points in
+    `vm-map/patch-points-labyrinth.toml` (nine with the boot's): after SETSTAGE's walk of STINIT, after FIELD's walks
+    of STAGEREADY, STAGEROUND and STAGECLOSE, after TOWN's walk of SIINIT and MART's of SHINIT, and in ADDEXP before an
+    award to a member is applied. `mods/labyrinth-base/` declares nine events: `labyrinth.data.layered` and `.ready`,
+    `labyrinth.stage.loaded`, `.ready`, `.round` and `.close`, `labyrinth.town.loaded`, `labyrinth.shop.loaded` and
+    `labyrinth.experience.award` (its amount `experience_award_amounts[member]`, read and write); the registry gains
+    `stage_result`. It accepts `labyrinth.tables` (the 45 boot tables at `labyrinth.data.layered`, and through the
+    scopes a stage's objects, enemies and deployment points, the town's settings and sites and the shop's offers, each
+    at its loader's event) and gives `give_item` (ADDITEM). `ModLuaLinkTests` binds every event on the install and runs
+    INIT2, SETSTAGE, TOWN and MART with a data file's scoped parts, the helper, and the two examples,
+    `example.labyrinth-shop-edits` and `example.labyrinth-event-log`. The chains with no point, and why, are in the
+    points file's header. In the port, `port/labyrinth-base-events.steps` checks the boot's events, the item's name and
+    the gift at the title. The manifest says M3, which `docs/adding-a-game.md` has wait for P3 ("M3 needs M2 and P3");
+    the user's goal of 2026-12-01 asked for M3 at P2, and the events not raised in play below are what P3's play would
+    prove. What it leaves open:
+    - **The events not yet raised in play:** `labyrinth.stage.loaded`, `.ready`, `.round` and `.close`,
+      `labyrinth.town.loaded`, `labyrinth.shop.loaded` and `labyrinth.experience.award`, and a stage's, the town's or
+      the shop's part seen on screen. No driven run has gone past the prologue's scene 1 to the town or a floor. Done
+      when a port run raises each and shows an edited part.
+    - **The town's second walk:** SELSTAGE walks the SIINIT chain for a town area of the world map, only to test its
+      background (`SELSTAGE@0xcb4`..`0xd01`), and raises no event, so a town part that empties the background is not
+      seen there. Done when SELSTAGE's walk has a point, or play shows the test needs none.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is
