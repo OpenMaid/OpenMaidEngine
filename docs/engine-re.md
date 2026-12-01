@@ -2336,8 +2336,8 @@ scripts run one reads its row first.
   its drained decoder's last frame has no timestamp, so the library times such a frame from the last one that had a
   timestamp, by the samples decoded since. Test (`MovieOpcodeTests`): each of the nine resolves, reads as MP4 or ASF,
   and the library decodes a frame and audio of each; the movie corpus gate decodes all of them, their timestamps
-  never going back (`--expected-count 9`; 2026-11-30, against a full FFmpeg build, and revision 2's components built
-  in WSL decode them alike).
+  never going back (`--expected-count 9`; 2026-11-30, against the published revision 2 on Windows, whose Linux SDK
+  decodes them alike).
 - **The meshes are `.CMO`** (op `0x329`, with ops `0x32d`, `0x32e`, `0x32f` and `0x33f`). `gfx_mesh_load_cmo@0x4cdc80`
   loads a mesh only when its name ends in `.CMO` (compared without case), through DirectX Tool Kit's
   `Model::CreateFromCMO` (`0x509cb0`), and loads a material's texture from the catalog by the name the file gives.
@@ -2546,8 +2546,9 @@ game whose scripts run one reads its row first.
   182 sound effects are PCM. The port: a clip is `AudioEncoding.Wma` when it is a RIFF `XWMA` file or a `WAVE` whose
   format is `0x161` (or extensible with that subformat), and the front end decodes it whole to 16-bit PCM through the
   project's FFmpeg library (`ome_sound_decode`, ABI 4), whose build has the `xwma` and `wav` demuxers and the
-  `wmav2` decoder from its revision 2 (`native/ome_movie_ffmpeg/ffmpeg-source.json`). Test: a build of revision 2's
-  components decodes `BGM002`, `BGM052` and `BGM053` whole (2026-11-30).
+  `wmav2` decoder from its revision 2 (`native/ome_movie_ffmpeg/ffmpeg-source.json`). Test: the published revision 2
+  decodes `BGM002`, `BGM052` and `BGM053` whole on Windows and Linux, and the port decodes six xWMA clips through it
+  in `fuukan-opening` (2026-11-30).
 - **Three more `SYS4REG.INI` keys.** The loader (`0x4f28b0`) and the writer (`0x4f4440`) bind `display:WinWidth`,
   `WinHeight` and `WindowFlexible` after `MultiSample`, each registered as 0 (`0x4ee230`): the client's size, which
   `display_size_window_game_area@0x448160` stores, and whether the window has a sizing frame. A native run writes the

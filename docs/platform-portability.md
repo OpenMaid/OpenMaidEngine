@@ -321,14 +321,16 @@ with the `wmv2` and `wmav2` decoders for its LOGO.WMV, and the `xwma` and `wav` 
 BGM (`docs/engine-re.md`, "The movies are H.264 and Windows Media" and "xWMA"). H.264, AAC and the Windows Media formats
 may be covered by patents in some countries, and FFmpeg's licence grants no patent rights; the user decided on
 2026-11-30 to ship their decoders, since the project takes no money. Each target manifest pins its SDK by exact URL,
-byte size, and SHA-256; this repository's release `deps-ffmpeg-ome-8.1.3-mpeg1-r1` holds both SDKs, the exact source
-tarball they were built from, and each target's `BUILD-CONFIG.txt` (configure line and toolchain). The Linux SDK
+byte size, and SHA-256; this repository's release `deps-ffmpeg-ome-8.1.3-r2` (2026-11-30) holds both SDKs, the exact
+source tarball they were built from, and each target's `BUILD-CONFIG.txt` (configure line and toolchain). The Linux SDK
 rebuilds byte-identically; the Windows SDK differs between builds only in the PE timestamps and checksums MinGW stamps
-at link time. The five runtime libraries total about 4.3 MB, against 109 MB for the previous BtbN `lgpl-shared` build
-(FFmpeg `n8.1.2-44-g7c533d0f86` plus about 50 bundled external libraries under LGPL v3), which the project used until
-2026-10-06. Changing the pin requires a new `deps-ffmpeg-*` release and a rerun of the complete installed-movie gate for
-both profiles. The shim dynamically links `libavformat`, `libavcodec`, `libavutil`, `libswscale`, and `libswresample`.
-Release artifacts must carry the matching FFmpeg source/configuration and notices required by FFmpeg's [license
+at link time. The five Windows runtime libraries total about 6.8 MB (4.3 MB in revision 1), against 109 MB for the
+previous BtbN `lgpl-shared` build (FFmpeg `n8.1.2-44-g7c533d0f86` plus about 50 bundled external libraries under LGPL
+v3), which the project used until 2026-10-06. Changing the pin requires a new `deps-ffmpeg-*` release and a rerun of the
+complete installed-movie gate for every game with movies: Himegari (213), Kamidori (280) and 天冥のコンキスタ (9), each of which
+passed against revision 2 on 2026-11-30, the first two identical on every field but timings to revision 1. The shim
+dynamically links `libavformat`, `libavcodec`, `libavutil`, `libswscale`, and `libswresample`. Release artifacts must
+carry the matching FFmpeg source/configuration and notices required by FFmpeg's [license
 checklist](https://ffmpeg.org/legal.html).
 
 **FFmpeg license checklist walk-through (2026-10-06).** Each item of <https://ffmpeg.org/legal.html> against the
@@ -338,7 +340,7 @@ project-built SDK and the release packages:
 |---|---|---|
 | 1 | No `--enable-gpl` / `--enable-nonfree` | Met — neither flag (nor `--enable-version3`) is configured; `test_release_workflow.py` forbids all three. |
 | 2 | Dynamic linking | Met — the shim links the five shared libraries; the packagers and `verify_windows_native.py` require them as separate files. |
-| 3 | Distribute FFmpeg's source | Met — the exact tarball is an asset of `deps-ffmpeg-ome-8.1.3-mpeg1-r1`; every package's `FFmpeg-SOURCE.txt` and every release description point to it. |
+| 3 | Distribute FFmpeg's source | Met — the exact tarball is an asset of each `deps-ffmpeg-*` release (`deps-ffmpeg-ome-8.1.3-r2` today); every package's `FFmpeg-SOURCE.txt` and every release description point to it. |
 | 4 | Source corresponds exactly | Met — the build verifies the pinned size and SHA-256 and builds the tarball unmodified; the hosted copy carries the same hash. |
 | 5 | Provide `changes.diff` | Met — there are no changes; `BUILD-CONFIG.txt` states that the diff would be empty. |
 | 6 | Explain how it was compiled | Met — `BUILD-CONFIG.txt` (configure line, compiler, glibc ceiling or DLL imports) ships in the SDK, on the release, and inside `FFmpeg-SOURCE.txt`. |

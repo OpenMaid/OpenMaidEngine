@@ -369,25 +369,25 @@ send either the `step-limit` console block or the generated JSON.
 The target-specific dependency manifests pin the project-built minimal FFmpeg SDK by exact byte size and SHA-256.
 `native/ome_movie_ffmpeg/build-ffmpeg-sdk.sh` produces that SDK from the official FFmpeg release tarball pinned in
 `ffmpeg-source.json` (size, SHA-256, signing-key fingerprint, the configure flags, and the SDK revision), unmodified,
-with only the components the games' movies and sounds need; see `docs/platform-portability.md` for the component
-set and rationale. `.github/workflows/ffmpeg-sdk.yml` runs the script — Linux inside a digest-pinned
-`manylinux_2_28` container so the libraries stay within the glibc 2.28 baseline, Windows as a MinGW cross-build —
-on every branch push that changes the script, the source pin, or the workflow (never on tag pushes), uploading
-artifacts only. A manual dispatch with
+with only the components the games' movies and sounds need; see `docs/platform-portability.md` for the component set and
+rationale. `.github/workflows/ffmpeg-sdk.yml` runs the script — Linux inside a digest-pinned `manylinux_2_28` container
+so the libraries stay within the glibc 2.28 baseline, Windows as a MinGW cross-build — on every branch push that changes
+the script, the source pin, or the workflow (never on tag pushes), uploading artifacts only. A manual dispatch with
 `publish` ticked additionally drafts the GitHub release `deps-ffmpeg-<mirror_version>` (currently
-`deps-ffmpeg-ome-8.1.3-mpeg1-r1`) with both SDK archives and their `.sha256` files, the exact source tarball, and
-both `BUILD-CONFIG` files; a maintainer reviews and publishes it. The tag deliberately does not start with `v`, so it
-never triggers the release workflow. Each manifest's `url` is an asset of that release, `source_url`/`source_sha256`
-name the hosted source tarball, and `upstream_url` the ffmpeg.org original. Replacing an asset on an existing
-`deps-ffmpeg-*` release is forbidden; a dependency change requires a new `sdk_revision`/`mirror_version`, a new
-release, a paired manifest update, and the installed-movie gate for both profiles. `test_release_workflow.py`
-asserts the manifests against `ffmpeg-source.json` (derived URLs, names, version, license, a 500 KB–10 MB size band
-that catches an accidental full build) and forbids `--enable-gpl`, `--enable-nonfree`, and `--enable-version3`. The
-SDK ships no programs, so all three bootstraps verify the version from `include/libavutil/ffversion.h`. Bootstrap
-downloads remove partial files on HTTP failure before validating the complete archive; the Bash bootstraps therefore
-need curl 7.83 or newer (`--remove-on-error`), which Ubuntu 24.04 provides and Ubuntu 20.04's 7.68 does not. Windows
-development can use PowerShell/MSVC. Linux-hosted builds use Bash with Python 3, curl, MinGW-w64/binutils for the
-Windows target, a native C compiler/binutils for Linux, and the ordinary archive/core utilities available.
+`deps-ffmpeg-ome-8.1.3-r2`) with both SDK archives and their `.sha256` files, the exact source tarball, and both
+`BUILD-CONFIG` files; a maintainer reviews and publishes it. The tag deliberately does not start with `v`, so it never
+triggers the release workflow. Each manifest's `url` is an asset of that release, `source_url`/`source_sha256` name the
+hosted source tarball, and `upstream_url` the ffmpeg.org original. Replacing an asset on an existing `deps-ffmpeg-*`
+release is forbidden; a dependency change requires a new `sdk_revision`/`mirror_version`, a new release, a paired
+manifest update, and the installed-movie gate for every game with movies (`tools/movie-corpus-gate`).
+`test_release_workflow.py` asserts the manifests against `ffmpeg-source.json` (derived URLs, names, version, license, a
+500 KB–10 MB size band that catches an accidental full build) and forbids `--enable-gpl`, `--enable-nonfree`, and
+`--enable-version3`. The SDK ships no programs, so all three bootstraps verify the version from
+`include/libavutil/ffversion.h`. Bootstrap downloads remove partial files on HTTP failure before validating the complete
+archive; the Bash bootstraps therefore need curl 7.83 or newer (`--remove-on-error`), which Ubuntu 24.04 provides and
+Ubuntu 20.04's 7.68 does not. Windows development can use PowerShell/MSVC. Linux-hosted builds use Bash with Python 3,
+curl, MinGW-w64/binutils for the Windows target, a native C compiler/binutils for Linux, and the ordinary archive/core
+utilities available.
 
 | Tool | Purpose | Run | Reads → Writes |
 |---|---|---|---|

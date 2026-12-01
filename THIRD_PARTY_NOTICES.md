@@ -93,10 +93,12 @@ Release packages include [FFmpeg](https://ffmpeg.org/) 8.1.3 shared libraries (`
 later. The project does not own FFmpeg. The libraries are built unmodified from the official release tarball by
 `native/ome_movie_ffmpeg/build-ffmpeg-sdk.sh`, configured without GPL, nonfree, version-3, or external-library
 components, and the movie shim links them dynamically. The exact source tarball, both platform SDKs, and their
-build configurations are published together on this repository's `deps-ffmpeg-ome-8.1.3-mpeg1-r1` release; the
+build configurations are published together on this repository's `deps-ffmpeg-ome-8.1.3-r2` release; the
 pinned source and configure flags are recorded in `native/ome_movie_ffmpeg/ffmpeg-source.json`. Every package
 ships the license as `FFmpeg-LICENSE.txt` and the source location and configure line as `FFmpeg-SOURCE.txt` beside
-the libraries. The source repository itself contains no FFmpeg code.
+the libraries. The source repository itself contains no FFmpeg code. The build includes FFmpeg's decoders for H.264,
+AAC and the Windows Media formats (WMV2, WMA version 2), which may be covered by patents in some countries; FFmpeg's
+license grants no patent rights.
 
 ## MinGW-w64 and GCC runtimes
 

@@ -757,8 +757,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `0x32d` to `0x32f`, `0x33f`; the leaves are tinted after all: `engine-re.md`, "4.82J's CMO meshes and leaves"),
     the rain's and the snow's Direct3D 11 pixel centres (ops `0x326`, `0x327`; the polygon objects and the sprites
     land as 4.72's do: the same section, "Pixel centres"), and the clone's copy of a drawing (op `0x21d`, built
-    with the Direct2D drawing). All but the codecs are built (2026-11-30: `Age482J`'s rules,
-    `Age482JSavesInputAndAudioTests`, `Age482JSceneEffectsTests`).
+    with the Direct2D drawing). All are built (2026-11-30: `Age482J`'s rules, `Age482JSavesInputAndAudioTests`,
+    `Age482JSceneEffectsTests`; the codecs in the FFmpeg SDK's revision 2, `deps-ffmpeg-ome-8.1.3-r2`).
   - **4.82J's leaves are not depth-tested, and no stage's leaves were compared with native.** Native draws them in the
     leaves' order with a depth buffer cleared every frame, so a nearer leaf drawn earlier hides what lies behind it,
     its transparent texels included; the port, whose polygon items have no depth, lowers them farthest first
@@ -767,14 +767,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     no driven run has reached; the leaves were looked at only lowered offline from HAPPA.CMO and FIRE.CMO. Done when
     a stage with weather 3 or 4 is compared with native, and the leaves are depth-tested as native's are unless that
     comparison shows the difference cannot be seen.
-  - **A release cannot play its movies yet.** The resource map takes its MP4 and ASF movies, and revision 2 of the
-    FFmpeg SDK's pin (`native/ome_movie_ffmpeg/ffmpeg-source.json`, `ome-8.1.3-r2`) adds their codecs, by the user's
-    decision of 2026-11-30 (`engine-re.md`, "The movies are H.264 and Windows Media"); a build of its components
-    decoded all nine in WSL, and a dev build with a full FFmpeg plays LOGO and marks LOGO.WMV seen (unlock `0x200e`),
-    as native does. But the dependency manifests pin revision 1 until the `ffmpeg-sdk` workflow, dispatched with
-    `publish` on the user's word, drafts the release `deps-ffmpeg-ome-8.1.3-r2` and the user publishes it. Done when
-    the manifests pin revision 2 and the installed-movie gate passes with it on Himegari (213), Kamidori (280) and
-    天冥のコンキスタ (9).
   - **Its drawn text is not translated.** A Direct2D drawing is not a presentation site of the localization design:
     a language package does not translate op `0x389`'s text (game text, which GAMESTART takes from global strings), and
     a drawing gives no `StringDrawn`, so the page map, the locator and the text hooks do not see it (direct2d drawing
@@ -872,11 +864,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `0x353`, `0x354` and `0x361`, and the real rows are ported: the numbered save's 32 sound-effect ids, the 32
     sound-effect channels, XAudio2's volume law, the BGM's music route through the catalog's track list, the xWMA
     decoder and the sound ops `0x35b`, `0x35c`, `0x35d`, `0x35f` and `0x360` (each row's "The port:"). What departs:
-    - **The release cannot play xWMA yet.** `ome_sound_decode` needs FFmpeg's `xwma` and `wav` demuxers and its
-      `wmav2` decoder, which revision 2 of the SDK's pin (`ffmpeg-source.json`, `ome-8.1.3-r2`) adds, but the
-      dependency manifests pin revision 1, which leaves them out, so 11,573 voices and 9 BGM tracks are silent in a
-      release; a dev build plays them against a full SDK. Done when the manifests pin revision 2 (with 天冥のコンキスタ's
-      movie item) and a release plays `BGM002.XWM`.
     - **The first pass ends at the loop's end.** Godot's wave stream has one loop region, so a first pass that ends
       elsewhere than the loop is not kept; every track's row of `global-int 0x1a1387` ends both at the same place.
       A track played without a loop ignores the first pass's end too.
