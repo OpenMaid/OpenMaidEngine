@@ -516,6 +516,11 @@ What the checks of §5 found, and what the build adds to the design.
   and 4.82J's rule has 10 slots, where `feature/labyrinth` gives 4.85Q 100. The information screen's unit pages
   (INFOEN, which draws a unit's model in slot 0) list no unit in a fresh save (0 of 239), so neither target shows a
   model there. Both comparisons are in the backlog.
+- **The battle, after the merge (2026-12-01).** With `feature/labyrinth`'s 100 brush slots the port's BTL runs on. The
+  scratch TITLE and DEBUGBTL (unit 850 against 855) as the port's overlay and native's scratch install, both with
+  `rand-seed 13`: both targets draw `BM850A` and the cut-in with the same poses, layout and masks, a moment apart, and
+  the port's `reference-diff` at two points of the battle counts 193 polygons (191 wrapped, one masked, 192 alpha and
+  one additive) and none over the tolerance, at most 2 apart. The information screen stays in the backlog.
 - **The mask as built.** §3.7's image for each group at its part's size is not built: the engine draws each channel as
   native's texture holds it, 256 by 256 in native's layout, and a masked mesh looks it up as native does, with 1 added
   where native's wrapping sampler brings a group at the bottom back into the texture, and clamped. So a group's texels

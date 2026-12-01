@@ -839,15 +839,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **The town's second walk:** SELSTAGE walks the SIINIT chain for a town area of the world map, only to test its
       background (`SELSTAGE@0xcb4`..`0xd01`), and raises no event, so a town part that empties the background is not
       seen there. Done when SELSTAGE's walk has a point, or play shows the test needs none.
-- **labyrinth's Live2D in a battle and on the information screen, against native (found 2026-12-01).** The Cubism 3
-  design's M3 (`superpowers/specs/2026-12-01-cubism3-design.md` §10) compared the models on native's debug battle (the
-  vertex check) and on a scratch TITLE on both targets, but not on the screens the game draws them on. On
-  `feature/labyrinth-live2d` the port's BTL stops at `BTL@0x2387`, where op `0x384` names brush slot 80 and 4.82J's rule
-  has 10 slots (`feature/labyrinth` gives 4.85Q 100), so the port's debug battle (戦闘 in the debug menu that a scratch
-  TITLE opens, §10) never attaches a model. The information screen's unit pages (INFOEN, which draws a unit's model in
-  slot 0) list no unit in a fresh save (0 of 239), so neither target shows a model there. Done when, with both branches
-  in one build, a debug battle's models and an INFOEN unit page are compared with native's shots (shift-tolerant where
-  the pose holds still) and with `reference-diff` on the port.
+- **labyrinth's Live2D on the information screen, against native (found 2026-12-01).** The Cubism 3 design's M3
+  (`superpowers/specs/2026-12-01-cubism3-design.md` §10) compared the models on native's debug battle and on a scratch
+  TITLE, and since the merge with 4.85Q's 100 brush slots the port's debug battle draws them as native's does (§10, the
+  battle). The information screen's unit pages (INFOEN, which draws a unit's model in slot 0) list no unit in a fresh
+  save (0 of 239), so neither target shows a model there. Done when an INFOEN unit page, from a save that lists units,
+  is compared with native's shots (shift-tolerant where the pose holds still) and with `reference-diff` on the port.
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is
