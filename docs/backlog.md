@@ -828,6 +828,17 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **The on-demand tables without a part:** BTANINIT's battle effects, which FIELD walks once for each part of the
       animation in play, writing the part's record, have no event, so `tenmei.tables` refuses them, as it does the
       roster ADDUNIT writes into the save. Done when the effects have a point and a scope, or the guide says why not.
+  - **What the database shows that reads poorly** (the points the site's plan §28 left for the user's look; the user,
+    2026-12-01: backlog them). Each is in OME's declarations (`vm-map/entities-tenmei.toml`) or the registry
+    (`vm-map/globals-tenmei.toml`), not in the site's code:
+    - **A skill's "Charm"** is a value from 5 to 50 on seven skills (`skill_charm_values`, which CALCDAMAGE copies into
+      `exchange_charm`), and its note says only that a unit of the player's side may use the skill. Done when the
+      note says what the value does in an exchange, as far as the registry knows it.
+    - **Rows without their column:** an item's "Skills by level" and a stage's mission rewards and items show their
+      values without the level or the mission slot each belongs to, since no facet names those rows' columns. Done when
+      a declaration names them and the pages show each value with its level or slot.
+    - **An awakening goal does not name its character,** though its id is 30 × the character + the goal. Done when
+      its page names and links the character.
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
