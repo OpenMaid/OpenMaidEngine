@@ -448,9 +448,25 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.85Q, 天結いラビリンスマイスター's (its version resource; docs/engine-re.md, "Comparing engine builds").
+    /// Its changes are the real rows of the revision diff against 4.82J; each joins this definition as it is ported, and
+    /// the ones the port does not have yet are in the game's item in docs/backlog.md.</summary>
+    public static EngineBuild Age485Q { get; } = Age482J with
+    {
+        Id = "4.85Q",
+        AbiId = "SYS4485",
+        Rules = Age482J.Rules with
+        {
+            Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
+                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
+                                  thumbnailBitsPerPixel: 32),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J];
+        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
+         Age485Q];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

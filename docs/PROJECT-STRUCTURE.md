@@ -16,7 +16,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-kamidori/`, Arterial's `extracted-arterial/`, Verita's `extracted-verita/`, 戦女神ZERO's
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
-`extracted-fuukan/` and 天冥のコンキスタ's `extracted-tenmei/` (needed by the Python data-table tooling; production catalog
+`extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/` and 天結いラビリンスマイスター's `extracted-labyrinth/` (needed by
+the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
 
@@ -83,13 +84,20 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         and ten .AGF files sit loose in its root, beside `DATA1.ALF` to
 │   │                                         `DATA6.ALF` and the four appends (`APPEND01.AAI` to `APPEND04.AAI`,
 │   │                                         with their `.ALF`). Its `AGE.exe` is not packed.
-│   └── tenmei/                               天冥のコンキスタ (AGE 4.82J, catalog `S4IC482`), the `tenmei` profile's
+│   ├── tenmei/                               天冥のコンキスタ (AGE 4.82J, catalog `S4IC482`), the `tenmei` profile's
 │                                             install, being added (backlog "Onboard 天冥のコンキスタ"). 94 .BIN
 │                                             scripts (27 `$1$`, `$2$` and `$11$` append records among them),
 │                                             `SYS4INI.BIN` and 18 .AGF files sit loose in its root, beside
 │                                             `DATA1.ALF` to `DATA5.ALF` and the four appends (`APPEND01.AAI` to
 │                                             `APPEND03.AAI` and `APPEND11.AAI`; `APPEND03.AAI`'s records are in
 │                                             `APPEND03_01.ALF` and `APPEND03_02.ALF`). Its `AGE.EXE` is not packed.
+│   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
+│                                             profile's install, being added (backlog "Onboard
+│                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records
+│                                             among them), `SYS4INI.BIN`, 13 .AGF files and one `.MOC3` model sit
+│                                             loose in its root, beside `DATA1.ALF` to `DATA5.ALF` and the two
+│                                             appends (`APPEND01.AAI`, `APPEND02.AAI`, with their `.ALF`). Its
+│                                             `AGE.EXE` is packed.
 │
 ├── extracted/                               ← DERIVED (game-side) — extracted ALF contents,
 │   │                                          ~3.9 GB, regenerable with a local archive extractor.
@@ -141,6 +149,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   ├── DATA1/ … DATA5/                         DATA1 = the base .BIN scripts
 │   └── APPEND01/ … APPEND03/, APPEND11/        append catalogs, records moved up flat as amayui's are
 │                                               (APPEND03's from BinExtractALF's APPEND03_01/ and APPEND03_02/)
+├── extracted-labyrinth/                     ← DERIVED — 天結いラビリンスマイスター archives (~6.4 GB), regenerable the
+│   │                                          same way
+│   ├── DATA1/ … DATA5/                         DATA1 = the 458 base .BIN scripts
+│   └── APPEND01/, APPEND02/                    append catalogs, records moved up flat as amayui's are
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

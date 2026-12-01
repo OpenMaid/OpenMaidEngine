@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Thirteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Fourteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -197,6 +197,7 @@ revision changes; a sweep then checks the rows that matter. Thirteen builds have
 | `amayui` | 天結いキャッスルマイスター, being added | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
 | `fuukan` | 封緘のグラセスタ, being added | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
 | `tenmei` | 天冥のコンキスタ, being added | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
+| `labyrinth` | 天結いラビリンスマイスター, being added | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -567,6 +568,35 @@ functions (96 of them by a unique string) and ported 648 of `/fuukan/4.72`'s 3,4
 handlers named from the registry and the 14 accessors, 683 functions got a name and plate, 102 of them new functions.
 Its imports are not typed.
 
+**天結いラビリンスマイスター (`labyrinth`).** `games/labyrinth/` was taken in on 2026-12-01 (`Ome.Cli intake`; the report is
+`build/games/labyrinth/intake.json`). Its `AGE.EXE` (1,404,928 bytes, dated 2021-06-07, SHA-256
+`85289eff8537f6ba43bbe0ed32f67b5d523d11d18fed589a41880e06b5f20386`) reads `FileVersion` `4.85Q`, and its product
+version is 4.85.17.0. Its catalog is `S4IC485` and its scripts are `SYS4485`, with two appends (`APPEND01.AAI` and
+`APPEND02.AAI`). Unlike 4.82J it is packed again: twelve sections, ten with no name, `.rsrc`, `.data` and `.adata`, the
+code's entropy 8. The unpacked module is linked incrementally, as 4.72's and 4.82J's are (11,902 jumps at `0x401005`
+to `0x40f876`, pinned as `jumps`). What its strings show it links:
+- **Live2D's Cubism SDK for Native:** the Cubism Core (`Live2D Cubism Core version: %02d.%02d.%04d (%d)`, the `csmGet…`
+  names, the check `moc3 ver:[%d]. This moc3 ver is [%d].`) and the Framework with its Direct3D 11 renderer
+  (`CubismFramework`, `CubismClippingManager_D3D11`, `CubismEyeBlink`, `CubismBreath`, `CubismExpressionMotion`). Its
+  catalog ships 231 `.MOC3` models and 230 `.JSON` files, file types no other game has; the models' header reads
+  `MOC3` and version 2. 天結いキャッスルマイスター's 4.60B linked the Cubism 2 SDK instead ("4.60B's Live2D").
+- **Its graphics are Direct3D 11**, as 4.82J's are (`d3d11.dll`).
+
+`dump_engine.py --game labyrinth --spawn` dumped it from a scratch copy, with the sandbox's `SYS4REG.INI` set to a
+window as 4.82J's needed, and the install checked unchanged; the module spans 4,886,528 bytes
+(`build/games/labyrinth/engine-dump/`). The table fill (`lea edi, [esi+0xa6bdc]; mov ecx, 0x400; mov eax, 0x403f1c;
+rep stosd` at `0x432039`) found the constructor at `0x4315a0` and the table at `ctx+0xa6bdc`, which holds 595
+handlers: 4.82J's 568, the Live2D ops `0x341` to `0x352` again, and `0x262`, `0x263`, `0x362` to `0x364` and `0x3a2` to
+`0x3a5`. `operand_access.py --align-accessors --align-to tenmei` aligned 4.82J's 14 accessors, every alignment
+unanimous. The C runtime starts at `operator new` (`0x58cbcf`, 4.82J's `0x520cef` with its calls' targets masked).
+`cur_ctx_index` is `ctx+0x5f26c` (4.82J's `0x5e14c`), and the frame stride is still `0x78`. Op `0x89`
+(`draw-adv-string`, `0x464760`) is emptied as in 4.82J (`EMPTY_HANDLERS`), but op `0x2f8` (`set-voice-pan`,
+`0x463230`) reads both its operands again. The Ghidra image is `/labyrinth/4.85Q/range_00400000.bin`.
+`tools/ghidra_port_names.py tenmei labyrinth` paired 2,764 functions (157 of them by a unique string) and ported 797 of
+`/tenmei/4.82J`'s 3,769 named functions; with the 27 handlers named from the registry and the 14 accessors, 807
+functions got a name and plate and 31 kept the name Ghidra's analysis gave them; 104 were new functions. Its packer
+sites are not restored and its imports not typed.
+
 **Himegari against Verita (2026-11-24). 4.24J against 4.24N: 370 `same`, 9 `minor`, 41 `differs`; helpers 100 /
 3 / 6, none unpaired, and neither build has an opcode the other lacks. Triaged below ("Himegari against Verita,
 triaged"). The largest differences:
@@ -710,6 +740,18 @@ two textures, and the scene copy `0x21d`, which builds Direct2D geometry; and th
 (`0x20f`, `0x236`, `0x240`, `0x241`, `0x24d`, `0x1c0`, `0x1c6`). The text ops (`0x6e`, `0x7d`, `0x82`, `0x196`,
 `0x1d1`, `0x204`, `0x205`) read `set:BlankExtentMode`, and their helpers' constants differ (4.72's `div 10`,
 `div 50` and `cmp 126` are gone). The triage is below ("封緘のグラセスタ against 天冥のコンキスタ, triaged").
+
+**天冥のコンキスタ against 天結いラビリンスマイスター (2026-12-01).** 4.82J against 4.85Q: 476 `same`, 30 `minor`, 62
+`differs`; helpers 114 / 11 / 12, one unpaired (`build/revision-diff/tenmei-labyrinth.md`). 27 opcodes are only
+4.85Q's: the Live2D ops `0x341` to `0x352`, back from 4.72 on the Cubism SDK for Native, `0x262`, `0x263`, `0x362` to
+`0x364` and `0x3a2` to `0x3a5`; none is only 4.82J's. The rows that differ most are the texture copies: the blend ops
+`0x222` and `0x20c` and the surface readers under the fades `0x32` to `0x37` and the thumbnail `0x1ae`, which read a
+texture's surface through a new staging texture (`GetTextureSurface`'s new messages); the device and present code under
+`0x353` and `0x2cf`, with new flag bits; the scene copy `0x21d`; op `0x24b`'s colour arithmetic; and op `0x2f8`, which
+pans a voice again. The text ops (`0x6e`, `0x7d`, `0x82`, `0x196`, `0x1d1`, `0x204`, `0x205`) read three new context
+fields (`+0x39628` to `+0x39630`), and the numbered saves and loads (`0xab`, `0x190`, `0x19f`, `0x1a1`) a new field
+`+0x95ac8` compared with 10. Most of the rest are one context field (`+0x5f280`, a correspondence gap) or a virtual
+call one slot further on (`0x358` to `0x360`). Its triage is step 4 of the game's backlog item.
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 

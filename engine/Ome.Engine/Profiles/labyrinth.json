@@ -1,0 +1,33 @@
+{
+  "id": "labyrinth",
+  "displayTitle": "Amayui Labyrinth Meister",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S4IC485",
+      "title": "天結いラビリンスマイスター"
+    }
+  ],
+  "scriptRevisions": ["SYS4485"],
+  "sysFrontendId": "SYS4",
+  "engineBuild": "4.85Q",
+  "engineAbiId": "SYS4485",
+  "naturalBootScript": "SYSTEM4.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "labyrinth",
+    "writesEnabled": false,
+    "readOnlyReason": "天結いラビリンスマイスター is being added: its saves have not been compared with native AGE's (docs/adding-a-game.md, step 7).",
+    "magic": "S4SD",
+    "gameId": "天結いラビリンスマイスター",
+    "expectedPackedSaveVersion": 330,
+    "bankDimensions": {
+      "integerGlobals": 970691,
+      "floatGlobals": 1,
+      "stringGlobals": 3242,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

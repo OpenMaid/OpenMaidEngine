@@ -22,6 +22,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
+| Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P1 (recognized) | none | none yet |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
@@ -167,6 +168,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `koukaku.boot.data_layered`, `koukaku.boot.data_ready`, `koukaku.battlefield.after_map_loaders_field`, `koukaku.battlefield.after_map_loaders_reign`, `koukaku.battlefield.after_map_loaders_palace`, `koukaku.battlefield.after_map_loaders_checkreg`, `koukaku.battlefield.after_map_loaders_occupy`, `koukaku.battlefield.after_map_loaders_delcn`, `koukaku.turn.before_week_advance`, `koukaku.experience.before_add` ([reference](../../patch-point-reference-koukaku.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Madou Koukaku's guide](koukaku.md) |
+
+## Amayui Labyrinth Meister
+
+| Fact | Value |
+|---|---|
+| Game id | `labyrinth` (`--game labyrinth`) |
+| Title | Amayui Labyrinth Meister (天結いラビリンスマイスター) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.85Q` |
+| Engine ABI | `SYS4485` |
+| Catalog revision | `S4IC485` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/labyrinth/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `labyrinth.scripts` (generated; no `labyrinth.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Tenbin no La DEA
 

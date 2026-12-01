@@ -717,6 +717,37 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:
+  "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
+  compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest
+  build taken in; the nearest supported one is 天冥のコンキスタ's 4.82J. Work is on `feature/labyrinth`. It stands at
+  **P1** since 2026-12-01 (its manifest's `support`).
+  - **Step 1, the intake, is done (2026-12-01):** every check passes (`build/games/labyrinth/intake.json`). 609 scripts
+    (458 base, 151 in two appends: `APPEND01.AAI` and `APPEND02.AAI`, selectors 1 and 2, with 502 and 877 entries),
+    2,588,187 instructions, 366 distinct opcodes. Catalog: 23,094 entries in five archives, none a placeholder; it ships
+    the font AGE Extend (`AGE-EXTEND.TTF`, file 53). Saved prefix `[970691, 1, 3242, 1, 1, 1]`, full banks
+    `[6598415, 30, 135487, 2, 2, 2]`. 56 settings pairs, three keys the other games lack: `VOLUMELIMITSE` (70),
+    `VOLUMELIMITBGM` (80) and `VOLUMELIMITVOICE` (100); its screen is 1600 by 900 and `SAVEVERSION` is 330. Two file
+    types no other game has: `.MOC3` (231, Live2D Cubism 3 models; `engine-re.md`, "天結いラビリンスマイスター") and
+    `.JSON` (230); its movies are `.MP4` (201) and its sounds `.XWM` (16,424), as 天冥のコンキスタ's are.
+    - **11 opcodes have no handler, at 43,436 sites:** `0x364` (28,911, in 123 scripts), `0x363` (14,457, in 124),
+      `0x358` and `0x35a` (18 each, in 4: INIT2, SC0140, HISTORY, SC1080), `0x398` (11, in 3: BTL, FIELD,
+      SHOWPOP), `0x39b` (8, in 3), `0x393` (5, BTL), `0x391` (4, BTL), `0x1c9` (2, GENMAPANEL), `0x262` and `0x263` (1
+      each, DRAWMINIMAP). No supported game uses any of them. Its scripts also load 231 Live2D models through op
+      `0x341`, which has a handler but reads only Cubism 2's `.MOC`.
+    - **Opcodes it uses that a supported game never does:** 天冥のコンキスタ 28, 封緘のグラセスタ 38, 天結いキャッスルマイスター
+      39, 珊海王の円環 56, 神のラプソディ 68, 天秤のLa DEA。 71, 魔導巧殻 76, 創刻のアテリアル 86, Kamidori 118, Verita 122,
+      Himegari 130, 戦女神ZERO 134.
+  - **Step 2, the dump, is done (2026-12-01):** its `AGE.EXE` is packed, and the unpacked module is linked
+    incrementally; its graphics are Direct3D 11, and it links Live2D's Cubism SDK for Native, Core and Framework
+    (`engine-re.md`, "天結いラビリンスマイスター"). The build is pinned in `ENGINES` with 14 accessors; it empties op `0x89`
+    (`EMPTY_HANDLERS`), and ops `0x2ef` and `0x2f1` loop over their operands as 4.82J's do (`LOOP_INDEXED`). The
+    Ghidra image `/labyrinth/4.85Q` has 807 names ported from `/tenmei/4.82J` and the registry. The revision diff
+    against 天冥のコンキスタ has 62 opcode rows and 13 helpers that differ, and 27 opcodes only 4.85Q has (`engine-re.md`,
+    "天冥のコンキスタ against 天結いラビリンスマイスター").
+  - **Step 3 is done (2026-12-01):** the profile (`Profiles/labyrinth.json`, the build `Age485Q`, writes off), the
+    registry's observation and `SYS4485` snapshot, the operand access applied, the catalog scan, the extractions
+    (`../extracted-labyrinth/`).
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is

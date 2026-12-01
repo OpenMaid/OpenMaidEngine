@@ -324,6 +324,29 @@ public sealed class GameProfileSelectionTests
         Assert.True(4_141_316 <= Ome.Launcher.Core.ArtLimits.Defaults.DownloadBytes);
     }
 
+    /// <summary>天結いラビリンスマイスター is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it
+    /// would write, and its build is declared from 4.82J.</summary>
+    [Fact]
+    public void LabyrinthIsAddedFromTenmeisBuild()
+    {
+        GameProfileManifest labyrinth =
+            Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("labyrinth"));
+
+        Assert.Equal(("SYS4", "4.85Q", "SYS4485", "SYSTEM4.BIN"),
+                     (labyrinth.SysFrontendId, labyrinth.EngineBuildId, labyrinth.EngineAbiId,
+                      labyrinth.NaturalBootScript));
+        Assert.Equal(["SYS4485"], labyrinth.ScriptRevisions);
+        Assert.True(labyrinth.Matches(new GameCatalogIdentity("S4IC485", "天結いラビリンスマイスター")));
+        Assert.Equal(("P1", "none"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
+        Assert.False(labyrinth.Support.IsPlayable);
+        Assert.False(labyrinth.PersistenceWritesEnabled);
+        Assert.NotNull(labyrinth.Persistence.ReadOnlyReason);
+        Assert.Equal(330, labyrinth.Persistence.ExpectedPackedSaveVersion);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(labyrinth);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age485Q, build);
+        Assert.Equal("485Q", build.Rules.Saves.VersionStamp);
+    }
+
     /// <summary>天冥のコンキスタ is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it would
     /// write, and its build is declared from 4.72.</summary>
     [Fact]
@@ -645,6 +668,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("tenmei");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("tenmei");
+    }
+
+    /// <summary>天結いラビリンスマイスター's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "labyrinth")]
+    public void InstalledLabyrinthSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("labyrinth");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("labyrinth");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

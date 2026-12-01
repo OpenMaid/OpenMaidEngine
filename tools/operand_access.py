@@ -111,6 +111,11 @@ LOOP_INDEXED = {
     ("tenmei", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                             7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("tenmei", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 4.85Q's op_0x2ef_handler@0x45aba0 and op_0x2f1_handler@0x44f600 loop as 4.82J's do: the walk leaves the same
+    # unresolved calls (two addresses and three reads; one address and two reads), read 2026-12-01.
+    ("labyrinth", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                               7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("labyrinth", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
 }
 
 # Handlers a build empties: the handler only sets the instruction's length (frame record +0x74) and returns, so every
@@ -121,6 +126,9 @@ EMPTY_HANDLERS = {
     # 4.72's read their operands and draw or pan (docs/engine-re.md, "封緘のグラセスタ against 天冥のコンキスタ").
     ("tenmei", 0x89): "0x459ea0",
     ("tenmei", 0x2F8): "0x458980",
+    # 4.85Q's draw-adv-string (0x464760, length 9) is empty too, read by hand 2026-12-01; its set-voice-pan (0x463230)
+    # reads both operands again.
+    ("labyrinth", 0x89): "0x464760",
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -404,6 +412,25 @@ _TENMEI_ACCESSORS = {
     0x45E6D0: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 天結いラビリンスマイスター's 4.85Q, from --align-accessors against tenmei (every alignment unanimous, 2026-12-01),
+# vm_operand_format_as_string among them (op 0x1b2's one call). Each address is the body a jump goes to, as in 4.82J.
+_LABYRINTH_ACCESSORS = {
+    0x469830: Accessor("read", 1, "vm_operand_fetch"),
+    0x468B00: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x46A5F0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x46AB40: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x46B210: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x4675F0: Accessor("write", 1, "vm_operand_write"),
+    0x467D70: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x466FD0: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x466AD0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x467BE0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x469DB0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x46AA60: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x469CD0: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x468FF0: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -464,6 +491,13 @@ ENGINES: dict[str, EngineFacts] = {
     # operator new 0x520cef, 4.72's 0x5c5e6a instruction for instruction.
     "tenmei": EngineFacts(0x427FA0, 0xA5ABC, _TENMEI_ACCESSORS, runtime_start=0x520CEF, version="4.82J",
                           jumps=(0x401005, 0x40BCAD)),
+    # 天結いラビリンスマイスター, AGE 4.85Q, dumped 2026-12-01 (a profile since the same day). Its AGE.EXE is packed, as
+    # 4.60B's is, and the unpacked module is linked incrementally, as 4.72's and 4.82J's are (11,902 jumps). The ctx
+    # constructor at 0x4315a0 fills the opcode table at ctx+0xa6bdc (lea edi, [esi+0xa6bdc]; mov ecx, 0x400; mov eax,
+    # 0x403f1c, the default handler's jump; rep stosd at 0x432039). The C runtime starts at operator new 0x58cbcf, 4.82J's
+    # 0x520cef with its calls' targets masked.
+    "labyrinth": EngineFacts(0x4315A0, 0xA6BDC, _LABYRINTH_ACCESSORS, runtime_start=0x58CBCF, version="4.85Q",
+                             jumps=(0x401005, 0x40F876)),
 }
 
 
