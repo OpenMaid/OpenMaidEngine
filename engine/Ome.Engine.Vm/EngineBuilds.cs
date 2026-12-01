@@ -457,6 +457,10 @@ public static class EngineBuilds
         AbiId = "SYS4485",
         Rules = Age482J.Rules with
         {
+            // gfx_manager_construct@0x4cc2a0 clears 100 brush slots at gfx+0x7d0, 100 text-format slots at gfx+0x960
+            // and 1000 text-layout slots at gfx+0xaf0, where 4.82J had 10, 10 and 100; BTL's brushes are 90 to 92
+            // (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").
+            Gfx = Age482J.Rules.Gfx with { D2DBrushSlots = 100, D2DTextFormatSlots = 100, D2DTextLayoutSlots = 1000 },
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   thumbnailBitsPerPixel: 32),

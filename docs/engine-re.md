@@ -2958,31 +2958,94 @@ exports where the game is installed. What is not checked against a running game 
 ### 天冥のコンキスタ against 天結いラビリンスマイスター, triaged (2026-12-01)
 
 The rows are read in `/labyrinth/4.85Q` (the unpacked image, `build/games/labyrinth/engine-dump`) against
-`/tenmei/4.82J`; addresses are 4.85Q's, and the names are in its image, with plates. The game's backlog item lists
-the rows still unread.
+`/tenmei/4.82J`; addresses are 4.85Q's, and the names are in its image, with plates. The game's backlog item lists the
+rows still unread.
 
 **Channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`).** The sound object at `ctx+0x4df68` (vtable `0x67bf84`)
 forwards each slot to one of two XAudio2 managers (vtables `0x67c060` and `0x67d40c`, the same code), and its slots
 `+0x84` to `+0xa0` are the channel ops; each op maps kind 0, 1, 2 to channel n, `0x21`, `0x22` + n as op `0x35b` does,
-and does nothing for n below 0 or another kind. The channel record (`0x598` bytes at manager `+0x41c`) keeps an
-effect: op `0x35a` (`xa2info_add_effect_echo@0x500e50`, Xa2Info::AddEfEcho) sets kind 1 with a wet share, a feedback
-(percent) and a delay (1 to 2000 ms); op `0x358` (`xa2info_add_effect_reverb@0x5012b0`, AddEfReverb) kind 2 with a wet
-share, a diffusion (0 to 15) and a room size (1 to 100 m); op `0x359` kind 3, a reverb of sixteen values. A value is
--1 for the default or in range, else the setter traces 設定値が有効範囲外です and changes nothing; before storing it
-calls `xa2info_clear_effect_and_fade@0x504700`, op `0x35b`'s, which zeroes the effect and ends a running fade at the
-channel's level (4.85Q's turns off no effect already on the voice). Nothing reaches XAudio2 then: a load makes a new
-source voice (`xa2info_create_source_voice@0x5022b0`), and when op `0x363` set the record's byte `+0x4b5` the voice takes
-the effect of the record's kind and the byte is cleared, so an effect lasts one load. The echo is FXEcho (MaxDelay
-2000 ms; WetDryMix and Feedback the percents × 0.01, by default 0.5, 0.5 and 500 ms, `xa2info_apply_echo@0x504ae0`);
-the reverb is XAudio2CreateReverb with XAudio2's default parameters (`xa2_reverb_default_parameters@0x503040`) but
-WetDryMix, both diffusions and RoomSize (by default 100, 8, 100; `xa2info_apply_reverb@0x5051d0`). Op `0x364` writes
-the record's kind (`+0x510`), 0 for a channel the manager does not have.
+and does nothing for n below 0 or another kind. The channel record (`0x598` bytes at manager `+0x41c`) keeps an effect:
+op `0x35a` (`xa2info_add_effect_echo@0x500e50`, Xa2Info::AddEfEcho) sets kind 1 with a wet share, a feedback (percent)
+and a delay (1 to 2000 ms); op `0x358` (`xa2info_add_effect_reverb@0x5012b0`, AddEfReverb) kind 2 with a wet share, a
+diffusion (0 to 15) and a room size (1 to 100 m); op `0x359` kind 3, a reverb of sixteen values. A value is -1 for the
+default or in range, else the setter traces 設定値が有効範囲外です and changes nothing; before storing it calls
+`xa2info_clear_effect_and_fade@0x504700`, op `0x35b`'s, which zeroes the effect and ends a running fade at the channel's
+level (4.85Q's turns off no effect already on the voice). Nothing reaches XAudio2 then: a load makes a new source voice
+(`xa2info_create_source_voice@0x5022b0`), and when op `0x363` set the record's byte `+0x4b5` the voice takes the effect
+of the record's kind and the byte is cleared, so an effect lasts one load. The echo is FXEcho (MaxDelay 2000 ms;
+WetDryMix and Feedback the percents × 0.01, by default 0.5, 0.5 and 500 ms, `xa2info_apply_echo@0x504ae0`); the reverb
+is XAudio2CreateReverb with XAudio2's default parameters (`xa2_reverb_default_parameters@0x503040`) but WetDryMix, both
+diffusions and RoomSize (by default 100, 8, 100; `xa2info_apply_reverb@0x5051d0`). Op `0x364` writes the record's kind
+(`+0x510`), 0 for a channel the manager does not have.
 
-The game's INIT2 gives voices 0 and 1 an echo or a reverb with every value -1 when its settings ask (global-int `0x4c12`;
-`0x4c11` does the same for sound effect global-int `0x4c10`). An ADV page reads voices 0 and 1's kinds into the text
-history (metadata `0xc` and `0xd`) and puts `363 2 0 1` before its `play-voice`. The port keeps the setting and the
-flag in the audio native (`Audio.Effects.cs`) and hands the effect to the device with the load
+The game's INIT2 gives voices 0 and 1 an echo or a reverb with every value -1 when its settings ask (global-int
+`0x4c12`; `0x4c11` does the same for sound effect global-int `0x4c10`). An ADV page reads voices 0 and 1's kinds into
+the text history (metadata `0xc` and `0xd`) and puts `363 2 0 1` before its `play-voice`. The port keeps the setting and
+the flag in the audio native (`Audio.Effects.cs`) and hands the effect to the device with the load
 (`IAudioDevice.SetEffect`); Godot's delay and reverb stand for FXEcho and XAudio2's reverb (`godot/Main.Audio.cs`).
+
+**Direct2D (ops `0x391`, `0x393`, `0x398`, `0x39b`, and the slot tables).** 4.82J's Direct2D drawing ("4.82J's Direct2D
+drawing" above) has these four ops, which no script of tenmei's runs and its design leaves out; 4.85Q's handlers port
+from 4.82J's with similarity 1.00, and BTL, FIELD and SHOWPOP run them. Every other Direct2D op the game runs (`0x384`
+to `0x390`, `0x392`, `0x396`, `0x399`) is the same or weakly different in the revision diff. What changed is the
+graphics manager's tables: `gfx_manager_construct@0x4cc2a0` clears 100 brush slots at `gfx+0x7d0`, 100 text-format slots
+at `gfx+0x960` and 1000 text-layout slots at `gfx+0xaf0`, where 4.82J had 10, 10 and 100. BTL's brushes are 90 to 92, so
+the counts are a build rule (`GfxRules.D2DBrushSlots` and its siblings).
+- Op `0x391` (brush, surface; `d2d_create_bitmap_brush_from_surface@0x4d0850`) releases the brush slot, then shares the
+  surface's texture as a Direct2D bitmap (its DXGI surface, `CreateSharedBitmap` with premultiplied alpha) and makes a
+  bitmap brush of it with default properties: the bitmap at the origin of the drawing's space, a texel a unit, its edge
+  texels extended (clamp), sampled linearly. Sharing the texture, the brush shows what the texture holds at each draw:
+  BTL fills a cut-in's frames with a picture's surface and a movie's (`play-movie-to-surface` into slot `0x2c`), and
+  remakes the movie's brush on each tick of its timed callback. An empty surface writes 作成元テクスチャが作成されていません to the host
+  trace and leaves the slot empty.
+- Op `0x393` (handle, brush, xs, ys, count, stroke; `gfx_object_attach_polyline_geometry@0x4eebb0`) reads count points
+  from two float arrays; under 2 it traces ComDrawLine's 基点数%dは不正です as a script error. The drawing loses its made flag,
+  releases its geometry (`+0x28`) and gets a path geometry: `SetFillMode` winding, one figure begun filled at the first
+  point, `AddLines` to the rest, ended open. Made, it is kind 2 with the brush (`+8`) and the stroke (`+0x24`).
+  `gfx_object_draw_d2d@0x4e4570` (4.82J's `@0x4ce940`) draws kind 2 with `d2d_draw_geometry@0x4db260`: `FillGeometry`
+  when the stroke is 0 or less, which closes the figure, else `DrawGeometry` of that width with the default stroke style
+  (flat caps, mitred joins, limit 10). An empty brush traces DrawD2DGeometry's ブラシが作成されていません.
+- Op `0x398` (handle, x, y; `gfx_object_set_draw_translation@0x4ef0c0`) sets the translation channel's values (dwords
+  `0x37`, `0x38`), its matrix (`+0x8c`, the identity moved by them) and the transform's flag (`+0x58`) on any record. Op
+  `0x39b` (handle, delay, duration, x, y; `gfx_object_animate_draw_translation@0x4ef390`), on a made drawing only, arms
+  the animation (flag bit 1), clears the start (dword `0xb`, which the scale channel shares, so a running scale counts
+  again from the next draw), and sets the delay (dword `0xf`), the duration (dword `0x14`), the targets (dwords `0x39`,
+  `0x3a`) and the flag. `gfx_object_d2d_transform@0x4d4b30` blends it as it blends the scale (dwords `0xd`, `0x12`), and
+  composes scale × rotation × translation; the rotation channel (dwords `0xe`, `0x13`), which no op the port's games run
+  sets, stays the identity in the port. BTL scales its cut-in's frames 200% about the origin and moves them 104 pixels
+  down, and slides drawings in with op `0x39b`.
+
+The port keeps a bitmap brush as its surface slot and reads the slot's pixels at the draw, so a texture released or
+replaced under the brush differs from native's, which keeps the texture it was made from; it reads the port's surfaces
+as straight alpha, where native shares them as premultiplied, which is the same for opaque texels (BTL's picture and
+movie). It rasterizes a polyline as it rasterizes an ellipse (`Graphics.Direct2D.cs`), each pixel near an edge sampled
+at 4 × 4 points, and bevels a mitre past the limit, which Direct2D clips.
+
+**The drawn cursor (op `0x1c9`).** 4.82J's handler, which 4.85Q's GENMAPANEL is the first script to run
+(`1c9 0x5914 0 0`, SO019A.AGF, as it starts): `op_0x1c9_set_drawn_cursor@0x463030` (picture, hotspot x, hotspot y) opens
+the picture as op `0x86` opens a cursor, with no catch, decodes it into surface slot `0x22` and makes the frame's cursor
+object of it (`gfx_cursor_object_load_picture@0x4dae10`, `gfx+0xea20`); it sets the drawn-cursor flag (`ctx+0x46fc`),
+puts the exe's blank cursor `0x87` in place of the system's (`cursor_set_null_os_cursor@0x4f9720`), keeps the hotspot
+(`ctx+0x4700`, `+0x4704`) and puts the object at the pointer minus the hotspot (`cursor_move_drawn_image@0x4f8de0`), in
+the virtual screen. WM_MOUSEMOVE moves it; leaving the client area parks it, hidden
+(`cursor_park_drawn_image_on_leave@0x4faa90`). Ops `0x86` and `0x87` end it
+(`cursor_invalidate_software_image@0x4f8e50`: slot `0x22` released, the flag cleared). The scene reset
+(`scene_context_init_reset@0x43cf80`) puts the system's cursor back as op `0x87` does
+(`cursor_restore_default_os_cursor@0x4f9640`; Himegari's and 4.82J's resets do too) but leaves the flag; the port's
+reset clears its cursor device's pointer. The port gives the picture to its cursor device as the pointer's image
+(`IInputAndWaits.SetDrawnCursor`), which puts it at the same place but at the picture's own size, where native's scales
+with the frame; it leaves slot `0x22` alone, which no script of the port's games names.
+
+**The pixel lock (ops `0x262`, `0x263`).** New in 4.85Q. `op_0x262_lock_surface_pixels@0x456070` (slot) makes a staging
+copy of the surface's texture and maps it for writing (`gfx_surface_lock_pixels@0x4b63e0`, the surface's vtable
+`+0x40`); `op_0x263_unlock_surface_pixels@0x465140` unmaps it and copies it over the texture
+(`gfx_surface_unlock_pixels@0x4b8080`, `+0x44`). An empty slot traces LockTextureEx's or UnLockTextureEx's
+テクスチャが作成されていません. fill-surface-rect writes the mapped copy (`gfx_surface_fill_rect_pixels@0x4b6140`, `+0x18`) and locks
+and unlocks around itself when the surface is not locked, so the pair only batches fills: DRAWMINIMAP locks surface
+`0x4c` around its map's fills. A GPU write into a locked surface would be lost at the unlock; DRAWMINIMAP copies only
+into other surfaces. The port's handlers trace and do nothing else, its fills writing the surface at once. The fill
+writes `rgb | alpha << 24`, or keeps the pixel's alpha for an alpha below 0, which no script of the port's games passes
+(each passes a literal from 0 to 255).
 
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 

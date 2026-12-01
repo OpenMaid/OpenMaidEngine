@@ -188,6 +188,9 @@ public sealed partial class InputAndWaits : IFastForwardListener
         while (_gate.Wait(0)) { }
         _inputCallbackSignal.WaitOne(0);
         _scene = new();
+        // scene_context_init_reset puts the system's cursor back, as op 0x87 does (cursor_restore_default_os_cursor:
+        // Himegari's @0x4856b0, 4.82J's @0x4e18e0, 4.85Q's @0x4f9640).
+        _cursor?.ClearCursor();
         _graphics.RequestPresentation();
         PostPageNotice();
         _timeline?.State("scene-context-reset", new() { ["surfaces"] = _graphics.LiveSurfaceSlots() });

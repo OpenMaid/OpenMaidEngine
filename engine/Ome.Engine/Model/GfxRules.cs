@@ -40,7 +40,15 @@ namespace Ome.Engine.Model;
 /// polygon's vertex where the script puts it and the D3D9 builds half a pixel up and left, which lands each on the
 /// same pixels (docs/engine-re.md, "4.82J's CMO meshes and leaves"). The DirectX Tool Kit draws only through
 /// Direct3D 11, so a build with <paramref name="DirectXToolKitEffects"/> has this too.</param>
+/// <param name="D2DBrushSlots">How many brush slots the graphics manager has (<c>gfx+0x7d0</c>): AGE 4.82J's 10, 4.85Q's
+/// 100. The Direct2D ops index them unchecked, so one past them halts the port (docs/engine-re.md, "4.82J's Direct2D
+/// drawing" and "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").</param>
+/// <param name="D2DTextFormatSlots">How many text-format slots it has: 4.82J's 10 (<c>gfx+0x7f8</c>), 4.85Q's 100
+/// (<c>gfx+0x960</c>).</param>
+/// <param name="D2DTextLayoutSlots">How many text-layout slots it has: 4.82J's 100 (<c>gfx+0x820</c>), 4.85Q's 1000
+/// (<c>gfx+0xaf0</c>).</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
-                              bool Direct3D11PixelCentres = false);
+                              bool Direct3D11PixelCentres = false, int D2DBrushSlots = 10, int D2DTextFormatSlots = 10,
+                              int D2DTextLayoutSlots = 100);

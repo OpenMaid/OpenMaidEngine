@@ -160,9 +160,14 @@ public interface IInputAndWaits
     long InputClockMilliseconds => Environment.TickCount64;
     int JoystickButtonCount => 0;
 
-    // ---- the AGE cursor (ops 0x86, 0x87 and 0x10a) ----
+    // ---- the AGE cursor (ops 0x86, 0x87, 0x10a and 0x1c9) ----
 
     void SetCursorResource(long resourceId) { }
     void ClearCursorResource() { }
+
+    /// <summary>Op 0x1c9 (AGE 4.85Q's drawn cursor): the picture <paramref name="resourceId"/> is the pointer, its
+    /// hotspot at (<paramref name="hotspotX"/>, <paramref name="hotspotY"/>) of the picture, until op 0x86 or 0x87
+    /// sets or clears the cursor.</summary>
+    void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY) { }
     void WarpCursor(int virtualX, int virtualY) { }
 }

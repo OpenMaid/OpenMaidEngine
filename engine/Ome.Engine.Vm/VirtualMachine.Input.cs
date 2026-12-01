@@ -120,6 +120,15 @@ public sealed partial class VirtualMachine : IInterpreterInput
         _waits.ClearCursorResource(); return StepResult.Next;
     }
 
+    // 0x1c9 (picture)(hotspot x)(hotspot y): AGE 4.85Q's drawn cursor (op_0x1c9_set_drawn_cursor@0x463030), the
+    // picture at the pointer minus the hotspot until op 0x86 or 0x87.
+    private StepResult OpSetDrawnCursor(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        _waits.SetDrawnCursor(Read(a[0]), unchecked((int)Read(a[1])), unchecked((int)Read(a[2])));
+        return StepResult.Next;
+    }
+
     // 0xcc (poll interval ms, local target dword offset)
     private StepResult OpRegisterMouseCallback(Instruction ins, int pc)
     {

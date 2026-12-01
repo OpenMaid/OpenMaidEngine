@@ -57,19 +57,20 @@ public class HeadlessNativesTests
                    audio: Audio, tick: Tick, graphics: Graphics, movies: Movies, text: Text, scripting: scripting);
     }
 
-    /// <summary>The natives over devices that do nothing, any of which a test may give. Without an
-    /// <see cref="AudioRig"/> the audio native is a silent one. A presentation request returns before a frame takes it
-    /// unless <paramref name="synchronizeExplicitPresentation"/>, since a test has no frames unless it runs them.</summary>
+    /// <summary>The natives over devices that do nothing, any of which a test may give, and over
+    /// <paramref name="resources"/> (no files by default). Without an <see cref="AudioRig"/> the audio native is a
+    /// silent one. A presentation request returns before a frame takes it unless
+    /// <paramref name="synchronizeExplicitPresentation"/>, since a test has no frames unless it runs them.</summary>
     internal static NativeSet Natives(
         PageLocatorState locator, FrameClock clock,
         SkipAndAuto? skipAndAuto = null, AudioRig? audio = null, Graphics? graphics = null, Movies? movies = null,
         SavesAndSettings? saves = null, ShellServices? shell = null, TextManager? text = null,
-        ICursorDevice? cursor = null, bool synchronizeExplicitPresentation = false)
+        ICursorDevice? cursor = null, bool synchronizeExplicitPresentation = false, ResourceMap? resources = null)
     {
         SkipAndAuto skip = audio?.Skip ?? skipAndAuto ?? SkipAndAuto.WithSystemClock();
         Audio native = audio?.Audio ?? Audio.Silent(skip);
         EngineTick tick = audio?.Tick ?? new EngineTick(native);
-        ResourceMap resources = EmptyResources();
+        resources ??= EmptyResources();
         Graphics surfaces = graphics ?? new Graphics(resources, clock, Canvas);
         movies ??= Movies.Headless(surfaces);
         saves ??= new SavesAndSettings();
@@ -87,9 +88,9 @@ public class HeadlessNativesTests
         PageLocatorState locator, FrameClock clock,
         SkipAndAuto? skipAndAuto = null, AudioRig? audio = null, Graphics? graphics = null, Movies? movies = null,
         SavesAndSettings? saves = null, ShellServices? shell = null, TextManager? text = null,
-        ICursorDevice? cursor = null, bool synchronizeExplicitPresentation = false)
+        ICursorDevice? cursor = null, bool synchronizeExplicitPresentation = false, ResourceMap? resources = null)
         => Natives(locator, clock, skipAndAuto, audio, graphics, movies, saves, shell, text, cursor,
-                   synchronizeExplicitPresentation).Waits;
+                   synchronizeExplicitPresentation, resources).Waits;
 
     [Fact]
     public void AHeadlessRunProducesFramesWithTheReferenceRenderer()
@@ -202,6 +203,19 @@ public class HeadlessNativesTests
         waits.WarpCursor(5, 6);
 
         Assert.Equal(["WarpCursor", "ClearCursor", "WarpCursor"], cursor.Calls);
+    }
+
+    [Fact]
+    public void AScenesResetPutsTheSystemsCursorBack()
+    {
+        // scene_context_init_reset calls op 0x87's cursor_restore_default_os_cursor in every build read.
+        var cursor = new RecordingCursor();
+        using var locator = new PageLocatorState("SC0000", null);
+        IInputAndWaits waits = Waits(locator, new FrameClock(), cursor: cursor);
+
+        waits.ResetSceneContext();
+
+        Assert.Equal(["ClearCursor"], cursor.Calls);
     }
 
     [Fact]

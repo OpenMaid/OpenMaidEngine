@@ -2328,7 +2328,7 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x87_clear_cursor_resource@0x416400 calls the cursor clear/release helper at 0x4856b0 and then the same active-window cursor refresh used by op 0x86. HIDEWIN.BIN calls it when leaving an edge region and on exit."
+evidence = "Ghidra /v2: op_0x87_clear_cursor_resource@0x416400 calls the cursor clear/release helper at 0x4856b0 (cursor_restore_default_os_cursor: SetCursor(the default cursor)) and then the same active-window cursor refresh used by op 0x86. HIDEWIN.BIN calls it when leaving an edge region and on exit. The scene reset calls the same restore (scene_context_init_reset@0x40b3b0; 4.82J @0x433800 -> 0x4e18e0, 4.85Q @0x43cf80 -> 0x4f9640), and so does the port's (InputAndWaits.ResetScene)."
 
 [[opcode]]
 op = 0x88
@@ -11673,30 +11673,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041B8E0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-drawn-cursor"
+category = "input"
+summary = "(picture)(hotspot x)(hotspot y) - the picture is drawn as the pointer, the hotspot at the pointer, until op 0x86 or 0x87."
+details = "Read in AGE 4.85Q, the first build whose scripts run it; its handler is 4.82J's by the revision diff, and the earlier builds' match it (tools/ghidra_port_names.py), not read. Opens the picture as op 0x86 opens a cursor, with no catch, decodes it into surface slot 0x22 and makes the frame's cursor object of it; the system cursor becomes the exe's blank cursor 0x87 (a failure traces 「関数：SetNullCursor エラー：カーソルの読み込みに失敗しました」). The object follows the pointer minus the hotspot, and hides when the pointer leaves the client area. Op 0x86 or 0x87 ends it: slot 0x22 released and the drawn cursor off. 天結いラビリンスマイスター's GENMAPANEL runs `1c9 0x5914 0 0` (SO019A.AGF) at 0x9c9, as it starts, and at 0x1919; its ops 0x86 and 0x87 at 0x14f8, 0x190d, 0x9bfd and 0x9c06 end it. Port: VirtualMachine.OpSetDrawnCursor through IInputAndWaits.SetDrawnCursor, which decodes the picture and gives it to the cursor device as the pointer's image; it leaves surface slot 0x22 alone, which no script of the port's games names. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x1c9_set_drawn_cursor@0x463030 records length 7; asset_open_by_id(operand 1), cursor_load_drawn_image@0x4f8d90 -> gfx_cursor_object_load_picture@0x4dae10 (gfx_surface_slot_decode_picture@0x4e28c0 into slot 0x22, the object gfx+0xea20 of kind 0x22) and ctx+0x46fc = 1; cursor_set_null_os_cursor@0x4f9720 (LoadCursor(ctx+0x6066c, 0x87), SetCursor); ctx+0x4700/0x4704 = operands 2 and 3; cursor_move_drawn_image@0x4f8de0 at the pointer. WM_MOUSEMOVE moves it (FUN_004fb2d0), cursor_park_drawn_image_on_leave@0x4faa90 parks it; ops 0x86 and 0x87 call cursor_invalidate_software_image@0x4f8e50 (gfx_surface_slot_release(0x22), flag 0)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the picture's resource id"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the hotspot's x in the picture"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the hotspot's y in the picture"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -13281,18 +13286,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "262"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "lock-surface-pixels"
+category = "draw"
+summary = "(slot) - AGE 4.85Q: map a CPU copy of the surface for the fills that follow, until op 0x263."
+details = "AGE 4.85Q. A staging copy of the surface's texture, mapped for writing. A fill-surface-rect writes the mapped copy (gfx_surface_fill_rect_pixels@0x4b6140, the surface's vtable +0x18) and, while the surface is not locked, locks and unlocks around itself; so the pair only batches fills. Native indexes the surface table unchecked. An empty slot traces 「関数：LockTextureEx エラー：テクスチャが作成されていません． TEXTURE=%d」. 天結いラビリンスマイスター's DRAWMINIMAP locks surface 0x4c around its map's fills. Port: VirtualMachine.OpLockSurfacePixels, the trace only; the port's fills write the surface at once. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x262_lock_surface_pixels@0x456070 records length 3; an empty ctx+0x5bcbc+slot*4 traces DAT_006714d8 with host_write_trace_plain, else the surface's vtable +0x40, gfx_surface_lock_pixels@0x4b63e0: CreateTexture2D (usage staging, CPU write) into +0x468, CopyResource, IDXGISurface into +0x46c, Map(DXGI_MAP_WRITE) into +0x460, +0x45c = 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -13303,18 +13313,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "263"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "unlock-surface-pixels"
+category = "draw"
+summary = "(slot) - AGE 4.85Q: copy the surface's mapped CPU copy back over its texture."
+details = "AGE 4.85Q. Unmaps op 0x262's copy and copies it over the texture, so a GPU write to the texture while it was locked is lost. A fill-surface-rect writes the mapped copy (gfx_surface_fill_rect_pixels@0x4b6140, the surface's vtable +0x18) and, while the surface is not locked, locks and unlocks around itself; so the pair only batches fills. Native indexes the surface table unchecked. An empty slot traces 「関数：UnLockTextureEx エラー：テクスチャが作成されていません． TEXTURE=%d」. Port: VirtualMachine.OpUnlockSurfacePixels, the trace only. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x263_unlock_surface_pixels@0x465140 records length 3; an empty slot traces DAT_00671530, else the surface's vtable +0x44, gfx_surface_unlock_pixels@0x4b8080: Unmap, CopyResource(texture, staging), release both, +0x45c = 0." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18067,8 +18082,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "create-solid-brush"
 category = "draw"
-summary = "(brush)(alpha)(rgb) - AGE 4.82J: the brush slot releases its brush and holds a solid colour brush of the alpha (above 255 kept at 255) and the colour."
-details = "AGE 4.82J only. Ten brush slots (gfx+0x7d0), indexed unchecked; each channel over 255, straight. Port: VirtualMachine.OpCreateSolidBrush through GfxState.SetD2DBrush; an out-of-range slot halts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(brush)(alpha)(rgb) - AGE 4.82J on: the brush slot releases its brush and holds a solid colour brush of the alpha (above 255 kept at 255) and the colour."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). Ten brush slots (gfx+0x7d0; 4.85Q has 100, GfxRules.D2DBrushSlots), indexed unchecked; each channel over 255, straight. Port: VirtualMachine.OpCreateSolidBrush through GfxState.SetD2DBrush; an out-of-range slot halts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18106,8 +18121,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "create-radial-gradient-brush"
 category = "draw"
-summary = "(brush)(positions)(alphas)(colours)(count)(cx)(cy)(ox)(oy)(rx)(ry) - AGE 4.82J: the brush slot holds a radial gradient of count stops from three arrays, about the centre, with the origin offset and the radii."
-details = "AGE 4.82J only. Each stop's position comes from the float cells, its colour from the alpha cell's low byte over the colour cell's low 24 bits; gamma 2.2, clamped. A count under 2 traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and leaves the slot as it was. SELACT and STATUS pass a float local and two integer locals with three stops. Port: VirtualMachine.OpCreateRadialGradientBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(brush)(positions)(alphas)(colours)(count)(cx)(cy)(ox)(oy)(rx)(ry) - AGE 4.82J on: the brush slot holds a radial gradient of count stops from three arrays, about the centre, with the origin offset and the radii."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). Each stop's position comes from the float cells, its colour from the alpha cell's low byte over the colour cell's low 24 bits; gamma 2.2, clamped. A count under 2 traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and leaves the slot as it was. SELACT and STATUS pass a float local and two integer locals with three stops. Port: VirtualMachine.OpCreateRadialGradientBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18193,8 +18208,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "create-text-format"
 category = "draw"
-summary = "(format)(family)(size)(weight)(stretch)(style)(spacing)(extra) - AGE 4.82J: the text-format slot holds a DirectWrite format of the family at the size, with uniform line spacing when spacing is above 0."
-details = "AGE 4.82J only. Ten format slots (gfx+0x7f8). The family keeps at most 31 characters; weight, stretch and style are DirectWrite's numbers. Uniform spacing makes the line size + extra high with the baseline at 80% of it, or at set:FontLineSpacePer percent when that is not 0 (SYS4INI FONTLINESPACE; 天冥のコンキスタ sets 80). Every site passes weight 400, stretch 5, style 0 and spacing 1. Port: VirtualMachine.OpCreateTextFormat through GfxState.SetD2DTextFormat, with VmOptions.FontLineSpacePer (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(format)(family)(size)(weight)(stretch)(style)(spacing)(extra) - AGE 4.82J on: the text-format slot holds a DirectWrite format of the family at the size, with uniform line spacing when spacing is above 0."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). Ten format slots (gfx+0x7f8; 4.85Q has 100 at gfx+0x960, GfxRules.D2DTextFormatSlots). The family keeps at most 31 characters; weight, stretch and style are DirectWrite's numbers. Uniform spacing makes the line size + extra high with the baseline at 80% of it, or at set:FontLineSpacePer percent when that is not 0 (SYS4INI FONTLINESPACE; 天冥のコンキスタ sets 80). Every site passes weight 400, stretch 5, style 0 and spacing 1. Port: VirtualMachine.OpCreateTextFormat through GfxState.SetD2DTextFormat, with VmOptions.FontLineSpacePer (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18262,8 +18277,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "set-text-format-alignment"
 category = "draw"
-summary = "(format)(text alignment)(paragraph alignment) - AGE 4.82J: the text format's alignments, each when it is not negative."
-details = "AGE 4.82J only. DirectWrite's numbering: text leading 0, trailing 1, centre 2, justified 3; paragraph near 0, far 1, centre 2. An empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. A layout made earlier keeps the format it copied. Port: VirtualMachine.OpSetTextFormatAlignment through GfxState.SetD2DTextFormatAlignment (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(format)(text alignment)(paragraph alignment) - AGE 4.82J on: the text format's alignments, each when it is not negative."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). DirectWrite's numbering: text leading 0, trailing 1, centre 2, justified 3; paragraph near 0, far 1, centre 2. An empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. A layout made earlier keeps the format it copied. Port: VirtualMachine.OpSetTextFormatAlignment through GfxState.SetD2DTextFormatAlignment (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18301,8 +18316,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "create-text-layout"
 category = "draw"
-summary = "(layout)(format)(width)(height)(text)(feature) - AGE 4.82J: the text-layout slot releases its layout and lays the text out in the format within the maximum width and height."
-details = "AGE 4.82J only. A hundred layout slots (gfx+0x820). Each \\n in the text (a backslash and an n) becomes a line feed; a feature other than 0 is set over the whole text (the scripts pass 0x746c6664, 'dflt'). An empty text traces 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」 and an empty format 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, both script errors, and leave the slot empty. Port: VirtualMachine.OpCreateTextLayout through GfxState.SetD2DTextLayout; the layout copies its format (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(layout)(format)(width)(height)(text)(feature) - AGE 4.82J on: the text-layout slot releases its layout and lays the text out in the format within the maximum width and height."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). A hundred layout slots (gfx+0x820; 4.85Q has 1000 at gfx+0xaf0, GfxRules.D2DTextLayoutSlots). Each \\n in the text (a backslash and an n) becomes a line feed; a feature other than 0 is set over the whole text (the scripts pass 0x746c6664, 'dflt'). An empty text traces 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」 and an empty format 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, both script errors, and leave the slot empty. Port: VirtualMachine.OpCreateTextLayout through GfxState.SetD2DTextLayout; the layout copies its format (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18358,8 +18373,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "attach-text-layout"
 category = "draw"
-summary = "(handle)(brush)(layout)(x)(y)(options) - AGE 4.82J: the handle's drawing draws the text layout with the brush at (x, y)."
-details = "AGE 4.82J only. The drawing is a record of the graphics manager's drawing map (gfx+0x428, beside the objects', the polygons' and the models'), made if missing; flag bit 0 makes the frame walk draw it, before the handle's polygon and object, reading the slots at the draw. Options 2 (D2D1_DRAW_TEXT_OPTIONS_CLIP) clips the text to the layout's box; every site passes 0. Port: VirtualMachine.OpAttachTextLayout through GfxState.AttachD2DTextLayout (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(handle)(brush)(layout)(x)(y)(options) - AGE 4.82J on: the handle's drawing draws the text layout with the brush at (x, y)."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). The drawing is a record of the graphics manager's drawing map (gfx+0x428, beside the objects', the polygons' and the models'), made if missing; flag bit 0 makes the frame walk draw it, before the handle's polygon and object, reading the slots at the draw. Options 2 (D2D1_DRAW_TEXT_OPTIONS_CLIP) clips the text to the layout's box; every site passes 0. Port: VirtualMachine.OpAttachTextLayout through GfxState.AttachD2DTextLayout (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18415,8 +18430,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "attach-ellipse"
 category = "draw"
-summary = "(handle)(brush)(cx)(cy)(rx)(ry)(stroke) - AGE 4.82J: the handle's drawing is an ellipse, filled with the brush when the stroke is 0 or less, else outlined that wide."
-details = "AGE 4.82J only. The record as op 0x38f's; the layout slot it held stays. SELACT and STATUS draw a vignette, a filled ellipse of radius 920 about (800, 450) with a gradient. Port: VirtualMachine.OpAttachEllipse through GfxState.AttachD2DEllipse (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(handle)(brush)(cx)(cy)(rx)(ry)(stroke) - AGE 4.82J on: the handle's drawing is an ellipse, filled with the brush when the stroke is 0 or less, else outlined that wide."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). The record as op 0x38f's; the layout slot it held stays. SELACT and STATUS draw a vignette, a filled ellipse of radius 920 about (800, 450) with a gradient. Port: VirtualMachine.OpAttachEllipse through GfxState.AttachD2DEllipse (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18476,24 +18491,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "391"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-bitmap-brush"
+category = "draw"
+summary = "(brush)(surface) - AGE 4.82J on: the brush slot releases its brush and holds a bitmap brush of the surface's texture."
+details = "AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The surface's texture is shared as a Direct2D bitmap (premultiplied alpha), and the brush, of default properties, puts it at the drawing's origin, a texel a unit, its edge texels extended and sampled linearly; it shows what the texture holds at each draw. An empty surface writes 「関数：CBMPBrush エラー：作成元テクスチャが作成されていません．BrushNo=%d」 to the host trace and leaves the slot empty. 天結いラビリンスマイスター's BTL fills its cut-in's frames with a picture's surface and a movie's. Port: VirtualMachine.OpCreateBitmapBrush through GfxState.SetD2DBrush; the lowering reads the slot's pixels at the draw (Graphics.Direct2D.cs) as straight alpha. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x391_create_bitmap_brush@0x44add0 records length 5 and calls d2d_create_bitmap_brush_from_surface@0x4d0850(brush, surface): releases gfx+0x7d0+brush*4; the surface gfx+0xc8cc+surface*4's DXGI surface (vtable +0x20, QueryInterface), the device context's +0x18 CreateSharedBitmap (format 0, alpha mode 1, dpi 0) and +0x1c CreateBitmapBrush(bitmap, null, null) into the slot; the four failures trace with host_write_trace_plain." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the brush slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18506,8 +18526,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "release-brush"
 category = "draw"
-summary = "(brush) - AGE 4.82J: the brush slot releases its brush."
-details = "AGE 4.82J only. A drawing that names the slot draws nothing until it holds a brush again, and its draw traces 「関数：DrawD2DText エラー：ブラシが作成されていません． BrushNo=%d」. Port: VirtualMachine.OpReleaseBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(brush) - AGE 4.82J on: the brush slot releases its brush."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). A drawing that names the slot draws nothing until it holds a brush again, and its draw traces 「関数：DrawD2DText エラー：ブラシが作成されていません． BrushNo=%d」. Port: VirtualMachine.OpReleaseBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18531,48 +18551,53 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "393"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "attach-polyline"
+category = "draw"
+summary = "(handle)(brush)(xs)(ys)(count)(stroke) - AGE 4.82J on: the handle's drawing is the open figure of count points, filled with the brush when the stroke is 0 or less, else stroked that wide."
+details = "AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The points come from two float arrays; a count under 2 traces 「関数：ComDrawLine エラー：基点数%dは不正です．」 as a script error and changes nothing. The drawing loses its made flag, releases its geometry and gets a path geometry: one figure begun filled at the first point, lines to the rest, ended open, filled by the winding rule. Made, it is kind 2 with the brush and the stroke; the layout slot and the ellipse it held stay. The draw fills it when the stroke is 0 or less, else draws it with Direct2D's default stroke (flat caps, mitred joins). 天結いラビリンスマイスター's BTL draws a cut-in's two frames and its outline with it. Port: VirtualMachine.OpAttachPolyline through GfxState.AttachD2DPolyline; Graphics.Direct2D.cs rasterizes it, a mitre past the limit bevelled. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x393_attach_polyline@0x44d950 records length 0xd; with operand 5 above 1 copies the points from operands 3 and 4's float arrays and calls gfx_object_attach_polyline_geometry@0x4eebb0(handle, brush, points, count, stroke): flag bit 0 cleared, +0x28 released, the factory's CreatePathGeometry and Open, SetFillMode(1), BeginFigure(p0, 0), AddLines, EndFigure(0), Close; flag |= 1, kind +4 = 2, brush +8, stroke +0x24, geometry +0x28. gfx_object_draw_d2d@0x4e4570 calls d2d_draw_geometry@0x4db260 for kind 2: FillGeometry when the stroke is 0 or less, else DrawGeometry." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the brush slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the points' x, a float array"
 observed_types = ["l-float"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the points' y, a float array"
 observed_types = ["l-float"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "how many points, at least 2"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "the stroke width, 0 or less to fill"
 observed_types = ["imm"]
 access = ["read-float"]
 
@@ -18585,8 +18610,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "set-drawing-scale"
 category = "draw"
-summary = "(handle)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's drawing scales by sx and sy percent about (cx, cy), at once."
-details = "AGE 4.82J only. The scale matrix [sx, 0, 0, sy, cx - cx·sx, cy - cy·sy], its values, and the transform on (+0x58); the record is made if missing. SHOWPOP, SHOWPOP2 and SHOWEROS set 100% by 0% before op 0x399 opens it. Port: VirtualMachine.OpSetDrawingScale through GfxState.SetDrawingScale (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(handle)(cx)(cy)(sx)(sy) - AGE 4.82J on: the handle's drawing scales by sx and sy percent about (cx, cy), at once."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). The scale matrix [sx, 0, 0, sy, cx - cx·sx, cy - cy·sy], its values, and the transform on (+0x58); the record is made if missing. SHOWPOP, SHOWPOP2 and SHOWEROS set 100% by 0% before op 0x399 opens it. Port: VirtualMachine.OpSetDrawingScale through GfxState.SetDrawingScale (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18634,30 +18659,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "398"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-drawing-translation"
+category = "draw"
+summary = "(handle)(x)(y) - AGE 4.82J on: the handle's drawing moves by (x, y), at once."
+details = "AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The translation channel's values and its matrix [1, 0, 0, 1, x, y], and the transform on (+0x58); the record need not be made. The transform is the scale channel's matrix, then the rotation's, then the translation's. 天結いラビリンスマイスター's BTL places its cut-in with it, and FIELD a drawing. Port: VirtualMachine.OpSetDrawingTranslation through GfxState.SetDrawingTranslation. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x398_set_drawing_translation@0x45df60 records length 7 and calls gfx_object_set_draw_translation@0x4ef0c0(handle, x, y): get_or_create, +0x58 = 1, dwords 0x37 and 0x38, the matrix +0x8c; gfx_object_d2d_transform@0x4d4b30 composes scale x rotation x translation." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "x, in pixels"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "y, in pixels"
 observed_types = ["imm"]
 access = ["read-float"]
 
@@ -18670,8 +18700,8 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "animate-drawing-scale"
 category = "draw"
-summary = "(handle)(delay ms)(duration ms)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's made drawing animates its scale to sx and sy percent about (cx, cy) after the delay, over the duration."
-details = "AGE 4.82J only. The animation starts at the drawing's next draw and blends the scale and the centre linearly in single precision; at its end the targets become the values. It holds the effect wait unless op 0x242's bit 0 is set, which also exempts it from the complete-all request. An unmade drawing is only made. Port: VirtualMachine.OpAnimateDrawingScale through GfxState.AnimateDrawingScale and GfxDrawing.Evaluate (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
+summary = "(handle)(delay ms)(duration ms)(cx)(cy)(sx)(sy) - AGE 4.82J on: the handle's made drawing animates its scale to sx and sy percent about (cx, cy) after the delay, over the duration."
+details = "AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"). The animation starts at the drawing's next draw and blends the scale and the centre linearly in single precision; at its end the targets become the values. It holds the effect wait unless op 0x242's bit 0 is set, which also exempts it from the complete-all request. An unmade drawing is only made. Port: VirtualMachine.OpAnimateDrawingScale through GfxState.AnimateDrawingScale and GfxDrawing.Evaluate (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md)."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -18731,41 +18761,46 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "39B"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "animate-drawing-translation"
+category = "draw"
+summary = "(handle)(delay ms)(duration ms)(x)(y) - AGE 4.82J on: the handle's made drawing animates its translation to (x, y) after the delay, over the duration."
+details = "AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. Only a made drawing: the animation flag, the start cleared (so it is taken at the next draw, and a scale channel of op 0x399 running on the same drawing restarts its count from it), the translation's delay, duration and targets, and the transform on. The draw blends the translation linearly in single precision from start + delay, as op 0x399 blends the scale; at the end the targets become the values; the complete-all request ends it unless the control word's bit 0 exempts it. 天結いラビリンスマイスター's BTL slides its cut-in and its damage numbers with it. Port: VirtualMachine.OpAnimateDrawingTranslation through GfxState.AnimateDrawingTranslation, evaluated by GfxDrawing.Evaluate. docs/engine-re.md, \"天冥のコンキスタ against 天結いラビリンスマイスター, triaged\"."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x39b_animate_drawing_translation@0x45e190 records length 0xb and calls gfx_object_animate_draw_translation@0x4ef390(handle, delay, duration, x, y): with flag bit 0, flag |= 2, dword 0xb = 0, dwords 0xf and 0x14, +0x58 = 1, dwords 0x39 and 0x3a, gfx+0xd890 = 1; gfx_object_d2d_transform@0x4d4b30's third channel." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the handle"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the delay in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the duration in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the target x"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the target y"
 observed_types = ["imm"]
 access = ["read-float"]

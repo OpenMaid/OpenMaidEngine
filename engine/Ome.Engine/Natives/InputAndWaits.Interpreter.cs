@@ -63,7 +63,7 @@ public sealed partial class InputAndWaits : IInputAndWaits
     void IInputAndWaits.WaitForAdvInputPoll(Func<bool> serviceInputCallback, Func<AdvAutoWaitState> autoWaitState)
         => WaitAtAdvInputPoll(serviceInputCallback, autoWaitState, textPage: false);
 
-    // ---- the AGE cursor (ops 0x86, 0x87 and 0x10a) ----
+    // ---- the AGE cursor (ops 0x86, 0x87, 0x10a and 0x1c9) ----
 
     public void SetCursorResource(long resourceId)
     {
@@ -78,6 +78,27 @@ public sealed partial class InputAndWaits : IInputAndWaits
         catch (Exception ex)
         {
             System.Console.Error.WriteLine($"cursor decode {asset.Name}: {ex.Message}");
+        }
+    }
+
+    // Op 0x1c9: native decodes the picture into surface slot 0x22 and draws it in the frame at the pointer minus the
+    // hotspot, over a blank system cursor (docs/engine-re.md, "Op 0x1c9's drawn cursor"). The port shows the picture
+    // as the pointer, which puts it at the same place.
+    public void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY)
+    {
+        AssetEntry? asset = _cursors?.ResolveTexture(resourceId);
+        if (asset == null) return;
+        try
+        {
+            _cursor?.SetCursor(_cursors!.DecodeTexture(asset), hotspotX, hotspotY);
+            _timeline?.Event("cursor-set", new()
+            {
+                ["resource"] = resourceId, ["asset"] = asset.Name, ["hotspot-x"] = hotspotX, ["hotspot-y"] = hotspotY,
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Console.Error.WriteLine($"drawn cursor decode {asset.Name}: {ex.Message}");
         }
     }
 

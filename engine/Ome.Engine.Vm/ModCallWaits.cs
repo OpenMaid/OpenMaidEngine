@@ -33,7 +33,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(InterruptForRootReload), nameof(CancelNextModalMovie), nameof(PresentObjectRange), nameof(PresentFrame),
         nameof(WakeInputCallbackService), nameof(EndInputWait), nameof(InputCallbackCompleted),
         nameof(InputClockMilliseconds), nameof(JoystickButtonCount),
-        nameof(SetCursorResource), nameof(ClearCursorResource), nameof(WarpCursor),
+        nameof(SetCursorResource), nameof(ClearCursorResource), nameof(WarpCursor), nameof(SetDrawnCursor),
     ];
 
     private void Refuse(string member) => vm.RefuseWaitInModCall(member);
@@ -190,4 +190,6 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     public void SetCursorResource(long resourceId) => inner.SetCursorResource(resourceId);
     public void ClearCursorResource() => inner.ClearCursorResource();
     public void WarpCursor(int virtualX, int virtualY) => inner.WarpCursor(virtualX, virtualY);
+    public void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY)
+        => inner.SetDrawnCursor(resourceId, hotspotX, hotspotY);
 }

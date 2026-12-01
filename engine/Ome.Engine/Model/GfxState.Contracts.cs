@@ -134,10 +134,12 @@ public sealed class Live2DRenderState(Live2DMeshRenderState[] meshes)
 /// <summary>What a Direct2D drawing draws (AGE 4.82J; docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md §2,
 /// "Snapshot and lowering"), copied from its record and from the slots it names when the snapshot is taken: its kind,
 /// its brush (null when the slot is empty), its text layout for a text drawing (null when the slot is empty), its origin
-/// or its ellipse, its stroke and its draw-text options. Two equal contents draw the same pixels.</summary>
+/// or its ellipse, its stroke, its draw-text options and a polyline's figure (AGE 4.85Q's op 0x393). Two equal contents
+/// draw the same pixels, but for a bitmap brush, whose surface's pixels the lowering reads.</summary>
 public readonly record struct D2DDrawingContent(GfxState.D2DDrawingKind Kind, GfxState.D2DBrush? Brush,
                                                 GfxState.D2DTextLayout? Layout, float X, float Y, float RadiusX,
-                                                float RadiusY, float Stroke, long Options);
+                                                float RadiusY, float Stroke, long Options,
+                                                GfxState.D2DPolyline? Polyline = null);
 
 /// <summary>A Direct2D drawing in a snapshot: what it draws, its transform's matrix (identity until a scale op turns the
 /// transform on), and the slots it names, for the warning an empty one gives.</summary>

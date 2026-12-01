@@ -193,7 +193,7 @@ public sealed partial class GfxState
         // gfx_render_polygon reads the same force flag (manager +0xb590) as the one-shot evaluator, and 4.82J's
         // gfx_object_d2d_transform (gfx+0xc7ac).
         ForceCompletePolygonFades();
-        ForceCompleteDrawingScales();
+        ForceCompleteDrawingTransforms();
     }
 
     private static void CommitOneShotChannels(GfxObject o)
