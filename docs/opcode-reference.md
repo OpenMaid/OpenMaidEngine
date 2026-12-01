@@ -4224,121 +4224,169 @@ AGE 4.72 only. The handler scales both by the monitor's dpi over 96 and does not
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (brush)(alpha)(rgb) - AGE 4.82J: the brush slot releases its brush and holds a solid colour brush of the alpha (above 255 kept at 255) and the colour.
+- **summary:** (brush)(alpha)(rgb) - AGE 4.82J on: the brush slot releases its brush and holds a solid colour brush of the alpha (above 255 kept at 255) and the colour.
 - **operand access:** `1` read · `2` read · `3` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x384`; scope=SYS4482 handler. op 0x384@0x441830 records length 7, fetches operands 2, 3 and 1, keeps an alpha above 255 at 255 (cmovg) and packs it over the colour's low 24 bits; d2d_create_solid_brush@0x4bc8c0 releases the slot's brush and calls CreateSolidColorBrush with each channel over 255. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. Ten brush slots (gfx+0x7d0), indexed unchecked; each channel over 255, straight. Port: VirtualMachine.OpCreateSolidBrush through GfxState.SetD2DBrush; an out-of-range slot halts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). Ten brush slots (gfx+0x7d0; 4.85Q has 100, GfxRules.D2DBrushSlots), indexed unchecked; each channel over 255, straight. Port: VirtualMachine.OpCreateSolidBrush through GfxState.SetD2DBrush; an out-of-range slot halts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x386 `create-radial-gradient-brush` (386, argc 11)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (brush)(positions)(alphas)(colours)(count)(cx)(cy)(ox)(oy)(rx)(ry) - AGE 4.82J: the brush slot holds a radial gradient of count stops from three arrays, about the centre, with the origin offset and the radii.
+- **summary:** (brush)(positions)(alphas)(colours)(count)(cx)(cy)(ox)(oy)(rx)(ry) - AGE 4.82J on: the brush slot holds a radial gradient of count stops from three arrays, about the centre, with the origin offset and the radii.
 - **operand access:** `1` read · `2` address · `3` address · `4` address · `5` read · `6` read-float · `7` read-float · `8` read-float · `9` read-float · `10` read-float · `11` read-float
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x386`; scope=SYS4482 handler. op 0x386@0x441f20 records length 0x17, traces a count of 1 or less (0x5ca2a8), resolves operands 3 and 4 as integer arrays and decodes each cell with the context's key (ctx+0x5f564), operand 2 as a float array, and calls d2d_create_radial_gradient_brush@0x4bcf90(slot, positions, colours, count, cx, cy, ox, oy, rx, ry): CreateGradientStopCollection(stops, count, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP), then CreateRadialGradientBrush. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. Each stop's position comes from the float cells, its colour from the alpha cell's low byte over the colour cell's low 24 bits; gamma 2.2, clamped. A count under 2 traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and leaves the slot as it was. SELACT and STATUS pass a float local and two integer locals with three stops. Port: VirtualMachine.OpCreateRadialGradientBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). Each stop's position comes from the float cells, its colour from the alpha cell's low byte over the colour cell's low 24 bits; gamma 2.2, clamped. A count under 2 traces 「関数：ComCRadialBrush エラー：基点数%dは不正です．」 as a script error and leaves the slot as it was. SELACT and STATUS pass a float local and two integer locals with three stops. Port: VirtualMachine.OpCreateRadialGradientBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x387 `create-text-format` (387, argc 8)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (format)(family)(size)(weight)(stretch)(style)(spacing)(extra) - AGE 4.82J: the text-format slot holds a DirectWrite format of the family at the size, with uniform line spacing when spacing is above 0.
+- **summary:** (format)(family)(size)(weight)(stretch)(style)(spacing)(extra) - AGE 4.82J on: the text-format slot holds a DirectWrite format of the family at the size, with uniform line spacing when spacing is above 0.
 - **operand access:** `1` read · `2` read-string · `3` read-float · `4` read · `5` read · `6` read · `7` read · `8` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x387`; scope=SYS4482 handler. op 0x387@0x441da0 records length 0x11 and calls d2d_create_text_format@0x4bda70(slot, family, size, weight, stretch, style, spacing, extra): it releases the slot's format, converts the family with mbstowcs_s into 32 units, calls IDWriteFactory::CreateTextFormat in the system collection, and with spacing above 0 SetLineSpacing(UNIFORM, extra + size, baseline), the baseline (extra + size) × 0.8 or set:FontLineSpacePer × (extra + size) / 100. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. Ten format slots (gfx+0x7f8). The family keeps at most 31 characters; weight, stretch and style are DirectWrite's numbers. Uniform spacing makes the line size + extra high with the baseline at 80% of it, or at set:FontLineSpacePer percent when that is not 0 (SYS4INI FONTLINESPACE; 天冥のコンキスタ sets 80). Every site passes weight 400, stretch 5, style 0 and spacing 1. Port: VirtualMachine.OpCreateTextFormat through GfxState.SetD2DTextFormat, with VmOptions.FontLineSpacePer (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). Ten format slots (gfx+0x7f8; 4.85Q has 100 at gfx+0x960, GfxRules.D2DTextFormatSlots). The family keeps at most 31 characters; weight, stretch and style are DirectWrite's numbers. Uniform spacing makes the line size + extra high with the baseline at 80% of it, or at set:FontLineSpacePer percent when that is not 0 (SYS4INI FONTLINESPACE; 天冥のコンキスタ sets 80). Every site passes weight 400, stretch 5, style 0 and spacing 1. Port: VirtualMachine.OpCreateTextFormat through GfxState.SetD2DTextFormat, with VmOptions.FontLineSpacePer (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x388 `set-text-format-alignment` (388, argc 3)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (format)(text alignment)(paragraph alignment) - AGE 4.82J: the text format's alignments, each when it is not negative.
+- **summary:** (format)(text alignment)(paragraph alignment) - AGE 4.82J on: the text format's alignments, each when it is not negative.
 - **operand access:** `1` read · `2` read · `3` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x388`; scope=SYS4482 handler. op 0x388@0x456a90 records length 7 and calls d2d_set_text_format_alignment@0x4db310(slot, text, paragraph): an empty slot traces 0x5cfdb8 through vm_trace_script_error; otherwise SetTextAlignment and SetParagraphAlignment for each value that is not negative. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. DirectWrite's numbering: text leading 0, trailing 1, centre 2, justified 3; paragraph near 0, far 1, centre 2. An empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. A layout made earlier keeps the format it copied. Port: VirtualMachine.OpSetTextFormatAlignment through GfxState.SetD2DTextFormatAlignment (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). DirectWrite's numbering: text leading 0, trailing 1, centre 2, justified 3; paragraph near 0, far 1, centre 2. An empty slot traces 「関数：SetTextAlign エラー：テキストフォーマットが作成されていません． FormatNo=%d」 as a script error. A layout made earlier keeps the format it copied. Port: VirtualMachine.OpSetTextFormatAlignment through GfxState.SetD2DTextFormatAlignment (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x389 `create-text-layout` (389, argc 6)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (layout)(format)(width)(height)(text)(feature) - AGE 4.82J: the text-layout slot releases its layout and lays the text out in the format within the maximum width and height.
+- **summary:** (layout)(format)(width)(height)(text)(feature) - AGE 4.82J on: the text-layout slot releases its layout and lays the text out in the format within the maximum width and height.
 - **operand access:** `1` read · `2` read · `3` read-float · `4` read-float · `5` read-string · `6` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x389`; scope=SYS4482 handler. op 0x389@0x441e40 records length 0xd and calls d2d_create_text_layout@0x4bdc70(slot, format, width, height, text, feature): it releases the slot's layout, traces an empty text (0x5cfed0) or format (0x5cff20) through vm_trace_script_error, converts the text from cp932, replaces each backslash-n with a line feed, calls IDWriteFactory::CreateTextLayout, and with a feature adds it through CreateTypography over the whole text. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. A hundred layout slots (gfx+0x820). Each \n in the text (a backslash and an n) becomes a line feed; a feature other than 0 is set over the whole text (the scripts pass 0x746c6664, 'dflt'). An empty text traces 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」 and an empty format 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, both script errors, and leave the slot empty. Port: VirtualMachine.OpCreateTextLayout through GfxState.SetD2DTextLayout; the layout copies its format (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). A hundred layout slots (gfx+0x820; 4.85Q has 1000 at gfx+0xaf0, GfxRules.D2DTextLayoutSlots). Each \n in the text (a backslash and an n) becomes a line feed; a feature other than 0 is set over the whole text (the scripts pass 0x746c6664, 'dflt'). An empty text traces 「関数：CTextLayout エラー：空文字が指定されました． FormatNo=%d」 and an empty format 「関数：CTextLayout エラー：テキストフォーマットが作成されていません． FormatNo=%d」, both script errors, and leave the slot empty. Port: VirtualMachine.OpCreateTextLayout through GfxState.SetD2DTextLayout; the layout copies its format (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x38f `attach-text-layout` (38F, argc 6)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (handle)(brush)(layout)(x)(y)(options) - AGE 4.82J: the handle's drawing draws the text layout with the brush at (x, y).
+- **summary:** (handle)(brush)(layout)(x)(y)(options) - AGE 4.82J on: the handle's drawing draws the text layout with the brush at (x, y).
 - **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x38f`; scope=SYS4482 handler. op 0x38f@0x4444f0 records length 0xd and calls gfx_object_attach_text_layout@0x4d8600(handle, brush, layout, x, y, options): gfx_drawing_get_or_create@0x4c3ea0, flags |= 1, kind 0, brush +8, layout +0xc, origin +0x10 and +0x14, options +0x20, gfx+0xc7a8 = 1. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. The drawing is a record of the graphics manager's drawing map (gfx+0x428, beside the objects', the polygons' and the models'), made if missing; flag bit 0 makes the frame walk draw it, before the handle's polygon and object, reading the slots at the draw. Options 2 (D2D1_DRAW_TEXT_OPTIONS_CLIP) clips the text to the layout's box; every site passes 0. Port: VirtualMachine.OpAttachTextLayout through GfxState.AttachD2DTextLayout (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). The drawing is a record of the graphics manager's drawing map (gfx+0x428, beside the objects', the polygons' and the models'), made if missing; flag bit 0 makes the frame walk draw it, before the handle's polygon and object, reading the slots at the draw. Options 2 (D2D1_DRAW_TEXT_OPTIONS_CLIP) clips the text to the layout's box; every site passes 0. Port: VirtualMachine.OpAttachTextLayout through GfxState.AttachD2DTextLayout (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
 
 ### 0x390 `attach-ellipse` (390, argc 7)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (handle)(brush)(cx)(cy)(rx)(ry)(stroke) - AGE 4.82J: the handle's drawing is an ellipse, filled with the brush when the stroke is 0 or less, else outlined that wide.
+- **summary:** (handle)(brush)(cx)(cy)(rx)(ry)(stroke) - AGE 4.82J on: the handle's drawing is an ellipse, filled with the brush when the stroke is 0 or less, else outlined that wide.
 - **operand access:** `1` read · `2` read · `3` read-float · `4` read-float · `5` read-float · `6` read-float · `7` read-float
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x390`; scope=SYS4482 handler. op 0x390@0x4441e0 records length 0xf and calls gfx_object_attach_ellipse@0x4d7c40(handle, brush, cx, cy, rx, ry, stroke): flags |= 1, kind 1, brush +8, the ellipse +0x10 to +0x1c, stroke +0x24; d2d_draw_ellipse@0x4c5d70 fills it when the stroke is 0 or less. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. The record as op 0x38f's; the layout slot it held stays. SELACT and STATUS draw a vignette, a filled ellipse of radius 920 about (800, 450) with a gradient. Port: VirtualMachine.OpAttachEllipse through GfxState.AttachD2DEllipse (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). The record as op 0x38f's; the layout slot it held stays. SELACT and STATUS draw a vignette, a filled ellipse of radius 920 about (800, 450) with a gradient. Port: VirtualMachine.OpAttachEllipse through GfxState.AttachD2DEllipse (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+
+### 0x391 `create-bitmap-brush` (391, argc 2)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (brush)(surface) - AGE 4.82J on: the brush slot releases its brush and holds a bitmap brush of the surface's texture.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x391`; scope=SYS4485 handler. op_0x391_create_bitmap_brush@0x44add0 records length 5 and calls d2d_create_bitmap_brush_from_surface@0x4d0850(brush, surface): releases gfx+0x7d0+brush*4; the surface gfx+0xc8cc+surface*4's DXGI surface (vtable +0x20, QueryInterface), the device context's +0x18 CreateSharedBitmap (format 0, alpha mode 1, dpi 0) and +0x1c CreateBitmapBrush(bitmap, null, null) into the slot; the four failures trace with host_write_trace_plain.
+
+AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The surface's texture is shared as a Direct2D bitmap (premultiplied alpha), and the brush, of default properties, puts it at the drawing's origin, a texel a unit, its edge texels extended and sampled linearly; it shows what the texture holds at each draw. An empty surface writes 「関数：CBMPBrush エラー：作成元テクスチャが作成されていません．BrushNo=%d」 to the host trace and leaves the slot empty. 天結いラビリンスマイスター's BTL fills its cut-in's frames with a picture's surface and a movie's. Port: VirtualMachine.OpCreateBitmapBrush through GfxState.SetD2DBrush; the lowering reads the slot's pixels at the draw (Graphics.Direct2D.cs) as straight alpha. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
 ### 0x392 `release-brush` (392, argc 1)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (brush) - AGE 4.82J: the brush slot releases its brush.
+- **summary:** (brush) - AGE 4.82J on: the brush slot releases its brush.
 - **operand access:** `1` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x392`; scope=SYS4482 handler. op 0x392@0x447460 records length 3 and calls d2d_release_brush@0x4c91c0(slot): Release and null. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. A drawing that names the slot draws nothing until it holds a brush again, and its draw traces 「関数：DrawD2DText エラー：ブラシが作成されていません． BrushNo=%d」. Port: VirtualMachine.OpReleaseBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). A drawing that names the slot draws nothing until it holds a brush again, and its draw traces 「関数：DrawD2DText エラー：ブラシが作成されていません． BrushNo=%d」. Port: VirtualMachine.OpReleaseBrush through GfxState.SetD2DBrush (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+
+### 0x393 `attach-polyline` (393, argc 6)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (handle)(brush)(xs)(ys)(count)(stroke) - AGE 4.82J on: the handle's drawing is the open figure of count points, filled with the brush when the stroke is 0 or less, else stroked that wide.
+- **operand access:** `1` read · `2` read · `3` address · `4` address · `5` read · `6` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x393`; scope=SYS4485 handler. op_0x393_attach_polyline@0x44d950 records length 0xd; with operand 5 above 1 copies the points from operands 3 and 4's float arrays and calls gfx_object_attach_polyline_geometry@0x4eebb0(handle, brush, points, count, stroke): flag bit 0 cleared, +0x28 released, the factory's CreatePathGeometry and Open, SetFillMode(1), BeginFigure(p0, 0), AddLines, EndFigure(0), Close; flag |= 1, kind +4 = 2, brush +8, stroke +0x24, geometry +0x28. gfx_object_draw_d2d@0x4e4570 calls d2d_draw_geometry@0x4db260 for kind 2: FillGeometry when the stroke is 0 or less, else DrawGeometry.
+
+AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The points come from two float arrays; a count under 2 traces 「関数：ComDrawLine エラー：基点数%dは不正です．」 as a script error and changes nothing. The drawing loses its made flag, releases its geometry and gets a path geometry: one figure begun filled at the first point, lines to the rest, ended open, filled by the winding rule. Made, it is kind 2 with the brush and the stroke; the layout slot and the ellipse it held stay. The draw fills it when the stroke is 0 or less, else draws it with Direct2D's default stroke (flat caps, mitred joins). 天結いラビリンスマイスター's BTL draws a cut-in's two frames and its outline with it. Port: VirtualMachine.OpAttachPolyline through GfxState.AttachD2DPolyline; Graphics.Direct2D.cs rasterizes it, a mitre past the limit bevelled. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
 ### 0x396 `set-drawing-scale` (396, argc 5)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (handle)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's drawing scales by sx and sy percent about (cx, cy), at once.
+- **summary:** (handle)(cx)(cy)(sx)(sy) - AGE 4.82J on: the handle's drawing scales by sx and sy percent about (cx, cy), at once.
 - **operand access:** `1` read · `2` read-float · `3` read-float · `4` read-float · `5` read-float
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x396`; scope=SYS4482 handler. op 0x396@0x453ed0 records length 0xb, divides operands 4 and 5 by 100 on the x87 and calls gfx_object_set_draw_scale@0x4d8110(handle, cx, cy, sx, sy): +0x58 = 1, the from-values at dwords 0x29, 0x2a, 0x2d and 0x2e, the matrix at +0x5c, gfx+0xc7a8 = 1. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. The scale matrix [sx, 0, 0, sy, cx - cx·sx, cy - cy·sy], its values, and the transform on (+0x58); the record is made if missing. SHOWPOP, SHOWPOP2 and SHOWEROS set 100% by 0% before op 0x399 opens it. Port: VirtualMachine.OpSetDrawingScale through GfxState.SetDrawingScale (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). The scale matrix [sx, 0, 0, sy, cx - cx·sx, cy - cy·sy], its values, and the transform on (+0x58); the record is made if missing. SHOWPOP, SHOWPOP2 and SHOWEROS set 100% by 0% before op 0x399 opens it. Port: VirtualMachine.OpSetDrawingScale through GfxState.SetDrawingScale (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+
+### 0x398 `set-drawing-translation` (398, argc 3)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (handle)(x)(y) - AGE 4.82J on: the handle's drawing moves by (x, y), at once.
+- **operand access:** `1` read · `2` read-float · `3` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x398`; scope=SYS4485 handler. op_0x398_set_drawing_translation@0x45df60 records length 7 and calls gfx_object_set_draw_translation@0x4ef0c0(handle, x, y): get_or_create, +0x58 = 1, dwords 0x37 and 0x38, the matrix +0x8c; gfx_object_d2d_transform@0x4d4b30 composes scale x rotation x translation.
+
+AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. The translation channel's values and its matrix [1, 0, 0, 1, x, y], and the transform on (+0x58); the record need not be made. The transform is the scale channel's matrix, then the rotation's, then the translation's. 天結いラビリンスマイスター's BTL places its cut-in with it, and FIELD a drawing. Port: VirtualMachine.OpSetDrawingTranslation through GfxState.SetDrawingTranslation. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
 ### 0x399 `animate-drawing-scale` (399, argc 7)
 - **observed by:** labyrinth (SYS4485), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (handle)(delay ms)(duration ms)(cx)(cy)(sx)(sy) - AGE 4.82J: the handle's made drawing animates its scale to sx and sy percent about (cx, cy) after the delay, over the duration.
+- **summary:** (handle)(delay ms)(duration ms)(cx)(cy)(sx)(sy) - AGE 4.82J on: the handle's made drawing animates its scale to sx and sy percent about (cx, cy) after the delay, over the duration.
 - **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float · `6` read-float · `7` read-float
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=tenmei; revisions=SYS4482; artifact=`天冥のコンキスタ 4.82J Ghidra /tenmei/4.82J and the complete 天冥のコンキスタ catalog`; site=`vm-map/opcodes.toml opcode 0x399`; scope=SYS4482 handler. op 0x399@0x4540f0 records length 0xf, divides operands 6 and 7 by 100 and calls gfx_object_animate_draw_scale@0x4d8400(handle, delay, duration, cx, cy, sx, sy): with flag bit 0, flags |= 2, the start (dword 0xb) 0, the delay (0xd), the duration (0x12), +0x58 = 1, the target centre (0x2f, 0x30) and scale (0x2b, 0x2c), gfx+0xc7a8 = 1 and gfx+0xc7b0 = 1; gfx_object_d2d_transform@0x4c0900 evaluates it at each draw. docs/engine-re.md, "4.82J's Direct2D drawing".
 
-AGE 4.82J only. The animation starts at the drawing's next draw and blends the scale and the centre linearly in single precision; at its end the targets become the values. It holds the effect wait unless op 0x242's bit 0 is set, which also exempts it from the complete-all request. An unmade drawing is only made. Port: VirtualMachine.OpAnimateDrawingScale through GfxState.AnimateDrawingScale and GfxDrawing.Evaluate (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+AGE 4.82J on: 4.85Q's handler is the same, or differs only weakly, in the revision diff (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). The animation starts at the drawing's next draw and blends the scale and the centre linearly in single precision; at its end the targets become the values. It holds the effect wait unless op 0x242's bit 0 is set, which also exempts it from the complete-all request. An unmade drawing is only made. Port: VirtualMachine.OpAnimateDrawingScale through GfxState.AnimateDrawingScale and GfxDrawing.Evaluate (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md).
+
+### 0x39b `animate-drawing-translation` (39B, argc 5)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (handle)(delay ms)(duration ms)(x)(y) - AGE 4.82J on: the handle's made drawing animates its translation to (x, y) after the delay, over the duration.
+- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x39b`; scope=SYS4485 handler. op_0x39b_animate_drawing_translation@0x45e190 records length 0xb and calls gfx_object_animate_draw_translation@0x4ef390(handle, delay, duration, x, y): with flag bit 0, flag |= 2, dword 0xb = 0, dwords 0xf and 0x14, +0x58 = 1, dwords 0x39 and 0x3a, gfx+0xd890 = 1; gfx_object_d2d_transform@0x4d4b30's third channel.
+
+AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. Only a made drawing: the animation flag, the start cleared (so it is taken at the next draw, and a scale channel of op 0x399 running on the same drawing restarts its count from it), the translation's delay, duration and targets, and the transform on. The draw blends the translation linearly in single precision from start + delay, as op 0x399 blends the scale; at the end the targets become the values; the complete-all request ends it unless the control word's bit 0 exempts it. 天結いラビリンスマイスター's BTL slides its cut-in and its damage numbers with it. Port: VirtualMachine.OpAnimateDrawingTranslation through GfxState.AnimateDrawingTranslation, evaluated by GfxDrawing.Evaluate. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
 ## input
 
@@ -6072,40 +6120,4 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2d9`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x391 `391` (391, argc 2)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x391`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x393 `393` (393, argc 6)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` address · `4` address · `5` read · `6` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x393`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x398 `398` (398, argc 3)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read-float · `3` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x398`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x39b `39B` (39B, argc 5)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read-float · `5` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x39b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 

@@ -287,7 +287,7 @@ public sealed partial class GfxState
                // So does a drawn Live2D record's timed translation (4.60B's +0xb5b4), and a drawing's scale (4.82J's
                // gfx+0xc7b0).
                Live2DTimedTransformRunning(nowMs) ||
-               DrawingScaleRunning(nowMs);
+               DrawingTransformRunning(nowMs);
     }
 
     /// <summary>Whether anything finite still animates at <paramref name="nowMs"/>: what
@@ -450,7 +450,7 @@ public sealed partial class GfxState
         }
         completed += _scene.Polygons.Values.Count(polygon => polygon.Made && polygon.FadeEnabled);
         completed += ForceCompleteLive2DTimedTransforms();
-        completed += CompletableDrawingScales();
+        completed += CompletableDrawingTransforms();
         ForceCompleteOneShotChannels();
 
         if (AnimClockDurationTicks != 0) completed++;

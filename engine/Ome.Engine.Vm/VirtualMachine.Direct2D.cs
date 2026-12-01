@@ -6,18 +6,18 @@ namespace Ome.Engine.Vm;
 // AGE 4.82J's Direct2D drawing (docs/engine-re.md, "4.82J's Direct2D drawing";
 // docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md): the brush, text-format and text-layout slots and the
 // handles' drawings (GfxState.Direct2D.cs). Each handler reads its operands as native's does and calls the graphics state
-// once. Native checks no slot index, so one outside its table halts the run; what native traces as a script error is a
-// warning quoting its trace, and the op goes on as native's does.
+// once. Native checks no slot index, so one outside its build's table (GfxRules) halts the run; what native traces as a
+// script error is a warning quoting its trace, and the op goes on as native's does.
 public sealed partial class VirtualMachine
 {
     private StepResult? BrushSlotRefused(Instruction ins, long slot)
-        => IndexRefused(ins, "brush slot", slot, GfxState.D2DBrushCount, IndexTest.Unchecked);
+        => IndexRefused(ins, "brush slot", slot, _rules.Gfx.D2DBrushSlots, IndexTest.Unchecked);
 
     private StepResult? TextFormatSlotRefused(Instruction ins, long slot)
-        => IndexRefused(ins, "text-format slot", slot, GfxState.D2DTextFormatCount, IndexTest.Unchecked);
+        => IndexRefused(ins, "text-format slot", slot, _rules.Gfx.D2DTextFormatSlots, IndexTest.Unchecked);
 
     private StepResult? TextLayoutSlotRefused(Instruction ins, long slot)
-        => IndexRefused(ins, "text-layout slot", slot, GfxState.D2DTextLayoutCount, IndexTest.Unchecked);
+        => IndexRefused(ins, "text-layout slot", slot, _rules.Gfx.D2DTextLayoutSlots, IndexTest.Unchecked);
 
     // A script error native traces (vm_trace_script_error@0x423bd0: a trace line with the script and line, no box).
     private void ReportScriptErrorTrace(Instruction ins, string what, string trace)
@@ -172,6 +172,58 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x391 (brush)(surface): the slot releases its brush and holds a bitmap brush of the surface's texture (4.85Q's
+    // op_0x391_create_bitmap_brush@0x44add0, d2d_create_bitmap_brush_from_surface@0x4d0850). An empty surface writes
+    // native's host trace and leaves the slot empty. Native indexes both tables unchecked.
+    private StepResult OpCreateBitmapBrush(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        long slot = Read(a[0]), surface = Read(a[1]);
+        if (BrushSlotRefused(ins, slot) is { } refused) return refused;
+        if (SurfaceSlotRefused(ins, surface) is { } refusedSurface) return refusedSurface;
+        Gfx.SetD2DBrush((int)slot, null);
+        if (!_graphics.TryGetSurfaceSize((int)surface, out _))
+        {
+            ReportScriptErrorTrace(ins, $"surface {surface} holds no texture; brush slot {slot} left empty",
+                                   $"関数：CBMPBrush エラー：作成元テクスチャが作成されていません．BrushNo={slot} ");
+            return StepResult.Next;
+        }
+        Gfx.SetD2DBrush((int)slot, new GfxState.D2DBitmapBrush((int)surface));
+        return StepResult.Next;
+    }
+
+    // 0x393 (handle)(brush)(xs)(ys)(count)(stroke): the handle's drawing is the open figure of count points, filled with
+    // the brush when the stroke is 0 or less, else stroked (4.85Q's op_0x393_attach_polyline@0x44d950,
+    // gfx_object_attach_polyline_geometry@0x4eebb0). The points come from the two float arrays. A count under 2 traces
+    // and changes nothing.
+    private StepResult OpAttachPolyline(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int count = unchecked((int)Read(a[4]));
+        if (count <= 1)
+        {
+            ReportScriptErrorTrace(ins, $"point count {count} is below 2; skipped",
+                                   $"関数：ComDrawLine エラー：基点数{count}は不正です．");
+            return StepResult.Next;
+        }
+        if (count > MaxScriptRunLength)
+        {
+            HaltReason ??= $"polyline-point-count-too-large:{count}";
+            return StepResult.Halt;
+        }
+        VmAddress xs = BaseAddr(a[2]), ys = BaseAddr(a[3]);
+        var points = new System.Numerics.Vector2[count];
+        for (int index = 0; index < count; index++)
+            points[index] = new System.Numerics.Vector2(
+                BitConverter.Int32BitsToSingle(unchecked((int)ReadFloatCell(xs.Offset(index)))),
+                BitConverter.Int32BitsToSingle(unchecked((int)ReadFloatCell(ys.Offset(index)))));
+        float stroke = ReadFloat(a[5]);
+        long brush = Read(a[1]);
+        if (BrushSlotRefused(ins, brush) is { } refused) return refused;
+        Gfx.AttachD2DPolyline(Read(a[0]), (int)brush, points, stroke);
+        return StepResult.Next;
+    }
+
     // 0x392 (brush): release the slot's brush (op 0x392@0x447460, d2d_release_brush@0x4c91c0).
     private StepResult OpReleaseBrush(Instruction ins, int pc)
     {
@@ -188,6 +240,26 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         float scaleX = Percent(a[3]), scaleY = Percent(a[4]);
         Gfx.SetDrawingScale(Read(a[0]), ReadFloat(a[1]), ReadFloat(a[2]), scaleX, scaleY);
+        return StepResult.Next;
+    }
+
+    // 0x398 (handle)(x)(y): the drawing's translation, at once (4.85Q's op_0x398_set_drawing_translation@0x45df60,
+    // gfx_object_set_draw_translation@0x4ef0c0).
+    private StepResult OpSetDrawingTranslation(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        float x = ReadFloat(a[1]), y = ReadFloat(a[2]);
+        Gfx.SetDrawingTranslation(Read(a[0]), x, y);
+        return StepResult.Next;
+    }
+
+    // 0x39b (handle)(delay ms)(duration ms)(x)(y): animate the drawing's translation (4.85Q's
+    // op_0x39b_animate_drawing_translation@0x45e190, gfx_object_animate_draw_translation@0x4ef390).
+    private StepResult OpAnimateDrawingTranslation(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        float x = ReadFloat(a[3]), y = ReadFloat(a[4]);
+        Gfx.AnimateDrawingTranslation(Read(a[0]), Read(a[1]), Read(a[2]), x, y);
         return StepResult.Next;
     }
 
