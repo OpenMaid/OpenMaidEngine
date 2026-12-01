@@ -2117,19 +2117,33 @@ since the fade-in started; the fade-out is 1 when its time is 0 or the end is -1
 the end. The ease (`cubism_ease_sine@0x567290`) is 0 below 0 and 1 above 1, else `0.5 - (float)cos(π x) × 0.5` in
 double. The weight is the fade-in times the motion's weight (1) times the fade-out.
 `cubism_CubismMotion_do_update_parameters@0x56f950` takes the time since the start (at least 0), and for a looping
-motion takes the duration off while it is longer. For each `Parameter` curve it reads the parameter's value, evaluates
-the curve and writes `source + (value - source) × weight` through `cubism_CubismModel_set_parameter_value@0x563570`,
-which clamps to the range; a curve with fades of its own uses `weight × fade-in × fade-out` of its own instead. An id
-the model lacks gets a parameter of its own in a side table, unclamped. `PartOpacity` curves are looked up as
-parameters, not parts, and written unweighted, and `Model` curves drive the eye blink and lip sync, which AGE's
-models do not have. When the time reaches the duration, a one-shot motion finishes and a looping one starts again from
-that time.
+motion takes the duration off while it is longer. It walks the curves in the file's order in three runs, the `Model`
+curves, then the `Parameter` curves, then the `PartOpacity` curves, each run ending at the first curve of another
+target, so a curve out of that order is never read. For each `Parameter` curve it reads the parameter's value,
+evaluates the curve and writes `source + (value - source) × weight` through
+`cubism_CubismModel_set_parameter_value@0x563570`. A curve with a fade-in or a fade-out of its own (either not below
+0) writes `source + (value - source) × the motion's weight × fade-in × fade-out` instead, each fade its own where it
+has one and the motion's where it has none. The fades here use the ease inlined, which is 0 for a share that is not at
+least 0 (NaN included), and so does the motion's fade-in in `update_parameters`. The setter, at the weight of 1 every
+motion write passes, stores `v <= max ? v : max`, then `min <= v ? v : min`. An id the model lacks gets a parameter of
+its own in a side table (`cubism_CubismModel_get_parameter_index@0x5627a0` gives it the next index past the model's),
+unclamped. `PartOpacity` curves are looked up as parameters, not parts, and written unweighted, and `Model` curves
+drive the eye blink and lip sync, which AGE's models do not have. When the time reaches the duration, a one-shot
+motion finishes and a looping one starts again from that time, its fade-in too (`+0x31`, set when the motion is
+made; `cubism_CubismMotion_set_loop@0x570580` sets the loop at `+0x30`).
 
-**The motion queue.** `cubism_CubismMotionQueueManager_start_motion@0x567f60` gives each queued entry an end of now
-plus its motion's fade-out (`cubism_queue_entry_request_fade_out@0x57d640`), unless it ends sooner, and appends the
-new one. `cubism_CubismMotionQueueManager_do_update_motion@0x567a80` updates the entries oldest first, so the newest
-writes last, and deletes an entry once it has finished, after the update in which its end time passed.
-`cubism_CubismMotionManager_update_motion@0x5682c0` adds the step to the queue's own time first.
+**The motion queue.** `cubism_CubismMotionQueueManager_start_motion@0x567f60` asks each queued entry to fade out,
+keeping its motion's fade-out in the entry (`cubism_queue_entry_request_fade_out@0x57d640`: `+0x28`, and `+0x2c` set),
+and appends the new one. `cubism_CubismMotionQueueManager_do_update_motion@0x567a80` updates the entries oldest first,
+so the newest writes last, and deletes an entry once it has finished, after the update in which its end time passed.
+After an entry's update, one asked to fade out that has no end yet (`cubism_queue_entry_fade_out_pending@0x57d5e0`)
+gets an end (`cubism_queue_entry_set_end_for_fade_out@0x57d6d0`). The length it is given is not the fade-out but
+`cubism_queue_entry_has_fade_out@0x57d520`, a bool of the fade-out not being 0, as a float: the end is the time plus
+1 or plus 0. Only a looping motion has no end, so a one-shot asked to fade out plays on to its own end. A looping one
+keeps its full weight until its fade-out's length before that end, fades over that length, and finishes once the time
+passes the end; one with no fade-out finishes at the update after.
+`cubism_CubismMotionManager_update_motion@0x5682c0` adds the step to the queue's own time first. The motion check
+(`tools/live2d_check.py --motion`) replays native's steps from a model's first update and matched every update.
 
 **AGE's wrapper.** `age_live2d_manager_instance@0x4a7810` holds ten slots (`+0x28`) and a lock (`+0x5c`).
 `age_live2d_manager_init@0x4a6ea0` starts the Framework and a thread (`age_live2d_update_thread@0x4a6f30`) that ticks a
@@ -2161,7 +2175,7 @@ pose, with every change bit set.
 | `0x34b`, `0x34d` | object, delay, duration, … | the timed scale and translation of an attached record, which set `+0x4c` (`gfx_live2d_record_start_scale_tween@0x4efa50`, `…start_translation_tween@0x4efbd0`) |
 | `0x34e` | file, which, slot, loop | parses a motion (`age_live2d_model_load_motion@0x4a8d40`), gives it the slot's fade-in and fade-out overrides when not negative, makes it motion A with the loop flag (which 0) or B, not looping (any other), starts it at priority 0, and keeps `which` at `+0x110` |
 | `0x352` | slot, which, milliseconds | a duration not negative becomes seconds in the slot's fade-in (which 0) or fade-out override, and in its loaded A's and B's (`gfx_live2d_slot_set_fade_override@0x4ef9a0`) |
-| `0x34f`, `0x350`, `0x351` | slot, … | for a loaded slot below 10: the renderer's model colour, red from bits 16 to 23, green and blue, each byte over 255, and alpha 1 (`age_live2d_model_set_color@0x4a9150`); stops the motions (`gfx_live2d_slot_stop_motions@0x4f35a0`); a part's opacity by its name, 0 to 255 over 255 (`gfx_live2d_slot_set_part_opacity@0x4ef6b0`). An empty slot is left alone |
+| `0x34f`, `0x350`, `0x351` | slot, … | for a loaded slot below 10: the renderer's model colour, red from bits 16 to 23, green and blue, each byte over 255, and alpha 1 (`age_live2d_model_set_color@0x4a9150`); stops the motions and sets `which` to 0 (`gfx_live2d_slot_stop_motions@0x4f35a0`, `age_live2d_model_stop_motions@0x4a9360`); a part's opacity by its name, 0 to 255 over 255 (`gfx_live2d_slot_set_part_opacity@0x4ef6b0`). An empty slot is left alone |
 
 A slot's fade overrides start at 0 (`age_live2d_model_ctor@0x4a84a0`), so every motion fades in and out in no time
 unless op `0x352` gives it a length, and a motion file's own fades never matter. The record ops behave as 4.60B's; the

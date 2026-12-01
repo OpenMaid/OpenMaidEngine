@@ -476,7 +476,21 @@ What the checks of §5 found, and what the build adds to the design.
   not clamped, and op `0x34e`'s loop operand loops when not 0 (`gfx_live2d_slot_load_motion@0x4e36b0`), where 4.60B's
   loops when above 0. The ops that reach a slot (`0x34f` to `0x352`) leave an empty slot alone; the port keeps 4.60B's
   halt for a slot outside 0 to 9.
-- **Until M2.** With no update clock yet, a snapshot updates the pose only after op `0x351` has changed a part's
-  opacity, and ops `0x34e` and `0x350` keep the motions without playing them.
+- **M2, the motions (2026-12-01).** `live2d_check.py --motion` on native's debug battle, from each model's first
+  update: `BM240A`, 750 updates of 750 over 12.69 seconds, all 21 parameters, and `BM855A`, 750 of 750, all 26, equal
+  native's bit for bit, through each 10-second motion's loop. Native's steps ran from 16.3 to 39.7 ms. The check is
+  stricter than §5's: the port's queue runs from the model's defaults on native's steps alone, rather than starting
+  each update from native's parameters.
+- **The queue as native runs it.** A fade-out request does not end an entry at its fade-out's length: the length
+  `do_update_motion` passes is whether the fade-out is not 0, so a looping entry ends a second after the update that
+  follows the request (or at that update with no fade-out), and a one-shot plays on to its own end (`engine-re.md`,
+  "The motion queue"). The curves run in three runs by target, a fade's ease is 0 for NaN where the compiler inlined
+  it, and the setter clamps to the maximum and then the minimum. `Motion3Queue` follows each; the tests cover them
+  with synthetic motions.
+- **The clock.** §3.6's op `0x34e` taking the clock at the op is not built: native's queue keeps its own time through a
+  load and a new motion starts at its first update whatever the step before it, so a slot steps by the clock's time
+  since its last step alone. The first draw marks the model drawn and steps nothing; the next draw at a later clock
+  value makes its first update. A record whose queue plays keeps the frame animating.
+- **Op `0x350`** also sets `which` to 0 (`age_live2d_model_stop_motions@0x4a9360`), so no restart of A follows it.
 - **`live2d_check.py`** read the profile from `--game` after `paths.py` had taken it from the command line, so it always
   checked amayui; it reads the selected profile now.

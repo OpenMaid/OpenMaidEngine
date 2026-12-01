@@ -8,7 +8,7 @@ namespace Ome.Engine.Model;
 // docs/superpowers/specs/2026-12-01-cubism3-design.md §3.3, §3.5): the same ten slots and Live2D map as 4.60B's, each
 // slot holding a Cubism 3 model in its Cubism3 part. A snapshot marks a drawn record's model drawn, builds the
 // projection native's draw builds from the record's matrix and the screen, and lowers the meshes the pose leaves
-// visible into polygon items, in render order.
+// visible into polygon items, in render order. The slot's motions step on the frame clock at its draws (§3.6).
 public sealed partial class GfxState
 {
     /// <summary>Whether the slots run AGE 4.85Q's Cubism 3 wrapper (<c>GfxRules.Live2DCubism3</c>); the graphics native
@@ -31,11 +31,18 @@ public sealed partial class GfxState
         public float ModelScale;
         /// <summary>Op 0x34e's motion A (<c>+0xd8</c>) and B (<c>+0xdc</c>) as resource ids, -1 for none.</summary>
         public long MotionA = -1, MotionB = -1;
-        /// <summary>The motions op 0x34e last loaded as A and B, read from their files; null where the port read none.
-        /// </summary>
-        public Motion3? LoadedMotionA, LoadedMotionB;
+        /// <summary>The motions op 0x34e last made as A and B, which the queue plays by reference; null where the port
+        /// read no file.</summary>
+        public Motion3Playback? PlaybackA, PlaybackB;
         /// <summary>Motion A's loop flag, from op 0x34e's operand; B never loops.</summary>
         public bool Loop;
+        /// <summary>The motion queue (the user model's motion manager).</summary>
+        public readonly Motion3Queue Queue = new();
+        /// <summary>The model's own time in seconds (<c>+0x60</c>), which each update advances.</summary>
+        public float ModelTime;
+        /// <summary>The frame clock at the slot's last step: a snapshot at that moment or before it does not step
+        /// again.</summary>
+        public long LastStepMs = long.MinValue;
         /// <summary>The fade-in and fade-out overrides in seconds (<c>+0x108</c>, <c>+0x10c</c>), 0 at the load, which
         /// op 0x352 sets and op 0x34e gives each motion it loads.</summary>
         public float FadeIn, FadeOut;
@@ -70,26 +77,67 @@ public sealed partial class GfxState
         MarkRetainedMutation();
     }
 
-    /// <summary>Op 0x34e under the Cubism 3 rule (<c>age_live2d_model_load_motion@0x4a8d40</c>): the motion takes the
-    /// slot's fade overrides, becomes motion A with the loop operand (<paramref name="which"/> 0) or B, not looping
-    /// (any other), and <paramref name="which"/> is kept. False when the slot holds no model.</summary>
+    /// <summary>Op 0x34e under the Cubism 3 rule (<c>age_live2d_model_load_motion@0x4a8d40</c>): a new motion takes
+    /// each fade override not below 0, becomes motion A with the loop operand (<paramref name="which"/> 0) or B, not
+    /// looping (any other), and starts at priority 0, every queued motion asked to fade out; <paramref name="which"/>
+    /// is kept. False when the slot holds no model.</summary>
     public bool LoadLive2DCubism3Motion(int slot, long file, long which, bool loop, Motion3? motion)
     {
         if (_live2DSlots[slot]?.Cubism3 is not { } model) return false;
+        Motion3Playback? playback = null;
+        if (motion != null)
+        {
+            playback = new Motion3Playback(motion);
+            if (0f <= model.FadeIn) playback.FadeInTime = model.FadeIn;
+            if (0f <= model.FadeOut) playback.FadeOutTime = model.FadeOut;
+            playback.Loop = which == 0 && loop;
+        }
         if (which == 0)
         {
             model.MotionA = file;
-            model.LoadedMotionA = motion;
+            model.PlaybackA = playback;
             model.Loop = loop;
         }
         else
         {
             model.MotionB = file;
-            model.LoadedMotionB = motion;
+            model.PlaybackB = playback;
         }
+        if (playback != null) model.Queue.Start(playback);
         model.Which = which;
         MarkRetainedMutation();
         return true;
+    }
+
+    /// <summary>Op 0x350 under the Cubism 3 rule (<c>age_live2d_model_stop_motions@0x4a9360</c>): <c>which</c> back to
+    /// 0 and every queued motion deleted at once, the parameters keeping what the motions last wrote. A slot with no
+    /// model is left alone.</summary>
+    public void StopLive2DCubism3Motions(int slot)
+    {
+        if (_live2DSlots[slot]?.Cubism3 is not { } model) return;
+        model.Which = 0;
+        model.Queue.StopAll();
+        MarkRetainedMutation();
+    }
+
+    /// <summary>One update of a drawn model (<c>age_live2d_model_update@0x4a9380</c>), <paramref name="step"/> seconds
+    /// on: the model's time advances; when the queue has finished, the last motion loaded was a B with <c>which</c> 1
+    /// and an A is held, the queue is emptied and A starts again with nothing stepped; otherwise the queue steps and
+    /// writes the parameters; then the model is updated. The saved parameters native loads before the motions and
+    /// saves after them are the values the motions left, which the model's update does not change (every write is
+    /// clamped), so the pose keeps them in place.</summary>
+    public static void UpdateLive2DCubism3(Live2DCubism3Model model, float step)
+    {
+        if (!model.Drawn || model.Pose is not { } pose) return;
+        model.ModelTime = step + model.ModelTime;
+        if (model.Queue.IsFinished && model.Which == 1 && model.PlaybackA is { } a)
+        {
+            model.Queue.StopAll();
+            model.Queue.Start(a);
+        }
+        else model.Queue.Update(pose, step);
+        pose.Update();
+        model.Stale = false;
     }
 
     /// <summary>Op 0x352 under the Cubism 3 rule (<c>gfx_live2d_slot_set_fade_override@0x4ef9a0</c>,
@@ -100,8 +148,18 @@ public sealed partial class GfxState
     {
         if (milliseconds < 0 || _live2DSlots[slot]?.Cubism3 is not { } model) return;
         float seconds = milliseconds / 1000f;
-        if (which == 0) model.FadeIn = seconds;
-        else model.FadeOut = seconds;
+        if (which == 0)
+        {
+            model.FadeIn = seconds;
+            if (model.PlaybackA is { } a) a.FadeInTime = seconds;
+            if (model.PlaybackB is { } b) b.FadeInTime = seconds;
+        }
+        else
+        {
+            model.FadeOut = seconds;
+            if (model.PlaybackA is { } a) a.FadeOutTime = seconds;
+            if (model.PlaybackB is { } b) b.FadeOutTime = seconds;
+        }
     }
 
     /// <summary>Op 0x34f under the Cubism 3 rule (<c>gfx_live2d_slot_set_color@0x4ef750</c>,
@@ -135,7 +193,7 @@ public sealed partial class GfxState
         Matrix4x4 recordMatrix = record.ComposeWorldMatrix(nowMs);
         if (model.Pose is not { } pose) return;
         Matrix4x4 m = record.TransformSet ? recordMatrix : Matrix4x4.Identity;
-        model.Drawn = true;
+        StepLive2DCubism3(model, nowMs);
         if (model.Stale)
         {
             pose.Update();
@@ -147,7 +205,25 @@ public sealed partial class GfxState
         var state = new Live2DRenderState(LowerLive2DCubism3Meshes(_live2DSlots[record.MeshSlot]!, model, pose, matrix,
                                                                    width, height));
         list.Add(new RenderObject(handle, 0, -1, 0, 0, 0, 0, 0, 0, default, default, 255, 0xffffff, 0,
-                                  BlendKind.Opaque, false, TimeVarying: tweening, Live2D: state));
+                                  BlendKind.Opaque, false, TimeVarying: tweening || !model.Queue.IsFinished,
+                                  Live2D: state));
+    }
+
+    // The draw marks the model drawn (age_live2d_model_draw@0x4a89b0, +0x11c), and its first draw shows the pose the
+    // load left. From then on the slot steps at its draws by the frame clock's time since its last step, at most once
+    // for a clock value and never back (cubism3 design §3.6), where native's thread steps it about every 16 ms.
+    private static void StepLive2DCubism3(Live2DCubism3Model model, long nowMs)
+    {
+        if (!model.Drawn)
+        {
+            model.Drawn = true;
+            model.LastStepMs = nowMs;
+            return;
+        }
+        if (nowMs <= model.LastStepMs) return;
+        float step = (nowMs - model.LastStepMs) / 1000f;
+        model.LastStepMs = nowMs;
+        UpdateLive2DCubism3(model, step);
     }
 
     // Each visible mesh in render order (cubism_CubismRenderer_D3D11_do_draw_model@0x55d6c0, …draw_mesh@0x55df30): its

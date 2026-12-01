@@ -230,9 +230,12 @@ public sealed partial class VirtualMachine
     {
         long slot = Read(ins.Args[0]);
         if (Live2DSlotRefused(ins, slot) is { } refused) return refused;
-        // AGE 4.85Q (gfx_live2d_slot_stop_motions@0x4f35a0) stops a loaded slot's queue and leaves an empty slot alone;
-        // the Cubism 3 queue comes with the motions (cubism3 design §6, M2).
-        if (_rules.Gfx.Live2DCubism3) return StepResult.Next;
+        // AGE 4.85Q (gfx_live2d_slot_stop_motions@0x4f35a0) stops a loaded slot's queue and leaves an empty slot alone.
+        if (_rules.Gfx.Live2DCubism3)
+        {
+            Gfx.StopLive2DCubism3Motions((int)slot);
+            return StepResult.Next;
+        }
         if (!Gfx.StopLive2DMotions((int)slot)) return EmptyLive2DSlot(ins, slot);
         return StepResult.Next;
     }

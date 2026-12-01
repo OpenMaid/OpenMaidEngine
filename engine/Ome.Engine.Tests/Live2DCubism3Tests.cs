@@ -208,6 +208,15 @@ public sealed class Live2DCubism3Tests
     }
 
     [Fact]
+    public void Op0x350StopsALoadedSlotsMotions()
+    {
+        var (vm, _) = Run((LoadModel, [I(0x4c8e), I(1)]), (LoadMotion, [I(0x5275), I(1), I(1), I(0)]),
+                          (StopMotions, [I(1)]));
+
+        Assert.Equal(0L, vm.Gfx.TryGetLive2DSlot(1)!.Cubism3!.Which);
+    }
+
+    [Fact]
     public void Op0x34fSetsTheModelColour()
     {
         var (vm, _) = Run((LoadModel, [I(0x4c8e), I(1)]), (ColorOp, [I(1), I(0x804020)]));

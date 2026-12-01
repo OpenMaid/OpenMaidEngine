@@ -393,7 +393,8 @@ public sealed partial class GfxState
         foreach (GfxModel record in _scene.Live2DModels.Values)
             if (Live2DRecordDrawn(record) &&
                 (record.Tweening || _live2DSlots[record.MeshSlot] is { Pose: not null } slot &&
-                 (slot.MotionAPlaying || slot.MotionBPlaying)))
+                 (slot.MotionAPlaying || slot.MotionBPlaying) ||
+                 _live2DSlots[record.MeshSlot]?.Cubism3 is { } cubism3 && !cubism3.Queue.IsFinished))
                 return true;
         return false;
     }

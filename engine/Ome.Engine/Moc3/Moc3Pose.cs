@@ -103,14 +103,47 @@ public sealed class Moc3Pose
     /// </summary>
     public ReadOnlySpan<float> ParameterValues => _values;
 
-    /// <summary>A parameter's value as the Framework's setter writes it
-    /// (<c>cubism_CubismModel_set_parameter_value@0x563570</c>): clamped to the parameter's range.</summary>
+    /// <summary>A parameter's value as the Framework's setter writes it at a weight of 1, as every motion write is
+    /// (<c>cubism_CubismModel_set_parameter_value@0x563570</c>): the maximum unless the value is at most it, then the
+    /// minimum unless that is at most the value. An index past the model's parameters (<see cref="ParameterIndex"/>)
+    /// is the side table's, written unclamped.</summary>
     public void SetParameter(int index, float value)
     {
-        if (Model.ParameterMaximums[index] < value) value = Model.ParameterMaximums[index];
-        if (Model.ParameterMinimums[index] > value) value = Model.ParameterMinimums[index];
-        _values[index] = value;
+        int count = _values.Length;
+        if (index >= count)
+        {
+            _sideValues[index - count] = value;
+            return;
+        }
+        float maximum = Model.ParameterMaximums[index], minimum = Model.ParameterMinimums[index];
+        float v = value <= maximum ? value : maximum;
+        _values[index] = minimum <= v ? v : minimum;
     }
+
+    /// <summary>A parameter's index by its id (<c>cubism_CubismModel_get_parameter_index@0x5627a0</c>): an id the
+    /// model lacks gets the next index past its parameters, its value kept in a side table that nothing draws.
+    /// </summary>
+    public int ParameterIndex(string id)
+    {
+        int index = Model.ParameterIndex(id);
+        if (index >= 0) return index;
+        int side = _sideIds.IndexOf(id);
+        if (side < 0)
+        {
+            side = _sideIds.Count;
+            _sideIds.Add(id);
+            _sideValues.Add(0f);
+        }
+        return _values.Length + side;
+    }
+
+    /// <summary>A parameter's value by its index (<c>cubism_CubismModel_get_parameter_value@0x5628b0</c>), the side
+    /// table's past the model's parameters.</summary>
+    public float GetParameter(int index)
+        => index < _values.Length ? _values[index] : _sideValues[index - _values.Length];
+
+    private readonly List<string> _sideIds = new();
+    private readonly List<float> _sideValues = new();
 
     /// <summary>A parameter's value as given, unclamped; the next update clamps it, as the Core's does whatever wrote
     /// it. The check tool sets native's values with it.</summary>

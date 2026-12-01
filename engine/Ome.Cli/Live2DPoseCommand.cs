@@ -225,7 +225,50 @@ internal static class Live2DPoseCommand
             }
             pose.SetParameter(index, value);
         }
-        pose.Update();
+        // --motion NAME.MOTION3.JSON --steps FILE: the motion as labyrinth's BTL and INFOEN load it (op 0x352's fade-in
+        // of 0, then op 0x34e's looping motion A), then one update of the drawn model for each step, each a float's
+        // bits in hexadecimal, in seconds, as live2d_check.py captures native's; each update's parameters go to the
+        // JSON's steps. The engine's own slot code plays it (GfxState.UpdateLive2DCubism3).
+        List<string[]>? steps = null;
+        if (Value(args, "--motion") is { } motionName)
+        {
+            PackedAssetEntry? motionEntry = store.Catalog.EnumerateAssets().FirstOrDefault(entry =>
+                string.Equals(entry.Asset.Name, motionName, StringComparison.OrdinalIgnoreCase));
+            if (motionEntry == null || Value(args, "--steps") is not { } stepsFile)
+            {
+                Console.Error.WriteLine($"live2d-pose: --motion needs a motion of the catalog and --steps FILE");
+                return 2;
+            }
+            Ome.Engine.Moc3.Motion3 motion;
+            try
+            {
+                motion = Ome.Engine.Moc3.Motion3Reader.Read(store.ReadAll(motionEntry.Asset), motionEntry.Asset.Name);
+            }
+            catch (Exception exception) when (exception is FormatException or IOException)
+            {
+                Console.Error.WriteLine($"live2d-pose: {exception.Message}");
+                return 2;
+            }
+            var gfx = new Ome.Engine.Model.GfxState();
+            gfx.LoadLive2DCubism3Model(0, 0, model);
+            gfx.SetLive2DCubism3FadeOverride(0, 0, 0);
+            gfx.LoadLive2DCubism3Motion(0, 0, 0, true, motion);
+            Ome.Engine.Model.GfxState.Live2DCubism3Model slot = gfx.TryGetLive2DSlot(0)!.Cubism3!;
+            slot.Drawn = true;
+            pose = slot.Pose!;
+            steps = new List<string[]>();
+            string[] words = File.ReadAllText(stepsFile).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string word in words)
+            {
+                float step = BitConverter.UInt32BitsToSingle(uint.Parse(word, NumberStyles.HexNumber,
+                                                                        CultureInfo.InvariantCulture));
+                Ome.Engine.Model.GfxState.UpdateLive2DCubism3(slot, step);
+                steps.Add(pose.ParameterValues.ToArray()
+                    .Select(v => BitConverter.SingleToUInt32Bits(v).ToString("x8", CultureInfo.InvariantCulture))
+                    .ToArray());
+            }
+        }
+        else pose.Update();
         Console.WriteLine($"live2d-pose: {packed.Asset.Name} version={model.Version} " +
                           $"canvas={model.CanvasWidth}x{model.CanvasHeight} parameters={model.ParameterCount} " +
                           $"parts={model.PartCount} rotations={model.RotationCount} warps={model.WarpCount} " +
@@ -279,6 +322,7 @@ internal static class Live2DPoseCommand
                     .Select(index => new { id = model.ParameterIds[index], value = pose.ParameterValues[index] }),
                 blendedCorners = pose.BlendedCornerBindings,
                 outsideWarpPoints = pose.OutsideWarpPoints,
+                steps,
                 meshes = Enumerable.Range(0, model.MeshCount).Select(mesh => new
                 {
                     id = model.MeshIds[mesh], texture = model.MeshTextures[mesh], opacity = pose.MeshOpacities[mesh],
