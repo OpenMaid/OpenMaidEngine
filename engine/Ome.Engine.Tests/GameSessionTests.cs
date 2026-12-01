@@ -46,6 +46,28 @@ public class GameSessionTests
     }
 
     [Fact]
+    public void RunsGivenGeneratorsOfOneSeedDrawAlike()
+    {
+        // OMS gate 3 compares an original and a rebuilt run: op 0x60 draws from the generator the run is given, so two
+        // runs started from one seed draw the same values, MSVC rand() from that seed.
+        Script script = ScriptAssembler.Assemble(Table, "RAND", new List<(int, Operand[])>
+        {
+            (0x60, new[] { new Operand(T_GINT, 0x5000), new Operand(T_IMM, 30000) }),
+            (0x60, new[] { new Operand(T_GINT, 0x5001), new Operand(T_IMM, 7) }),
+            (0x2, System.Array.Empty<Operand>()),
+        }, System.Array.Empty<string>());
+        long[] Draw()
+        {
+            var session = new GameSession();
+            session.RunScene(script, Table, new HeadlessWaits(), random: new CrtRandom(5));
+            return [session.Globals[0x5000], session.Globals[0x5001]];
+        }
+        var expected = new CrtRandom(5);
+        Assert.Equal(new long[] { expected.Next() % 30000, expected.Next() % 7 }, Draw());
+        Assert.Equal(Draw(), Draw());
+    }
+
+    [Fact]
     [Trait("Category", "Workspace")]
     public void SC0000ViaSessionMatchesSingleRun()
     {

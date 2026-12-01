@@ -1,0 +1,11 @@
+oms 1
+// A line before the first page of scene 1, the 序章 scene SC0000 plays: the first ADV page of a new game, after
+// SN0000's narration, which sets scene 1 and mode 1 as it ends. A page of this game starts at the instruction that
+// tests the game mode (G[0x0] == 2, NOVEL), before it resets the text layouts: 0xfb2 is that instruction of the first
+// page, after the scene has shown its background and the message window.
+patch "SC0000.BIN" fingerprint "sha256:a24fa66fbdf025c4ce2a2b930fc7c9c40867ac01fdc202622f1cbe129a982e14"
+use labyrinth.adv
+
+before site 0xfb2 {
+    "[OMS] A mod inserted this line before the first scene's opening page."
+}

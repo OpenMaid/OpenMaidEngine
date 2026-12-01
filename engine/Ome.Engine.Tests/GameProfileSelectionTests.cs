@@ -337,7 +337,7 @@ public sealed class GameProfileSelectionTests
                       labyrinth.NaturalBootScript));
         Assert.Equal(["SYS4485"], labyrinth.ScriptRevisions);
         Assert.True(labyrinth.Matches(new GameCatalogIdentity("S4IC485", "天結いラビリンスマイスター")));
-        Assert.Equal(("P2", "none"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
+        Assert.Equal(("P2", "M3"), (labyrinth.Support.PlayId, labyrinth.Support.ModdingId));
         Assert.False(labyrinth.Support.IsPlayable);
         Assert.True(labyrinth.PersistenceWritesEnabled);
         Assert.Null(labyrinth.Persistence.ReadOnlyReason);

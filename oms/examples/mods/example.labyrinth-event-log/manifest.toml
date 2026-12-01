@@ -1,0 +1,52 @@
+omp = 3
+id = "example.labyrinth-event-log"
+name = "Event log (天結いラビリンスマイスター)"
+version = "1.0.0"
+description = "Logs every event 天結いラビリンスマイスター's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives one 水色の木の実 (item 201) at labyrinth.data.ready, through the base mod's helper."
+
+[game]
+profile = "labyrinth"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "labyrinth-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "labyrinth.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.data.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.stage.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.stage.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.stage.round"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.stage.close"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.town.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.shop.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "labyrinth.experience.award"
+handler = "event_log.lua:on_event"

@@ -3074,4 +3074,205 @@ public sealed class ModLuaLinkTests : IDisposable
         RunTenmeiScene(linked, scripts, session, "INIT2.BIN", 5_000_000, second);
         Assert.Equal(["tenmei.data.layered", "tenmei.data.ready potions=2"], second);
     }
+
+    // ------------------------------------------------------------------------------------------- 天結いラビリンスマイスター
+
+    private static readonly InstalledGame Labyrinth =
+        new("labyrinth", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4485"), EngineBuilds.Age485Q);
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthsBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, scripts) = InstallBase(Labyrinth);
+        string[] events = ["data.layered", "data.ready", "stage.loaded", "stage.ready", "stage.round", "stage.close",
+                           "town.loaded", "shop.loaded", "experience.award"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Labyrinth, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The boot's two points; the exits of SETSTAGE's walk of the STINIT chain, TOWN's of the SIINIT chain and
+        // MART's of the SHINIT chain; after the floor's ready, round and close handlers; ADDEXP before it applies an
+        // award.
+        Assert.Equal([0x281, 0x78d], Offsets(linked, "INIT2"));
+        Assert.Equal([0x185], Offsets(linked, "SETSTAGE"));
+        Assert.Equal([0xcf3, 0xc843, 0x11a89], Offsets(linked, "FIELD").Order());
+        Assert.Equal([0x2a5], Offsets(linked, "TOWN"));
+        Assert.Equal([0xab0], Offsets(linked, "MART"));
+        Assert.Equal([0x26a], Offsets(linked, "ADDEXP"));
+
+        GameEvent close = linked.Lua.Stack.Event("labyrinth.stage.close")!;
+        Assert.Equal(["stage", "result", "turn"], close.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xf07e, "current_stage_id"), close.Field("stage")!.Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x3b1a9b, "stage_result"), close.Field("result")!.Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xf092, "field_turn_number"), close.Field("turn")!.Location);
+        Assert.Equal(["stage", "turn"], linked.Lua.Stack.Event("labyrinth.stage.round")!.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0xe3fc8, "world_area_in_play"),
+                     Assert.Single(linked.Lua.Stack.Event("labyrinth.town.loaded")!.Fields).Location);
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x637b19, "shop_in_play"),
+                     Assert.Single(linked.Lua.Stack.Event("labyrinth.shop.loaded")!.Fields).Location);
+        GameEvent award = linked.Lua.Stack.Event("labyrinth.experience.award")!;
+        Assert.Equal(["amount", "member", "slot", "unit", "character", "level", "experience", "mode"],
+                     award.Fields.Select(item => item.Name));
+        // The member's amount is the cell its index in ADDEXP's frame picks.
+        var amount = Assert.IsType<FieldLocation.Element>(award.Field("amount")!.Location);
+        Assert.Equal(("experience_award_amounts", 0x13ac99), (amount.Table.Name, amount.Table.Address));
+        Assert.Equal(new FieldLocation.Local(CellKind.Integer, 0x5), amount.Row);
+        Assert.Equal(new FieldLocation.Local(CellKind.Integer, 0x10), award.Field("slot")!.Location);
+
+        // At a fresh boot each data event comes once, and no stage is rebuilt: INIT2 runs SETSTAGE only on a load made
+        // inside a stage.
+        var (_, log) = RunInit2(Labyrinth, linked, scripts);
+        Assert.Equal(["labyrinth.data.layered", "labyrinth.data.ready"],
+                     log.Where(text => text.StartsWith("labyrinth.", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Runs labyrinth's <paramref name="name"/> in <paramref name="session"/> with <paramref name="linked"/>'s
+    /// Lua, up to <paramref name="maxSteps"/> steps (a screen that waits stops there), and adds its log's texts that
+    /// start "labyrinth." to <paramref name="log"/>.</summary>
+    private void RunLabyrinthScene(ModLinkResult linked, Sys4ScriptProvider scripts, GameSession session, string name,
+                                   int maxSteps, List<string> log)
+    {
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        session.RunScene(scripts.RequireByName(name), Labyrinth.Table, new HeadlessWaits(),
+                         new VmOptions(MaxSteps: maxSteps), provider: scripts, build: Labyrinth.Build, scripting: scripting);
+        string[] errors = scripting.RecentLog.Where(line => line.Contains(" error ", StringComparison.Ordinal)).ToArray();
+        Assert.True(errors.Length == 0, string.Join("\n", errors));
+        log.AddRange(scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..])
+                                        .Where(text => text.StartsWith("labyrinth.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthsStageTownAndShopPartsAreWrittenAfterTheirLoaders()
+    {
+        // A data file's three scoped parts, each written after its loaders: SETSTAGE for stage 11, the first
+        // labyrinth's first floor (the STINIT chain), TOWN for world area 2 (the SIINIT chain; with a floor left in
+        // progress, floor_resume_state 1, TOWN goes straight to it, and its screen then waits and the run stops at the
+        // step budget) and MART for shop 1 (the SHINIT chain, as MART starts; its list then waits). A first run with no
+        // data file gives the loaders' own cells.
+        var (linkBase, scripts) = InstallBase(Labyrinth);
+        int stage = LayoutAddress(Labyrinth, "current_stage_id"), tileX = LayoutAddress(Labyrinth, "stage_object_tile_x");
+        int area = LayoutAddress(Labyrinth, "world_area_in_play"), siteX = LayoutAddress(Labyrinth, "town_site_x");
+        int resume = LayoutAddress(Labyrinth, "floor_resume_state");
+        int shop = LayoutAddress(Labyrinth, "shop_in_play"), prices = LayoutAddress(Labyrinth, "shop_offer_prices");
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            var session = new GameSession();
+            void Scene(string name, int maxSteps) => RunLabyrinthScene(linked, scripts, session, name, maxSteps, log);
+            Scene("INIT2.BIN", 5_000_000);
+            session.Globals[stage] = 11;
+            Scene("SETSTAGE.BIN", 200_000);
+            session.Globals[area] = 2;
+            session.Globals[resume] = 1;
+            Scene("TOWN.BIN", 300_000);
+            session.Globals[shop] = 1;
+            Scene("MART.BIN", 300_000);
+            return session;
+        }
+
+        string[] events = ["stage.loaded", "town.loaded", "shop.loaded"];
+        const string body = "maid.log.info(e.event .. \" \" .. (e.stage or e.area or e.shop))";
+        GameSession control = Run(Subscriber(Labyrinth, events, body), []);
+        Assert.Equal(6, control.Globals[tileX + 1]);                    // STINIT: stage 11's object 1 is at column 6
+        Assert.Equal(456, control.Globals[siteX + 4]);                  // SIINIT: site 4, 雑貨屋, is at x 456
+        Assert.Equal(360, control.Globals[prices + 1]);                 // SHINIT: offer 1 costs 360
+
+        List<string> log = [];
+        ModPackage file = DataFile(Labyrinth, "[stage.11.object.1]\ntile_x = 5\n\n[town.2.site.4]\nx = 400\n\n"
+                                              + "[shop.1.offer.1]\nprice = 7\n");
+        GameSession edited = Run([file, .. Subscriber(Labyrinth, events, body)], log);
+        Assert.Equal(5, edited.Globals[tileX + 1]);
+        Assert.Equal(400, edited.Globals[siteX + 4]);
+        Assert.Equal(7, edited.Globals[prices + 1]);
+        Assert.Equal(control.Globals[tileX + 2], edited.Globals[tileX + 2]);   // STINIT's own, unchanged
+        Assert.Equal(control.Globals[siteX + 3], edited.Globals[siteX + 3]);
+        Assert.Equal(control.Globals[prices + 2], edited.Globals[prices + 2]);
+        Assert.Equal(["labyrinth.stage.loaded 11", "labyrinth.town.loaded 2", "labyrinth.shop.loaded 1"], log.Distinct());
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthsHelperRunsTheGamesAddItemAndPutsItsCellsBack()
+    {
+        // Item 201 is a consumable (category 2): two gifts of 60 keep 99 and sell the other 21 at its selling price
+        // (item_prices column 1) into the money. Item 1 is a key item (category 1): the stock keeps 1, the second
+        // gift's two are sold, and ADDITEM sets its story flag, cell 9001 of scene_played_flags. Item 3001, 素手, is of
+        // category 0, of which ADDITEM gives nothing.
+        var (linkBase, scripts) = InstallBase(Labyrinth);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Labyrinth, ["data.ready"], """
+            local names = { "item_in_work", "item_count_in_work" }
+            local before = {}
+            for i, name in ipairs(names) do before[i] = game.g[name] end
+            local money = game.g.money
+            local first, second = game.give_item(201, 60), game.give_item(201, 60)
+            local key, again = game.give_item(1), game.give_item(1, 2)
+            local bare = game.give_item(3001)
+            local refused = not pcall(game.give_item, 201, 0) and not pcall(game.give_item, 5000)
+            maid.log.info("labyrinth.items " .. first .. " " .. second .. " key " .. key .. " " .. again .. " bare "
+                          .. bare .. " money " .. (game.g.money - money) .. " refused=" .. tostring(refused))
+            for i, name in ipairs(names) do
+                if game.g[name] ~= before[i] then error(name .. " changed") end
+            end
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var (session, log) = RunInit2(Labyrinth, linked, scripts);
+        int prices = LayoutAddress(Labyrinth, "item_prices");
+        long consumable = session.Globals.GetValueOrDefault(prices + 201 * 3 + 1);
+        long key = session.Globals.GetValueOrDefault(prices + 1 * 3 + 1);
+        Assert.Contains($"labyrinth.items 60 99 key 1 1 bare 0 money {21 * consumable + 2 * key} refused=true", log);
+        Assert.Equal(1, session.Globals[LayoutAddress(Labyrinth, "item_obtained_flags") + 201]);
+        Assert.Equal(1, session.Globals[LayoutAddress(Labyrinth, "item_known_flags") + 201]);
+        Assert.Equal(1, session.Globals[LayoutAddress(Labyrinth, "scene_played_flags") + 9001]);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthsExamplesNameAndOfferTheItemAndLogTheEvents()
+    {
+        // The two base mod examples together, as tools/drive/scenarios/port/labyrinth-base-events.steps runs them at
+        // the title: example.labyrinth-shop-edits names item 201 at the boot, moves the town's 雑貨屋 at TOWN and offers
+        // item 201 in the shop's second offer at MART, and example.labyrinth-event-log logs each event and gives one of
+        // item 201 at each labyrinth.data.ready.
+        var (linkBase, scripts) = InstallBase(Labyrinth);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage edits = ModPackage.Open(Path.Combine(examples, "example.labyrinth-shop-edits"));
+        ModPackage events = ModPackage.Open(Path.Combine(examples, "example.labyrinth-event-log"));
+        _opened.AddRange([edits, events]);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([edits, events], new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [edits, events, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        List<string> log = [];
+        RunLabyrinthScene(linked, scripts, session, "INIT2.BIN", 5_000_000, log);
+        Assert.Equal(["labyrinth.data.layered", "labyrinth.data.ready item201=1"], log);
+        Assert.Equal("[MOD] 水色の木の実", session.GlobalStrings[LayoutAddress(Labyrinth, "item_names") + 201]);
+        Assert.Equal(1, session.Globals[LayoutAddress(Labyrinth, "item_stock") + 201]);
+        session.Globals[LayoutAddress(Labyrinth, "world_area_in_play")] = 2;
+        session.Globals[LayoutAddress(Labyrinth, "floor_resume_state")] = 1;
+        RunLabyrinthScene(linked, scripts, session, "TOWN.BIN", 300_000, log);
+        Assert.Equal(400, session.Globals[LayoutAddress(Labyrinth, "town_site_x") + 4]);
+        session.Globals[LayoutAddress(Labyrinth, "shop_in_play")] = 1;
+        RunLabyrinthScene(linked, scripts, session, "MART.BIN", 300_000, log);
+        Assert.Equal((201, 100), (session.Globals[LayoutAddress(Labyrinth, "shop_offer_items") + 2],
+                                  session.Globals[LayoutAddress(Labyrinth, "shop_offer_prices") + 2]));
+        Assert.Equal(["labyrinth.town.loaded area=2", "labyrinth.shop.loaded shop=1"], log[2..]);
+
+        // A second boot, as a load's, gives one more to the stock the session holds.
+        List<string> second = [];
+        RunLabyrinthScene(linked, scripts, session, "INIT2.BIN", 5_000_000, second);
+        Assert.Equal(["labyrinth.data.layered", "labyrinth.data.ready item201=2"], second);
+    }
 }

@@ -1,0 +1,2463 @@
+oms 1
+// 天結いラビリンスマイスター ADV prelude (spec §11.2): the speaker table, the dialogue line template, the scene header's
+// handlers and the library its scenes link. Drafted 2026-12-01 from the core decompile of every SC, SG, SN and SP
+// scene: all 164 carry the same header, and each library sub is taken from the first scene that links it. Its header
+// and most of its library are 天冥のコンキスタ's with this game's cells, and the subs the two share take that game's
+// names; the line template adds the speaker's face, as 魔導巧殻's does, and 4.85Q's voice channel effects, and the
+// library has 封緘のグラセスタ's scene-picture and event-CG lookups. Maintained by hand since.
+module labyrinth.adv
+use labyrinth.scripts
+
+// Speaker ids: the ids whose row of CNINIT's names (speaker_name_forms GS[0xe015:0x6], six name forms per speaker, by
+// form 0; the full names are speaker_full_names GS[0xdc2d]) the scenes set. A speaker id is a unit id, or one of the
+// speakers EBINIT writes only a sex and a voice character for. ミクリ (0x15) is the first append's (`$1$`); the rest are
+// the base game's. Names that are not identifiers carry their id, with the name in a comment.
+enum speaker {
+    アヴァロ = 0x1
+    フィア = 0x2
+    イオル = 0x3
+    ミケユ = 0x4
+    キスニル = 0x5
+    ディートヘルム = 0x6
+    ロズリーヌ = 0x7
+    リシュエンツェーリ = 0x8
+    ミクシュアナ = 0x9
+    カトリト = 0xa
+    クーナ = 0xd
+    アンベル = 0xe
+    リル = 0xf
+    煌燐結騎 = 0x10
+    冥燐結騎 = 0x11
+    ルーチェ = 0x12
+    アナスタシア = 0x14
+    ミクリ = 0x15
+    ギアリー = 0x1e
+    ズィナミア = 0x1f
+    ヴィネア = 0x23
+    シヴァ = 0x24
+    嵐燐結騎 = 0x34
+    サリナ = 0x3c
+    クシェル = 0x3d
+    フレイルハルピュア = 0x51
+    蒼魔天狗 = 0x52
+    マニタリィアム = 0x53
+    ヘルマキュバス = 0x54
+    フォブラ = 0x55
+    エルメーナ = 0x56
+    ディーヴァ = 0x57
+    ヴァーナ = 0x58
+    speaker_0x59 = 0x59  // アン・プロア
+    彷徨エル亡幽鬼 = 0x5a
+    サクリファ = 0x64
+    真面目そうな魔術師 = 0x65
+    色黒の魔術師 = 0x66
+    エルフ族の魔術師 = 0x67
+    落ち着いた魔術師 = 0x6a
+    勝気そうな魔術師 = 0x6b
+    獣人族の魔術師 = 0x6c
+    ポポルン = 0x70
+    雷府竜 = 0x71
+    陰気なベルガラード王国兵 = 0x72
+    色気のあるベルガラード王国兵 = 0x73
+    ベルガラード王国兵 = 0x74
+    ガッシュ = 0x75
+    カーベルト = 0x76
+}
+
+// One ADV page (spec §11.2). In game mode 2 (G[0x0], NOVEL) the page resets text layout 3, otherwise layouts 2 and 1.
+// begin_page_voice sets G[0x3b2b] (the page has text) and stops the voices unless the option to keep a voice past the
+// page (voice_continues_past_page, G[0xe8a0]) is on. G[0x3b2a] is the speaker (speaker_id, -1 for narration) and
+// G[0x3b2d] its name form (speaker_name_form). G[0xecfd7] is the speaker's face, a picture id: set_speaker_face loads
+// it into texture slot 0xd (G[0x3b2e] keeps the one loaded) unless G[0x4c09] is set, which the SP scenes do, and logs
+// it in the text history; a negative face, which a page without one writes, releases it. show_speaker logs the
+// speaker and the form, marks the speaker named in the shared profile (speaker_named_flags) for form 0 outside the
+// replay and debug runs, and works out the speaker's voice setting (current_voice_setting, G[0x1398fe]): the setting
+// of its voice character (voice_settings_by_character by speaker_voice_characters), or the generic one by its sex
+// (unit_sexes). The plate draws the name form, a column 0 to 5 of the speaker's row of CNINIT's names, or its full
+// name in form 0 while bit 0 of speaker_full_name_option (G[0xe8a6]) is set; another value shows ？？？？; the scenes'
+// pages in form -1 stay core statements. G[0xecfd8] is the page's voice, on voice channel 0 at the volume of the
+// speaker's voice setting (voice_volumes), muted while skipping, when the setting's mute switch (voice_mute_switches)
+// is on, and for a male speaker while bit 0 of male_voice_off (G[0xe898]) mutes male voices and G[0x4c09] is set.
+// AGE 4.85Q's pages also log the effects of voice channels 0 and 1 (get_channel_effect_kind: none, echo or reverb) in
+// the text history, and have the voice take its channel's effect when it loads. A background voice
+// (start_background_voice, G[0x4c06]) keeps channel 2 playing across pages; narration releases the voice's duck of the
+// BGM while the option background_voice_off (G[0xe89c]) is set or none plays. Pages with more than one line, ruby or
+// the NOVEL mode's text batches stay core statements.
+@dialogue inline line(text: text, speaker: speaker = none, face: const = none, voice: const = none, form: const = 0x0) {
+    if G[0x0] == 0x2 {
+        reset_adv_text_layout(0x3)
+    } else {
+        set_tick_presentation(0x0)
+        reset_adv_text_layout(0x2)
+        reset_adv_text_layout(0x1)
+    }
+    begin_page_voice()
+    static if speaker == none {
+        atomic {
+            clear_speaker_face()
+            clear_speaker()
+            if G[0xe89c] == 0x1 || G[0x4c06] == 0x0 {
+                arm_voice_duck_release()
+            }
+            set_touch_registration(0x1)
+            set_tick_presentation(0x1)
+        }
+    } else {
+        atomic {
+            G[0x3b2a] = speaker
+            G[0x3b2d] = form
+            static if face == none {
+                G[0xecfd7] = -(0x1)
+            } else {
+                G[0xecfd7] = face
+            }
+            set_speaker_face()
+            show_speaker()
+            set_touch_registration(0x1)
+            set_tick_presentation(0x1)
+        }
+    }
+    static if voice != none {
+        atomic {
+            stop_voice(0x0)
+            stop_voice(0x1)
+            if G[0x4c06] == 0x0 {
+                stop_voice(0x2)
+            }
+            set_voice_pan(0x0, 0x0)
+            G[0xecfc9] = get_message_skip()
+            G[0xecfca] = get_adv_read_skip_state()
+            if G[0xecfc9] | G[0xecfca] {
+                stop_voice(0x0)
+                stop_voice(0x1)
+                if G[0x4c06] == 0x0 {
+                    stop_voice(0x2)
+                }
+            }
+            if G[0x3b2a] < 0x0 {
+                set_voice_bgm_duck_control(0x10001)
+            } else {
+                set_voice_bgm_duck_control(0x0)
+            }
+            if G[0x3b2a] < 0x0 {
+                G[0x1398ff] = 0x0
+                G[0x1398fe] = 0x0
+                goto voice_setting_set
+            }
+            G[0x1398ff] = G[0x138575][G[0x3b2a]]
+            if G[0x138d45][G[0x13895d][G[0x3b2a]]] {
+                G[0x1398fe] = G[0x138d45][G[0x13895d][G[0x3b2a]]]
+                goto voice_setting_set
+            }
+            if G[0x1398ff] == 0x1 {
+                G[0x1398fe] = 0x1
+                goto voice_setting_set
+            }
+            if G[0x1398ff] == 0x2 {
+                G[0x1398fe] = 0x2
+                goto voice_setting_set
+            }
+            G[0x1398fe] = 0x3
+        voice_setting_set:
+            G[0xecfd8] = voice
+            append_text_history_metadata(0x4 + 0x0, G[0x3b2a])
+            append_text_history_metadata(0x7 + 0x0, G[0xecfd8])
+            append_text_history_metadata(0xa, G[0x4c09])
+            G[0x1398fd] = G[0x3741][G[0x1398fe]] == 0x1 || G[0x4c09] == 0x1 && G[0x1398ff] == 0x1 && (G[0xe898] & 0x1) == 0x1
+            get_channel_effect_kind(0x2, 0x0, out G[0xecfea])
+            append_text_history_metadata(0xc, G[0xecfea])
+            get_channel_effect_kind(0x2, 0x1, out G[0xecfea])
+            append_text_history_metadata(0xd, G[0xecfea])
+            append_text_history_metadata(0xe, 0x0)
+            if G[0x1398fd] == 0x0 {
+                if G[0xecfc9] | G[0xecfca] {
+                    set_voice_bgm_duck_control(0x10001)
+                    mute_next_voice_n(0x0)
+                    G[0xecfd8] = 0x0
+                }
+            } else {
+                mute_next_voice_n(0x0)
+                G[0xecfd8] = 0x0
+            }
+            if G[0xecfd8] {
+                arm_next_voice_volume(0x0, G[0xe8ab][G[0x1398fe]])
+            }
+            if G[0xecfd8] {
+                set_channel_effect_at_next_load(0x2, 0x0, 0x1)
+                play_voice(G[0xecfd8])
+            }
+        }
+    }
+    show_text(0x0, text)
+    wait_for_input(0x0)
+    end_text_line(0x0)
+}
+
+// The scene header's hotspot handlers and window coroutines: placed where each scene registers them, so the sidecar
+// records their place. The panel beside the message window (G[0xfb1], which each scene's start sets) holds nine
+// buttons, which draw_window_buttons draws: hide and voice replay (REPLAYVOICE) as icons at the window's top right,
+// skip, read skip and auto in a column below them, and history, menu, quick load and quick save in a row along the
+// bottom. G[0xecfcf] is the hovered button, 1 to 9 in that order. While a scene plays from the extras room
+// (extras_room_active, G[0xecfda], which ROOM sets) the menu button and the menu key offer シーン再生終了 through BUNKI
+// in place of MENU, and quick load and quick save are not registered; quick save is not registered while bit 0 of
+// G[0x3b43] is set either. A quick save writes the next of ten numbered slots, 0x3de to 0x3e7, by a counter the shared
+// profile keeps (G[0xfa8]), with save_slot_with_thumbnail, which stores the slot's metadata and installed_appends_mask;
+// a quick load loads the slot the counter names and refuses one whose stored appends are not all installed. The nine
+// leave handlers have one body, so they stand in the reverse of their scene order: library recognition gives the
+// scene's last one the module's first of the shape.
+sub register_adv_hotspots {
+    atomic {
+        if G[0xfb1] {
+            register_hotspot_callbacks(0x5a6, 0x2c3, 0x30, 0x30, hide_button_enter, hide_button_leave, hide_button_click)
+            register_hotspot_callbacks(0x56a, 0x2c3, 0x30, 0x30, voice_replay_button_enter, voice_replay_button_leave, voice_replay_button_click)
+            register_hotspot_callbacks(0x559, 0x2fe, 0x90, 0x18, skip_button_enter, skip_button_leave, skip_button_click)
+            register_hotspot_callbacks(0x559, 0x31c, 0x90, 0x18, read_skip_button_enter, read_skip_button_leave, read_skip_button_click)
+            register_hotspot_callbacks(0x559, 0x33a, 0x90, 0x18, auto_button_enter, auto_button_leave, auto_button_click)
+            register_hotspot_callbacks(0x3f4, 0x353, 0x68, 0x18, history_button_enter, history_button_leave, history_button_click)
+            if G[0xecfda] >= 0x0 {
+                register_hotspot_callbacks(0x386, 0x353, 0x68, 0x18, menu_button_enter, menu_button_leave, menu_button_click)
+            }
+            if G[0xecfda] == 0x0 {
+                register_hotspot_callbacks(0x318, 0x353, 0x68, 0x18, quick_load_button_enter, quick_load_button_leave, quick_load_button_click)
+                if (G[0x3b43] & 0x1) == 0x0 {
+                    register_hotspot_callbacks(0x2aa, 0x353, 0x69, 0x19, quick_save_button_enter, quick_save_button_leave, quick_save_button_click)
+                }
+            }
+        }
+        register_hotspot_callbacks(-(0x3e8), -(0x3e8), 0x1, 0x1, -1, -1, cursor_key_0)
+        register_hotspot_callbacks(-(0x3e8), -(0x3e9), 0x1, 0x1, -1, -1, cursor_key_1)
+        register_hotspot_callbacks(-(0x3e8), -(0x3ea), 0x1, 0x1, -1, -1, cursor_key_2)
+        register_hotspot_callbacks(-(0x3e8), -(0x3eb), 0x1, 0x1, -1, -1, cursor_key_3)
+        register_hotspot_callbacks(-(0x3e8), -(0x3f0), 0x1, 0x1, -1, -1, cursor_key_8)
+        bind_hotspot_key(-(0x3e8), -(0x3e8), 0x1, 0x1, 0x0)
+        bind_hotspot_key(-(0x3e8), -(0x3e9), 0x1, 0x1, 0x1)
+        bind_hotspot_key(-(0x3e8), -(0x3ea), 0x1, 0x1, 0x2)
+        bind_hotspot_key(-(0x3e8), -(0x3eb), 0x1, 0x1, 0x3)
+        bind_hotspot_key(-(0x3e8), -(0x3f0), 0x1, 0x1, 0x8)
+        if G[0xecfda] >= 0x0 {
+            register_hotspot_callbacks(-(0x3e8), -(0x3ef), 0x1, 0x1, -1, -1, cursor_key_7)
+            bind_hotspot_key(-(0x3e8), -(0x3ef), 0x1, 0x1, 0x7)
+        }
+        arm_hotspot_wait()
+    }
+    return
+}
+sub hide_button_enter {
+    atomic {
+        G[0xecfcf] = 0x1
+        draw_window_buttons()
+    }
+    return
+}
+sub hide_button_click {
+    atomic {
+        G[0xecfcf] = 0x1
+        draw_window_buttons()
+    }
+    yield_adv_coroutine()
+    cancel_hotspot_wait()
+    register_adv_hotspots()
+    return
+}
+sub voice_replay_button_enter {
+    atomic {
+        G[0xecfcf] = 0x2
+        draw_window_buttons()
+    }
+    return
+}
+sub voice_replay_button_click {
+    atomic {
+        G[0xecfcf] = 0x2
+        draw_window_buttons()
+        run REPLAYVOICE
+    }
+    return
+}
+sub skip_button_enter {
+    atomic {
+        G[0xecfcf] = 0x3
+        draw_window_buttons()
+    }
+    return
+}
+sub skip_button_click {
+    atomic {
+        G[0xecfcf] = 0x3
+        set_message_skip(0x1)
+        draw_window_buttons()
+        set_anim_clock(0x64)
+        mark_frame_yield()
+        reset_message_skip_input()
+    }
+    cancel_hotspot_wait()
+    register_adv_hotspots()
+    return
+}
+sub read_skip_button_enter {
+    atomic {
+        G[0xecfcf] = 0x4
+        draw_window_buttons()
+    }
+    return
+}
+sub read_skip_button_click {
+    atomic {
+        G[0xecfcf] = 0x4
+        G[0xfb5] = get_read_message_skip()
+        G[0xfb5] = 0x1 - G[0xfb5]
+        set_read_message_skip(G[0xfb5])
+        draw_window_buttons()
+        set_anim_clock(0x64)
+        mark_frame_yield()
+        reset_message_skip_input()
+    }
+    cancel_hotspot_wait()
+    register_adv_hotspots()
+    return
+}
+sub auto_button_enter {
+    atomic {
+        G[0xecfcf] = 0x5
+        draw_window_buttons()
+    }
+    return
+}
+sub auto_button_click {
+    atomic {
+        G[0xecfcf] = 0x5
+        G[0xfb5] = get_auto_message()
+        G[0xfb5] = 0x1 - G[0xfb5]
+        set_auto_message(G[0xfb5])
+        draw_window_buttons()
+    }
+    return
+}
+sub history_button_enter {
+    atomic {
+        G[0xecfcf] = 0x6
+        draw_window_buttons()
+    }
+    return
+}
+sub history_button_click {
+    atomic {
+        G[0xecfcf] = 0x6
+        draw_window_buttons()
+    }
+    cancel_hotspot_wait()
+    run HISTORY
+    register_adv_hotspots()
+    return
+}
+sub menu_button_enter {
+    atomic {
+        G[0xecfcf] = 0x7
+        draw_window_buttons()
+    }
+    return
+}
+sub menu_button_click {
+    atomic {
+        G[0xecfcf] = 0x7
+        draw_window_buttons()
+    }
+    suspend_adv_for_screen()
+    if G[0xecfda] {
+        GS[0xcab][G[0xeff6d]] = set_string("シーン再生終了")
+        G[0xeff70][G[0xeff6d]] = G[0xeff6d]
+        G[0xf0115] = G[0xeff6d]
+        G[0xeff6d] += 0x1
+        GS[0xcab][G[0xeff6d]] = set_string("キャンセル")
+        G[0xeff70][G[0xeff6d]] = G[0xeff6d]
+        G[0xf0115] = G[0xeff6d]
+        G[0xeff6d] += 0x1
+        G[0xf0116] = 0x7
+        run BUNKI
+        if G[0xeff6f] == 0x0 {
+            exit
+        }
+    } else {
+        G[0xecfec] = -(0x1)
+        run MENU
+    }
+    resume_adv_after_screen()
+    return
+}
+sub quick_load_button_enter {
+    atomic {
+        G[0xecfcf] = 0x8
+        draw_window_buttons()
+    }
+    return
+}
+sub quick_load_button_click {
+    atomic {
+        G[0xfa8] = load_shared_profile_int()
+        G[0xecfea] = 0x3de + G[0xfa8]
+        query_numbered_save_metadata(out G[0xecfd1], G[0xecfea], out G[0xecfd2], out G[0xecfd2], out G[0xecfd2], out G[0xecfd2], out G[0xecfd2], out G[0xecfd2], out G[0xecfd2])
+        if G[0xecfd1] == 0x0 {
+            G[0x3ee][G[0xecfea]] = load_shared_profile_int()
+            for G[0xecfd4] = 0x0; G[0xecfd4] < 0x20; G[0xecfd4] += 0x1 {
+                G[0xecfd3] = 0x1 << G[0xecfd4]
+                if (G[0x3ee][G[0xecfea]] & G[0xecfd3]) == G[0xecfd3] && (G[0x64ac47] & G[0xecfd3]) == 0x0 {
+                    G[0xecfd1] = 0x1
+                    G[0xecfd4] = 0x20
+                }
+            }
+        }
+    }
+    if G[0xecfd1] == 0x0 {
+        atomic {
+            sfx_load(0x3a, 0x1)
+            sfx_start(0x1)
+            set_texture(0x3b, 0xe, -(0x1))
+            draw_texture(0x30d40 + 0x1, 0xe, 0x0, 0x0, 0x640, 0x1f, 0x0, 0x0)
+            present_frame()
+            sleep(0x1f4)
+            set_tick_presentation(0x0)
+            suspend_adv_skip_service()
+            note "savemesskip q-load"
+            instruction_marker_noop()
+            set_adv_wait_indicator_enabled(0x0)
+            stop_bgm()
+            for G[0xeff43] = 0x0; G[0xeff43] < 0x3e8; G[0xeff43] += 0x1 {
+                gfx_elem_release(G[0xeff43])
+            }
+        }
+        G[0xecfd1] = load_numbered_slot_and_resume(G[0xecfea])
+    }
+    return
+}
+sub quick_save_button_enter {
+    atomic {
+        G[0xecfcf] = 0x9
+        draw_window_buttons()
+    }
+    return
+}
+sub quick_save_button_click {
+    atomic {
+        sfx_load(0x3a, 0x1)
+        sfx_start(0x1)
+        set_texture(0x3c, 0xe, -(0x1))
+        draw_texture(0x30d40 + 0x1, 0xe, 0x0, 0x0, 0x640, 0x1f, 0x0, 0x0)
+        present_frame()
+        gfx_elem_erase(0x30d40 + 0x1, 0x1)
+        gfx_elem_release(0xe)
+        G[0xfa8] = load_shared_profile_int()
+        G[0xfa8] = (G[0xfa8] + 0x1) % 0xa
+        store_shared_profile_int(G[0xfa8])
+        G[0xecfea] = 0x3de + G[0xfa8]
+        save_slot_with_thumbnail()
+    }
+    return
+}
+sub quick_save_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub quick_load_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub menu_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub history_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub auto_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub read_skip_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub skip_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub voice_replay_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub hide_button_leave {
+    atomic {
+        G[0xecfcf] = 0x0
+        draw_window_buttons()
+    }
+    return
+}
+sub cursor_key_0 {
+    if G[0xecfcf] == 0x0 {
+        goto cursor_key_8
+    } else if G[0xecfcf] == 0x3 {
+        set_cursor_virtual(0x582, 0x2db)
+    } else if G[0xecfcf] == 0x4 {
+        set_cursor_virtual(0x5a1, 0x30a)
+    } else if G[0xecfcf] == 0x5 {
+        set_cursor_virtual(0x5a1, 0x328)
+    } else if G[0xecfcf] >= 0x6 && G[0xecfcf] <= 0x9 {
+        set_cursor_virtual(0x4da, 0x34a)
+    } else {
+        get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+        set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+        G[0xfb6] = 0x1 - G[0xfb6]
+    }
+    return
+cursor_key_1:
+    if G[0xecfcf] == 0x0 {
+        set_cursor_virtual(0x582, 0x2db)
+    } else if G[0xecfcf] == 0x2 {
+        set_cursor_virtual(0x5be, 0x2db)
+    } else if G[0xecfcf] == 0x7 {
+        set_cursor_virtual(0x428, 0x35f)
+    } else if G[0xecfcf] == 0x8 {
+        set_cursor_virtual(0x3ba, 0x35f)
+    } else if G[0xecfcf] == 0x9 {
+        set_cursor_virtual(0x34c, 0x35f)
+    } else {
+        get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+        set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+        G[0xfb6] = 0x1 - G[0xfb6]
+    }
+    return
+cursor_key_2:
+    if G[0xecfcf] == 0x0 {
+        if G[0xecfda] < 0x0 {
+            set_cursor_virtual(0x428, 0x35f)
+        } else if G[0xecfda] > 0x0 {
+            set_cursor_virtual(0x3ba, 0x35f)
+        } else if G[0x3b43] & 0x1 {
+            set_cursor_virtual(0x34c, 0x35f)
+        } else {
+            set_cursor_virtual(0x2de, 0x35f)
+        }
+    } else if G[0xecfcf] == 0x1 || G[0xecfcf] == 0x2 {
+        set_cursor_virtual(0x5a1, 0x30a)
+    } else if G[0xecfcf] == 0x3 {
+        set_cursor_virtual(0x5a1, 0x328)
+    } else if G[0xecfcf] == 0x4 {
+        set_cursor_virtual(0x5a1, 0x346)
+    } else {
+        get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+        set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+        G[0xfb6] = 0x1 - G[0xfb6]
+    }
+    return
+cursor_key_3:
+    if G[0xecfcf] == 0x0 {
+        return
+    } else if G[0xecfcf] == 0x1 {
+        set_cursor_virtual(0x582, 0x2db)
+    } else if G[0xecfcf] >= 0x2 && G[0xecfcf] <= 0x5 {
+        set_cursor_virtual(0x4da, 0x34a)
+    } else if G[0xecfcf] == 0x6 {
+        if G[0xecfda] >= 0x0 {
+            set_cursor_virtual(0x3ba, 0x35f)
+        } else {
+            get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+            set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+            G[0xfb6] = 0x1 - G[0xfb6]
+        }
+    } else if G[0xecfcf] == 0x7 {
+        if G[0xecfda] == 0x0 {
+            set_cursor_virtual(0x34c, 0x35f)
+        } else {
+            get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+            set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+            G[0xfb6] = 0x1 - G[0xfb6]
+        }
+    } else if G[0xecfcf] == 0x8 {
+        if (G[0x3b43] & 0x1) == 0x0 {
+            set_cursor_virtual(0x2de, 0x35f)
+        } else {
+            get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+            set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+            G[0xfb6] = 0x1 - G[0xfb6]
+        }
+    } else {
+        get_cursor_virtual(out G[0xfb7], out G[0xfb8])
+        set_cursor_virtual(G[0xfb7], G[0xfb8] + G[0xfb6] * 0x2 - 0x1)
+        G[0xfb6] = 0x1 - G[0xfb6]
+    }
+    return
+cursor_key_7:
+    atomic {
+        G[0xecfcf] = 0x0
+        cancel_hotspot_wait()
+    }
+    if G[0xecfda] {
+        GS[0xcab][G[0xeff6d]] = set_string("シーン再生終了")
+        G[0xeff70][G[0xeff6d]] = G[0xeff6d]
+        G[0xf0115] = G[0xeff6d]
+        G[0xeff6d] += 0x1
+        GS[0xcab][G[0xeff6d]] = set_string("キャンセル")
+        G[0xeff70][G[0xeff6d]] = G[0xeff6d]
+        G[0xf0115] = G[0xeff6d]
+        G[0xeff6d] += 0x1
+        G[0xf0116] = 0x7
+        run BUNKI
+        if G[0xeff6f] == 0x0 {
+            exit
+        }
+    } else {
+        G[0xecfec] = -(0x1)
+        run MENU
+    }
+    register_adv_hotspots()
+    return
+cursor_key_8:
+    atomic {
+        G[0xecfcf] = 0x0
+        cancel_hotspot_wait()
+    }
+    run HISTORY
+    register_adv_hotspots()
+    return
+}
+coroutine adv_hide_window_handler {
+    begin_window_transition()
+    G[0xfaf] = 0x0
+    G[0xed020] = 0x1f4
+    fade_message_window()
+    present_window_transition()
+    cancel_hotspot_wait()
+    run HIDEWIN
+    if G[0xecfdd] {
+        atomic {
+            redraw_message_window()
+            present_frame()
+            G[0xecfdd] = 0x0
+        }
+    }
+    coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+    register_adv_hotspots()
+    mark_save_resume_frame()
+    yield_adv_coroutine()
+    resume
+}
+coroutine adv_show_window_handler {
+    begin_window_transition()
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xed020] = 0x1f4
+    fade_message_window()
+    G[0x3b2b] = 0x1
+    present_window_transition()
+    resume
+}
+// The library the scenes link, each behind an exit guard. G[0xfaf] is the message window shown; in game mode 2
+// (NOVEL) the window is a polygon and text layout 3 takes the text. draw_window_buttons draws the nine buttons, each
+// lit while hovered, and the skip, read skip and auto switches' states.
+@guard sub draw_window_buttons {
+    if G[0x0] != 0x2 {
+        gfx_elem_erase(0x19834, 0xd)
+        if G[0xfaf] != 0x0 && G[0xfb1] != 0x0 {
+            G[0xecfc9] = get_message_skip_enabled()
+            G[0xecfca] = get_read_message_skip()
+            G[0xecfcb] = get_auto_message()
+            draw_texture(0x19834, 0x11, 0x43a + (G[0xecfcf] == 0x1) * 0x32, 0x1a2, 0x30, 0x30, 0x5a6, 0x2c3)
+            draw_texture(0x19834 + 0x1, 0x11, 0x43a + (G[0xecfcf] == 0x2) * 0x32, 0x170, 0x30, 0x30, 0x56a, 0x2c3)
+            draw_texture(0x19834 + 0x2, 0x11, 0x43a + (G[0xecfcf] == 0x3) * 0x92, 0xba, 0x90, 0x18, 0x559, 0x2fe)
+            draw_texture(0x19834 + 0x3, 0x11, 0x43a + (G[0xecfcf] == 0x4) * 0x92, 0xd4, 0x90, 0x18, 0x559, 0x31c)
+            draw_texture(0x19834 + 0x4, 0x11, 0x43a + (G[0xecfcf] == 0x5) * 0x92, 0xee, 0x90, 0x18, 0x559, 0x33a)
+            draw_texture(0x19834 + 0x5, 0x11, 0x43a + (G[0xecfcf] == 0x6) * 0x6a, 0x156, 0x68, 0x18, 0x3f4, 0x353)
+            if G[0xecfda] == 0x0 {
+                draw_texture(0x19834 + 0x6, 0x11, 0x43a + (G[0xecfcf] == 0x7) * 0x6a, 0x13c, 0x68, 0x18, 0x386, 0x353)
+                draw_texture(0x19834 + 0x7, 0x11, 0x43a + (G[0xecfcf] == 0x8) * 0x6a, 0x122, 0x68, 0x18, 0x318, 0x353)
+                if (G[0x3b43] & 0x1) == 0x0 {
+                    draw_texture(0x19834 + 0x8, 0x11, 0x43a + (G[0xecfcf] == 0x9) * 0x6a, 0x108, 0x68, 0x18, 0x2aa, 0x353)
+                }
+            } else if G[0xecfda] == 0x1 {
+                draw_texture(0x19834 + 0x6, 0x11, 0x43a + (G[0xecfcf] == 0x7) * 0x6a, 0x13c, 0x68, 0x18, 0x386, 0x353)
+            }
+            if G[0xecfc9] {
+                draw_texture(0x19834 + 0xa, 0x11, 0x50e, 0x108, 0x16, 0xe, 0x5c1, 0x303)
+            } else {
+                draw_texture(0x19834 + 0xa, 0x11, 0x50e, 0x118, 0x1e, 0xe, 0x5be, 0x303)
+            }
+            if G[0xecfca] {
+                draw_texture(0x19834 + 0xb, 0x11, 0x50e, 0x108, 0x16, 0xe, 0x5c1, 0x321)
+            } else {
+                draw_texture(0x19834 + 0xb, 0x11, 0x50e, 0x118, 0x1e, 0xe, 0x5be, 0x321)
+            }
+            if G[0xecfcb] {
+                draw_texture(0x19834 + 0xc, 0x11, 0x50e, 0x108, 0x16, 0xe, 0x5c1, 0x33f)
+                goto draw_window_buttons_1
+            }
+            draw_texture(0x19834 + 0xc, 0x11, 0x50e, 0x118, 0x1e, 0xe, 0x5be, 0x33f)
+        }
+    }
+draw_window_buttons_1:
+    return
+}
+@guard sub suspend_adv_for_screen {
+    atomic {
+        draw_window_buttons()
+        cancel_hotspot_wait()
+        set_tick_presentation(0x0)
+        set_touch_registration(0x0)
+        suspend_adv_skip_service_nested()
+        set_adv_wait_indicator_enabled(0x0)
+    }
+    return
+}
+@guard sub resume_adv_after_screen {
+    set_font_size(0x1e)
+    set_text_color(G[0xed05a])
+    set_text_effect_color(G[0xed05b])
+    if G[0x3b29] != 0x2 {
+        set_font(GS[0xbbc])
+        set_font_bold(0x1)
+        set_ruby_font(GS[0xbbd])
+        set_ruby_font_size(0xa)
+        set_text_line_spacing(0x10)
+        set_text_render_mode(G[0xed058])
+        set_text_effect_offset(G[0xed059], G[0xed059])
+        set_glyph_paddings(0x2, 0x0, 0x2, 0x2)
+        set_glyph_padding_flags(0x1)
+        G[0x3b29] = 0x2
+    }
+    reset_message_skip_input()
+    resume_adv_skip_service_nested()
+    set_touch_registration(0x1)
+    set_tick_presentation(0x1)
+    register_adv_hotspots()
+    return
+}
+@guard sub save_slot_with_thumbnail {
+    G[0xecfd6] = G[0xfaf]
+    if G[0x0] == 0x2 {
+        G[0xfaf] = G[0xecfd5]
+    } else if G[0xf0116] & 0x10000 {
+        G[0xfaf] = 0x1
+    }
+    G[0xfae] = save_numbered_slot(G[0xecfea])
+    G[0xfaf] = G[0xecfd6]
+    if G[0xfae] == 0x0 {
+        if G[0xfef2b][G[0xc147]] {
+            G[0xecffc] = op_0x215(0x18a9c)
+            if G[0xecffc] >= 0x0 {
+                set_texture(G[0xfef2b][G[0xc147]], 0x2a, -(0x1))
+                get_texture_size(0x2a, out G[0xecfcc], out G[0xecfcd])
+                if G[0xecfcc] == 0x640 && G[0xecfcd] == 0x384 {
+                    clone_gfx_object(0x18a9c, 0x30d40)
+                    op_0x21a(0x18a9c, out G[0xed018], out G[0xed019], out G[0xed01a])
+                    draw_texture(0x30d40, 0x2a, 0x0, 0x0, G[0xecfcc], G[0xecfcd], G[0xed018], G[0xed019])
+                    goto save_slot_with_thumbnail_1
+                }
+                draw_texture(0x30d40, 0x2a, 0x0, 0x0, G[0xecfcc], G[0xecfcd], 0x0, 0x0)
+                gfx_set_scale_current(0x30d40, 0x640 * 0x64 / G[0xecfcc], 0x384 * 0x64 / G[0xecfcd], 0x64)
+            }
+        }
+    save_slot_with_thumbnail_1:
+        create_texture(0x2, 0x640, 0x384, 0x2)
+        select_render_target(0x2)
+        clear_render_target()
+        present_frame()
+        select_render_target(-(0x1))
+        create_texture(0xe, 0x140, 0xb4, 0x0)
+        scale_copy_surface_rect(0x2, 0xe, 0x0, 0x0, 0x640, 0x384, 0x0, 0x0, 0x140, 0xb4)
+        gfx_elem_release(0x2)
+        gfx_elem_release(0x2a)
+        gfx_elem_erase(0x30d40, 0x1)
+        G[0xfae] = write_numbered_save_thumbnail(G[0xecfea], 0xe)
+        gfx_elem_release(0xe)
+        GS[0x0][G[0xecfea]] = set_string("")
+        store_shared_profile_string(GS[0x0][G[0xecfea]])
+        GS[0x3e8][G[0xecfea]] = set_string(GS[0xbb8])
+        store_shared_profile_string(GS[0x3e8][G[0xecfea]])
+        GS[0x7d0][G[0xecfea]] = set_string(GS[0xbb9])
+        store_shared_profile_string(GS[0x7d0][G[0xecfea]])
+        G[0x6][G[0xecfea]] = G[0xe86e]
+        store_shared_profile_int(G[0x6][G[0xecfea]])
+        G[0x7d6][G[0xecfea]] = G[0xe870]
+        store_shared_profile_int(G[0x7d6][G[0xecfea]])
+        G[0xbbe][G[0xecfea]] = G[0xe871]
+        store_shared_profile_int(G[0xbbe][G[0xecfea]])
+        G[0x3ee][G[0xecfea]] = G[0x64ac47]
+        store_shared_profile_int(G[0x3ee][G[0xecfea]])
+    }
+    return
+}
+@guard sub begin_window_transition {
+    atomic {
+        return
+        exit
+    fade_message_window:
+        if G[0xfaf] {
+            if G[0x0] == 0x2 {
+                fade_polygon_color(0x19640, 0x0, G[0xed020], -(0x1), -(0x1))
+                set_polygon_color(0x19640, 0x0, 0x0, -(0x1))
+                goto begin_window_transition_1
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x3; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19640 + G[0xecfea], 0x0, G[0xed020], -(0x1), -(0x1))
+                gfx_draw_color(0x19640 + G[0xecfea], 0x0, 0x0, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x9; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19708 + G[0xecfea], 0x0, G[0xed020], -(0x1), -(0x1))
+                gfx_draw_color(0x19708 + G[0xecfea], 0x0, 0x0, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x4; G[0xecfea] += 0x1 {
+                gfx_draw_color(0x196a4 + G[0xecfea], 0x0, 0x0, -(0x1))
+                gfx_blit_color(0x196a4 + G[0xecfea], 0x0, G[0xed020], 0xff, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0xd; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19834 + G[0xecfea], 0x0, G[0xed020], -(0x1), -(0x1))
+                gfx_draw_color(0x19834 + G[0xecfea], 0x0, 0x0, -(0x1))
+            }
+        begin_window_transition_1:
+        } else if G[0x0] == 0x2 {
+            fade_polygon_color(0x19640, 0x0, G[0xed020], 0x0, -(0x1))
+        } else {
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x3; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19640 + G[0xecfea], 0x0, G[0xed020], 0x0, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x9; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19708 + G[0xecfea], 0x0, G[0xed020], 0x0, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0x4; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x196a4 + G[0xecfea], 0x0, G[0xed020], 0x0, -(0x1))
+            }
+            for G[0xecfea] = 0x0; G[0xecfea] < 0xd; G[0xecfea] += 0x1 {
+                gfx_blit_color(0x19834 + G[0xecfea], 0x0, G[0xed020], 0x0, -(0x1))
+            }
+            G[0xecfcf] = 0x0
+        }
+        gfx_elem_erase(0x197d0, 0x1)
+        clear_message_text()
+        G[0xed024] = 0x1
+        return
+        exit
+    present_window_transition:
+        set_tick_presentation(0x1)
+        if G[0xed024] {
+            if G[0xed04f] {
+                G[0xed050] = 0x0
+                for G[0xecffa] = 0x0; G[0xecffa] < 0xb; G[0xecffa] += 0x1 {
+                    if G[0xed050] < G[0x3bc0][G[0xecffa]] {
+                        G[0xed050] = G[0x3bc0][G[0xecffa]]
+                    }
+                }
+                if G[0xed050] {
+                    set_anim_clock(G[0xed050])
+                }
+                G[0xed04f] = 0x0
+            }
+            G[0xecfc9] = get_message_skip()
+            G[0xecfca] = get_adv_read_skip_state()
+            if G[0xecfc9] | G[0xecfca] {
+                reset_anim_clock()
+                present_frame()
+            } else {
+                mark_frame_yield()
+            }
+            clear_gfx_command_queue()
+            for G[0xecffa] = 0x0; G[0xecffa] <= 0xb; G[0xecffa] += 0x1 {
+                if G[0xed000][G[0xecffa]] {
+                    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]] + 0x1)
+                    if G[0xecffc] >= 0x0 {
+                        gfx_elem_erase(G[0xed000][G[0xecffa]] + 0x1, 0x1)
+                        G[0xeff43] = op_0x215(G[0xed000][G[0xecffa]])
+                        if G[0xecffc] != G[0xeff43] {
+                            gfx_elem_release(G[0xecffc])
+                        }
+                    }
+                    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]] + 0x2)
+                    if G[0xecffc] >= 0x0 {
+                        gfx_draw_color(G[0xed000][G[0xecffa]], 0x0, -(0x1), -(0x1))
+                        gfx_elem_erase(G[0xed000][G[0xecffa]] + 0x2, 0x1)
+                        gfx_elem_release(G[0xecffc])
+                    }
+                    if G[0xed026][G[0xecffa]] == 0x1 {
+                        gfx_draw_color(G[0xed000][G[0xecffa]], 0x0, 0x0, -(0x1))
+                        goto begin_window_transition_2
+                    }
+                    if G[0xed026][G[0xecffa]] == 0x2 {
+                        gfx_draw_color(G[0xed000][G[0xecffa]], 0x0, -(0x1), -(0x1))
+                    }
+                }
+            begin_window_transition_2:
+            }
+            G[0xed024] = 0x0
+            zero_int_range(G[0xed026], 0x14)
+            publish_message_text()
+        }
+        if G[0xed025] {
+            if G[0xed025] & 0x1 {
+                gfx_elem_erase(0x19578, 0x2)
+                gfx_elem_release(0x1)
+                gfx_elem_release(0xa)
+            }
+            if G[0xed025] & 0x2 {
+                gfx_elem_erase(0x19258 + 0x1, 0x1)
+                gfx_elem_release(0xb)
+                if G[0xed045] == 0x1 {
+                    gfx_draw_color(0x19258, G[0x4c00], 0x0, -(0x1))
+                }
+            }
+            if G[0xed025] & 0x4 {
+                for G[0xecffa] = 0x0; G[0xecffa] < 0xb; G[0xecffa] += 0x1 {
+                    if G[0xed000][G[0xecffa]] {
+                        gfx_elem_erase(G[0xed000][G[0xecffa]] + 0x1, 0x1)
+                        gfx_elem_release(G[0x3b47:0x3][G[0xecffa]][0x2])
+                        if G[0xed03a][G[0xecffa]] == 0x1 {
+                            gfx_draw_color(G[0xed000][G[0xecffa]], 0x0, 0x0, -(0x1))
+                        }
+                    }
+                }
+            }
+            G[0xed025] = 0x0
+            zero_int_range(G[0xed03a], 0x14)
+        }
+        if G[0xed04e] {
+            G[0xed04e] = 0x0
+            if G[0x4c08] == 0x0 {
+                set_gfx_range_transform(0x0, 0x0, 0x0, 0x0, 0x0)
+            }
+        }
+        zero_int_range(G[0x3bc0], 0x14)
+    }
+    return
+}
+@guard sub redraw_message_window {
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    publish_message_text()
+    return
+}
+@guard sub draw_message_window {
+    gfx_elem_erase(0x19640, 0x3)
+    if G[0xfaf] {
+        set_message_window_opacity()
+        if G[0x0] == 0x2 {
+            GF[0x9] = mov_float(0x0)
+            GF[0xa] = mov_float(0x640)
+            GF[0xb] = mov_float(0x0)
+            GF[0xc] = mov_float(0x640)
+            GF[0xd] = mov_float(0x0)
+            GF[0xe] = mov_float(0x0)
+            GF[0xf] = mov_float(0x384)
+            GF[0x10] = mov_float(0x384)
+            create_polygon(0x19640, GF[0x9], GF[0xd], GF[0x11], G[0xeff65], G[0xeff69], GF[0x15], GF[0x19], 0x4, 0x0)
+            set_polygon_color(0x19640, 0x0, G[0xed05c], 0x0)
+            goto draw_message_window_1
+        }
+        if (G[0xe89f] & 0x2) == 0x0 {
+            draw_texture(0x19640, 0x11, 0x0, 0xba, 0x438, 0x93, 0x104, 0x2c5)
+            gfx_draw_color(0x19640, 0x0, G[0xed05c], 0x0)
+        }
+        draw_texture(0x19640 + 0x1, 0x11, 0x0, 0x14f, 0x438, 0x93, 0x104, 0x2c5)
+        gfx_draw_color(0x19640 + 0x1, 0x0, G[0xed05c], G[0xe89e])
+        if (G[0xe89f] & 0x1) == 0x0 {
+            draw_texture(0x19640 + 0x2, 0x11, 0x0, 0x0, 0x506, 0xb8, 0x9d, 0x2b2)
+        }
+    }
+draw_message_window_1:
+    return
+}
+@guard sub draw_nameplate {
+    if G[0x0] != 0x2 {
+        gfx_elem_erase(0x19708, 0x9)
+        gfx_elem_erase(0x196a4, 0x4)
+        if G[0xfaf] {
+            if G[0x3b2a] >= 0x0 {
+                set_message_window_opacity()
+                if G[0x3b2c] > 0x7 {
+                    if (G[0xe89f] & 0x2) == 0x0 {
+                        draw_texture(0x19708, 0x11, 0x0, 0x21f, 0xd7, 0x2b, 0x11d, 0x298)
+                        draw_texture(0x19708 + 0x1, 0x11, 0xd7 - 0x1d, 0x21f, 0x1d, 0x2b, 0x1f4, 0x298)
+                        set_gfx_geom3(0x19708 + 0x1, 0x1f4, 0x298, 0x0)
+                        gfx_set_scale_current(0x19708 + 0x1, (G[0x3b2c] - 0x7) * 0x64, 0x64, 0x64)
+                        draw_texture(0x19708 + 0x2, 0x11, 0xd7, 0x21f, 0x6d, 0x2b, 0x1f4 + (G[0x3b2c] - 0x7) * 0x1d, 0x298)
+                        for G[0xecfea] = 0x0; G[0xecfea] < 0x3; G[0xecfea] += 0x1 {
+                            gfx_draw_color(0x19708 + G[0xecfea], 0x0, G[0xed05c], 0x0)
+                        }
+                    }
+                    draw_texture(0x19708 + 0x3, 0x11, 0x0, 0x24c, 0xd7, 0x2b, 0x11d, 0x298)
+                    draw_texture(0x19708 + 0x4, 0x11, 0xd7 - 0x1d, 0x24c, 0x1d, 0x2b, 0x1f4, 0x298)
+                    set_gfx_geom3(0x19708 + 0x4, 0x1f4, 0x298, 0x0)
+                    gfx_set_scale_current(0x19708 + 0x4, (G[0x3b2c] - 0x7) * 0x64, 0x64, 0x64)
+                    draw_texture(0x19708 + 0x5, 0x11, 0xd7, 0x24c, 0x6d, 0x2b, 0x1f4 + (G[0x3b2c] - 0x7) * 0x1d, 0x298)
+                    for G[0xecfea] = 0x0; G[0xecfea] < 0x3; G[0xecfea] += 0x1 {
+                        gfx_draw_color(0x19708 + 0x3 + G[0xecfea], 0x0, G[0xed05c], G[0xe89e])
+                    }
+                    if (G[0xe89f] & 0x1) == 0x0 {
+                        draw_texture(0x19708 + 0x6, 0x11, 0x0, 0x1e4, 0x117, 0x39, 0xdd, 0x28e)
+                        draw_texture(0x19708 + 0x7, 0x11, 0x117 - 0x1d, 0x1e4, 0x1d, 0x39, 0x1f4, 0x28e)
+                        set_gfx_geom3(0x19708 + 0x7, 0x1f4, 0x285, 0x0)
+                        gfx_set_scale_current(0x19708 + 0x7, (G[0x3b2c] - 0x7) * 0x64, 0x64, 0x64)
+                        draw_texture(0x19708 + 0x8, 0x11, 0x117, 0x1e4, 0x80, 0x39, 0x1f4 + (G[0x3b2c] - 0x7) * 0x1d, 0x28e)
+                    }
+                    goto draw_nameplate_1
+                }
+                if (G[0xe89f] & 0x2) == 0x0 {
+                    draw_texture(0x19708, 0x11, 0x0, 0x21f, 0x144, 0x2b, 0x11d, 0x298)
+                    gfx_draw_color(0x19708, 0x0, G[0xed05c], 0x0)
+                }
+                draw_texture(0x19708 + 0x3, 0x11, 0x0, 0x24c, 0x144, 0x2b, 0x11d, 0x298)
+                gfx_draw_color(0x19708 + 0x3, 0x0, G[0xed05c], G[0xe89e])
+                if (G[0xe89f] & 0x1) == 0x0 {
+                    draw_texture(0x19708 + 0x6, 0x11, 0x0, 0x1e4, 0x197, 0x39, 0xdd, 0x28e)
+                }
+            }
+        draw_nameplate_1:
+            if G[0x4c09] == 0x0 && G[0x3b2e] >= 0x0 {
+                if (G[0xe89f] & 0x2) == 0x0 {
+                    draw_texture(0x196a4, 0x11, 0x583, 0x347, 0xe1, 0xb7, 0x16, 0x2a1)
+                    gfx_draw_color(0x196a4, 0x0, G[0xed05c], 0x0)
+                }
+                draw_texture(0x196a4 + 0x1, 0x11, 0x583, 0x400, 0xe1, 0x72, 0x16, 0x2e6)
+                gfx_draw_color(0x196a4 + 0x1, 0x0, G[0xed05c], G[0xe89e])
+                draw_texture(0x196a4 + 0x2, 0xd, 0x0, 0x0, 0xe1, 0xb7, 0x16, 0x2a1)
+                draw_texture(0x196a4 + 0x3, 0x11, 0x583, 0x276, 0x10e, 0xcf, -(0x1), 0x295)
+            }
+            goto draw_nameplate_2
+        }
+        G[0xecfcf] = 0x0
+    }
+draw_nameplate_2:
+    return
+}
+@guard sub init_adv_layer_slots {
+    G[0x3b47] = 0x4
+    G[0x3b48] = 0x5
+    G[0x3b49] = 0x6
+    G[0x3b4a] = 0x7
+    G[0x3b4b] = 0x8
+    G[0x3b4c] = 0x9
+    G[0x3b4d] = 0x2b
+    G[0x3b4e] = 0x35
+    G[0x3b4f] = 0x3f
+    G[0x3b50] = 0x2c
+    G[0x3b51] = 0x36
+    G[0x3b52] = 0x40
+    G[0x3b53] = 0x2d
+    G[0x3b54] = 0x37
+    G[0x3b55] = 0x41
+    G[0x3b56] = 0x2e
+    G[0x3b57] = 0x38
+    G[0x3b58] = 0x42
+    G[0x3b59] = 0x2f
+    G[0x3b5a] = 0x39
+    G[0x3b5b] = 0x43
+    G[0x3b5c] = 0x30
+    G[0x3b5d] = 0x3a
+    G[0x3b5e] = 0x44
+    G[0x3b5f] = 0x31
+    G[0x3b60] = 0x3b
+    G[0x3b61] = 0x45
+    G[0x3b62] = 0x32
+    G[0x3b63] = 0x3c
+    G[0x3b64] = 0x46
+    G[0x3b65] = 0x33
+    G[0x3b66] = 0x3d
+    G[0x3b67] = 0x47
+    return
+}
+@guard sub clear_message_text {
+    gfx_elem_erase(0x1976c, 0x3)
+    gfx_elem_erase(0x19a28, 0x1f4)
+    gfx_elem_erase(0x1a9c8, 0x64)
+    if G[0xe8a0] == 0x0 {
+        stop_voice(0x0)
+        stop_voice(0x1)
+        if G[0x4c06] == 0x0 {
+            stop_voice(0x2)
+        }
+    }
+    return
+}
+@guard sub clear_message_layer {
+    clear_message_text()
+    G[0x3b2b] = 0x0
+    return
+}
+@guard sub center_voice_pans {
+    set_voice_pan(0x0, 0x0)
+    set_voice_pan(0x1, 0x0)
+    set_voice_pan(0x2, 0x0)
+    return
+}
+@guard sub clear_weather {
+    if G[0x4c0b] {
+        G[0x4c0b] = 0x0
+        run SETWEATHER
+    }
+    return
+}
+// A layer's picture request G[0xecfd7] on layers 2 to 10 (G[0xecffa]) goes through the CSINIT chain
+// (csinit_chain_script_ids), which answers a scene picture's body (scene_picture_body) and face
+// (scene_picture_face); paste_standing_picture_face pastes the face on the body.
+@guard sub resolve_standing_picture {
+    if G[0xecffa] >= 0x2 && G[0xecffa] <= 0xa {
+        G[0x64ac48] = 0x0
+        for G[0xecfea] = 0x0; G[0xecfea] < 0x20 && G[0xfef4b] == 0x0; G[0xecfea] += 0x1 {
+            if G[0x64aca9][G[0xecfea]] {
+                run G[0x64aca9][G[0xecfea]]
+            }
+        }
+        if G[0xfef4b] {
+            if G[0xfef4c] {
+                G[0xe858][G[0xecffa]] = G[0xecfd7]
+            }
+            G[0xecfd7] = G[0xfef4b]
+        }
+    }
+    return
+}
+@guard sub place_layer_graphic {
+    op_0x21a(G[0xed000][G[0xecffa]], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed000][G[0xecffa]], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]])
+    if G[0xecffc] < 0x0 {
+        G[0xecffc] = G[0x3b47:0x3][G[0xecffa]][0x0]
+        if G[0xecffa] < 0xb {
+            G[0xed01b] = 0x640 / 0x2
+            G[0xed01c] = 0x384
+        }
+        set_gfx_geom3(G[0xed000][G[0xecffa]], G[0xed01b], G[0xed01c], G[0xed01d])
+    } else if G[0xecffa] < 0xb {
+        get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+        G[0xed01b] = G[0xed018] + G[0xecffd] / 0x2
+        G[0xed01c] = G[0xed019] + G[0xecffe]
+    }
+    G[0xecfff] = op_0x216(G[0xecffc])
+    if G[0xecfff] != G[0xecfd7] || G[0xecffa] == 0x1 {
+        set_texture(G[0xecfd7], G[0xecffc], -(0x1))
+    }
+    get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+    if G[0xecffa] < 0xb {
+        G[0xed018] = G[0xed01b] - G[0xecffd] / 0x2
+        G[0xed019] = G[0xed01c] - G[0xecffe]
+    } else {
+        G[0xed018] = 0x0
+        G[0xed019] = 0x0
+    }
+    draw_texture(G[0xed000][G[0xecffa]], G[0xecffc], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xed018], G[0xed019])
+    set_object_animation_detached(G[0xed000][G[0xecffa]], 0x0)
+    G[0x3b84][G[0xecffa]] = 0x0
+    G[0x3b98][G[0xecffa]] = 0x0
+    G[0x3bc0][G[0xecffa]] = 0x0
+    return
+}
+@guard sub paste_standing_picture_face {
+    if G[0xfef4c] {
+        set_texture(G[0xfef4c], 0x2a, -(0x1))
+        get_texture_size(0x2a, out G[0xecffd], out G[0xecffe])
+        copy_surface_rect(0x2a, G[0xecffc], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xfef4d], G[0xfef4e])
+        gfx_elem_release(0x2a)
+    }
+    G[0xfef4c] = 0x0
+    return
+}
+@guard sub begin_page_voice {
+    atomic {
+        G[0x3b2b] = 0x1
+        if G[0xe8a0] == 0x0 {
+            stop_voice(0x0)
+            stop_voice(0x1)
+            if G[0x4c06] == 0x0 {
+                stop_voice(0x2)
+            }
+        }
+    }
+    return
+}
+// The page's face (G[0xecfd7]) in texture slot 0xd, kept in G[0x3b2e]; clear_speaker_face releases it.
+@guard sub set_speaker_face {
+    if G[0xecfd7] < 0x0 {
+        clear_speaker_face()
+        goto set_speaker_face_1
+    }
+    if G[0x3b2e] != G[0xecfd7] {
+        G[0x3b2e] = G[0xecfd7]
+        if G[0x4c09] == 0x0 {
+            set_texture(G[0x3b2e], 0xd, -(0x1))
+        }
+    }
+set_speaker_face_1:
+    append_text_history_metadata(0xb, G[0x3b2e])
+    return
+}
+@guard sub show_speaker {
+    append_text_history_metadata(0x2, G[0x3b2a])
+    append_text_history_metadata(0x3, G[0x3b2d])
+    if G[0x13ac91] == 0x0 && G[0x64af09] == 0x0 && G[0x64af0b] == 0x0 && G[0x64af0a] == 0x0 {
+        if G[0x7bb9a][G[0x3b2a]] == 0x0 && G[0x3b2d] == 0x0 {
+            G[0x7bb9a][G[0x3b2a]] = 0x1
+            store_shared_profile_int(G[0x7bb9a][G[0x3b2a]])
+        }
+    }
+    if G[0x3b2a] < 0x0 {
+        G[0x1398ff] = 0x0
+        G[0x1398fe] = 0x0
+        goto show_speaker_1
+    }
+    G[0x1398ff] = G[0x138575][G[0x3b2a]]
+    if G[0x138d45][G[0x13895d][G[0x3b2a]]] {
+        G[0x1398fe] = G[0x138d45][G[0x13895d][G[0x3b2a]]]
+        goto show_speaker_1
+    }
+    if G[0x1398ff] == 0x1 {
+        G[0x1398fe] = 0x1
+        goto show_speaker_1
+    }
+    if G[0x1398ff] == 0x2 {
+        G[0x1398fe] = 0x2
+        goto show_speaker_1
+    }
+    G[0x1398fe] = 0x3
+show_speaker_1:
+    apply_speaker_text_style()
+    set_text_history_recording(0x0)
+    draw_speaker_name()
+    set_text_history_recording(0x1)
+    draw_nameplate()
+    set_auto_message_count_offset(0x2)
+    set_adv_text_cursor(0x1, 0x26 - 0x1f, 0xf)
+    return
+}
+@guard sub clear_speaker_face {
+    if G[0x3b2e] >= 0x0 {
+        G[0x3b2e] = -(0x1)
+        gfx_elem_release(0xd)
+    }
+    return
+}
+@guard sub clear_speaker {
+    G[0x3b2a] = -(0x1)
+    draw_nameplate()
+    if G[0x3b2a] < 0x0 {
+        G[0x1398ff] = 0x0
+        G[0x1398fe] = 0x0
+        goto clear_speaker_1
+    }
+    G[0x1398ff] = G[0x138575][G[0x3b2a]]
+    if G[0x138d45][G[0x13895d][G[0x3b2a]]] {
+        G[0x1398fe] = G[0x138d45][G[0x13895d][G[0x3b2a]]]
+        goto clear_speaker_1
+    }
+    if G[0x1398ff] == 0x1 {
+        G[0x1398fe] = 0x1
+        goto clear_speaker_1
+    }
+    if G[0x1398ff] == 0x2 {
+        G[0x1398fe] = 0x2
+        goto clear_speaker_1
+    }
+    G[0x1398fe] = 0x3
+clear_speaker_1:
+    apply_speaker_text_style()
+    set_auto_message_count_offset(0x0)
+    return
+}
+// look_up_event_cg walks the EVINIT chain (evinit_chain_script_ids) for the event CG cg_event_id (G[0xc145]) and
+// cg_variation (G[0xc146]); paste_event_cg_overlays draws pass cg_pass's (G[0xc147]) overlays and mark_event_cg_seen
+// marks the pass seen in the shared profile (cg_seen_bits).
+@guard sub mark_event_cg_seen {
+    if G[0xc146] > 0x0 && G[0xc147] > 0x0 {
+        G[0xc148:0xa][G[0xc145]][G[0xc146] - 0x1] = load_shared_profile_int()
+        G[0xc148:0xa][G[0xc145]][G[0xc146] - 0x1] = bit_set(G[0xc147] - 0x1)
+        store_shared_profile_int(G[0xc148:0xa][G[0xc145]][G[0xc146] - 0x1])
+    }
+    return
+}
+@guard sub look_up_event_cg {
+    zero_int_range(G[0xfed2b], 0x20)
+    zero_int_range(G[0xfed4b], 0xa0)
+    zero_int_range(G[0xfedeb], 0xa0)
+    zero_int_range(G[0xfee8b], 0xa0)
+    zero_int_range(G[0xfef2b], 0x20)
+    for G[0xecfea] = 0x0; G[0xecfea] < 0x20; G[0xecfea] += 0x1 {
+        if G[0x64ac89][G[0xecfea]] {
+            run G[0x64ac89][G[0xecfea]]
+        }
+    }
+    return
+}
+@guard sub paste_event_cg_overlays {
+    for G[0xecfea] = 0x0; G[0xecfea] < 0x5; G[0xecfea] += 0x1 {
+        if G[0xfed4b:0x5][G[0xc147]][G[0xecfea]] {
+            set_texture(G[0xfed4b:0x5][G[0xc147]][G[0xecfea]], 0x2a, -(0x1))
+            get_texture_size(0x2a, out G[0xecffd], out G[0xecffe])
+            copy_surface_rect(0x2a, G[0xecffc], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xfedeb:0x5][G[0xc147]][G[0xecfea]], G[0xfee8b:0x5][G[0xc147]][G[0xecfea]])
+            gfx_elem_release(0x2a)
+        }
+    }
+    return
+}
+@guard sub show_layer_graphic {
+    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]])
+    if G[0xecffc] < 0x0 {
+        place_layer_graphic()
+        gfx_blit_color(G[0xed000][G[0xecffa]], G[0xed01f], G[0xed020], 0xff, 0xffffff)
+        gfx_draw_color(G[0xed000][G[0xecffa]], 0x0, 0x0, 0xffffff)
+    } else {
+        gfx_draw_color(G[0xed000][G[0xecffa]], 0x2, -(0x1), -(0x1))
+        clone_gfx_object(G[0xed000][G[0xecffa]], G[0xed000][G[0xecffa]] + 0x1)
+        if G[0xecffa] < 0xb {
+            op_0x21a(G[0xed000][G[0xecffa]], out G[0xed018], out G[0xed019], out G[0xed01a])
+            op_0x218(G[0xed000][G[0xecffa]], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+            get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+            G[0xed01b] = G[0xed018] + G[0xecffd] / 0x2
+            G[0xed01c] = G[0xed019] + G[0xecffe]
+        }
+        if G[0xecffc] == G[0x3b47:0x3][G[0xecffa]][0x0] {
+            G[0xecffc] = G[0x3b47:0x3][G[0xecffa]][0x1]
+        } else {
+            G[0xecffc] = G[0x3b47:0x3][G[0xecffa]][0x0]
+        }
+        set_texture(G[0xecfd7], G[0xecffc], -(0x1))
+        get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+        if G[0xecffa] < 0xb {
+            G[0xed018] = G[0xed01b] - G[0xecffd] / 0x2
+            G[0xed019] = G[0xed01c] - G[0xecffe]
+        } else {
+            G[0xed018] = 0x0
+            G[0xed019] = 0x0
+        }
+        draw_texture(G[0xed000][G[0xecffa]], G[0xecffc], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xed018], G[0xed019])
+        create_texture(G[0x3b47:0x3][G[0xecffa]][0x2], 0x640, 0x384, 0x1)
+        queue_surface_alpha_transition(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], G[0xed000][G[0xecffa]] + 0x1, 0x1, G[0xed000][G[0xecffa]], 0x1, G[0xed01f], G[0xed020])
+        draw_texture(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], 0x0, 0x0, 0x640, 0x384, 0x0, 0x0)
+    }
+    return
+}
+@guard sub wipe_layer_graphic {
+    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]])
+    if G[0xecffc] < 0x0 {
+        place_layer_graphic()
+        gfx_draw_color(G[0xed000][G[0xecffa]], 0x2, 0xff, 0xffffff)
+        clone_gfx_object(G[0xed000][G[0xecffa]], G[0xed000][G[0xecffa]] + 0x1)
+        gfx_draw_color(G[0xed000][G[0xecffa]] + 0x1, 0x2, 0x0, 0xffffff)
+        goto wipe_layer_graphic_1
+    }
+    gfx_draw_color(G[0xed000][G[0xecffa]], 0x2, -(0x1), -(0x1))
+    clone_gfx_object(G[0xed000][G[0xecffa]], G[0xed000][G[0xecffa]] + 0x1)
+    if G[0xecffa] < 0xb {
+        op_0x21a(G[0xed000][G[0xecffa]], out G[0xed018], out G[0xed019], out G[0xed01a])
+        op_0x218(G[0xed000][G[0xecffa]], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+        get_texture_size(G[0xecffc], out G[0xeff43], out G[0xeff44])
+        G[0xed01b] = G[0xed018] + G[0xeff43] / 0x2
+        G[0xed01c] = G[0xed019] + G[0xeff44]
+    }
+    if G[0xecffc] == G[0x3b47:0x3][G[0xecffa]][0x0] {
+        G[0xecffc] = G[0x3b47:0x3][G[0xecffa]][0x1]
+    } else {
+        G[0xecffc] = G[0x3b47:0x3][G[0xecffa]][0x0]
+    }
+    set_texture(G[0xecfd7], G[0xecffc], -(0x1))
+    get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+    if G[0xecffa] < 0xb {
+        G[0xed018] = G[0xed01b] - G[0xecffd] / 0x2
+        G[0xed019] = G[0xed01c] - G[0xecffe]
+    } else {
+        G[0xed018] = 0x0
+        G[0xed019] = 0x0
+    }
+    draw_texture(G[0xed000][G[0xecffa]], G[0xecffc], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xed018], G[0xed019])
+    if G[0xecffd] < G[0xeff43] {
+        G[0xecffd] = G[0xeff43]
+    }
+    if G[0xecffe] < G[0xeff44] {
+        G[0xecffe] = G[0xeff44]
+    }
+    if G[0xecffa] < 0xb {
+        G[0xed018] = G[0xed01b] - G[0xecffd] / 0x2
+        G[0xed019] = G[0xed01c] - G[0xecffe]
+    }
+wipe_layer_graphic_1:
+    if G[0xed022] % 0x4 < 0x2 {
+        G[0xed023] = (0x640 - 0x1) / G[0xed023] + 0x1
+    } else {
+        G[0xed023] = (0x384 - 0x1) / G[0xed023] + 0x1
+    }
+    if G[0xecffd] > 0x640 {
+        G[0xecffd] = 0x640
+        G[0xed018] = 0x0
+    }
+    if G[0xecffe] > 0x384 {
+        G[0xecffe] = 0x384
+        G[0xed019] = 0x0
+    }
+    create_texture(G[0x3b47:0x3][G[0xecffa]][0x2], G[0xecffd], G[0xecffe], 0x1)
+    queue_patterned_surface_transition(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], G[0xed000][G[0xecffa]] + 0x1, 0x1, G[0xed000][G[0xecffa]], 0x1, G[0xed022], G[0xed023], G[0xed01f], G[0xed020])
+    draw_texture(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xed018], G[0xed019])
+    G[0xed024] = 0x1
+    return
+}
+@guard sub rewipe_layer_graphic {
+    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]])
+    if G[0xecffc] >= 0x0 {
+        G[0xecfd7] = op_0x216(G[0xecffc])
+        place_layer_graphic()
+        gfx_draw_color(G[0xed000][G[0xecffa]], 0x2, G[0xed021] * 0xff, 0xffffff)
+        clone_gfx_object(G[0xed000][G[0xecffa]], G[0xed000][G[0xecffa]] + 0x1)
+        gfx_draw_color(G[0xed000][G[0xecffa]] + 0x1, 0x2, (0x1 - G[0xed021]) * 0xff, 0xffffff)
+        if G[0xed022] % 0x4 < 0x2 {
+            G[0xed023] = (0x640 - 0x1) / G[0xed023] + 0x1
+        } else {
+            G[0xed023] = (0x384 - 0x1) / G[0xed023] + 0x1
+        }
+        if G[0xecffd] > 0x640 {
+            G[0xecffd] = 0x640
+            G[0xed018] = 0x0
+        }
+        if G[0xecffe] > 0x384 {
+            G[0xecffe] = 0x384
+            G[0xed019] = 0x0
+        }
+        create_texture(G[0x3b47:0x3][G[0xecffa]][0x2], G[0xecffd], G[0xecffe], 0x1)
+        queue_patterned_surface_transition(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], G[0xed000][G[0xecffa]] + 0x1, 0x1, G[0xed000][G[0xecffa]], 0x1, G[0xed022], G[0xed023], G[0xed01f], G[0xed020])
+        draw_texture(G[0xed000][G[0xecffa]] + 0x2, G[0x3b47:0x3][G[0xecffa]][0x2], 0x0, 0x0, G[0xecffd], G[0xecffe], G[0xed018], G[0xed019])
+        G[0xed024] = 0x1
+    }
+    return
+}
+@guard sub suspend_adv_skip_service_nested {
+    if G[0xed057] == 0x0 {
+        suspend_adv_skip_service()
+    }
+    G[0xed057] += 0x1
+    return
+}
+@guard sub resume_adv_skip_service_nested {
+    G[0xed057] -= 0x1
+    if G[0xed057] == 0x0 {
+        resume_adv_skip_service()
+    }
+    return
+}
+@guard sub publish_message_text {
+    gfx_elem_erase(0x19a28, 0x1f4)
+    gfx_elem_erase(0x1a9c8, 0x64)
+    if G[0xfaf] & G[0x3b2b] {
+        if G[0x0] == 0x2 {
+            publish_adv_text_layout(0x3)
+            goto publish_message_text_1
+        }
+        publish_adv_text_layout(0x1)
+        publish_adv_text_layout(0x2)
+    }
+publish_message_text_1:
+    return
+}
+@guard sub set_message_window_opacity {
+    G[0xed05c] = G[0xe8a3]
+    if G[0x0] == 0x1 {
+        G[0xecffc] = op_0x215(0x18a9c)
+        if G[0xecffc] >= 0x0 {
+            G[0xe86c] = op_0x216(G[0xecffc])
+            if G[0xe86c] {
+                G[0xed05c] = G[0xe8a4]
+            }
+        }
+    } else if G[0x0] == 0x2 {
+        G[0xed05c] = G[0xe8a5]
+    }
+    return
+}
+@guard sub apply_speaker_text_style {
+    G[0xed05a] = 0xffffff
+    G[0xed05b] = 0x0
+    if G[0xe8a1] & 0x3 {
+        if G[0xec93][G[0x1398fe]] >= 0x0 {
+            if G[0xe8a1] & 0x1 {
+                G[0xed05b] = G[0xec93][G[0x1398fe]]
+            }
+            if G[0xe8a1] & 0x2 {
+                G[0xed05a] = G[0xec93][G[0x1398fe]]
+            }
+        }
+    }
+    if G[0xe8a2] {
+        G[0xed058] = 0x3
+        G[0xed059] = 0x1
+    } else {
+        G[0xed058] = 0x1
+        G[0xed059] = 0x0
+        G[0xed05b] = G[0xed05a]
+    }
+    set_text_color(G[0xed05a])
+    set_text_effect_color(G[0xed05b])
+    set_text_render_mode(G[0xed058])
+    set_text_effect_offset(G[0xed059], G[0xed059])
+    return
+}
+@guard sub draw_speaker_name {
+    G[0xecfd0] = get_message_glyph_delay()
+    set_glyph_delay(0x0)
+    if (G[0xe8a6] & 0x1) == 0x1 && G[0x3b2d] == 0x0 {
+        GS[0xcaa] = set_string(GS[0xdc2d][G[0x3b2a]])
+    } else if G[0x3b2d] >= 0x0 && G[0x3b2d] < 0x6 {
+        GS[0xcaa] = set_string(GS[0xe015:0x6][G[0x3b2a]][G[0x3b2d]])
+    } else {
+        GS[0xcaa] = set_string("？？？？")
+    }
+    G[0x3b2c] = half_byte_string_length(GS[0xcaa])
+    set_font_size(0x1c)
+    show_text(0x2, GS[0xcaa])
+    set_font_size(0x1e)
+    set_glyph_delay(G[0xecfd0])
+    return
+}
+@guard sub start_background_voice {
+    stop_voice(0x2)
+    if G[0xe89c] == 0x0 {
+        set_voice_pan(0x2, 0x0)
+        if G[0x4c05] < 0x0 {
+            G[0x1398ff] = 0x0
+            G[0x1398fe] = 0x0
+            goto start_background_voice_1
+        }
+        G[0x1398ff] = G[0x138575][G[0x4c05]]
+        if G[0x138d45][G[0x13895d][G[0x4c05]]] {
+            G[0x1398fe] = G[0x138d45][G[0x13895d][G[0x4c05]]]
+            goto start_background_voice_1
+        }
+        if G[0x1398ff] == 0x1 {
+            G[0x1398fe] = 0x1
+            goto start_background_voice_1
+        }
+        if G[0x1398ff] == 0x2 {
+            G[0x1398fe] = 0x2
+            goto start_background_voice_1
+        }
+        G[0x1398fe] = 0x3
+    start_background_voice_1:
+        G[0x1398fd] = G[0x3741][G[0x1398fe]] == 0x1 || G[0x4c09] == 0x1 && G[0x1398ff] == 0x1 && (G[0xe898] & 0x1) == 0x1
+        if G[0x1398fd] == 0x0 {
+            arm_next_voice_volume(0x2, G[0xe8ab][G[0x1398fe]])
+            schedule_voice_playback_n(G[0x4c06], 0x3, 0x12c, 0x2)
+        }
+    }
+    return
+}
+// The rest of the library: erase layers 0 to 10 or 2 to 10 and release their pictures, show or hide the message window,
+// and the scenes' own effects, most on layer 10, which slide a picture (requested as a page's G[0xecfd7]) in or out.
+@guard sub clear_layers_0_to_10 {
+    gfx_elem_erase(G[0xed000], 0xa)
+    gfx_elem_release(G[0x3b47])
+    gfx_elem_release(G[0x3b48])
+    gfx_elem_release(G[0x3b49])
+    G[0x3b84] = 0x0
+    G[0x3b98] = 0x0
+    G[0x3bc0] = 0x0
+    G[0x3bfc] = 0x0
+    G[0xe858] = 0x0
+    if 0x0 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed001], 0xa)
+    gfx_elem_release(G[0x3b4a])
+    gfx_elem_release(G[0x3b4b])
+    gfx_elem_release(G[0x3b4c])
+    G[0x3b85] = 0x0
+    G[0x3b99] = 0x0
+    G[0x3bc1] = 0x0
+    G[0x3bfd] = 0x0
+    G[0xe859] = 0x0
+    if 0x1 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed002], 0xa)
+    gfx_elem_release(G[0x3b4d])
+    gfx_elem_release(G[0x3b4e])
+    gfx_elem_release(G[0x3b4f])
+    G[0x3b86] = 0x0
+    G[0x3b9a] = 0x0
+    G[0x3bc2] = 0x0
+    G[0x3bfe] = 0x0
+    G[0xe85a] = 0x0
+    if 0x2 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed003], 0xa)
+    gfx_elem_release(G[0x3b50])
+    gfx_elem_release(G[0x3b51])
+    gfx_elem_release(G[0x3b52])
+    G[0x3b87] = 0x0
+    G[0x3b9b] = 0x0
+    G[0x3bc3] = 0x0
+    G[0x3bff] = 0x0
+    G[0xe85b] = 0x0
+    if 0x3 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed004], 0xa)
+    gfx_elem_release(G[0x3b53])
+    gfx_elem_release(G[0x3b54])
+    gfx_elem_release(G[0x3b55])
+    G[0x3b88] = 0x0
+    G[0x3b9c] = 0x0
+    G[0x3bc4] = 0x0
+    G[0x3c00] = 0x0
+    G[0xe85c] = 0x0
+    if 0x4 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed005], 0xa)
+    gfx_elem_release(G[0x3b56])
+    gfx_elem_release(G[0x3b57])
+    gfx_elem_release(G[0x3b58])
+    G[0x3b89] = 0x0
+    G[0x3b9d] = 0x0
+    G[0x3bc5] = 0x0
+    G[0x3c01] = 0x0
+    G[0xe85d] = 0x0
+    if 0x5 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed006], 0xa)
+    gfx_elem_release(G[0x3b59])
+    gfx_elem_release(G[0x3b5a])
+    gfx_elem_release(G[0x3b5b])
+    G[0x3b8a] = 0x0
+    G[0x3b9e] = 0x0
+    G[0x3bc6] = 0x0
+    G[0x3c02] = 0x0
+    G[0xe85e] = 0x0
+    if 0x6 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed007], 0xa)
+    gfx_elem_release(G[0x3b5c])
+    gfx_elem_release(G[0x3b5d])
+    gfx_elem_release(G[0x3b5e])
+    G[0x3b8b] = 0x0
+    G[0x3b9f] = 0x0
+    G[0x3bc7] = 0x0
+    G[0x3c03] = 0x0
+    G[0xe85f] = 0x0
+    if 0x7 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed008], 0xa)
+    gfx_elem_release(G[0x3b5f])
+    gfx_elem_release(G[0x3b60])
+    gfx_elem_release(G[0x3b61])
+    G[0x3b8c] = 0x0
+    G[0x3ba0] = 0x0
+    G[0x3bc8] = 0x0
+    G[0x3c04] = 0x0
+    G[0xe860] = 0x0
+    if 0x8 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed009], 0xa)
+    gfx_elem_release(G[0x3b62])
+    gfx_elem_release(G[0x3b63])
+    gfx_elem_release(G[0x3b64])
+    G[0x3b8d] = 0x0
+    G[0x3ba1] = 0x0
+    G[0x3bc9] = 0x0
+    G[0x3c05] = 0x0
+    G[0xe861] = 0x0
+    if 0x9 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub clear_layers_2_to_10 {
+    gfx_elem_erase(G[0xed002], 0xa)
+    gfx_elem_release(G[0x3b4d])
+    gfx_elem_release(G[0x3b4e])
+    gfx_elem_release(G[0x3b4f])
+    G[0x3b86] = 0x0
+    G[0x3b9a] = 0x0
+    G[0x3bc2] = 0x0
+    G[0x3bfe] = 0x0
+    G[0xe85a] = 0x0
+    if 0x2 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed003], 0xa)
+    gfx_elem_release(G[0x3b50])
+    gfx_elem_release(G[0x3b51])
+    gfx_elem_release(G[0x3b52])
+    G[0x3b87] = 0x0
+    G[0x3b9b] = 0x0
+    G[0x3bc3] = 0x0
+    G[0x3bff] = 0x0
+    G[0xe85b] = 0x0
+    if 0x3 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed004], 0xa)
+    gfx_elem_release(G[0x3b53])
+    gfx_elem_release(G[0x3b54])
+    gfx_elem_release(G[0x3b55])
+    G[0x3b88] = 0x0
+    G[0x3b9c] = 0x0
+    G[0x3bc4] = 0x0
+    G[0x3c00] = 0x0
+    G[0xe85c] = 0x0
+    if 0x4 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed005], 0xa)
+    gfx_elem_release(G[0x3b56])
+    gfx_elem_release(G[0x3b57])
+    gfx_elem_release(G[0x3b58])
+    G[0x3b89] = 0x0
+    G[0x3b9d] = 0x0
+    G[0x3bc5] = 0x0
+    G[0x3c01] = 0x0
+    G[0xe85d] = 0x0
+    if 0x5 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed006], 0xa)
+    gfx_elem_release(G[0x3b59])
+    gfx_elem_release(G[0x3b5a])
+    gfx_elem_release(G[0x3b5b])
+    G[0x3b8a] = 0x0
+    G[0x3b9e] = 0x0
+    G[0x3bc6] = 0x0
+    G[0x3c02] = 0x0
+    G[0xe85e] = 0x0
+    if 0x6 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed007], 0xa)
+    gfx_elem_release(G[0x3b5c])
+    gfx_elem_release(G[0x3b5d])
+    gfx_elem_release(G[0x3b5e])
+    G[0x3b8b] = 0x0
+    G[0x3b9f] = 0x0
+    G[0x3bc7] = 0x0
+    G[0x3c03] = 0x0
+    G[0xe85f] = 0x0
+    if 0x7 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed008], 0xa)
+    gfx_elem_release(G[0x3b5f])
+    gfx_elem_release(G[0x3b60])
+    gfx_elem_release(G[0x3b61])
+    G[0x3b8c] = 0x0
+    G[0x3ba0] = 0x0
+    G[0x3bc8] = 0x0
+    G[0x3c04] = 0x0
+    G[0xe860] = 0x0
+    if 0x8 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed009], 0xa)
+    gfx_elem_release(G[0x3b62])
+    gfx_elem_release(G[0x3b63])
+    gfx_elem_release(G[0x3b64])
+    G[0x3b8d] = 0x0
+    G[0x3ba1] = 0x0
+    G[0x3bc9] = 0x0
+    G[0x3c05] = 0x0
+    G[0xe861] = 0x0
+    if 0x9 == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub show_message_window_150ms {
+    clear_message_layer()
+    begin_window_transition()
+    if 0x1 {
+        G[0x3b2a] = -(0x1)
+        G[0x3b2e] = -(0x1)
+    }
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xfaf] = 0x1
+    G[0xed020] = 0x96
+    fade_message_window()
+    present_window_transition()
+    return
+}
+@guard sub hide_message_window_150ms {
+    begin_window_transition()
+    if 0x0 {
+        G[0x3b2a] = -(0x1)
+        G[0x3b2e] = -(0x1)
+    }
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xfaf] = 0x0
+    G[0xed020] = 0x96
+    fade_message_window()
+    present_window_transition()
+    clear_message_layer()
+    return
+}
+@guard sub fade_out_bgm_and_hide_message_window_and_fade_to_black_1600ms {
+    fade_bgm(0x0 * 0x64, 0x7d0)
+    if 0x0 == 0x0 || 0x0 == 0x64 {
+        set_voice_bgm_duck_control(0x0)
+        G[0x3b46] = 0x0
+    } else {
+        set_voice_bgm_duck_control(0x1)
+        G[0x3b46] = 0x1
+    }
+    G[0x3b45] = 0x0
+    begin_window_transition()
+    if 0x0 {
+        G[0x3b2a] = -(0x1)
+        G[0x3b2e] = -(0x1)
+    }
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xfaf] = 0x0
+    G[0xed020] = 0x3e8
+    fade_message_window()
+    present_window_transition()
+    begin_window_transition()
+    GF[0x9] = mov_float(0x0)
+    GF[0xa] = mov_float(0x640)
+    GF[0xb] = mov_float(0x0)
+    GF[0xc] = mov_float(0x640)
+    GF[0xd] = mov_float(0x0)
+    GF[0xe] = mov_float(0x0)
+    GF[0xf] = mov_float(0x384)
+    GF[0x10] = mov_float(0x384)
+    create_polygon(0x19258, GF[0x9], GF[0xd], GF[0x11], G[0xeff65], G[0xeff69], GF[0x15], GF[0x19], 0x4, 0x0)
+    set_polygon_color(0x19258, 0x0, 0xff, 0x0)
+    G[0x4c00] = 0x0
+    G[0x4c01] = 0xff
+    G[0x4c02] = 0x0
+    G[0x4c03] = G[0x4c01]
+    G[0x4c04] = G[0x4c02]
+    if 0x1 {
+        set_polygon_color(0x19258, G[0x4c00], 0x0, G[0x4c04])
+        fade_polygon_color(0x19258, 0x0, 0x640, G[0x4c03], G[0x4c04])
+        G[0x4c01] = G[0x4c03]
+    } else {
+        fade_polygon_color(0x19258, 0x0, 0x640, 0x0, G[0x4c04])
+        G[0x4c01] = 0x0
+    }
+    G[0x4c02] = G[0x4c04]
+    G[0xed024] = 0x1
+    present_window_transition()
+    return
+}
+// Hides the message window over 1200 ms, fades the BGM out over 2400 ms and the screen to black over 2800 ms, clears
+// the layers and runs OP, the opening movie, then restores the window.
+@guard sub hide_message_window_1200ms_and_fade_to_black_2800ms_and_play_opening {
+    begin_window_transition()
+    if 0x0 {
+        G[0x3b2a] = -(0x1)
+        G[0x3b2e] = -(0x1)
+    }
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xfaf] = 0x0
+    G[0xed020] = 0x4b0
+    fade_message_window()
+    present_window_transition()
+    set_anim_clock(0x7d0)
+    mark_frame_yield()
+    fade_bgm(0x0 * 0x64, 0x960)
+    if 0x0 == 0x0 || 0x0 == 0x64 {
+        set_voice_bgm_duck_control(0x0)
+        G[0x3b46] = 0x0
+    } else {
+        set_voice_bgm_duck_control(0x1)
+        G[0x3b46] = 0x1
+    }
+    G[0x3b45] = 0x0
+    begin_window_transition()
+    GF[0x9] = mov_float(0x0)
+    GF[0xa] = mov_float(0x640)
+    GF[0xb] = mov_float(0x0)
+    GF[0xc] = mov_float(0x640)
+    GF[0xd] = mov_float(0x0)
+    GF[0xe] = mov_float(0x0)
+    GF[0xf] = mov_float(0x384)
+    GF[0x10] = mov_float(0x384)
+    create_polygon(0x19258, GF[0x9], GF[0xd], GF[0x11], G[0xeff65], G[0xeff69], GF[0x15], GF[0x19], 0x4, 0x0)
+    set_polygon_color(0x19258, 0x0, 0xff, 0x0)
+    G[0x4c00] = 0x0
+    G[0x4c01] = 0xff
+    G[0x4c02] = 0x0
+    G[0x4c03] = G[0x4c01]
+    G[0x4c04] = G[0x4c02]
+    if 0x1 {
+        set_polygon_color(0x19258, G[0x4c00], 0x0, G[0x4c04])
+        fade_polygon_color(0x19258, 0x0, 0xaf0, G[0x4c03], G[0x4c04])
+        G[0x4c01] = G[0x4c03]
+    } else {
+        fade_polygon_color(0x19258, 0x0, 0xaf0, 0x0, G[0x4c04])
+        G[0x4c01] = 0x0
+    }
+    G[0x4c02] = G[0x4c04]
+    G[0xed024] = 0x1
+    present_window_transition()
+    stop_bgm()
+    reset_message_voice_state()
+    sfx_release(G[0xecfe0])
+    sfx_release(G[0xecfe1])
+    sfx_release(G[0xecfe2])
+    sfx_release(G[0xecfe3])
+    sfx_release(0x9)
+    G[0x3b44] = 0x0
+    G[0x4c07] = 0x0
+    clear_layers_0_to_10()
+    set_anim_clock(0x7d0)
+    mark_frame_yield()
+    cancel_hotspot_wait()
+    run OP
+    if G[0xecfdd] {
+        atomic {
+            redraw_message_window()
+            present_frame()
+            G[0xecfdd] = 0x0
+        }
+    }
+    coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+    register_adv_hotspots()
+    mark_save_resume_frame()
+    set_anim_clock(0x5dc)
+    mark_frame_yield()
+    return
+}
+@guard sub fade_out_layers_2_to_4_and_hide_message_window_300ms {
+    begin_window_transition()
+    atomic {
+        if 0x0 {
+            gfx_blit_color(G[0xed002], 0x0, 0x12c, 0xff, 0xffffff)
+            gfx_draw_color(G[0xed002], 0x0, 0x0, 0xffffff)
+        } else {
+            gfx_blit_color(G[0xed002], 0x0, 0x12c, 0x0, -(0x1))
+        }
+        G[0xed024] = 0x1
+    }
+    atomic {
+        if 0x0 {
+            gfx_blit_color(G[0xed003], 0x0, 0x12c, 0xff, 0xffffff)
+            gfx_draw_color(G[0xed003], 0x0, 0x0, 0xffffff)
+        } else {
+            gfx_blit_color(G[0xed003], 0x0, 0x12c, 0x0, -(0x1))
+        }
+        G[0xed024] = 0x1
+    }
+    atomic {
+        if 0x0 {
+            gfx_blit_color(G[0xed004], 0x0, 0x12c, 0xff, 0xffffff)
+            gfx_draw_color(G[0xed004], 0x0, 0x0, 0xffffff)
+        } else {
+            gfx_blit_color(G[0xed004], 0x0, 0x12c, 0x0, -(0x1))
+        }
+        G[0xed024] = 0x1
+    }
+    if 0x0 {
+        G[0x3b2a] = -(0x1)
+        G[0x3b2e] = -(0x1)
+    }
+    G[0xfaf] = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplate()
+    G[0xfaf] = 0x0
+    G[0xed020] = 0x12c
+    fade_message_window()
+    present_window_transition()
+    return
+}
+@guard sub reveal_screen_in_staggered_strips {
+    begin_window_transition()
+    create_texture(0x1, 0x640, 0x384, 0x2)
+    select_render_target(0x1)
+    clear_render_target()
+    present_frame()
+    select_render_target(-(0x1))
+    gfx_elem_erase(0x19258, 0x1)
+    G[0x4c00] = 0x0
+    G[0x4c01] = 0x0
+    G[0x4c02] = 0x0
+    G[0x4c03] = G[0x4c01]
+    G[0x4c04] = G[0x4c02]
+    if G[0xfb3] == 0x0 || G[0x0] == 0x1 && G[0xecfdc] == 0x0 {
+        create_texture(0x2, 0x640, 0x384, 0x2)
+        select_render_target(0x2)
+        clear_render_target()
+    }
+    present_frame()
+    if G[0xfb3] == 0x0 || G[0x0] == 0x1 && G[0xecfdc] == 0x0 {
+        select_render_target(-(0x1))
+        draw_texture(0x30d40, 0x1, 0x0, 0x0, 0x640, 0x384, 0x0, 0x0)
+        reveal_surface_staggered_strips(0x2, 0x10, 0x40, 0x0)
+        gfx_elem_erase(0x30d40, 0x1)
+        gfx_elem_release(0x2)
+    }
+    gfx_elem_release(0x1)
+    present_window_transition()
+    return
+}
+@guard sub get_layer_anchor {
+    G[0xecffc] = op_0x215(G[0xed000][G[0xecffa]])
+    if G[0xecffc] < 0x0 {
+        if G[0xecffa] < 0xb {
+            G[0xed01b] = 0x640 / 0x2
+            G[0xed01c] = 0x384
+        } else {
+            G[0xed01b] = 0x0
+            G[0xed01c] = 0x0
+        }
+        goto get_layer_anchor_1
+    }
+    op_0x21a(G[0xed000][G[0xecffa]], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed000][G[0xecffa]], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    get_texture_size(G[0xecffc], out G[0xecffd], out G[0xecffe])
+    if G[0xed01e] == 0x0 {
+        G[0xed01b] = G[0xed018]
+        G[0xed01c] = G[0xed019]
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x1 {
+        G[0xed01b] = G[0xed018] + G[0xecffd] / 0x2
+        G[0xed01c] = G[0xed019]
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x2 {
+        G[0xed01b] = G[0xed018] + G[0xecffd]
+        G[0xed01c] = G[0xed019]
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x3 {
+        G[0xed01b] = G[0xed018]
+        G[0xed01c] = G[0xed019] + G[0xecffe] / 0x2
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x4 {
+        G[0xed01b] = G[0xed018] + G[0xecffd] / 0x2
+        G[0xed01c] = G[0xed019] + G[0xecffe] / 0x2
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x5 {
+        G[0xed01b] = G[0xed018] + G[0xecffd]
+        G[0xed01c] = G[0xed019] + G[0xecffe] / 0x2
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x6 {
+        G[0xed01b] = G[0xed018]
+        G[0xed01c] = G[0xed019] + G[0xecffe]
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x7 {
+        G[0xed01b] = G[0xed018] + G[0xecffd] / 0x2
+        G[0xed01c] = G[0xed019] + G[0xecffe]
+        goto get_layer_anchor_1
+    }
+    if G[0xed01e] == 0x8 {
+        G[0xed01b] = G[0xed018] + G[0xecffd]
+        G[0xed01c] = G[0xed019] + G[0xecffe]
+    }
+get_layer_anchor_1:
+    G[0xed01d] = 0x0
+    return
+}
+@guard sub slide_in_picture_0x64_on_layer_10_from_left_300ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x64
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += -(0x528) - G[0xed01b]
+    G[0xed019] += 0x384 - G[0xed01c]
+    G[0xed01b] = -(0x528)
+    G[0xed01c] = 0x384
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x12c, 0x320 - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    return
+}
+@guard sub slide_in_picture_0x64_on_layer_10_from_right_300ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x64
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += 0xb68 - G[0xed01b]
+    G[0xed019] += 0x384 - G[0xed01c]
+    G[0xed01b] = 0xb68
+    G[0xed01c] = 0x384
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x12c, 0x320 - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    return
+}
+@guard sub slide_out_layer_10_right_300ms {
+    begin_window_transition()
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x12c, 0xb68 - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub slide_out_layer_10_left_300ms {
+    begin_window_transition()
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x12c, -(0x528) - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub show_picture_0x64_on_layer_10_and_slide_out_right_500ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x64
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += 0x320 - G[0xed01b]
+    G[0xed019] += 0x384 - G[0xed01c]
+    G[0xed01b] = 0x320
+    G[0xed01c] = 0x384
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    gfx_elem_erase(0x19258, 0x1)
+    G[0x4c00] = 0x0
+    G[0x4c01] = 0x0
+    G[0x4c02] = 0x0
+    G[0x4c03] = G[0x4c01]
+    G[0x4c04] = G[0x4c02]
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x1f4, 0xb68 - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub show_picture_0x64_on_layer_10_and_slide_out_left_500ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x64
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += 0x320 - G[0xed01b]
+    G[0xed019] += 0x384 - G[0xed01c]
+    G[0xed01b] = 0x320
+    G[0xed01c] = 0x384
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    gfx_elem_erase(0x19258, 0x1)
+    G[0x4c00] = 0x0
+    G[0x4c01] = 0x0
+    G[0x4c02] = 0x0
+    G[0x4c03] = G[0x4c01]
+    G[0x4c04] = G[0x4c02]
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x1f4, -(0x528) - G[0xed01b], 0x384 - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+@guard sub slide_in_picture_0x11f_on_layer_10_from_below_400ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x11f
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += 0x320 - G[0xed01b]
+    G[0xed019] += 0x954 - G[0xed01c]
+    G[0xed01b] = 0x320
+    G[0xed01c] = 0x954
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x190, 0x320 - G[0xed01b], 0x4aa - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    return
+}
+@guard sub slide_in_picture_0x11f_on_layer_10_from_above_400ms {
+    begin_window_transition()
+    atomic {
+        G[0xecffa] = 0xa
+        G[0xecfd7] = 0x11f
+        G[0xfef4b] = 0x0
+        G[0xfef4c] = 0x0
+        G[0xe858][G[0xecffa]] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    gfx_set_scale_current(G[0xed00a], 0x32 + 0x64, 0x32 + 0x64, 0x64)
+    op_0x21a(G[0xed00a], out G[0xed018], out G[0xed019], out G[0xed01a])
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    G[0xed018] += 0x320 - G[0xed01b]
+    G[0xed019] += -G[0xed01c]
+    G[0xed01b] = 0x320
+    G[0xed01c] = 0x0
+    set_gfx_geom3_b(G[0xed00a], G[0xed018], G[0xed019], G[0xed01a])
+    set_gfx_geom3(G[0xed00a], G[0xed01b], G[0xed01c], G[0xed01d])
+    set_current_translation(G[0xed00a], 0x0, 0x0, 0x0)
+    gfx_draw_color(G[0xed00a], 0x0, 0xff, 0x0)
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x190, 0x320 - G[0xed01b], 0x4aa - G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    return
+}
+@guard sub slide_out_layer_10_up_400ms {
+    begin_window_transition()
+    op_0x218(G[0xed00a], out G[0xed01b], out G[0xed01c], out G[0xed01d])
+    set_anim_transform_abs(G[0xed00a], 0x0, 0x190, 0x320 - G[0xed01b], -G[0xed01c], 0x0)
+    G[0xed024] = 0x1
+    present_window_transition()
+    gfx_elem_erase(G[0xed00a], 0xa)
+    gfx_elem_release(G[0x3b65])
+    gfx_elem_release(G[0x3b66])
+    gfx_elem_release(G[0x3b67])
+    G[0x3b8e] = 0x0
+    G[0x3ba2] = 0x0
+    G[0x3bca] = 0x0
+    G[0x3c06] = 0x0
+    G[0xe862] = 0x0
+    if 0xa == 0x1 {
+        G[0xc145] = 0x0
+        G[0xc146] = 0x0
+    }
+    return
+}
+// The SG scenes' centred text: text layout 1's rows centred on x 410 (set_adv_text_row_alignment mode 1) in a batch.
+@guard sub begin_centred_text_batch {
+    set_adv_text_row_alignment(0x1, 0x1, 0x19a)
+    begin_adv_text_batch()
+    return
+}
+@guard sub end_centred_text_batch {
+    end_adv_text_batch()
+    wait_for_input(0x0)
+    end_text_line(0x0)
+    set_adv_text_row_alignment(0x1, 0x0, 0x0)
+    clear_message_layer()
+    return
+}
+// Leave a scene for TOWN (game mode 6) or DEAL (7), keeping the mode before it in G[0x2]; a stage in play
+// (field_active, G[0xf082]) ends, won (G[0x3b1a9b] 1).
+@guard sub switch_to_town_mode {
+    G[0x2] = G[0x0]
+    G[0x0] = 0x6
+    G[0x1] = 0x0
+    if G[0xf082] {
+        G[0xf082] = 0x0
+        G[0x3b1a9b] = 0x1
+    }
+    return
+}
+@guard sub switch_to_deal_mode {
+    G[0x2] = G[0x0]
+    G[0x0] = 0x7
+    G[0x1] = 0x0
+    if G[0xf082] {
+        G[0xf082] = 0x0
+        G[0x3b1a9b] = 0x1
+    }
+    return
+}
+// money (G[0x80637]) += G[0xeff43], kept within 0 to 999,999,999.
+@guard sub add_money {
+    G[0x80637] += G[0xeff43]
+    if G[0x80637] < 0x0 {
+        G[0x80637] = 0x0
+    }
+    if G[0x80637] > 0x3b9ac9ff {
+        G[0x80637] = 0x3b9ac9ff
+    }
+    return
+}

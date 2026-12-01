@@ -3705,6 +3705,9 @@
         "unit_stat_growth": [0, 0, 1]
       },
       "unnamed": [48, 27, 6],
+      "patch_points": {
+        "labyrinth.experience.after_calculation": "0x26a"
+      },
       "waits": {
         "mark-frame-yield": 1,
         "run-timed-callback-sequence": 1
@@ -4076,6 +4079,7 @@
         "stage_event_entry_flags": [0, 0, 1],
         "stage_floor_numbers": [0, 0, 1],
         "stage_labyrinth_ids": [0, 0, 2],
+        "stage_result": [0, 1, 0],
         "system_mode": [14, 2, 0],
         "system_next_mode": [0, 2, 0],
         "tutorial_id": [0, 2, 0],
@@ -4094,7 +4098,7 @@
         "world_map_scroll_y": [16, 9, 0],
         "world_map_selected_entry": [1, 1, 0]
       },
-      "unnamed": [59, 48, 24],
+      "unnamed": [59, 47, 24],
       "waits": {
         "mark-frame-yield": 5,
         "sleep": 1
@@ -5853,6 +5857,7 @@
         "scjump_chain_script_ids": [0, 0, 2],
         "scjump_context_id": [0, 1, 0],
         "shop_in_play": [0, 1, 0],
+        "stage_result": [0, 1, 0],
         "system_mode": [4, 1, 0],
         "system_next_mode": [0, 2, 0],
         "town_site_in_play": [8, 0, 0],
@@ -5863,7 +5868,7 @@
         "town_site_shops": [0, 0, 1],
         "town_site_voices": [0, 0, 1]
       },
-      "unnamed": [4, 17, 6]
+      "unnamed": [4, 16, 6]
     },
     "DEBUG.BIN": {
       "id": 23054,
@@ -6041,6 +6046,7 @@
         "new_game_difficulty": [0, 1, 0],
         "scene_played_flags": [0, 1, 0],
         "skill_categories": [0, 0, 1],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 1, 0],
         "style_names": [0, 0, 1],
         "system_mode": [5, 1, 0],
@@ -6049,7 +6055,7 @@
         "unit_pictures": [0, 0, 1],
         "unit_skills": [0, 1, 0]
       },
-      "unnamed": [0, 14, 0]
+      "unnamed": [0, 13, 0]
     },
     "DEBUGFIELD2.BIN": {
       "id": 23051,
@@ -6079,6 +6085,7 @@
         "join_unit_ids": [0, 1, 0],
         "new_game_difficulty": [0, 1, 0],
         "skill_categories": [0, 0, 1],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 1, 0],
         "style_names": [0, 0, 1],
         "system_mode": [5, 1, 0],
@@ -6086,7 +6093,7 @@
         "tutorials_off": [0, 1, 0],
         "unit_pictures": [0, 0, 1]
       },
-      "unnamed": [0, 13, 0]
+      "unnamed": [0, 12, 0]
     },
     "DEBUGWORLD.BIN": {
       "id": 23049,
@@ -7440,6 +7447,7 @@
         "stage_object_use_counts": [0, 0, 6],
         "stage_object_use_story_flags_by_side": [0, 0, 2],
         "stage_occupation": [0, 0, 5],
+        "stage_result": [14, 10, 0],
         "stage_side_alliances": [8, 0, 19],
         "stage_sortie_limits": [0, 0, 1],
         "stage_treat_as_cleared_flags": [0, 0, 3],
@@ -7467,7 +7475,12 @@
         "world_area_in_play": [1, 1, 0],
         "world_area_kinds": [0, 0, 1]
       },
-      "unnamed": [1545, 514, 1373],
+      "unnamed": [1531, 504, 1373],
+      "patch_points": {
+        "labyrinth.stage.after_ready_handlers": "0xcf3",
+        "labyrinth.stage.after_round_handlers": "0xc843",
+        "labyrinth.stage.after_close_handlers": "0x11a89"
+      },
       "waits": {
         "mark-frame-yield": 41,
         "sleep": 1
@@ -9349,6 +9362,9 @@
         "voice_volumes": [0, 0, 1]
       },
       "unnamed": [21, 21, 4],
+      "patch_points": {
+        "labyrinth.shop.after_loader": "0xab0"
+      },
       "waits": {
         "mark-frame-yield": 2,
         "sleep": 1
@@ -11318,6 +11334,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 362],
+        "stage_result": [0, 3, 0],
         "style_in_play": [0, 1, 0],
         "system_mode": [564, 5, 0],
         "system_next_mode": [0, 3, 0],
@@ -11329,7 +11346,7 @@
         "voice_settings_by_character": [0, 0, 362],
         "voice_volumes": [0, 0, 179]
       },
-      "unnamed": [3976, 3647, 260],
+      "unnamed": [3976, 3644, 260],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 11,
@@ -11419,6 +11436,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 662],
+        "stage_result": [0, 1, 0],
         "system_mode": [665, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -11430,7 +11448,7 @@
         "voice_volumes": [0, 0, 329],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [6505, 5662, 377],
+      "unnamed": [6505, 5661, 377],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 23,
@@ -11519,6 +11537,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 778],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 2, 0],
         "system_mode": [575, 2, 0],
         "system_next_mode": [0, 1, 0],
@@ -11531,7 +11550,7 @@
         "voice_volumes": [0, 0, 387],
         "world_area_in_play": [0, 2, 0]
       },
-      "unnamed": [7320, 6186, 403],
+      "unnamed": [7320, 6185, 403],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -11623,6 +11642,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 920],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 22, 0],
         "system_mode": [749, 2, 0],
         "system_next_mode": [0, 1, 0],
@@ -11635,7 +11655,7 @@
         "voice_volumes": [0, 0, 458],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [8722, 7274, 500],
+      "unnamed": [8722, 7273, 500],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
@@ -11724,6 +11744,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 688],
+        "stage_result": [0, 1, 0],
         "system_mode": [525, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -11735,7 +11756,7 @@
         "voice_volumes": [0, 0, 342],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [6218, 4986, 326],
+      "unnamed": [6218, 4985, 326],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -11825,6 +11846,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 620],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 1, 0],
         "system_mode": [550, 2, 0],
         "system_next_mode": [0, 1, 0],
@@ -11837,7 +11859,7 @@
         "voice_volumes": [0, 0, 308],
         "world_area_in_play": [0, 2, 0]
       },
-      "unnamed": [5848, 4862, 309],
+      "unnamed": [5848, 4861, 309],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -11928,6 +11950,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 568],
+        "stage_result": [0, 1, 0],
         "system_mode": [571, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -11939,7 +11962,7 @@
         "voice_volumes": [0, 0, 282],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [5624, 4626, 283],
+      "unnamed": [5624, 4625, 283],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
@@ -12025,6 +12048,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 440],
+        "stage_result": [0, 1, 0],
         "system_mode": [350, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -12036,7 +12060,7 @@
         "voice_volumes": [0, 0, 218],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [4335, 3468, 225],
+      "unnamed": [4335, 3467, 225],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -12123,6 +12147,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 1432],
+        "stage_result": [0, 2, 0],
         "system_mode": [1209, 3, 0],
         "system_next_mode": [0, 2, 0],
         "text_edge_on": [1, 0, 0],
@@ -12134,7 +12159,7 @@
         "voice_volumes": [0, 0, 714],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [12628, 9906, 525],
+      "unnamed": [12628, 9904, 525],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 24,
@@ -12220,6 +12245,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 722],
+        "stage_result": [0, 1, 0],
         "system_mode": [559, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -12231,7 +12257,7 @@
         "voice_volumes": [0, 0, 359],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [6868, 5644, 358],
+      "unnamed": [6868, 5643, 358],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12314,6 +12340,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 1100],
+        "stage_result": [0, 2, 0],
         "system_mode": [823, 3, 0],
         "system_next_mode": [0, 2, 0],
         "text_edge_on": [1, 0, 0],
@@ -12325,7 +12352,7 @@
         "voice_volumes": [0, 0, 548],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [9895, 7816, 444],
+      "unnamed": [9895, 7814, 444],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
@@ -12409,6 +12436,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 464],
+        "stage_result": [0, 1, 0],
         "system_mode": [476, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -12419,7 +12447,7 @@
         "voice_settings_by_character": [0, 0, 464],
         "voice_volumes": [0, 0, 230]
       },
-      "unnamed": [4661, 3723, 323],
+      "unnamed": [4661, 3722, 323],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -12508,6 +12536,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 884],
+        "stage_result": [0, 4, 0],
         "system_mode": [687, 5, 0],
         "system_next_mode": [0, 4, 0],
         "text_edge_on": [1, 0, 0],
@@ -12518,7 +12547,7 @@
         "voice_settings_by_character": [0, 0, 884],
         "voice_volumes": [0, 0, 440]
       },
-      "unnamed": [8010, 6355, 376],
+      "unnamed": [8010, 6351, 376],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12614,6 +12643,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 1146],
+        "stage_result": [0, 2, 0],
         "style_in_play": [0, 22, 0],
         "system_mode": [943, 3, 0],
         "system_next_mode": [0, 2, 0],
@@ -12625,7 +12655,7 @@
         "voice_settings_by_character": [0, 0, 1146],
         "voice_volumes": [0, 0, 571]
       },
-      "unnamed": [10453, 8604, 619],
+      "unnamed": [10453, 8602, 619],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 20,
@@ -12891,6 +12921,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 370],
+        "stage_result": [0, 1, 0],
         "system_mode": [366, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -12901,7 +12932,7 @@
         "voice_settings_by_character": [0, 0, 370],
         "voice_volumes": [0, 0, 183]
       },
-      "unnamed": [3951, 3284, 285],
+      "unnamed": [3951, 3283, 285],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -13175,6 +13206,7 @@
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 1158],
         "stage_bgm_id": [0, 1, 0],
+        "stage_result": [0, 5, 0],
         "system_mode": [1011, 6, 0],
         "system_next_mode": [0, 5, 0],
         "text_edge_on": [1, 0, 0],
@@ -13186,7 +13218,7 @@
         "voice_volumes": [0, 0, 577],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [10299, 8266, 466],
+      "unnamed": [10299, 8261, 466],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -13920,6 +13952,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 164],
+        "stage_result": [0, 2, 0],
         "system_mode": [194, 3, 0],
         "system_next_mode": [0, 2, 0],
         "text_edge_on": [1, 0, 0],
@@ -13930,7 +13963,7 @@
         "voice_settings_by_character": [0, 0, 164],
         "voice_volumes": [0, 0, 80]
       },
-      "unnamed": [2035, 1816, 171],
+      "unnamed": [2035, 1814, 171],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -14021,6 +14054,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 830],
+        "stage_result": [0, 1, 0],
         "style_in_play": [0, 2, 0],
         "system_mode": [800, 2, 0],
         "system_next_mode": [0, 1, 0],
@@ -14034,7 +14068,7 @@
         "voice_volumes": [0, 0, 413],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [7477, 5882, 343],
+      "unnamed": [7477, 5881, 343],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -14320,6 +14354,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 226],
+        "stage_result": [0, 1, 0],
         "system_mode": [244, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -14330,7 +14365,7 @@
         "voice_settings_by_character": [0, 0, 226],
         "voice_volumes": [0, 0, 111]
       },
-      "unnamed": [2511, 2099, 159],
+      "unnamed": [2511, 2098, 159],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -14412,6 +14447,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 142],
+        "stage_result": [0, 1, 0],
         "system_mode": [201, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -14422,7 +14458,7 @@
         "voice_settings_by_character": [0, 0, 142],
         "voice_volumes": [0, 0, 69]
       },
-      "unnamed": [1798, 1470, 133],
+      "unnamed": [1798, 1469, 133],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -14506,6 +14542,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 410],
+        "stage_result": [0, 2, 0],
         "system_mode": [390, 3, 0],
         "system_next_mode": [0, 2, 0],
         "text_edge_on": [1, 0, 0],
@@ -14517,7 +14554,7 @@
         "voice_volumes": [0, 0, 203],
         "world_area_in_play": [0, 1, 0]
       },
-      "unnamed": [4165, 3494, 257],
+      "unnamed": [4165, 3492, 257],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -14600,6 +14637,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 242],
+        "stage_result": [0, 1, 0],
         "system_mode": [309, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -14610,7 +14648,7 @@
         "voice_settings_by_character": [0, 0, 242],
         "voice_volumes": [0, 0, 119]
       },
-      "unnamed": [2715, 2332, 175],
+      "unnamed": [2715, 2331, 175],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -15223,6 +15261,7 @@
         "speaker_name_plate": [2, 3, 0],
         "speaker_named_flags": [0, 0, 3],
         "speaker_voice_characters": [0, 0, 14],
+        "stage_result": [0, 1, 0],
         "system_mode": [26, 2, 0],
         "system_next_mode": [0, 1, 0],
         "text_edge_on": [1, 0, 0],
@@ -15233,7 +15272,7 @@
         "voice_settings_by_character": [0, 0, 14],
         "voice_volumes": [0, 0, 5]
       },
-      "unnamed": [528, 427, 75],
+      "unnamed": [528, 426, 75],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -17509,6 +17548,7 @@
         "stage_object_restored_flags": [0, 0, 1],
         "stage_object_type_ids": [0, 0, 3],
         "stage_occupation": [0, 0, 3],
+        "stage_result": [0, 1, 0],
         "stage_select_numbers": [0, 0, 3],
         "stage_sort_keys": [0, 0, 1],
         "stage_treat_as_cleared_flags": [0, 0, 2],
@@ -17530,7 +17570,7 @@
         "world_area_names": [0, 0, 1],
         "world_area_pictures": [0, 0, 1]
       },
-      "unnamed": [43, 42, 13],
+      "unnamed": [43, 41, 13],
       "waits": {
         "sleep": 1
       }
@@ -18215,7 +18255,10 @@
         "stage_victory_capture_object_slots": [0, 0, 2],
         "stinit_chain_script_ids": [0, 0, 2]
       },
-      "unnamed": [0, 11, 2]
+      "unnamed": [0, 11, 2],
+      "patch_points": {
+        "labyrinth.stage.after_loader": "0x185"
+      }
     },
     "SETSTAGEFLAG.BIN": {
       "id": 22989,
@@ -24568,6 +24611,7 @@
         "speaker_ct_pictures": [0, 0, 2],
         "stage_availability_bits": [0, 0, 1],
         "stage_labyrinth_ids": [0, 0, 1],
+        "stage_result": [0, 2, 0],
         "system_mode": [14, 3, 0],
         "system_next_mode": [0, 4, 0],
         "town_background": [1, 1, 0],
@@ -24592,7 +24636,10 @@
         "tutorial_id": [0, 4, 0],
         "tutorials_off": [2, 0, 0]
       },
-      "unnamed": [19, 30, 10],
+      "unnamed": [19, 28, 10],
+      "patch_points": {
+        "labyrinth.town.after_loader": "0x2a5"
+      },
       "waits": {
         "mark-frame-yield": 4,
         "sleep": 1

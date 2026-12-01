@@ -22,7 +22,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P2 (boots) | none | none yet |
+| Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P2 (boots) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
@@ -175,19 +175,19 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `labyrinth` (`--game labyrinth`) |
 | Title | Amayui Labyrinth Meister (天結いラビリンスマイスター) |
-| Support | play P2 (boots); modding none |
+| Support | play P2 (boots); modding M3 (base mod) |
 | Engine build | AGE `4.85Q` |
 | Engine ABI | `SYS4485` |
 | Catalog revision | `S4IC485` |
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/labyrinth/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/labyrinth/` of the engine's data folder) |
-| OMS modules | `labyrinth.globals`, `labyrinth.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `labyrinth.globals`, `labyrinth.scripts` (generated); `labyrinth.adv` ([its source in `labyrinth-base`](../../../mods/labyrinth-base/oms/adv.oms)) |
+| Speakers | 49 in `labyrinth.adv`'s `enum speaker` |
 | Tables | `scene[10000]` (5 fields), `room_guide[20]` (6 fields), `cg_gallery_entry[10000]` (5 fields), `replay[400]` (3 fields), `music[100]` (5 fields), `bgm_position[100]` (1 fields), `option_item[4000]` (4 fields), `option_control[8000]` (5 fields), `option_page[40]` (1 fields), `new_game_option[40]` (3 fields), `objective[1000]` (9 fields), `glossary_entry[1000]` (6 fields), `character_profile[1000]` (9 fields), `battle_info[1000]` (5 fields), `tutorial[1000]` (2 fields), `unit[1000]` (39 fields), `speaker[1000]` (4 fields), `voice_setting[1000]` (8 fields), `style[3000]` (9 fields), `bond[400]` (10 fields), `class_change[1]` (6 fields), `item[5000]` (26 fields), `item_category[28]` (3 fields), `skill[1000]` (28 fields), `skill_category[15]` (2 fields), `condition[30]` (11 fields), `element[8]` (1 fields), `race[16]` (2 fields), `affinity_level[12]` (2 fields), `battle_animation[1000]` (3 fields), `routine[1000]` (14 fields), `world_area[100]` (6 fields), `world_area_setting[100]` (3 fields), `ornament[100]` (19 fields), `town_setting[1]` (2 fields), `town_site[30]` (12 fields), `shop_offer[200]` (2 fields), `recipe[1000]` (9 fields), `equipment_growth[5000]` (9 fields), `fortune[100]` (6 fields), `labyrinth[100]` (1 fields), `stage_catalog[1000]` (12 fields), `stage_object[50]` (12 fields), `stage_enemy[50]` (15 fields), `stage_deploy_point[20]` (6 fields), `terrain[40]` (9 fields), `object_type[100]` (21 fields), `hall_art[1000]` (9 fields), `dig_table[200]` (3 fields), `card[200]` (13 fields), `card_list_entry[100]` (2 fields), `mission[5000]` (11 fields), `genma_point[1000]` (3 fields), `genma_panel[1000]` (13 fields) ([reference](../../global-reference-labyrinth.md)) |
-| Named patch points | `labyrinth.boot.data_layered`, `labyrinth.boot.data_ready` ([reference](../../patch-point-reference-labyrinth.md)) |
+| Named patch points | `labyrinth.boot.data_layered`, `labyrinth.boot.data_ready`, `labyrinth.stage.after_loader`, `labyrinth.stage.after_ready_handlers`, `labyrinth.stage.after_round_handlers`, `labyrinth.stage.after_close_handlers`, `labyrinth.town.after_loader`, `labyrinth.shop.after_loader`, `labyrinth.experience.after_calculation` ([reference](../../patch-point-reference-labyrinth.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
-| Guide | none yet |
+| Guide | [Amayui Labyrinth Meister's guide](labyrinth.md) |
 
 ## Tenbin no La DEA
 

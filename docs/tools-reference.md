@@ -1755,6 +1755,8 @@ base mod examples at the title, the boot's events and an item's new name, then s
 page and loads it, where the boot's events come again with the helper's gift (2026-11-30). `tenmei-base-events.steps`
 checks 天冥のコンキスタ's two base mod examples at the title, the boot's events, an item's new name and the helper's
 gift, then plays a new game into the first stage, where the map's event comes with the map part applied (2026-11-30).
+`labyrinth-base-events.steps` checks 天結いラビリンスマイスター's two base mod examples at the title: the boot's events, an
+item's new name and the helper's gift (2026-12-01).
 
 **Geometry pairs** live in `tools/drive/scenarios/geometry/`: localization gate 12 (spec §18.1), whose results are in
 `docs/localization-import-test.md`. `<game>-translated-native.steps` runs native AGE on an install translated in
