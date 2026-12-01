@@ -749,6 +749,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-01):** the profile (`Profiles/labyrinth.json`, the build `Age485Q`, writes off), the
     registry's observation and `SYS4485` snapshot, the operand access applied, the catalog scan, the extractions
     (`../extracted-labyrinth/`).
+  - **Step 4, the triage, is done (2026-12-01):** every one of the 92 opcode rows (62 `differs`, 30 `minor`) and 24
+    helper rows has a disposition (`engine-re.md`, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged"). Of
+    the opcode rows, 39 noise, 9 built or designed elsewhere (4.60B's Live2D map, which the erase, the clear, the
+    clone and the restart reach; its drawing is the Cubism 3 design's), 5 the same in practice (op `0x2f8`'s pan, the
+    voice play's ready test, the movie's `SetLoop`, the Live2D slots' release in a numbered load), 9 not modelled (the
+    text surface's lock moved from each glyph to each string; the window's dpi sizing, ops `0x353` and `0x2cf`), 29
+    run by no script, and one real: op `0x9`'s scene reset releases the ten Live2D slots after the 1000 surfaces under
+    the AutoFreeTex gate, built (2026-12-01: `GfxRules.SceneResetReleasesLive2DSlots` in `Age485Q`,
+    `Age485QSceneResetTests`). Of the helpers, 20 noise, 2 not modelled, 1 built elsewhere, 1 the same in practice.
   - **Steps 5 and 6 are done (2026-12-01):** the native driving facts (`tools/drive/labyrinth.toml`) and the opening
     scenario, which both targets run; with the channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`) the port's
     natural boot reaches SN0000's first page, as native's does (the boot test and its `validate.py` gate). It stands
