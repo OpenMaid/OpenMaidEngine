@@ -67,10 +67,10 @@ excluded_builders = ["CGINIT", "SPINIT"]
 # The pictures the site shows blurred until a click: nudity, by catalog name without an append's prefix. Found by
 # looking at every picture the declarations publish. On 2026-11-30, first 18 pictures, the character book's standing
 # pictures CS…, the revealing ones (CS002AAB, CS005AAA, CS006AAA, CS007AAB, CS008AAG, CS010AAA, $2$CS011AAA) enlarged
-# and cropped; then the battle looks' 420 (22 standing pictures CB…AB, 24 busts CB…AA, 187 faces CB…AC and 187 sprite
-# frames CP…AZ), the revealing ones (CB002, CB005, CB006, CB007, CB010 and $2$CB011's standing pictures, those busts
-# and $2$CB013AA, CB402AA) enlarged. Cups, cloth and armour lie over the breasts and the groin of all but one: class
-# 731's sprite, $2$CP731AZ, a naked figure in flames (its frame is CP731AZ-frame-200x250).
+# and cropped; then the battle looks' 420 (22 standing pictures CB…AB, 24 busts CB…AA, 187 captured sprites CB…AC and
+# 187 sprite frames CP…AZ), the revealing ones (CB002, CB005, CB006, CB007, CB010 and $2$CB011's standing pictures,
+# those busts and $2$CB013AA, CB402AA) enlarged. Cups, cloth and armour lie over the breasts and the groin of all but
+# one: class 731's sprite, $2$CP731AZ, a naked figure in flames (its frame is CP731AZ-frame-200x250).
 explicit_pictures = ["CP731AZ*"]
 
 # A unit (EBINIT) is a character, an enemy or a story variant; a character is a unit below 100, and its class is
@@ -396,10 +396,11 @@ lines = "Text"
 # A unit's battle look (the user, 2026-11-30): CPINIT's look of its class, with the unit's own pictures where a branch
 # names it (unit 504 in class 501), as SETCP builds it when SETUN puts the unit in a battle slot. The table publishes
 # pictures alone, so the unit's page has no rows of it: the bust (pictures.3, CB…AA), the standing picture (pictures.4,
-# CB…AB), the face every unit list draws (pictures.5, CB…AC) and the first of the four standing frames (pictures.2,
-# CP…AZ). Left out: the two sheets of walking and acting frames (CP…AA, CP…AB), the cut-in (CI…) and the retreat
-# banner (CR…), which draws a line of the unit's. The table is scope look_class's, which a data file edits by class;
-# a table that publishes pictures alone writes no rows, so neither loader writes one under the scope.
+# CB…AB), the captured sprite, the unit's head bound in rope (pictures.5, CB…AC; the user, 2026-11-30), and the first
+# of the four standing frames (pictures.2, CP…AZ). Left out: the two sheets of walking and acting frames (CP…AA,
+# CP…AB), the cut-in (CI…) and the retreat banner (CR…), which draws a line of the unit's. The table is scope
+# look_class's, which a data file edits by class; a table that publishes pictures alone writes no rows, so neither
+# loader writes one under the scope.
 [[loader]]
 scope = "look_class"
 keys = "unit"
@@ -412,7 +413,7 @@ exists = "pictures.5"
 [loader.tables.look.pictures]
 bust = "pictures.3"
 standing = "pictures.4"
-face = "pictures.5"
+captured = "pictures.5"
 sprite = { field = "pictures.2", frames = 4 }
 
 # A class's battle look, the class's own: no unit's pictures over it.
@@ -428,7 +429,7 @@ exists = "pictures.5"
 [loader.tables.look.pictures]
 bust = "pictures.3"
 standing = "pictures.4"
-face = "pictures.5"
+captured = "pictures.5"
 sprite = { field = "pictures.2", frames = 4 }
 
 # The script relations (spec §6.7, export plan §4.5): where a script sets a helper's arguments to constants and calls

@@ -2370,7 +2370,7 @@ address = "0x1415f1"
 name = "class_look_pictures"
 category = "data-table"
 type = "int[8]"
-usage = "CPINIT: eight pictures of a class (or a unit's own): 0..2 into the slot's G[0x8f00f], 3 and 4 into G[0x8f0a5], 5 a picture the lists show (DRAWRESUME@0x40b, DRAWUNITLIST, PRECC, PRISON, SHOWPOP), 6 into G[0x8f109], 7 into G[0xd895c] (SETUN@0x127..0x199). Not saved; SETCP rebuilds them for each battle slot."
+usage = "CPINIT: eight pictures of a class (or a unit's own): 0..2 into the slot's G[0x8f00f], 3 and 4 into G[0x8f0a5], 5 the captured sprite, the unit's head bound in rope, which DRAWRESUME@0x40b, DRAWUNITLIST, PRECC, PRISON and SHOWPOP read, 6 into G[0x8f109], 7 into G[0xd895c] (SETUN@0x127..0x199). Not saved; SETCP rebuilds them for each battle slot."
 source = "investigation"
 confidence = "high"
 

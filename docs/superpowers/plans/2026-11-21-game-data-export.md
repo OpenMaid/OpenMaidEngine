@@ -1322,13 +1322,13 @@ authors.
     `current_class_id` and `current_unit_id`, and the chain writes the look, a scale and eight pictures
     (`docs/tenmei-data-tables.md`, CPINIT's section, which now says what each picture shows). Two loaders of the scope
     `look_class` walk the chain: one for each unit, seeded with its id and its class (`{ field = "class" }`), and one
-    for each class, seeded with unit 0. Each publishes four pictures and no field, so it writes no rows: the face
-    (picture 5, the head the game's unit lists draw, which the site's lists show as the thumbnail), the sprite (picture
-    2, the first of its four frames), and the bust (3) and the standing picture (4) where the look writes them. That is
-    429 runs and no halts. Units get 201 faces and sprites, 38 busts and 33 standing pictures; classes get 228, 228, 80
-    and 77; 438 files in all. The walking and acting sheets, the cut-in and the retreat banner, which has a spoken line
-    drawn into it, are left out. Each of the 420 new files was looked at, and one joined `explicit_pictures`: class
-    731's sprite, a naked figure.
+    for each class, seeded with unit 0. Each publishes four pictures and no field, so it writes no rows: the sprite
+    (picture 2, the first of its four frames, which the site's lists show as the thumbnail), the captured sprite
+    (picture 5, the unit's head bound in rope, as the user told it apart from a face), and the bust (3) and the standing
+    picture (4) where the look writes them. That is 429 runs and no halts. Units get 201 sprites and captured sprites,
+    38 busts and 33 standing pictures; classes get 228, 228, 80 and 77; 438 files in all. The walking and acting
+    sheets, the cut-in and the retreat banner, which has a spoken line drawn into it, are left out. Each of the 420 new
+    files was looked at, and one joined `explicit_pictures`: class 731's sprite, a naked figure.
   - **The class change, split.** A class's `class_change.source_class` is a pair. Column 0 is the class the unit must
     have, and column 1 the class the material must have, the material being the unit the change consumes. Published
     whole, each material reference read "Changes into" on its target, so 冥の素体 and 天の素体 listed classes they are only

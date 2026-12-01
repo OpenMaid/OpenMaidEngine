@@ -879,7 +879,7 @@ unit's own pictures over them (CPINIT@0x897: unit 504 in class 501). The classes
 | `G[0x1415f0]` | the scale, a percentage: SETUN@0x12a into the slot's `G[0x8efdd]`, which ASSIGNSALLY@0xce8 and DRAWGROW@0x27b pass to `gfx-set-scale-current` |
 | `G[0x1415f1]` .. `G[0x1415f3]` | three pictures (the asset index's `CP…` files), SETUN into the slot's `G[0x8f00f]` `[3]` |
 | `G[0x1415f4]`, `G[0x1415f5]` | two pictures (`CB…`), SETUN into `G[0x8f0a5]` `[2]` |
-| `G[0x1415f6]` | a picture (`CB…AC`) the lists show: DRAWRESUME@0x40b, DRAWUNITLIST, PRECC, PRISON, SHOWPOP |
+| `G[0x1415f6]` | a picture (`CB…AC`) that DRAWRESUME@0x40b, DRAWUNITLIST, PRECC, PRISON and SHOWPOP read |
 | `G[0x1415f7]` | a picture (`CI…`), SETUN into `G[0x8f109]` |
 | `G[0x1415f8]` | a picture (`CR…`), SETUN into `G[0xd895c]` |
 
@@ -894,7 +894,7 @@ index (`0x1c0d` is `CP001AA.AGF`). The look of each of the 228 classes and the 2
 | 2 | `CP…AZ` | 800 × 250 (a few looks' frames are 210 to 240 wide) | a strip of four standing frames |
 | 3 | `CB…AA` | 500 × 480 | the bust |
 | 4 | `CB…AB` | 920 × 1000 | the full standing picture |
-| 5 | `CB…AC` | 256 × 300 | the chibi head the unit lists show |
+| 5 | `CB…AC` | 256 × 300 | the captured sprite: the unit's head bound in rope, as it is shown captured (the user) |
 | 6 | `CI…A` | 1800 × 1100 | the cut-in |
 | 7 | `CR…A` | 520 × 160 | the retreat banner, a spoken line drawn into it |
 
