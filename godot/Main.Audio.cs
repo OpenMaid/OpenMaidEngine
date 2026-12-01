@@ -20,6 +20,7 @@ public partial class Main : IAudioDevice
     private const int AudioChannelCount = Ome.Engine.Natives.Audio.MaxChannelCount;
     private readonly AudioStreamPlayer[] _audioChannels = new AudioStreamPlayer[AudioChannelCount];
     private readonly int[] _audioChannelPlayIds = new int[AudioChannelCount];   // main thread: the play each runs, 0 none
+    private readonly string[] _audioChannelBuses = new string[AudioChannelCount];   // main thread: the bus of its load
     private readonly ConcurrentQueue<AudioChannelEnded> _audioEnded = new();
     private AudioMixerSettings _audioMixerSettings = null!;
     /// <summary>SYS4REG.INI, the save and settings native's (null without one: a self-test, read-only persistence).
@@ -38,6 +39,9 @@ public partial class Main : IAudioDevice
 
     void IAudioDevice.Load(int channel, AudioBus bus, AudioClip clip)
         => Callable.From(() => LoadAudioChannel(channel, bus, clip)).CallDeferred();
+
+    void IAudioDevice.SetEffect(int channel, Ome.Engine.Devices.AudioEffect effect)
+        => Callable.From(() => SetAudioChannelEffect(channel, effect)).CallDeferred();
 
     void IAudioDevice.Play(int channel, bool loop, float volumeDb, int playId)
         => Callable.From(() => PlayAudioChannel(channel, loop, volumeDb, playId)).CallDeferred();
@@ -75,7 +79,7 @@ public partial class Main : IAudioDevice
         _audioChannelPlayIds[channel] = 0;
         player.Stop();
         player.Stream = null;
-        player.Bus = AudioBusName(bus);
+        player.Bus = _audioChannelBuses[channel] = AudioBusName(bus);
         AudioStream? stream = clip.Encoding switch
         {
             AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
@@ -163,7 +167,49 @@ public partial class Main : IAudioDevice
         _audioChannelPlayIds[channel] = 0;
         player.Stop();
         player.StreamPaused = false;
-        if (unload) player.Stream = null;
+        if (!unload) return;
+        player.Stream = null;
+        if (_audioChannelBuses[channel] is { } bus) player.Bus = bus;
+    }
+
+    // AGE 4.85Q's XAudio2 effects on a source voice (ops 0x358, 0x35a and 0x363): the channel plays through a bus of its
+    // own, Fx<channel>, which holds the effect and sends to the bus of its load, until the channel's next load or
+    // unload. Godot's delay and reverb stand for FXEcho and XAudio2's reverb: the echo's tap and feedback run at its
+    // delay, the tap at the wet share and the feedback at its share; the reverb's room is its size over 100 metres, its
+    // spread the diffusion over 15, and its pre-delay XAudio2's default reflections and reverb delays (5 + 5 ms).
+    private void SetAudioChannelEffect(int channel, Ome.Engine.Devices.AudioEffect effect)
+    {
+        if (AudioChannel(channel) is not { } player || _audioChannelBuses[channel] is not { } send) return;
+        string name = $"Fx{channel}";
+        int index = AudioServer.GetBusIndex(name);
+        if (index < 0)
+        {
+            AudioServer.AddBus();
+            index = AudioServer.BusCount - 1;
+            AudioServer.SetBusName(index, name);
+        }
+        AudioServer.SetBusSend(index, send);
+        while (AudioServer.GetBusEffectCount(index) > 0) AudioServer.RemoveBusEffect(index, 0);
+        Godot.AudioEffect? godotEffect = effect switch
+        {
+            AudioEcho echo => new AudioEffectDelay
+            {
+                Dry = 1 - echo.WetDryMix,
+                Tap1Active = true, Tap1DelayMs = echo.DelayMs, Tap1LevelDb = Mathf.LinearToDb(echo.WetDryMix),
+                Tap2Active = false,
+                FeedbackActive = echo.Feedback > 0, FeedbackDelayMs = echo.DelayMs,
+                FeedbackLevelDb = Mathf.LinearToDb(Math.Max(echo.Feedback, 1e-4f)),
+            },
+            AudioReverb reverb => new AudioEffectReverb
+            {
+                RoomSize = reverb.RoomSizeMeters / 100f, Spread = reverb.Diffusion / 15f,
+                Wet = reverb.WetDryMix / 100f, Dry = 1 - reverb.WetDryMix / 100f, PredelayMsec = 10,
+            },
+            _ => null,
+        };
+        if (godotEffect == null) return;
+        AudioServer.AddBusEffect(index, godotEffect);
+        player.Bus = name;
     }
 
     private void SetAudioChannelVolume(int channel, float volumeDb)

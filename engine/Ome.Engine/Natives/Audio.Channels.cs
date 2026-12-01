@@ -103,13 +103,13 @@ public sealed partial class Audio
     /// next play (xa2info_fade_out_begin@0x53a4a0).</summary>
     public void FadeOutChannel(int kind, int number, int durationMs) => BeginFade(kind, number, durationMs, fadeOut: true);
 
-    /// <summary>Op 0x35b: a running fade ends at once with the channel at its level (xa2_channel_clear_effect_and_fade;
-    /// the effect native also turns off is one no op of the port gives a channel).</summary>
+    /// <summary>Op 0x35b: a running fade ends at once with the channel at its level, and the channel's effect (ops
+    /// 0x358 and 0x35a) goes (xa2_channel_clear_effect_and_fade@0x5046b0 of AGE 4.85Q). 4.72's also turns off an
+    /// effect on the playing voice, which no op of 4.72 or 4.82J applies.</summary>
     public void CancelChannelFade(int kind, int number)
     {
-        if (!_channelFades || FadeChannel(kind, number) is not int channel || _fades[channel] is null) return;
-        EndFade(channel);
-        _device.SetVolume(channel, ChannelDb(channel));
+        if (!_channelFades || FadeChannel(kind, number) is not int channel) return;
+        ClearEffectAndFade(channel);
     }
 
     private void BeginFade(int kind, int number, int durationMs, bool fadeOut)

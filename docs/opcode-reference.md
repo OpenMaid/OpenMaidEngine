@@ -1162,6 +1162,30 @@ AGE 4.48I only. Sets ctx+0x14cb8[N] to 1 and +0x14cc4[N] to the scale. The voice
 
 AGE 4.48I only. Sets ctx+0x14cb8[N] to 0x10000 and +0x14cc4[N] to the scale, then voice_apply_volume_scale_now gives channel 12+N the scale and sets its volume at the voice route's level (ctx+0x77974). A muted voice stays muted. The voice's next play finds the flag promoted and clears it. Port: Audio.SetVoiceVolume. 珊海王の円環's CONFIGCV uses it once, as the voice settings page changes a speaker's volume.
 
+### 0x358 `set-channel-reverb` (358, argc 5)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(wet)(diffusion)(room size) - the channel's effect becomes a reverb, which its next load applies if op 0x363 asks.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x358`; scope=SYS4485 handler. op_0x358_set_channel_reverb@0x462010: records length 0xb; maps the channel as op 0x35a and calls the sound object's slot +0x84 (operands 3, 4, 5), xa2_channel_add_reverb@0x501250 -> xa2info_add_effect_reverb@0x5012b0 (range checks, +0x524 wet, +0x530 diffusion, +0x560 room size, +0x510 = 2); xa2info_apply_reverb@0x5051d0 builds the effect (XAudio2CreateReverb, 0x39 bytes of parameters).
+
+AGE 4.72 on; read in 4.85Q, the first build whose scripts run it (4.72 and 4.82J have the handler). The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_add_reverb, on a channel the XAudio2 manager has, calls Xa2Info::AddEfReverb (xa2info_add_effect_reverb@0x5012b0): each value -1 for the default or in range, the wet share in percent to 100, the diffusion to 15 and the room size from 1 to 100 metres, else it traces 設定値が有効範囲外です and changes nothing. Then xa2info_clear_effect_and_fade (op 0x35b's), op 0x359's values zeroed, the three onto the channel's record and its effect kind 2. xa2info_create_source_voice@0x5022b0 applies it at a load: XAudio2's reverb with its default parameters (xa2_reverb_default_parameters@0x503040) but WetDryMix, EarlyDiffusion and LateDiffusion, and RoomSize (−1: 100, 8, 100). 天結いラビリンスマイスター's INIT2 runs it as op 0x35a's other branch. Port: VirtualMachine.OpSetChannelReverb through Audio.SetChannelReverb; the device gets the reverb with the load (IAudioDevice.SetEffect).
+
+### 0x35a `set-channel-echo` (35A, argc 5)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(wet)(feedback)(delay) - the channel's effect becomes an echo, which its next load applies if op 0x363 asks.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x35a`; scope=SYS4485 handler. op_0x35a_set_channel_echo@0x461bb0: records length 0xb; with operand 2 at least 0, maps operand 1's kind 0, 1 and 2 to channel n, 0x21 and 0x22 + n and calls the sound object's slot +0x8c (operands 3, 4, 5), the XAudio2 manager's xa2_channel_add_echo@0x500df0 -> xa2info_add_effect_echo@0x500e50 (range checks, +0x564/+0x568/+0x56c, +0x510 = 1); xa2info_apply_echo@0x504ae0 builds the effect.
+
+AGE 4.72 on; read in 4.85Q, the first build whose scripts run it (4.72 and 4.82J have the handler). The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_add_echo, on a channel the XAudio2 manager has, calls Xa2Info::AddEfEcho (xa2info_add_effect_echo@0x500e50): each value -1 for FXEcho's default or in range, the wet share and the feedback in percent to 100 and the delay from 1 to 2000 milliseconds, else it traces 設定値が有効範囲外です and changes nothing. Then xa2info_clear_effect_and_fade (op 0x35b's: the effect goes, a running fade ends at the channel's level), the three values onto the channel's record and its effect kind 1. xa2info_create_source_voice@0x5022b0 applies it at a load: CreateFX(FXEcho, MaxDelay 2000 ms) with WetDryMix wet × 0.01, Feedback feedback × 0.01, Delay delay (−1: 0.5, 0.5, 500). 天結いラビリンスマイスター's INIT2 gives voices 0 and 1, or sound effect global-int 0x4c10, an echo with every value −1 when its settings ask (global-int 0x4c12, 0x4c11); SC0140, HISTORY and SC1080 run it too. Port: VirtualMachine.OpSetChannelEcho through Audio.SetChannelEcho; the device gets the echo with the load (IAudioDevice.SetEffect).
+
 ### 0x35b `cancel-channel-fade` (35B, argc 2)
 - **observed by:** fuukan (SYS4472), labyrinth (SYS4485)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4472`, `SYS4485`
@@ -1172,7 +1196,7 @@ AGE 4.48I only. Sets ctx+0x14cb8[N] to 0x10000 and +0x14cc4[N] to the scale, the
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x35b`; scope=SYS4472 handler. op_0x35b_cancel_channel_fade@0x44fa10: records length 5; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind 0, 1 and 2 to channel n, 0x21 and 0x22 + n and calls xa2_channel_clear_effect_and_fade on it.
 
-AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade; no op of the port gives a channel an effect.
+AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. AGE 4.85Q's (op_0x35b_cancel_channel_fade@0x44cd20, xa2info_clear_effect_and_fade@0x504700) drops the channel's effect setting of ops 0x358 and 0x35a, so its next load plays without one, and ends the fade, but turns off no effect already on the voice. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade, 4.85Q's; no op of 4.72 or 4.82J applies an effect.
 
 ### 0x35c `set-bgm-play-range` (35C, argc 2)
 - **observed by:** fuukan (SYS4472), labyrinth (SYS4485), tenmei (SYS4482)
@@ -1221,6 +1245,30 @@ AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only i
 - **evidence:** method=native-re; confidence=high; profiles=fuukan; revisions=SYS4472; artifact=`封緘のグラセスタ AGE 4.72 Ghidra /fuukan/4.72`; site=`vm-map/opcodes.toml opcode 0x360`; scope=SYS4472 handler. op_0x360_channel_fade_out@0x465da0: records length 7; with ctx+0xb7864 set and operand 2 at least 0, maps operand 1's kind as op 0x35b does and calls xa2_channel_fade_out(channel, operand 3).
 
 AGE 4.72 only. As op 0x35f (xa2info_fade_out_begin@0x53a4a0), falling from the channel's level with no step at its start; at the end the channel plays on silent until its next play sets its volume. 封緘のグラセスタ runs `360 0 0 ms` (1,000 to 3,000) on sound effect 0, 31 sites, and op 0x35b before it loads that channel again. Port: VirtualMachine.OpFadeOutChannel through Audio.FadeOutChannel.
+
+### 0x363 `set-channel-effect-at-next-load` (363, argc 3)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(on) - whether the channel's next load applies its effect (ops 0x358 and 0x35a).
+- **operand access:** `1` read · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x363`; scope=SYS4485 handler. op_0x363_set_channel_effect_at_next_load@0x461de0: records length 7; maps the channel as op 0x35b and calls the sound object's slot +0x9c with operand 3 (sound_set_effect_at_next_load@0x4ff940 -> xa2_channel_set_effect_at_next_load@0x504d90: +0x4b5 = value > 0); xa2info_create_source_voice@0x5022b0 reads +0x4b5 after CreateSourceVoice and clears it.
+
+AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_set_effect_at_next_load, on a channel the XAudio2 manager has, sets the channel record's byte +0x4b5 to on > 0. Each load makes a new source voice (xa2info_create_source_voice@0x5022b0), which takes the effect of the channel's kind when the byte is set and clears it; so an effect lasts one load. 天結いラビリンスマイスター's ADV pages put `363 2 0 1` before each play-voice (14,457 sites in 124 scripts). Port: VirtualMachine.OpSetChannelEffectAtNextLoad through Audio.SetChannelEffectAtNextLoad; Audio's LoadChannel hands the effect to the device after the load.
+
+### 0x364 `get-channel-effect-kind` (364, argc 3)
+- **observed by:** labyrinth (SYS4485)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
+- **semantic status:** investigated
+- **summary:** (kind)(n)(out) - the channel's effect: 0 none, 1 echo, 2 reverb (3 op 0x359's full reverb).
+- **operand access:** `1` read · `2` read · `3` write
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x364`; scope=SYS4485 handler. op_0x364_get_channel_effect_kind@0x4524b0: records length 7; with operand 2 at least 0 and operand 1 0, 1 or 2, writes operand 3 from the sound object's slot +0xa0 (sound_channel_effect_kind@0x4ff530 -> xa2_channel_effect_kind@0x5028c0: +0x510 of a valid channel, else 0).
+
+AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. Otherwise xa2_channel_effect_kind writes the channel record's +0x510, or 0 when the XAudio2 manager is down or does not have the channel. 天結いラビリンスマイスター's ADV pages read voices 0 and 1 (`364 2 0 g`, `364 2 1 g`) into the text history's metadata 0xc and 0xd before the page's voice (28,911 sites in 123 scripts). Port: VirtualMachine.OpGetChannelEffectKind through Audio.TryChannelEffectKind, which never sees kind 3: no script of the port's games runs op 0x359.
 
 ## compute
 
@@ -6024,42 +6072,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2d9`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x358 `358` (358, argc 5)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x358`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x35a `35A` (35A, argc 5)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x35a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x363 `363` (363, argc 3)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x363`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x364 `364` (364, argc 3)
-- **observed by:** labyrinth (SYS4485)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` write
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x364`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x391 `391` (391, argc 2)
 - **observed by:** labyrinth (SYS4485)

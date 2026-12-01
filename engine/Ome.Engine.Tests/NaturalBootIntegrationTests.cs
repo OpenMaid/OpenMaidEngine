@@ -514,6 +514,26 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>P2 (docs/adding-a-game.md): 天結いラビリンスマイスター's own boot reaches the prologue's first page with no
+    /// opcode skipped, through the title's Game Start and GAMESTART's 初期設定, whose 探索開始 starts the narration at
+    /// SN0000 through NOVEL (tools/drive/scenarios/labyrinth-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "labyrinth")]
+    public void LabyrinthSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("labyrinth");
+        // The title's Game Start, then GAMESTART's start.begin (tools/drive/labyrinth.toml).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("labyrinth", gameRoot, [gameRoot], 415, 450,
+                                                          maxSteps: 20_000_000, firstScene: "SN0000.BIN",
+                                                          movePointerOnto: true, gameStartPointers: [(413, 825)]);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("NOVEL.BIN", entered);
+        Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
+        Assert.Equal("がありました。", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天冥のコンキスタ's first stage scene through the game's ADV module, and its line is the first page of SC2000, the
     /// first ADV scene a natural new game plays once SN0000's narration is done (FIELD's start for stage 1 walks

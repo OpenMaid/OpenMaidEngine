@@ -2955,6 +2955,35 @@ program's life. `AgercSymbolsTests` holds the cases, worked out from the code, a
 exports where the game is installed. What is not checked against a running game is in `docs/backlog.md`
 ("封緘のグラセスタ's field symbols").
 
+### 天冥のコンキスタ against 天結いラビリンスマイスター, triaged (2026-12-01)
+
+The rows are read in `/labyrinth/4.85Q` (the unpacked image, `build/games/labyrinth/engine-dump`) against
+`/tenmei/4.82J`; addresses are 4.85Q's, and the names are in its image, with plates. The game's backlog item lists
+the rows still unread.
+
+**Channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`).** The sound object at `ctx+0x4df68` (vtable `0x67bf84`)
+forwards each slot to one of two XAudio2 managers (vtables `0x67c060` and `0x67d40c`, the same code), and its slots
+`+0x84` to `+0xa0` are the channel ops; each op maps kind 0, 1, 2 to channel n, `0x21`, `0x22` + n as op `0x35b` does,
+and does nothing for n below 0 or another kind. The channel record (`0x598` bytes at manager `+0x41c`) keeps an
+effect: op `0x35a` (`xa2info_add_effect_echo@0x500e50`, Xa2Info::AddEfEcho) sets kind 1 with a wet share, a feedback
+(percent) and a delay (1 to 2000 ms); op `0x358` (`xa2info_add_effect_reverb@0x5012b0`, AddEfReverb) kind 2 with a wet
+share, a diffusion (0 to 15) and a room size (1 to 100 m); op `0x359` kind 3, a reverb of sixteen values. A value is
+-1 for the default or in range, else the setter traces 設定値が有効範囲外です and changes nothing; before storing it
+calls `xa2info_clear_effect_and_fade@0x504700`, op `0x35b`'s, which zeroes the effect and ends a running fade at the
+channel's level (4.85Q's turns off no effect already on the voice). Nothing reaches XAudio2 then: a load makes a new
+source voice (`xa2info_create_source_voice@0x5022b0`), and when op `0x363` set the record's byte `+0x4b5` the voice takes
+the effect of the record's kind and the byte is cleared, so an effect lasts one load. The echo is FXEcho (MaxDelay
+2000 ms; WetDryMix and Feedback the percents × 0.01, by default 0.5, 0.5 and 500 ms, `xa2info_apply_echo@0x504ae0`);
+the reverb is XAudio2CreateReverb with XAudio2's default parameters (`xa2_reverb_default_parameters@0x503040`) but
+WetDryMix, both diffusions and RoomSize (by default 100, 8, 100; `xa2info_apply_reverb@0x5051d0`). Op `0x364` writes
+the record's kind (`+0x510`), 0 for a channel the manager does not have.
+
+The game's INIT2 gives voices 0 and 1 an echo or a reverb with every value -1 when its settings ask (global-int `0x4c12`;
+`0x4c11` does the same for sound effect global-int `0x4c10`). An ADV page reads voices 0 and 1's kinds into the text
+history (metadata `0xc` and `0xd`) and puts `363 2 0 1` before its `play-voice`. The port keeps the setting and the
+flag in the audio native (`Audio.Effects.cs`) and hands the effect to the device with the load
+(`IAudioDevice.SetEffect`); Godot's delay and reverb stand for FXEcho and XAudio2's reverb (`godot/Main.Audio.cs`).
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,
@@ -11294,6 +11323,27 @@ the values the same day (`tools/drive/scenarios/tenmei-opening.steps`), and the 
   `0x129a` and `0x14e2`. The page's background moves, so the screen never settles there: the scenario waits on the VM.
 - A start after a killed run asks 前回プログラムが正常に終了しなかったこと検知しました．, as 4.72's does, and the profile
   answers No. No registration box appeared on the scratch copy; `tenmei.toml` keeps the other games' answer to it.
+
+**天結いラビリンスマイスター (SYS4485, AGE 4.85Q, 2026-12-01).** `tools/drive/labyrinth.toml` names its own values, each
+found from 天冥のコンキスタ's by its code in the unpacked image (`/labyrinth/4.85Q`; the file's comments give each
+instruction):
+- `g_pEngineCtx` is `0x7432c0` (`engine_ctx_construct@0x4315a0` through `0x401730` at `0x4fcf30`, stored at
+  `0x4fcf3d`); `cur_ctx_index` is `ctx+0x5f26c`, and the frame keeps the other builds' layout and its 40 records (op
+  `0x3`, `0x44b830`, refuses a call at index `0x27`).
+- `input_set_polling_enabled` is `0x4a68b0` (the gate is still `ctx+0x1e68`); the window procedure's `WM_ACTIVATE`
+  case calls it through `0x40ed95` at `0x4fb5e0` and returns to `0x4fb5e5`, as 4.82J's does (`test edi, edi`).
+- Op `0x60`'s handler (`0x458bb0`) calls the Universal CRT's `rand@0x5cd2a0` through `0x401dd4` at `0x458bea` and
+  resumes at `0x458bef`.
+
+The sandbox's `SYS4REG.INI` is 4.82J's. A driven native run confirmed the values the same day
+(`tools/drive/scenarios/labyrinth-opening.steps`), and the install checked unchanged:
+- The boot reaches `SYSTEM4 > TITLE` with no click. The title shows "Version 1.03.0010", the two appends' badges and
+  the Live2D logo, and six plates at x 415, 70 px apart from y 450 (Game Start to Quit).
+- Game Start goes to `TITLE > GAMESTART`, 初期設定: the new game's settings (tutorial, difficulty, what carries over,
+  the replay settings, the controls) and 探索開始 below them (413, 825), which starts `SYSTEM4@0x762 > NOVEL@0x235 >
+  SN0000`. Its first page waits at `SN0000@0xe7a` and reads 「むかーし昔、『精域神戦争』と呼ばれる神様と人間の戦争
+  がありました。」 with 精域神戦争's furigana; pages 2 to 4 wait at `0x10d1`, `0x1325` and `0x1584`.
+- Neither the recovery question nor a registration box appeared; `labyrinth.toml` keeps 4.82J's answers to both.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

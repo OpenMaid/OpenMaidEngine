@@ -100,7 +100,7 @@ public sealed partial class Audio
         _timeline?.Event("sfx-load", new() { ["resource"] = resourceId, ["channel"] = channel, ["file"] = clip?.Name });
         if (clip == null) return;
         _playing[channel] = false;
-        _device.Load(channel, AudioBus.SoundEffect, clip);
+        LoadChannel(channel, AudioBus.SoundEffect, clip);
     }
 
     private void ReleaseSoundEffectChannel(int channel)

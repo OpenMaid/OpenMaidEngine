@@ -19,7 +19,7 @@ internal sealed class RecordingAudioDevice : IAudioDevice
 
     /// <summary>Every command as text: <c>load 11 Music bgm:24</c>, <c>play 11 bgm:24 loop 0.0dB</c>,
     /// <c>stop 12</c>, <c>unload 11</c>, <c>volume 11 -10.0dB</c>, <c>bus-volume Music -3.0dB</c>,
-    /// <c>bus-mute Music True</c>.</summary>
+    /// <c>bus-mute Music True</c>, <c>effect 34 echo 0.50 0.50 500</c>.</summary>
     public List<string> Commands { get; } = [];
 
     /// <summary>Every play: the channel, the clip it held (null for none), loop, volume.</summary>
@@ -33,6 +33,19 @@ internal sealed class RecordingAudioDevice : IAudioDevice
             _playing.Remove(channel);
             Commands.Add($"load {channel} {bus} {clip.Name}");
         }
+    }
+
+    public void SetEffect(int channel, AudioEffect effect)
+    {
+        lock (_lock)
+            Commands.Add(effect switch
+            {
+                AudioEcho echo => FormattableString.Invariant(
+                    $"effect {channel} echo {echo.WetDryMix:0.00} {echo.Feedback:0.00} {echo.DelayMs:0}"),
+                AudioReverb reverb => FormattableString.Invariant(
+                    $"effect {channel} reverb {reverb.WetDryMix:0} {reverb.Diffusion} {reverb.RoomSizeMeters:0}"),
+                _ => $"effect {channel} {effect}",
+            });
     }
 
     public void Play(int channel, bool loop, float volumeDb, int playId, AudioPlayRange range)

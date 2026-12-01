@@ -188,7 +188,7 @@ public sealed partial class Audio
         _bgmChannelClip = clip;
         _bgmChannelLoaded = true;
         _bgmChannelHeld = false;
-        _device.Load(BgmChannel, AudioBus.Music, clip);
+        LoadChannel(BgmChannel, AudioBus.Music, clip);
         PlayChannel(BgmChannel, loop: startMode != 0, Db(FullLevel), BgmPlayRange(clip));
     }
 
@@ -224,7 +224,7 @@ public sealed partial class Audio
         _bgmChannelLoaded = true;
         _bgmChannelHeld = false;
         _bgmChannelLevel = 0;
-        _device.Load(BgmChannel, AudioBus.Music, clip);
+        LoadChannel(BgmChannel, AudioBus.Music, clip);
         PlayChannel(BgmChannel, loop: _scene.BgmStartMode != 0, Db(0), BgmPlayRange(clip));
     }
 
@@ -359,7 +359,7 @@ public sealed partial class Audio
             ["file"] = clip.Name });
         if (!_bgmChannelLoaded)
         {
-            _device.Load(BgmChannel, AudioBus.Music, clip);
+            LoadChannel(BgmChannel, AudioBus.Music, clip);
             _bgmChannelLoaded = true;
         }
         _bgmChannelHeld = false;
