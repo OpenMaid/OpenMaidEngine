@@ -2332,7 +2332,11 @@ scripts run one reads its row first.
   bytes (`MovieContainers`), and its FFmpeg library's build has the `mov` and `asf` demuxers, the `h264` and `aac`
   decoders and parsers, and the `wmv2` and `wmav2` decoders from its revision 2
   (`native/ome_movie_ffmpeg/ffmpeg-source.json`). The movies are 1600 by 900, 904 (LOGO) or 912 (OP, ED), and 400 by
-  400 (AURA); ALTAR0's, ALTAR1's, AURA's and FEATHER's audio tracks are silent. LOGO.WMV's audio starts at 86 ms and
+  400 (AURA); ALTAR0's, ALTAR1's, AURA's and FEATHER's audio tracks are silent. A taller movie keeps its size in the
+  1600 by 900 surface its script plays it into (LOGO, OP and ED: `create-texture 0x2a 0x640 0x384`, then a draw of
+  1600 by 900 from its corner), so the screen shows its top 900 rows, on native as in the port: LOGO.WMV's mark has
+  the same bounds in both, (642, 299) to (958, 602), and its centroid within 0.2 pixels, where a squeeze to 900 rows
+  or a centred crop would move it 2 pixels (driven, 2026-11-30). LOGO.WMV's audio starts at 86 ms and
   its drained decoder's last frame has no timestamp, so the library times such a frame from the last one that had a
   timestamp, by the samples decoded since. Test (`MovieOpcodeTests`): each of the nine resolves, reads as MP4 or ASF,
   and the library decodes a frame and audio of each; the movie corpus gate decodes all of them, their timestamps
