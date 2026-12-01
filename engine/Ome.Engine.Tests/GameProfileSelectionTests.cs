@@ -345,6 +345,10 @@ public sealed class GameProfileSelectionTests
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(labyrinth);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age485Q, build);
         Assert.Equal("485Q", build.Rules.Saves.VersionStamp);
+        // The launcher's art for it comes from the publisher's site, its banner and its cover, each with its logo.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu21/banner/banner_eu21a.jpg",
+                     labyrinth.Launcher!.Banner!.Url.ToString());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv021.png", labyrinth.Launcher.Cover!.Url.ToString());
     }
 
     /// <summary>天冥のコンキスタ is being added (docs/adding-a-game.md): it is recognized (P1), reads nothing it would
