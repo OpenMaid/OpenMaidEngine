@@ -667,7 +667,8 @@ public partial class Main : Godot.Control
         // mixer settings now and on every change; their Changed event persists them.
         SkipAndAuto skipAndAuto = SkipAndAuto.WithSystemClock(GodotVmOptions.CreateSkipAndAuto(_catalog.StartupSettings));
         _audio = new Audio(this, new ResourceAudioAssets(resources, message => GD.Print(message)), _clock, skipAndAuto,
-                           _audioMixerSettings, SettingsStore, _timeline, rules: engineBuild.Rules.Audio);
+                           _audioMixerSettings, SettingsStore, _timeline, rules: engineBuild.Rules.Audio,
+                           volumeLimits: _catalog.StartupSettings.VolumeLimits);
         var tick = new EngineTick(_audio, _timeline);
         // The Unicode rasterizer presented text draws with while a language is active (localization spec §7.4), made at
         // its first use. AGE 4.82J's Direct2D drawings draw with the same one (direct2d drawing design §2).

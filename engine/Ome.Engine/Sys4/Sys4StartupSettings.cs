@@ -157,6 +157,14 @@ public sealed class Sys4StartupSettings
         => _pairs.Where(pair => string.Equals(pair.Key, "JUSTIFYCHAR", StringComparison.OrdinalIgnoreCase))
                  .Select(pair => pair.Value).ToArray();
 
+    /// <summary>VOLUMELIMITSE, VOLUMELIMITBGM and VOLUMELIMITVOICE (set:VolumeLimitSe, set:VolumeLimitBgm and
+    /// set:VolumeLimitVoice, registered 100 each; AGE 4.85Q, whose SYS4INI reader 0x4be150 stores them through atoi):
+    /// the percent of its level each kind's source voice plays at (<see cref="Model.AudioVolumeLimits"/>), which the
+    /// build applies under its audio rule <c>VolumeLimits</c>. 天結いラビリンスマイスター sets 70, 80 and 100. Missing or
+    /// non-numeric means 100.</summary>
+    public Model.AudioVolumeLimits VolumeLimits
+        => new(ReadInt("VOLUMELIMITSE", 100), ReadInt("VOLUMELIMITBGM", 100), ReadInt("VOLUMELIMITVOICE", 100));
+
     private int ReadInt(string key, int fallback)
         => int.TryParse(GetValueOrDefault(key)?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                out int value) ? value : fallback;

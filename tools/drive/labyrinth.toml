@@ -20,6 +20,13 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 # controls), with 探索開始 below them, which starts the game, and 戻る at the right.
 "start.begin" = [413, 825]       # 探索開始
 "start.return" = [1500, 815]     # 戻る
+# MENU, a page's right click (read from native on 2026-12-01): a ring of medallions round 編成, SAVE at its left and LOAD
+# at its right. SAVE: ten slots a page, 65 px apart from SAVE 000 at y 158; SBUNKI asks セーブしますか？ or ロードしますか？
+# with はい above いいえ.
+"menu.save" = [580, 445]
+"menu.load" = [1020, 445]
+"slot.1" = [800, 223]            # SAVE 001, SAVE01.DAT
+"confirm.yes" = [800, 419]       # はい
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch, as 天冥のコンキスタ's (a new
 # profile starts in full screen, which a spawned AGE cannot create; docs/engine-re.md, "天冥のコンキスタ").

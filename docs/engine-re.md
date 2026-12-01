@@ -3047,6 +3047,36 @@ into other surfaces. The port's handlers trace and do nothing else, its fills wr
 writes `rgb | alpha << 24`, or keeps the pixel's alpha for an alpha below 0, which no script of the port's games passes
 (each passes a literal from 0 to 255).
 
+**The volume limits (SYS4INI `VOLUMELIMITSE`, `VOLUMELIMITBGM`, `VOLUMELIMITVOICE`).** New in 4.85Q, and the three keys
+no other install has. The SYS4INI reader (`0x4be150`) stores each through atoi as `set:VolumeLimitSe`,
+`set:VolumeLimitBgm` and `set:VolumeLimitVoice`, which `engine_settings_register_defaults` registers as 100. Start-up
+(`0x43dba0`) and the sound object's reinit (`0x43d960`) give the three to the XAudio2 manager's init (vtable `+0x14`,
+`0x5030d0`), which keeps them at `+0x5a8`, `+0x5ac` and `+0x5b0`. Its channel load (`0x5044d0`) passes them to the
+channel's (`0x5035e0`), which keeps percent × 0.01f on the channel's record (`+0x518`, `+0x51c`, `+0x520`) and the
+load's kind at `+0x4a4`: 0 a sound effect, 1 the BGM (kind 1 streams an Ogg), 2 a voice
+(`voice_play_indexed_asset@0x4fe530` loads with 2). The volume set (`0x505bb0`) and the fade's step (`0x501b10`)
+multiply the source voice's level by its kind's, whether the level is master × level / 10⁸ or an op `0x302` scale ×
+level / 10⁸, when it is above 0. Movies, which Media Foundation plays, take none (`movie_apply_category_volume`).
+天結いラビリンスマイスター sets 70, 80 and 100: its sound effects play at 0.7 (−3.1 dB) and its BGM at 0.8 (−1.9 dB). The port:
+`Sys4StartupSettings.VolumeLimits` and the audio rule `VolumeLimits`, which puts each limit on its category's bus; a
+movie's stream through that bus gives it back (`Audio.MovieStreamVolumeDb`).
+
+**Step 7: the shell, the settings and the saves.** Its `AGERC.DLL` is packed with other keys than 4.82J's, so the two
+differ in every resource's bytes, but each dialog, menu, string table and accelerator table has the size 4.82J's has;
+only bitmap 13 is smaller and bitmaps 14 to 17 and the icon are gone. Driven, its 設定 is 4.82J's:
+`tools/drive/scenarios/labyrinth-options.steps` sets the options `tenmei-options.steps` sets, and both targets list the
+same values at each `options` and leave byte-identical `SYS4REG.INI` files of 61 lines. The port: no `ShellRules` or
+`SettingsRules` change.
+
+**The saves.** MENU, a page's right click, is a ring of medallions (SAVE at its left, LOAD at its right); SAVE lists ten
+slots and SBUNKI asks セーブしますか？ with はい above いいえ. `tools/drive/scenarios/labyrinth-save-load.steps` saves on SN0000's
+page 4 (slot 1), reads page 5 and loads the save back to page 4, on both targets. Their `SAVE01.DAT` differ only in the
+time written and in one graphics field, `+0x34` of the panning background (object `0x18a9c`), its start stamp: native's
+is `timeGetTime`'s, the port's its clock's. The pan runs past 80 s, so the thumbnails catch it at different points.
+`SAVE.DAT` differs only in the time, `RT.DAT` only in the first record's pointer, which native's loader ignores and the
+port writes as 0. Each target loads the other's save, seeded with `drive.py --seed`, and resumes page 4 with the pan
+near the same place.
+
 ### The opcodes 創刻のアテリアル's scripts add (2026-11-19)
 
 Sixteen opcodes the game's scripts use had no handler once the Auto pitch (above) was in; the port has those now,

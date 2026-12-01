@@ -1,0 +1,45 @@
+# 天結いラビリンスマイスター's shell (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged", step
+# 7): AGE 4.85Q's AGERC.DLL holds dialogs and menus of the sizes 4.82J's has (its resources are packed), so the
+# `option` steps set what tenmei-options does. At the title, natively AGERC's dialog, on the port the options panel.
+# Its menu bar is 4.72's pruned one: the 画面 popup's ウインドウサイズ固定 flips display:WindowFlexible, checked while it
+# is 0, and ウインドウサイズ初期化 sizes the window to the canvas, which a sandbox's window has already
+# (tools/drive/labyrinth.toml writes its size and WindowFlexible 1).
+#
+# - The first `options` lists the sandbox's values, with no wheel-skip while wheel-advance is off; the second lists
+#   wheel-skip once wheel-advance is on; the last lists what was set, the same on both targets.
+# - The first `menu window-size-fixed` reports it unchecked (the sandbox's WindowFlexible is 1), the second checked;
+#   the two leave the key at 1.
+#
+# Compare SYS4REG.INI after `stop` on both targets: the same keys in the same order and the same values. On a fresh
+# sandbox, on both:
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port start
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port run tools/drive/scenarios/labyrinth-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 10                                 # the title's intro
+
+options                                 # the sandbox's values
+option auto-wait-voice-end off          # the オートメッセージ page
+option auto-pitch-voice 230
+option auto-wait-voice 900
+option auto-pitch-text 370
+option auto-wait-text 1200
+option message-speed 30                 # the メッセージ page
+option wheel-advance on
+options                                 # wheel-skip is listed now
+option wheel-skip on
+option se-volume 7000                   # the サウンド page
+option lower-bgm-level 30
+option effect-skip-wheel on             # the その他 page; effect-skip stays off
+wait 1
+options                                 # the values set above
+menu window-size-fixed                  # unchecked: display:WindowFlexible 1 becomes 0
+wait 1
+menu window-size-fixed                  # checked: back to 1
+wait 1
+menu window-size-reset                  # the canvas, which the window has
+wait 1
+expect script=TITLE
+shot labyrinth-options

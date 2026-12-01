@@ -70,7 +70,8 @@ public sealed partial class Audio
         float db = Db(level);
         // AGE 4.72's master is on the mastering voice and on every source voice: the bus counts it twice.
         if (_linearVolume && category == (int)AudioMixerCategory.Master) db = Math.Max(2 * db, Db(0));
-        _device.SetBusVolume(bus, db);
+        // AGE 4.85Q's volume limit is on every source voice of the category's kind (AudioRules.VolumeLimits).
+        _device.SetBusVolume(bus, db + LimitDb(category));
         if (!_linearVolume) return;
         if (category == (int)AudioMixerCategory.Master)
         {
@@ -88,6 +89,8 @@ public sealed partial class Audio
 
     private static int Level(int basisPoints) => basisPoints < 0 ? FullLevel : basisPoints;
 
+    private float LimitDb(int category) => _volumeLimits.DecibelsOf((AudioMixerCategory)category);
+
     // The master's share of a source voice under AGE 4.72's law.
     private float MasterSourceDb()
     {
@@ -97,8 +100,9 @@ public sealed partial class Audio
 
     // A movie's stream volume under AGE 4.72's law: a movie gets route volume × master / 10⁴ (movie_put_volume@0x4e2fb0),
     // the master once, through DirectShow's curve, or as a linear amplitude under AudioRules.LinearMovieVolume (4.82J's
-    // movie_put_volume@0x4a0b00); the port's buses give it the linear law with the master twice, so the stream takes the
-    // difference. Where either level is silent, the buses already are.
+    // movie_put_volume@0x4a0b00); the port's buses give it the linear law with the master twice, and the category's
+    // volume limit (AudioRules.VolumeLimits), which a movie does not take, so the stream takes the difference. Where
+    // either level is silent, the buses already are.
     private void PublishMovieStreamDb(int category, int basisPoints, int masterBasisPoints)
     {
         int level = Level(basisPoints), master = Level(masterBasisPoints);
@@ -106,7 +110,8 @@ public sealed partial class Audio
         float db = level == 0 || master == 0
             ? 0f
             : (_linearMovieVolume ? NativeAudioVolume.ToLinearDecibels(movie) : NativeAudioVolume.ToDecibels(movie))
-              - 2 * NativeAudioVolume.ToLinearDecibels(master) - NativeAudioVolume.ToLinearDecibels(level);
+              - 2 * NativeAudioVolume.ToLinearDecibels(master) - NativeAudioVolume.ToLinearDecibels(level)
+              - LimitDb(category);
         Volatile.Write(ref _movieStreamDbBits[category], BitConverter.SingleToInt32Bits(db));
     }
 

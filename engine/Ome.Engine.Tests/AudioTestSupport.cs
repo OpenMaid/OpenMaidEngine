@@ -180,11 +180,12 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
 internal sealed class AudioRig
 {
     public AudioRig(AudioMixerSettings? mixer = null, Sys4RegIniStore? settings = null, IAudioAssets? assets = null,
-                    SkipAndAuto? skip = null, AudioRules? rules = null)
+                    SkipAndAuto? skip = null, AudioRules? rules = null, AudioVolumeLimits? volumeLimits = null)
     {
         Skip = skip ?? SkipAndAuto.WithSystemClock();
         Mixer = mixer ?? new AudioMixerSettings();
-        Audio = new Audio(Device, assets ?? new TestAudioAssets(), Clock, Skip, Mixer, settings, rules: rules);
+        Audio = new Audio(Device, assets ?? new TestAudioAssets(), Clock, Skip, Mixer, settings, rules: rules,
+                          volumeLimits: volumeLimits);
         Tick = new EngineTick(Audio);
         Device.Commands.Clear();   // the mixer the native applied at construction
     }

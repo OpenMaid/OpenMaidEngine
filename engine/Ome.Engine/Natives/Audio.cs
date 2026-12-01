@@ -56,6 +56,8 @@ public sealed partial class Audio : IFastForwardListener
     private readonly bool _settleFadesAtOnce;
     private readonly bool _linearVolume;
     private readonly bool _linearMovieVolume;
+    // AudioRules.VolumeLimits: the game's limits, or none for a build without the rule.
+    private readonly AudioVolumeLimits _volumeLimits;
     // Each mixer category's movie stream volume (AudioRules.LinearVolume, AudioRules.LinearMovieVolume), as float bits:
     // written on the engine thread, read on the front end's (MovieStreamVolumeDb).
     private readonly int[] _movieStreamDbBits = new int[AudioMixerSettings.CategoryCount];
@@ -111,9 +113,11 @@ public sealed partial class Audio : IFastForwardListener
     /// <param name="rules">The engine build's audio rules, for its voices (<see cref="Voices"/>,
     /// <see cref="BackgroundVoices"/>); none is a build with one voice. The VM refuses a native whose voices are not its
     /// build's.</param>
+    /// <param name="volumeLimits">The game's SYS4INI volume limits, which a build with the audio rule
+    /// <see cref="AudioRules.VolumeLimits"/> applies; none is the registered 100 for every kind.</param>
     public Audio(IAudioDevice device, IAudioAssets assets, FrameClock clock, SkipAndAuto skip,
                  AudioMixerSettings mixer, Sys4RegIniStore? settings = null, TimelineLog? timeline = null,
-                 bool settleFadesAtOnce = false, AudioRules? rules = null)
+                 bool settleFadesAtOnce = false, AudioRules? rules = null, AudioVolumeLimits? volumeLimits = null)
     {
         int voices = rules?.Voices ?? 1;
         ArgumentOutOfRangeException.ThrowIfLessThan(voices, 1);
@@ -129,6 +133,7 @@ public sealed partial class Audio : IFastForwardListener
         BackgroundVoices = rules?.BackgroundVoices ?? false;
         _linearVolume = rules?.LinearVolume ?? false;
         _linearMovieVolume = rules?.LinearMovieVolume ?? false;
+        _volumeLimits = rules?.VolumeLimits == true ? volumeLimits ?? AudioVolumeLimits.None : AudioVolumeLimits.None;
         _bgmTrackList = rules?.BgmTrackList ?? false;
         _channelFades = rules?.ChannelFades ?? false;
         _fades = new ChannelFade?[MaxChannelCount];

@@ -753,6 +753,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     scenario, which both targets run; with the channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`) the port's
     natural boot reaches SN0000's first page, as native's does (the boot test and its `validate.py` gate). It stands
     at **P2**.
+  - **Step 7's settings, shell and saves are done (2026-12-01):** its `AGERC.DLL` holds dialogs and menus of the sizes
+    4.82J's has (their bytes are packed), and the shell needs no `ShellRules` change: `labyrinth-options.steps` leaves
+    byte-identical `SYS4REG.INI` files on both targets. Each target loads the other's saves
+    (`labyrinth-save-load.steps`) with only the time differing: the save's and SAVE.DAT's timestamps and play time, the
+    panning background's start stamp (`+0x34`, native's `timeGetTime` against the port's clock) and RT.DAT's ignored
+    record pointer. The profile writes. The three `VOLUMELIMIT` keys are built (`engine-re.md`, "天冥のコンキスタ against
+    天結いラビリンスマイスター, triaged", the volume limits).
 - **Onboard 天冥のコンキスタ (tenmei, AGE 4.82J, catalog `S4IC482`, scripts `SYS4482`).** The user, 2026-11-30: "Let's
   get tenmei to P3/M3, along with bringing it into the game database site". The id is `tenmei`, the install
   `games/tenmei/` (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is

@@ -464,6 +464,9 @@ public static class EngineBuilds
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   thumbnailBitsPerPixel: 32),
+            // The channel load (0x5035e0) keeps SYS4INI's VOLUMELIMITSE, VOLUMELIMITBGM or VOLUMELIMITVOICE for the
+            // channel's kind, and the volume set (0x505bb0) and the fade's step (0x501b10) scale the source voice by it.
+            Audio = Age482J.Rules.Audio with { VolumeLimits = true },
         },
     };
 
