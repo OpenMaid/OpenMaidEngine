@@ -47,8 +47,13 @@ namespace Ome.Engine.Model;
 /// (<c>gfx+0x960</c>).</param>
 /// <param name="D2DTextLayoutSlots">How many text-layout slots it has: 4.82J's 100 (<c>gfx+0x820</c>), 4.85Q's 1000
 /// (<c>gfx+0xaf0</c>).</param>
+/// <param name="SceneResetReleasesLive2DSlots">Whether op 0x9's scene reset releases the ten Live2D slots after the
+/// 1000 surfaces, under the same <c>(CreateObject &amp; 2) &amp;&amp; (AutoFreeTex &amp; 1)</c> gate, as AGE 4.85Q's
+/// <c>op_0x9_reset_scene_and_reload_root@0x459fc0</c> does (<c>gfx_live2d_slot_release@0x4de470</c> for slots 0 to
+/// 9); 4.60B's (<c>0x428a60</c>) releases only the surfaces, and its models stay loaded (docs/engine-re.md,
+/// "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
                               bool Direct3D11PixelCentres = false, int D2DBrushSlots = 10, int D2DTextFormatSlots = 10,
-                              int D2DTextLayoutSlots = 100);
+                              int D2DTextLayoutSlots = 100, bool SceneResetReleasesLive2DSlots = false);

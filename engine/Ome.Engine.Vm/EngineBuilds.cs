@@ -460,7 +460,13 @@ public static class EngineBuilds
             // gfx_manager_construct@0x4cc2a0 clears 100 brush slots at gfx+0x7d0, 100 text-format slots at gfx+0x960
             // and 1000 text-layout slots at gfx+0xaf0, where 4.82J had 10, 10 and 100; BTL's brushes are 90 to 92
             // (docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged").
-            Gfx = Age482J.Rules.Gfx with { D2DBrushSlots = 100, D2DTextFormatSlots = 100, D2DTextLayoutSlots = 1000 },
+            // op_0x9_reset_scene_and_reload_root@0x459fc0 releases the ten Live2D slots after the 1000 surfaces
+            // (gfx_live2d_slot_release@0x4de470), under the same AutoFreeTex gate; 4.60B's 0x428a60 keeps them.
+            Gfx = Age482J.Rules.Gfx with
+            {
+                D2DBrushSlots = 100, D2DTextFormatSlots = 100, D2DTextLayoutSlots = 1000,
+                SceneResetReleasesLive2DSlots = true,
+            },
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   thumbnailBitsPerPixel: 32),

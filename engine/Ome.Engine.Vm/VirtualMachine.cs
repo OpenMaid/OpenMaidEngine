@@ -1344,9 +1344,12 @@ public sealed partial class VirtualMachine
         _scripting?.ResetScene();   // the Lua session ends with the scene; Run builds the next (Lua scripting spec §5.7)
         // The reset keeps every surface. op_0x9_reset_scene_and_reload_root then runs the release worker over all
         // 1,000 slots only when (CreateObject & 2) && (AutoFreeTex & 1): Kamidori, not Himegari (docs/engine-re.md,
-        // "AutoFreeTex").
+        // "AutoFreeTex"). 4.85Q's then releases the ten Live2D slots too (GfxRules.SceneResetReleasesLive2DSlots).
         if ((_o.CreateObject & 2) != 0 && (_o.AutoFreeTex & 1) != 0)
+        {
             _graphics.ReleaseSurfaceRange(0, 1000);
+            if (_rules.Gfx.SceneResetReleasesLive2DSlots) Gfx.ReleaseLive2DSlots();
+        }
     }
 
     private FrameOutcome RunFrame(ExecFrame frame, FrameCause cause, long callId = 0)

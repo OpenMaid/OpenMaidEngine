@@ -751,7 +751,8 @@ texture's surface through a new staging texture (`GetTextureSurface`'s new messa
 pans a voice again. The text ops (`0x6e`, `0x7d`, `0x82`, `0x196`, `0x1d1`, `0x204`, `0x205`) read three new context
 fields (`+0x39628` to `+0x39630`), and the numbered saves and loads (`0xab`, `0x190`, `0x19f`, `0x1a1`) a new field
 `+0x95ac8` compared with 10. Most of the rest are one context field (`+0x5f280`, a correspondence gap) or a virtual
-call one slot further on (`0x358` to `0x360`). Its triage is step 4 of the game's backlog item.
+call one slot further on (`0x358` to `0x360`). Its triage is below ("天冥のコンキスタ against
+天結いラビリンスマイスター, triaged").
 
 ### Kamidori against Arterial, triaged (2026-11-19)
 
@@ -2957,9 +2958,104 @@ exports where the game is installed. What is not checked against a running game 
 
 ### 天冥のコンキスタ against 天結いラビリンスマイスター, triaged (2026-12-01)
 
-The rows are read in `/labyrinth/4.85Q` (the unpacked image, `build/games/labyrinth/engine-dump`) against
-`/tenmei/4.82J`; addresses are 4.85Q's, and the names are in its image, with plates. The game's backlog item lists the
-rows still unread.
+Every one of the report's 92 opcode rows (62 `differs`, 30 `minor`) and 24 helper rows has a disposition
+(`adding-a-game.md`, step 4). The handlers and every function a row localizes to were decompiled from `/tenmei/4.82J`
+and `/labyrinth/4.85Q` (the unpacked image, `build/games/labyrinth/engine-dump`) with
+`tools/ghidra/DecompileToFile.java` and compared with each build's addresses, context offsets and names masked
+(`tools/decomp_pair_diff.py`), the `minor` rows too. In the tables addresses are 4.82J's first, then 4.85Q's; the names
+are in the 4.85Q image, with plates. The paragraphs after the tables read, with 4.85Q's addresses, the opcodes only
+4.85Q has and the 4.82J ones no script of 天冥のコンキスタ's ran (`0x358`, `0x35a`, `0x391`, `0x393`, `0x398`, `0x39b`,
+`0x1c9`); the Live2D ops `0x341` to `0x352` are read in "4.85Q's Live2D".
+
+Two facts hold for every group. The context moved: `cur_ctx_index` is `ctx+0x5f26c` (4.82J `ctx+0x5e14c`), and the
+frame's code base `ctx+0x5f280`, which the compiler now writes as `(index + 0xcb0) * 0x78` where it wrote 4.82J's
+`ctx+0x5e160` as an offset, while the frame field `ctx+0x5f2c0` (`ctx+0x5e1a0`, `0xc8c * 0x78`) goes the other way;
+DrawMode is `ctx+0xa4c0c` (`ctx+0xa3aec`), the settings store `ctx+0xac054` (`ctx+0xaaf34`), the run state
+`ctx+0xac66c` (`ctx+0xab54c`), the cell key `ctx+0x60684` (`ctx+0x5f564`), the sound object `ctx+0x4df68`
+(`ctx+0x4df5c`), the surface records `ctx+0x95ac8` (`ctx+0x94da8`); the graphics manager's surface table is
+`gfx+0xc8cc` (`gfx+0xb7ec`), its index `(slot + 0x3233) * 4` (`0x2dfb`), and a surface object grew from `0x45c` and
+`0x468` bytes to `0x470` and `0x47c`, a movie object from `0x480` to `0x498`. And the graphics manager has 4.60B's
+Live2D map again (`gfx+0x430`, nodes of `0x260` bytes) beside 4.82J's Direct2D drawings (`gfx+0x428`): the frame walks
+draw its records (`gfx_live2d_record_draw@0x4ea4a0`, behind the walks' `& 0x10001` tests), and the erase, the range
+erase, the clear, the clone and the fades' restart reach it as 4.60B's did. The port keeps 4.60B's map
+(`GfxState.Live2D.cs`), erased, cleared and cloned with the objects (`GfxState.RetainedObjects.cs`) and restarted with
+the fades (`GfxState.Animation.cs`); the drawing is the Cubism 3 design's
+(`docs/superpowers/specs/2026-12-01-cubism3-design.md`).
+
+**The helpers** (24 rows).
+
+| Cause | Helpers | Disposition |
+|---|---|---|
+| The frame's code base (above): `0x431830`=`0x43ae90`, `script_frame_load_resource` (`0x437950`=`0x440f30`), `vm_trace_script_error` (`0x423bd0`=`0x42d1c0`) | 3 | noise |
+| The same decompile once names and addresses are masked: a constant or an address the report reads differently (`0x4799c0`=`0x484560`, `0x479b40`=`0x4846e0`, `0x48fbc0`=`0x49a750`, `0x490490`=`0x49b020`, `0x4906f0`=`0x49b280`, `0x490e60`=`0x49b9f0`, `0x4b8180`=`0x4cbfc0`; `minor`: `0x472ea0`=`0x47d8e0`, `0x4745e0`=`0x47f020`, `0x4b71a0`=`0x4cab40`, `0x4b7ee0`=`0x4cbbd0`) | 11 | noise |
+| Moved fields and the surface object's size (above): `0x4673d0`=`0x471d40`, `gfx_surface_create_at_slot` (`0x4bdfd0`=`0x4d2230`), `gfx_surface_mode0_ctor` (`0x4a27a0`=`0x4b58e0`, which zeroes the three new fields), `gfx_get_texture_surface` (`0x4c9960`=`0x4debc0`) | 4 (`minor`) | noise |
+| A call the 4.85Q image leaves unresolved (its packer sites are not restored, "天冥のコンキスタ against 天結いラビリンスマイスター" above) cuts the decompile short: `asset_open_by_id` (`0x4730f0`=`0x47db30`), the movie's shutdown (`0x49ee20`=`0x4b1b50`) | 2 (`minor`) | noise |
+| The text surface's lock (below): the report pairs 4.82J's staging lock `0x4cb6d0`, whose twin is `gfx_surface_lock_staging@0x4e0ef0`, with 4.85Q's new `text_surface_lock_for_draw@0x4887e0` | `0x4cb6d0`=`0x4887e0` | not modelled |
+| The range erase (`0x4c8350`=`gfx_erase_handle_range@0x4dd510`) erases the Live2D map's records too (above) | `0x4c8350`=`0x4dd510` (`minor`) | built or designed elsewhere |
+| `gfx_d2d_select_render_target` (`0x4db250`=`0x4f2770`) builds the screen's matrix (`d2d_build_screen_transform`) as it selects a target, where 4.82J built it at each draw ("4.82J's Direct2D drawing") | `0x4db250`=`0x4f2770` | the same in practice: the same matrix |
+| Unpaired: `0x4b5f60` is the tail of `gfx_surface_create_shader_view@0x4b5ea0`, which makes a shader-resource view of the surface's texture (or of its second texture, `+0x454`), past a call the report took for one that does not return | `0x4b5f60` | not modelled: the port's renderers keep their own textures |
+
+**The interpreter** (17 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The frame's code base (above): `0x2` (`0x4509b0`=`0x45a880`, with `script_launch_queue_dispatch_next` `0x42f0d0`=`0x4386c0`), `0x3` (`0x442240`=`0x44b830`), `0x5` (`0x4508e0`=`0x45a7b0`), `0x8` (`0x442350`=`0x44b950`), `0x64` (`0x44a960`=`0x454210`), `0x7c` (`0x4465a0`=`0x44fc70`), `0x8c` (`0x44a530`=`0x453d80`), `0x8f` (`0x44a440`=`0x453c70`), `0xa0` (`0x44a5c0`=`0x453e20`), `0xa3` (`0x443d70`=`0x44d3f0`), `0xcd` (`0x4429d0`=`0x44bff0`), `0x143` (`0x441040`=`0x44a630`), `0x199` (`0x443c00`=`0x44d250`), `0x1f5` (`0x45a850`=`0x4650e0`) | `0x2`, `0x3`, `0x5`, `0x8`, `0x64`, `0x7c`, `0x8c`, `0x8f`, `0xa0`, `0xa3`, `0xcd`, `0x143`, `0x199`, `0x1f5` | noise |
+| The frame field `ctx+0x5f2c0`: `0x305` (`0x45a8b0`=`0x4651c0`) | `0x305` | noise |
+| The same cases tested in another order: `0x100` (`0x44b380`=`0x454cd0`) | `0x100` | noise |
+| The frame field, and the erase (`gfx_erase_handle_records` `0x4c7ff0`=`0x4dd160`) reaches the Live2D map: `0x72` (`0x45a3b0`=`0x464c60`) | `0x72` | built or designed elsewhere (above) |
+
+**Saves and the scene** (8 opcodes, 4 of them run by no script). The numbered save's layout is 4.82J's: the
+deserializer and the save handlers differ in moved fields, and in what a load releases. The report's `+field
++0x95ac8` is the surface records' new place (above) and its `+cmp 10` the Live2D slots' loop.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Op `0x9` (`0x450110`=`0x459fc0`) releases the ten Live2D slots (`gfx_live2d_slot_release@0x4de470`, through `live2d_release_slot_if_manager@0x4a6e50`, `age_live2d_manager_release_slot`) after the 1000 surfaces, under the same `(CreateObject & 2) && (AutoFreeTex & 1)`; 4.60B's (`0x428a60`) releases only the surfaces. The game's AUTOFREETEX is 3, and its scripts run op `0x9` at 8 sites | `0x9` | real, built: `GfxRules.SceneResetReleasesLive2DSlots` (`Age485Q`; `Age485QSceneResetTests`) |
+| A numbered load (`save_data_deserialize_and_begin_restore` `0x4353d0`=`0x43ebe0`) releases the ten Live2D slots inside its `(CreateObject & 2) && (AutoFreeTex & 2)` release of the 1000 surfaces, then clears the retained objects under `CreateObject & 2`; the port releases the slots with the polygons under `CreateObject & 2` alone (`Graphics.ReadSaveRecords`), which differs only for a game whose AUTOFREETEX has bit 1 clear | `0x1a1`; `0xab` (`0x44bcf0`=`0x455680`), `0x190` (`0x44bfb0`=`0x455940`), `0x19f` (`0x44bb40`=`0x4554d0`) run by no script | the same in practice: the game's AUTOFREETEX 3 sets both bits |
+| Moved fields: the save (`0x19e`, `0x451a80`=`0x45b950`), the restore stack (`0xae`, `0x44af10`=`0x4547c0`) | `0x19e`, `0xae` | noise |
+| Moved fields, and a message box (`0x43cc40`=`0x446220`) through a call the image leaves unresolved: `0xaa` (`0x451c70`=`0x45bb40`) | `0xaa` | run by no script; noise |
+
+**Sound and movies** (16 opcodes). The sound object's interface (vtable `0x67bf84`) has a new slot `+0x80`, the
+channel's pan (`sound_set_channel_pan_dispatch@0x4ffa80`), so the slots after it are 4 further on. Its slots forward
+to one of two XAudio2 managers ("Channel effects", below).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Op `0x2f8` (`0x458980`=`0x463230`, emptied in 4.82J) reads its operands again: the voice and a pan, which the manager (`xa2_manager_set_channel_pan@0x505830`, `@0x50c0a0`) keeps on channel `0x22` + voice, -10000 to 10000 (else nothing), as pan / 10⁴ in the channel record's `+0x514` (`xa2info_set_pan@0x505890`). The next load's source voice (`xa2info_create_source_voice@0x5022b0`) takes it into its output matrix (`xa2_pan_output_matrix@0x502130`), where 4.82J passed 0. The game's scripts pass 0 at 14,749 sites, and HISTORY and REPLAYVOICE pass the text history's metadata `0xe`, which each of the 14,455 pages that record it records as 0 | `0x2f8` | the same in practice: the port plays no pan (registry) |
+| The slots after `+0x80` are 4 further on: `0x358` (`0x457760`=`op_0x358_set_channel_reverb@0x462010`), `0x35a` (`0x4573b0`=`op_0x35a_set_channel_echo@0x461bb0`), `0x35b` (`0x4436d0`=`0x44cd20`), `0x35f` (`0x457480`=`0x461c80`); what the managers do with them is "Channel effects", below | `0x358`, `0x35a`, `0x35b`, `0x35f`; `0x359` (`0x4575e0`=`0x461e90`), `0x360` (`0x457530`=`0x461d30`) run by no script | noise |
+| The voice play (`voice_play_indexed_asset` `0x4e6960`=`0x4fe530`) first asks the interface's `+0x4c` (`xa2_manager_is_ready@0x5035c0`: the manager's flag `+0x5a5` and its XAudio2 object `+0x428`) and plays nothing without them, where 4.82J went on to a load that failed | `0xc4` (`0x44e6e0`=`0x458140`), `0x2f4` (`0x44e570`=`0x457fd0`) (`minor`); `0xfa`, `0x1bd` run by no script | the same in practice: the port's audio device is always open |
+| The movie's play (`0x49eb60`=`movie_engine_play@0x4b15f0`) calls `IMFMediaEngine::SetLoop` (`+0x7c`) with bit 0 of the play's flags before `Play` (`+0x80`), and `movie_start_playback` (`0x4a0e50`=`0x4b3f80`) keeps the flags (`+0x420`, `+0x424`) only when they are 0 or more; 4.82J kept them always and set no loop on the engine. The game's `0x20f` sites pass `0x20004`, `0x20006` and a local | `0x20f` (`0x44dab0`=`0x457510`); `0x240` (`0x44e1e0`=`0x457c40`) run by no script | the same in practice: the port loops a movie whose flags' bit 0 is set (`MovieFlagBits.Loops`) |
+| Moved fields and the movie object's size: `0xb4` (`0x44f8c0`=`0x459770`), `0x236` (`0x44dd00`=`0x457760`), `0x241` (`0x44df50`=`0x4579b0`) | `0xb4`, `0x236`, `0x241` (`minor`) | noise |
+
+**Graphics** (27 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The presents (`0x20c` `0x450000`=`0x459eb0`, `0x222` `0x450070`=`0x459f20`) walk the frame (`gfx_render_frame_walk` `0x4d4350`=`0x4eade0`, `0x4d4de0`=`gfx_render_frame_range_walk@0x4eba00`, `gfx_render_frame_objects` `0x4ceae0`=`0x4e4710`) with the Live2D map's records (above; the report pairs `gfx_live2d_record_draw` with 4.82J's `gfx_object_draw_d2d`, which is `0x4e4570`); `BlendTexture` (`0x4bade0`=`gfx_blend_texture@0x4cee80`) reads both surfaces through `GetTextureSurface`'s staging copies, and its 32-bit path writes the mask's byte as the alpha where 4.82J wrote alpha × mask >> 8, but it blends only from a surface with a mask (`+0x44c`), which only op `0x24d` makes; the software blur (`0x4bb460`=`0x4cf6c0`) and `xm_matrix_decompose` (`0x4dc710`=`0x4f3c60`) moved fields | `0x20c`, `0x222` | built or designed elsewhere: the Live2D drawing is the Cubism 3 design's; the blend the same in practice, as no script of the game runs op `0x24d` |
+| The clone (`0x21d`, `0x4433b0`=`0x44ca00`) makes the Live2D record of the copy with identity matrices (`gfx_live2d_record_init@0x4df5b0`) and copies the source's; the fades' restart (`0x244`, `0x4456a0`=`0x44ed70`; `gfx_restart_animations_by_flags` `0x4d5c60`=`0x4ec9d0`) restarts a Live2D record's fade (its dword `0xe`) | `0x21d`, `0x244` | built or designed elsewhere (above) |
+| The clear (`0x1f6`, `0x443100`=`0x44c750`, through `0x4d92c0`) and the erase (`0x1f7` `0x4467f0`=`0x44fed0`, `0x20a` `0x4448e0`=`0x44dfb0`, `0x1ce` `0x458f70`=`0x4637f0`, through `gfx_erase_handle_records@0x4dd160`) take the Live2D map's records too | `0x1f6`, `0x1f7`, `0x20a`, `0x1ce` (`minor`) | built or designed elsewhere (above) |
+| The window: op `0x353` (`0x458e10`=`0x463720`) and op `0x2cf`'s switch (`0x42c890`=`display_switch_screen_mode@0x436010`) scale by the monitor's dpi in another order (`display_get_monitor_dpi@0x43bac0`, which keeps the first answer, `LOGPIXELSY` or `GetDpiForMonitor`), and size the window through `display_adjust_window_rect_for_dpi@0x43b300` (`AdjustWindowRectExForDpi`) where 4.82J called `AdjustWindowRectEx`; `display_size_window_game_area` (`0x43c480`=`0x445a90`) likewise. The text and the surfaces they redraw are below and above | `0x353`, `0x2cf` | not modelled: the port sizes its own window |
+| The surface's texture read for the CPU: `GetTextureSurface` (`0x4c9960`=`0x4debc0`) is the same code; the messages the report gives these ops are its, which the report did not reach in 4.82J | `0x32` (`0x4449d0`=`0x44e0a0`), `0x1ae` (`0x451df0`=`0x45bcc0`); `0x33`, `0x35`, `0x37` run by no script | noise |
+| Moved fields, the surface object's size, a renamed callee: `0x25b` (`0x454880`=`0x45e830`; its loader `0x4cd580`=`gfx_surface_load_display_background@0x4e2df0`, where `const 102` is a misread instruction at `0x4e324d`), `0x228` (`0x448540`=`0x451cd0`), `0x25` (`0x445960`=`0x44f030`), `0x19d` (`0x44aa40`=`0x4542f0`), `0x1af` (`0x44c490`=`0x455e20`), `0x1f9` (`0x44f730`=`0x4595e0`), `0x229` (`0x44a670`=`0x453ee0`, the object record's fields `+0x430` and `+0x434` at `+0x438` and `+0x43c`), `0x249` (`0x44f490`=`0x458ef0`), `0x320` (`0x444580`=`0x44dc50`), `0x329` (`0x44f620`=`0x4592b0`), `0x386` (`0x441f20`=`0x44b510`), `0x389` (`0x441e40`=`0x44b430`) | `0x25b`, `0x228`; `0x25`, `0x19d`, `0x1af`, `0x1f9`, `0x229`, `0x249`, `0x320`, `0x329`, `0x386`, `0x389` (`minor`) | noise |
+
+**Text and the ADV window** (9 opcodes). The text surface's lock moved from each glyph to each string. 4.82J's glyph
+draw (`0x493c70`=`0x49e7f0`) locked the surface's staging copy and unlocked it; 4.85Q's string draws lock it once
+(`text_surface_lock_for_draw@0x4887e0`, through `gfx_surface_lock_staging@0x4e0ef0`, into `text+0x39628` (the bits),
+`+0x3962c` (the pitch) and `+0x39630` (the slot)) and unlock it at their end (`text_surface_unlock@0x49d3a0`,
+`gfx_surface_unlock_staging@0x4f3bf0`, which copies the staging texture back):
+`adv_text_append_horizontal_glyph_records` (`0x47fdb0`=`0x48a9f0`), `text_draw_string_to_surface`
+(`0x482790`=`0x48d3e0`), `text_redraw_retained_group` (`0x482a00`=`0x48d670`) and the draws under them. The glyphs
+`0xf042` and `0xf043` unlock, copy and lock again. A division's constant (`0x78787879` against `0x2aaaaaab`) is the
+compiler's: both builds divide by `0x44` and by `0x18`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The lock, and moved fields: `0x6e` (`0x45a060`=`0x464920`), `0x82` (`0x44f230`=`0x458c90`), `0x196` (`0x450f30`=`0x45ae00`), `0x1d1` (`0x44f2b0`=`0x458d10`), `0x204` (`0x45a2d0`=`0x464b80`), `0x205` (`0x459fa0`=`0x464860`), `0x71` (`0x441a00`=`0x44aff0`, whose 300-dword copy both builds make), and the draws they reach (`0x480ea0`=`0x48bae0`, `0x484380`=`0x48efd0`, `0x486590`=`0x4911e0`, `0x487f30`=`0x492ae0`, `0x493320`=`0x49dee0`, `0x494ea0`=`0x49fae0`, `0x496900`=`0x4a15c0`, `0x48a030`=`0x494b70`, `0x48c750`=`0x4972c0`); the text manager's start (`0x47afa0`=`text_manager_init@0x485b40`) frees the 4096 glyph-cache entries (`text+0xdb0`) as 4.82J's did | `0x6e`, `0x82`, `0x196`, `0x1d1`, `0x204`, `0x205`, `0x71`; `0x7d` (`0x44eb00`=`0x458560`), `0x221` (`0x45a340`=`0x464bf0`) run by no script | not modelled: the port's text draws write its surfaces directly |
+
+The other 15 rows, which no script of the game runs either: the fades `0x21` to `0x24`, `0x2a` and `0x36`, op
+`0x25a` and op `0x385` differ in moved fields; ops `0x84` (renamed callees), `0xcf` and `0x104` (the frame's code
+base), `0x226` (moved fields); ops `0x24b`, `0x24c` and `0x24d` are the movie mask: `0x24b`'s new constants (255.0,
+16777215.0) are its luminance, and `0x24d` makes the mask `BlendTexture` reads (above).
 
 **Channel effects (ops `0x358`, `0x35a`, `0x363`, `0x364`).** The sound object at `ctx+0x4df68` (vtable `0x67bf84`)
 forwards each slot to one of two XAudio2 managers (vtables `0x67c060` and `0x67d40c`, the same code), and its slots
