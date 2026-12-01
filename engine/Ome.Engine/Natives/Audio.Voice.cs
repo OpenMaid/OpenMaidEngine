@@ -230,7 +230,7 @@ public sealed partial class Audio
         _voiceChannelLevels[voice] = muted ? 0 : ScaledLevel(scale);
         _voiceChannelMuted[voice] = muted;
         _voiceChannelScaled[voice] = !muted && scale is >= 0;
-        _device.Load(VoiceChannel + voice, AudioBus.Voice, clip);
+        LoadChannel(VoiceChannel + voice, AudioBus.Voice, clip);
         PlayChannel(VoiceChannel + voice, loop: false, VoiceChannelDb(voice));
     }
 

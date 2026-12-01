@@ -12,6 +12,18 @@ public enum AudioEncoding { OggVorbis, Wave, Wma }
 /// <see cref="LoopLengthMs"/>. A length of 0 runs to the data's end.</summary>
 public readonly record struct AudioPlayRange(int StartMs, int LengthMs, int LoopStartMs, int LoopLengthMs);
 
+/// <summary>An effect on a channel's clip (AGE 4.85Q's ops 0x358 and 0x35a, XAudio2's effects on a source voice).</summary>
+public abstract record AudioEffect;
+
+/// <summary>XAudio2's FXEcho: <see cref="WetDryMix"/> and <see cref="Feedback"/> from 0 to 1, the echo's
+/// <see cref="DelayMs"/> from 1 to 2000 milliseconds.</summary>
+public sealed record AudioEcho(float WetDryMix, float Feedback, float DelayMs) : AudioEffect;
+
+/// <summary>XAudio2's reverb with its default parameters but for these: <see cref="WetDryMix"/> from 0 to 100 (100 all
+/// reverb), both diffusions (early and late) <see cref="Diffusion"/> from 0 to 15, and <see cref="RoomSizeMeters"/>
+/// from 1 to 100.</summary>
+public sealed record AudioReverb(float WetDryMix, int Diffusion, float RoomSizeMeters) : AudioEffect;
+
 /// <summary>One sound as the game stores it: the file's name and bytes. The device decodes it.</summary>
 public sealed record AudioClip(string Name, byte[] Bytes, AudioEncoding Encoding);
 
@@ -30,8 +42,14 @@ public readonly record struct AudioChannelEnded(int Channel, int PlayId);
 public interface IAudioDevice
 {
     /// <summary>Put <paramref name="clip"/> on a channel that plays through <paramref name="bus"/>, stopping and
-    /// replacing what the channel held.</summary>
+    /// replacing what the channel held, its effect too.</summary>
     void Load(int channel, AudioBus bus, AudioClip clip);
+
+    /// <summary>Put an effect on the clip the channel holds, until its next <see cref="Load"/> or
+    /// <see cref="Unload"/>. A device that has no such effect plays the channel without it.</summary>
+    void SetEffect(int channel, AudioEffect effect)
+    {
+    }
 
     /// <summary>Play the channel's clip from its start, at <paramref name="volumeDb"/>, looping or once. A channel
     /// already playing starts again. If the channel holds no clip, or its clip cannot be decoded, the device reports

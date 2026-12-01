@@ -17669,42 +17669,47 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "358"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-channel-reverb"
+category = "audio"
+summary = "(kind)(n)(wet)(diffusion)(room size) - the channel's effect becomes a reverb, which its next load applies if op 0x363 asks."
+details = "AGE 4.72 on; read in 4.85Q, the first build whose scripts run it (4.72 and 4.82J have the handler). The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_add_reverb, on a channel the XAudio2 manager has, calls Xa2Info::AddEfReverb (xa2info_add_effect_reverb@0x5012b0): each value -1 for the default or in range, the wet share in percent to 100, the diffusion to 15 and the room size from 1 to 100 metres, else it traces 設定値が有効範囲外です and changes nothing. Then xa2info_clear_effect_and_fade (op 0x35b's), op 0x359's values zeroed, the three onto the channel's record and its effect kind 2. xa2info_create_source_voice@0x5022b0 applies it at a load: XAudio2's reverb with its default parameters (xa2_reverb_default_parameters@0x503040) but WetDryMix, EarlyDiffusion and LateDiffusion, and RoomSize (−1: 100, 8, 100). 天結いラビリンスマイスター's INIT2 runs it as op 0x35a's other branch. Port: VirtualMachine.OpSetChannelReverb through Audio.SetChannelReverb; the device gets the reverb with the load (IAudioDevice.SetEffect)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x358_set_channel_reverb@0x462010: records length 0xb; maps the channel as op 0x35a and calls the sound object's slot +0x84 (operands 3, 4, 5), xa2_channel_add_reverb@0x501250 -> xa2info_add_effect_reverb@0x5012b0 (range checks, +0x524 wet, +0x530 diffusion, +0x560 room size, +0x510 = 2); xa2info_apply_reverb@0x5051d0 builds the effect (XAudio2CreateReverb, 0x39 bytes of parameters)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the wet share in percent, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the diffusion, 0 to 15, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the room size in metres, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
@@ -17715,42 +17720,47 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "35A"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-channel-echo"
+category = "audio"
+summary = "(kind)(n)(wet)(feedback)(delay) - the channel's effect becomes an echo, which its next load applies if op 0x363 asks."
+details = "AGE 4.72 on; read in 4.85Q, the first build whose scripts run it (4.72 and 4.82J have the handler). The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_add_echo, on a channel the XAudio2 manager has, calls Xa2Info::AddEfEcho (xa2info_add_effect_echo@0x500e50): each value -1 for FXEcho's default or in range, the wet share and the feedback in percent to 100 and the delay from 1 to 2000 milliseconds, else it traces 設定値が有効範囲外です and changes nothing. Then xa2info_clear_effect_and_fade (op 0x35b's: the effect goes, a running fade ends at the channel's level), the three values onto the channel's record and its effect kind 1. xa2info_create_source_voice@0x5022b0 applies it at a load: CreateFX(FXEcho, MaxDelay 2000 ms) with WetDryMix wet × 0.01, Feedback feedback × 0.01, Delay delay (−1: 0.5, 0.5, 500). 天結いラビリンスマイスター's INIT2 gives voices 0 and 1, or sound effect global-int 0x4c10, an echo with every value −1 when its settings ask (global-int 0x4c12, 0x4c11); SC0140, HISTORY and SC1080 run it too. Port: VirtualMachine.OpSetChannelEcho through Audio.SetChannelEcho; the device gets the echo with the load (IAudioDevice.SetEffect)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x35a_set_channel_echo@0x461bb0: records length 0xb; with operand 2 at least 0, maps operand 1's kind 0, 1 and 2 to channel n, 0x21 and 0x22 + n and calls the sound object's slot +0x8c (operands 3, 4, 5), the XAudio2 manager's xa2_channel_add_echo@0x500df0 -> xa2info_add_effect_echo@0x500e50 (range checks, +0x564/+0x568/+0x56c, +0x510 = 1); xa2info_apply_echo@0x504ae0 builds the effect." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the wet share in percent, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the feedback in percent, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "the delay in milliseconds, or -1"
 observed_types = ["l-int"]
 access = ["read"]
 
@@ -17764,7 +17774,7 @@ abi_source = "kelebek"
 name = "cancel-channel-fade"
 category = "audio"
 summary = "(kind)(n) - end a channel's fade at once, at the channel's level."
-details = "AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade; no op of the port gives a channel an effect."
+details = "AGE 4.72 only. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n; n below 0 or another kind does nothing, and so does the op without XAudio2 (ctx+0xb7864), which 4.72 always has. The channel's effect is disabled (DisableEffect(0)) when it has one, and a running fade (ops 0x35f and 0x360) ends with the channel at its level (xa2_channel_clear_effect_and_fade, xa2info_set_volume of +0x49c); a channel a fade out left silent stays so. 封緘のグラセスタ's 26 sites are `35B 0 0`, before sound effect 0 is loaded and started again. AGE 4.85Q's (op_0x35b_cancel_channel_fade@0x44cd20, xa2info_clear_effect_and_fade@0x504700) drops the channel's effect setting of ops 0x358 and 0x35a, so its next load plays without one, and ends the fade, but turns off no effect already on the voice. Port: VirtualMachine.OpCancelChannelFade through Audio.CancelChannelFade, 4.85Q's; no op of 4.72 or 4.82J applies an effect."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -17977,30 +17987,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "363"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-channel-effect-at-next-load"
+category = "audio"
+summary = "(kind)(n)(on) - whether the channel's next load applies its effect (ops 0x358 and 0x35a)."
+details = "AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. xa2_channel_set_effect_at_next_load, on a channel the XAudio2 manager has, sets the channel record's byte +0x4b5 to on > 0. Each load makes a new source voice (xa2info_create_source_voice@0x5022b0), which takes the effect of the channel's kind when the byte is set and clears it; so an effect lasts one load. 天結いラビリンスマイスター's ADV pages put `363 2 0 1` before each play-voice (14,457 sites in 124 scripts). Port: VirtualMachine.OpSetChannelEffectAtNextLoad through Audio.SetChannelEffectAtNextLoad; Audio's LoadChannel hands the effect to the device after the load."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x363_set_channel_effect_at_next_load@0x461de0: records length 7; maps the channel as op 0x35b and calls the sound object's slot +0x9c with operand 3 (sound_set_effect_at_next_load@0x4ff940 -> xa2_channel_set_effect_at_next_load@0x504d90: +0x4b5 = value > 0); xa2info_create_source_voice@0x5022b0 reads +0x4b5 after CreateSourceVoice and clears it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "above 0 to apply the effect at the next load"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -18011,30 +18026,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "364"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "get-channel-effect-kind"
+category = "audio"
+summary = "(kind)(n)(out) - the channel's effect: 0 none, 1 echo, 2 reverb (3 op 0x359's full reverb)."
+details = "AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its sign counting), 2 the voice n (channels n, 0x21 and 0x22 + n); n below 0 or another kind does nothing. Otherwise xa2_channel_effect_kind writes the channel record's +0x510, or 0 when the XAudio2 manager is down or does not have the channel. 天結いラビリンスマイスター's ADV pages read voices 0 and 1 (`364 2 0 g`, `364 2 1 g`) into the text history's metadata 0xc and 0xd before the page's voice (28,911 sites in 123 scripts). Port: VirtualMachine.OpGetChannelEffectKind through Audio.TryChannelEffectKind, which never sees kind 3: no script of the port's games runs op 0x359."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE 4.85Q Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x364_get_channel_effect_kind@0x4524b0: records length 7; with operand 2 at least 0 and operand 1 0, 1 or 2, writes operand 3 from the sound object's slot +0xa0 (sound_channel_effect_kind@0x4ff530 -> xa2_channel_effect_kind@0x5028c0: +0x510 of a valid channel, else 0)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the channel's kind: 0 sound effect, 1 BGM, 2 voice"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the sound effect's or voice's number"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "receives the effect's kind"
 observed_types = ["g-int", "l-int"]
 access = ["write"]
 

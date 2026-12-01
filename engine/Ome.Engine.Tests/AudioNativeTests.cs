@@ -818,4 +818,65 @@ public class AudioNativeTests
         classic.Audio.FadeInChannel(1, 0, 1000);
         Assert.Empty(classic.Device.CommandsStartingWith("volume"));
     }
+
+    /// <summary>AGE 4.85Q's channel effects: op 0x35a gives a channel an echo and op 0x358 a reverb, -1 for each
+    /// default and a value out of range changing nothing; op 0x364 reads the kind, and writes nothing for a number below
+    /// 0 or another kind; the channel's next load applies the effect only once op 0x363 asks, and once
+    /// (xa2info_create_source_voice@0x5022b0); op 0x35b drops the setting. Native's channel numbers: voice 0 is 34.</summary>
+    [Fact]
+    public void Age485QAppliesAChannelsEffectAtTheLoadOp0x363AsksFor()
+    {
+        var rig = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age485Q.Rules.Audio);
+        int KindOf(int kind, int number)
+        {
+            Assert.True(rig.Audio.TryChannelEffectKind(kind, number, out int effectKind));
+            return effectKind;
+        }
+        Assert.Equal(Audio.NoEffect, KindOf(2, 0));
+        rig.Audio.SetChannelEcho(2, 0, -1, -1, -1);
+        rig.Audio.SetChannelReverb(2, 1, 40, 3, 20);
+        Assert.Equal(Audio.EchoEffect, KindOf(2, 0));
+        Assert.Equal(Audio.ReverbEffect, KindOf(2, 1));
+        Assert.Equal(Audio.NoEffect, KindOf(0, 200));             // a channel the sound manager does not have
+        Assert.False(rig.Audio.TryChannelEffectKind(2, -1, out _));
+        Assert.False(rig.Audio.TryChannelEffectKind(3, 0, out _));
+
+        rig.Audio.PlayVoice(5);                                    // op 0x363 did not ask: no effect
+        Assert.Empty(rig.Device.CommandsStartingWith("effect"));
+        rig.Device.Commands.Clear();
+        rig.Audio.SetChannelEffectAtNextLoad(2, 0, 1);
+        rig.Audio.PlayVoice(6);
+        Assert.Equal(["effect 34 echo 0.50 0.50 500"], rig.Device.CommandsStartingWith("effect"));
+        Assert.Equal(["load 34 Voice voice:6", "effect 34 echo 0.50 0.50 500"],
+                     rig.Device.Commands.Where(c => c.StartsWith("load 34") || c.StartsWith("effect")).ToList());
+        rig.Device.Commands.Clear();
+        rig.Audio.PlayVoice(7);                                    // once
+        Assert.Empty(rig.Device.CommandsStartingWith("effect"));
+
+        rig.Audio.SetChannelEcho(2, 0, 101, -1, -1);               // out of range: the echo stays
+        rig.Audio.SetChannelEcho(2, 0, -1, -1, 0);
+        rig.Audio.SetChannelReverb(2, 0, -2, -1, 5);
+        rig.Audio.SetChannelReverb(2, 0, -1, 16, 5);
+        Assert.Equal(Audio.EchoEffect, KindOf(2, 0));
+        rig.Audio.SetChannelReverb(2, 0, 40, 3, 20);
+        rig.Audio.SetChannelEffectAtNextLoad(2, 0, 1);
+        rig.Audio.PlayVoice(8);
+        Assert.Equal(["effect 34 reverb 40 3 20"], rig.Device.CommandsStartingWith("effect"));
+
+        rig.Device.Commands.Clear();
+        rig.Audio.CancelChannelFade(2, 0);                         // op 0x35b: the setting goes
+        Assert.Equal(Audio.NoEffect, KindOf(2, 0));
+        rig.Audio.SetChannelEffectAtNextLoad(2, 0, 1);
+        rig.Audio.PlayVoice(9);
+        Assert.Empty(rig.Device.CommandsStartingWith("effect"));
+        rig.Audio.SetChannelEcho(2, 0, 20, 30, 250);
+        rig.Audio.SetChannelEffectAtNextLoad(2, 0, 1);
+        rig.Audio.SetChannelEffectAtNextLoad(2, 0, 0);             // asked, then not
+        rig.Audio.PlayVoice(10);
+        Assert.Empty(rig.Device.CommandsStartingWith("effect"));
+
+        var classic = new AudioRig(rules: Ome.Engine.Vm.EngineBuilds.Age460B.Rules.Audio);
+        classic.Audio.SetChannelEcho(2, 0, -1, -1, -1);           // no XAudio2 manager
+        Assert.Equal(Audio.NoEffect, classic.Audio.TryChannelEffectKind(2, 0, out int none) ? none : -1);
+    }
 }

@@ -101,6 +101,45 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x35a (kind)(n)(wet)(feedback)(delay): the channel's effect becomes an echo (op_0x35a_set_channel_echo@0x461bb0 of
+    // AGE 4.85Q; Audio.SetChannelEcho).
+    private StepResult OpSetChannelEcho(Instruction ins, int pc)
+    {
+        _audio.SetChannelEcho(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                              unchecked((int)Read(ins.Args[2])), unchecked((int)Read(ins.Args[3])),
+                              unchecked((int)Read(ins.Args[4])));
+        return StepResult.Next;
+    }
+
+    // 0x358 (kind)(n)(wet)(diffusion)(room size): the channel's effect becomes a reverb
+    // (op_0x358_set_channel_reverb@0x462010 of AGE 4.85Q; Audio.SetChannelReverb).
+    private StepResult OpSetChannelReverb(Instruction ins, int pc)
+    {
+        _audio.SetChannelReverb(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                                unchecked((int)Read(ins.Args[2])), unchecked((int)Read(ins.Args[3])),
+                                unchecked((int)Read(ins.Args[4])));
+        return StepResult.Next;
+    }
+
+    // 0x363 (kind)(n)(on): the channel's next load applies its effect (op_0x363_set_channel_effect_at_next_load@0x461de0
+    // of AGE 4.85Q; Audio.SetChannelEffectAtNextLoad).
+    private StepResult OpSetChannelEffectAtNextLoad(Instruction ins, int pc)
+    {
+        _audio.SetChannelEffectAtNextLoad(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                                          unchecked((int)Read(ins.Args[2])));
+        return StepResult.Next;
+    }
+
+    // 0x364 (kind)(n)(out): the channel's effect kind, 0 none, 1 echo, 2 reverb; nothing for n below 0 or another kind
+    // (op_0x364_get_channel_effect_kind@0x4524b0 of AGE 4.85Q; Audio.TryChannelEffectKind).
+    private StepResult OpGetChannelEffectKind(Instruction ins, int pc)
+    {
+        if (_audio.TryChannelEffectKind(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])),
+                                        out int effectKind))
+            Write(ins.Args[2], effectKind);
+        return StepResult.Next;
+    }
+
     // 0x35c (start)(length): the BGM's first pass in milliseconds (op_0x35c_set_bgm_play_range@0x465540;
     // Audio.SetBgmPlayRange).
     private StepResult OpSetBgmPlayRange(Instruction ins, int pc)
