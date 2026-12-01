@@ -797,7 +797,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `look_class` (11 to 973), `battle_effect` (10 to 713) and `map` (1 to 503), the boot's two patch points
     (`tenmei.boot.data_layered`, `tenmei.boot.data_ready`), the script index (605 scripts), 286 script notes
     (`vm-map/scripts-tenmei.toml`) and the entity declarations (`vm-map/entities-tenmei.toml`: 10 kinds and the
-    relations `given_in` and `joins_in`; none of the export's 18 pictures is explicit). The layout tool gained
+    relations `given_in` and `joins_in`; of the export's 438 pictures, one is explicit). The layout tool gained
     天冥のコンキスタ's 29 leaders and reads a selector of two digits (`$11$`). No boot table needs an opcode the port lacks;
     SYSTEM4 runs op `0x30c` on every boot and load (`SYSTEM4@0x230`), and SETMAPTEX, which INIT2 runs on a load in the
     field, ends with `0x384`, `0x387` and `0x388` (`SETMAPTEX@0x367`..`0x386`). What M2 leaves open:
@@ -809,8 +809,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - **What the export leaves out:** 252 cells the builders write with no name (191 in CLINIT's undecoded
       `G[0x1371e0]`, the rest INIT2's own constants), 15 ADDITEM calls whose arguments are computed, no loader for the
       on-demand MPINIT and USINIT (so a stage lists no enemies), the briefings and the missions' texts (strings of
-      tables keyed by the stage, which the export publishes only as a kind's own text), the class pictures (the screen
-      that shows them is not decoded) and the field's object kinds.
+      tables keyed by the stage, which the export publishes only as a kind's own text), CLINIT's class picture (the
+      screen that shows it is not decoded; a class shows its battle look's pictures) and the field's object kinds.
   - **Step 10's M1 is done (2026-11-30)**: every script gate passes (605 scripts; 185 of 185 scenes equivalent in the
     core, idiomatic and patch-probe rebuilds), with no toolchain fault found. `tenmei-base` has its manifest, `layout/`
     and the ADV module `oms/adv.oms` (62 speakers, the line template, the header's 31 handlers and 37 library subs; it
