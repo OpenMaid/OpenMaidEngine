@@ -1315,3 +1315,41 @@ authors.
   (`docs/bg0-data-tables.md`). So the words "a layer's script … linked to the base script it writes over" above read
   wrongly; `reference_bundle.py` and `docs/tools-reference.md` now describe it as the base script an append's script is
   named after, and the site's script pages say the same (its plan §24).
+- **天冥のコンキスタ's unit pictures and class changes** (2026-11-30, on tenmei's first look at the site). The user:
+  "There's almost certainly some sprites and/or images we can use for units" and "Classes link to eachother but it
+  would be nice if units listed their class changes and the requirements".
+  - **Pictures from the battle look.** No boot table holds a unit's picture. SETCP runs CPINIT's chain for
+    `current_class_id` and `current_unit_id`, and the chain writes the look, a scale and eight pictures
+    (`docs/tenmei-data-tables.md`, CPINIT's section, which now says what each picture shows). Two loaders of the scope
+    `look_class` walk the chain: one for each unit, seeded with its id and its class (`{ field = "class" }`), and one
+    for each class, seeded with unit 0. Each publishes four pictures and no field, so it writes no rows: the face
+    (picture 5, the head the game's unit lists draw, which the site's lists show as the thumbnail), the sprite (picture
+    2, the first of its four frames), and the bust (3) and the standing picture (4) where the look writes them. That is
+    429 runs and no halts. Units get 201 faces and sprites, 38 busts and 33 standing pictures; classes get 228, 228, 80
+    and 77; 438 files in all. The walking and acting sheets, the cut-in and the retreat banner, which has a spoken line
+    drawn into it, are left out. Each of the 420 new files was looked at, and one joined `explicit_pictures`: class
+    731's sprite, a naked figure.
+  - **The class change, split.** A class's `class_change.source_class` is a pair. Column 0 is the class the unit must
+    have, and column 1 the class the material must have, the material being the unit the change consumes. Published
+    whole, each material reference read "Changes into" on its target, so 冥の素体 and 天の素体 listed classes they are only
+    the material for. The two columns, and the two levels, are now published apart, with labels. On its target,
+    column 0 reads "Changes into", with the two condition lines and the cost beside each class, and column 1 reads
+    "Material for changes into".
+  - **A joined text.** A kind's `text` may name a joined table's string field, in the lint and the export. So a class
+    shows its class change's two condition lines, `輪廻条件：…` and `素材条件：…` (BRINIT's `class_change_texts`), which spell
+    out the material's faction, sex and least stats.
+  - **A reference followed.** A kind may give `[kind.follow.<field>]` = `{ heading, through, details }`. The field is a
+    published one-cell reference to a table that one kind shows. On the entity's page, under the heading, the site
+    lists the tree the reference's target heads: each entity of the target kind whose published one-cell reference
+    `through`, to its own table, names the target, then each that names one of those, and so on. Beside each it shows
+    the details, at most four of the target kind's fields or texts, one cell a record. tenmei's unit follows `class`
+    through the class's `class_change.source_class.0`, so a unit's page lists its "Class changes": every class its
+    class leads to, depth first, with the class it changes from, the two condition lines and the cost. The export
+    writes the table `follow` (kind, field, heading, through, details as a JSON array), and the site walks the tree
+    (its plan §28).
+  - **Checked** by `tools/test_entities_build.py` (`test_joined_text_and_follows`: a joined text and a reference
+    followed, kept in the JSON; a joined text that is no string; a follow of an unpublished field, of a row of cells,
+    of a field that refers to no table; a `through` that is not published, or that refers to another table; a detail
+    that is a row of cells, that is not the target kind's, or that is named twice; an empty heading; an unknown key) and
+    the exporter's `AKindShowsAJoinedTablesTextAndWritesTheReferencesItFollows` (a joined text's row, its modder cell
+    and snippet line, and the `follow` row).

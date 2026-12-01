@@ -42,6 +42,7 @@ RESERVED_KINDS = {"tooltips", "search"}
 # A kind's id names its table in the export's database, beside these (game data export spec §7.2); Ome.Export refuses
 # them too (GameDataExporter.FixedTables).
 EXPORT_TABLES = {"build_info", "kind", "field", "field_group", "group_label", "note", "text_block", "text", "ref",
+                 "follow",
                  "qualifier", "referenced_as", "mark",
                  "relation", "picture", "cell", "snippet", "script_use", "loaded", "loaded_field", "loaded_part",
                  "label", "value_format", "value_name"}
@@ -57,10 +58,13 @@ KIND_KEYS = {"id", "aliases", "table", "exists", "skip", "key_range", "title", "
              "pictures",
              "categories",
              "description", "group", "notes", "labels", "text_blocks", "qualifiers", "referenced_as", "about",
-             "joins", "marks"}
+             "joins", "marks", "follow"}
 # A kind's `about` is the line the site shows on its card and its list: one line, a reader's.
 ABOUT_LIMIT = 160
 REFERENCED_AS_KEYS = {"heading", "details", "parts"}
+# A reference followed (export plan §5): the heading of the tree, the target kind's reference that leads on, and the
+# target kind's fields shown beside each entity of the tree.
+FOLLOW_KEYS = {"heading", "through", "details"}
 QUALIFIER_LIMIT = 3
 DETAIL_LIMIT = 4
 DESCRIPTION_KEYS = {"name", "script", "seed"}
@@ -564,6 +568,7 @@ def lint(game: Game, data: dict, source: str) -> list[str]:
                                 f"{source}: kind {kind.get('id')!r}", errors)
             check_loaded_pictures(kind, loaded_by_kind.get(kind.get("id"), {}), f"{source}: kind {kind.get('id')!r}",
                                   errors)
+            check_follows(game, kind, kinds, f"{source}: kind {kind.get('id')!r}", errors)
     for relation in data.get("script_relation", []):
         lint_relation(game, relation, source, ids, relation_ids, errors)
     return errors
@@ -613,8 +618,8 @@ def lint_kind(game: Game, kind: dict, source: str, text_scripts: set[str], ids: 
         errors.append(f"{where}: table {kind.get('table')!r} is not a [[table]] of the registry")
         return
     check_joins(game, kind, table, where, errors)
-    # The published fields and the groups may name a joined table's fields; the title, text, pictures and the rest
-    # are the kind's own table's.
+    # The published fields, the text and the groups may name a joined table's fields (a class's class change and the
+    # condition lines it shows); the title, the pictures and the rest are the kind's own table's.
     view = kind_view(game, kind)
 
     def one(ref, label: str, want: str | None) -> Field | None:
@@ -705,7 +710,7 @@ def lint_kind(game: Game, kind: dict, source: str, text_scripts: set[str], ids: 
             errors.append(f"{where}: {label} must be a list of fields")
             continue
         for ref in refs:
-            field = resolve_field(game, view if label == "fields" else table, ref, f"{where}: {label}", errors)
+            field = resolve_field(game, view, ref, f"{where}: {label}", errors)
             if field is None:
                 continue
             # A paired reference (its record a pair of elements, row and slot) is published by the first column of
@@ -1200,6 +1205,80 @@ def check_referenced_as(game: Game, kind: dict, loaded: dict[str, tuple[dict, di
             check_heading(heading, f"{rwhere}: part {part}", errors)
 
 
+def check_follows(game: Game, kind: dict, kinds: list, where: str, errors: list[str]) -> None:
+    """A kind's references followed (export plan §5): `follow` keys one of its published references, one cell a
+    record, to `{ heading, through, details }`. The entity's page lists the tree its target heads: each entity of the
+    target's kind whose published reference `through`, to that kind's own table, names the target, then each entity
+    that names one of those, and so on, under the heading, with the details beside each (at most four of the target
+    kind's fields or texts, one cell a record): a unit's class changes, from its class on."""
+    follows = kind.get("follow", {})
+    table = kind_view(game, kind)
+    if table is None:
+        return
+    if not isinstance(follows, dict):
+        errors.append(f"{where}: follow must be a table of reference = {{ heading, through, details }}")
+        return
+    fields = kind.get("fields", []) if isinstance(kind.get("fields"), list) else []
+
+    def plain_reference(owner: dict, ref: str) -> str | None:
+        """The table a one-cell reference names a record of by its value alone, or None."""
+        reference = reference_of(owner, ref)
+        field = resolve_field(game, owner, ref, where, [])
+        if reference is None or field is None or not field.single:
+            return None
+        value = reference[2]
+        if isinstance(value, dict) and ({"plus", "pairs"} & set(value)):
+            return None
+        target = globals_build.ref_target(value)
+        return None if target == globals_build.REF_PICTURE else target
+
+    for key, entry in follows.items():
+        fwhere = f"{where}: follow {key}"
+        if key not in fields:
+            errors.append(f"{fwhere}: {key!r} is not a published field")
+            continue
+        target_table = plain_reference(table, key)
+        if target_table is None:
+            errors.append(f"{fwhere}: {key} must be one cell a record that refers to a table ([table.refs]) by its "
+                          f"value")
+            continue
+        targets = [other for other in kinds if isinstance(other, dict) and other.get("table") == target_table]
+        if len(targets) != 1:
+            errors.append(f"{fwhere}: {key} refers to table {target_table}, which "
+                          f"{'no kind' if not targets else 'more than one kind'} shows")
+            continue
+        target = targets[0]
+        view = kind_view(game, target)
+        if not isinstance(entry, dict):
+            errors.append(f"{fwhere} must be {{ heading, through, details }}")
+            continue
+        unknown_keys(entry, FOLLOW_KEYS, fwhere, errors)
+        check_heading(entry.get("heading"), f"{fwhere}: heading", errors)
+        target_fields = target.get("fields", []) if isinstance(target.get("fields"), list) else []
+        target_text = target.get("text", []) if isinstance(target.get("text"), list) else []
+        through = entry.get("through")
+        if not isinstance(through, str) or through not in target_fields:
+            errors.append(f"{fwhere}: through {through!r} is not a published field of kind {target.get('id')!r}")
+        elif view is not None and plain_reference(view, through) != target_table:
+            errors.append(f"{fwhere}: through {through} must be one cell a record of kind {target.get('id')!r} that "
+                          f"refers to its own table {target_table}")
+        details = entry.get("details", [])
+        if not isinstance(details, list) or len(details) > DETAIL_LIMIT:
+            errors.append(f"{fwhere}: details must list at most {DETAIL_LIMIT} fields")
+            details = []
+        for detail in details:
+            dwhere = f"{fwhere}: detail {detail!r}"
+            if not isinstance(detail, str) or details.count(detail) > 1:
+                errors.append(f"{dwhere} must name a field, once")
+                continue
+            if detail not in target_fields and detail not in target_text:
+                errors.append(f"{dwhere} is not one of kind {target.get('id')!r}'s fields or text")
+                continue
+            field = resolve_field(game, view, detail, dwhere, []) if view is not None else None
+            if field is not None and not field.single:
+                errors.append(f"{dwhere} is a row of cells; a detail is one cell a record")
+
+
 def check_heading(heading, where: str, errors: list[str]) -> None:
     if not isinstance(heading, str) or not heading.strip() or "\n" in heading or len(heading) > LABEL_LIMIT:
         errors.append(f"{where} must be a line of at most {LABEL_LIMIT} characters")
@@ -1651,7 +1730,10 @@ def render(profile_id: str, data: dict, source_bytes: bytes, source: str, scopes
                         "parts": {} if isinstance(entry, str) else entry.get("parts", {})}
                        for field, entry in k.get("referenced_as", {}).items()],
                    "text_blocks": {ref: [{"name": name, "first": run[0], "last": run[1]} for name, run in runs.items()]
-                                   for ref, runs in k.get("text_blocks", {}).items()}}
+                                   for ref, runs in k.get("text_blocks", {}).items()},
+                   "follows": [{"field": field, "heading": entry["heading"], "through": entry["through"],
+                                "details": entry.get("details", [])}
+                               for field, entry in k.get("follow", {}).items()]}
                   for k in data.get("kind", [])],
         "loaders": [{"scope": l.get("scope"), "keys": l["keys"], "key_range": l.get("key_range"),
                      "steps": l.get("steps", 1), "skip": l.get("skip", {}), "script": l.get("script"),

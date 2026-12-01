@@ -43,8 +43,9 @@ public class GameDataExportTests
     // The game's names of the item categories (export plan §5), which ITINIT writes: element k names category k + 1.
     private const int CategoryNames = 980;
     // An item's bond (export plan §5): a table whose record r is item r's (records_of), three records, so item 3 has
-    // none. Its partners are two skills, each a pair of elements (row × 1 + slot); its tiers two numbers a record.
-    private const int BondPartners = 5500, BondTiers = 5520;
+    // none. Its partners are two skills, each a pair of elements (row × 1 + slot); its tiers two numbers a record; its
+    // mottos two strings a record.
+    private const int BondPartners = 5500, BondTiers = 5520, BondMottos = 3000;
     // An item's look and the hook chain whose scripts build it (export plan §5): three slots.
     private const int LookFace = 5600, LookStatus = 5601, LookChain = 5610;
     // A skill's two combo skills, and the slot of its item's granted skill's combos a loot record picks (export plan
@@ -54,7 +55,7 @@ public class GameDataExportTests
     private static RegistryView Registry(bool formats = false, RefKey? skillKey = null, bool bitNames = false,
                                          string? bondsOf = null, bool itemsOwned = false, bool combos = false) => new(
         [
-            new TableLayout("item_bond", 3, [("partners", "bond_partners"), ("tier", "bond_tiers")],
+            new TableLayout("item_bond", 3, [("partners", "bond_partners"), ("tier", "bond_tiers"), ("motto", "bond_mottos")],
                             new Dictionary<string, string> { ["partners"] = "skill" })
             {
                 RefKeys = new Dictionary<string, RefKey> { ["partners"] = new RefKey(1, null) }, RecordsOf = bondsOf,
@@ -131,6 +132,7 @@ public class GameDataExportTests
             new ArrayLayout("bond_partners", GlobalBank.Integer, BondPartners, [3, 4],
                             new Dictionary<int, string> { [0] = "first_row", [1] = "first_slot", [2] = "second_row" }),
             new ArrayLayout("bond_tiers", GlobalBank.Integer, BondTiers, [3, 2], new Dictionary<int, string>()),
+            new ArrayLayout("bond_mottos", GlobalBank.String, BondMottos, [3, 2], new Dictionary<int, string>()),
             new ArrayLayout("look_face", GlobalBank.Integer, LookFace, [], new Dictionary<int, string>()),
             new ArrayLayout("look_status", GlobalBank.Integer, LookStatus, [], new Dictionary<int, string>()),
             Array("look_chain", GlobalBank.Integer, LookChain, 3),
@@ -229,8 +231,9 @@ public class GameDataExportTests
             [
                 (OpMov, [G(BondPartners + 4), I(1)]), (OpMov, [G(BondPartners + 6), I(1)]), (OpMov, [G(BondPartners + 7), I(1)]),
                 (OpMov, [G(BondTiers + 2), I(3)]), (OpMov, [G(BondTiers + 3), I(4)]), (OpMov, [G(BondTiers + 4), I(5)]),
+                (OpSetString, [GS(BondMottos + 3), S(0)]),
                 (OpExit, []),
-            ]),
+            ], "絆"),
             [1] = Asm("ITINIT.BIN",
             [
                 (OpSetString, [GS(ItemNames + 1), S(0)]), (OpSetString, [GS(ItemShorts + 1), S(1)]),
@@ -628,7 +631,7 @@ public class GameDataExportTests
 
     // An item kind that joins its bonds (export plan §5): the first partner of each pair, and the tiers beside the
     // prices as a group whose rows are tiers.
-    private static ExportInputs Bonds(string? bondsOf = "item")
+    private static ExportInputs Bonds(string? bondsOf = "item", Action<JsonNode>? edit = null)
     {
         ExportInputs game = Game(bonds: true);
         JsonNode declarations = JsonNode.Parse(Declarations)!;
@@ -637,6 +640,7 @@ public class GameDataExportTests
         item["fields"] = JsonNode.Parse(
             """["category", "price", "price.sell", "granted_skill", "item_bond.partners.first_row", "item_bond.partners.second_row", "item_bond.tier"]""");
         item["groups"] = JsonNode.Parse("""[{"name": "tiers", "fields": ["price", "item_bond.tier"], "row_label": "Tier"}]""");
+        edit?.Invoke(item);
         return new ExportInputs
         {
             GameId = game.GameId, Table = game.Table, Build = game.Build, Scripts = game.Scripts,
@@ -707,6 +711,56 @@ public class GameDataExportTests
             Assert.Equal("tiers||Tier", Scalar("SELECT name || '|' || ifnull(labels, '') || '|' || row_label FROM group_label "
                                                + "WHERE kind = 'item'"));
             Assert.Equal("[3,4]", Scalar("SELECT \"item_bond.tier\" FROM item WHERE id = 1"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    // A kind's text may be a joined table's string (export plan §5), as a class shows its class change's condition
+    // lines; and a reference followed is written as the declarations give it, for the site to walk.
+    [Fact]
+    public void AKindShowsAJoinedTablesTextAndWritesTheReferencesItFollows()
+    {
+        ExportResult result = GameDataExporter.Run(Bonds(edit: item =>
+        {
+            item["text"] = JsonNode.Parse("""["short_description", "item_bond.motto.1"]""");
+            item["follows"] = JsonNode.Parse(
+                """[{"field": "granted_skill", "heading": "Skill line", "through": "category", "details": ["name"]}]""");
+        }));
+        ExportEntity sword = Entity(result, "item", 1);
+        Assert.Equal("絆", Text(sword, "item_bond.motto.1"));
+        Assert.DoesNotContain(result.Report.Refusals, refusal => refusal.Field.StartsWith("item_bond.", StringComparison.Ordinal));
+        // Its cell is shown in the modder data, and the snippet sets it in the bond's own record.
+        Assert.Contains(new ExportModderCell("item_bond.motto", 1, GlobalBank.String, BondMottos + 3, "絆", "BDINIT.BIN"),
+                        sword.Cells);
+        Assert.Contains("[item_bond.1.motto]", sword.Snippet ?? "", StringComparison.Ordinal);
+        Assert.Empty(result.Report.SnippetProblems);
+        // Item 2's bond has no motto, and item 3 none at all.
+        Assert.Null(Text(Entity(result, "item", 2), "item_bond.motto.1"));
+        Assert.Null(Text(Entity(result, "item", 3), "item_bond.motto.1"));
+
+        string root = Path.Combine(Path.GetTempPath(), "ome-export-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ExportWriter.Write(result, root, "abcdef012345", Manifest);
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(root, "abcdef012345.sqlite"), Mode = SqliteOpenMode.ReadOnly, Pooling = false,
+            }.ToString());
+            connection.Open();
+            string? Scalar(string sql)
+            {
+                using SqliteCommand command = connection.CreateCommand();
+                command.CommandText = sql;
+                return command.ExecuteScalar()?.ToString();
+            }
+            Assert.Equal("0|1", Scalar("SELECT published || '|' || text FROM field WHERE kind = 'item' AND name = 'item_bond.motto.1'"));
+            Assert.Equal("絆", Scalar("SELECT value FROM text WHERE kind = 'item' AND id = 1 AND field = 'item_bond.motto.1'"));
+            Assert.Equal("granted_skill|Skill line|category|[\"name\"]",
+                         Scalar("SELECT field || '|' || heading || '|' || through || '|' || details FROM follow WHERE kind = 'item'"));
         }
         finally
         {

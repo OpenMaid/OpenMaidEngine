@@ -17,12 +17,13 @@
 # Left out of the kinds that are published, and why:
 # - A unit's sex is 1 to 3, of which only the voice settings read 1 and 2 as male and female; its HP and SP and their
 #   growth rest on the reading that its two pools are HP and SP, its gauge maximum on a gauge whose use is not decoded,
-#   and its race name is med; its voice character, append stamp and sort key are machinery. EBINIT has no picture.
+#   and its race name is med; its voice character, append stamp and sort key are machinery. EBINIT has no picture: a
+#   unit's pictures are its class's battle look, CPINIT's (the look loaders below).
 # - A class's terrain adaptations rest on the reading that INIT2's six names are its columns, and its move, jump, HP
 #   and SP bonuses and growth and its equip masks are med; its level cap is 60 for every class (99 with the appends'
-#   bonus); its picture is med, the screen that shows it not decoded, so no class picture is published; its sort key,
-#   listed flag and voices are machinery. A class change's condition lines are strings of a joined table, which the
-#   export publishes only as a kind's own text, and its material's faction, sex and least stats are what they spell.
+#   bonus); its picture (CLINIT's) is med, the screen that shows it not decoded, so the class's pictures are its
+#   battle look's (CPINIT's) alone; its sort key, listed flag and voices are machinery. A class change's material's
+#   faction, sex and least stats are what its two condition lines spell, which are published.
 # - An item's kind is a number within its class, named by AFINIT's grid by class, which a values_from cannot name (and
 #   the grid is med); its required sex and area shape are med (the shapes are not decoded); its move bonus and carry
 #   exclusion are never written and its unread mark is read by no script; its sort key, list mark and battle animation
@@ -50,9 +51,9 @@
 #   (TUINIT, TUMES) and AFINIT's grids are story, play or name lists; the routines and the battle animations (RTINIT,
 #   BTANINIT2, BTANINIT) are machinery.
 # - The field's object kinds (OBINIT): most of their flags are med or low, and their pictures are sprite sheets.
-# - The on-demand tables: the map and the unit setup in play (MPINIT, USINIT, by current_map_id), a class's battle look
-#   (CPINIT) and an effect's parts (BTANINIT) are written for the map, class or effect in play; no loader is declared
-#   for them yet, so a stage lists no enemies.
+# - The on-demand tables: the map and the unit setup in play (MPINIT, USINIT, by current_map_id) and an effect's parts
+#   (BTANINIT) are written for the map or effect in play; no loader is declared for them yet, so a stage lists no
+#   enemies. A class's battle look (CPINIT) has its loaders, for its pictures.
 # - The roster (ADDUNIT) is the player's saved state.
 
 [export]
@@ -63,18 +64,21 @@ boot = { script = "INIT2", read_at = "tenmei.boot.data_ready" }
 builders = ["INIT2", "*INIT", "*INIT2", "AUTORUN"]
 # Never builders, whatever matches them: the CG gallery and the scene replays.
 excluded_builders = ["CGINIT", "SPINIT"]
-# The pictures the site shows blurred until a click: nudity, by catalog name. Found by looking at every picture the
-# declarations publish: on 2026-11-30 18 pictures, the character book's standing pictures CS…, the revealing ones
-# (CS002AAB, CS005AAA, CS006AAA, CS007AAB, CS008AAG, CS010AAA, $2$CS011AAA) enlarged and cropped. None shows a nipple,
-# a bare bottom or a naked figure: cups, cloth and armour lie over the breasts and the groin, so the list is empty.
-explicit_pictures = []
+# The pictures the site shows blurred until a click: nudity, by catalog name without an append's prefix. Found by
+# looking at every picture the declarations publish. On 2026-11-30, first 18 pictures, the character book's standing
+# pictures CS…, the revealing ones (CS002AAB, CS005AAA, CS006AAA, CS007AAB, CS008AAG, CS010AAA, $2$CS011AAA) enlarged
+# and cropped; then the battle looks' 420 (22 standing pictures CB…AB, 24 busts CB…AA, 187 faces CB…AC and 187 sprite
+# frames CP…AZ), the revealing ones (CB002, CB005, CB006, CB007, CB010 and $2$CB011's standing pictures, those busts
+# and $2$CB013AA, CB402AA) enlarged. Cups, cloth and armour lie over the breasts and the groin of all but one: class
+# 731's sprite, $2$CP731AZ, a naked figure in flames (its frame is CP731AZ-frame-200x250).
+explicit_pictures = ["CP731AZ*"]
 
 # A unit (EBINIT) is a character, an enemy or a story variant; a character is a unit below 100, and its class is
 # 10 × unit + 1.
 [[kind]]
 id = "unit"
 table = "unit"
-about = "Every character and enemy: faction, class, starting level, stats and their growth, and the items and skills it starts with."
+about = "Every character and enemy: faction, class, starting level, stats and their growth, the items and skills it starts with, and its class changes."
 exists = "name"
 title = "name"
 fields = [
@@ -112,6 +116,14 @@ class = "Units of this class"
 initial_equipment = "Starting item of"
 initial_skills = "Starting skill of"
 
+# A unit's class changes (the user, 2026-11-30): each class its class changes into, then each those change into, with
+# what the change needs: the class it changes from, the two condition lines SELCC shows (the unit's least level and
+# stats, then the material's), and its cost.
+[kind.follow.class]
+heading = "Class changes"
+through = "class_change.source_class.0"
+details = ["class_change.source_class.0", "class_change.texts.0", "class_change.texts.1", "class_change.cost"]
+
 # A class (CLINIT): a character's own classes are 10 × unit + 1 and on, the summonable classes 501 to 973. The class
 # change rule that leads to it (BRINIT) is keyed by the class, so it is published with it.
 [[kind]]
@@ -121,12 +133,13 @@ about = "Every class: faction, stat bonuses, growth and caps, its weapon and ski
 exists = "name"
 title = "name"
 joins = ["class_change"]
+text = ["class_change.texts.0", "class_change.texts.1"]
 fields = [
     "faction", "stat_bonuses.0", "stat_bonuses.1", "stat_bonuses.2", "stat_bonuses.3", "stat_bonuses.4",
     "stat_bonuses.5", "stat_growth.0", "stat_growth.1", "stat_growth.2", "stat_growth.3", "stat_growth.4",
     "stat_growth.5", "stat_caps.0", "stat_caps.1", "stat_caps.2", "stat_caps.3", "stat_caps.4", "stat_caps.5",
     "default_weapon", "skills", "skill_levels", "research_requirement", "summon_cost", "class_change.cost",
-    "class_change.source_class", "class_change.level",
+    "class_change.source_class.0", "class_change.level.0", "class_change.source_class.1", "class_change.level.1",
 ]
 filters = ["faction"]
 
@@ -155,8 +168,12 @@ skill_levels = "Skill levels"
 research_requirement = "Research needed"
 summon_cost = "Summon cost"
 "class_change.cost" = "Class change cost"
-"class_change.source_class" = "Changes from"
-"class_change.level" = "Least levels"
+"class_change.source_class.0" = "Changes from"
+"class_change.level.0" = "Least level"
+"class_change.source_class.1" = "Material's class"
+"class_change.level.1" = "Material's least level"
+"class_change.texts.0" = "Class change condition"
+"class_change.texts.1" = "Material condition"
 
 [kind.notes]
 "stat_growth.0" = "In hundredths of a point a level, added to the unit's growth."
@@ -166,13 +183,16 @@ skills = "The first is learned with the class; the others at the levels beside t
 skill_levels = "The level each of the skills after the first is learned at; the first column is unused."
 research_requirement = "The research points a summonable class needs before it can be summoned."
 summon_cost = "The money the first summon costs; each later one costs a fifth more."
-"class_change.source_class" = "The class the unit must have, then the class the material, the unit the change consumes, must have."
-"class_change.level" = "The unit's least level, then the material's."
+"class_change.source_class.1" = "The class the material, the unit the change consumes, must have."
+"class_change.texts.1" = "What the material, the unit the class change consumes, must be, as the game shows it."
 
 [kind.referenced_as]
 default_weapon = "Weapon of"
 skills = "Classes that learn it"
-"class_change.source_class" = "Changes into"
+"class_change.source_class.0" = { heading = "Changes into", details = [
+    "class_change.texts.0", "class_change.texts.1", "class_change.cost",
+] }
+"class_change.source_class.1" = "Material for changes into"
 
 [[kind]]
 id = "item"
@@ -372,6 +392,44 @@ text = ["lines"]
 
 [kind.labels]
 lines = "Text"
+
+# A unit's battle look (the user, 2026-11-30): CPINIT's look of its class, with the unit's own pictures where a branch
+# names it (unit 504 in class 501), as SETCP builds it when SETUN puts the unit in a battle slot. The table publishes
+# pictures alone, so the unit's page has no rows of it: the bust (pictures.3, CB…AA), the standing picture (pictures.4,
+# CB…AB), the face every unit list draws (pictures.5, CB…AC) and the first of the four standing frames (pictures.2,
+# CP…AZ). Left out: the two sheets of walking and acting frames (CP…AA, CP…AB), the cut-in (CI…) and the retreat
+# banner (CR…), which draws a line of the unit's. The table is scope look_class's, which a data file edits by class;
+# a table that publishes pictures alone writes no rows, so neither loader writes one under the scope.
+[[loader]]
+scope = "look_class"
+keys = "unit"
+chain = "cpinit_chain_script_ids"
+seed = { current_unit_id = "key", current_class_id = { field = "class" } }
+
+[loader.tables.look]
+exists = "pictures.5"
+
+[loader.tables.look.pictures]
+bust = "pictures.3"
+standing = "pictures.4"
+face = "pictures.5"
+sprite = { field = "pictures.2", frames = 4 }
+
+# A class's battle look, the class's own: no unit's pictures over it.
+[[loader]]
+scope = "look_class"
+keys = "class"
+chain = "cpinit_chain_script_ids"
+seed = { current_class_id = "key", current_unit_id = 0 }
+
+[loader.tables.look]
+exists = "pictures.5"
+
+[loader.tables.look.pictures]
+bust = "pictures.3"
+standing = "pictures.4"
+face = "pictures.5"
+sprite = { field = "pictures.2", frames = 4 }
 
 # The script relations (spec §6.7, export plan §4.5): where a script sets a helper's arguments to constants and calls
 # it. ADDITEM adds item_count_in_work of item_in_work (ADDITEM@0x1..0x24b).

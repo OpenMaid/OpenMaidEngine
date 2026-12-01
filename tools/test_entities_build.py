@@ -685,6 +685,7 @@ BONDS = "".join([
     g("0x500", "bond_partners", "int[4][4]", {"0": "first_row", "1": "first_slot", "2": "second_row"}),
     g("0x520", "bond_ranks", "int[4][2]"),
     g("0x180", "bond_flags", "int[4]"),
+    g("0x70", "bond_mottos", "string[4][2]"),
 ]) + '''
 [[table]]
 name = "hero_bond"
@@ -695,6 +696,7 @@ records_of = "hero"
 partners = "bond_partners"
 rank = "bond_ranks"
 flags = "bond_flags"
+motto = "bond_mottos"
 [table.refs]
 partners = { table = "weapon", times = 1, pairs = true }
 '''
@@ -1005,6 +1007,81 @@ def test_joins_and_pairs():
         REGISTRY = saved
 
 
+def test_joined_text_and_follows():
+    """A kind's text may be a joined table's string, one column of it, and a kind follows one of its references: the
+    tree its target heads through the target kind's own reference (a unit's class changes)."""
+    global REGISTRY
+    saved = REGISTRY
+    registry = saved + BONDS + g("0x380", "hero_mentor_ids", "int[4]")
+    registry = registry.replace('''handler = "hero_handler_ids"
+''', '''handler = "hero_handler_ids"
+mentor = "hero_mentor_ids"
+''', 1).replace('''weapon = "weapon"
+art = "picture"
+''', '''weapon = "weapon"
+art = "picture"
+mentor = "hero"
+''', 1)
+    good = GOOD.replace('''text = ["bio"]
+fields = ["class", "weapon", "weapon_level"]
+''', '''text = ["bio", "hero_bond.motto.1"]
+joins = ["hero_bond"]
+fields = ["class", "weapon", "weapon_level", "mentor"]
+''', 1).replace('''[[kind.description]]
+name = "story"''', '''[kind.follow.mentor]
+heading = "Pupils"
+through = "mentor"
+details = ["class", "hero_bond.motto.1"]
+
+[[kind.description]]
+name = "story"''', 1)
+    try:
+        REGISTRY = registry
+        code, output, written = run(good, write=True)
+        check(code == 0, f"a joined text and a reference followed lint clean ({output.strip()[-300:]})")
+        hero = json.loads(written or "{}").get("kinds", [{}])[0]
+        check(hero.get("text") == ["bio", "hero_bond.motto.1"], "the JSON keeps a joined text")
+        check(hero.get("follows") == [{"field": "mentor", "heading": "Pupils", "through": "mentor",
+                                       "details": ["class", "hero_bond.motto.1"]}], "the JSON keeps a reference followed")
+
+        def flags(text: str, needle: str, message: str) -> None:
+            code, output, _ = run(text)
+            check(code != 0 and needle in output, f"{message} ({output.strip()[-300:]})")
+
+        flags(good.replace('text = ["bio", "hero_bond.motto.1"]', 'text = ["bio", "hero_bond.rank.1"]', 1),
+              "text hero_bond.rank.1 is not a string field", "a joined text must be a string")
+        flags(good.replace('[kind.follow.mentor]', '[kind.follow.level]', 1),
+              "follow level: 'level' is not a published field", "a reference followed is a published field")
+        flags(good.replace('[kind.follow.mentor]', '[kind.follow.weapon]', 1),
+              "follow weapon: weapon must be one cell a record that refers to a table",
+              "a reference followed is one cell a record")
+        flags(good.replace('[kind.follow.mentor]', '[kind.follow.class]', 1),
+              "follow class: class must be one cell a record that refers to a table",
+              "a reference followed refers to a table")
+        flags(good.replace('through = "mentor"', 'through = "level"', 1),
+              "through 'level' is not a published field of kind 'hero'", "the tree leads on through a published field")
+        flags(good.replace('through = "mentor"', 'through = "weapon.0"', 1),
+              "through 'weapon.0' is not a published field of kind 'hero'",
+              "the tree leads on through a field the target kind publishes")
+        flags(good.replace('fields = ["class", "weapon", "weapon_level", "mentor"]',
+                           'fields = ["class", "weapon", "weapon_level", "mentor", "weapon.0"]', 1)
+              .replace('through = "mentor"', 'through = "weapon.0"', 1),
+              "through weapon.0 must be one cell a record of kind 'hero' that refers to its own table hero",
+              "the tree leads on through a reference to the target kind's own table")
+        flags(good.replace('details = ["class", "hero_bond.motto.1"]', 'details = ["weapon"]', 1),
+              "detail 'weapon' is a row of cells", "a detail is one cell a record")
+        flags(good.replace('details = ["class", "hero_bond.motto.1"]', 'details = ["level"]', 1),
+              "detail 'level' is not one of kind 'hero''s fields or text", "a detail is a field or text of the target kind")
+        flags(good.replace('details = ["class", "hero_bond.motto.1"]', 'details = ["class", "class"]', 1),
+              "detail 'class' must name a field, once", "a detail is named once")
+        flags(good.replace('heading = "Pupils"', 'heading = ""', 1), "follow mentor: heading must be a line",
+              "a tree has a heading")
+        flags(good.replace('heading = "Pupils"', '''heading = "Pupils"
+depth = 2''', 1), "follow mentor: unknown key 'depth'", "a reference followed takes only its keys")
+    finally:
+        REGISTRY = saved
+
+
 # A hero's medals (export plan §5): two to a hero, medal r being hero r ÷ 2's (owned_by), each with a badge sheet.
 MEDALS = "".join([g("0x600", "medal_art_ids", "int[8][2]"), g("0x620", "medal_ranks", "int[8]")]) + '''
 [[table]]
@@ -1289,6 +1366,7 @@ def main():
     test_design_pass_features()
     test_column_references()
     test_joins_and_pairs()
+    test_joined_text_and_follows()
     test_owned_joins_and_borrowed_pictures()
     test_titles()
     test_loaded_where_and_joins()

@@ -186,6 +186,11 @@ public static class ExportWriter
             // is written table.field; part is '' for the table's own rows, else a part's name.
             "CREATE TABLE referenced_as (kind TEXT NOT NULL, field TEXT NOT NULL, part TEXT NOT NULL, heading TEXT NOT NULL, "
             + "details TEXT NOT NULL, PRIMARY KEY (kind, field, part))",
+            // A reference followed (export plan §5): on the page of an entity whose field names a record, the tree
+            // that record heads through its kind's reference `through`, under the heading, with the details (a JSON
+            // array) beside each entity of it.
+            "CREATE TABLE follow (kind TEXT NOT NULL, field TEXT NOT NULL, heading TEXT NOT NULL, through TEXT NOT NULL, "
+            + "details TEXT NOT NULL, PRIMARY KEY (kind, field))",
         ];
         foreach (string sql in fixedTables) Execute(connection, sql);
         foreach (ExportKind kind in result.Kinds)
@@ -498,6 +503,9 @@ public static class ExportWriter
             foreach ((string part, string heading) in entry.Parts)
                 headings.Row(declaration.Id, entry.Field, part, heading, details);
         }
+        using var follows = new Inserter(connection, "follow", "kind", "field", "heading", "through", "details");
+        foreach (FollowDeclaration entry in declaration.Follows)
+            follows.Row(declaration.Id, entry.Field, entry.Heading, entry.Through, JsonSerializer.Serialize(entry.Details));
     }
 
     /// <summary>The SHA-256 of an entity's canonical form (spec §7.3): its values, its text in each language, references,

@@ -153,6 +153,10 @@ public sealed record KindDeclaration(
     /// <summary>How the kind's references read on their targets' pages (export plan §5), by the referring field.</summary>
     public IReadOnlyList<ReferenceHeadingDeclaration> ReferencedAs { get; init; } = [];
 
+    /// <summary>The kind's references followed (export plan §5): on an entity's page, the tree its reference's target
+    /// heads through the target kind's own reference (a unit's class changes, from its class on).</summary>
+    public IReadOnlyList<FollowDeclaration> Follows { get; init; } = [];
+
     /// <summary>What its entities are, in one line, for the site's card and list of the kind (site plan §10.3), or
     /// null.</summary>
     public string? About { get; init; }
@@ -256,6 +260,11 @@ public sealed record KindDeclaration(
                     entry.GetProperty("field").GetString()!, entry.GetProperty("heading").GetString()!,
                     ExportDeclarations.Strings(entry, "details"), ExportDeclarations.Pairs(entry, "parts"))).ToList()
                 : [],
+            Follows = kind.TryGetProperty("follows", out JsonElement follows)
+                ? follows.EnumerateArray().Select(entry => new FollowDeclaration(
+                    entry.GetProperty("field").GetString()!, entry.GetProperty("heading").GetString()!,
+                    entry.GetProperty("through").GetString()!, ExportDeclarations.Strings(entry, "details"))).ToList()
+                : [],
         };
 }
 
@@ -264,6 +273,11 @@ public sealed record KindDeclaration(
 /// loaded table's part's own heading ("Ally on stages"). A loaded table's field is written <c>table.field</c>.</summary>
 public sealed record ReferenceHeadingDeclaration(string Field, string Heading, IReadOnlyList<string> Details,
                                                  IReadOnlyList<(string Part, string Heading)> Parts);
+
+/// <summary>A reference followed (export plan §5): on the page of an entity whose <see cref="Field"/> names a record,
+/// under <see cref="Heading"/>, each entity of the record's kind whose <see cref="Through"/> names it, then each that
+/// names one of those, and so on, with <see cref="Details"/>, fields or texts of that kind, beside each.</summary>
+public sealed record FollowDeclaration(string Field, string Heading, string Through, IReadOnlyList<string> Details);
 
 /// <summary>A block of a text field's row of lines (export plan §5): lines <see cref="First"/> to <see cref="Last"/>,
 /// which the game draws together (a quest's clear condition).</summary>

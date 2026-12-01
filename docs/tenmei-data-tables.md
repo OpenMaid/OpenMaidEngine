@@ -883,6 +883,21 @@ unit's own pictures over them (CPINIT@0x897: unit 504 in class 501). The classes
 | `G[0x1415f7]` | a picture (`CI…`), SETUN into `G[0x8f109]` |
 | `G[0x1415f8]` | a picture (`CR…`), SETUN into `G[0xd895c]` |
 
+What the eight pictures show, from decoding the files of unit 1's look (2026-11-30); a value is an asset index raw
+index (`0x1c0d` is `CP001AA.AGF`). The look of each of the 228 classes and the 201 units writes pictures 2 and 5;
+80 of the classes' looks and 38 of the units' write a bust, and 77 and 33 the standing picture (the rest leave them 0).
+
+| picture | file | size | what it is |
+|---|---|---|---|
+| 0 | `CP…AA` | 1000 × 1000 | the walking sheet, 4 × 4 frames |
+| 1 | `CP…AB` | 750 × 1000 | the acting sheet |
+| 2 | `CP…AZ` | 800 × 250 (a few looks' frames are 210 to 240 wide) | a strip of four standing frames |
+| 3 | `CB…AA` | 500 × 480 | the bust |
+| 4 | `CB…AB` | 920 × 1000 | the full standing picture |
+| 5 | `CB…AC` | 256 × 300 | the chibi head the unit lists show |
+| 6 | `CI…A` | 1800 × 1100 | the cut-in |
+| 7 | `CR…A` | 520 × 160 | the retreat banner, a spoken line drawn into it |
+
 None is saved, and SETCP rebuilds them for every slot.
 
 ### The characters' state
@@ -1846,9 +1861,9 @@ through the chain tables a load rebuilds, while the saved grids keep the old map
 - Stat column 6: no BRINIT text names it (columns 0..5 are 腕力, 魔力, 敏捷, 技量, 幸運, 防御).
 - The awakening goal state's bit 16 (CAMP sets it with bit 0) and the character join state's bits 16 and 17
   (UNITECH): what reads them is not decoded. `awakening_goal_notices` is 1 for every goal.
-- CPINIT's pictures: which of the eight a battle draws where (the `CP…`, `CB…`, `CI…` and `CR…` files) is read from
-  the asset names only; the battle slot cells they go into (`G[0x8f00f]`, `G[0x8f0a5]`, `G[0x8f109]`, `G[0xd895c]`)
-  are not traced into the battle's drawing.
+- CPINIT's pictures: what each of the eight shows is seen in the files (the table in CPINIT's section), but the
+  battle slot cells they go into (`G[0x8f00f]`, `G[0x8f0a5]`, `G[0x8f109]`, `G[0xd895c]`) are not traced into the
+  battle's drawing, so where a battle draws each is not decoded.
 - HP and SP: the two pools are taken to be HP and SP from the skills' texts and the current-under-maximum clamps; no
   text names a pool's cell. `class_equip_masks` is taken to be the item kinds a class may equip (SETADAPT), and the
   six terrain adaptation names to be the columns of `class_terrain_adaptation`.

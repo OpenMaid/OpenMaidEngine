@@ -25,7 +25,7 @@ public static class GameDataExporter
     {
         "build_info", "kind", "field", "field_group", "group_label", "note", "text_block", "text", "ref", "relation",
         "picture", "cell", "snippet", "script_use", "loaded", "loaded_field", "loaded_part", "label", "value_format", "qualifier", "mark", "referenced_as",
-        "value_name", "column_name",
+        "value_name", "column_name", "follow",
     };
 
     public static ExportResult Run(ExportInputs inputs)
@@ -266,7 +266,8 @@ public static class GameDataExporter
         // A title is a string field, a reference whose target's title the entity takes, or none (plan §4.1).
         if (kind.Title is { } title && registry.Resolve(table, title).IsString) texts.Add(title);
         texts.AddRange(kind.Text.Where(text => text != kind.Title));
-        IReadOnlyList<FieldLayout> textFields = texts.Select(text => registry.Resolve(table, text)).ToList();
+        // A text may be a joined table's (export plan §5): the condition lines a class's class change shows.
+        IReadOnlyList<FieldLayout> textFields = texts.Select(Resolve).ToList();
         var textArrays = new HashSet<string>(textFields.Select(field => field.Field), StringComparer.Ordinal);
         // A frame's size is two fields of the record, and its blend a third (export plan §5): a map object's sheet, its
         // first frame, and the mode DRAWOBJ draws it with.
@@ -304,7 +305,7 @@ public static class GameDataExporter
             bool Joins(FieldLayout field) => field.Joined is not { } joined || RecordOf(field) < joins[joined].Records;
             foreach (FieldLayout field in tableFields.Concat(joinedFields.Where(Joins)))
             {
-                bool publishedText = field.Joined == null && textArrays.Contains(field.Field);
+                bool publishedText = textArrays.Contains(field.Field);
                 for (int element = 0; element < field.Elements; element++)
                 {
                     ExportCell cell = Read(boot, field, RecordOf(field), element);
