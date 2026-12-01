@@ -19,6 +19,8 @@ internal sealed class Moc3TestWriter
     /// one group whose objects are the meshes.</summary>
     public int Groups = 1;
     public bool PartObject;
+    /// <summary>The group's range of draw orders.</summary>
+    public int DrawOrderMaximum = 500, DrawOrderMinimum = 500;
     public readonly List<Parameter> Parameters = new();
     public readonly List<Binding> Bindings = new();
     public readonly List<Part> Parts = new();
@@ -177,8 +179,8 @@ internal sealed class Moc3TestWriter
         sections[81] = Ints(Enumerable.Repeat(0, Groups));
         sections[82] = Ints(Enumerable.Repeat(groupObjects, Groups));
         sections[83] = Ints(Enumerable.Repeat(groupObjects, Groups));
-        sections[84] = Ints(Enumerable.Repeat(500, Groups));
-        sections[85] = Ints(Enumerable.Repeat(500, Groups));
+        sections[84] = Ints(Enumerable.Repeat(DrawOrderMaximum, Groups));
+        sections[85] = Ints(Enumerable.Repeat(DrawOrderMinimum, Groups));
         sections[86] = Ints(Enumerable.Repeat(0, Meshes.Count).Concat(PartObject ? [1] : []));
         sections[87] = Ints(Enumerable.Range(0, Meshes.Count).Concat(PartObject ? [0] : []));
         sections[88] = Ints(Enumerable.Repeat(-1, groupObjects));

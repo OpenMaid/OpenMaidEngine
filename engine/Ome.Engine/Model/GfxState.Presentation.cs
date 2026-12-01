@@ -683,7 +683,9 @@ public sealed partial class GfxState
         // gfx_render_frame walks the objects' map and the polygons' together: the object comes first while its handle
         // is below the polygon's, so a polygon whose handle an object shares is drawn before that object. AGE 4.60B's
         // walks (0x4b06d0) merge the Live2D map too, and a Live2D record comes before a polygon of its handle. AGE
-        // 4.82J's (gfx_render_frame_objects@0x4ceae0) merge its drawing map, a drawing before a polygon of its handle.
+        // 4.82J's (gfx_render_frame_objects@0x4ceae0) merge its drawing map, a drawing before a polygon of its handle;
+        // 4.85Q's (gfx_render_frame_walk@0x4eade0) takes a drawing first only while its handle is below the Live2D
+        // record's, so a Live2D record comes before a drawing of its handle (cubism3 design §3.5).
         List<long> polygons = _scene.OrderedPolygonHandles;
         int nextPolygon = 0;
         List<long> live2D = OrderedLive2DHandles();
@@ -898,7 +900,7 @@ public sealed partial class GfxState
             {
                 if (nextDrawing < drawings.Count && drawings[nextDrawing] <= handle
                     && (nextPolygon >= polygons.Count || drawings[nextDrawing] <= polygons[nextPolygon])
-                    && (nextLive2D >= live2D.Count || drawings[nextDrawing] <= live2D[nextLive2D]))
+                    && (nextLive2D >= live2D.Count || drawings[nextDrawing] < live2D[nextLive2D]))
                 {
                     SnapshotDrawing(drawings[nextDrawing++], nowMs, list);
                     continue;

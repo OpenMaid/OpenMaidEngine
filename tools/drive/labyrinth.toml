@@ -1,0 +1,95 @@
+# Driving facts for 天結いラビリンスマイスター, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 1600x900 canvas (SYS4INI SCREENX, SCREENY). Its engine is AGE 4.85Q
+# (SYS4485), whose EngineCtx is laid out differently from Himegari's (vm-map/engine-ctx.toml describes Himegari's), so
+# the native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries, read from native on 2026-12-01 (the title shows "Version 1.03.0010" and the two appends'
+# badges, AP01 and AP02): six rows 70 px apart, each plate centred at x 415.
+[points]
+"adv.next" = [800, 450]
+"title.start" = [415, 450]       # Game Start (初めから)
+"title.load" = [415, 520]        # Load Data (続きから)
+"title.room" = [415, 590]        # Eushully-chan Room (回想)
+"title.info" = [415, 660]        # Information (情報)
+"title.option" = [415, 730]      # Option (環境設定)
+"title.quit" = [415, 800]        # Quit (ゲームを終了する)
+# GAMESTART: 初期設定, the new game's settings (tutorial, difficulty, what carries over, the replay settings, the
+# controls), with 探索開始 below them, which starts the game, and 戻る at the right.
+"start.begin" = [413, 825]       # 探索開始
+"start.return" = [1500, 815]     # 戻る
+# MENU, a page's right click (read from native on 2026-12-01): a ring of medallions round 編成, SAVE at its left and LOAD
+# at its right. SAVE: ten slots a page, 65 px apart from SAVE 000 at y 158; SBUNKI asks セーブしますか？ or ロードしますか？
+# with はい above いいえ.
+"menu.save" = [580, 445]
+"menu.load" = [1020, 445]
+"slot.1" = [800, 223]            # SAVE 001, SAVE01.DAT
+"confirm.yes" = [800, 419]       # はい
+
+# Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch, as 天冥のコンキスタ's (a new
+# profile starts in full screen, which a spawned AGE cannot create; docs/engine-re.md, "天冥のコンキスタ").
+[sandbox]
+settings_file = "SYS4REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1
+"display.VirtualFullScreen" = 1
+"display.WinWidth" = 1600
+"display.WinHeight" = 900
+"display.WindowFlexible" = 1
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# Native AGE only. The [native.*] tables are for the install's AGE.EXE, AGE 4.85Q, which is packed; its unpacked image
+# is build/games/labyrinth/engine-dump (Ghidra /labyrinth/4.85Q), at 0x400000. Like 4.82J it is linked incrementally,
+# so every call goes through a jump thunk (the constructor through 0x401730, rand through 0x401dd4, the polling setter
+# through 0x40ed95). Each value was found on 2026-12-01 from 天冥のコンキスタ's by its code:
+# - g_pEngineCtx is 0x7432c0: the main routine calls engine_ctx_construct@0x4315a0 (through 0x401730) at 0x4fcf30 and
+#   stores the result there at 0x4fcf3d (mov [0x7432c0], eax).
+# - cur_ctx_index is ctx+0x5f26c: op 0x60's handler (0x458bb0) reads it and stores its instruction length at
+#   ctx+0x5f2e0 + curCtx*0x78 (cur_ctx_index +0x74). The frame keeps the other builds' layout (codebase +0x14, pc
+#   +0x18, resource id +0x50).
+# - frame_count is the array's 40 records: op 0x3's handler (0x44b830) refuses a call once cur_ctx_index is 0x27.
+[native.engine]
+ctx_global = 0x7432c0
+frame_stride = 0x78
+frame_count = 40
+cur_ctx_index = 0x5f26c
+frame_codebase = 0x5f280
+frame_pc = 0x5f284
+frame_script_resource_id = 0x5f2bc
+
+# input_set_polling_enabled is 0x4a68b0 (input manager +0x1a60, the manager at ctx+0x408, so the gate is ctx+0x1e68).
+# The window procedure's WM_ACTIVATE case calls it through 0x40ed95 at 0x4fb5e0 with windowed (ctx+0xa5c14) && wParam
+# == WA_INACTIVE (xor eax, eax; test edi, edi; sete al; add ecx, 0x408; push eax), and returns to 0x4fb5e5. Its other
+# calls push 0 or 1.
+[native.keep_polling]
+setter = 0x4a68b0
+activate_return = 0x4fb5e5
+gate = 0x1e68
+
+# The drive step rand-seed replaces op 0x60's rand() draw at the instruction its call returns to: op 0x60's handler at
+# 0x458bb0 calls rand@0x5cd2a0 (the Universal CRT's, by its 0x343fd multiplier on the thread's state at ptd+0x18)
+# through 0x401dd4 at 0x458bea, before it fetches an operand, as 4.82J's does; the bytes there are the ones the agent
+# checks (push 2; mov ecx, esi; mov [draw], eax).
+[native.rand]
+op60_rand_return = 0x458bef
+
+[native.build."4.85Q"]
+sha256 = "85289eff8537f6ba43bbe0ed32f67b5d523d11d18fed589a41880e06b5f20386"   # packed, as installed
+
+# A start after a run that did not quit: AGE keeps the marker $$AGE.TMP in the profile folder while it runs, and when
+# the file is there at start it asks this (MB_YESNO); Yes opens the start-up settings dialog.
+[[native.dialog]]
+match = "前回プログラムが正常に終了しなかったこと検知しました．"
+answer = "no"
+reason = "the check after a run that did not quit; No starts the game with its settings unchanged"
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
+# Kept, as the other games' configs keep it, in case it appears on a scratch copy.

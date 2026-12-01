@@ -1,0 +1,200 @@
+using System.Numerics;
+using Ome.Engine.Devices;
+using Ome.Engine.Moc3;
+
+namespace Ome.Engine.Model;
+
+// AGE 4.85Q's Live2D models (GfxRules.Live2DCubism3; docs/engine-re.md, "4.85Q's Live2D";
+// docs/superpowers/specs/2026-12-01-cubism3-design.md §3.3, §3.5): the same ten slots and Live2D map as 4.60B's, each
+// slot holding a Cubism 3 model in its Cubism3 part. A snapshot marks a drawn record's model drawn, builds the
+// projection native's draw builds from the record's matrix and the screen, and lowers the meshes the pose leaves
+// visible into polygon items, in render order.
+public sealed partial class GfxState
+{
+    /// <summary>Whether the slots run AGE 4.85Q's Cubism 3 wrapper (<c>GfxRules.Live2DCubism3</c>); the graphics native
+    /// sets it from the engine build.</summary>
+    public bool Live2DCubism3 { get; internal set; }
+
+    /// <summary>A slot's Cubism 3 model: AGE 4.85Q's wrapper (<c>age_live2d_model_ctor@0x4a84a0</c>) around the model
+    /// it loaded. The textures and their resource ids are the slot's (<see cref="Live2DSlot.Textures"/>).</summary>
+    public sealed class Live2DCubism3Model
+    {
+        /// <summary>The model op 0x341 read, shared by every slot that loads the file; null where the port read no
+        /// file (a run with no catalog).</summary>
+        public Moc3Model? Model;
+        /// <summary>The model's parameters and evaluation, made at the load, which evaluates it once
+        /// (<c>cubism_core_initialize_model_in_place@0x584620</c>).</summary>
+        public Moc3Pose? Pose;
+        /// <summary>The model matrix's scale (<c>cubism_CubismModelMatrix_ctor@0x563800</c>, the user model's
+        /// <c>+0x1c</c>): 2 over the canvas height in units, until a draw fits it to the width
+        /// (<see cref="Moc3Projection.Build"/>).</summary>
+        public float ModelScale;
+        /// <summary>Op 0x34e's motion A (<c>+0xd8</c>) and B (<c>+0xdc</c>) as resource ids, -1 for none.</summary>
+        public long MotionA = -1, MotionB = -1;
+        /// <summary>The motions op 0x34e last loaded as A and B, read from their files; null where the port read none.
+        /// </summary>
+        public Motion3? LoadedMotionA, LoadedMotionB;
+        /// <summary>Motion A's loop flag, from op 0x34e's operand; B never loops.</summary>
+        public bool Loop;
+        /// <summary>The fade-in and fade-out overrides in seconds (<c>+0x108</c>, <c>+0x10c</c>), 0 at the load, which
+        /// op 0x352 sets and op 0x34e gives each motion it loads.</summary>
+        public float FadeIn, FadeOut;
+        /// <summary>The last op 0x34e's <c>which</c> (<c>+0x110</c>).</summary>
+        public long Which;
+        /// <summary>The renderer's model colour, red, green and blue from 0 to 1, white until op 0x34f sets it
+        /// (<c>age_live2d_model_set_color@0x4a9150</c>); its alpha is 1.</summary>
+        public Vector3 ModelColor = Vector3.One;
+        /// <summary>Whether a draw has drawn the model (<c>+0x11c</c>, set by <c>age_live2d_model_draw@0x4a89b0</c>):
+        /// native's thread updates only a drawn model.</summary>
+        public bool Drawn;
+        /// <summary>Whether an op changed what the pose's next update reads (a part's opacity) since the last one: the
+        /// next snapshot updates the pose first. Native's thread updates every model it has drawn about every 16 ms
+        /// (cubism3 design §3.4); the port's motions bring that clock (M2).</summary>
+        public bool Stale;
+    }
+
+    /// <summary>Op 0x341 under the Cubism 3 rule (<c>gfx_live2d_slot_load_model@0x4e3590</c>): the slot releases what
+    /// it held and holds a new model read from <paramref name="file"/>, evaluated once at its defaults.</summary>
+    public void LoadLive2DCubism3Model(int slot, long file, Moc3Model? model)
+    {
+        _live2DSlots[slot] = new Live2DSlot
+        {
+            ModelFile = file,
+            Cubism3 = new Live2DCubism3Model
+            {
+                Model = model,
+                Pose = model != null ? new Moc3Pose(model) : null,
+                ModelScale = model != null ? Moc3Projection.ModelScale(model) : 1f,
+            },
+        };
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x34e under the Cubism 3 rule (<c>age_live2d_model_load_motion@0x4a8d40</c>): the motion takes the
+    /// slot's fade overrides, becomes motion A with the loop operand (<paramref name="which"/> 0) or B, not looping
+    /// (any other), and <paramref name="which"/> is kept. False when the slot holds no model.</summary>
+    public bool LoadLive2DCubism3Motion(int slot, long file, long which, bool loop, Motion3? motion)
+    {
+        if (_live2DSlots[slot]?.Cubism3 is not { } model) return false;
+        if (which == 0)
+        {
+            model.MotionA = file;
+            model.LoadedMotionA = motion;
+            model.Loop = loop;
+        }
+        else
+        {
+            model.MotionB = file;
+            model.LoadedMotionB = motion;
+        }
+        model.Which = which;
+        MarkRetainedMutation();
+        return true;
+    }
+
+    /// <summary>Op 0x352 under the Cubism 3 rule (<c>gfx_live2d_slot_set_fade_override@0x4ef9a0</c>,
+    /// <c>age_live2d_model_set_fade_in@0x4a9240</c>, <c>…set_fade_out@0x4a92a0</c>): milliseconds not negative become
+    /// seconds in the fade-in (<paramref name="which"/> 0) or fade-out override. A slot with no model is left alone,
+    /// as native's manager checks the slot.</summary>
+    public void SetLive2DCubism3FadeOverride(int slot, long which, int milliseconds)
+    {
+        if (milliseconds < 0 || _live2DSlots[slot]?.Cubism3 is not { } model) return;
+        float seconds = milliseconds / 1000f;
+        if (which == 0) model.FadeIn = seconds;
+        else model.FadeOut = seconds;
+    }
+
+    /// <summary>Op 0x34f under the Cubism 3 rule (<c>gfx_live2d_slot_set_color@0x4ef750</c>,
+    /// <c>age_live2d_model_set_color@0x4a9150</c>): the model colour from the colour's red, green and blue bytes over
+    /// 255. A slot with no model is left alone.</summary>
+    public void SetLive2DCubism3Color(int slot, int color)
+    {
+        if (_live2DSlots[slot]?.Cubism3 is not { } model) return;
+        model.ModelColor = new Vector3((color >> 16 & 0xff) / 255f, (color >> 8 & 0xff) / 255f, (color & 0xff) / 255f);
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Op 0x351 under the Cubism 3 rule (<c>gfx_live2d_slot_set_part_opacity@0x4ef6b0</c>): the own opacity of
+    /// the model's part of that id; an unknown id or a slot with no model does nothing.</summary>
+    public void SetLive2DCubism3PartOpacity(int slot, string partId, float opacity)
+    {
+        if (_live2DSlots[slot]?.Cubism3 is not { Pose: { } pose } model) return;
+        pose.SetPartOpacity(partId, opacity);
+        model.Stale = true;
+        MarkRetainedMutation();
+    }
+
+    // A Cubism 3 record in its turn of the walk (gfx_live2d_record_draw@0x4ea4a0,
+    // age_live2d_manager_draw_slot@0x4a7d00): the record's matrix while a transform op has set it, else the identity;
+    // the model marked drawn; the projection from the matrix's scales and translation and the screen's size; the meshes
+    // lowered.
+    private void SnapshotLive2DCubism3(long handle, GfxModel record, Live2DCubism3Model model, long nowMs,
+                                       List<RenderObject> list)
+    {
+        bool tweening = record.Tweening;
+        Matrix4x4 recordMatrix = record.ComposeWorldMatrix(nowMs);
+        if (model.Pose is not { } pose) return;
+        Matrix4x4 m = record.TransformSet ? recordMatrix : Matrix4x4.Identity;
+        model.Drawn = true;
+        if (model.Stale)
+        {
+            pose.Update();
+            model.Stale = false;
+        }
+        (int width, int height) = Live2DScreen;
+        float[] matrix = Moc3Projection.Build(pose.Model, ref model.ModelScale, m.M11, m.M22, m.M41, m.M42, width,
+                                              height);
+        var state = new Live2DRenderState(LowerLive2DCubism3Meshes(_live2DSlots[record.MeshSlot]!, model, pose, matrix,
+                                                                   width, height));
+        list.Add(new RenderObject(handle, 0, -1, 0, 0, 0, 0, 0, 0, default, default, 255, 0xffffff, 0,
+                                  BlendKind.Opaque, false, TimeVarying: tweening, Live2D: state));
+    }
+
+    // Each visible mesh in render order (cubism_CubismRenderer_D3D11_do_draw_model@0x55d6c0, …draw_mesh@0x55df30): its
+    // triangles in screen pixels through the projection, with no half-pixel shift (Direct3D 11's pixel centres are the
+    // renderers'); a mesh whose opacity is not above 0 skipped; the triangles native's rasterizer culls dropped when
+    // the mesh is not double-sided (cull back, counter-clockwise front: a clockwise triangle on the y-down screen); the
+    // vertices the model colour, opaque; the opacity kept as a float for the item; the normal blend as Alpha, additive
+    // as Additive, multiply (no labyrinth mesh) as Alpha.
+    private Live2DMeshRenderState[] LowerLive2DCubism3Meshes(Live2DSlot slot, Live2DCubism3Model model, Moc3Pose pose,
+                                                             float[] matrix, int width, int height)
+    {
+        Moc3Model m = pose.Model;
+        IReadOnlyList<Moc3MeshDraw> draws = pose.Draws;
+        var meshes = new List<Live2DMeshRenderState>(draws.Count);
+        Vector3 color = model.ModelColor;
+        uint argb = 0xffu << 24 | Channel(color.X) << 16 | Channel(color.Y) << 8 | Channel(color.Z);
+        foreach (Moc3MeshDraw draw in draws)
+        {
+            if (!(draw.Opacity > 0f)) continue;
+            int mesh = draw.Mesh, uvBegin = m.MeshUvBegins[mesh], indexBegin = m.MeshIndexBegins[mesh];
+            bool culls = (draw.Flags & Moc3MeshFlags.DoubleSided) == 0;
+            List<FramePolygonVertex> vertices = _live2DVertices;
+            vertices.Clear();
+            for (int i = indexBegin, end = indexBegin + m.MeshIndexCounts[mesh]; i + 2 < end; i += 3)
+            {
+                FramePolygonVertex a = Vertex(m.Indices[i]), b = Vertex(m.Indices[i + 1]), c = Vertex(m.Indices[i + 2]);
+                if (culls && (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X) > 0) continue;
+                vertices.Add(a);
+                vertices.Add(b);
+                vertices.Add(c);
+            }
+            FramePolygonBlend blend = (draw.Flags & Moc3MeshFlags.Additive) != 0
+                ? FramePolygonBlend.Additive : FramePolygonBlend.Alpha;
+            int number = draw.Texture;
+            long texture = (uint)number < Live2DTextureCount ? slot.Textures[number] : -1;
+            meshes.Add(new Live2DMeshRenderState(new FramePolygonGeometry(vertices.ToArray(), blend), texture,
+                                                 draw.Opacity));
+
+            FramePolygonVertex Vertex(int index)
+            {
+                (float x, float y) = Moc3Projection.ToScreen(matrix, draw.Points[2 * index], draw.Points[2 * index + 1],
+                                                             width, height);
+                return new FramePolygonVertex(x, y, argb, m.Uvs[uvBegin + 2 * index], m.Uvs[uvBegin + 2 * index + 1]);
+            }
+        }
+        return meshes.ToArray();
+
+        static uint Channel(float value) => (uint)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);
+    }
+}

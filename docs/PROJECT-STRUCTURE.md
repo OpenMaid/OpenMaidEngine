@@ -419,6 +419,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       design.md): the .MOC and .MTN readers, a model's parameters and
     │                                       evaluation (MocPose: pivots, deformers, meshes, parts, draw order),
     │                                       the motions and their queue; no engine dependency
+    │   ├── Ome.Engine/Moc3/                 AGE 4.85Q's Cubism 3 runtime (docs/superpowers/specs/2026-12-01-
+    │                                       cubism3-design.md): the .MOC3 and motion3 JSON readers, a model's
+    │                                       parameters and evaluation (Moc3Pose), the draw's matrix
+    │                                       (Moc3Projection); no engine dependency
     │   ├── Ome.Engine/Text/                 deterministic AGE compositor/layout, retained live/History glyph
     │                                       and wait-atlas publication, bounded font/glyph cache primitives (the
     │                                       cache narrows masks), and presented text's line breaking, alignment

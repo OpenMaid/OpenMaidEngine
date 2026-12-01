@@ -11,8 +11,11 @@ using Ome.Engine.Sys4;
 /// (<c>tools/live2d_check.py</c>). <c>--motion NAME.MTN --at MS</c> first plays that motion as amayui's op 0x34e sites
 /// load it (looping, no fade-in) to MS milliseconds into its loop, blending over the parameters given, as native blends
 /// over the previous draw's. <c>--all</c> reads every model of the install instead and prints, for each, what it uses
-/// of the runtime: its deformers, its meshes, and the most parameters one keyed object interpolates over (a
-/// deformer's or a mesh's). Exit 0, or 2 when it could not run (with <c>--all</c>, when a model did not read).
+/// of the runtime: its deformers, its meshes, and the most parameters one keyed object interpolates over (a deformer's
+/// or a mesh's), and for a <c>.MOC3</c> the most keyform bindings blended over two fractions not 0 and warp points
+/// mapped from outside the unit square at its defaults, minimums and maximums. A <c>.MOC3</c> model (cubism3 design
+/// §3.8) takes <c>--param-bits</c> and <c>--projection</c> too (<see cref="RunMoc3"/>). Exit 0, or 2 when it could not
+/// run (with <c>--all</c>, when a model did not read).
 /// </summary>
 internal static class Live2DPoseCommand
 {
@@ -22,7 +25,7 @@ internal static class Live2DPoseCommand
         string? name = Value(args, "--model");
         if (name == null)
         {
-            Console.Error.WriteLine("live2d-pose: --model NAME.MOC is required");
+            Console.Error.WriteLine("live2d-pose: --model NAME.MOC or NAME.MOC3 is required");
             return 2;
         }
         PackedAssetEntry? packed = catalog.EnumerateAssets()
@@ -34,6 +37,7 @@ internal static class Live2DPoseCommand
                     .Where(n => n.EndsWith(".MOC", StringComparison.OrdinalIgnoreCase)).Take(12)));
             return 2;
         }
+        if (packed.Asset.Name.EndsWith(".MOC3", StringComparison.OrdinalIgnoreCase)) return RunMoc3(args, packed, store);
         MocModel model;
         try { model = MocReader.Read(store.ReadAll(packed.Asset), packed.Asset.Name); }
         catch (Exception exception) when (exception is FormatException or IOException)
@@ -159,14 +163,132 @@ internal static class Live2DPoseCommand
             int keys = model.KeyformBindingCounts.DefaultIfEmpty(0).Max();
             if (model.WarpCount > 0) withWarps++;
             maxKeys = Math.Max(maxKeys, keys);
+            // The pose at the defaults, then with every parameter at its minimum and at its maximum: how many keyform
+            // bindings blend two parameters or more, and how many warp points come from outside the unit square.
+            var pose = new Ome.Engine.Moc3.Moc3Pose(model);
+            int blended = pose.BlendedCornerBindings, outside = pose.OutsideWarpPoints;
+            foreach (bool maximum in new[] { false, true })
+            {
+                for (int p = 0; p < model.ParameterCount; p++)
+                    pose.SetParameter(p, maximum ? model.ParameterMaximums[p] : model.ParameterMinimums[p]);
+                pose.Update();
+                blended = Math.Max(blended, pose.BlendedCornerBindings);
+                outside = Math.Max(outside, pose.OutsideWarpPoints);
+            }
             Console.WriteLine($"{entry.Asset.Name}: version={model.Version} parts={model.PartCount} " +
                               $"rotations={model.RotationCount} warps={model.WarpCount} meshes={model.MeshCount} " +
                               $"parameters={model.ParameterCount} masked={Enumerable.Range(0, model.MeshCount)
-                                  .Count(m => model.MeshMaskCounts[m] > 0)} most-keys={keys}");
+                                  .Count(m => model.MeshMaskCounts[m] > 0)} most-keys={keys} " +
+                              $"blended-corners={blended} outside-warp-points={outside}");
         }
         Console.WriteLine($"live2d-pose --all: {models} models read, {failed} not; {withWarps} with warps; " +
                           $"the most parameters one keyed object has: {maxKeys}");
         return failed == 0 ? 0 : 2;
+    }
+
+    // A .MOC3 (cubism3 design §3.8): the pose at the parameters given, by --param ID=VALUE or, bit for bit, by
+    // --param-bits FILE (each parameter's float bits in hexadecimal, in the model's order, as live2d_check.py captures
+    // them); each drawn mesh in render order; --json FILE writes every mesh in the model's order with its points,
+    // opacity, render order and dynamic flags, and the --projection matrix: the port's side of the vertex check.
+    private static int RunMoc3(string[] args, PackedAssetEntry packed, Sys4AssetStore store)
+    {
+        Ome.Engine.Moc3.Moc3Model model;
+        try { model = Ome.Engine.Moc3.Moc3Reader.Read(store.ReadAll(packed.Asset), packed.Asset.Name); }
+        catch (Exception exception) when (exception is FormatException or IOException)
+        {
+            Console.Error.WriteLine($"live2d-pose: {exception.Message}");
+            return 2;
+        }
+        var pose = new Ome.Engine.Moc3.Moc3Pose(model);
+        if (Value(args, "--param-bits") is { } bitsFile)
+        {
+            string[] words = File.ReadAllText(bitsFile).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length != model.ParameterCount)
+            {
+                Console.Error.WriteLine($"live2d-pose: {bitsFile} has {words.Length} values for {model.ParameterCount} " +
+                                        "parameters");
+                return 2;
+            }
+            for (int p = 0; p < words.Length; p++)
+                pose.SetParameterValue(p, BitConverter.UInt32BitsToSingle(
+                    uint.Parse(words[p], NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
+        }
+        for (int i = 0; i + 1 < args.Length; i++)
+        {
+            if (args[i] != "--param") continue;
+            string[] pair = args[i + 1].Split('=', 2);
+            int index = pair.Length == 2 ? model.ParameterIndex(pair[0]) : -1;
+            if (index < 0 || !float.TryParse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            {
+                Console.Error.WriteLine($"live2d-pose: --param {args[i + 1]} is not ID=VALUE of a parameter of the model");
+                return 2;
+            }
+            pose.SetParameter(index, value);
+        }
+        pose.Update();
+        Console.WriteLine($"live2d-pose: {packed.Asset.Name} version={model.Version} " +
+                          $"canvas={model.CanvasWidth}x{model.CanvasHeight} parameters={model.ParameterCount} " +
+                          $"parts={model.PartCount} rotations={model.RotationCount} warps={model.WarpCount} " +
+                          $"meshes={model.MeshCount} drawn={pose.Draws.Count} " +
+                          $"blended-corners={pose.BlendedCornerBindings} outside-warp-points={pose.OutsideWarpPoints} " +
+                          $"far-warp-points={pose.FarWarpPoints}");
+        foreach (Ome.Engine.Moc3.Moc3MeshDraw draw in pose.Draws)
+        {
+            float[] p = draw.Points;
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            for (int i = 0; i + 1 < p.Length; i += 2)
+            {
+                minX = Math.Min(minX, p[i]);
+                maxX = Math.Max(maxX, p[i]);
+                minY = Math.Min(minY, p[i + 1]);
+                maxY = Math.Max(maxY, p[i + 1]);
+            }
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"  {model.MeshIds[draw.Mesh]} texture={draw.Texture} opacity={draw.Opacity:0.###} flags={draw.Flags} " +
+                $"points={p.Length / 2} box=({minX:0.###},{minY:0.###})-({maxX:0.###},{maxY:0.###})"));
+        }
+        // --projection M0,M5,M12,M13,W,H[,TW,TH,FW,FH]: the matrix native's draw builds from the record's matrix and
+        // the screen (and its letterbox ratio), for the check's comparison.
+        float[]? matrix = null;
+        if (Value(args, "--projection") is { } projection)
+        {
+            string[] parts = projection.Split(',');
+            if (parts.Length is not (6 or 10) ||
+                !parts.Take(4).All(part => float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ||
+                !parts.Skip(4).All(part => int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
+            {
+                Console.Error.WriteLine("live2d-pose: --projection is M0,M5,M12,M13,W,H or those and TW,TH,FW,FH");
+                return 2;
+            }
+            float[] m = parts.Take(4).Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            int[] sizes = parts.Skip(4).Select(part => int.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            float scale = Ome.Engine.Moc3.Moc3Projection.ModelScale(model);
+            matrix = Ome.Engine.Moc3.Moc3Projection.Build(model, ref scale, m[0], m[1], m[2], m[3], sizes[0], sizes[1],
+                sizes.Length > 2 ? sizes[2] : 0, sizes.Length > 2 ? sizes[3] : 0, sizes.Length > 2 ? sizes[4] : 0,
+                sizes.Length > 2 ? sizes[5] : 0);
+        }
+        if (Value(args, "--json") is { } output)
+        {
+            var report = new
+            {
+                model = packed.Asset.Name,
+                matrix,
+                canvas = new[] { model.CanvasWidth, model.CanvasHeight },
+                pixelsPerUnit = model.PixelsPerUnit,
+                parameters = Enumerable.Range(0, model.ParameterCount)
+                    .Select(index => new { id = model.ParameterIds[index], value = pose.ParameterValues[index] }),
+                blendedCorners = pose.BlendedCornerBindings,
+                outsideWarpPoints = pose.OutsideWarpPoints,
+                meshes = Enumerable.Range(0, model.MeshCount).Select(mesh => new
+                {
+                    id = model.MeshIds[mesh], texture = model.MeshTextures[mesh], opacity = pose.MeshOpacities[mesh],
+                    renderOrder = pose.MeshRenderOrders[mesh], dynamicFlags = pose.DynamicFlags(mesh),
+                    points = pose.MeshPoints(mesh),
+                }),
+            };
+            File.WriteAllText(output, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        return 0;
     }
 
     private static string? Value(string[] args, string option)

@@ -602,10 +602,12 @@ public sealed partial class Graphics
         {
             if (mesh.Geometry.Vertices.Length == 0) continue;
             SurfaceTexture? texture = mesh.TextureResourceId >= 0 ? ResolveLive2DTexture(mesh.TextureResourceId) : null;
+            // AGE 4.85Q's mesh opacity is the item's, times the caller's (cubism3 design §3.5); 4.60B's is 1.
+            float itemOpacity = opacity * mesh.Opacity;
             items.Add(texture is { } picture
-                ? FrameItem.PolygonItem(mesh.Geometry, opacity, picture.Image, picture.AssetId, picture.IsDynamic,
+                ? FrameItem.PolygonItem(mesh.Geometry, itemOpacity, picture.Image, picture.AssetId, picture.IsDynamic,
                                         picture.AssetId, -1)
-                : FrameItem.PolygonItem(mesh.Geometry, opacity));
+                : FrameItem.PolygonItem(mesh.Geometry, itemOpacity));
             drawn++;
         }
         return drawn;

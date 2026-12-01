@@ -40,7 +40,14 @@ namespace Ome.Engine.Model;
 /// polygon's vertex where the script puts it and the D3D9 builds half a pixel up and left, which lands each on the
 /// same pixels (docs/engine-re.md, "4.82J's CMO meshes and leaves"). The DirectX Tool Kit draws only through
 /// Direct3D 11, so a build with <paramref name="DirectXToolKitEffects"/> has this too.</param>
+/// <param name="Live2DCubism3">Whether the Live2D ops run AGE 4.85Q's Cubism 3 wrapper: op 0x341 reads a <c>.MOC3</c>,
+/// op 0x34e a motion3 JSON and op 0x345 a <c>.PNG</c>; the slots keep the 4.85Q wrapper's state; a record draws through
+/// its projection (the canvas fills the screen, y up, from the record matrix's scales and translation); ops 0x348 and
+/// 0x34c change nothing; a failed op 0x345 is logged and the script goes on; op 0x352 sets the fades in seconds for the
+/// motions the slot holds too; and op 0x34f sets the model colour. A file of the other format fails the load
+/// (docs/engine-re.md, "4.85Q's Live2D"; docs/superpowers/specs/2026-12-01-cubism3-design.md §3.1). Older builds run
+/// 4.60B's Cubism 2 wrapper.</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
-                              bool Direct3D11PixelCentres = false);
+                              bool Direct3D11PixelCentres = false, bool Live2DCubism3 = false);

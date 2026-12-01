@@ -590,6 +590,7 @@ if (command == "gfx")
         DirectXToolKitEffects = engineBuild.Rules.Gfx.DirectXToolKitEffects,
         PlainLeafStep = engineBuild.Rules.Gfx.PlainLeafStep,
         Direct3D11PixelCentres = engineBuild.Rules.Gfx.Direct3D11PixelCentres,
+        Live2DCubism3 = engineBuild.Rules.Gfx.Live2DCubism3,
     };
     var session = new GameSession();
     foreach (var s in args.Where(a => a.Contains('=')))

@@ -693,6 +693,7 @@ public partial class Main : Godot.Control
             DirectXToolKitEffects = engineBuild.Rules.Gfx.DirectXToolKitEffects,
             PlainLeafStep = engineBuild.Rules.Gfx.PlainLeafStep,
             Direct3D11PixelCentres = engineBuild.Rules.Gfx.Direct3D11PixelCentres,
+            Live2DCubism3 = engineBuild.Rules.Gfx.Live2DCubism3,
             PixelShaderLevel = Graphics.PixelShaderLevelFor(SettingsStore?.LoadInt("display", "PixelShader", -1) ?? -1),
             TextureBits = SettingsStore?.LoadInt("display", "TextureBit", 32) ?? 32,
         };

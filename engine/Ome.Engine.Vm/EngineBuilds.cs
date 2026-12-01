@@ -457,6 +457,9 @@ public static class EngineBuilds
         AbiId = "SYS4485",
         Rules = Age482J.Rules with
         {
+            // Its Live2D ops run the Cubism 3 wrapper (age_live2d_manager_instance@0x4a7810; docs/engine-re.md,
+            // "4.85Q's Live2D").
+            Gfx = Age482J.Rules.Gfx with { Live2DCubism3 = true },
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   thumbnailBitsPerPixel: 32),

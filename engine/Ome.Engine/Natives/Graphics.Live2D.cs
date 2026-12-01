@@ -1,6 +1,7 @@
 using System.Globalization;
 using Ome.Engine.Model;
 using Ome.Engine.Moc;
+using Ome.Engine.Moc3;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Natives;
@@ -10,10 +11,23 @@ namespace Ome.Engine.Natives;
 // the slot (GfxState.Live2D.cs). A model is read once a run and shared by the slots that load it; a texture is decoded
 // when first drawn, into the picture cache. A load fails for a record that is missing or of another kind, or a model
 // that does not read, where native's read or parse fails.
+// Under GfxRules.Live2DCubism3 (AGE 4.85Q; docs/engine-re.md, "4.85Q's Live2D";
+// docs/superpowers/specs/2026-12-01-cubism3-design.md §3.3) the loads take a .MOC3, a motion3 JSON and a .PNG, and a
+// file of the other format fails the load.
 public sealed partial class Graphics
 {
     private readonly Dictionary<int, MocModel> _live2DModels = new();
     private readonly Dictionary<int, MtnMotion> _live2DMotions = new();
+    private readonly Dictionary<int, Moc3Model> _live2DCubism3Models = new();
+    private readonly Dictionary<int, Motion3> _live2DCubism3Motions = new();
+
+    /// <summary>The engine build's <c>GfxRules.Live2DCubism3</c>: whether the Live2D ops run AGE 4.85Q's Cubism 3
+    /// wrapper.</summary>
+    public bool Live2DCubism3
+    {
+        get => State.Live2DCubism3;
+        init => State.Live2DCubism3 = value;
+    }
 
     /// <summary>Op 0x341 (gfx_live2d_slot_load_model@0x4a1860): the slot releases what it held, then loads the
     /// <c>.MOC</c>. False, the slot left empty, when the record does not load; <paramref name="name"/> names it for
@@ -21,6 +35,7 @@ public sealed partial class Graphics
     public bool LoadLive2DModel(int slot, long resourceId, out string name)
     {
         State.ReleaseLive2DSlot(slot);
+        if (Live2DCubism3) return LoadLive2DCubism3Model(slot, resourceId, out name);
         if (!FindLive2DFile(resourceId, ".MOC", out name, out AssetEntry? entry)) return false;
         MocModel? model = null;
         if (entry != null && !_live2DModels.TryGetValue(entry.PackedId, out model))
@@ -48,6 +63,7 @@ public sealed partial class Graphics
     /// (live2d_Live2DMotion_loadMotion@0x4be490 skips what it does not understand); it is read once a run.</summary>
     public bool LoadLive2DMotion(int slot, long resourceId, long which, bool loop, out string name)
     {
+        if (Live2DCubism3) return LoadLive2DCubism3Motion(slot, resourceId, which, loop, out name);
         if (!FindLive2DFile(resourceId, ".MTN", out name, out AssetEntry? entry)) return false;
         MtnMotion? motion = null;
         if (entry != null && !_live2DMotions.TryGetValue(entry.PackedId, out motion))
@@ -61,6 +77,45 @@ public sealed partial class Graphics
             _live2DMotions[entry.PackedId] = motion;
         }
         return State.LoadLive2DMotion(slot, resourceId, which, loop, motion, _clock.NowMs);
+    }
+
+    // Op 0x341 under the Cubism 3 rule (age_live2d_load_model@0x4a6ff0): a .MOC3, read once a run and shared.
+    private bool LoadLive2DCubism3Model(int slot, long resourceId, out string name)
+    {
+        if (!FindLive2DFile(resourceId, ".MOC3", out name, out AssetEntry? entry)) return false;
+        Moc3Model? model = null;
+        if (entry != null && !_live2DCubism3Models.TryGetValue(entry.PackedId, out model))
+        {
+            try { model = _res!.DecodeLive2DCubism3Model(entry); }
+            catch (Exception exception) when (exception is FormatException or IOException)
+            {
+                _print($"Live2D model read failed {entry.Name}: {exception.Message}");
+                return false;
+            }
+            _live2DCubism3Models[entry.PackedId] = model;
+        }
+        State.LoadLive2DCubism3Model(slot, resourceId, model);
+        _timeline?.Event("live2d-model-load", new() { ["slot"] = slot, ["resource"] = resourceId, ["name"] = name });
+        return true;
+    }
+
+    // Op 0x34e under the Cubism 3 rule (age_live2d_model_load_motion@0x4a8d40): a motion3 JSON, parsed once a run. A
+    // file that does not parse fails the load with 4.60B's error (cubism3 design §4).
+    private bool LoadLive2DCubism3Motion(int slot, long resourceId, long which, bool loop, out string name)
+    {
+        if (!FindLive2DFile(resourceId, ".MOTION3.JSON", out name, out AssetEntry? entry)) return false;
+        Motion3? motion = null;
+        if (entry != null && !_live2DCubism3Motions.TryGetValue(entry.PackedId, out motion))
+        {
+            try { motion = _res!.DecodeLive2DCubism3Motion(entry); }
+            catch (Exception exception) when (exception is FormatException or IOException)
+            {
+                _print($"Live2D motion read failed {entry.Name}: {exception.Message}");
+                return false;
+            }
+            _live2DCubism3Motions[entry.PackedId] = motion;
+        }
+        return State.LoadLive2DCubism3Motion(slot, resourceId, which, loop, motion);
     }
 
     /// <summary>A Live2D texture (op 0x345's <c>.PNG</c>) as a mesh draws it: decoded once into the picture cache, as

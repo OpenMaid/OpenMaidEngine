@@ -102,6 +102,16 @@ public sealed class ResourceMap
     /// <summary>Read a Live2D motion record (<see cref="Moc.MtnReader"/>), which always reads.</summary>
     public Moc.MtnMotion DecodeLive2DMotion(AssetEntry entry) => Moc.MtnReader.Read(_store.ReadAll(entry));
 
+    /// <summary>Read AGE 4.85Q's Live2D model record, a <c>.MOC3</c> (<see cref="Moc3.Moc3Reader"/>). Throws
+    /// <see cref="Moc3.Moc3FormatException"/> for a file the reader refuses, where native's load fails.</summary>
+    public Moc3.Moc3Model DecodeLive2DCubism3Model(AssetEntry entry)
+        => Moc3.Moc3Reader.Read(_store.ReadAll(entry), entry.Name);
+
+    /// <summary>Read AGE 4.85Q's Live2D motion record, a motion3 JSON (<see cref="Moc3.Motion3Reader"/>). Throws
+    /// <see cref="Moc3.Motion3FormatException"/> for one that does not parse.</summary>
+    public Moc3.Motion3 DecodeLive2DCubism3Motion(AssetEntry entry)
+        => Moc3.Motion3Reader.Read(_store.ReadAll(entry), entry.Name);
+
     /// <summary>Decode a Direct3D .X record (<see cref="XMeshDecoder"/>). Throws <see cref="XMeshFormatException"/> for
     /// bytes that are no text .X file, as D3DX's load fails for a file it cannot read.</summary>
     public XMesh DecodeMesh(AssetEntry entry) => XMeshDecoder.Decode(_store.ReadAll(entry), entry.Name);

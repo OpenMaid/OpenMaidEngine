@@ -444,3 +444,39 @@ in the image.
   `gfx_erase_handle_records@0x4dd160` each address `+0x430`, the Live2D map's offset, where 4.60B's clear, clone and
   erase handle its Live2D map; the port keeps 4.60B's rules for them, a numbered load's release of the slots included.
   They were not read further, so these are 4.60B's facts carried over on that evidence alone.
+
+## 10. As built
+
+What the checks of §5 found, and what the build adds to the design.
+
+- **M0, the readers (2026-12-01).** `catalog-scan` reads all 231 models and 230 motions. In M1 `live2d-pose --all`
+  evaluates every model at its defaults, at every minimum and at every maximum.
+- **The battle on native.** Native's play reaches a battle only after the opening's stages, so the check reached one
+  as amayui's did, through the debug menu. labyrinth's TITLE builds a debug menu (デバッグメニュー, at `0x86e`) right
+  after its Quit case calls QUIT; a scratch install whose TITLE sends Quit's case (word 1716, `0x863`) to `0x86e` opens
+  it, and its 戦闘 (at 800, 680) runs DEBUGBTL and BTL with `debug_battle_active` set. DEBUGBTL fields unit 1 in slot 1
+  and the enemy `0x357` (855) in slot `0x1e`, and unit N draws `BM{N}A`; a scratch DEBUGBTL with another unit fields
+  that unit's model. The battle lasts a few seconds and returns to the title, so the capture starts before 戦闘 is
+  clicked. Neither overlay is committed.
+- **Which model.** `live2d-pose --all` found one model that has every case M1's gate names: `BM240A`, with rotations
+  under warps and warps under rotations, keyed draw orders, two-parameter corners whose fractions are both not 0 and
+  warp points mapped from outside the unit square in its motion's poses.
+- **M1, a model at rest (2026-12-01).** `live2d_check.py --game labyrinth` on native's battle, at native's parameters:
+  `BM240A`, 40 draws of 40, each with 3,312 coordinates and 51 enabled meshes, 39 of them blending two-parameter
+  corners (two bindings) with both fractions not 0 and two warp points mapped from outside the square; `BM855A`, 40 of
+  40 (10,704 coordinates, up to 18 points from outside); `BM001A`, 30 of 30 (1,334 coordinates). In every draw the
+  points, opacities, render orders, the dynamic flags' bits 0 and 5 and the matrix equal native's bit for bit. The
+  draws' sizes were 1,600 by 900 with no ratio (a window), and the record's matrix had scales of 1 and translations
+  that change as BTL slides its units in.
+- **The orders.** The interpolators sum from 0 in corner order, a mesh's draw order is that sum plus 0.001, truncated,
+  and a disabled mesh's render bucket is its group's minimum, where `engine-re.md` had said the maximum. The Core
+  multiplies and adds four values at a time and has no approximating instruction (`engine-re.md`, "The evaluation").
+  The projection's steps and the product's order are in `engine-re.md`, "The draw".
+- **The ops.** Op `0x34f`'s colour is its red, green and blue bytes over 255 (`age_live2d_model_set_color@0x4a9150`),
+  not clamped, and op `0x34e`'s loop operand loops when not 0 (`gfx_live2d_slot_load_motion@0x4e36b0`), where 4.60B's
+  loops when above 0. The ops that reach a slot (`0x34f` to `0x352`) leave an empty slot alone; the port keeps 4.60B's
+  halt for a slot outside 0 to 9.
+- **Until M2.** With no update clock yet, a snapshot updates the pose only after op `0x351` has changed a part's
+  opacity, and ops `0x34e` and `0x350` keep the motions without playing them.
+- **`live2d_check.py`** read the profile from `--game` after `paths.py` had taken it from the command line, so it always
+  checked amayui; it reads the selected profile now.

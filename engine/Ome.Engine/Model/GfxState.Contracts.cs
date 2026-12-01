@@ -118,14 +118,17 @@ public readonly record struct PolygonTextureState(int Slot, long ResourceId, lon
 public readonly record struct PolygonRenderState(
     Ome.Engine.Devices.FramePolygonGeometry Geometry, PolygonTextureState Texture0, PolygonTextureState Texture1);
 
-/// <summary>One mesh of a Live2D model in a snapshot (AGE 4.60B): its triangles in screen pixels, each vertex carrying
-/// the mesh's opacity in alpha and the model's texture colour in RGB, and the picture op 0x345 loaded for the mesh's
-/// texture number (its packed resource id; -1 for none).</summary>
+/// <summary>One mesh of a Live2D model in a snapshot: its triangles in screen pixels and the picture op 0x345 loaded
+/// for the mesh's texture number (its packed resource id; -1 for none). AGE 4.60B's vertices carry the mesh's opacity
+/// in alpha and the model's texture colour in RGB, and <paramref name="Opacity"/> is 1; AGE 4.85Q's carry the model
+/// colour, opaque, and the mesh's opacity is <paramref name="Opacity"/>, a float, as native's shader constant is
+/// (docs/superpowers/specs/2026-12-01-cubism3-design.md §3.5).</summary>
 public readonly record struct Live2DMeshRenderState(Ome.Engine.Devices.FramePolygonGeometry Geometry,
-                                                    long TextureResourceId);
+                                                    long TextureResourceId, float Opacity = 1f);
 
-/// <summary>A Live2D model in a snapshot (AGE 4.60B; docs/superpowers/specs/2026-11-29-live2d-design.md §3.4): its
-/// drawn meshes in draw order.</summary>
+/// <summary>A Live2D model in a snapshot (AGE 4.60B, docs/superpowers/specs/2026-11-29-live2d-design.md §3.4; AGE
+/// 4.85Q, docs/superpowers/specs/2026-12-01-cubism3-design.md §3.5): its drawn meshes in draw order (4.85Q's render
+/// order).</summary>
 public sealed class Live2DRenderState(Live2DMeshRenderState[] meshes)
 {
     public IReadOnlyList<Live2DMeshRenderState> Meshes { get; } = meshes;

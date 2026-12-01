@@ -2064,7 +2064,9 @@ closer together than 1.5 ε it takes the lower one with 0; between two others it
 bit mask of the parameters whose fraction is not 0. For each combination of those bits, a corner's keyform is the sum of
 each parameter's key index plus its bit times its stride, the first parameter varying fastest, and its weight the
 product, from 1 in parameter order, of `t` for a set bit and `1 - t` for a clear one. The interpolators add up the
-corners' keyforms times their weights; the order of those sums is not read yet.
+corners' keyforms times their weights: each value, and each point's x and y, is a sum from 0 in corner order, and a
+mesh's draw order is that sum plus 0.001, truncated. They multiply and add four values at a time (`mulps`, `addps`),
+which gives each the scalar result; the Core has no `rcpss`, `rsqrtss` or `sqrtss`, so nothing in it approximates.
 
 `cubism_core_rotation_setup@0x5880a0` gives a rotation at the top its own opacity and scale. Under a parent it probes
 the parent's map at its origin with `(0, -0.1)`, or `(0, -10)` under a rotation: forward, `parent(o + p f) - parent(o)`,
@@ -2081,10 +2083,11 @@ grid's points through the parent in place, takes the parent's opacity times its 
 `cubism_core_warp_transform@0x588710` maps a point of the unit square into the grid: with the corner flag set, as on
 every labyrinth warp, it blends the cell's four corners bilinearly, and without it, the two triangles of the cell as
 4.60B's warp does. Outside the square it follows an affine map fitted to the grid, alone beyond -2 and 3 on either axis
-and in a band of cells between, as 4.60B's does ("4.60B's Live2D"). Its sum orders are not read yet.
+and in a band of cells between, as 4.60B's does ("4.60B's Live2D"). Its sums and products, in the instructions' order,
+are `Moc3Pose.MapThroughWarp`'s (`engine/Ome.Engine/Moc3/Moc3Pose.cs`).
 
 `cubism_core_update_render_orders` numbers the meshes for drawing. Within a group each object takes its draw order, or
-the group's maximum when it is disabled; the objects are bucketed by that value in object order, and numbered in
+the group's minimum when it is disabled; the objects are bucketed by that value in object order, and numbered in
 rising order, a part object's group numbered in its place. `cubism_core_update_dynamic_flags` sets bit 0 (visible)
 when a mesh is enabled and its opacity is not 0, and bit 5 when it is enabled. After a reset it also sets bit 1 when
 the visibility changed, bit 2 the opacity, bit 3 the draw order and bit 4 the render order; the first update sets them
@@ -2158,7 +2161,7 @@ pose, with every change bit set.
 | `0x34b`, `0x34d` | object, delay, duration, … | the timed scale and translation of an attached record, which set `+0x4c` (`gfx_live2d_record_start_scale_tween@0x4efa50`, `…start_translation_tween@0x4efbd0`) |
 | `0x34e` | file, which, slot, loop | parses a motion (`age_live2d_model_load_motion@0x4a8d40`), gives it the slot's fade-in and fade-out overrides when not negative, makes it motion A with the loop flag (which 0) or B, not looping (any other), starts it at priority 0, and keeps `which` at `+0x110` |
 | `0x352` | slot, which, milliseconds | a duration not negative becomes seconds in the slot's fade-in (which 0) or fade-out override, and in its loaded A's and B's (`gfx_live2d_slot_set_fade_override@0x4ef9a0`) |
-| `0x34f`, `0x350`, `0x351` | slot, … | the renderer's model colour, clamped; stops the motions; a part's opacity by its name, 0 to 255 over 255, set only within 0 to 1 |
+| `0x34f`, `0x350`, `0x351` | slot, … | for a loaded slot below 10: the renderer's model colour, red from bits 16 to 23, green and blue, each byte over 255, and alpha 1 (`age_live2d_model_set_color@0x4a9150`); stops the motions (`gfx_live2d_slot_stop_motions@0x4f35a0`); a part's opacity by its name, 0 to 255 over 255 (`gfx_live2d_slot_set_part_opacity@0x4ef6b0`). An empty slot is left alone |
 
 A slot's fade overrides start at 0 (`age_live2d_model_ctor@0x4a84a0`), so every motion fades in and out in no time
 unless op `0x352` gives it a length, and a motion file's own fades never matter. The record ops behave as 4.60B's; the
@@ -2185,9 +2188,17 @@ projection from `M[0]`, `M[5]`, `M[12]` and `M[13]` alone, so a rotation in `M` 
   (`cubism_CubismMatrix44_scale@0x561220`); otherwise the model matrix gets a width of 2 and the scale is `M[0]` and
   `M[5] × w / h`.
 
+In float, in order: the translation is `M[12] + 0`, times the ratio when the letterboxed width is not 0, over
+`w × 0.5`; the first scale is `M[0] × (h / w)`, times its ratio, and `(fh / th) × M[5]` or `M[5]`; the second is
+`(w / h) × M[5]` and `M[0]`, each times its ratio. `w` and `h` compare as unsigned integers. `scale` and `translate`
+set the elements and multiply nothing, and the model matrix's width of 2 stays for the model's later draws.
+
 `age_live2d_model_draw@0x4a89b0` marks the model drawn (`+0x11c`), multiplies the projection by the model matrix
 (`cubism_CubismModelMatrix_ctor@0x563800`: a scale of 2 over the canvas's height in units on both axes), sets it as the
-renderer's (`cubism_CubismRenderer_set_mvp_matrix@0x564dd0`) and draws. With `M` the identity, a vertex at `(x, y)`
+renderer's (`cubism_CubismRenderer_set_mvp_matrix@0x564dd0`) and draws. The product
+(`cubism_CubismMatrix44_multiply@0x5610f0`) is the model matrix times the projection, row-major for row vectors, each
+element a sum from 0 in k order. The renderer keeps the 16 floats at `+0x8` and the `CubismModel` at `+0x64`, whose
+own `+0x64` is the Core's model; the Core's getters are cdecl. With `M` the identity, a vertex at `(x, y)`
 units lands at `(2 x h / w, 2 y)` in clip space for these one-unit-high canvases: the canvas fills the screen, centred.
 The record's translation is in pixels with y up, where 4.60B's screen y runs down.
 
