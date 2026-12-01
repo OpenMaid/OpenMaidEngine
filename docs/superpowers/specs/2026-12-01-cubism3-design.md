@@ -132,11 +132,11 @@ precision, so neither runtime bends to fit the other; what they share is the sha
 - **`Moc3Reader`** reads a `.MOC3` into a **`Moc3Model`**, immutable: the canvas, the parts, deformers, warps,
   rotations, meshes, parameters, keyforms, keyform and parameter bindings and keys, and the draw order group, as
   `engine-re.md`'s table lays them out. It checks what the revive checks (the magic, a version up to 3, the endian byte,
-  the 64-byte alignment), what an index needs to be safe (every range within its section, every index within its mesh)
-  and what §2.2 leaves unread (glue, a repeating parameter, a part in a draw order group or a second group, version 3,
-  canvas flag bit 0), and refuses a file that fails with an exception that names the cause; op `0x341` then fails as
-  native's load does. It applies the revive's index swap and keeps the UVs as the file has them, which is what the
-  vertex shader's flip gives back.
+  a size that is a multiple of 64), what an index needs to be safe (every range within its section, every index within
+  its mesh) and what §2.2 leaves unread (glue, a repeating parameter, a part in a draw order group or a second group,
+  version 3, canvas flag bit 0), and refuses a file that fails with an exception that names the cause; op `0x341` then
+  fails as native's load does. It applies the revive's index swap and keeps the UVs as the file has them, which is what
+  the vertex shader's flip gives back.
 - **`Moc3Pose`** is one model's evaluation state: the parameter values (with a side table for an id the model lacks,
   as `cubism_CubismModel_get_parameter_index@0x5627a0` makes), the parts' own opacities, and the scratch each deformer
   and mesh needs, made once. `Update()` runs §2.2's steps in native's order, at native's precision: float arithmetic

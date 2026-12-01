@@ -359,17 +359,28 @@ if (command == "catalog-scan")
 {
     Sys4CorpusScanResult scan = Sys4CorpusScanner.Scan(catalog, provider);
     // AGE 4.60B's Live2D files (live2d design §5): every model must read to its end, and no motion may have a line
-    // native's update faults on (a parameter or VISIBLE: line with no value, which it reads as values[-1]).
+    // native's update faults on (a parameter or VISIBLE: line with no value, which it reads as values[-1]). AGE 4.85Q's
+    // (cubism3 design §3.8): every .MOC3 and .MOTION3.JSON must read.
     int modelCount = 0, motionCount = 0;
     var modelFailures = new List<(string Name, string Error)>();
     foreach (PackedAssetEntry packed in catalog.EnumerateAssets())
     {
         bool model = packed.Asset.Name.EndsWith(".MOC", StringComparison.OrdinalIgnoreCase);
         bool motion = packed.Asset.Name.EndsWith(".MTN", StringComparison.OrdinalIgnoreCase);
-        if (!model && !motion) continue;
+        bool model3 = packed.Asset.Name.EndsWith(".MOC3", StringComparison.OrdinalIgnoreCase);
+        bool motion3 = packed.Asset.Name.EndsWith(".MOTION3.JSON", StringComparison.OrdinalIgnoreCase);
+        if (!model && !motion && !model3 && !motion3) continue;
         try
         {
             byte[] bytes = assetStore.ReadAll(packed.Asset);
+            if (model3 || motion3)
+            {
+                if (model3) modelCount++;
+                else motionCount++;
+                if (model3) Ome.Engine.Moc3.Moc3Reader.Read(bytes, packed.Asset.Name);
+                else Ome.Engine.Moc3.Motion3Reader.Read(bytes, packed.Asset.Name);
+                continue;
+            }
             if (model)
             {
                 modelCount++;

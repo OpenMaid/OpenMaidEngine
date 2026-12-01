@@ -1988,8 +1988,9 @@ with it is `superpowers/specs/2026-12-01-cubism3-design.md`.
 
 **The models.** A `.MOC3` (`cubism_core_revive_moc@0x5819b0`, under `csmReviveMocInPlace@0x580900`) starts with `MOC3`,
 a version byte and an endian byte. The Core takes versions up to 3; every labyrinth model is version 2 and
-little-endian (0). At `0x40` a table of 160 offsets places the sections, of which version 2 uses 102. The Core wants
-the file and every section aligned to 64 bytes, and turns the offsets into pointers in place. Section 0 holds 23
+little-endian (0). At `0x40` a table of 160 offsets places the sections, of which version 2 uses 102.
+`csmReviveMocInPlace@0x580900` wants the buffer's address and its size to be multiples of 64 (the sections themselves
+are not: the id arrays start anywhere), and the revive turns the offsets into pointers in place. Section 0 holds 23
 counts, and section 1 the canvas: the pixels per unit, the origin's x and y and the width and height in pixels
 (floats), then a flag byte. The others are arrays with a value for each element counted:
 

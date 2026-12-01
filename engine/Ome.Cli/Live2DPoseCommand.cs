@@ -142,6 +142,28 @@ internal static class Live2DPoseCommand
             Console.WriteLine($"{entry.Asset.Name}: version={model.Version} rotations={deformers.Count - warps} " +
                               $"warps={warps} meshes={meshes.Count} most-keys={keys}");
         }
+        // AGE 4.85Q's .MOC3 models (cubism3 design §3.8).
+        foreach (PackedAssetEntry entry in catalog.EnumerateAssets()
+                     .Where(e => e.Asset.Name.EndsWith(".MOC3", StringComparison.OrdinalIgnoreCase))
+                     .OrderBy(e => e.Asset.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            Ome.Engine.Moc3.Moc3Model model;
+            try { model = Ome.Engine.Moc3.Moc3Reader.Read(store.ReadAll(entry.Asset), entry.Asset.Name); }
+            catch (Exception exception) when (exception is FormatException or IOException)
+            {
+                Console.WriteLine($"{entry.Asset.Name}: does not read: {exception.Message}");
+                failed++;
+                continue;
+            }
+            models++;
+            int keys = model.KeyformBindingCounts.DefaultIfEmpty(0).Max();
+            if (model.WarpCount > 0) withWarps++;
+            maxKeys = Math.Max(maxKeys, keys);
+            Console.WriteLine($"{entry.Asset.Name}: version={model.Version} parts={model.PartCount} " +
+                              $"rotations={model.RotationCount} warps={model.WarpCount} meshes={model.MeshCount} " +
+                              $"parameters={model.ParameterCount} masked={Enumerable.Range(0, model.MeshCount)
+                                  .Count(m => model.MeshMaskCounts[m] > 0)} most-keys={keys}");
+        }
         Console.WriteLine($"live2d-pose --all: {models} models read, {failed} not; {withWarps} with warps; " +
                           $"the most parameters one keyed object has: {maxKeys}");
         return failed == 0 ? 0 : 2;
