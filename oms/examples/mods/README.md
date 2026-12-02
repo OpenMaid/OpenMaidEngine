@@ -276,6 +276,16 @@ ran the same scenarios on native AGE.
   without the mod, where her definition is the game's own and her saved stats keep the edit.
   `kamidori-unit-stats.steps` loads the Kamidori workshop save (above) with the Kamidori one: ウィル (unit 1)
   joined long before, so his definition holds the edit and his saved stats the save's own.
+- `example.kamidori-random-dungeon` is a larger mod, made on 2026-12-01 to see what a mod of several parts takes:
+  five new floors in ユイドラ鉱脈 (stages 46 to 50, for levels 1 to 99 in five ranges) whose rooms, doors, enemies and
+  treasure are drawn anew each time the party sets out. A `kamidori.tables` file adds the stage list's entries, a
+  data kind of the mod's own (`example.random-dungeon.floors`, with a shape) holds what each floor is drawn from,
+  and Lua draws a layout, keeps it in `maid.state` and writes it at the exits of `MPINIT.BIN` and `STINIT.BIN`. It
+  has no OMS: nothing it does needs the game's bytecode changed. Its own `README.md` explains each part, why the
+  layout and not a seed is saved, what it clears of the game's memory of a floor, and its limits.
+  `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor from the workshop save (above) through
+  the stage list's preview, the party screen, the field, a save, a clear, a second layout, a withdrawal and the
+  load of the first layout's save; the mod's `verify()` fails wherever the game's tables are not the layout it holds.
 
 - `example.kamidori-title-hover` makes Kamidori's title draw the hovered button in the same tick that finds it. The
   title's 50 ms mouse callback (`TITLE@0x182`) draws the highlight first and reads the cursor second, so a hover

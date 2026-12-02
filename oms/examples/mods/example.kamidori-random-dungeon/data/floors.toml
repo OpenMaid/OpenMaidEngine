@@ -1,0 +1,299 @@
+# What each floor is made from, by stage id (the ids data/stages.toml lists). lua/floors.lua reads this file, and
+# lua/generator.lua draws a layout from it each time the party sets out.
+#
+# levels      the enemies' level range. An enemy takes the party's average level, held inside this range.
+# width,      the floor's size in tiles, each a range the generator draws from (6 to 25).
+# height
+# enemies     how many enemies stand on the floor at the start (a range).
+# vortexes    how many 魔物の渦 it has (a range), and `vortex` how often one spawns and how many it may spawn.
+# treasures   how many 財宝 it has (a range); one floor in three also has a 宝箱, which needs 開錠.
+# gathering   how many 採取 and 発掘 points it has together (a range).
+# bgm         the music, one drawn for each layout.
+# enemy       the enemies it draws from: a unit, the routine sets the game gives that unit (`move`, `battle`), and a
+#             weight (1 when left out).
+# treasure    what a 財宝 holds: an item, how many, a weight.
+# chest       what a 宝箱 holds: an item.
+# gather,     the game's own 採取 and 発掘 tables a point rolls on (`table`), and how many times (`rolls`).
+# mine
+
+[floor.46]
+levels = [1, 20]
+width = [7, 9]
+height = [7, 9]
+enemies = [5, 8]
+vortexes = [0, 1]
+vortex = { interval = 5, limit = 8 }
+treasures = [2, 3]
+gathering = [1, 3]
+bgm = [14, 19]
+description = [
+  "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。",
+  "踏み入るたびに通路も部屋も姿を変える。",
+  "浅い層には弱い魔物しか棲みついていないようだ。",
+]
+enemy = [
+  { unit = 761, move = 2, battle = 2, weight = 4 },    # 緑プテテット
+  { unit = 762, move = 2, battle = 9, weight = 3 },    # 赤プテテット
+  { unit = 741, move = 12, battle = 2, weight = 3 },   # 牙コウモリ
+  { unit = 601, move = 3, battle = 2, weight = 3 },    # グレイハウンド
+  { unit = 431, move = 28, battle = 4, weight = 2 },   # ウィスプ
+  { unit = 331, move = 24, battle = 5, weight = 2 },   # ハルピュア
+  { unit = 411, move = 12, battle = 2, weight = 2 },   # アースマン
+  { unit = 811, move = 3, battle = 2, weight = 2 },    # 吸魂霊
+  { unit = 352, move = 18, battle = 2, weight = 2 },   # ゴブル
+  { unit = 746, move = 12, battle = 12 },              # ワーム
+  { unit = 611, move = 3, battle = 2 },                # 蟲殻獣
+]
+treasure = [
+  { item = 234, count = 2, weight = 4 },   # 治癒の水・小
+  { item = 236, count = 2, weight = 3 },   # 勇壮の水・小
+  { item = 238, count = 2, weight = 3 },   # 闘技の水・小
+  { item = 231, count = 3, weight = 2 },   # 水色の木の実
+  { item = 247, count = 2, weight = 2 },   # 解毒の粉
+  { item = 251, count = 1, weight = 2 },   # 活力の栄養剤
+  { item = 261, count = 1, weight = 2 },   # 木星石
+  { item = 262, count = 1, weight = 2 },   # 月星石
+  { item = 633, count = 1 },               # 砂金
+]
+chest = [
+  { item = 1851 },   # 歴戦の指輪
+  { item = 1853 },   # 砦の指輪
+  { item = 1877 },   # 野伏のメガネ
+]
+gather = [
+  { table = 1, rolls = 5 },
+  { table = 5, rolls = 4 },
+  { table = 8, rolls = 5 },
+  { table = 11, rolls = 5 },
+]
+mine = [
+  { table = 2, rolls = 5 },
+  { table = 3, rolls = 5 },
+  { table = 7, rolls = 5 },
+]
+
+[floor.47]
+levels = [21, 40]
+width = [8, 11]
+height = [8, 11]
+enemies = [7, 10]
+vortexes = [1, 2]
+vortex = { interval = 4, limit = 13 }
+treasures = [2, 4]
+gathering = [1, 3]
+bgm = [17, 18]
+description = [
+  "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。",
+  "踏み入るたびに通路も部屋も姿を変える。",
+  "悪魔や霊の類が渦から湧き出してくる。",
+]
+enemy = [
+  { unit = 813, move = 3, battle = 51, weight = 3 },    # 憑魅霊
+  { unit = 763, move = 2, battle = 61, weight = 3 },    # 黒プテテット
+  { unit = 742, move = 2, battle = 2, weight = 3 },     # 闇コウモリ
+  { unit = 507, move = 3, battle = 111, weight = 2 },   # 下級悪魔
+  { unit = 613, move = 20, battle = 90, weight = 2 },   # 蜘妖蟲
+  { unit = 814, move = 3, battle = 52, weight = 2 },    # 身籠るモノ
+  { unit = 871, move = 12, battle = 2, weight = 2 },    # ガーゴイル
+  { unit = 442, move = 3, battle = 27, weight = 2 },    # メサイチュエ
+  { unit = 603, move = 2, battle = 45, weight = 2 },    # レブルドル
+  { unit = 602, move = 2, battle = 16, weight = 2 },    # ヘルハウンド
+  { unit = 371, move = 3, battle = 2 },                 # トロウルケイブ
+]
+treasure = [
+  { item = 234, count = 3, weight = 3 },   # 治癒の水・小
+  { item = 235, count = 1, weight = 3 },   # 治癒の水・大
+  { item = 237, count = 1, weight = 2 },   # 勇壮の水・大
+  { item = 239, count = 1, weight = 2 },   # 闘技の水・大
+  { item = 252, count = 1, weight = 2 },   # 技力の栄養剤
+  { item = 263, count = 1, weight = 2 },   # 太陽石
+  { item = 266, count = 1, weight = 2 },   # 天王石
+  { item = 240, count = 1 },               # イーリュンの息吹
+  { item = 286, count = 1 },               # 地脈の宝珠
+  { item = 896, count = 1 },               # 金貨袋
+]
+chest = [
+  { item = 1854 },   # 城壁の指輪
+  { item = 1860 },   # 騎士の証
+  { item = 1861 },   # 魔術師の証
+  { item = 1912 },   # ミスリルシールド
+]
+gather = [
+  { table = 2, rolls = 5 },
+  { table = 9, rolls = 4 },
+  { table = 11, rolls = 5 },
+  { table = 32, rolls = 4 },
+]
+mine = [
+  { table = 3, rolls = 5 },
+  { table = 17, rolls = 5 },
+  { table = 28, rolls = 4 },
+]
+
+[floor.48]
+levels = [41, 60]
+width = [9, 12]
+height = [9, 12]
+enemies = [8, 12]
+vortexes = [1, 2]
+vortex = { interval = 4, limit = 13 }
+treasures = [3, 5]
+gathering = [1, 3]
+bgm = [18, 21]
+description = [
+  "変幻の坑道の深部。古い時代の遺構が岩に呑まれている。",
+  "踏み入るたびに通路も部屋も姿を変える。",
+  "はぐれ者の兵や石像が奥を守っている。",
+]
+enemy = [
+  { unit = 353, move = 10, battle = 1, weight = 3 },   # セゴブル
+  { unit = 774, move = 3, battle = 1, weight = 2 },    # アヴィドセラス
+  { unit = 511, move = 4, battle = 2, weight = 2 },    # ラミ・プロトール
+  { unit = 713, move = 53, battle = 1, weight = 2 },   # ヴドサエラブ
+  { unit = 814, move = 3, battle = 1, weight = 2 },    # 身籠るモノ
+  { unit = 875, move = 3, battle = 1, weight = 2 },    # はぐれガーゴイル
+  { unit = 874, move = 57, battle = 1, weight = 2 },   # はぐれ石影兵
+  { unit = 632, move = 3, battle = 1, weight = 2 },    # サーバギル
+  { unit = 505, move = 57, battle = 94 },              # 睡魔リリス
+  { unit = 513, move = 44, battle = 36 },              # プロテア
+  { unit = 512, move = 51, battle = 35 },              # プロラ
+]
+treasure = [
+  { item = 235, count = 2, weight = 3 },   # 治癒の水・大
+  { item = 237, count = 2, weight = 2 },   # 勇壮の水・大
+  { item = 239, count = 2, weight = 2 },   # 闘技の水・大
+  { item = 250, count = 1, weight = 2 },   # 治癒の水・特大
+  { item = 240, count = 1, weight = 2 },   # イーリュンの息吹
+  { item = 265, count = 1, weight = 2 },   # 海王石
+  { item = 268, count = 1, weight = 2 },   # 冥王石
+  { item = 271, count = 1 },               # ＨＰの宝珠
+  { item = 272, count = 1 },               # ＳＰの宝珠
+  { item = 896, count = 1, weight = 2 },   # 金貨袋
+]
+chest = [
+  { item = 1867 },   # 飛翔の腕輪
+  { item = 1892 },   # 光の首飾り
+  { item = 1511 },   # でもんずぐろーぶ
+]
+gather = [
+  { table = 19, rolls = 5 },
+  { table = 46, rolls = 6 },
+  { table = 76, rolls = 5 },
+]
+mine = [
+  { table = 19, rolls = 6 },
+  { table = 46, rolls = 6 },
+  { table = 76, rolls = 5 },
+]
+
+[floor.49]
+levels = [61, 80]
+width = [10, 13]
+height = [10, 13]
+enemies = [10, 14]
+vortexes = [2, 3]
+vortex = { interval = 3, limit = 20 }
+treasures = [3, 5]
+gathering = [1, 3]
+bgm = [19, 20]
+description = [
+  "変幻の坑道の最深部。深淵の気配が坑道を満たしている。",
+  "踏み入るたびに通路も部屋も姿を変える。",
+  "深淵に染まった魔物が絶え間なく湧き出す。",
+]
+enemy = [
+  { unit = 353, move = 3, battle = 1, weight = 2 },    # セゴブル
+  { unit = 965, move = 31, battle = 1, weight = 3 },   # 深淵の土精
+  { unit = 964, move = 53, battle = 1, weight = 2 },   # 深淵の水精
+  { unit = 966, move = 31, battle = 1, weight = 2 },   # 深淵の人狼
+  { unit = 962, move = 53, battle = 1, weight = 2 },   # 深淵の蜘妖蟲
+  { unit = 968, move = 54, battle = 1, weight = 2 },   # 深淵の吸魂霊
+  { unit = 969, move = 54, battle = 1, weight = 2 },   # 深淵の緑魂霊
+  { unit = 211, move = 44, battle = 1, weight = 2 },   # はぐれ女戦士
+  { unit = 214, move = 38, battle = 1, weight = 2 },   # はぐれ女弓兵
+  { unit = 434, move = 53, battle = 1 },               # はぐれ守護精霊
+  { unit = 415, move = 49, battle = 1 },               # はぐれアースマン
+  { unit = 978, move = 53, battle = 1 },               # 深淵の羽娘
+]
+treasure = [
+  { item = 250, count = 2, weight = 3 },   # 治癒の水・特大
+  { item = 240, count = 2, weight = 2 },   # イーリュンの息吹
+  { item = 241, count = 1, weight = 2 },   # 血廉の癒手
+  { item = 242, count = 1, weight = 2 },   # 女神の滴
+  { item = 264, count = 1, weight = 2 },   # 火星石
+  { item = 267, count = 1, weight = 2 },   # 水星石
+  { item = 274, count = 1 },               # 物攻の宝珠
+  { item = 276, count = 1 },               # 魔攻の宝珠
+  { item = 278, count = 1 },               # 敏捷の宝珠
+  { item = 897, count = 1 },               # 宝石袋
+]
+chest = [
+  { item = 1869 },   # 転移の腕輪
+  { item = 1898 },   # 英雄の首飾り
+  { item = 1863 },   # マースティア
+]
+gather = [
+  { table = 79, rolls = 5 },
+  { table = 78, rolls = 6 },
+]
+mine = [
+  { table = 79, rolls = 5 },
+  { table = 78, rolls = 5 },
+]
+
+[floor.50]
+levels = [81, 99]
+width = [11, 14]
+height = [11, 14]
+enemies = [12, 16]
+vortexes = [2, 3]
+vortex = { interval = 3, limit = 20 }
+treasures = [4, 6]
+gathering = [2, 4]
+bgm = [16, 19]
+description = [
+  "変幻の坑道の底、奈落と呼ばれる層。",
+  "踏み入るたびに通路も部屋も姿を変える。",
+  "深淵の兵が隊を成して待ち構えている。",
+]
+enemy = [
+  { unit = 987, move = 3, battle = 1, weight = 2 },    # 深淵の武士
+  { unit = 988, move = 3, battle = 1, weight = 2 },    # 深淵の黄金兵士
+  { unit = 989, move = 3, battle = 1, weight = 2 },    # 深淵の緑兵士
+  { unit = 976, move = 3, battle = 1, weight = 2 },    # 深淵の飛蛇
+  { unit = 977, move = 3, battle = 1, weight = 2 },    # 深淵の火獣
+  { unit = 965, move = 53, battle = 1, weight = 2 },   # 深淵の土精
+  { unit = 964, move = 53, battle = 1, weight = 2 },   # 深淵の水精
+  { unit = 966, move = 50, battle = 1, weight = 2 },   # 深淵の人狼
+  { unit = 978, move = 53, battle = 1, weight = 2 },   # 深淵の羽娘
+  { unit = 962, move = 3, battle = 1 },                # 深淵の蜘妖蟲
+  { unit = 968, move = 4, battle = 1 },                # 深淵の吸魂霊
+  { unit = 961, move = 3, battle = 1 },                # 深淵の蟲深獣
+  { unit = 963, move = 3, battle = 1 },                # 深淵の蟲魔獣
+]
+treasure = [
+  { item = 250, count = 3, weight = 3 },   # 治癒の水・特大
+  { item = 241, count = 2, weight = 2 },   # 血廉の癒手
+  { item = 242, count = 2, weight = 2 },   # 女神の滴
+  { item = 269, count = 1, weight = 2 },   # 金星石
+  { item = 280, count = 1 },               # 経験値の宝珠
+  { item = 290, count = 1 },               # 暗黒の宝珠
+  { item = 291, count = 1 },               # 神聖の宝珠
+  { item = 897, count = 1, weight = 2 },   # 宝石袋
+  { item = 898, count = 1 },               # 宝箱
+]
+chest = [
+  { item = 1879 },   # 反射鏡
+  { item = 1515 },   # どらごんぐろーぶ
+  { item = 292 },    # 万能の宝珠
+]
+gather = [
+  { table = 80, rolls = 6 },
+  { table = 82, rolls = 6 },
+  { table = 84, rolls = 5 },
+]
+mine = [
+  { table = 81, rolls = 5 },
+  { table = 83, rolls = 5 },
+  { table = 84, rolls = 4 },
+]

@@ -402,8 +402,8 @@ it at the same site. Their fields are read-only:
 |---|---|---|
 | `kamidori.data.layered` | `kamidori.boot.data_layered` (INIT2, after op `0x143`): every layer has written its tables, the appends' included, and the boot has not used them yet | none |
 | `kamidori.data.ready` | `kamidori.boot.data_ready` (INIT2's exit): every data table is built, and INIT2's own work on them is done | none |
-| `kamidori.stage.loaded` | `kamidori.stage.after_loader` (FIELD): every layer's MPINIT and STINIT have run; `kamidori.stage.after_info_reload` (INFO3): INFO's third tab, アイテム情報, has run them again for its 獲得地点 view on the floor. A data file's stage part is applied there | `stage` (`current_stage_id`) |
-| `kamidori.stage.previewed` | `kamidori.stage.after_list_preview` (SELSTAGE): the stage list has run every layer's MPINIT and STINIT for its preview of the stage under its cursor, which is not being played. A data file's stage part is applied there too | `stage` |
+| `kamidori.stage.loaded` | `kamidori.stage.after_loader` (FIELD): every layer's MPINIT and STINIT have run; `kamidori.stage.after_info_reload` (INFO3): INFO's third tab, アイテム情報, has run every layer's STINIT again for its 獲得地点 view on the floor. A data file's stage part is applied there | `stage` (`current_stage_id`) |
+| `kamidori.stage.previewed` | `kamidori.stage.after_list_preview` (SELSTAGE): the stage list has run every layer's STINIT for its preview of the stage under its cursor, which is not being played. A data file's stage part is applied there too | `stage` |
 | `kamidori.stage.ready` | `kamidori.stage.after_ready_handlers`: once per floor, at its start, with the units placed | `stage` |
 | `kamidori.stage.round` | `kamidori.stage.after_round_handlers`: each player turn after the first | `stage`, `turn` (`current_stage_turn`) |
 | `kamidori.stage.close` | `kamidori.stage.after_close_handlers`: the floor ends | `stage`, `result` (`stage_result`: 1 won, 2 lost), `turn` |
@@ -433,6 +433,24 @@ it at the same site. Their fields are read-only:
   does for data files. Work that belongs once to a played floor goes to `stage.ready`.
 - **`result`.** Withdrawing from a free floor (撤退, 探索を終了しますか？) closes it with 1, as winning does, and the
   floor's clear screen follows; forfeiting an arena match (試合を放棄しますか？) closes it with 2.
+- **Three runs of the loaders raise no event.** The party screen runs every layer's MPINIT and STINIT to show the
+  party's tiles (`ORGANIZE@0xa55`), the arena runs STINIT's (`ARENA@0x14cc`), and at the load of a save made on a
+  floor INIT2 runs STINIT's and builds the floor's textures and objects from the stage's tables (`INIT2@0x28a`)
+  before FIELD's own run raises `stage.loaded`. No event tells the map loader's run from the stage loader's either,
+  and the stage list and INFO run only the second
+  ([Kamidori's data tables](../../kamidori-data-tables.md), "Who runs the loaders"). A handler that writes what
+  those three runs read (a stage's textures, its objects, the party's tiles, a floor's map) is too late at the
+  events and hooks the scripts themselves, which takes `vm`: the
+  [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/) hooks the exits of
+  `MPINIT.BIN` and `STINIT.BIN` ([the backlog](../../backlog.md)).
+- **A stage a mod adds.** `stage_catalog` takes a new entry at a free stage id, with a free floor number of its
+  labyrinth, and the stage list shows it once the game finds it open (its `required_story_flags`, for one). The game's loaders write nothing
+  for it, and `kamidori.tables` has tables for a stage's objects, enemies and reward texts only, so the map, the
+  stage's rules and texts and the party's tiles are written from Lua, as the same example does. The save keeps what
+  the party did on a stage by its id
+  ([Kamidori's data tables](../../kamidori-data-tables.md), "Per-stage persistence" and "Winning, losing and
+  withdrawing"), and a save made on such a floor cannot be loaded without the mod: the game stops at its error box
+  for the stage's missing background.
 
 `kamidori-base`'s helpers ([the Lua guide](../lua.md), "Game names"):
 
@@ -461,6 +479,7 @@ it at the same site. Their fields are read-only:
 | [example.kamidori-double-exp-event](../../../oms/examples/mods/example.kamidori-double-exp-event/) | a Lua subscriber of `kamidori.experience.award`, without `vm` |
 | [example.kamidori-stage-enemies](../../../oms/examples/mods/example.kamidori-stage-enemies/) | a data file that edits two floors' enemy slots, applied at `kamidori.stage.loaded` and `kamidori.stage.previewed`; `example.kamidori-stage-enemies-mistake` is its twin with a mistake no shape can say (a unit name code page 932 cannot encode), which the link takes and the boot reports; the driver's [port scenarios](../../../tools/drive/scenarios/port/) `kamidori-stage-enemies*` drive both through the stage list's preview, INFO's 獲得地点 view, a floor save and its load with the mod and without |
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
+| [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file adds the stage list's entries, a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it after the game's loaders. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each

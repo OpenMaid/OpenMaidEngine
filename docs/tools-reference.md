@@ -1745,7 +1745,10 @@ on Kamidori they include the stage list's preview (`-list`) and two saves on 蒼
 its start command, with its `--mod`, its `dp-` sandbox and, on Kamidori, the sandbox of saves it seeds from, which
 the repository does not ship (`k1clean`, made on the clean install while native AGE and the port were compared).
 Most of their `lua` steps read cells by number in the console (`maid.vm.g`): a `lua mod=<game>-base`
-step needs the base mod in the stack, which a run without the example lacks. `sankai-debug-battle.steps` drives
+step needs the base mod in the stack, which a run without the example lacks. `kamidori-random-dungeon.steps` drives
+`example.kamidori-random-dungeon` from the same `k1clean` workshop save: one of its floors through the stage list, the
+party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save, with
+the mod's own `verify()` as each check. `sankai-debug-battle.steps` drives
 珊海王の円環's three base mod examples through the title's debug menu: a battle won to its RESULT, a world map, a save
 and its load, with each event's line and the data file's cells checked in the console. `amayui-base-events.steps` checks
 天結いキャッスルマイスター's two base mod examples at the title: the boot's events, an item's new name and the helper's

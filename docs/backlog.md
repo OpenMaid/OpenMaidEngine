@@ -385,7 +385,11 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   The loader already allocates selectors this way (mod loader spec §6.2). Notes toward a design, not accepted, are
   `superpowers/specs/2026-11-28-named-records-notes.md`: the name's form, which ids are free, how a data file, a
   script and a Lua mod use a name, and the open choice between the base mod's Lua, the user's lean, and the loader.
-  Its first step is to show by hand that a new record works at all in one table of one game. Done when a design
+  Its first step is to show by hand that a new record works at all in one table of one game:
+  `example.kamidori-random-dungeon` (2026-12-01) adds five stages to Kamidori's `stage_catalog` at ids and floor
+  numbers picked by hand (46 to 50), and they work through the stage list, the field and saves. It also wanted an
+  id it could not get: a story flag of its own, for a reward row that pays again for each new layout and not for a
+  withdrawal (its README, "Limits"). Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
 - **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
@@ -435,6 +439,33 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   for one). Himegari's INIT2 runs no stage loader. Done when a driven run shows that no such save can be made, or
   `kamidori.stage.loaded` names a second point after INIT2's loader loop (`INIT2@0x2b3`) and a driven load of such
   a save shows the handler's change in place.
+- **No `kamidori-base` event covers every run of a stage's loaders (found 2026-12-01, with
+  `example.kamidori-random-dungeon`).** The stage events follow FIELD, INFO3 and SELSTAGE. Three more places run
+  the loaders and raise nothing: the party screen (`ORGANIZE@0xa55`, both chains, before it shows the party's
+  tiles), the arena (`ARENA@0x14cc`) and the load of a save made on a floor (`INIT2@0x28a`, after which INIT2 builds
+  the floor's textures and objects from the stage's tables, the case of the item above). No event tells MPINIT's
+  run from STINIT's either, and SELSTAGE and INFO3 run only STINIT's (`kamidori-data-tables.md`, "Who runs the
+  loaders"), so a handler that wrote a map at `stage.loaded` would be wrong at INFO's. And no event says the stage
+  list has opened. A mod that writes a floor's map, a stage's rules, textures or objects, or the party's tiles
+  therefore cannot use the events: the example hooks the exits of `MPINIT.BIN` and `STINIT.BIN` and the entry of
+  `SELSTAGE.BIN`. That takes `vm`, which makes the mod opaque to the link report, names scripts where a mod should
+  name an event, and runs before the appends' layers where the events run after them. A data file's stage part has
+  the same gap: `kamidori-base` applies it at the two events only. Done when `kamidori-base` raises an event after
+  the map loader's layers and one after the stage loader's wherever they run, and one when the stage list opens, it
+  applies stage parts at them, and the example has no `vm`. The other games' base mods want the same look.
+- **A new stage cannot be written as data (Kamidori, found 2026-12-01).** `kamidori.tables` takes a new
+  `stage_catalog` entry, and under the `stage` scope a stage's objects, enemies and reward texts, but it has no
+  table for the stage's header (the victory and defeat cells, BGM, textures, objective and description texts), the
+  party's tiles or the floor's map. `example.kamidori-random-dungeon` writes those from Lua, which suits a floor
+  drawn at random and is more than a fixed floor should need. Done when the scope has tables for the header and the
+  party's tiles, a data file has a form for a map, and a data-only example adds a floor that the stage list, the
+  party screen, the field and a load all show, which needs the item above.
+- **A save made on a mod's stage loads into the game's error box without the mod (found 2026-12-01).** A save made
+  on one of `example.kamidori-random-dungeon`'s floors and loaded without it stops in INIT2's rebuild
+  (`SETMAPTEX@0x7`, 画像ファイル … の読み込みに失敗しました): the loaders wrote no stage, so there is no background
+  to read. The save stamp warns and never blocks (`docs/modding/cli.md`, "Save stamps"), and its warning does not say
+  that this save cannot work. Done when a mod can say that a save made in some state needs it (on its stage, for
+  one), and the load of such a save without the mod says so in place of the game's error.
 - **Accepted future work** in the mod loader design (`superpowers/specs/2026-11-03-mod-loader-design.md` §12; its
   launcher is built: `superpowers/specs/2026-11-15-launcher-design.md`, `launcher/`):
   - mod-owned sites (patching another mod's inserted code);

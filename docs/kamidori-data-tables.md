@@ -803,7 +803,8 @@ Kamidori stores **one block per floor**, not a single shared atlas as Himegari d
 `sub local, 0, 1` (MPINIT@`0x429d`).
 
 **The template.** The prologue (MPINIT@`0x0`) zeroes the whole 53×53 `floor_terrain_template` at
-`0x378e..0x4286`. Each matching block then:
+`0x378e..0x4286` and the floor's size, so a labyrinth and floor with no block leaves both empty. Each matching block
+then:
 
 1. writes the floor size in tiles: width `0x4287` (4..25) and height `0x4288` (5..25);
 2. footer-copies `2H` rows of `2W` cells to `0x378e + y*53 + 1`, for `y = 1..2H`.
@@ -856,6 +857,22 @@ Example: labyrinth 2, floor 1 (4×9 tiles). The first five grid rows below the f
 
 Tiles are 100 px. The camera bounds run from 150 to 50+100·W (and 50+100·H).
 
+**Who runs the loaders.** A save keeps the template, the size and the live grid, which lie in the first 1,037,327
+integer cells, and none of STINIT's tables, which start at `0x140414`. So the game runs the chains again wherever it
+reads them, and only two places run MPINIT's:
+
+| where | chains | what follows |
+|---|---|---|
+| FIELD@`0x4df`, unless MapContinue is 1 | each layer's MPINIT, then its STINIT | the floor; `kamidori.stage.loaded` |
+| ORGANIZE@`0xa55`, the party screen | each layer's MPINIT, then its STINIT | the party's tiles on the floor's map; no event |
+| SELSTAGE@`0x13df`, the stage list's preview of the stage under its cursor | STINIT's | `kamidori.stage.previewed` |
+| INFO3@`0xb88`, for the stages its 獲得地点 view searches, and at `0xcdc` for the floor's own again | STINIT's | `kamidori.stage.loaded` after the second |
+| ARENA@`0x14cc` | STINIT's | no event |
+| INIT2@`0x28a`, at the load of a save made on a floor (`party_on_field`) | STINIT's | SETMAPTEX, SETHALLTEX and SETOBJ build the floor's textures and objects from the stage's tables; no event. FIELD's own run follows when MapContinue was saved as 2 |
+
+INFO3 runs STINIT for other stages while the party stands on a floor, and puts the floor's own back after. Nothing
+there runs MPINIT, so the map under the party stays.
+
 **Runtime map state** lives beside the terrain grid:
 
 | address | contents |
@@ -880,7 +897,10 @@ Tiles are 100 px. The camera bounds run from 150 to 50+100·W (and 50+100·H).
 | `0x1dcc5[1000×4]` | objective reward bits |
 | `0x429d` | availability bits, set by CHECKSTAGE |
 
-FIELD@`0x6a5` clears a stage's fog and occupation while the stage is uncleared, and during arena battles.
+FIELD@`0x6a5` clears a stage's fog and occupation while the stage is uncleared, and during arena battles. On an
+uncleared stage it also gives each object whose type's state mode is 1 its `primary_param` as its state
+(FIELD@`0x7f0`), which for a 拠点 is its owner. A cleared stage keeps all of it from the last visit. At every fresh
+entry FIELD zeroes the use count of each object whose type's uses start again on entry (FIELD, from `0x58d`).
 
 **Digging and opening passages** works by changing the terrain:
 
@@ -945,7 +965,7 @@ Stage header:
 | background textures | `0x140414[2]` |
 | tint | `0x140416` |
 | BGM | `0x140417` |
-| texture overrides (−1 = LAINIT default) | `0x140432[20]` |
+| texture overrides, by LAINIT texture slot: above 0 an asset, below 0 the slot's LAINIT default, 0 loads nothing for the slot (SETMAPTEX@`0xb9`) | `0x140432[20]` |
 | turn limit / its outcome | `0x14041a[2]` / `0x140418[2]` |
 | victory/defeat block | starts at `0x14041d` |
 | alliances | `0x14042c[5]` |
@@ -956,6 +976,30 @@ The reward texts (`stage_reward_condition_texts`, the registry's `stage_reward` 
 condition each of the four objective rewards is given for, in the order of the reward slots: STINIT writes rows 1 to
 3 for each stage (ステージクリア, 全ての出撃門占有, …) and leaves row 0 empty, where AIM@`0x5b4` and
 STAGECLEAR@`0x8be` draw a fixed 占有率１００％.
+
+**Winning, losing and withdrawing.** The victory and defeat block is seven cells: three object slots to capture
+(`stage_victory_capture_object_slots`), a unit to defeat (`stage_victory_defeat_unit`), a story flag for victory, the
+base-loss mode (`stage_defeat_base_loss_mode`) and a story flag for defeat. FIELD tests them from `0xa888`, defeat
+first:
+
+- **Defeat:** the party has no unit left on the floor (全滅); or the base-loss mode's test fails over the floor's 拠点
+  (type 1, with bit 1 of `stage_object_runtime_flags` set), of which the party holds those whose state is 1: mode 1,
+  it holds none; mode 2, it holds none with a base value while one has a base value; mode 3, it holds less than all
+  of the base value; or the defeat flag is set.
+- **Victory** needs every condition the block names, and a block that names none is never won. Capture: with −1 in
+  the first slot, every such 拠点 is the party's; otherwise one of the three slots is such a 拠点 and the party's.
+  The unit: −1, no hostile faction has a unit left; −2, no hostile unit of a boss class is left; otherwise no hostile
+  unit of that id is left. The victory flag: it is set.
+- **A stage played again.** After the loaders, on a stage that is cleared or has the boss flag, FIELD replaces the
+  block with no victory condition and base-loss mode 1 unless `stage_keep_conditions_on_revisit` is set (FIELD,
+  after it sets the location title at `0x52e`). Such a floor is left by withdrawing.
+- **Withdrawing.** 撤退 is hidden on a stage that is neither cleared nor a boss stage, outside the arena
+  (FIELD@`0x407f`). Confirming it (探索を終了しますか？, FIELD@`0x2b7b`) sets `stage_result` to 1, a win.
+- **Rewards.** At a result of 1, while the stage's all-complete flag is 0, FIELD sets the flag and marks the reward
+  rows that have a reward as achieved (bit 0 of `0x1dcc5[stage][row]`, FIELD@`0xc77d`): row 0 at 100 % occupation,
+  and rows 1 to 3 unless a story flag the row names (`0x140424[4×2]`) is unset. A row with a reward left unachieved
+  clears the flag again. STAGECLEAR pays each row achieved and not yet paid (bit 1). A withdrawal is a win here too,
+  so it achieves any row still open whose flags are set.
 
 The stage also defines three kinds of slot:
 

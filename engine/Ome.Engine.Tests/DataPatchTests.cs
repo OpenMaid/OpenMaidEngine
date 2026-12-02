@@ -40,12 +40,19 @@ public sealed partial class DataPatchTests : IDisposable
 
     /// <summary>A link base for <paramref name="profile"/> with no script but the wait-free ones the base mods'
     /// <c>[lua] calls</c> name (ADDITEM.BIN, ADDCARD.BIN, ADDPART.BIN, ADDMEDAL.BIN). The base mod's own copy of the patch points is used, and binds nothing here.</summary>
+    private static string AbiOf(string profile) =>
+        profile switch { "himegari" => "SYS4422", "arterial" => "SYS4438", _ => "SYS4433" };
+
+    /// <summary>A script that only returns: what the synthetic catalog holds for a script the link must decode.</summary>
+    private static byte[] BareRet(string profile) =>
+        ScriptAssembler.AssembleBytes(new List<(int, Operand[])> { (0x5, []) }, [], AbiOf(profile));
+
     private ModLinkBase LinkBase(string profile)
     {
-        string abi = profile switch { "himegari" => "SYS4422", "arterial" => "SYS4438", _ => "SYS4433" };
+        string abi = AbiOf(profile);
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abi);
         // The scripts the base mods' Lua calls ([lua] calls), each a bare ret.
-        byte[] helper = ScriptAssembler.AssembleBytes(new List<(int, Operand[])> { (0x5, []) }, [], abi);
+        byte[] helper = BareRet(profile);
         string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN"];
         return new ModLinkBase
         {

@@ -4,6 +4,7 @@ using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 using Ome.Mods.Data;
 using Ome.Mods.Linking;
+using Ome.Mods.Manifest;
 using Ome.Mods.Packages;
 using Ome.Mods.Tools;
 using Ome.Script.Patch;
@@ -375,6 +376,22 @@ public sealed partial class DataPatchTests
         };
     }
 
+    /// <summary><paramref name="linkBase"/> with a bare ret for each game script a script hook of
+    /// <paramref name="mod"/> names and the synthetic catalog lacks, so an example that hooks a script's entry or exit
+    /// (example.kamidori-random-dungeon: MPINIT.BIN and STINIT.BIN) links here as it does on the game.</summary>
+    private static ModLinkBase WithHookedScripts(ModLinkBase linkBase, ModPackage mod)
+    {
+        var added = mod.Manifest.Hooks.Where(hook => hook.Form == ModHookForm.Script)
+                       .Select(hook => hook.Target.ToUpperInvariant()).Distinct(StringComparer.Ordinal)
+                       .Where(script => linkBase.ReadScript(script) == null)
+                       .ToDictionary(script => script, _ => BareRet(linkBase.Profile), StringComparer.OrdinalIgnoreCase);
+        if (added.Count == 0) return linkBase;
+        return linkBase with
+        {
+            ReadScript = name => added.TryGetValue(name, out byte[]? bytes) ? bytes : linkBase.ReadScript(name),
+        };
+    }
+
     private string Contributor(string profile, string text, string id = "example.shape")
     {
         string folder = Path.Combine(_root, id);
@@ -540,11 +557,11 @@ public sealed partial class DataPatchTests
             string profile = mod.Manifest.Profile!;
             IReadOnlyList<ModPackage> required = ShippedPackages.Required([mod], new ModLinkReport());
             _opened.AddRange(required);
-            ModLinkResult result = ModLinker.Link(BoundBase(profile), [mod, .. required], []);
+            ModLinkResult result = ModLinker.Link(WithHookedScripts(BoundBase(profile), mod), [mod, .. required], []);
             Assert.True(result.Succeeded, $"{mod.Id}: {result.Report.Render()}");
             Assert.Equal(mod.Layout.Data.Count, result.Lua.Stack.ContributionList.Count(found => found.Mod == mod.Id));
             linked++;
         }
-        Assert.Equal(23, linked);
+        Assert.Equal(24, linked);
     }
 }

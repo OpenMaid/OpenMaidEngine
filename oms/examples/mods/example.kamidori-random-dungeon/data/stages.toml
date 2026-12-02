@@ -1,0 +1,54 @@
+# The stage list's entries (STINIT2's catalog), one for each floor. Stage ids 46 to 50 and floors 46 to 50 of
+# labyrinth 2 (ユイドラ鉱脈) are free in the game and its three appends. A stage's id is its key in data/floors.toml too.
+# Story flag 11 is the one the mine's first floors ask for, so the floors are listed as soon as the mine is.
+# objective_money_rewards.1 pays for the row "ステージクリア", once, as a stage's reward does.
+
+[stage_catalog.46]
+name = "変幻の坑道・浅層"
+labyrinth_id = 2
+floor_number = 46
+select_background_asset_id = 138
+recommended_level = 10
+sort_key = 440
+required_story_flags.0 = 11
+objective_money_rewards.1 = 500
+
+[stage_catalog.47]
+name = "変幻の坑道・中層"
+labyrinth_id = 2
+floor_number = 47
+select_background_asset_id = 138
+recommended_level = 30
+sort_key = 441
+required_story_flags.0 = 11
+objective_money_rewards.1 = 2000
+
+[stage_catalog.48]
+name = "変幻の坑道・深層"
+labyrinth_id = 2
+floor_number = 48
+select_background_asset_id = 138
+recommended_level = 50
+sort_key = 442
+required_story_flags.0 = 11
+objective_money_rewards.1 = 5000
+
+[stage_catalog.49]
+name = "変幻の坑道・最深層"
+labyrinth_id = 2
+floor_number = 49
+select_background_asset_id = 138
+recommended_level = 70
+sort_key = 443
+required_story_flags.0 = 11
+objective_money_rewards.1 = 10000
+
+[stage_catalog.50]
+name = "変幻の坑道・奈落"
+labyrinth_id = 2
+floor_number = 50
+select_background_asset_id = 138
+recommended_level = 90
+sort_key = 444
+required_story_flags.0 = 11
+objective_money_rewards.1 = 20000

@@ -1,0 +1,117 @@
+# Shifting tunnels (Kamidori)
+
+Five floors in ユイドラ鉱脈, 変幻の坑道, whose rooms, doors, enemies and treasure are drawn anew each time the party
+sets out. Each floor is for a range of levels: 浅層 1 to 20, 中層 21 to 40, 深層 41 to 60, 最深層 61 to 80 and 奈落 81
+to 99. They are listed as soon as the mine is. The floor is won by taking the 拠点 in its last room and lost with the
+party's own.
+
+It is an example of a mod that needs more than one kind of file. It targets `extended`, so it runs in the port only.
+
+## What each file does
+
+| File | What it is |
+|---|---|
+| `data/stages.toml` | A data file of `kamidori.tables`: the stage list's five entries (name, labyrinth and floor number, level, the flag that opens them, the clear's reward). `kamidori-base` applies it. |
+| `data/floors.toml` | A data file of the mod's own kind, `example.random-dungeon.floors`: what each floor is drawn from. Its header explains each key. |
+| `shapes/floors.schema.json` | The kind's shape. The link refuses a file that does not match it, so a misspelt key is an error in `omp check`, not a floor that quietly lacks something. |
+| `lua/floors.lua` | Reads the files of the kind into Lua tables, and skips a unit or an item the installed game does not have. |
+| `lua/generator.lua` | Draws a layout: the rooms and doors, then what stands in them. It names no game cell. |
+| `lua/dungeon.lua` | The handlers: they write a layout into the game's tables and decide when a floor gets another. |
+
+There is no script patch and no OMS. Nothing the mod does needs the game's bytecode changed: the game already has a
+stage list, a party screen and a field, and they read tables.
+
+## How a floor reaches the game
+
+The game builds a floor from two scripts. MPINIT writes the floor's map for a labyrinth and floor number. STINIT
+writes the stage's tables for a stage id: its rules and texts, its objects, its enemies and the party's tiles. A save
+keeps the map and none of the stage's tables, so the game runs the scripts again wherever it needs them: the stage
+list's preview and INFO's 獲得地点 view run STINIT, the party screen and the field run both, and the load of a save
+made on a floor runs STINIT
+([Kamidori's data tables](../../../../docs/kamidori-data-tables.md), "Who runs the loaders").
+
+Neither script knows these floors, so both leave their tables empty. The mod writes them at the end of each script,
+with a hook on `MPINIT.BIN` and one on `STINIT.BIN` (`when = "exit"`). A script hook needs the `vm` capability; the
+handlers still write every cell by its name, through `kamidori-base`, and the manifest's `writes` lists them.
+`kamidori.stage.loaded` and `kamidori.stage.previewed` would not do: the party screen and a load raise neither before
+they read the tables.
+
+The map is written at MPINIT's exit and not at STINIT's, because INFO's view runs STINIT for other stages while the
+party stands on a floor. A map written there would replace the floor under the party.
+
+## Why the layout is kept, and when it changes
+
+The loaders run many times for one visit, and every run must write the same floor. So the mod does not draw in the
+hooks. It draws a layout once, keeps it in `maid.state.floors[stage]`, and the hooks write what is kept. `maid.state`
+is saved beside each save, so a save made on a floor holds that floor: loading it puts the party back on the layout
+they were on, whatever the mod has drawn since.
+
+The mod keeps the layout itself and not a seed for it. A seed would make the save depend on the generator: change one
+line of `generator.lua` and an old save's floor no longer matches the map the save holds.
+
+A layout is spent when the party sets out on it (`kamidori.stage.ready`). The next time the stage list opens
+(a hook on `SELSTAGE.BIN`), each spent floor gets another. So the list's preview, the party screen and the field all
+show one floor, and it changes between visits, not under the player.
+
+## What the game remembers of a floor
+
+The game's save keeps, by stage id, the tiles the party has seen and held, the share of the floor it holds, the times
+each object was used and whose each 拠点 is. On a new layout those would be the last layout's: fog lifted over rock,
+a treasure already taken where none was. So when a floor gets another layout the mod sets them as a first visit finds
+them (`forget` in `dungeon.lua`), as the game does itself on the way into a stage that was never cleared.
+
+It leaves the clear and the reward. The game offers 撤退 only on a stage that was once cleared, and it counts a
+withdrawal as a win. A reward that came back with each layout would be paid for walking in and out, so the clear's
+reward pays once, as any stage's does. What a visit keeps giving is what the floor holds: its treasure, its
+gathering points and the experience.
+
+## Adding to a floor from another mod
+
+The floors' definitions are a data kind, so another mod can add to them without touching this one. It requires this
+mod and ships a file of the kind:
+
+```toml
+# manifest.toml
+[[requires]]
+id = "example.kamidori-random-dungeon"
+version = ">=0.1, <1"
+
+[[data]]
+kind = "example.random-dungeon.floors"
+file = "more.toml"
+```
+
+```toml
+# data/more.toml: one more monster on the first floor, and a longer floor
+[floor.46]
+height = [10, 12]
+enemy = [{ unit = 761, move = 3, battle = 1, weight = 2 }]
+```
+
+A later file's ranges and texts replace an earlier one's, and its lists are added to it.
+
+## Changing how floors are drawn
+
+The numbers at the top of `generator.lua` set the rooms' sizes, how often a room is split again, how many extra doors
+a floor gets and how often a dead end is filled with rock. `M.picture(plan)` draws a layout as text, which the mod
+logs for each layout it draws (`diagnostics/lua.log`) and `describe(46)` returns to the console.
+
+## Running and checking it
+
+```
+OME-Tool omp check --mod example.kamidori-random-dungeon --profile <profile>
+```
+
+**From source:** `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor through the stage list,
+the party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save.
+Its header gives the commands.
+
+## Limits
+
+- The floors use stage ids and floor numbers 46 to 50 of labyrinth 2, which the game and its three appends leave
+  free. Nothing reserves them: another mod that picks the same ones collides with this one.
+- A save made on one of these floors cannot be loaded without the mod. The game's loader writes nothing for the
+  stage, so the load stops at the game's error box for a picture it cannot read (the stage's background, which is
+  none). Leave the floor before removing the mod; a save made anywhere else loads without it.
+- The clear's reward is paid once. A reward for each layout would need a story flag of the mod's own on the reward's
+  row, and a mod has no way to get one yet ([the backlog](../../../../docs/backlog.md)).
