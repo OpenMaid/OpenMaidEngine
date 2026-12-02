@@ -187,6 +187,16 @@ function on_stage_list(event)
   end
 end
 
+-- A save is being written. One made on a floor holds the floor's map and none of the stage's tables, which only this
+-- mod writes: without the mod the game cannot build the floor again, and stops at its error box. So the save is marked
+-- as needing the mod, and the port asks before it loads such a save without it. The mark is this save's alone: a save
+-- made anywhere else, a later one in the same slot included, is not marked.
+function on_save(event)
+  if game.g.party_on_field == 1 and floors.get(game.g.current_stage_id) ~= nil then
+    maid.save.needs_mod("The save was made on a floor of 変幻の坑道, which only this mod can build.")
+  end
+end
+
 -- For the console and the driver's lua step: lua mod=example.kamidori-random-dungeon return describe(46)
 function describe(stage)
   local plan = maid.state.floors and maid.state.floors[stage]

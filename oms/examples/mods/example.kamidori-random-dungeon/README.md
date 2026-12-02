@@ -55,6 +55,19 @@ A layout is spent when the party sets out on it (`kamidori.stage.ready`). The ne
 (`kamidori.stage.list_opened`), each spent floor gets another. So the list's preview, the party screen and the field all
 show one floor, and it changes between visits, not under the player.
 
+## A save made on a floor
+
+A save made on a floor holds the floor's map and none of the stage's tables, which only this mod writes. Loaded
+without the mod, the game would build the floor from empty tables and stop at its error box. So the mod marks such a
+save as needing it: its `ome.save.writing` handler (`on_save`) calls `maid.save.needs_mod` when the party is on one of
+its floors. The mark is kept beside the save, in the file that holds the mod's state, and the save file itself is as
+the game writes it. The port then asks before it loads the save without the mod, naming the mod and the reason it
+gave, and returns to the title if the player declines
+([A save that needs your mod](../../../../docs/modding/lua.md#a-save-that-needs-your-mod)).
+
+The mod decides at each save. A save made in the workshop, or anywhere else off its floors, is not marked and loads
+without the mod.
+
 ## What the game remembers of a floor
 
 The game's save keeps, by stage id, the tiles the party has seen and held, the share of the floor it holds, the times
@@ -106,14 +119,16 @@ OME-Tool omp check --mod example.kamidori-random-dungeon --profile <profile>
 
 **From source:** `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor through the stage list,
 the party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save.
-Its header gives the commands.
+`kamidori-random-dungeon-load-without.steps`, beside it, then runs without the mod: it loads the save made on the
+floor, reads the port's question and declines. Each header gives its commands.
 
 ## Limits
 
 - The floors use stage ids and floor numbers 46 to 50 of labyrinth 2, which the game and its three appends leave
   free. Nothing reserves them: another mod that picks the same ones collides with this one.
-- A save made on one of these floors cannot be loaded without the mod. The game's loader writes nothing for the
-  stage, so the load stops at the game's error box for a picture it cannot read (the stage's background, which is
-  none). Leave the floor before removing the mod; a save made anywhere else loads without it.
+- A save made on one of these floors needs the mod. The port asks before it loads one without it, and a player who
+  loads it anyway reaches the game's error box for a picture it cannot read (the stage's background, which is none).
+  Native AGE reads no mark and goes straight to that box. Leave the floor before removing the mod; a save made
+  anywhere else loads without it.
 - The clear's reward is paid once. A reward for each layout would need a story flag of the mod's own on the reward's
   row, and a mod has no way to get one yet ([the backlog](../../../../docs/backlog.md)).

@@ -68,7 +68,7 @@ public partial class Main
     /// <summary>Open the panel at <paramref name="section"/>, unless a modal window is already up.</summary>
     private void OpenOptionsPanel(ShellSection section, bool diagnostics)
     {
-        if (_optionsPanel != null || _vm == null || _exitConfirmation != null || _scriptErrorDialog != null
+        if (_optionsPanel != null || _vm == null || _exitConfirmation != null || MessageBoxOpen
             || _screenshotFolderDialog != null)
             return;
         // While op 0x142's gate is 0 the script-shared sections are read-only; native 設定 cannot open then.

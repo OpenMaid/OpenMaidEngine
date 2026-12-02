@@ -691,6 +691,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 96,
         "sleep": 1,
@@ -790,6 +791,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 10,
         "show-text": 132,
         "sleep": 1,
@@ -884,6 +886,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 5,
         "show-text": 167,
         "sleep": 1,
@@ -961,6 +964,7 @@
       "unnamed": [489, 381, 65],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 14,
         "sleep": 1,
@@ -1038,6 +1042,7 @@
       "unnamed": [510, 408, 66],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 16,
         "sleep": 1,
@@ -1149,6 +1154,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -1206,6 +1212,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -1263,6 +1270,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -1320,6 +1328,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -1377,6 +1386,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -1434,6 +1444,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -1491,6 +1502,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -1548,6 +1560,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -1691,6 +1704,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 67,
         "sleep": 1,
@@ -2553,6 +2567,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "show-text": 173,
         "sleep": 1,
@@ -2642,6 +2657,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 9,
         "show-text": 132,
         "sleep": 1,
@@ -2744,6 +2760,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 13,
         "reveal-surface-staggered-strips": 1,
         "show-text": 445,
@@ -2823,6 +2840,7 @@
       "unnamed": [438, 347, 58],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 5,
         "sleep": 1,
@@ -2927,6 +2945,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -2984,6 +3003,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -3041,6 +3061,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -3198,6 +3219,7 @@
       "unnamed": [1143, 802, 75],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 81,
         "sleep": 1,
@@ -3283,6 +3305,7 @@
       "unnamed": [1133, 799, 76],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 83,
         "sleep": 1,
@@ -3368,6 +3391,7 @@
       "unnamed": [1024, 723, 74],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 83,
         "sleep": 1,
@@ -3453,6 +3477,7 @@
       "unnamed": [1147, 819, 79],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 99,
         "sleep": 1,
@@ -5975,6 +6000,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 13,
         "sleep": 1,
@@ -7639,6 +7665,7 @@
       "unnamed": [298, 192, 50],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 5,
         "show-text": 3,
         "sleep": 1
@@ -11200,6 +11227,7 @@
       "unnamed": [130, 66, 112],
       "waits": {
         "edit-fullwidth-string-dialog": 1,
+        "load-numbered-slot-and-resume": 1,
         "run-timed-callback-sequence": 1,
         "sleep": 1
       }
@@ -11350,6 +11378,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 11,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 19,
         "reveal-surface-staggered-strips": 1,
         "show-text": 553,
@@ -11452,6 +11481,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 23,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 19,
         "show-text": 667,
         "sleep": 1,
@@ -11554,6 +11584,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 18,
         "reveal-surface-staggered-strips": 2,
         "show-text": 560,
@@ -11659,6 +11690,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 18,
         "reveal-surface-staggered-strips": 2,
         "show-text": 742,
@@ -11760,6 +11792,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 11,
         "reveal-surface-staggered-strips": 1,
         "show-text": 518,
@@ -11863,6 +11896,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 15,
         "reveal-surface-staggered-strips": 1,
         "show-text": 543,
@@ -11966,6 +12000,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 10,
         "show-text": 570,
         "sleep": 1,
@@ -12064,6 +12099,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "show-text": 346,
         "sleep": 1,
@@ -12163,6 +12199,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 24,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 21,
         "show-text": 1213,
         "sleep": 1,
@@ -12261,6 +12298,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 10,
         "show-text": 552,
         "sleep": 1,
@@ -12356,6 +12394,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 17,
         "show-text": 822,
         "sleep": 1,
@@ -12451,6 +12490,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 12,
         "show-text": 468,
         "sleep": 1,
@@ -12551,6 +12591,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 21,
         "reveal-surface-staggered-strips": 1,
         "show-text": 669,
@@ -12659,6 +12700,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 20,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 18,
         "show-text": 933,
         "sleep": 1,
@@ -12748,6 +12790,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 8,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 10,
         "show-text": 322,
         "sleep": 1,
@@ -12838,6 +12881,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 10,
         "show-text": 423,
         "sleep": 1,
@@ -12936,6 +12980,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "reveal-surface-staggered-strips": 1,
         "show-text": 358,
@@ -13026,6 +13071,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 13,
         "show-text": 370,
         "sleep": 1,
@@ -13116,6 +13162,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 9,
         "show-text": 347,
         "sleep": 1,
@@ -13222,6 +13269,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 20,
         "show-text": 993,
         "sleep": 1,
@@ -13311,6 +13359,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 16,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 11,
         "show-text": 615,
         "sleep": 1,
@@ -13402,6 +13451,7 @@
       "unnamed": [5982, 5045, 349],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 25,
         "reveal-surface-staggered-strips": 2,
         "show-text": 605,
@@ -13496,6 +13546,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 20,
         "reveal-surface-staggered-strips": 2,
         "show-text": 627,
@@ -13590,6 +13641,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 8,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 23,
         "show-text": 624,
         "sleep": 1,
@@ -13683,6 +13735,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 21,
         "reveal-surface-staggered-strips": 5,
         "show-text": 560,
@@ -13777,6 +13830,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 19,
         "reveal-surface-staggered-strips": 8,
         "show-text": 577,
@@ -13872,6 +13926,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 18,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 16,
         "reveal-surface-staggered-strips": 5,
         "show-text": 494,
@@ -13967,6 +14022,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 9,
         "show-text": 184,
         "sleep": 1,
@@ -14072,6 +14128,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 20,
         "reveal-surface-staggered-strips": 8,
         "show-text": 777,
@@ -14174,6 +14231,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "show-text": 225,
         "sleep": 1,
@@ -14272,6 +14330,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 5,
         "reveal-surface-staggered-strips": 2,
         "show-text": 266,
@@ -14369,6 +14428,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "reveal-surface-staggered-strips": 1,
         "show-text": 236,
@@ -14462,6 +14522,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 196,
         "sleep": 1,
@@ -14558,6 +14619,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 9,
         "show-text": 387,
         "sleep": 1,
@@ -14651,6 +14713,7 @@
       "unnamed": [2715, 2331, 175],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 299,
         "sleep": 1,
@@ -14740,6 +14803,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 76,
         "sleep": 1,
@@ -14828,6 +14892,7 @@
       "unnamed": [1001, 784, 84],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 75,
         "sleep": 1,
@@ -14911,6 +14976,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 86,
         "sleep": 1,
@@ -15000,6 +15066,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 13,
         "reveal-surface-staggered-strips": 5,
         "show-text": 748,
@@ -15094,6 +15161,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 13,
         "reveal-surface-staggered-strips": 4,
         "show-text": 371,
@@ -15191,6 +15259,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 15,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 17,
         "reveal-surface-staggered-strips": 7,
         "show-text": 574,
@@ -15275,6 +15344,7 @@
       "unnamed": [528, 426, 75],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 5,
         "show-text": 17,
         "sleep": 1,
@@ -15363,6 +15433,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 18,
         "show-text": 237,
         "sleep": 1,
@@ -15450,6 +15521,7 @@
       "unnamed": [2338, 2228, 220],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 18,
         "show-text": 216,
         "sleep": 1,
@@ -15532,6 +15604,7 @@
       "unnamed": [876, 668, 76],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 50,
         "sleep": 1,
@@ -15609,6 +15682,7 @@
       "unnamed": [598, 477, 70],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 23,
         "sleep": 1,
@@ -15686,6 +15760,7 @@
       "unnamed": [552, 425, 66],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 12,
         "sleep": 1,
@@ -15763,6 +15838,7 @@
       "unnamed": [760, 576, 72],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 26,
         "sleep": 1,
@@ -15841,6 +15917,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 31,
         "sleep": 1,
@@ -15919,6 +15996,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 28,
         "sleep": 1,
@@ -15996,6 +16074,7 @@
       "unnamed": [758, 627, 84],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 26,
         "sleep": 1,
@@ -16076,6 +16155,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 75,
         "sleep": 1,
@@ -16153,6 +16233,7 @@
       "unnamed": [488, 377, 64],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 11,
         "sleep": 1,
@@ -16230,6 +16311,7 @@
       "unnamed": [413, 322, 55],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 4,
         "sleep": 1,
@@ -16307,6 +16389,7 @@
       "unnamed": [399, 314, 55],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 3,
         "sleep": 1,
@@ -16401,6 +16484,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 44,
         "sleep": 1,
@@ -16478,6 +16562,7 @@
       "unnamed": [385, 306, 55],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -16555,6 +16640,7 @@
       "unnamed": [861, 702, 87],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 64,
         "sleep": 1,
@@ -16609,6 +16695,7 @@
       "unnamed": [304, 244, 49],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "sleep": 1
       }
@@ -16684,6 +16771,7 @@
       "unnamed": [435, 354, 57],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 10,
         "sleep": 1,
@@ -16763,6 +16851,7 @@
       "unnamed": [387, 317, 55],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 7,
         "sleep": 1,
@@ -16860,6 +16949,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 101,
         "sleep": 1,
@@ -16937,6 +17027,7 @@
       "unnamed": [616, 495, 69],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 15,
         "sleep": 1,
@@ -17026,6 +17117,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 4,
         "show-text": 51,
         "sleep": 1,
@@ -17103,6 +17195,7 @@
       "unnamed": [519, 410, 67],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 19,
         "sleep": 1,
@@ -17181,6 +17274,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 22,
         "sleep": 1,
@@ -17259,6 +17353,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 12,
         "sleep": 1,
@@ -18507,6 +18602,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -18564,6 +18660,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -18622,6 +18719,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 3,
         "sleep": 1,
@@ -18680,6 +18778,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -18737,6 +18836,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -18794,6 +18894,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -18851,6 +18952,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -18908,6 +19010,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -18965,6 +19068,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19022,6 +19126,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19079,6 +19184,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19136,6 +19242,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19193,6 +19300,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19250,6 +19358,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19307,6 +19416,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19364,6 +19474,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19421,6 +19532,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19478,6 +19590,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 3,
         "sleep": 1,
@@ -19535,6 +19648,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 1,
         "sleep": 1,
@@ -19592,6 +19706,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 4,
         "sleep": 1,
@@ -19649,6 +19764,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19706,6 +19822,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19763,6 +19880,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19820,6 +19938,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19877,6 +19996,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19934,6 +20054,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -19991,6 +20112,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -20048,6 +20170,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -20105,6 +20228,7 @@
       "waits": {
         "coroutine-resume": 2,
         "end-adv-text-batch": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 3,
         "show-text": 2,
         "sleep": 1,
@@ -20553,6 +20677,7 @@
         "coroutine-resume": 2,
         "display-furigana": 3,
         "end-adv-text-batch": 25,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 58,
         "sleep": 1,
@@ -20649,6 +20774,7 @@
       "unnamed": [1366, 1030, 97],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 139,
         "sleep": 1,
@@ -20734,6 +20860,7 @@
       "unnamed": [1341, 997, 91],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 138,
         "sleep": 1,
@@ -20819,6 +20946,7 @@
       "unnamed": [1441, 1057, 93],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 125,
         "sleep": 1,
@@ -20904,6 +21032,7 @@
       "unnamed": [1426, 1040, 91],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 126,
         "sleep": 1,
@@ -20990,6 +21119,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 130,
         "sleep": 1,
@@ -21075,6 +21205,7 @@
       "unnamed": [1413, 1084, 104],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 129,
         "sleep": 1,
@@ -21160,6 +21291,7 @@
       "unnamed": [1060, 831, 93],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 87,
         "sleep": 1,
@@ -21246,6 +21378,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 126,
         "sleep": 1,
@@ -21331,6 +21464,7 @@
       "unnamed": [972, 760, 87],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 69,
         "sleep": 1,
@@ -21416,6 +21550,7 @@
       "unnamed": [1367, 1011, 92],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 137,
         "sleep": 1,
@@ -21501,6 +21636,7 @@
       "unnamed": [928, 670, 72],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 72,
         "sleep": 1,
@@ -21587,6 +21723,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 141,
         "sleep": 1,
@@ -21673,6 +21810,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 133,
         "sleep": 1,
@@ -21758,6 +21896,7 @@
       "unnamed": [821, 648, 81],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 73,
         "sleep": 1,
@@ -21843,6 +21982,7 @@
       "unnamed": [895, 651, 73],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 68,
         "sleep": 1,
@@ -21928,6 +22068,7 @@
       "unnamed": [936, 731, 85],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 71,
         "sleep": 1,
@@ -22013,6 +22154,7 @@
       "unnamed": [996, 742, 81],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 69,
         "sleep": 1,
@@ -22098,6 +22240,7 @@
       "unnamed": [925, 716, 84],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 72,
         "sleep": 1,
@@ -22183,6 +22326,7 @@
       "unnamed": [1068, 810, 85],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 80,
         "sleep": 1,
@@ -22268,6 +22412,7 @@
       "unnamed": [1129, 867, 90],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 76,
         "sleep": 1,
@@ -22354,6 +22499,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 71,
         "sleep": 1,
@@ -22440,6 +22586,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 77,
         "sleep": 1,
@@ -22525,6 +22672,7 @@
       "unnamed": [917, 688, 79],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 74,
         "sleep": 1,
@@ -22610,6 +22758,7 @@
       "unnamed": [943, 726, 84],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 66,
         "sleep": 1,
@@ -22694,6 +22843,7 @@
       "unnamed": [1154, 815, 78],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 74,
         "sleep": 1,
@@ -22779,6 +22929,7 @@
       "unnamed": [1055, 802, 87],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 81,
         "sleep": 1,
@@ -22864,6 +23015,7 @@
       "unnamed": [988, 798, 96],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "show-text": 75,
         "sleep": 1,
@@ -22949,6 +23101,7 @@
       "unnamed": [1140, 855, 90],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 8,
         "show-text": 92,
         "sleep": 1,
@@ -23034,6 +23187,7 @@
       "unnamed": [993, 766, 87],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 75,
         "sleep": 1,
@@ -23119,6 +23273,7 @@
       "unnamed": [1051, 807, 86],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 75,
         "sleep": 1,
@@ -23205,6 +23360,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 88,
         "sleep": 1,
@@ -23291,6 +23447,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 87,
         "sleep": 1,
@@ -23377,6 +23534,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 71,
         "sleep": 1,
@@ -23462,6 +23620,7 @@
       "unnamed": [978, 723, 80],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 68,
         "sleep": 1,
@@ -23547,6 +23706,7 @@
       "unnamed": [965, 721, 80],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 78,
         "sleep": 1,
@@ -23633,6 +23793,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 73,
         "sleep": 1,
@@ -23719,6 +23880,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 7,
         "show-text": 78,
         "sleep": 1,
@@ -23804,6 +23966,7 @@
       "unnamed": [954, 694, 76],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 72,
         "sleep": 1,
@@ -23889,6 +24052,7 @@
       "unnamed": [936, 691, 76],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 72,
         "sleep": 1,
@@ -23974,6 +24138,7 @@
       "unnamed": [895, 645, 72],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 66,
         "sleep": 1,
@@ -24060,6 +24225,7 @@
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 62,
         "sleep": 1,
@@ -24145,6 +24311,7 @@
       "unnamed": [1094, 865, 92],
       "waits": {
         "coroutine-resume": 2,
+        "load-numbered-slot-and-resume": 1,
         "mark-frame-yield": 6,
         "show-text": 90,
         "sleep": 1,

@@ -64,6 +64,14 @@ internal sealed class LuaStackBuilder
         return this;
     }
 
+    /// <summary>A mod's name, as the link takes it from the manifest.</summary>
+    public LuaStackBuilder Named(string id, string name)
+    {
+        int index = _mods.FindIndex(mod => mod.Id == id);
+        _mods[index] = _mods[index] with { Name = name };
+        return this;
+    }
+
     /// <summary>A mod's <c>[lua] writes</c>, as the link leaves it: global names.</summary>
     public LuaStackBuilder Writes(string id, params string[] names)
     {

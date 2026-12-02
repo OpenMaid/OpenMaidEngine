@@ -121,6 +121,7 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.True(result.Succeeded, result.Report.Render());
         ModRuntimeMod linked = Assert.Single(result.Lua.Stack.Mods);
         Assert.Equal(("double-exp", "1.0.0", false, true), (linked.Id, linked.Version, linked.Library, linked.Vm));
+        Assert.Equal("double-exp", linked.Name);   // the manifest's name, which a save's mark shows (mod stages spec §4.2)
         Assert.Equal(["hooks.lua"], linked.Files.Select(file => file.Path));
         Assert.Equal([new ModRuntimeHandler("double-exp", "hooks.lua", "on_award"),
                       new ModRuntimeHandler("double-exp", "hooks.lua", "on_start")], result.Lua.Stack.Handlers);
@@ -472,6 +473,7 @@ public sealed class ModLuaLinkTests : IDisposable
         ModRuntimeMod cached = Assert.Single(ModLinkCache.TryOpen(cache, "key")!.LuaStack.Mods);
         Assert.Equal(linked.CallList, cached.CallList);
         Assert.Equal([("WAITER", "$2$WAITER")], cached.OwnScripts!.Select(pair => (pair.Key, pair.Value)));
+        Assert.Equal(("m", "m"), (linked.Name, cached.Name));   // the manifest's name comes back from the cache
     }
 
     [Fact]

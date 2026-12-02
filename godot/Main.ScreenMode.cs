@@ -246,7 +246,7 @@ public partial class Main : IWindowDevice
 
     /// <summary>AGERC host command -1: a dialog, message box or menu of the host is open.</summary>
     private bool HostUiActive()
-        => _exitConfirmation != null || _scriptErrorDialog != null || _optionsPanel != null
+        => _exitConfirmation != null || MessageBoxOpen || _optionsPanel != null
            || _screenshotFolderDialog != null || _fullwidthTextEditor != null || _menuBar?.IsOpen == true
            || _debugSceneLauncher?.Visible == true;
 

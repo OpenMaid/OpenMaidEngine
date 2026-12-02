@@ -1536,12 +1536,31 @@ public sealed partial class VirtualMachine
     }
 
     /// <summary>Ops 0x19f and 0x1a1 (SavesAndSettings.LoadNumbered). A failed load, or one of the data only,
-    /// leaves no frame to restore.</summary>
+    /// leaves no frame to restore. A save its mods marked as needing them, with some of them not in the stack, is
+    /// asked about first (mod stages spec §4.3): the save native decodes it, the waits ask, and a declined load changes
+    /// nothing and returns to the title at the next instruction boundary, as the 終了 dialog's タイトルに戻る does. The
+    /// op's own answer for a load that does not happen is status 1, after which a script goes on, and no game's load
+    /// screen is written for that with a save in the slot.</summary>
     private bool TryLoadNumberedState(int slot, bool restoreHistory)
     {
-        NumberedLoad outcome = _saves.LoadNumbered(slot, restoreHistory, _saveRecords);
+        IReadOnlyList<MissingSaveMod>? asked = null;
+        NumberedLoad outcome = _saves.LoadNumbered(slot, restoreHistory, _saveRecords, missing =>
+        {
+            asked = missing;
+            return _waits.ConfirmSaveNeeds(missing);
+        });
         if (outcome == NumberedLoad.Failed || (outcome == NumberedLoad.Loaded && !restoreHistory))
             _restoreFrameIndex = -1;
+        if (outcome == NumberedLoad.Declined)
+        {
+            _waits.ReportWarning($"save slot {slot} was not loaded: it is marked as needing mods that are not enabled: "
+                                 + MissingSaveMod.Ids(asked!));
+            // Not over a stop: the run is ending, and a reload asked for now would outlive it.
+            if (!_stopAndReload.StopRequested) RequestRootReload();
+        }
+        else if (asked != null && outcome == NumberedLoad.Loaded)
+            _waits.ReportWarning($"save slot {slot} was loaded without mods it is marked as needing: "
+                                 + MissingSaveMod.Ids(asked));
         return outcome == NumberedLoad.Loaded;
     }
 

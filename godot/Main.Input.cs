@@ -343,6 +343,33 @@ public partial class Main
         dialog.Open(new Vector2I(_screenWidth, _screenHeight));
     }
 
+    /// <summary>The port's question before a load of a save that needs mods the stack lacks (mod stages spec §4.3),
+    /// in the shell's language, shown for driven runs too: the driver reads it in Japanese with `dialogs` and
+    /// answers it with `answer`.</summary>
+    private void ShowSaveNeeds(SaveNeedsBox box)
+    {
+        if (_saveNeedsDialog != null)
+        {
+            GD.PushWarning("[save] replaced an already-open question about a save's mods");
+            _saveNeedsDialog.QueueFree();
+            FreezePresentedFrame(false);
+        }
+        var dialog = new SaveNeedsDialog(ShellSaveNeedsDialog.For(_shellStrings, box.Mods),
+                                         ShellSaveNeedsDialog.For(DriverStrings, box.Mods));
+        _saveNeedsDialog = dialog;
+        dialog.Completed += load =>
+        {
+            if (_saveNeedsDialog == dialog) _saveNeedsDialog = null;
+            GD.Print(load ? "[save] answered: load it anyway" : "[save] answered: do not load it");
+            FreezePresentedFrame(false);
+            box.Answer(load);
+            dialog.QueueFree();
+        };
+        FreezePresentedFrame(true);
+        AddChild(dialog);
+        dialog.Open(new Vector2I(_screenWidth, _screenHeight));
+    }
+
     private void ShowAgeFullwidthTextEditor(TextEntry entry)
     {
         if (_fullwidthTextEditor != null)

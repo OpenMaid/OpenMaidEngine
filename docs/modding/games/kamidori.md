@@ -537,8 +537,11 @@ every append's. Each point lists both installs' scripts, which put it at the sam
   does at `map.layered` and `stage.layered`.
 - **A save on a stage a mod adds.** The save keeps what the party did on a stage by its id
   ([Kamidori's data tables](../../kamidori-data-tables.md), "Per-stage persistence" and "Winning, losing and
-  withdrawing"), and a save made on such a floor cannot be loaded without the mod: the game stops at its error box
-  for the stage's missing background.
+  withdrawing"), and a save made on such a floor cannot go on without the mod: the game stops at its error box
+  for the stage's missing background. A mod with Lua marks such a save as needing it, and the port then asks
+  before it loads the save without the mod ([the Lua guide](../lua.md), "A save that needs your mod"): the random
+  dungeon example marks a save when `party_on_field` is 1 and `current_stage_id` is one of its floors. A package
+  with no Lua, such as the fixed floor example, cannot mark its saves.
 
 `kamidori-base`'s helpers ([the Lua guide](../lua.md), "Game names"):
 

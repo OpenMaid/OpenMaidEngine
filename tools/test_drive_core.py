@@ -602,6 +602,23 @@ def test_window_step():
     check(placed == [{"minimized": True}, {"minimized": False}], "the launcher sees each window result")
 
 
+def test_dialogs_step():
+    boxes = [{"title": "必要なMODが有効になっていません", "text": "・Some mod (some.mod 1.0.0)", "buttons": ["読み込む(&L)"]}]
+    server = FakeServer(lambda request: {"ok": True, "result": {"dialogs": boxes}}, capabilities=("dialogs",))
+    with tempfile.TemporaryDirectory() as directory:
+        with core.Client(server.port, "secret") as client:
+            executor = core.Executor(client, core.Profile(points={}), Path(directory))
+            results = []
+            ok = executor.run(core.parse_steps(["dialogs", "dialogs text=some.mod", 'dialogs text="Some mod (some.mod"',
+                                                "dialogs text=必要なMOD", "dialogs text=other.mod", "dialogs"]),
+                              results.append)
+    check(not ok and [r["ok"] for r in results] == [True] * 4 + [False], "dialogs text= fails where no dialog holds it")
+    check(results[0]["dialogs"] == boxes, "dialogs lists what the target gives")
+    check("other.mod" in results[4]["error"] and "some.mod" in results[4]["error"],
+          "the failure names the text and shows the open dialogs")
+    check(raises(core.parse_step, "dialogs title=x", contains="no option"), "dialogs has the one option")
+
+
 def test_menu_step():
     server = FakeServer(lambda request: {"ok": True, "result": {"command": request.get("command"), "enabled": True}})
     with tempfile.TemporaryDirectory() as directory:
@@ -926,6 +943,7 @@ def main():
     test_profiles()
     test_client_and_executor()
     test_window_step()
+    test_dialogs_step()
     test_menu_step()
     test_option_step()
     test_language_step()

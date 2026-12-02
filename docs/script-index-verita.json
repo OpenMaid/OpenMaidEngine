@@ -35039,6 +35039,7 @@
       },
       "unnamed": [106, 54, 86],
       "waits": {
+        "load-numbered-slot-and-resume": 1,
         "sleep": 3
       }
     },

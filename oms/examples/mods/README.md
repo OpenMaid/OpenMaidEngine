@@ -296,6 +296,9 @@ ran the same scenarios on native AGE.
   `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor from the workshop save (above) through
   the stage list's preview, the party screen, the field, a save, a clear, a second layout, a withdrawal and the
   load of the first layout's save; the mod's `verify()` fails wherever the game's tables are not the layout it holds.
+  The mod marks a save made on one of its floors as needing it (`maid.save.needs_mod`), and
+  `kamidori-random-dungeon-load-without.steps` then runs without the mod on the same sandbox: the load of that save
+  stops at the port's question, which names the mod and its reason, and 読み込まない returns to the title.
 
 - `example.kamidori-title-hover` makes Kamidori's title draw the hovered button in the same tick that finds it. The
   title's 50 ms mouse callback (`TITLE@0x182`) draws the highlight first and reads the cursor second, so a hover

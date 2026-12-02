@@ -356,7 +356,8 @@ and `OME-Tool picture` writes one out as PNG ([the translation walkthrough](tran
 ## Engine text
 
 The port's own text has keys: the menu bar and its strip, the settings panel, the quit dialog, the folder picker,
-the name entry, and the error box AGE shows when a script fails. The engine has it in Japanese and English. A
+the name entry, the error box AGE shows when a script fails, and the question the port asks before it loads a
+save that needs a mod which is not enabled (`save-needs.*`; the mod's own reason in it is shown as the mod wrote it). The engine has it in Japanese and English. A
 catalog sets it for its language with `[[engine]]` tables:
 
 ```toml

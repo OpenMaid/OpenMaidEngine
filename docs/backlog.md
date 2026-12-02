@@ -260,6 +260,14 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   setup. A stream whose layout or format changes mid-stream would be converted with the old setup, which can read a
   missing plane. This is inferred from FFmpeg's behaviour; no shipped movie is known to change layout. Done when the shim reconfigures swr when a frame's layout, rate or format differs from the
   last, with a synthesized test stream that changes layout.
+- **Host warnings reach the port's log in the console's code page (found 2026-12-02).** `IInputAndWaits.ReportWarning`
+  has one body, the interface's default (`Console.Error.WriteLine`), and no waits override it. The port's stderr is
+  written in the console's code page, cp932 on the development machine, into a log that is otherwise UTF-8. Seen in
+  `build/games/kamidori/drive/port/godot.log`: a warning that carried a mod's Japanese text came out unreadable, so
+  the warning about a save that needs a mod names mods by id and leaves their reasons to the shell's log line
+  (`ShellServices.OpenSaveNeeds`). A warning that names a file or a script's text in Japanese has the same fate.
+  Done when the port's waits send a warning where its other log lines go, and a warning with Japanese text reads in
+  the log.
 
 ## Architecture
 
@@ -280,6 +288,7 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   that threw. All three are fixed. Done when each layer has one documented fault type that its filters name, and the
   VM turns any fault raised during a step into a halt, with a reason and a trace event, in one place.
 - **Modal dialogs are separate fields.** `Main` keeps the 終了 dialog (`_exitConfirmation`), the script error box,
+  the question about a save that needs a mod (`_saveNeedsDialog`; `MessageBoxOpen` tests the two boxes together),
   the options panel, the screenshot folder dialog and the full-width editor in their own fields, plus a hold
   counter (`_frontendModalHolds`). Input routing, the drive `dialogs` and `answer` steps and screen-mode changes each
   test the fields: they are used in 7 files. The host's half is done: since engine layering milestone 9
@@ -451,18 +460,13 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   event at each, and a data-only example adds a stage, floor or map that a driver scenario shows on every screen
   that reads it and after a load.
 - **A data file cannot say that a save needs its mod (2026-12-02).** A mod with Lua marks a save as needing it
-  (`maid.save.needs_mod`, `docs/modding/lua.md`), and a load without the mod then warns by name. A data-only mod has
+  (`maid.save.needs_mod`, `docs/modding/lua.md`, "A save that needs your mod"), and a load without the mod then
+  asks first, naming the mod. A data-only mod has
   no Lua, so a save made on `example.kamidori-fixed-floor`'s stage and loaded without it still stops at the game's
   error box (`SETMAPTEX@0x7`). The base mod could mark such a save for the file's mod, since it knows which stages a
   file adds, but a mark names the mod that sets it, and a base mod is always there. Done when a design says how a
   mark is set for another mod (or how a data file declares the state its saves need it in), and a save made on the
   fixed floor warns by the example's name when loaded without it.
-- **A save made on a mod's stage loads into the game's error box without the mod (found 2026-12-01).** A save made
-  on one of `example.kamidori-random-dungeon`'s floors and loaded without it stops in INIT2's rebuild
-  (`SETMAPTEX@0x7`, 画像ファイル … の読み込みに失敗しました): the loaders wrote no stage, so there is no background
-  to read. The save stamp warns and never blocks (`docs/modding/cli.md`, "Save stamps"), and its warning does not say
-  that this save cannot work. Done when a mod can say that a save made in some state needs it (on its stage, for
-  one), and the load of such a save without the mod says so in place of the game's error.
 - **Accepted future work** in the mod loader design (`superpowers/specs/2026-11-03-mod-loader-design.md` §12; its
   launcher is built: `superpowers/specs/2026-11-15-launcher-design.md`, `launcher/`):
   - mod-owned sites (patching another mod's inserted code);

@@ -17,13 +17,18 @@ public sealed record ModRuntimeHandler(string ModId, string File, string Functio
 /// <paramref name="Layout"/> (spec §9.1); <paramref name="Writes"/> are the global names its <c>[lua] writes</c> lists,
 /// each an exported name's global (spec §9.3); <paramref name="Calls"/> the scripts its <c>[lua] calls</c> lists, as
 /// catalog names without <c>.BIN</c> (spec §10), and <paramref name="OwnScripts"/> the names of its own new scripts among
-/// them, each to its catalog name (<c>$selector$NAME</c>).</summary>
+/// them, each to its catalog name (<c>$selector$NAME</c>). <paramref name="Name"/> is the manifest's name, which a
+/// link cached before the mark on a save existed lacks (mod stages spec §4.2).</summary>
 public sealed record ModRuntimeMod(string Id, string Version, bool Library, bool Vm, IReadOnlyList<string> Requires,
                                    IReadOnlyList<ModSource> Files, GameLayout? Layout = null,
                                    IReadOnlyList<string>? Writes = null, bool LuaDev = false,
                                    IReadOnlyList<string>? Calls = null,
-                                   IReadOnlyDictionary<string, string>? OwnScripts = null)
+                                   IReadOnlyDictionary<string, string>? OwnScripts = null,
+                                   string? Name = null)
 {
+    /// <summary>The name a player reads: the manifest's, or the id where the link kept none.</summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name;
+
     // LuaDev: an unpacked mod run under --lua-dev (spec §9.3, §13): a write to a name its list lacks goes through and
     // is logged once, where it would be an error.
     /// <summary>The write list, empty when the mod lists none.</summary>

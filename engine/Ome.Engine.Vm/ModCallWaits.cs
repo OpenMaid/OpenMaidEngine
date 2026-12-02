@@ -16,7 +16,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     /// transitions, the text reveal, the modal movie, the hidden-window wait and the dialogs.</summary>
     internal static readonly string[] Waits =
     [
-        nameof(ShowDiagnosticMessage), nameof(ShowScriptError), nameof(EditFullwidthString),
+        nameof(ShowDiagnosticMessage), nameof(ShowScriptError), nameof(EditFullwidthString), nameof(ConfirmSaveNeeds),
         nameof(Sleep), nameof(WaitForTimedCallbackDeadline), nameof(PlayModalMovieToSurface),
         nameof(WaitForForegroundTransition), nameof(FadeSurfaceWithBlack), nameof(FadeSurfaceToWhite),
         nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(MosaicSurfaces),
@@ -61,6 +61,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     {
         Refuse(nameof(EditFullwidthString));
         return inner.EditFullwidthString(request);
+    }
+
+    public bool ConfirmSaveNeeds(IReadOnlyList<Ome.Engine.Modding.MissingSaveMod> mods)
+    {
+        Refuse(nameof(ConfirmSaveNeeds));
+        return inner.ConfirmSaveNeeds(mods);
     }
 
     // ---- frames, sleeps and the scene reset ----

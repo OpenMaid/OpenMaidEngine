@@ -1,5 +1,6 @@
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
+using Ome.Engine.Modding;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Natives;
@@ -56,6 +57,21 @@ public sealed partial class InputAndWaits
         TextEntry entry = _shell.OpenTextEntry(request);
         while (!Stopping && !WaitModal(entry.Closed, 50)) { }
         return entry.Result;
+    }
+
+    /// <summary>The question before a load of a save that needs mods the stack lacks (mod stages spec §4.3): the
+    /// engine thread blocks until the dialog answers. A stop or a return to the title while it is open does not load,
+    /// and neither does a front end with no dialogs.</summary>
+    public bool ConfirmSaveNeeds(IReadOnlyList<MissingSaveMod> mods)
+    {
+        if (Stopping) return false;
+        _timeline?.Event("save-needs-mods", new()
+        {
+            ["mods"] = string.Join(", ", mods.Select(mod => mod.Id)),
+        });
+        SaveNeedsBox box = _shell.OpenSaveNeeds(mods);
+        while (!Stopping && !WaitModal(box.Closed, 50)) { }
+        return !Stopping && box.Load;
     }
 
     /// <summary>The modal movie service polls native's input latch on its first tick, and a held action 4 stops a

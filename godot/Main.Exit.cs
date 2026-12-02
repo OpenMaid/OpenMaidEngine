@@ -28,6 +28,10 @@ public partial class Main
 
     private ExitConfirmationDialog? _exitConfirmation;
     private ScriptErrorDialog? _scriptErrorDialog;
+    private SaveNeedsDialog? _saveNeedsDialog;
+    /// <summary>A message box is open: one of AGE's error boxes, or the port's question about a save that needs
+    /// mods. Either disables the window behind it, as a Win32 message box does.</summary>
+    private bool MessageBoxOpen => _scriptErrorDialog != null || _saveNeedsDialog != null;
     private CanvasLayer? _exitDimLayer;
     private ColorRect? _exitDim;
     private CanvasLayer? _frozenFrameLayer;
@@ -64,7 +68,7 @@ public partial class Main
     private void RequestUnforcedClose()
     {
         // A modal message box disables AGE's window, so neither its close button nor ESC can ask meanwhile.
-        if (_exitConfirmation != null || _scriptErrorDialog != null || _optionsPanel != null) return;
+        if (_exitConfirmation != null || MessageBoxOpen || _optionsPanel != null) return;
         if (_vm == null || _waits == null || _done || _selftest)
         {
             GetTree().Quit(0);

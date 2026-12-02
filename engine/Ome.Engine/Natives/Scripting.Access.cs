@@ -80,6 +80,8 @@ public sealed partial class Scripting
             }
         }
 
+        public void MarkSaveNeedsMod(string reason) => owner.MarkSaveNeeds(mod, reason);
+
         public INamedAccess? Names(string baseModId)
         {
             if (!_names.TryGetValue(baseModId, out INamedAccess? face)) _names[baseModId] = face = Build(baseModId);

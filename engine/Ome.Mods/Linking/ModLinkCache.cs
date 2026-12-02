@@ -100,7 +100,8 @@ public sealed record ModLayerSource(
 /// <summary>A mod with Lua in <c>link.json</c> (Lua scripting spec §6): its sources are under the cache directory's
 /// <c>lua/&lt;mod&gt;/</c>, by their paths inside the package's <c>lua/</c>; a base mod's layout is
 /// <c>layout/&lt;mod&gt;/globals.json</c>; <c>writes</c> is its write list as global names (spec §9.3), <c>calls</c> the
-/// scripts it may call (spec §10), as catalog names, and <c>own_scripts</c> the names of its own scripts among them.</summary>
+/// scripts it may call (spec §10), as catalog names, and <c>own_scripts</c> the names of its own scripts among them;
+/// <c>name</c> is the manifest's name (mod stages spec §4.2), which an entry cached before it lacks.</summary>
 public sealed record LinkedLuaModEntry(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("version")] string Version,
@@ -112,7 +113,8 @@ public sealed record LinkedLuaModEntry(
     [property: JsonPropertyName("writes")] IReadOnlyList<string>? Writes = null,
     [property: JsonPropertyName("lua_dev")] bool LuaDev = false,
     [property: JsonPropertyName("calls")] IReadOnlyList<string>? Calls = null,
-    [property: JsonPropertyName("own_scripts")] IReadOnlyDictionary<string, string>? OwnScripts = null);
+    [property: JsonPropertyName("own_scripts")] IReadOnlyDictionary<string, string>? OwnScripts = null,
+    [property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null);
 
 /// <summary>A handler in <c>link.json</c>: its index in the list is its <see cref="HandlerId"/>.</summary>
 public sealed record LinkedLuaHandlerEntry(
@@ -244,7 +246,7 @@ public sealed record LinkedLuaEntry
         Mods = lua.Stack.Mods.Select(mod => new LinkedLuaModEntry(mod.Id, mod.Version, mod.Library, mod.Vm, mod.Requires,
             mod.Files.Select(file => file.Path).ToList(), mod.Layout != null,
             mod.WriteList.Count > 0 ? mod.WriteList : null, mod.LuaDev, mod.CallList.Count > 0 ? mod.CallList : null,
-                mod.OwnScripts))
+                mod.OwnScripts, mod.Name))
             .ToList(),
         Handlers = lua.Stack.Handlers.Select(handler => new LinkedLuaHandlerEntry(handler.ModId, handler.File, handler.Function))
             .ToList(),
@@ -279,7 +281,7 @@ public sealed record LinkedLuaEntry
             mod.Files.Select(file => new ModSource(mod.Id, file,
                 File.ReadAllText(Path.Combine(directory, PathOf(mod.Id, file)), Encoding.UTF8))).ToList(),
             mod.Layout ? GameLayout.Parse(File.ReadAllText(Path.Combine(directory, LayoutPathOf(mod.Id)), Encoding.UTF8)) : null,
-            mod.Writes, mod.LuaDev, mod.Calls, mod.OwnScripts)).ToList();
+            mod.Writes, mod.LuaDev, mod.Calls, mod.OwnScripts, mod.Name)).ToList();
         GameLayout? LayoutFor(string owner)
         {
             ModRuntimeMod? declaring = mods.FirstOrDefault(mod => mod.Id == owner);

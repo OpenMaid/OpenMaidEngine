@@ -425,3 +425,31 @@ reached before anything reads the tables, that `ome-records` needs no change, th
 four stage loaders write, STINIT's and MPINIT's clears, the free ids of the example, and that §4 fits the engine's
 layers. It did not check the translated install's scripts, which the patch points' second fingerprints and the engine
 tests cover, nor a map smaller than 4 by 5, which the design no longer uses.
+
+## 10. What the build adds and departs from
+
+Gap 3, built on 2026-12-02 after the review:
+
+- **Who writes the diagnostics line** (§4.3). The interpreter writes one warning for every asked load that did not
+  happen and one for every asked load the player went through with, whatever asked; it names the mods by id and
+  version. The shell-services native logs each mod with its name and reason when it opens the question, and that it
+  answered itself where it has no dialogs device. The split is by channel: the warning channel is a console's and
+  does not carry Japanese in the port's log (the backlog, "Host warnings reach the port's log in the console's code
+  page"), and the reasons are the mods' own text.
+- **The marks are dropped twice**: when a save instruction's `ome.save.writing` handlers start (§4.2), and once the
+  save's record has taken them.
+- **A name in the state file** is held to the reason's rule (one line, 1 to 200 characters); anything else names the
+  mod by its id.
+- **The dialog** is laid out as the port lays out AGE's message boxes, with a text column of 380 px and buttons as
+  wide as their labels. It carries the information icon: the port draws that one and the error icon, and no warning
+  icon. While it is open the window behind it is disabled as a message box disables it (the menu bar, the options
+  panel, a close request and the screenshot key wait).
+- **The driver's `dialogs` step takes `text=TEXT`** and fails unless an open dialog's title or text holds it. The
+  scenario of §4.4 needed it to fail where the question does not name the mod; before, a scenario could only list the
+  dialogs. The scenario also loads the declined save a second time, which shows that the first answer left it and
+  its mark as they were.
+- **`example.kamidori-random-dungeon` is 0.3.0**, and its reason is in English with the floors' Japanese name.
+- **Every game's script index changed.** The index counts each script's instructions that may wait, so the new
+  `waits` fact of the two load ops (§4.3) adds a line to every script that holds one: `SAVE.BIN` alone in Himegari,
+  Kamidori, Verita and 戦女神ZERO, and some hundreds of scripts in each of the nine other games, whose scenes carry
+  a load instruction. The thirteen committed indexes are rebuilt from the installs.

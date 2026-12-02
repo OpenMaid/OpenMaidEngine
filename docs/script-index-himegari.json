@@ -6403,6 +6403,7 @@
       },
       "unnamed": [49, 32, 8],
       "waits": {
+        "load-numbered-slot-and-resume": 1,
         "sleep": 3
       }
     },

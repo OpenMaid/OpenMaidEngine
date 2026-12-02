@@ -60,6 +60,13 @@
 
   "folder.prompt": "画像を保存するフォルダを選択してください",
 
+  "save-needs.title": "必要なMODが有効になっていません",
+  "save-needs.intro": "このセーブデータは次のMODを必要としていますが、有効になっていません。",
+  "save-needs.mod": "・{0} ({1} {2})\n　{3}",
+  "save-needs.prompt": "MODなしでは、ゲームを続けられないことがあります。\nこのまま読み込みますか？\n（読み込まない場合はタイトルに戻ります）",
+  "save-needs.load": "読み込む(&L)",
+  "save-needs.decline": "読み込まない(&N)",
+
   "name-entry.title": "文字入力",
   "name-entry.prompt": "全角文字で名前を入力してください。",
   "name-entry.too-long": "字数オーバーです",

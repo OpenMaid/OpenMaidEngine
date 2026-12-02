@@ -174,7 +174,9 @@ experience_reward = 999      # a field with one value for each record
 - **The tables are not saved.** A load builds them again and raises `<game>.data.layered` again while it restores,
   and a return to title does the same, so the file is applied again each time. A stage's table lies outside the save
   too: a load of a save made on the stage runs its loaders again, and the stage part is applied again. A save made
-  with the mod and loaded without it has the game's own values. What the game itself copies from an edited field into
+  with the mod and loaded without it has the game's own values. A package with no Lua cannot say that a save needs
+  it; a mod with Lua can, and the port then asks before it loads such a save without the mod
+  ([the Lua guide](lua.md), "A save that needs your mod"). What the game itself copies from an edited field into
   saved state stays in the save; the game's guide names such fields.
 - **An old name keeps working.** When the base mod renames a table or a field, a file may still use the old name
   until the base mod's next major version. It writes the cell the current name does, and `diagnostics/lua.log` says

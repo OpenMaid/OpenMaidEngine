@@ -78,9 +78,47 @@ public sealed record ModBuildFailure(string ModId, string Message, string? Trace
 /// <summary>What a console chunk gave (spec §13): its results as text, or its error.</summary>
 public sealed record ConsoleResult(bool Succeeded, string Text);
 
+/// <summary>A mod's mark on a save (mod stages spec §4.2): the save needs the mod, by the mod's own word. The mod's
+/// name as its manifest gave it when the save was written, and the reason in the mod's words, one line the player
+/// reads.</summary>
+public sealed record ModSaveNeed(string Name, string Reason)
+{
+    public const int MaxReasonLength = 200;
+
+    /// <summary>Why <paramref name="reason"/> is no reason (one line of 1 to <see cref="MaxReasonLength"/> characters
+    /// that is not blank), or null.</summary>
+    public static string? Refusal(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return "the reason is empty";
+        if (reason.Length > MaxReasonLength)
+            return $"the reason has {reason.Length} characters; it is one line of at most {MaxReasonLength}";
+        foreach (char c in reason)
+            if (char.IsControl(c)) return "the reason is one line, with no line break or control character";
+        return null;
+    }
+}
+
+/// <summary>A mod a save is marked as needing that the running stack lacks (mod stages spec §4.3): what the load's
+/// question shows of it. <paramref name="Version"/> is the mod's version when the save was written.</summary>
+public sealed record MissingSaveMod(string Id, string Name, string Version, string Reason)
+{
+    /// <summary>The mod as a log line names it: <c>Name (id version): reason</c>.</summary>
+    public override string ToString() => $"{Name} ({Id} {Version}): {Reason}";
+
+    /// <summary>The mods with their reasons, for one line of the front end's log. The engine composes it in English:
+    /// the shell's string tables belong to the front end.</summary>
+    public static string Describe(IReadOnlyList<MissingSaveMod> mods) => string.Join("; ", mods);
+
+    /// <summary>The mods by id and version, for a warning: the reasons are the mods' own text, in any script, and the
+    /// warning channel is a console's.</summary>
+    public static string Ids(IReadOnlyList<MissingSaveMod> mods)
+        => string.Join(", ", mods.Select(mod => $"{mod.Id} {mod.Version}"));
+}
+
 /// <summary>One mod's saved <c>maid.state</c> (spec §11): the mod's version when it was captured, and the state as
-/// the runtime serialized it, a JSON value the runtime alone reads (<c>{"s:count":3}</c>).</summary>
-public sealed record ModStateBlock(string Version, string Json);
+/// the runtime serialized it, a JSON value the runtime alone reads (<c>{"s:count":3}</c>). <paramref name="Needs"/> is
+/// the mod's mark on the save, when it made one (mod stages spec §4.2).</summary>
+public sealed record ModStateBlock(string Version, string Json, ModSaveNeed? Needs = null);
 
 /// <summary>Each mod's <c>maid.state</c>, as a session is built from it (spec §11): one block per mod id. A block for a
 /// mod that is not in the session is carried into the next save unchanged.</summary>

@@ -10715,6 +10715,7 @@
       },
       "unnamed": [115, 56, 115],
       "waits": {
+        "load-numbered-slot-and-resume": 1,
         "run-timed-callback-sequence": 1,
         "sleep": 1
       }

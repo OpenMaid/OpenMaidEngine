@@ -207,6 +207,14 @@ values. Make the edit somewhere the save does not store, or repeat it at a point
 and loads anyway. A save made on a page that a removed mod added, or inside a removed mod's scripts, may not resume
 correctly. Reinstall the mod to recover such a save, since its selector is kept.
 
+**"必要なMODが有効になっていません" ("A mod this save needs is not enabled") when loading a save.** A mod marked the
+save as needing it, and that mod is not enabled in this profile. The dialog names the mod, its id, the version
+that marked the save and the mod's own reason. 読み込まない (Do not load) returns to the title and leaves the save as
+it is: enable the mod on the Mods page and load the save again. 読み込む (Load) loads it without the mod, and the
+game may then stop wherever it misses what the mod wrote. A save you loaded that way and saved again is still
+marked, until the mod is back and a save is made that it does not mark
+([the Lua guide](lua.md), "A save that needs your mod").
+
 **My new page does not show.** Check that the site is on the path the game actually takes. The page locator records
 the route of the run you made. Branches and earlier choices can skip your site.
 
@@ -438,6 +446,16 @@ wait the rebuild waits for the click; `Lua: reloaded ID` then shows.
 `maid.state` holds something a save cannot hold; the message names it and where it is, as in `maid.state.items[3].f
 is a function`. The game's save was written, and beside it the state your mod loaded or saved last. A state holds
 booleans, finite numbers, strings and tables of them, with string or integer keys ([the Lua guide](lua.md), "State").
+
+**"maid.save.needs_mod marks the save being written, so it is called from the mod's own ome.save.writing
+handler".** The function was called somewhere else: at a file's top level, in a point hook, in a handler another
+mod's save handler reached, or in the console. Subscribe to `ome.save.writing` and call it there. **"the reason
+is empty"**, **"the reason has N characters"** and **"the reason is one line"** say what the text must be: one
+line of 1 to 200 characters ([the Lua guide](lua.md), "A save that needs your mod").
+
+**My mod marks its saves, and loading one without the mod asks nothing.** The mark is in `SAVEnn.modstate.json`
+beside the save: a save copied without that file has none. A mod that is enabled counts as there, so the dialog
+shows only in a profile where the mod is off or not installed. Native AGE reads no mark.
 
 **"save slot N was made with X, which ships Lua, but SAVEnn.modstate.json is missing".** The stack stamp beside the
 save names a Lua mod, so the save had a state file, and it is gone: copied without it, or deleted. The mod's state

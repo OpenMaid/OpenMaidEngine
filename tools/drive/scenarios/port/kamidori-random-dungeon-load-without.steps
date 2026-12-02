@@ -1,0 +1,61 @@
+# Port only (scenarios/port/): a save that needs a mod, loaded without it (docs/modding/lua.md, "A save that needs your
+# mod"). It runs WITHOUT example.kamidori-random-dungeon, on the sandbox kamidori-random-dungeon.steps leaves: slot 030
+# was saved on one of the mod's floors, which the mod marked as needing it, and slot 019 in the workshop before the mod
+# was there.
+#   - the load of slot 030 stops at the port's question before anything is read into the game. The question names the
+#     mod (its name, its id) and the reason the mod gave, in place of the game's error box for a floor it cannot build;
+#   - 読み込まない returns to the title, and the save is as it was: the same load asks again;
+#   - the load of slot 019 asks nothing and reaches the workshop.
+# Run it after kamidori-random-dungeon.steps, on that scenario's sandbox and with no --mod:
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port start --sandbox random-dungeon
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port run tools/drive/scenarios/port/kamidori-random-dungeon-load-without.steps
+
+speed 4
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120   # the title's input loop
+wait 4
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030: saved on 変幻の坑道・浅層
+wait 1.5
+click 470 298                                                    # ロードしますか？ -> はい
+wait 2
+
+# The port's question, in place of the load.
+dialogs text=必要なMODが有効になっていません
+dialogs text="Shifting tunnels (Kamidori) (example.kamidori-random-dungeon "
+dialogs text="The save was made on a floor of 変幻の坑道, which only this mod can build."
+expect script=SAVE                                               # the load has not happened: the load screen's script
+shot kamidori-random-dungeon-load-without
+answer 読み込まない
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120   # back at the title
+wait 4
+
+# The save is untouched, mark included: the same load asks again. This time the ✕'s answer is given by its label.
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030
+wait 1.5
+click 470 298                                                    # はい
+wait 2
+dialogs text=example.kamidori-random-dungeon
+answer 読み込まない(&N)
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120
+wait 4
+
+# A save no mod marked loads as ever.
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 111                                                     # slots 10-19
+wait 1.5
+click 360 525                                                    # slot 019: the workshop
+wait 1.5
+click 470 298                                                    # はい
+wait-state top=STUDIO@0x424 waiting=menu timeout=30
+dialogs

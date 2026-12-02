@@ -1,7 +1,7 @@
 omp = 4
 id = "example.kamidori-random-dungeon"
 name = "Shifting tunnels (Kamidori)"
-version = "0.2.0"
+version = "0.3.0"
 description = "Five floors in ユイドラ鉱脈, for levels 1 to 99, whose rooms, enemies and treasure are drawn anew each time the party sets out."
 
 [game]
@@ -75,3 +75,8 @@ handler = "dungeon.lua:on_stage_list"
 [[hooks]]
 event = "kamidori.stage.ready"
 handler = "dungeon.lua:on_stage_ready"
+
+# A save is written: one made on a floor is marked as needing this mod, which alone can build the floor.
+[[hooks]]
+engine = "ome.save.writing"
+handler = "dungeon.lua:on_save"

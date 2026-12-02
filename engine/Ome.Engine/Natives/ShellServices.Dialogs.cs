@@ -1,4 +1,5 @@
 using Ome.Engine.Model;
+using Ome.Engine.Modding;
 
 namespace Ome.Engine.Natives;
 
@@ -20,6 +21,10 @@ public interface IShellDialogs
 
     /// <summary>Op 0x144's full-width text entry.</summary>
     void ShowTextEntry(TextEntry entry);
+
+    /// <summary>The question before a numbered load of a save that is marked as needing mods the stack lacks (mod
+    /// stages spec §4.3): the port's own dialog, 読み込む or 読み込まない.</summary>
+    void ShowSaveNeeds(SaveNeedsBox box);
 }
 
 /// <summary>
@@ -123,6 +128,28 @@ public sealed class TextEntry : ShellDialog
     public void Answer(bool accepted, string text) => TryAnswer(() => _result = new(accepted, text));
 }
 
+/// <summary>The question before a numbered load of a save its mods marked as needing them, when the running stack
+/// lacks some (mod stages spec §4.3). It is the port's own, not one of AGE's boxes: the front end names each mod with
+/// its reason and offers to load anyway or not to.</summary>
+public sealed class SaveNeedsBox(IReadOnlyList<MissingSaveMod> mods) : ShellDialog
+{
+    private bool _load;
+
+    /// <summary>The mods the save needs and the stack lacks, by id.</summary>
+    public IReadOnlyList<MissingSaveMod> Mods { get; } = mods;
+
+    /// <summary>The answer; not to load until one comes, and when the dialog is cancelled.</summary>
+    public bool Load
+    {
+        get
+        {
+            lock (Sync) return _load;
+        }
+    }
+
+    public void Answer(bool load) => TryAnswer(() => _load = load);
+}
+
 public sealed partial class ShellServices
 {
     private readonly IShellDialogs? _dialogs;
@@ -153,6 +180,23 @@ public sealed partial class ShellServices
         Track(entry);
         _dialogs?.ShowTextEntry(entry);
         return entry;
+    }
+
+    /// <summary>Open the question about a save that needs mods the stack lacks. The caller waits on
+    /// <see cref="ShellDialog.Closed"/>. With no dialogs device nobody can be asked, so the answer is not to load.
+    /// The log names each mod with its reason either way.</summary>
+    public SaveNeedsBox OpenSaveNeeds(IReadOnlyList<MissingSaveMod> mods)
+    {
+        var box = new SaveNeedsBox(mods);
+        Track(box);
+        _print($"[save] the save needs mods that are not enabled: {MissingSaveMod.Describe(mods)}");
+        if (_dialogs == null)
+        {
+            _print("[save] there is no dialog to ask with: the save is not loaded");
+            box.Answer(false);
+        }
+        else _dialogs.ShowSaveNeeds(box);
+        return box;
     }
 
     /// <summary>Cancel every open dialog (a stop, a return to the title, a scene reset): its wait ends, and a later
