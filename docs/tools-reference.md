@@ -1748,7 +1748,8 @@ Most of their `lua` steps read cells by number in the console (`maid.vm.g`): a `
 step needs the base mod in the stack, which a run without the example lacks. `kamidori-random-dungeon.steps` drives
 `example.kamidori-random-dungeon` from the same `k1clean` workshop save: one of its floors through the stage list, the
 party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save, with
-the mod's own `verify()` as each check. `kamidori-fixed-floor.steps` drives `example.kamidori-fixed-floor`, a data
+the mod's own `verify()` as each check: the layout its Lua wrote, and beside it the part of the stage its data file
+holds. `kamidori-fixed-floor.steps` drives `example.kamidori-fixed-floor`, a data
 file alone, from that save too: its stage in the stage list, on the party screen, on the field, and after the load of
 a save made on it, with a console `check()` that compares the game's cells with the file at each.
 `kamidori-random-dungeon-load-without.steps` runs after the dungeon's scenario, on its sandbox and without the mod:

@@ -473,6 +473,15 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   header, party tiles or map. Done, for a game, when its guide says where its loaders run, its base mod raises an
   event at each, and a data-only example adds a stage, floor or map that a driver scenario shows on every screen
   that reads it and after a load.
+- **A `<game>.tables` file says a shared record once for each id (found 2026-12-02).** A record is named by its
+  id, and the format has no way to give several ids one record. `example.kamidori-random-dungeon` adds five stages
+  with the same objective texts, reward rows, backdrops and rules, so its `stages.toml` holds each five times: of a
+  stage's seven records there (a header, two objective panels, four reward rows) six are the same in all five
+  stages, and the header differs in its description alone. A mod that adds many stages, units or items of one
+  mould writes such a file with a script, or keeps the mould in Lua, which is what the data tables were to spare it.
+  Done when a design
+  says how a file gives one record to several ids (a key that lists ids, or a named record others start from) with
+  the link report still naming each cell's writer, or records that the format stays as it is and why.
 - **A data file cannot say that a save needs its mod (2026-12-02).** A mod with Lua marks a save as needing it
   (`maid.save.needs_mod`, `docs/modding/lua.md`, "A save that needs your mod"), and a load without the mod then
   asks first, naming the mod. A data-only mod has

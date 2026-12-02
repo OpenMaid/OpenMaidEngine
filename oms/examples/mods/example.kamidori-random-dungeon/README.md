@@ -11,12 +11,12 @@ It is an example of a mod that needs more than one kind of file. It targets `ext
 
 | File | What it is |
 |---|---|
-| `data/stages.toml` | A data file of `kamidori.tables`: the stage list's five entries (name, labyrinth and floor number, level, the flag that opens them, the clear's reward). `kamidori-base` applies it. |
+| `data/stages.toml` | A data file of `kamidori.tables`: the five floors in the game's own record tables. It holds the stage list's entries (name, labyrinth and floor number, level, the flag that opens them, the clear's reward) and what every layout of a stage shares: its rules, its backdrops, its description and the objective panel's texts. `kamidori-base` applies it. |
 | `data/floors.toml` | A data file of the mod's own kind, `example.random-dungeon.floors`: what each floor is drawn from. Its header explains each key. |
 | `shapes/floors.schema.json` | The kind's shape. The link refuses a file that does not match it, so a misspelt key is an error in `omp check`, not a floor that quietly lacks something. |
 | `lua/floors.lua` | Reads the files of the kind into Lua tables, and skips a unit or an item the installed game does not have. |
 | `lua/generator.lua` | Draws a layout: the rooms and doors, then what stands in them. It names no game cell. |
-| `lua/dungeon.lua` | The handlers: they write a layout into the game's tables and decide when a floor gets another. |
+| `lua/dungeon.lua` | The handlers: they write a layout into the game's tables (the map, the objects, the enemies, the party's tiles, and the music and ground textures that go with them) and decide when a floor gets another. |
 
 There is no script patch and no OMS. Nothing the mod does needs the game's bytecode changed: the game already has a
 stage list, a party screen and a field, and they read tables.
@@ -30,12 +30,31 @@ list's preview and INFO's 獲得地点 view run STINIT, the party screen and the
 made on a floor runs STINIT
 ([Kamidori's data tables](../../../../docs/kamidori-data-tables.md), "Who runs the loaders").
 
-Neither script knows these floors, so both leave their tables empty. The mod writes them after each has run, at two
+Neither script knows these floors, so both leave their tables empty. The mod fills them in after each has run, at two
 of `kamidori-base`'s events: `kamidori.map.layered`, raised after every run of the map's loaders, and
-`kamidori.stage.layered`, raised after every run of the stage's. The handlers write every cell by its name, through
-`kamidori-base`, and the manifest's `writes` lists them. The mod asks for no capability: it names events and no
-script, so the link report shows where it runs and it comes after the game's appends, which write at the same
-places.
+`kamidori.stage.layered`, raised after every run of the stage's.
+
+A stage is filled in from two places, split by one question: is it the same in every layout?
+
+- **What every layout shares is data.** The stage's backdrops, its rules (what wins and loses it, that a cleared
+  floor keeps them), its description and the objective panel's texts are records under `[stage.<id>]` in
+  `data/stages.toml`. `kamidori-base` applies them at `kamidori.stage.layered`, as it does for any mod's data file,
+  and no Lua of this mod touches them. Another mod changes them with a data file of its own ("Adding to a floor
+  from another mod", below).
+- **What a layout draws is Lua.** The map, the objects, the enemies and the party's tiles come from the layout, and
+  so do two settings a data file could hold for a fixed floor: the music, drawn for each layout, and the ground
+  textures, asked for by the terrains the layout has. The handlers write each cell by its name, through
+  `kamidori-base`, and the manifest's `writes` lists them.
+
+The two meet in one place. The stage's rules name the object slot of the 拠点 to take
+(`victory_capture_object_slots`), and the objects are the layout's. So the generator puts the goal in slot 2 of every
+layout, and the file names slot 2.
+
+Both run at the same event and write no cell in common, so their order does not matter; the link report
+(`omp check`) lists it for each place the event is raised: the file's part first, then the handler. It counts each
+such place as an `interaction`, which states an order and is not a fault. The mod asks for
+no capability: it names events and no script, so the report shows where it runs and it comes after the game's
+appends, which write at the same places.
 
 The map is written at `kamidori.map.layered` and not at `kamidori.stage.layered`, because INFO's view runs the
 stage's loaders for other stages while the party stands on a floor. A map written there would replace the floor
@@ -103,7 +122,20 @@ height = [10, 12]
 enemy = [{ unit = 761, move = 3, battle = 1, weight = 2 }]
 ```
 
-A later file's ranges and texts replace an earlier one's, and its lists are added to it.
+A later file's ranges replace an earlier one's, and its lists are added to it.
+
+A floor's name, description, rules and backdrops are not of this kind: they are records of the game's own tables
+(`data/stages.toml`). Another mod changes one with a `kamidori.tables` file of its own, as it would for any stage of
+the game:
+
+```toml
+# data/names.toml, with kind = "kamidori.tables" in the manifest
+[stage_catalog.46]
+name = "変幻の坑道・入口"
+
+[stage.46.header.0]
+description_lines.2 = "入口の近くにも、時おり強い魔物が迷い込む。"
+```
 
 ## Changing how floors are drawn
 

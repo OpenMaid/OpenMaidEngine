@@ -26,11 +26,6 @@ vortex = { interval = 5, limit = 8 }
 treasures = [2, 3]
 gathering = [1, 3]
 bgm = [14, 19]
-description = [
-  "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。",
-  "踏み入るたびに通路も部屋も姿を変える。",
-  "浅い層には弱い魔物しか棲みついていないようだ。",
-]
 enemy = [
   { unit = 761, move = 2, battle = 2, weight = 4 },    # 緑プテテット
   { unit = 762, move = 2, battle = 9, weight = 3 },    # 赤プテテット
@@ -82,11 +77,6 @@ vortex = { interval = 4, limit = 13 }
 treasures = [2, 4]
 gathering = [1, 3]
 bgm = [17, 18]
-description = [
-  "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。",
-  "踏み入るたびに通路も部屋も姿を変える。",
-  "悪魔や霊の類が渦から湧き出してくる。",
-]
 enemy = [
   { unit = 813, move = 3, battle = 51, weight = 3 },    # 憑魅霊
   { unit = 763, move = 2, battle = 61, weight = 3 },    # 黒プテテット
@@ -140,11 +130,6 @@ vortex = { interval = 4, limit = 13 }
 treasures = [3, 5]
 gathering = [1, 3]
 bgm = [18, 21]
-description = [
-  "変幻の坑道の深部。古い時代の遺構が岩に呑まれている。",
-  "踏み入るたびに通路も部屋も姿を変える。",
-  "はぐれ者の兵や石像が奥を守っている。",
-]
 enemy = [
   { unit = 353, move = 10, battle = 1, weight = 3 },   # セゴブル
   { unit = 774, move = 3, battle = 1, weight = 2 },    # アヴィドセラス
@@ -196,11 +181,6 @@ vortex = { interval = 3, limit = 20 }
 treasures = [3, 5]
 gathering = [1, 3]
 bgm = [19, 20]
-description = [
-  "変幻の坑道の最深部。深淵の気配が坑道を満たしている。",
-  "踏み入るたびに通路も部屋も姿を変える。",
-  "深淵に染まった魔物が絶え間なく湧き出す。",
-]
 enemy = [
   { unit = 353, move = 3, battle = 1, weight = 2 },    # セゴブル
   { unit = 965, move = 31, battle = 1, weight = 3 },   # 深淵の土精
@@ -251,11 +231,6 @@ vortex = { interval = 3, limit = 20 }
 treasures = [4, 6]
 gathering = [2, 4]
 bgm = [16, 19]
-description = [
-  "変幻の坑道の底、奈落と呼ばれる層。",
-  "踏み入るたびに通路も部屋も姿を変える。",
-  "深淵の兵が隊を成して待ち構えている。",
-]
 enemy = [
   { unit = 987, move = 3, battle = 1, weight = 2 },    # 深淵の武士
   { unit = 988, move = 3, battle = 1, weight = 2 },    # 深淵の黄金兵士

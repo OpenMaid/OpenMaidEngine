@@ -1,7 +1,15 @@
-# The stage list's entries (STINIT2's catalog), one for each floor. Stage ids 46 to 50 and floors 46 to 50 of
-# labyrinth 2 (ユイドラ鉱脈) are free in the game and its three appends. A stage's id is its key in data/floors.toml too.
+# The five floors' entries and everything about them that is the same in every layout, in the game's own record
+# tables. kamidori-base applies [stage_catalog] with the boot's tables, and each [stage.<id>] part every time the
+# stage's loaders have run for that stage (kamidori.stage.layered). What a layout draws anew is not here:
+# lua/dungeon.lua writes the map, the objects, the enemies, the party's tiles, the music and the ground textures at the
+# same events.
+#
+# Stage ids 46 to 50 and floors 46 to 50 of labyrinth 2 (ユイドラ鉱脈) are free in the game and its three appends. A
+# stage's id is its key in data/floors.toml too.
+
+# ---- the stage list's entries -----------------------------------------------------------------------------------
 # Story flag 11 is the one the mine's first floors ask for, so the floors are listed as soon as the mine is.
-# objective_money_rewards.1 pays for the row "ステージクリア", once, as a stage's reward does.
+# objective_money_rewards.1 pays for reward row 1 below ("ステージクリア"), once, as a stage's reward does.
 
 [stage_catalog.46]
 name = "変幻の坑道・浅層"
@@ -52,3 +60,117 @@ recommended_level = 90
 sort_key = 444
 required_story_flags.0 = 11
 objective_money_rewards.1 = 20000
+
+# ---- each stage's rules and texts -------------------------------------------------------------------------------
+# The stage's loaders leave a stage's texts and a few of its settings as the last stage wrote them, so each floor sets
+# every one of them here, the empty lines too. bgm_id and map_texture_asset_overrides are left to lua/dungeon.lua,
+# which draws the music for each layout and asks for the ground textures of the terrains the layout has.
+#
+# victory_capture_object_slots.0 is the object slot of the 拠点 to take: lua/generator.lua puts it in slot 2 of every
+# layout, after the party's own in slot 1. goal.0 is the objective panel before the floor is cleared and goal.1 after;
+# columns 0 to 2 are ways to win, 3 to 5 ways to lose. The game draws a label of its own for reward row 0.
+
+[stage.46.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_tint_color = 0
+keep_conditions_on_revisit = 1           # a cleared floor keeps these conditions
+victory_capture_object_slots.0 = 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。", 1 = "踏み入るたびに通路も部屋も姿を変える。", 2 = "浅い層には弱い魔物しか棲みついていないようだ。", 3 = "" }
+[stage.46.goal.0]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.46.goal.1]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.46.reward.0]
+condition_text = ""
+[stage.46.reward.1]
+condition_text = "ステージクリア"
+[stage.46.reward.2]
+condition_text = ""
+[stage.46.reward.3]
+condition_text = ""
+
+[stage.47.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_tint_color = 0
+keep_conditions_on_revisit = 1           # a cleared floor keeps these conditions
+victory_capture_object_slots.0 = 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。", 1 = "踏み入るたびに通路も部屋も姿を変える。", 2 = "悪魔や霊の類が渦から湧き出してくる。", 3 = "" }
+[stage.47.goal.0]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.47.goal.1]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.47.reward.0]
+condition_text = ""
+[stage.47.reward.1]
+condition_text = "ステージクリア"
+[stage.47.reward.2]
+condition_text = ""
+[stage.47.reward.3]
+condition_text = ""
+
+[stage.48.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_tint_color = 0
+keep_conditions_on_revisit = 1           # a cleared floor keeps these conditions
+victory_capture_object_slots.0 = 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "変幻の坑道の深部。古い時代の遺構が岩に呑まれている。", 1 = "踏み入るたびに通路も部屋も姿を変える。", 2 = "はぐれ者の兵や石像が奥を守っている。", 3 = "" }
+[stage.48.goal.0]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.48.goal.1]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.48.reward.0]
+condition_text = ""
+[stage.48.reward.1]
+condition_text = "ステージクリア"
+[stage.48.reward.2]
+condition_text = ""
+[stage.48.reward.3]
+condition_text = ""
+
+[stage.49.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_tint_color = 0
+keep_conditions_on_revisit = 1           # a cleared floor keeps these conditions
+victory_capture_object_slots.0 = 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "変幻の坑道の最深部。深淵の気配が坑道を満たしている。", 1 = "踏み入るたびに通路も部屋も姿を変える。", 2 = "深淵に染まった魔物が絶え間なく湧き出す。", 3 = "" }
+[stage.49.goal.0]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.49.goal.1]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.49.reward.0]
+condition_text = ""
+[stage.49.reward.1]
+condition_text = "ステージクリア"
+[stage.49.reward.2]
+condition_text = ""
+[stage.49.reward.3]
+condition_text = ""
+
+[stage.50.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_tint_color = 0
+keep_conditions_on_revisit = 1           # a cleared floor keeps these conditions
+victory_capture_object_slots.0 = 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "変幻の坑道の底、奈落と呼ばれる層。", 1 = "踏み入るたびに通路も部屋も姿を変える。", 2 = "深淵の兵が隊を成して待ち構えている。", 3 = "" }
+[stage.50.goal.0]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.50.goal.1]
+texts = { 0 = "最奥の拠点への到達", 1 = "", 2 = "", 3 = "自軍拠点の制圧", 4 = "味方ユニットの全滅", 5 = "" }
+[stage.50.reward.0]
+condition_text = ""
+[stage.50.reward.1]
+condition_text = "ステージクリア"
+[stage.50.reward.2]
+condition_text = ""
+[stage.50.reward.3]
+condition_text = ""

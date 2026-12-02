@@ -453,3 +453,22 @@ Gap 3, built on 2026-12-02 after the review:
   `waits` fact of the two load ops (§4.3) adds a line to every script that holds one: `SAVE.BIN` alone in Himegari,
   Kamidori, Verita and 戦女神ZERO, and some hundreds of scripts in each of the nine other games, whose scenes carry
   a load instruction. The thirteen committed indexes are rebuilt from the installs.
+
+The dungeon on all three, the same day (the user: "update the randomized dungeon mod to take advantage of these new
+features we added to ensure they fit our needs"). After the three gaps it used the events and the save's mark, and its
+Lua still wrote each stage's rules, backdrops and texts by hand. `example.kamidori-random-dungeon` 0.4.0 moves those
+into its `kamidori.tables` file (`header`, `goal` and `reward` under `stage.46` to `stage.50`), so one stage is filled
+in by a file and by the mod's Lua at the same event:
+
+- **It fits.** The file's part and the handler write different cells, the link takes them with no error and lists
+  their order at each of the seven places (the file first: a mod's files come before its hooks), and the scenario's
+  `verify()` finds both parts in the stage list, on the party screen, on the field, on a second layout and after
+  the load of a save made on the floor.
+- **A header may be partial.** `bgm_id` and `map_texture_asset_overrides` follow from the layout (the music is drawn
+  for each, the textures are those of its terrains), so the file leaves them out and the handler writes them.
+- **Where the two meet** is one cell: the rules name the object slot to take, and the objects are the layout's. The
+  generator puts the goal in slot 2 of every layout and the file names slot 2.
+- **The mod's own kind lost its `description`** (a floor's texts are the game's records now), and its `writes` list
+  lost eleven names.
+- **What it found**: the file says the same `goal` and `reward` records and the same rules five times, once for each
+  stage (the backlog, "A `<game>.tables` file says a shared record once for each id").

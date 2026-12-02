@@ -1,7 +1,9 @@
 # Port only (scenarios/port/): example.kamidori-random-dungeon, five floors in ユイドラ鉱脈 whose layout the mod draws
 # anew each time the party sets out (the mod's README says how). The scenario follows one floor, 変幻の坑道・浅層
 # (stage 46), through everything that runs the game's loaders, and the mod's verify() fails wherever the game's
-# tables are not the layout the mod holds for the stage:
+# tables are not the layout the mod holds for the stage, or lack what the mod's data file gives every layout of it
+# (its rules, backdrops and texts, which kamidori-base applies at the same event; the description's first line is
+# passed in, so another stage's text left in place fails too):
 #   - the stage list's preview draws the first layout, and moving the pointer away and back keeps it;
 #   - the party screen and the field hold the same layout, map included;
 #   - the floor's SAVE (slot 030) keeps it, and the clear pays the stage's reward (500);
@@ -49,21 +51,21 @@ wait 1
 # The pointer on the floor's panel: the preview runs the stage's loader, and the mod draws the first layout.
 move 902 312                                                     # 変幻の坑道・浅層
 wait 1.5
-lua mod=example.kamidori-random-dungeon first = describe(46):match("\n(.*)") maid.state.floors[46].mark = "first" return verify(46)
+lua mod=example.kamidori-random-dungeon first = describe(46):match("\n(.*)") maid.state.floors[46].mark = "first" return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 shot kamidori-random-dungeon-list
 move 902 362                                                     # 変幻の坑道・中層: its own layout
 wait 1.5
-lua mod=example.kamidori-random-dungeon return verify(47)
+lua mod=example.kamidori-random-dungeon return verify(47, false, "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。")
 move 902 312                                                     # back: the same layout as before
 wait 1.5
-lua mod=example.kamidori-random-dungeon assert(describe(46):match("\n(.*)") == first, "the layout changed under the list") return verify(46)
+lua mod=example.kamidori-random-dungeon assert(describe(46):match("\n(.*)") == first, "the layout changed under the list") return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 
 # The party screen, then the field: both run the map's loader too.
 click 902 312
 wait 2
 settle timeout=10
 expect script=ORGANIZE
-lua mod=example.kamidori-random-dungeon return verify(46, true)
+lua mod=example.kamidori-random-dungeon return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 click 332 91                                                     # four characters, onto the layout's tiles
 wait 0.7
 click 472 91
@@ -78,7 +80,7 @@ settle timeout=20
 click 512 400                                                    # the objectives' panel
 wait 2
 wait-state script=FIELD waiting=menu timeout=30
-lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first" and describe(46):match("\n(.*)") == first, "not the first layout") return verify(46, true)
+lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first" and describe(46):match("\n(.*)") == first, "not the first layout") return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 shot kamidori-random-dungeon-field
 
 # The floor's SAVE (slot 030): the save takes the layout with it.
@@ -111,7 +113,7 @@ wait 1
 lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local plan = maid.state.floors[46] assert(plan.mark == nil and not plan.entered, "the floor has no new layout") assert(describe(46):match("\n(.*)") ~= first, "the new layout is the first one again") local state = game.table("stage_object_persistent_state")[46] local got = string.format("held=%d%% base=%d goal=%d cleared=%d", game.table("stage_occupation_percent")[46], state[1], state[plan.goal], game.table("stage_cleared_flags")[46]) assert(got == "held=0% base=1 goal=0 cleared=1", got) return got
 move 902 312
 wait 1.5
-lua mod=example.kamidori-random-dungeon return verify(46)
+lua mod=example.kamidori-random-dungeon return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 shot kamidori-random-dungeon-list-again
 
 # Set out again and withdraw, which the game offers on a cleared stage and counts as a win: nothing more is paid.
@@ -133,7 +135,7 @@ settle timeout=20
 click 512 400
 wait 2
 wait-state script=FIELD waiting=menu timeout=30
-lua mod=example.kamidori-random-dungeon return verify(46, true)
+lua mod=example.kamidori-random-dungeon return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 click 415 27                                                     # 撤退
 wait 1.5
 click 448 298                                                    # はい
@@ -161,6 +163,6 @@ click 470 298                                                    # はい
 wait 4
 wait-state script=FIELD waiting=menu timeout=60
 wait 1
-lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first", "not the layout the save was made on") return verify(46, true)
+lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first", "not the layout the save was made on") return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
 shot kamidori-random-dungeon-loaded
 rand-seed off

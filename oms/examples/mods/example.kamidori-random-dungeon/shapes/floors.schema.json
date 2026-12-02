@@ -36,11 +36,6 @@
           "description": "The music ids a layout draws one from.",
           "items": { "type": "integer", "minimum": 1, "maximum": 999 }
         },
-        "description": {
-          "type": "array",
-          "description": "The stage list's description, four lines at most.",
-          "items": { "type": "string" }
-        },
         "enemy": {
           "type": "array",
           "description": "The enemies a layout draws from. A later file's entries are added to the earlier ones.",

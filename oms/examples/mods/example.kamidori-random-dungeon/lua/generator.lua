@@ -30,6 +30,7 @@ local TERRAINS = {        -- the rooms to explore: 平地, 平地 with the other
 local BASE, GATE, VORTEX, CHEST_BOX, TREASURE, FEATHER, GATHER, MINE = 1, 2, 5, 7, 8, 15, 32, 33
 
 local OBJECT_SLOTS, ENEMY_SLOTS, ALLY_SLOTS = 49, 29, 9
+local GOAL_SLOT = 2   -- the object slot of the 拠点 to take
 
 local function roll(range)
   if range == nil then return 0 end
@@ -293,11 +294,14 @@ function M.generate(floor)
     return object(kind, tile.x, tile.y, fields), tile
   end
 
-  -- Slot 1 is the party's 拠点, which it loses the floor with, and slot 2 the 拠点 it must take.
+  -- Slot 1 is the party's 拠点, which it loses the floor with, and slot 2 the 拠点 it must take. The goal's slot is
+  -- the same in every layout because the stage's rules name it, and those are data (data/stages.toml,
+  -- victory_capture_object_slots).
   local base_x, base_y = centre(start)
   object(BASE, base_x, base_y, { value = 1, primary = 1 })
   local goal_x, goal_y = centre(goal)
   local goal_slot = object(BASE, goal_x, goal_y)
+  assert(goal_slot == GOAL_SLOT, "the goal is not in the slot the stage's rules name")
 
   -- The party's tiles: the 拠点, then the start room's tiles from the nearest out.
   local allies = {}

@@ -4,8 +4,10 @@
 -- number, and the stage loaders write the stage's tables for the stage id: its rules and texts, its objects, its
 -- enemies and the party's tiles. A save keeps the map and none of the stage's tables, so the game runs the loaders
 -- again wherever it needs them: on the way in, on the party screen, for the stage list's preview, and at a load of a
--- save made on the floor. None of them knows these floors, so this mod writes them after the loaders have run, at
--- kamidori-base's events: on_map at kamidori.map.layered, on_stage_tables at kamidori.stage.layered.
+-- save made on the floor. None of them knows these floors, so the mod fills them in after the loaders have run, at
+-- kamidori-base's events. What every layout shares (the rules, the backdrops, the texts) is a data file,
+-- data/stages.toml, which kamidori-base applies. What a layout draws is written here: on_map at kamidori.map.layered,
+-- on_stage_tables at kamidori.stage.layered.
 --
 -- What they write is a plan (lua/generator.lua) kept in maid.state, which every save holds. So a floor is the same
 -- floor from the stage list to the party screen to the field, and after a load of a save made on it. A plan the party
@@ -93,35 +95,16 @@ function on_map(event)
   game.g.current_floor_height_tiles = plan.height
 end
 
--- The stage loaders have run for event.stage, wherever the game runs them. They cleared the slots and the rules
--- first, and left the texts and a few settings as the last stage wrote them, so each of those is written here.
+-- The stage loaders have run for event.stage, wherever the game runs them, and cleared the stage's slots. What is the
+-- same in every layout is not written here: the stage's rules, its backdrops and its texts are in data/stages.toml,
+-- which kamidori-base applies at this same event. This handler writes what the layout holds, and the two settings
+-- that follow from it: the music drawn for the layout and the ground textures its terrains need. The file names
+-- neither, and the two write no cell in common, so it does not matter which runs first.
 function on_stage_tables(event)
-  local plan, floor = plan_of(event.stage)
+  local plan = plan_of(event.stage)
   if plan == nil then return end
 
-  local lines = game.table("stage_description_lines")
-  for i = 0, 3 do lines[i] = floor.description and floor.description[i + 1] or "" end
-  local goals = game.table("stage_objective_texts")
-  for row = 0, 1 do   -- row 0 before the stage is cleared, row 1 after; each holds three ways to win, then three to lose
-    for i = 0, 5 do goals[row][i] = "" end
-    goals[row][0] = "最奥の拠点への到達"
-    goals[row][3] = "自軍拠点の制圧"
-    goals[row][4] = "味方ユニットの全滅"
-  end
-  local rewards = game.table("stage_reward_condition_texts")
-  for row = 0, 3 do rewards[row] = "" end
-  rewards[1] = "ステージクリア"
-
-  game.g.stage_bgm_id = plan.bgm
-  game.g.stage_keep_conditions_on_revisit = 1
-  game.g.stage_victory_story_flag = 0
-  game.g.stage_defeat_base_loss_mode = 2          -- the floor is lost with the party's last 拠点
-  game.g.stage_defeat_story_flag = 0
-  game.g.stage_first_visit_party_restriction = 0
-  game.g.stage_map_tint_color = 0
-  game.table("stage_victory_capture_object_slots")[0] = plan.goal
-  local background = game.table("stage_background_texture_asset_ids")
-  background[0], background[1] = 13339, 13340     -- the mine's
+  game.g.stage_bgm_id = plan.bgm                  -- the loaders leave the last stage's, so every run sets it
   local textures = game.table("stage_map_texture_asset_overrides")
   textures[1] = -1                                -- below zero: the game's own texture for the slot
   for _, slot in ipairs(plan.texture_slots) do textures[slot] = -1 end
@@ -206,9 +189,11 @@ function describe(stage)
     tostring(plan.entered), generator.picture(plan))
 end
 
--- For the driver: fails unless the game's tables hold the stage's plan, as the handlers wrote it. Pass true for
--- `map` where the map loaders have run for the floor, which is the party screen and the field.
-function verify(stage, map)
+-- For the driver: fails unless the game's tables hold the stage's plan, as the handlers wrote it, and beside it what
+-- data/stages.toml gives every layout of the stage, as kamidori-base applied it. Pass true for `map` where the map
+-- loaders have run for the floor, which is the party screen and the field, and the first line of the stage's
+-- description for `first_line` to check that the texts are this stage's and not the last stage's.
+function verify(stage, map, first_line)
   local plan = maid.state.floors and maid.state.floors[stage]
   assert(plan ~= nil, "the stage has no layout")
   assert(game.g.current_stage_id == stage, "another stage is the current one")
@@ -240,7 +225,20 @@ function verify(stage, map)
     local entry = plan.allies[slot]
     assert(x[slot] == (entry and entry.x or 0) and y[slot] == (entry and entry.y or 0), "party tile " .. slot)
   end
+  assert(game.g.stage_bgm_id == plan.bgm, "the music")
+  local textures = game.table("stage_map_texture_asset_overrides")
+  for _, slot in ipairs(plan.texture_slots) do assert(textures[slot] == -1, "ground texture " .. slot) end
+
+  -- The file's part. The slot it names as the one to take is where the layout has its goal.
   assert(game.table("stage_victory_capture_object_slots")[0] == plan.goal, "the goal")
-  return string.format("stage %d holds its layout: %dx%d, %d objects, %d enemy slots, %d party tiles%s",
+  local background = game.table("stage_background_texture_asset_ids")
+  assert(background[0] == 13339 and background[1] == 13340, "the backdrops")
+  assert(game.g.stage_defeat_base_loss_mode == 2, "the defeat rule")
+  assert(game.table("stage_objective_texts")[0][0] == "最奥の拠点への到達", "the objective")
+  assert(game.table("stage_reward_condition_texts")[1] == "ステージクリア", "the reward's row")
+  local lines = game.table("stage_description_lines")
+  assert(lines[0] ~= "" and lines[3] == "", "the description")
+  if first_line ~= nil then assert(lines[0] == first_line, "the description is " .. lines[0]) end
+  return string.format("stage %d holds its layout and its file's part: %dx%d, %d objects, %d enemy slots, %d party tiles%s",
     stage, plan.width, plan.height, #plan.objects, #plan.enemies, #plan.allies, map and ", map" or "")
 end

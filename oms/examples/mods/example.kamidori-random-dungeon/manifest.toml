@@ -1,7 +1,7 @@
 omp = 4
 id = "example.kamidori-random-dungeon"
 name = "Shifting tunnels (Kamidori)"
-version = "0.3.0"
+version = "0.4.0"
 description = "Five floors in ユイドラ鉱脈, for levels 1 to 99, whose rooms, enemies and treasure are drawn anew each time the party sets out."
 
 [game]
@@ -18,11 +18,8 @@ api = 1
 writes = [
   # a floor's map (the map loaders')
   "floor_terrain_template", "current_floor_width_tiles", "current_floor_height_tiles",
-  # a stage's rules and texts (the stage loaders')
-  "stage_description_lines", "stage_objective_texts", "stage_reward_condition_texts", "stage_bgm_id",
-  "stage_keep_conditions_on_revisit", "stage_victory_capture_object_slots", "stage_victory_story_flag",
-  "stage_defeat_base_loss_mode", "stage_defeat_story_flag", "stage_first_visit_party_restriction",
-  "stage_map_tint_color", "stage_background_texture_asset_ids", "stage_map_texture_asset_overrides",
+  # the two of a stage's settings that follow from its layout (the stage loaders'): the rest are data/stages.toml's
+  "stage_bgm_id", "stage_map_texture_asset_overrides",
   # its objects, enemies and the party's tiles
   "stage_object_tile_x", "stage_object_tile_y", "stage_object_type_id", "stage_object_base_value",
   "stage_object_primary_param", "stage_object_secondary_param", "stage_object_reinforcement_interval_turns",
@@ -37,7 +34,8 @@ writes = [
   "stage_object_use_counts", "stage_object_persistent_state",
 ]
 
-# The stage list's five entries, in the game's own record tables.
+# The five floors in the game's own record tables: the stage list's entries, and each stage's rules, backdrops and
+# texts, which are the same in every layout. kamidori-base applies them.
 [[data]]
 kind = "kamidori.tables"
 file = "stages.toml"
@@ -57,8 +55,9 @@ shape = "floors.schema.json"
 event = "kamidori.data.layered"
 handler = "dungeon.lua:on_floors"
 
-# The game's loaders write nothing for these floors, so the mod writes after them, wherever the game runs them: the
-# map after the map loaders, the stage's tables after the stage loaders.
+# The game's loaders write nothing for these floors, so a layout is written after them, wherever the game runs them:
+# the map after the map loaders, the stage's objects, enemies and party tiles after the stage loaders. kamidori-base
+# applies stages.toml's part of a stage at the second event too.
 [[hooks]]
 event = "kamidori.map.layered"
 handler = "dungeon.lua:on_map"

@@ -1,7 +1,8 @@
 -- The floors' definitions, by stage id: what the data files of the kind example.random-dungeon.floors say. A session
 -- builds them at its boot (kamidori.data.layered) and Lua values last one session, so every session has them before a
--- stage's loaders run. A later file's ranges and texts replace an earlier file's, and its lists (enemy, treasure,
--- chest, gather, mine) are added to the earlier ones: that is how another mod puts its monster on a floor.
+-- stage's loaders run. A later file's ranges replace an earlier file's, and its lists (enemy, treasure, chest, gather,
+-- mine) are added to the earlier ones: that is how another mod puts its monster on a floor. A floor's name, rules and
+-- texts are not here: they are records of the game's own tables, in data/stages.toml.
 
 local game = require("kamidori-base")
 
@@ -37,15 +38,6 @@ local function merge(stage, entry, where, warn)
   if entry.bgm ~= nil then
     floor.bgm = {}
     for i, id in ipairs(entry.bgm) do floor.bgm[i] = id end
-  end
-  if entry.description ~= nil then
-    if #entry.description > 4 then error(where .. ".description takes four lines at most", 0) end
-    floor.description = {}
-    for i, line in ipairs(entry.description) do
-      local fits, why = maid.text_fits(line)
-      if not fits then error(string.format("%s.description[%d]: %s", where, i, why), 0) end
-      floor.description[i] = line
-    end
   end
 
   local units, items = game.table("unit_display_names"), game.table("item_names")

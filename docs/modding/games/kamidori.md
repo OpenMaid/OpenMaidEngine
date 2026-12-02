@@ -535,6 +535,14 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 - **A stage from Lua.** A handler writes the same tables where a file cannot say what they hold: a layout drawn at
   random, for one, as the [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/)
   does at `map.layered` and `stage.layered`.
+- **A stage from a file and Lua together.** One mod may do both for one stage, and that example does: its file
+  holds what every layout shares (`stage_catalog`, and `header`, `goal` and `reward` under `stage.<id>`), and its
+  handlers write what a layout draws (the map, `object`, `enemy`, `ally`, and `header`'s `bgm_id` and
+  `map_texture_asset_overrides`, which follow from the layout). At `stage.layered` a mod's files come before its
+  hooks ([the data files guide](../data-files.md), "Delivery"), and the link report lists the order for each place the
+  event is raised; keep the two to different cells and the order does not matter. Where they meet, fix the meeting
+  point: the file's `victory_capture_object_slots` names an object slot, so the handler puts the 拠点 to take in
+  that slot of every layout.
 - **A save on a stage a mod adds.** The save keeps what the party did on a stage by its id
   ([Kamidori's data tables](../../kamidori-data-tables.md), "Per-stage persistence" and "Winning, losing and
   withdrawing"), and a save made on such a floor cannot go on without the mod: the game stops at its error box
@@ -571,7 +579,7 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 | [example.kamidori-stage-enemies](../../../oms/examples/mods/example.kamidori-stage-enemies/) | a data file that edits two floors' enemy slots, applied at `kamidori.stage.layered`; `example.kamidori-stage-enemies-mistake` is its twin with a mistake no shape can say (a unit name code page 932 cannot encode), which the link takes and the boot reports; the driver's [port scenarios](../../../tools/drive/scenarios/port/) `kamidori-stage-enemies*` drive both through the stage list's preview, INFO's 獲得地点 view, a floor save and its load with the mod and without |
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
 | [example.kamidori-fixed-floor](../../../oms/examples/mods/example.kamidori-fixed-floor/) | a data file alone that adds a whole stage, 忘れられた試掘坑 in ユイドラ鉱脈: its stage list entry, header, texts, map of three rooms, party tiles, objects and enemies; the [kamidori-fixed-floor](../../../tools/drive/scenarios/port/kamidori-fixed-floor.steps) scenario shows it in the stage list, on the party screen, on the field and after the load of a save made on it |
-| [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file adds the stage list's entries, a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
+| [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file holds the stage list's entries and what every layout of a stage shares (its rules, backdrops and texts), a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. It marks a save made on a floor as needing it. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each
