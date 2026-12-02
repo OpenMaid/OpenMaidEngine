@@ -212,6 +212,81 @@ The current stage's four clear-reward rows: the condition each one's reward is f
 | field | global | address | type |
 |---|---|---|---|
 | condition_text | stage_reward_condition_texts | `GS 0x24af` | `string[4]` |
+| required_story_flags | stage_reward_row_required_story_flags | `0x140424` | `int[4][2]` |
+
+### stage_header[1]
+
+Built by: `stage`.
+
+The current stage's own cells, one record: its pictures and music, its turn limit, how it is won and lost, the factions' sides, and the description the stage list shows. STINIT, then each append's $n$STINIT, write them with the rest of the stage. STINIT zeroes most of them before it writes a stage and leaves bgm_id, map_tint_color, keep_conditions_on_revisit, first_visit_party_restriction and description_lines as the last stage wrote them, so a file that adds a stage sets those too. A data file reaches it through the stage scope, as record 0.
+
+| field | global | address | type |
+|---|---|---|---|
+| background_texture_asset_ids | stage_background_texture_asset_ids | `0x140414` | `int[2]` |
+| map_tint_color | stage_map_tint_color | `0x140416` | `int` |
+| bgm_id | stage_bgm_id | `0x140417` | `int` |
+| turn_limit_outcome | stage_turn_limit_outcome | `0x140418` | `int[2]` |
+| turn_limit | stage_turn_limit | `0x14041a` | `int[2]` |
+| keep_conditions_on_revisit | stage_keep_conditions_on_revisit | `0x14041c` | `int` |
+| victory_capture_object_slots | stage_victory_capture_object_slots | `0x14041d` | `int[3]` |
+| victory_defeat_unit | stage_victory_defeat_unit | `0x140420` | `int` |
+| victory_story_flag | stage_victory_story_flag | `0x140421` | `int` |
+| defeat_base_loss_mode | stage_defeat_base_loss_mode | `0x140422` | `int` |
+| defeat_story_flag | stage_defeat_story_flag | `0x140423` | `int` |
+| faction_alliance | stage_faction_alliance | `0x14042c` | `int[5]` |
+| first_visit_party_restriction | stage_first_visit_party_restriction | `0x140431` | `int` |
+| map_texture_asset_overrides | stage_map_texture_asset_overrides | `0x140432` | `int[20]` |
+| description_lines | stage_description_lines | `GS 0x24ab` | `string[4]` |
+
+### stage_goal[2]
+
+Built by: `stage`.
+
+The current stage's objective texts, which AIM draws: record 0 before the stage is cleared and record 1 after (FIELD@0x615 picks the row), each with three ways to win, then three ways to lose. STINIT, then each append's $n$STINIT, write them, and leave a stage they do not know with the last stage's. A data file reaches it through the stage scope.
+
+| field | global | address | type |
+|---|---|---|---|
+| texts | stage_objective_texts | `GS 0x249f` | `string[2][6]` |
+
+### stage_ally[10]
+
+Built by: `stage`.
+
+The current stage's party slots, 1 to 9: the tile each fielded character starts on, the unit a slot is kept for, and the story flags that open or close a slot. STINIT, then each append's $n$STINIT, write them with the rest of the stage; FIELD places the party from them and ORGANIZE shows them on the party screen. A data file reaches it through the stage scope.
+
+| field | global | address | type |
+|---|---|---|---|
+| start_tile_x | stage_ally_start_tile_x | `0x140cc0` | `int[10]` |
+| start_tile_y | stage_ally_start_tile_y | `0x140cca` | `int[10]` |
+| forced_unit_id | stage_ally_forced_unit_id | `0x140cd4` | `int[10]` |
+| forced_first_visit_only | stage_ally_forced_first_visit_only | `0x140cde` | `int[10]` |
+| slot_required_story_flags | stage_ally_slot_required_story_flags | `0x140ce8` | `int[10][5]` |
+| slot_forbidden_story_flags | stage_ally_slot_forbidden_story_flags | `0x140d1a` | `int[10][5]` |
+
+### stage_map[1]
+
+Built by: `map`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+The size in tiles of the floor MPINIT's layers last wrote, one record. MPINIT, then each append's $n$MPINIT, the map loaders FIELD and ORGANIZE call, write it with the floor's template. A save holds both cells; the loaders write them at each run. A data file reaches it through the stage scope, as record 0, and sets it for a floor no layer writes.
+
+| field | global | address | type |
+|---|---|---|---|
+| width | current_floor_width_tiles | `0x4287` | `int` |
+| height | current_floor_height_tiles | `0x4288` | `int` |
+
+### stage_map_row[53]
+
+Built by: `map`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+The floor's authored template, one record for each row of its doubled grid: tile (tx, ty), each from 1, is cell [2ty][2tx], and the cells between two tiles are the edge they share. MPINIT's layers zero all of it and write the floor they know; FIELD copies it into the live grid on the way in. A save holds it; the loaders write it at each run. A data file reaches it through the stage scope and names the cells that are not walls.
+
+| field | global | address | type |
+|---|---|---|---|
+| cells | floor_terrain_template | `0x378e` | `int[53][53]` |
 
 ### quest[2000]
 
@@ -513,6 +588,11 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | enemy | stage_enemy |
 | reward | stage_reward |
 | object | stage_object |
+| header | stage_header |
+| goal | stage_goal |
+| ally | stage_ally |
+| map | stage_map |
+| map_row | stage_map_row |
 
 ## choice-output
 

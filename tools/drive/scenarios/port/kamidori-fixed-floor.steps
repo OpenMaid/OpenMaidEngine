@@ -1,0 +1,105 @@
+# Port only (scenarios/port/): example.kamidori-fixed-floor, a data file that adds one whole fixed stage, 忘れられた試掘坑
+# (stage 40, floor 40 of ユイドラ鉱脈), with no Lua and no script of its own. kamidori-base applies the file's stage
+# part each time the game's stage loaders have run and its map each time the map loaders have, so the scenario follows
+# the stage through every place that runs them, and the console's check() fails wherever the game's cells are not the
+# file's values:
+#   - the stage list shows the stage, and the pointer on it shows its description (the preview runs the stage loaders);
+#   - the party screen holds the stage's tables and its map, and offers the file's party tiles;
+#   - the field holds them too, and the live map is the file's map;
+#   - after a load, from the title, of a save made on the floor (slot 030), all of it is there again.
+# check() reads cells by number (the console has no base mod): the current stage 0x378b, the stage's header, objects,
+# enemies and party tiles from 0x140414, its texts from 0x249f, the map's template 0x378e with its size 0x4287 and
+# 0x4288, and the live map 0x4fde5. The console's session ends at a load, so check() is defined after each.
+# The field's idle loop is waited for by its script, as kamidori-random-dungeon.steps says.
+# The save is slot 019 of the clean install: ウィル's workshop when シセティカ湖 has just opened (the sandbox k1clean of
+# the main checkout holds it; the repository does not ship it), where ユイドラ鉱脈 is open and four characters can be
+# fielded. Run on a new sandbox seeded with k1clean:
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port start --sandbox fixed-floor --seed port:k1clean --mod oms/examples/mods/example.kamidori-fixed-floor
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port run tools/drive/scenarios/port/kamidori-fixed-floor.steps
+
+speed 4
+point screen.next 512 300
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120   # the title's input loop
+wait 4
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 111                                                     # slots 10-19
+wait 1.5
+click 360 525                                                    # slot 019: the workshop
+wait 1.5
+click 470 298                                                    # はい
+wait-state top=STUDIO@0x424 waiting=menu timeout=30
+wait 1
+click 125 235                                                    # 街へ行く
+wait-state top=TOWN@0x2df waiting=menu timeout=30
+wait 1
+click 914 100                                                    # ユイドラ鉱脈: its stage list
+wait-state script=SELSTAGE waiting=menu timeout=30
+wait 1
+
+# The stage list: the third panel is the file's stage, and the pointer on it runs the stage loaders for the preview.
+move 902 312                                                     # 忘れられた試掘坑
+wait 1.5
+lua function check(where) local g, gs = maid.vm.g, maid.vm.gs local function eq(what, got, want) assert(got == want, what .. ": " .. tostring(got) .. ", not " .. tostring(want)) end local function cells(first, n) local t = {} for i = 1, n do t[i] = g[first + i] end return table.concat(t, ",") end local function grid(first) local rows = {} for r = 1, 11 do local row = {} for c = 1, 13 do row[c] = string.format("%x", g[first + r * 53 + c]) end rows[r] = table.concat(row) end return table.concat(rows, "/") end eq("the current stage", g[0x378b], 40) eq("backgrounds", cells(0x140413, 2), "13339,13340") eq("bgm", g[0x140417], 14) eq("the goal's slot", g[0x14041d], 2) eq("description", gs[0x24ab] .. gs[0x24ac] .. gs[0x24ad] .. gs[0x24ae], "鉱脈の外れに残された、古い試掘の跡。三つの部屋しかない小さな坑道だが、奥には魔物が棲みついている。") eq("objectives", gs[0x249f] .. "/" .. gs[0x24a2] .. "/" .. gs[0x24a3], "奥の拠点の制圧/自軍拠点の陥落/味方ユニットの全滅") eq("reward row 1", gs[0x24b0], "ステージクリア") eq("object types", cells(0x1404aa, 4), "1,1,8,0") eq("enemy units", cells(0x140a2c, 4), "741,761,762,0") eq("party tiles", cells(0x140cc0, 7) .. ";" .. cells(0x140cca, 7), "2,1,3,2,1,3,0;1,1,1,2,2,2,0") if where ~= "list" then local map = "0000000000000/0222221ddddd0/0202020d0d0d0/0222220ddddd0/0000000001000/0ddddddddddd0/0d0d0d0d0d0d0/0ddddddddddd0/0d0d0d0d0d0d0/0ddddddddddd0/0000000000000" eq("size", g[0x4287] .. "x" .. g[0x4288], "6x5") eq("the map", grid(0x378e), map) if where == "field" then eq("the live map", grid(0x4fde5), map) eq("on the field", g[0x428c], 1) end end return "stage 40 holds the file's values (" .. where .. ")" end
+lua return check("list")
+shot kamidori-fixed-floor-list
+
+# The party screen: the map loaders have run too, and the six tiles the file names are offered.
+click 902 312
+wait 2
+settle timeout=10
+expect script=ORGANIZE
+lua return check("party")
+click 332 91                                                     # four characters, onto the file's tiles
+wait 0.7
+click 472 91
+wait 0.7
+click 612 91
+wait 0.7
+click 332 158
+wait 0.7
+shot kamidori-fixed-floor-party
+click 125 81                                                     # 探索開始
+wait 3
+settle timeout=20
+click 512 400                                                    # the objectives' panel
+wait 2
+wait-state script=FIELD waiting=menu timeout=30
+lua return check("field")
+shot kamidori-fixed-floor-field
+
+# The floor's SAVE (slot 030), then the title.
+click 730 25                                                     # SAVE
+wait-state script=SAVE timeout=30
+wait 1
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030
+wait 1.5
+click 470 298                                                    # セーブしますか？ -> はい
+wait-state script=FIELD waiting=menu timeout=30
+wait 1
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120
+wait 4
+
+# The save made on the floor: the game runs its loaders again on the way back to the field, and the file's stage and
+# map are applied after them.
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030
+wait 1.5
+click 470 298                                                    # はい
+wait 4
+wait-state script=FIELD waiting=menu timeout=60
+wait 1
+lua function check(where) local g, gs = maid.vm.g, maid.vm.gs local function eq(what, got, want) assert(got == want, what .. ": " .. tostring(got) .. ", not " .. tostring(want)) end local function cells(first, n) local t = {} for i = 1, n do t[i] = g[first + i] end return table.concat(t, ",") end local function grid(first) local rows = {} for r = 1, 11 do local row = {} for c = 1, 13 do row[c] = string.format("%x", g[first + r * 53 + c]) end rows[r] = table.concat(row) end return table.concat(rows, "/") end eq("the current stage", g[0x378b], 40) eq("backgrounds", cells(0x140413, 2), "13339,13340") eq("bgm", g[0x140417], 14) eq("the goal's slot", g[0x14041d], 2) eq("description", gs[0x24ab] .. gs[0x24ac] .. gs[0x24ad] .. gs[0x24ae], "鉱脈の外れに残された、古い試掘の跡。三つの部屋しかない小さな坑道だが、奥には魔物が棲みついている。") eq("objectives", gs[0x249f] .. "/" .. gs[0x24a2] .. "/" .. gs[0x24a3], "奥の拠点の制圧/自軍拠点の陥落/味方ユニットの全滅") eq("reward row 1", gs[0x24b0], "ステージクリア") eq("object types", cells(0x1404aa, 4), "1,1,8,0") eq("enemy units", cells(0x140a2c, 4), "741,761,762,0") eq("party tiles", cells(0x140cc0, 7) .. ";" .. cells(0x140cca, 7), "2,1,3,2,1,3,0;1,1,1,2,2,2,0") if where ~= "list" then local map = "0000000000000/0222221ddddd0/0202020d0d0d0/0222220ddddd0/0000000001000/0ddddddddddd0/0d0d0d0d0d0d0/0ddddddddddd0/0d0d0d0d0d0d0/0ddddddddddd0/0000000000000" eq("size", g[0x4287] .. "x" .. g[0x4288], "6x5") eq("the map", grid(0x378e), map) if where == "field" then eq("the live map", grid(0x4fde5), map) eq("on the field", g[0x428c], 1) end end return "stage 40 holds the file's values (" .. where .. ")" end
+lua return check("field")
+shot kamidori-fixed-floor-loaded

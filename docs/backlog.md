@@ -437,13 +437,26 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   whether the game offers such a route (the menu of an event scene during a floor, for one). Himegari's INIT2 runs
   no stage loader. Done when a driven run shows that no such save can be made, or shows one, and the game guide then
   says what a handler on `kamidori.stage.loaded` does about it.
-- **A new stage cannot be written as data (Kamidori, found 2026-12-01).** `kamidori.tables` takes a new
-  `stage_catalog` entry, and under the `stage` scope a stage's objects, enemies and reward texts, but it has no
-  table for the stage's header (the victory and defeat cells, BGM, textures, objective and description texts), the
-  party's tiles or the floor's map. `example.kamidori-random-dungeon` writes those from Lua, which suits a floor
-  drawn at random and is more than a fixed floor should need. Done when the scope has tables for the header and the
-  party's tiles, a data file has a form for a map, and a data-only example adds a floor that the stage list, the
-  party screen, the field and a load all show, which needs the item above.
+- **A whole stage as data, and events at every run of the loaders, are Kamidori's alone (2026-12-02).**
+  `kamidori-base` 1.4 raises an event after every run of the map's and the stage's loaders and has tables for a whole
+  stage (`superpowers/specs/2026-12-02-mod-stages-design.md`), so one data file adds a fixed floor
+  (`example.kamidori-fixed-floor`). The other base mods were left as they were. Each applies its scope's part at one
+  event of the played stage, floor, map or battle field (`<game>.stage.loaded` and its like), and none has been
+  surveyed for the four things Kamidori needed: every script that runs the scope's loaders (a preview, a party
+  screen, an information screen, the boot's rebuild at a load), with a point after each; which cells the loaders
+  leave to a stage they do not know, so that a table holds each; whether the map lies in the saved prefix and its
+  loader writes it whole (`saved = "as_built"`); and what a save keeps by the stage's id. Himegari's INIT2 runs no
+  stage loader, and its base mod has `stage_goal`, `stage_object` and `stage_map_texture` under the stage scope but no
+  header, party tiles or map. Done, for a game, when its guide says where its loaders run, its base mod raises an
+  event at each, and a data-only example adds a stage, floor or map that a driver scenario shows on every screen
+  that reads it and after a load.
+- **A data file cannot say that a save needs its mod (2026-12-02).** A mod with Lua marks a save as needing it
+  (`maid.save.needs_mod`, `docs/modding/lua.md`), and a load without the mod then warns by name. A data-only mod has
+  no Lua, so a save made on `example.kamidori-fixed-floor`'s stage and loaded without it still stops at the game's
+  error box (`SETMAPTEX@0x7`). The base mod could mark such a save for the file's mod, since it knows which stages a
+  file adds, but a mark names the mod that sets it, and a base mod is always there. Done when a design says how a
+  mark is set for another mod (or how a data file declares the state its saves need it in), and a save made on the
+  fixed floor warns by the example's name when loaded without it.
 - **A save made on a mod's stage loads into the game's error box without the mod (found 2026-12-01).** A save made
   on one of `example.kamidori-random-dungeon`'s floors and loaded without it stops in INIT2's rebuild
   (`SETMAPTEX@0x7`, 画像ファイル … の読み込みに失敗しました): the loaders wrote no stage, so there is no background

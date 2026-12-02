@@ -276,6 +276,15 @@ ran the same scenarios on native AGE.
   without the mod, where her definition is the game's own and her saved stats keep the edit.
   `kamidori-unit-stats.steps` loads the Kamidori workshop save (above) with the Kamidori one: ウィル (unit 1)
   joined long before, so his definition holds the edit and his saved stats the save's own.
+- `example.kamidori-fixed-floor` is one data file and nothing else: it adds a whole fixed stage to Kamidori,
+  忘れられた試掘坑 (stage 40, floor 40 of ユイドラ鉱脈), through `kamidori.tables`. The file gives the stage list's
+  entry, the stage's header (backdrops, BGM, what wins and loses it, the description), the objective and reward
+  texts, a map of three rooms as rows of the game's grid, the party's tiles, three objects and three enemies; its
+  comments say what each part is and what a new stage must set. `kamidori-base` applies the stage's tables each time
+  the game has run the stage's loaders and the map each time it has run the map's.
+  `tools/drive/scenarios/port/kamidori-fixed-floor.steps` shows the stage in the stage list, on the party screen, on
+  the field and after the load of a save made on it, and checks the game's cells against the file at each;
+  `DataPatchWorkspaceTests` runs the installed FIELD on it headless.
 - `example.kamidori-random-dungeon` is a larger mod, made on 2026-12-01 to see what a mod of several parts takes:
   five new floors in ユイドラ鉱脈 (stages 46 to 50, for levels 1 to 99 in five ranges) whose rooms, doors, enemies and
   treasure are drawn anew each time the party sets out. A `kamidori.tables` file adds the stage list's entries, a

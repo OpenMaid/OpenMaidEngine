@@ -131,13 +131,16 @@ Speakers come from `unit_speaker_names` (`enum speaker` in [`kamidori.adv`](../.
 ## Data edits
 
 A data file ([data files](../data-files.md)) changes the unit, item and skill tables, the quests, recipes,
-conditions, stage list, dig tables, character profiles, objectives and glossary, and each floor's enemies, with no
-Lua and no script. `kamidori-base` accepts the kind `kamidori.tables`. It applies each file's boot
-tables at `kamidori.data.layered`, after every layer has written them and before INIT2's own work reads them, and a
-stage's part at `kamidori.stage.layered`, each time the stage's loaders have run: on the way into the floor, on the
-party screen, for the stage list's preview, for INFO's 獲得地点 view, in the arena and at the load of a save made on
-the floor. This one changes the enemy unit 761
-(緑プテテット), which appears in the first stage; the comments give the game's own values:
+conditions, stage list, dig tables, character profiles, objectives and glossary, and each stage's own tables: its
+rules and texts, its objects and enemies, the party's tiles and the floor's map. So a file edits a stage of the game
+or adds a whole one ("A stage a file adds", below), with no Lua and no script. `kamidori-base` accepts the kind
+`kamidori.tables`. It applies each file's boot tables at `kamidori.data.layered`, after every layer has written them
+and before INIT2's own work reads them; a stage's part at `kamidori.stage.layered`, each time the stage's loaders
+have run: on the way into the floor, on the party screen, for the stage list's preview, for INFO's 獲得地点 view, in
+the arena and at the load of a save made on the floor; and a stage's map at `kamidori.map.layered`, each time the
+map's loaders have run: on the party screen, on the way in, and when the field is entered again after such a load.
+This one changes the enemy unit 761 (緑プテテット), which appears in the first stage; the comments give the game's
+own values:
 
 ```toml
 # data/slimes.toml; the manifest names it with [[data]] kind = "kamidori.tables", file = "slimes.toml"
@@ -169,8 +172,21 @@ drop_chance.drop_1 = 100   # 30
   | `object_type` | the map objects a floor places (OBINIT) | 0 to 99 | 50 |
   | `card` | the cards a floor's card points deal (CDINIT2) | 0 to 99 | 85 |
 
-  The stage list's table is `stage_catalog`, since `stage` names a floor's enemies and objective texts (below). A
-  field with a row takes its columns by the names the reference gives (`stats.max_hp`, `level_names.level_1`), and by
+  The stage list's table is `stage_catalog`, since `stage` names a stage's own tables, which a file reaches through
+  the stage's id (`stage.51.enemy.3`; stage ids 1 to 999, of which STINIT writes 1 to 968 and the appends up to 977):
+
+  | Under `stage.<id>` | What it holds | Records | Applied at |
+  |---|---|---|---|
+  | `header` | the stage's rules and settings: backdrops, BGM, turn limit, what wins and loses it, the description | `0` alone | `kamidori.stage.layered` |
+  | `goal` | the objective panel's texts | 0 (before the stage is cleared) and 1 (after) | `kamidori.stage.layered` |
+  | `reward` | the clear's reward rows: their texts and gates | 0 to 3 | `kamidori.stage.layered` |
+  | `object` | the map objects | 0 to 49, of which the game reads 1 to 49 | `kamidori.stage.layered` |
+  | `enemy` | the enemy slots | 0 to 29, of which the game reads 1 to 29 | `kamidori.stage.layered` |
+  | `ally` | the party's tiles and forced units | 0 to 9, of which the game reads 1 to 9 | `kamidori.stage.layered` |
+  | `map` | the floor's size in tiles | `0` alone | `kamidori.map.layered` |
+  | `map_row` | the floor's map, one record for each row of its grid | 0 to 52 | `kamidori.map.layered` |
+
+  A field with a row takes its columns by the names the reference gives (`stats.max_hp`, `level_names.level_1`), and by
   number only where a column has no name. The reference's `class_change` table, the block the title-change rules
   fill, is not one a file writes: `kamidori.tables` does not edit it, and the shape refuses it.
 - **The field's tables are not saved.** `element`, `terrain`, `object_type` and `card` lie past the saved prefix, and no
@@ -181,7 +197,9 @@ drop_chance.drop_1 = 100   # 30
   `visual_asset_id` is a movie, the animation FIELD plays when the card is dealt.
 - **Saved fields are refused:** `item.inventory_count`, `item.growth_exp`, `item.growth_level`,
   `item.costume_enhancement_grid` and `item.costume_gem_sockets`. They lie below the saved prefix, so a load would
-  bring the saved value back over the edit.
+  bring the saved value back over the edit. A stage's `map` and `map_row` lie below it too and are not refused: the
+  map's loaders write the whole map each time they run, and the file's map is applied after each run ("A stage's
+  map", below).
 - **The shape.** `kamidori-base` ships the kind's shape, `shapes/tables.schema.json`, generated from the same record
   map as the tables above ([data files](../data-files.md), "Shapes"). So the link, `omp check` and `omp build`
   refuse a table, field or column the reference does not name, a saved field, an id or a column out of range and a
@@ -189,8 +207,8 @@ drop_chance.drop_1 = 100   # 30
   copy, `kamidori.tables.schema.json`, and prints the `#:schema` line that points an editor at it. Text that code page
   932 cannot encode passes the shape; `kamidori-base` refuses it at the file's first delivery.
 - **A floor's enemies** are the `stage_enemy` table, which a file names through the stage: `stage.51.enemy.3` is
-  stage 51's enemy slot 3 (stage ids 1 to 999, of which STINIT writes 1 to 968 and the appends up to 977; slots 0 to
-  29, of which FIELD reads 1 to 29). Its fields are the reference's: `unit_id` (0 for an empty slot), `min_level`,
+  stage 51's enemy slot 3 (slots 0 to 29, of which FIELD reads 1 to 29). Its fields are the reference's: `unit_id`
+  (0 for an empty slot), `min_level`,
   `max_level`, `auto_level_scale_divisor`, the spawn (`spawn_tile_x` and `spawn_tile_y`, or `spawn_object_slot`),
   `faction_id`, `difficulty_mask`, `first_visit_only`, `random_selection_weight`, and four rows whose columns have no
   names and are given by number: `movement_routine_set_ids` and `battle_routine_set_ids` (columns 0 to 2),
@@ -219,13 +237,13 @@ drop_chance.drop_1 = 100   # 30
 - **The stage list's preview shows the edit.** The stage list (SELSTAGE) runs the loaders of the stage under its
   cursor for its preview, which lists the enemies whose gates pass, and `stage.previewed` is raised after them, so
   the preview shows a file's edit. That stage is not being played: nothing is placed, and the list runs them again
-  each time the cursor moves onto another stage. On an install whose SELSTAGE the point does not name,
-  `stage.previewed` is not raised: the report says so in a note, the part is still applied where the floor is played,
-  and the preview lists the floor's own enemies.
-- **INFO's 獲得地点 view reads no enemy.** To find the floors whose dig points yield an item, it runs every stage's
-  loaders and reads the stages' objects; it raises no event for those stages, so it reads each floor's own objects,
-  not a file's edit of them. Off a floor (INFO opened from the town or the workshop) it raises no event at all and
-  leaves `current_stage_id` at 1000.
+  each time the cursor moves onto another stage. On an install whose SELSTAGE the point does not name, neither
+  `stage.previewed` nor `stage.layered` is raised, and a file with a stage part is refused whole ("Each of the two is
+  raised at all its runs or not at all", below).
+- **INFO's 獲得地点 view reads a file's objects.** To find the floors whose dig points yield an item, it runs every
+  stage's loaders in turn and reads the stage's objects; `stage.layered` is raised after each stage's, so the search
+  finds a 採取 or 発掘 point a file adds or moves. It reads no enemy. On a floor it then runs the floor's own loaders
+  again; off a floor (INFO opened from the town or the workshop) it leaves `current_stage_id` at 1000.
 - **A floor's map objects** are the `stage_object` table, named through the stage as its enemies are:
   `stage.51.object.4` is stage 51's object slot 4 (slots 0 to 49, of which SETOBJ and SELSTAGE read 1 to 49). Its
   fields are the reference's: `type_id` (an OBINIT object type, 0 for an empty slot), `tile_x` and `tile_y`,
@@ -240,8 +258,52 @@ drop_chance.drop_1 = 100   # 30
   `stage.51.reward.2.condition_text` names the condition of stage 51's objective reward 2, in the order of
   `stage_catalog`'s `objective_money_rewards` and the other reward rows (records 0 to 3). STINIT writes records 1 to
   3 for each stage and leaves record 0 empty: AIM@`0x5b4` and STAGECLEAR@`0x8be` draw a fixed 占有率１００％ in its
-  place, so a text for record 0 shows nowhere. The part is applied with the stage's enemies, each time its loaders
-  run, and none of it is saved.
+  place, so a text for record 0 shows nowhere. `required_story_flags` (columns 0 and 1) are story flags a row needs
+  set before it counts as achieved (`FIELD@0xc9b3`). The part is applied with the stage's enemies, each time its
+  loaders run, and none of it is saved.
+- **A stage's header** is the one-record table `stage_header`: `stage.51.header.0`. Its fields are the reference's:
+  the backdrops (`background_texture_asset_ids`, columns 0 and 1), `map_tint_color`, `bgm_id`, the turn limit
+  (`turn_limit` and `turn_limit_outcome`, columns 0 and 1), `keep_conditions_on_revisit`, what wins the stage
+  (`victory_capture_object_slots`, columns 0 to 2: object slots to take; `victory_defeat_unit`; `victory_story_flag`)
+  and what loses it (`defeat_base_loss_mode`, `defeat_story_flag`), `faction_alliance` (columns 0 to 4),
+  `first_visit_party_restriction`, the ground textures (`map_texture_asset_overrides`, columns 0 to 19; a value below
+  zero is the game's own texture for the slot) and `description_lines` (columns 0 to 3, the stage list's text).
+- **The objective panel's texts** are `stage_goal`: `stage.51.goal.0.texts` before the stage is cleared and
+  `stage.51.goal.1.texts` after, each with columns 0 to 2 for the ways to win and 3 to 5 for the ways to lose.
+- **The party's tiles** are `stage_ally`: `stage.51.ally.1` is the first slot the party screen offers (slots 1 to 9; a
+  slot with no tile is not offered). `start_tile_x` and `start_tile_y` are the tile, `forced_unit_id` and
+  `forced_first_visit_only` put a character there, and `slot_required_story_flags` and
+  `slot_forbidden_story_flags` (columns 0 to 4) gate the slot.
+- **A stage's map** is two tables. `stage.51.map.0` gives `width` and `height` in tiles, and `stage.51.map_row.<y>`
+  is row `y` of the game's own grid, whose `cells` names the columns it sets. The grid is doubled: tile (x, y), each
+  from 1, is cell `[2y][2x]`, and the cell between two tiles is the edge they share, which holds 0 for a wall, 1 for
+  a door, or the tiles' terrain (a `terrain` id) to leave them open to each other. So a floor of 6 by 5 tiles has
+  its tiles on the even rows 2 to 10 and the even columns 2 to 12, as the game's own maps do (they fill rows 1 to
+  twice the height and columns 1 to twice the width); row 0 and column 0 stay 0. The map's loaders zero the whole
+  grid before they write a floor, and write nothing for a floor they do not know, so a file that adds a stage names
+  only the cells that are not walls:
+
+  ```toml
+  [stage.40.map.0]
+  width = 6
+  height = 5
+
+  [stage.40.map_row.2]                     # the first row of tiles: three of terrain 2, a door, three of terrain 13
+  cells = { 2 = 2, 3 = 2, 4 = 2, 5 = 2, 6 = 2, 7 = 1, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+  ```
+
+  The map is named by the stage, as the rest is, although the game's loaders find a map by its labyrinth and floor
+  number. A file that edits a cell of one of the game's maps names that cell alone, and the rest stays the loader's.
+- **What a save keeps of them.** None of `header`, `goal`, `ally`, `object`, `enemy` and `reward` is saved: the
+  game runs the stage's loaders again at a load, and the part is applied after them. A save does hold the map and
+  its size, as the last run of the map's loaders and the file left them, and two copies FIELD makes on the way in:
+  the live map the party plays on (the map copied whole at a floor's start, `FIELD@0x69e`; digging changes it
+  after) and each placed character's tile. So an edit of `ally` reaches the next time the party sets out, and an
+  edit of the map changes a floor in play only where the game restores a cell from the map (RESETLAND).
+- **A cleared stage's conditions.** When a cleared stage is entered again and its `keep_conditions_on_revisit` is 0,
+  FIELD and INFO replace `header`'s seven condition cells (`victory_capture_object_slots` to `defeat_story_flag`)
+  with the game's own revisit rule (`FIELD@0x556`, `INFO3@0xd43`), after the part is applied. A stage that keeps its
+  own conditions sets it to 1.
 - **A character keeps a copy of its definition.** When a unit joins, UNITECH copies part of its definition into the
   character's saved state ([Kamidori's data tables](../../kamidori-data-tables.md), "Runtime character state"), which
   the game uses from then on. An edit to these fields reaches a character who joins after it, not one who has joined,
@@ -457,11 +519,23 @@ every append's. Each point lists both installs' scripts, which put it at the sam
   town or the world map. The game enters that script again when a load restores a save made on a floor the list
   led to (`maid.session.restoring` is true and `party_on_field` is set): a handler that prepares a new visit skips
   that. The [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/) uses all three.
-- **A stage a mod adds.** `stage_catalog` takes a new entry at a free stage id, with a free floor number of its
-  labyrinth, and the stage list shows it once the game finds it open (its `required_story_flags`, for one). The game's loaders write nothing
-  for it, and `kamidori.tables` has tables for a stage's objects, enemies and reward texts only, so the map, the
-  stage's rules and texts and the party's tiles are written from Lua, as the same example does. The save keeps what
-  the party did on a stage by its id
+- **A stage a file adds.** A data file holds a whole stage. `stage_catalog` takes its entry at a free stage id, with
+  a free floor number of its labyrinth, and the stage list shows it once the game finds it open (its
+  `required_story_flags`, for one). The game's loaders write nothing for the stage, so the file sets all of it under
+  `stage.<id>`: `header`, `goal`, `reward`, `object`, `enemy`, `ally`, `map` and `map_row` ("Data edits", above). The
+  [fixed floor example](../../../oms/examples/mods/example.kamidori-fixed-floor/) is one such file and nothing else.
+- **What a new stage must set.** STINIT clears a stage's slots and most of its header before it writes a stage, and
+  leaves seven things as the last stage wrote them: `header`'s `bgm_id`, `map_tint_color`,
+  `keep_conditions_on_revisit`, `first_visit_party_restriction` and `description_lines`, `goal`'s `texts` and
+  `reward`'s `condition_text`. A file sets each of them, the empty lines too (`""`), or the stage shows another
+  stage's. It also needs its backdrops (`background_texture_asset_ids`; the game stops at its error box when it
+  cannot read one), a way to win (`victory_capture_object_slots`, for one), a `difficulty_mask` on each object and
+  enemy (7 for every difficulty), and at least one `ally` tile inside the map. A 拠点 (object type 1) is the party's
+  when its `primary_param` is 1, and its `base_value` is what `defeat_base_loss_mode` 2 and 3 count.
+- **A stage from Lua.** A handler writes the same tables where a file cannot say what they hold: a layout drawn at
+  random, for one, as the [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/)
+  does at `map.layered` and `stage.layered`.
+- **A save on a stage a mod adds.** The save keeps what the party did on a stage by its id
   ([Kamidori's data tables](../../kamidori-data-tables.md), "Per-stage persistence" and "Winning, losing and
   withdrawing"), and a save made on such a floor cannot be loaded without the mod: the game stops at its error box
   for the stage's missing background.
@@ -493,6 +567,7 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 | [example.kamidori-double-exp-event](../../../oms/examples/mods/example.kamidori-double-exp-event/) | a Lua subscriber of `kamidori.experience.award`, without `vm` |
 | [example.kamidori-stage-enemies](../../../oms/examples/mods/example.kamidori-stage-enemies/) | a data file that edits two floors' enemy slots, applied at `kamidori.stage.layered`; `example.kamidori-stage-enemies-mistake` is its twin with a mistake no shape can say (a unit name code page 932 cannot encode), which the link takes and the boot reports; the driver's [port scenarios](../../../tools/drive/scenarios/port/) `kamidori-stage-enemies*` drive both through the stage list's preview, INFO's 獲得地点 view, a floor save and its load with the mod and without |
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
+| [example.kamidori-fixed-floor](../../../oms/examples/mods/example.kamidori-fixed-floor/) | a data file alone that adds a whole stage, 忘れられた試掘坑 in ユイドラ鉱脈: its stage list entry, header, texts, map of three rooms, party tiles, objects and enemies; the [kamidori-fixed-floor](../../../tools/drive/scenarios/port/kamidori-fixed-floor.steps) scenario shows it in the stage list, on the party screen, on the field and after the load of a save made on it |
 | [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file adds the stage list's entries, a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when

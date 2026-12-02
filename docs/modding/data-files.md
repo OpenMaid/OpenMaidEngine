@@ -121,7 +121,10 @@ experience_reward = 999      # a field with one value for each record
   code page (932) can encode.
 - **Every edit is an assignment.** A later file's value replaces an earlier one's, so the mod later in the load
   order wins.
-- **A field the save holds is refused,** by name: a load would bring the saved value back over the edit.
+- **A field the save holds is refused,** by name: a load would bring the saved value back over the edit. The one
+  exception is a table whose cells the save holds and the game builds whole again each time some part of it runs (a
+  floor's map, in a game that saves it). The base mod applies a file's part after each of those runs, so the edit
+  holds, and a save keeps the table as the last run and the file left it. The game's guide names such tables.
 - **A stage's table is named through its stage.** The stage's loaders write the enemy table afresh for each stage,
   so a file gives each stage's slots under its id, and the table's short name, which the reference's "Scope stage"
   lists:
@@ -131,19 +134,21 @@ experience_reward = 999      # a field with one value for each record
   unit_id = 40
   ```
 
-  The stage id is decimal, from 1 to 999; an id that no stage has is taken and never applied. The table's own name
-  at the top level (`stage_enemy.3`) is refused with this spelling. The base mod writes stage 12's part at
-  `<game>.stage.loaded` each time that event is raised for stage 12: at the stage's start, before the game places
-  the enemies, and each time the game runs the stage's loaders again during it, so the edit holds through the stage.
-  A game's base mod may write the part at another event too, where a screen runs a stage's loaders to show the stage
-  without playing it; the game's guide names such events. A boot's part and a stage's may share a file. A game whose
-  tables are written for something other than a stage (a world, a battle field) has a scope of that name instead,
-  named the same way; the game's guide gives its ids and its events.
+  The stage id is decimal, from 1 to 999; an id that no stage of the game has is taken, and is applied only if
+  something runs the loaders for it (a stage a file adds, where the game's guide says a file can hold one). The
+  table's own name at the top level (`stage_enemy.3`) is refused with this spelling. The base mod writes stage 12's
+  part each time its stage event is raised for stage 12: at the stage's start, before the game places the enemies,
+  and each time the game runs the stage's loaders again during it, so the edit holds through the stage. The event is
+  `<game>.stage.loaded` unless the game's guide names another: a game whose screens run a stage's loaders to show
+  the stage without playing it may have one event for every run. A scope's tables need not share an event (a stage's
+  map may have its own), and the reference's "Scope" section and the game's guide say which table is applied
+  where. A boot's part and a stage's may share a file. A game whose tables are written for something other than a
+  stage (a world, a battle field) has a scope of that name instead, named the same way; the game's guide gives its
+  ids and its events.
 - **A file with a part at an event this install does not raise is refused whole,** rather than applied in part. When
-  `<game>.stage.loaded` is not raised (a script revision its point does not name), a file with a stage part applies
-  nothing, and says why: `stage.12.enemy: stage_enemy is applied at <game>.stage.loaded, which this install does not
-  raise`. A file of the boot's tables alone is applied. An event that only shows a stage refuses nothing when it is
-  not raised: the part is applied where the stage is played, and the screen shows the stage's own values.
+  the stage's event is not raised (a script revision one of its points does not name), a file with a stage part
+  applies nothing, and says why: `stage.12.enemy: stage_enemy is applied at <game>.stage.loaded, which this install
+  does not raise`. A file of the boot's tables alone is applied.
 - **Most mistakes stop the link.** The base mod ships the kind's shape (below, "Shapes"), so a table, field or
   column it does not have, a saved field, an id out of range, a hexadecimal id and a value of the wrong kind are link
   errors, with the file's line, in `omp check` and before the game starts. The check does not look under a key it

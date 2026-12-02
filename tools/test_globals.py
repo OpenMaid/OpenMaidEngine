@@ -241,6 +241,12 @@ def test_tables_lint():
                    "'dup': defined twice", "field 'Level' must be", "'unbuilt': built_by must be",
                    "'loud': built_by must be"):
         check(any(needle in e for e in errors), f"lint_tables flags {needle!r}")
+    # saved = "as_built" (mod stages spec §3.3): the one value, and the table's JSON carries it.
+    built = [{**good[0], "saved": "as_built"}]
+    check(G.lint_tables(built, entries) == [] and G.table_json(built[0])["saved"] == "as_built"
+          and "saved" not in G.table_json(good[0]), "a table that says saved = \"as_built\" lints clean and keeps it")
+    errors = G.lint_tables([{**good[0], "saved": "always"}, {**good[0], "name": "other", "saved": True}], entries)
+    check(sum("the one value is \"as_built\"" in e for e in errors) == 2, f"lint_tables flags another saved ({errors})")
     # A block the game keeps one of: a scalar is its one record's cell, a 1-D array its one record's row.
     one = {("G", 0x70): {**base, "_addr": 0x70, "name": "bonus_level", "type": "int"},
            ("GS", 0x70): {**base, "_addr": 0x70, "name": "bonus_title", "type": "string"},
@@ -554,7 +560,9 @@ def test_scopes_lint():
         "globals.toml": [("stage", 1, 999, {"enemy": "stage_enemy", "goal": "stage_goal", "object": "stage_object",
                                             "texture": "stage_map_texture"})],
         "globals-kamidori.toml": [("stage", 1, 999, {"enemy": "stage_enemy", "reward": "stage_reward",
-                                                     "object": "stage_object"})],
+                                                     "object": "stage_object", "header": "stage_header",
+                                                     "goal": "stage_goal", "ally": "stage_ally", "map": "stage_map",
+                                                     "map_row": "stage_map_row"})],
         "globals-arterial.toml": [("area", 1, 299, {"point": "area_point", "route": "area_route", "unit": "area_unit"})],
         "globals-verita.toml": [("dungeon", 1, 49, {"block": "map_block"}), ("war_stage", 1, 5, {"unit": "war_unit"}),
                                 ("town", 50, 63, {"site": "town_site"}), ("puzzle", 1, 14, {"block": "puzzle_block"})],

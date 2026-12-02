@@ -352,6 +352,63 @@ public sealed partial class DataPatchWorkspaceTests
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "kamidori")]
+    public void TheFixedFloorExampleIsAWholeStageOnTheInstalledField()
+    {
+        // Mod stages design (2026-12-02), §3: example.kamidori-fixed-floor is a data file alone, and stage 40 is a
+        // stage no loader of the game writes. FIELD runs the map's loaders and the stage's, kamidori-base applies the
+        // file's map at kamidori.map.layered and its stage tables at kamidori.stage.layered, and FIELD goes on with
+        // them: it copies the map into the live grid and places the file's enemies.
+        GateGame game = Game("kamidori");
+        const int Stage = 40;
+        long At(GameSession session, string global, int index) => session.Globals.GetValueOrDefault(Cell("kamidori", global, index));
+        GameSession plain = AtStageStart(game, null, Stage, out _);
+        Assert.Equal((0L, 0L, 0L), (At(plain, "stage_enemy_unit_id", 1), At(plain, "floor_terrain_template", 2 * 53 + 2),
+                                    At(plain, "current_floor_width_tiles", 0)));
+
+        ModPackage example = ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.kamidori-fixed-floor"));
+        _opened.Add(example);
+        Assert.True(example.Manifest.Lua is null && example.Layout.Scripts.Count == 0 && example.Layout.Patches.Count == 0,
+                    "the example is a data file alone");
+        ModLinkResult linked = LinkedInOrder(game.Base, example);
+        GameSession session = AtStageStart(game, linked, Stage);
+
+        // The header, the texts, the slots and the party's tiles, as the file gives them.
+        Assert.Equal((13339L, 13340L, 14L, 2L, 2L),
+                     (At(session, "stage_background_texture_asset_ids", 0), At(session, "stage_background_texture_asset_ids", 1),
+                      At(session, "stage_bgm_id", 0), At(session, "stage_victory_capture_object_slots", 0),
+                      At(session, "stage_defeat_base_loss_mode", 0)));
+        Assert.Equal("鉱脈の外れに残された、古い試掘の跡。", session.GlobalStrings.GetValueOrDefault(Cell("kamidori", "stage_description_lines", 0)));
+        Assert.Equal("奥の拠点の制圧", session.GlobalStrings.GetValueOrDefault(Cell("kamidori", "stage_objective_texts", 0)));
+        Assert.Equal("自軍拠点の陥落", session.GlobalStrings.GetValueOrDefault(Cell("kamidori", "stage_objective_texts", 6 + 3)));
+        Assert.Equal("ステージクリア", session.GlobalStrings.GetValueOrDefault(Cell("kamidori", "stage_reward_condition_texts", 1)));
+        Assert.Equal([1L, 1L, 8L, 0L], Enumerable.Range(1, 4).Select(slot => At(session, "stage_object_type_id", slot)));
+        Assert.Equal([741L, 761L, 762L, 0L], Enumerable.Range(1, 4).Select(slot => At(session, "stage_enemy_unit_id", slot)));
+        Assert.Equal([(2L, 1L), (1L, 1L), (3L, 1L), (2L, 2L), (1L, 2L), (3L, 2L), (0L, 0L)],
+                     Enumerable.Range(1, 7).Select(slot => (At(session, "stage_ally_start_tile_x", slot), At(session, "stage_ally_start_tile_y", slot))));
+
+        // The map: its size, and the grid's first rows in the template and in the live grid FIELD copied it into. Row 2
+        // is the first row of tiles (room A's terrain 2, the door, room B's terrain 13), row 5 the door into room C.
+        Assert.Equal((6L, 5L), (At(session, "current_floor_width_tiles", 0), At(session, "current_floor_height_tiles", 0)));
+        foreach (string grid in new[] { "floor_terrain_template", "current_floor_terrain_grid" })
+        {
+            long[] Row(int row) => Enumerable.Range(1, 13).Select(column => At(session, grid, row * 53 + column)).ToArray();
+            Assert.Equal([0L, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], Row(1));
+            Assert.Equal([0L, 2, 2, 2, 2, 2, 1, 13, 13, 13, 13, 13, 0], Row(2));
+            Assert.Equal([0L, 2, 0, 2, 0, 2, 0, 13, 0, 13, 0, 13, 0], Row(3));
+            Assert.Equal([0L, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], Row(5));
+            Assert.Equal([0L, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 0], Row(10));
+            Assert.Equal([0L, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], Row(11));
+        }
+        // FIELD placed the file's three enemies, none of them in a spawner's pool.
+        long[] placed = PlacedEnemies("kamidori", session);
+        Assert.Contains(741, placed);
+        Assert.Contains(761, placed);
+        Assert.Contains(762, placed);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kamidori")]
     public void WhereOneRunOfTheStageLoadersIsNotKnownStageLayeredIsNotRaisedAndAStagePartIsRefusedWhole()
     {
         // An install whose SELSTAGE no point names: kamidori.stage.layered names the list's preview among its points,

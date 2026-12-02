@@ -978,6 +978,17 @@ Stage header:
 | reward-gating flags | `0x140424[4×2]` |
 | objective strings / description / reward texts | `0x249f[2×6]` / `0x24ab[4]` / `0x24af[4]` |
 
+**What a run clears.** The base STINIT opens by zeroing the stage's cells (STINIT@`0x0` to `0x109`): the victory and
+defeat block, the turn limit and its outcome, the reward-gating flags, the alliances, both background textures, the
+texture overrides, and every array of the object, enemy and ally slots. Then the guard for `current_stage_id` writes
+the stage. Seven things it does not zero, and each of its stages sets them: the tint (`0x140416`), the BGM
+(`0x140417`), `stage_keep_conditions_on_revisit` (`0x14041c`), `stage_first_visit_party_restriction` (`0x140431`), and
+the three string arrays (objective strings, description, reward texts). For a stage id no guard knows, a run therefore
+leaves the slots and rules empty and those seven as the last stage loaded left them. The registry's tables
+`stage_header`, `stage_goal`, `stage_ally`, `stage_object`, `stage_enemy` and `stage_reward`, under the `stage` scope,
+cover every one of these cells, so a data file can hold a stage no guard knows (`modding/games/kamidori.md`, "A stage
+a file adds").
+
 The reward texts (`stage_reward_condition_texts`, the registry's `stage_reward` table under the `stage` scope) name the
 condition each of the four objective rewards is given for, in the order of the reward slots: STINIT writes rows 1 to
 3 for each stage (ステージクリア, 全ての出撃門占有, …) and leaves row 0 empty, where AIM@`0x5b4` and
