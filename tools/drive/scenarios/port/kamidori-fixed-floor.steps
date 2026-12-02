@@ -10,7 +10,8 @@
 # check() reads cells by number (the console has no base mod): the current stage 0x378b, the stage's header, objects,
 # enemies and party tiles from 0x140414, its texts from 0x249f, the map's template 0x378e with its size 0x4287 and
 # 0x4288, and the live map 0x4fde5. The console's session ends at a load, so check() is defined after each.
-# The field's idle loop is waited for by its script, as kamidori-random-dungeon.steps says.
+# The workshop's, the town's and the field's idle loops are waited for by their scripts, as
+# kamidori-random-dungeon.steps says.
 # The save is slot 019 of the clean install: ウィル's workshop when シセティカ湖 has just opened (the sandbox k1clean of
 # the main checkout holds it; the repository does not ship it), where ユイドラ鉱脈 is open and four characters can be
 # fielded. Run on a new sandbox seeded with k1clean:
@@ -29,10 +30,10 @@ wait 1.5
 click 360 525                                                    # slot 019: the workshop
 wait 1.5
 click 470 298                                                    # はい
-wait-state top=STUDIO@0x424 waiting=menu timeout=30
+wait-state script=STUDIO waiting=menu timeout=30
 wait 1
 click 125 235                                                    # 街へ行く
-wait-state top=TOWN@0x2df waiting=menu timeout=30
+wait-state script=TOWN waiting=menu timeout=30
 wait 1
 click 914 100                                                    # ユイドラ鉱脈: its stage list
 wait-state script=SELSTAGE waiting=menu timeout=30

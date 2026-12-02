@@ -1812,8 +1812,12 @@ map's *next* `page_start_offset`. Example: SC0000 page 3 waits at `0x8a6` and re
 reads the frame stack through `g_pEngineCtx@0x5c6020` and the `engine-ctx.toml` frame fields; `waiting` is not
 available there. An idle loop reads wherever each target is when asked: Kamidori's title loop reads `TITLE@0xf8`, its
 `sleep 0x1`, natively and `TITLE@0x9ab`, after `present-frame`, on the port, and 珊海王の円環's choices idle in BUNKI's
-`sleep 0x1` loop, at `0x2ac` natively and `0x2af`, the instruction past it, on the port. Scenarios check such loops
-with `script=`.
+`sleep 0x1` loop, at `0x2ac` natively and `0x2af`, the instruction past it, on the port. The port itself reads a
+menu's loop at two positions, since it looks at the engine once a frame: past the loop's sleep, or past the
+`present-frame` of the loop's mouse callback (Kamidori's town: `TOWN@0x2df` and `TOWN@0x2e6`). At a raised `speed`
+on a 60 Hz display it is the callback's at every look, so a wait for the sleep's position times out there. Scenarios
+check such loops with `script=`, and with `waiting=menu` on the port (the backlog, "A driven scenario cannot name a
+menu's own idle loop by one condition", has what that cannot say).
 
 **Saves.** Both targets keep the native profile layout (`SYS4REG.INI`, `SAVE\`) in `sandbox/<name>/`, so one
 target's sandbox can seed the other's.

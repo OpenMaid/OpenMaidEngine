@@ -12,9 +12,12 @@
 # A console step marks the first layout (a field the mod does not read), which is how the later steps tell it from
 # the second. The goal is not walked to: a console step gives the party its 拠点, and the turn's end finds it taken.
 # rand-seed makes the run's draws the same every time, so the second layout differs from the first in every run.
-# The field's idle loop is waited for by its script, not by its sleep (FIELD@0x1495) as the scenarios at normal speed
-# do: at speed 4 the loop's 50 ms callback presents a frame every 12.5 ms, so on a 60 Hz display the engine is found at
-# the callback's present-frame (FIELD@0xc53c) every time and never at the sleep.
+# The workshop's, the town's and the field's idle loops are waited for by their scripts, not by their sleeps
+# (STUDIO@0x424, TOWN@0x2df, FIELD@0x1495) as the scenarios at normal speed do. The port looks at the engine once a
+# frame, and at speed 4 a loop's 50 ms callback presents a frame every 12.5 ms: where the port's frames come at a
+# display's 60 Hz the engine is found at the callback's present-frame (STUDIO@0x42b, TOWN@0x2e6, FIELD@0xc53c) at
+# every look and never at the sleep, and where they come faster it is found at either. The title's wait is at its
+# callback's present-frame (TITLE@0x9ab), which both find.
 # The save is slot 019 of the clean install: ウィル's workshop when シセティカ湖 has just opened (the sandbox k1clean of
 # the main checkout holds it; the repository does not ship it), where ユイドラ鉱脈 is open and four characters can be
 # fielded. Run on a new sandbox seeded with k1clean:
@@ -34,10 +37,10 @@ wait 1.5
 click 360 525                                                    # slot 019: the workshop
 wait 1.5
 click 470 298                                                    # はい
-wait-state top=STUDIO@0x424 waiting=menu timeout=30
+wait-state script=STUDIO waiting=menu timeout=30
 wait 1
 click 125 235                                                    # 街へ行く
-wait-state top=TOWN@0x2df waiting=menu timeout=30
+wait-state script=TOWN waiting=menu timeout=30
 wait 1
 click 914 100                                                    # ユイドラ鉱脈: its stage list
 wait-state script=SELSTAGE waiting=menu timeout=30
@@ -96,7 +99,7 @@ click 950 40                                                     # the turn's en
 wait-state script=STAGECLEAR waiting=menu timeout=60
 wait 2
 shot kamidori-random-dungeon-clear
-wait-state top=TOWN@0x2df waiting=menu click=screen.next every=2 timeout=60
+wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
 lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = string.format("money=+%d cleared=%d reward=%d", game.g.player_money - money, game.table("stage_cleared_flags")[46], game.table("stage_objective_reward_state")[46][1]) assert(got == "money=+500 cleared=1 reward=3", got) return got
 
 # The stage list again: the layout the party set out on is spent, so the floor has another, and the game's memory of
@@ -137,7 +140,7 @@ click 448 298                                                    # はい
 wait-state script=STAGECLEAR waiting=menu timeout=60
 wait 2
 shot kamidori-random-dungeon-withdrawn
-wait-state top=TOWN@0x2df waiting=menu click=screen.next every=2 timeout=60
+wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
 lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = game.g.player_money - money assert(got == 500, "paid " .. got) return got
 
 # Back to the title and the save made on the first layout: the party stands on the first layout again.

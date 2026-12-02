@@ -57,5 +57,5 @@ wait 1.5
 click 360 525                                                    # slot 019: the workshop
 wait 1.5
 click 470 298                                                    # はい
-wait-state top=STUDIO@0x424 waiting=menu timeout=30
+wait-state script=STUDIO waiting=menu timeout=30                 # by its script: kamidori-random-dungeon.steps says why
 dialogs

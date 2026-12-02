@@ -268,6 +268,20 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   (`ShellServices.OpenSaveNeeds`). A warning that names a file or a script's text in Japanese has the same fate.
   Done when the port's waits send a warning where its other log lines go, and a warning with Japanese text reads in
   the log.
+- **A driven scenario cannot name a menu's own idle loop by one condition (found 2026-12-02).** A script-polled menu
+  loops on a short sleep while its 50 ms mouse callback presents a frame, and the port's driver looks at the engine
+  once a frame (`Main._Process`, `DriveServer.Pump`). At a raised `speed` the callback comes round sooner than a
+  60 Hz frame, so the engine is found at the callback's present-frame at every look; where the port's frames come
+  faster it is found at the sleep too. A wait for the sleep's position (`wait-state top=TOWN@0x2df waiting=menu`)
+  therefore passed in most runs at `speed 4` and timed out in one: `kamidori-fixed-floor.steps`, at the step that
+  passed in `kamidori-random-dungeon.steps` minutes later. The three scenarios of the mod-stages design now wait by
+  `script=TOWN waiting=menu`, which holds at both positions, and no other committed scenario waits for a menu's sleep
+  at a raised speed. But `script=` matches any frame of the stack, so it cannot say "this script's own loop" where
+  the script is still on the stack under a menu it called: the title's waits stay at its callback's present-frame
+  (`top=TITLE@0x9ab`), which every run so far has found. Done when the step language has a condition for the
+  innermost frame's script without an offset (the wire's condition, on both targets:
+  `superpowers/specs/2026-11-03-game-driving-design.md`), or the port reports one position for a menu's wait, and
+  the tools reference says which to use.
 
 ## Architecture
 
