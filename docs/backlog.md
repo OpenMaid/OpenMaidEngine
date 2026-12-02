@@ -635,6 +635,36 @@ test's results: `localization-import-test.md`. The future work spec §17 lists s
   `tools/drive/scenarios/geometry/` reaches a stat box screen and an item table on both targets, with their regions
   in `text_geometry_compare.py`, and passes, or each difference is explained.
 
+The next three were found on 2026-12-02, when the random dungeon example
+(`oms/examples/mods/example.kamidori-random-dungeon/`) was given an English catalog for the text its data file adds.
+The user had asked whether such a file should hold keys, with a catalog for every language, Japanese included, and
+left the choice open; the example keeps Japanese text as the source, for the first item's reason.
+
+- **Text a mod adds can be read in Japanese only if it is written in Japanese.** A catalog entry is found by its
+  source text, and the source language takes no catalog: `ja` is refused as a `[[language]]` tag and as a `text/`
+  folder (`TextCatalogFileReader.ReadLanguage`, `ModLayout`). So what a mod's data file or script holds is what a
+  Japanese reader sees, and what a reader sees in every language the mod has no entry for. Two things follow. A mod
+  cannot write a key (`tunnels.floor1.name`) and give each language its text, since the key would be on screen in
+  Japanese. And a mod whose author writes English, with English text in its tables, can be translated into French
+  and not into the game's own language. Done when it is decided whether a package may give text for the source
+  language to strings a mod adds (and whether every language's fallback then ends at that text and not at the raw
+  string), and that is built or the language packages guide says why not. The game's own strings need no such
+  catalog and should not get one: they are the source.
+- **The text tools know the installed scripts only.** `omp text extract` writes its templates from the install's
+  scripts, and the link and `omp text check` test an entry's source against the same scripts. Text a stack adds is
+  outside both: a data file's strings, a mod's own scripts, what Lua writes. The dungeon's 17 entries therefore get
+  the note "17 entries match nothing in the installed scripts" at every link and a warning from `omp text check`,
+  and their sources were copied by hand from `data/stages.toml`. Done when `extract` can write templates for the
+  text of a stack's mods, and an entry whose source a data file or a script of the stack holds is not reported.
+  What Lua composes stays out of reach; the guide says so then.
+- **A mod's texts outside the game's drawing have one language.** The reason a mod gives `maid.save.needs_mod`, and
+  its manifest's `name` and `description`, are shown as written: the port's question about a save that needs a mod
+  shows the name and the reason, and a list of mods shows the name and the description. Lua cannot read the port's
+  language or look a text up, and the question is asked when the mod is absent, its catalogs with it, so a reason
+  in the reader's language would have to be kept per language beside the save. The dungeon's reason is English in a dialog that is otherwise in the
+  port's language. Done when a mod can give these texts per language, or it is decided that they stay as written
+  (the Lua guide says so today for the reason).
+
 ## Game data export and the site
 
 From the user's design pass on the built site (2026-11-22). The export's design is

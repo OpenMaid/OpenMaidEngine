@@ -1749,7 +1749,9 @@ step needs the base mod in the stack, which a run without the example lacks. `ka
 `example.kamidori-random-dungeon` from the same `k1clean` workshop save: one of its floors through the stage list, the
 party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save, with
 the mod's own `verify()` as each check: the layout its Lua wrote, and beside it the part of the stage its data file
-holds. `kamidori-fixed-floor.steps` drives `example.kamidori-fixed-floor`, a data
+holds. Its second visit runs in English (`language en` in the town, `language ja` after the withdrawal): the mod's
+catalog gives its floors' texts, the tables keep the Japanese that `verify()` is passed, and what is drawn is in
+three shots, since no step reads drawn text. `kamidori-fixed-floor.steps` drives `example.kamidori-fixed-floor`, a data
 file alone, from that save too: its stage in the stage list, on the party screen, on the field, and after the load of
 a save made on it, with a console `check()` that compares the game's cells with the file at each.
 `kamidori-random-dungeon-load-without.steps` runs after the dungeon's scenario, on its sandbox and without the mod:

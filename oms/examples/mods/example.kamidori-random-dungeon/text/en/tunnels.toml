@@ -1,0 +1,102 @@
+# English for the text this mod adds: the five floors' names, their descriptions and their objective, which
+# data/stages.toml holds in Japanese, the language the game is written in. An entry's `source` is that text, exactly
+# as the file has it; the port looks a string up as it draws it, so the tables and a save keep the Japanese.
+#
+# The entries have no scope: a data file's strings are stored by no script, so only a global entry, or one scoped to
+# the script that draws the string, reaches them. The stage list, the objectives' panel and the clear's screen draw
+# these.
+#
+# A translation has to fit the room the game gives the original. The stage list draws a name in a panel 24 half-width
+# characters wide and a description line in a box of about 58, and cuts what runs past either. So the names give the
+# layer as a number (浅層 is B1, 奈落 is B5), and no line here is longer than 54. `fit = "shrink"` on an entry narrows
+# its letters instead (the language packages guide, "Alignment and fit"): it fits a long name into the list's panel,
+# and leaves it narrow in the objectives' plate too, which had the room.
+#
+# Three texts of data/stages.toml are not here, because they are the game's own (ステージクリア, 自軍拠点の制圧,
+# 味方ユニットの全滅): a language package for the game translates them, on these floors too where its entries for them
+# are global.
+
+[[text]]
+source = "変幻の坑道・浅層"
+text = "Shifting Tunnels B1"
+note = "stage name; the stage list's panel has room for 24 half-width characters, so the layer is a number"
+
+[[text]]
+source = "変幻の坑道・中層"
+text = "Shifting Tunnels B2"
+note = "stage name"
+
+[[text]]
+source = "変幻の坑道・深層"
+text = "Shifting Tunnels B3"
+note = "stage name"
+
+[[text]]
+source = "変幻の坑道・最深層"
+text = "Shifting Tunnels B4"
+note = "stage name"
+
+[[text]]
+source = "変幻の坑道・奈落"
+text = "Shifting Tunnels B5"
+note = "stage name"
+
+[[text]]
+source = "最奥の拠点への到達"
+text = "Reach the Innermost Base"
+note = "the objective panel's victory condition, every floor"
+
+[[text]]
+source = "踏み入るたびに通路も部屋も姿を変える。"
+text = "Its passages and rooms change with every visit."
+note = "description, second line, every floor"
+
+[[text]]
+source = "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。"
+text = "A strange part of the mine that collapses and regrows."
+note = "description of 浅層, first line"
+
+[[text]]
+source = "浅い層には弱い魔物しか棲みついていないようだ。"
+text = "Only weak monsters seem to live this near the surface."
+note = "description of 浅層, third line"
+
+[[text]]
+source = "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。"
+text = "Midway down. Magic seeps from the seams in the rock."
+note = "description of 中層, first line"
+
+[[text]]
+source = "悪魔や霊の類が渦から湧き出してくる。"
+text = "Demons and spirits pour out of the vortexes."
+note = "description of 中層, third line"
+
+[[text]]
+source = "変幻の坑道の深部。古い時代の遺構が岩に呑まれている。"
+text = "The depths. Rock has swallowed ruins of an older age."
+note = "description of 深層, first line"
+
+[[text]]
+source = "はぐれ者の兵や石像が奥を守っている。"
+text = "Stray soldiers and stone statues guard the way in."
+note = "description of 深層, third line"
+
+[[text]]
+source = "変幻の坑道の最深部。深淵の気配が坑道を満たしている。"
+text = "The deepest reach. The air is thick with the abyss."
+note = "description of 最深層, first line"
+
+[[text]]
+source = "深淵に染まった魔物が絶え間なく湧き出す。"
+text = "Monsters tainted by the abyss well up without end."
+note = "description of 最深層, third line"
+
+[[text]]
+source = "変幻の坑道の底、奈落と呼ばれる層。"
+text = "The bottom of the tunnels, the layer called the Abyss."
+note = "description of 奈落, first line"
+
+[[text]]
+source = "深淵の兵が隊を成して待ち構えている。"
+text = "Soldiers of the abyss wait in formation."
+note = "description of 奈落, third line"

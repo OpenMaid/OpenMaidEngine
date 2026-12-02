@@ -1,7 +1,7 @@
 omp = 4
 id = "example.kamidori-random-dungeon"
 name = "Shifting tunnels (Kamidori)"
-version = "0.4.0"
+version = "0.5.0"
 description = "Five floors in ユイドラ鉱脈, for levels 1 to 99, whose rooms, enemies and treasure are drawn anew each time the party sets out."
 
 [game]
@@ -11,6 +11,11 @@ target = "extended"
 [[requires]]
 id = "kamidori-base"
 version = ">=1.4, <2"
+
+# English for the floors' names and texts (text/en/). The table has the tag and nothing else: it makes the mod link
+# without a language package in the stack, and sets nothing over one that is there.
+[[language]]
+tag = "en"
 
 [lua]
 api = 1

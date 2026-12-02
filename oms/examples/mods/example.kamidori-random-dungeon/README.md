@@ -11,7 +11,8 @@ It is an example of a mod that needs more than one kind of file. It targets `ext
 
 | File | What it is |
 |---|---|
-| `data/stages.toml` | A data file of `kamidori.tables`: the five floors in the game's own record tables. It holds the stage list's entries (name, labyrinth and floor number, level, the flag that opens them, the clear's reward) and what every layout of a stage shares: its rules, its backdrops, its description and the objective panel's texts. `kamidori-base` applies it. |
+| `data/stages.toml` | A data file of `kamidori.tables`: the five floors in the game's own record tables. It holds the stage list's entries (name, labyrinth and floor number, level, the flag that opens them, the clear's reward) and what every layout of a stage shares: its rules, its backdrops, its description and the objective panel's texts. The texts are in Japanese, as the game's are. `kamidori-base` applies it. |
+| `text/en/tunnels.toml` | A text catalog: the English for the names and texts `data/stages.toml` adds ("The floors in another language", below). |
 | `data/floors.toml` | A data file of the mod's own kind, `example.random-dungeon.floors`: what each floor is drawn from. Its header explains each key. |
 | `shapes/floors.schema.json` | The kind's shape. The link refuses a file that does not match it, so a misspelt key is an error in `omp check`, not a floor that quietly lacks something. |
 | `lua/floors.lua` | Reads the files of the kind into Lua tables, and skips a unit or an item the installed game does not have. |
@@ -99,6 +100,43 @@ withdrawal as a win. A reward that came back with each layout would be paid for 
 reward pays once, as any stage's does. What a visit keeps giving is what the floor holds: its treasure, its
 gathering points and the experience.
 
+## The floors in another language
+
+`data/stages.toml` holds the floors' names, descriptions and objective in Japanese, and `text/en/tunnels.toml` gives
+them in English ([language packages](../../../../docs/modding/languages.md)). The port translates a string as it
+draws it, so the tables and a save hold the Japanese whatever language the player reads.
+
+**The file holds text, not keys.** A catalog entry is found by the text the game would draw, its `source`, and the
+game's own language takes no catalog. So what the file holds is what a Japanese reader sees, and what a reader sees
+in any language the mod has no catalog for. A key such as `tunnels.floor1.name` there would be on screen for both.
+Text has a second use: three of the file's texts are the game's own wording (ステージクリア, 自軍拠点の制圧 and
+味方ユニットの全滅). The catalog has no entry for them, and a language package for the game translates them on these
+floors too, where its entries for them are global.
+
+**The manifest declares the language by its tag alone** (`[[language]]` with `tag = "en"`). A package with
+`text/en/` and no such table adds to a language another package defines, and the link stops when none does: the mod
+would need an English package for the game beside it. With the table it links alone. The table sets no key, so it
+changes nothing of a language package in the stack, whichever of the two loads first.
+
+**The entries have no scope.** The port also looks a stored string up at the instruction that stored it, and a data
+file's strings are stored by no script. A global entry reaches them wherever they are drawn: the stage list, the
+objectives' panel and the clear's screen.
+
+**A translation has to fit the room the game gives the original.** The stage list draws a name in a panel 24
+half-width characters wide, and cuts the rest. So the English names give the layer as a number: 浅層 is
+`Shifting Tunnels B1`, 奈落 is `Shifting Tunnels B5`. `fit = "shrink"` on an entry is the other way: it narrows the
+letters, which fits a long name into the list's panel and leaves it narrow in the objectives' plate too, where it
+had room.
+
+Without a language package for the game, a player who chooses English reads these floors in English and the rest of
+the game in Japanese. With one, the game's text is in that language too.
+
+Another language is another catalog with the same sources, `text/<tag>/` in a package of its own: the language's
+package for the game, or one that requires this mod.
+
+Two texts are not translated, because the engine shows them as the mod wrote them: the reason `on_save` gives for a
+save that needs the mod, and the manifest's `name` and `description`.
+
 ## Adding to a floor from another mod
 
 The floors' definitions are a data kind, so another mod can add to them without touching this one. It requires this
@@ -147,10 +185,16 @@ logs for each layout it draws (`diagnostics/lua.log`) and `describe(46)` returns
 
 ```
 OME-Tool omp check --mod example.kamidori-random-dungeon --profile <profile>
+OME-Tool omp text check --mod example.kamidori-random-dungeon --profile <profile>
 ```
+
+The second reads the catalog. It warns that its 17 entries match nothing in the installed scripts, which is true of
+any text a mod adds: the check knows the game's scripts and not a mod's data file
+([the backlog](../../../../docs/backlog.md)).
 
 **From source:** `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor through the stage list,
 the party screen, the field, a save, a clear, a second layout, a withdrawal and the load of the first layout's save.
+The second visit runs in English, switched to in the town.
 `kamidori-random-dungeon-load-without.steps`, beside it, then runs without the mod: it loads the save made on the
 floor, reads the port's question and declines. Each header gives its commands.
 

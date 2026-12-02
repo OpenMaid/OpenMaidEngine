@@ -299,6 +299,10 @@ ran the same scenarios on native AGE.
   the stage list's preview, the party screen, the field, a save, a clear, a second layout, a withdrawal and the
   load of the first layout's save; the mod's `verify()` fails wherever the game's tables are not the layout it holds,
   or lack the file's part of the stage.
+  The file's texts are Japanese, and the mod carries their English as a text catalog (`text/en/`), with a
+  `[[language]]` table of the tag alone so that it links without a language package for the game; the scenario's
+  second visit runs in English, switched to in the town, and its shots show the floors' names, description and
+  objective in English beside the game's own Japanese.
   The mod marks a save made on one of its floors as needing it (`maid.save.needs_mod`), and
   `kamidori-random-dungeon-load-without.steps` then runs without the mod on the same sandbox: the load of that save
   stops at the port's question, which names the mod and its reason, and 読み込まない returns to the title.

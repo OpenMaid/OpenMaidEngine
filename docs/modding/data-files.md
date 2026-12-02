@@ -118,7 +118,8 @@ experience_reward = 999      # a field with one value for each record
   stats.<column> = ...)`, which names the field's global and its width. So two files that set one cell share a path
   in the report.
 - **A value follows its cell:** a whole number from -2147483648 to 4294967295, a float, or a string that the save's
-  code page (932) can encode.
+  code page (932) can encode. A string is the text itself, in the game's own language: a text catalog in the same
+  mod shows it in another ([language packages](languages.md), "A mod with text of its own").
 - **Every edit is an assignment.** A later file's value replaces an earlier one's, so the mod later in the load
   order wins.
 - **A field the save holds is refused,** by name: a load would bring the saved value back over the edit. The one

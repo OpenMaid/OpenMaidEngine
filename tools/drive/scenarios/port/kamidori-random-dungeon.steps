@@ -10,10 +10,16 @@
 #   - the stage list, opened again, shows another layout, with the floor's memory cleared (the tiles held, whose each
 #     拠点 is) and the clear kept;
 #   - a withdrawal from the second layout pays nothing more;
+#   - that second visit runs in English, switched to in the town as a player does: the mod's catalog (text/en/) gives
+#     the floors' names, descriptions and objective, and the tables keep the Japanese, so verify() finds the same
+#     description as before. What is drawn is for the eye, in the three shots taken there: no step reads drawn text;
 #   - the save made on the first layout, loaded from the title, puts the party back on the first layout.
 # A console step marks the first layout (a field the mod does not read), which is how the later steps tell it from
 # the second. The goal is not walked to: a console step gives the party its 拠点, and the turn's end finds it taken.
 # rand-seed makes the run's draws the same every time, so the second layout differs from the first in every run.
+# The stack holds no language package for the game, so in English the game's own text stays Japanese (自軍拠点の制圧 in
+# the objectives, beside the mod's "Reach the Innermost Base"). With one in the stack too (another --mod) the game's
+# text is English as well, the three texts of the game's own that the mod's data file repeats included.
 # The workshop's, the town's and the field's idle loops are waited for by their scripts, not by their sleeps
 # (STUDIO@0x424, TOWN@0x2df, FIELD@0x1495) as the scenarios at normal speed do. The port looks at the engine once a
 # frame, and at speed 4 a loop's 50 ms callback presents a frame every 12.5 ms: where the port's frames come at a
@@ -105,7 +111,10 @@ wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
 lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = string.format("money=+%d cleared=%d reward=%d", game.g.player_money - money, game.table("stage_cleared_flags")[46], game.table("stage_objective_reward_state")[46][1]) assert(got == "money=+500 cleared=1 reward=3", got) return got
 
 # The stage list again: the layout the party set out on is spent, so the floor has another, and the game's memory of
-# the floor is a first visit's, but for the clear.
+# the floor is a first visit's, but for the clear. In English this time: the list draws its names as it opens, so
+# the language is chosen in the town.
+wait 1
+language en
 wait 1
 click 914 100                                                    # ユイドラ鉱脈
 wait-state script=SELSTAGE waiting=menu timeout=30
@@ -132,6 +141,7 @@ wait 0.7
 click 125 81                                                     # 探索開始
 wait 3
 settle timeout=20
+shot kamidori-random-dungeon-objectives-en
 click 512 400
 wait 2
 wait-state script=FIELD waiting=menu timeout=30
@@ -144,6 +154,8 @@ wait 2
 shot kamidori-random-dungeon-withdrawn
 wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
 lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = game.g.player_money - money assert(got == 500, "paid " .. got) return got
+language ja                                                      # the sandbox's OME.INI keeps the language: leave it as it was
+wait 1
 
 # Back to the title and the save made on the first layout: the party stands on the first layout again.
 close-request
