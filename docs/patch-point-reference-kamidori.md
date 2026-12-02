@@ -159,7 +159,7 @@ The start of a player turn after the first (current_stage_turn > 1): every layer
 
 Script: `SELSTAGE.BIN`
 
-The stage list (SELSTAGE, the world map's choice of a floor) is entered: its first instruction. It has read nothing of the stages yet; it goes on to build the list of the labyrinth's open stages and to run the first preview (SELSTAGE@0x4d). Control reaches here once each time the list is opened, and again when the party screen comes back to a list that is entered anew.
+The stage list (SELSTAGE, the world map's choice of a floor) is entered: its first instruction. It has read nothing of the stages yet; it goes on to build the list of the labyrinth's open stages and to run the first preview (SELSTAGE@0x4d). Control reaches here once each time the list is opened: the party screen, which the list calls, comes back into it without entering it again.
 
 | Revision | Site |
 |---|---|
