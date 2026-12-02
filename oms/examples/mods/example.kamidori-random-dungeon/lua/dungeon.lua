@@ -1,11 +1,11 @@
 -- Shifting tunnels: five floors of ユイドラ鉱脈 whose layout is drawn anew each time the party sets out.
 --
--- The game builds a floor from two scripts. MPINIT writes the floor's map for the labyrinth and floor number, and
--- STINIT writes the stage's tables for the stage id: its rules and texts, its objects, its enemies and the party's
--- tiles. A save keeps the map and none of the stage's tables, so the game runs them again wherever it needs them: on
--- the way in, on the party screen, for the stage list's preview, and at a load of a save made on the floor. Neither
--- knows these floors, so this mod writes them, at the end of each script: on_map after MPINIT, on_stage_tables after
--- STINIT.
+-- The game builds a floor from two sets of loaders. The map loaders write the floor's map for the labyrinth and floor
+-- number, and the stage loaders write the stage's tables for the stage id: its rules and texts, its objects, its
+-- enemies and the party's tiles. A save keeps the map and none of the stage's tables, so the game runs the loaders
+-- again wherever it needs them: on the way in, on the party screen, for the stage list's preview, and at a load of a
+-- save made on the floor. None of them knows these floors, so this mod writes them after the loaders have run, at
+-- kamidori-base's events: on_map at kamidori.map.layered, on_stage_tables at kamidori.stage.layered.
 --
 -- What they write is a plan (lua/generator.lua) kept in maid.state, which every save holds. So a floor is the same
 -- floor from the stage list to the party screen to the field, and after a load of a save made on it. A plan the party
@@ -73,34 +73,30 @@ local function plan_of(stage)
   return plan, floor
 end
 
--- MPINIT has returned: the map of the floor (current_labyrinth_id, current_floor_no). MPINIT cleared the map first
--- and wrote none for this floor, so only the cells that are not walls are written.
-function on_map(ctx)
-  local catalog_labyrinth = game.table("stage_labyrinth_ids")
-  local catalog_floor = game.table("stage_floor_numbers")
-  for _, stage in ipairs(floors.stages()) do
-    if catalog_labyrinth[stage] == game.g.current_labyrinth_id and catalog_floor[stage] == game.g.current_floor_no then
-      local plan = plan_of(stage)
-      if plan == nil then return end
-      local map = game.table("floor_terrain_template")
-      for r, row in ipairs(plan.rows) do
-        local cells = map[r]
-        for c = 1, #row do
-          local value = row:byte(c) - 48
-          if value ~= 0 then cells[c] = value end
-        end
-      end
-      game.g.current_floor_width_tiles = plan.width
-      game.g.current_floor_height_tiles = plan.height
-      return
+-- The map loaders have run for the floor of event.stage. They cleared the map first and wrote none for this floor, so
+-- only the cells that are not walls are written. The event is raised where the game builds a floor's map: on the
+-- party screen, on the way in, and when the field is entered again after a load of a save made with the floor's own
+-- SAVE. It is not raised where the game runs the stage loaders alone (the stage list, INFO, the arena, the boot's
+-- rebuild at a load).
+function on_map(event)
+  local plan = plan_of(event.stage)
+  if plan == nil then return end
+  local map = game.table("floor_terrain_template")
+  for r, row in ipairs(plan.rows) do
+    local cells = map[r]
+    for c = 1, #row do
+      local value = row:byte(c) - 48
+      if value ~= 0 then cells[c] = value end
     end
   end
+  game.g.current_floor_width_tiles = plan.width
+  game.g.current_floor_height_tiles = plan.height
 end
 
--- STINIT has returned: the tables of the stage (current_stage_id). STINIT cleared the slots and the rules first, and
--- left the texts and a few settings as the last stage wrote them, so each of those is written here.
-function on_stage_tables(ctx)
-  local plan, floor = plan_of(game.g.current_stage_id)
+-- The stage loaders have run for event.stage, wherever the game runs them. They cleared the slots and the rules
+-- first, and left the texts and a few settings as the last stage wrote them, so each of those is written here.
+function on_stage_tables(event)
+  local plan, floor = plan_of(event.stage)
   if plan == nil then return end
 
   local lines = game.table("stage_description_lines")
@@ -178,9 +174,10 @@ function on_stage_ready(event)
   if plan ~= nil then plan.entered = true end
 end
 
--- The stage list opens. Each floor the party has set out on gets another layout before the list shows it.
-function on_stage_list(ctx)
-  if game.g.party_on_field ~= 0 then return end
+-- The stage list opens. Each floor the party has set out on gets another layout before the list shows it. A load of
+-- a save made on a floor enters the list's script again on its way back to the floor: nothing is drawn then.
+function on_stage_list(event)
+  if maid.session.restoring or game.g.party_on_field ~= 0 then return end
   for _, stage in ipairs(floors.stages()) do
     local plan = maid.state.floors and maid.state.floors[stage]
     local floor = floors.get(stage)
@@ -199,8 +196,8 @@ function describe(stage)
     tostring(plan.entered), generator.picture(plan))
 end
 
--- For the driver: fails unless the game's tables hold the stage's plan, as the loaders' hooks wrote it. Pass true for
--- `map` where MPINIT has run for the floor, which is the party screen and the field.
+-- For the driver: fails unless the game's tables hold the stage's plan, as the handlers wrote it. Pass true for
+-- `map` where the map loaders have run for the floor, which is the party screen and the field.
 function verify(stage, map)
   local plan = maid.state.floors and maid.state.floors[stage]
   assert(plan ~= nil, "the stage has no layout")

@@ -293,8 +293,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     ├── mods/<game>-base/                  the base mods the engine ships (Lua scripting spec §9; embedded in
     │   │                                       Ome.Mods, mounted when an enabled mod requires one): manifest.toml
     │   │                                       (format 5: its [[accepts]] declares <game>.tables at
-    │   │                                       <game>.data.layered and at its scope's event (stage.loaded,
-    │   │                                       Kamidori's kamidori.stage.previewed too; Arterial's area.loaded;
+    │   │                                       <game>.data.layered and at its scope's event (stage.loaded;
+    │   │                                       Kamidori's stage.layered and map.layered; Arterial's area.loaded;
     │   │                                       Verita's map.loaded; 戦女神ZERO's world.loaded,
     │   │                                       town.loaded and map.loaded; 魔導巧殻's
     │   │                                       battlefield.loaded), with its shape),

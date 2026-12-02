@@ -48,6 +48,17 @@ The award is final and not yet applied. L[0x1] holds the experience the characte
 | `sha256:606b83e952a3ce45ee406a2383710734f1ea707288f5751b5614be50e3edd7b6` | `0x88` |
 | `sha256:23bb6ac1e1aa83ef248bbacba4cadd71801fa07188aed3938c4768034f52b40b` | `0x88` |
 
+## `kamidori.stage.after_arena_loader`
+
+Script: `ARENA.BIN`
+
+The arena (ARENA, 闘技場) has put the stage of the match it shows into current_stage_id and run every layer's stage loader for it (ARENA@0x14cc to 0x14f2), and draws the match's panel from the stage's tables next. The map loaders have not run. current_stage_id is the match's stage.
+
+| Revision | Site |
+|---|---|
+| `sha256:9dc69e1b13cf56e1bf5159c9301e9f5aa1145822f55663d754625afc6bddc1c9` | `0x14f5` |
+| `sha256:6ca95e211bbe1f8ba6eec1b755efbb86ee921e386e36b4b6ecb14716af80f635` | `0x14f5` |
+
 ## `kamidori.stage.after_close_handlers`
 
 Script: `FIELD.BIN`
@@ -68,6 +79,16 @@ INFO's third tab (INFO3, アイテム情報, which FIELD opens from its menu) ha
 | Revision | Site |
 |---|---|
 | `sha256:3b5e1175ed376da324d2a0e9080cd9831f549f6ec2cfe99a241e8043518d6bc5` | `0xd20` |
+
+## `kamidori.stage.after_info_search_loader`
+
+Script: `INFO3.BIN`
+
+INFO's third tab (INFO3, アイテム情報) has run every layer's stage loader for one stage of its 獲得地点 search (INFO3@0xb88 to 0xc12), inside the loop that walks the stages of the labyrinth it lists, and reads that stage's objects next. current_stage_id is the stage searched, which is not the floor the party stands on; the map loaders have not run, so the floor's map is the party's floor's still. Control reaches here once for each stage searched.
+
+| Revision | Site |
+|---|---|
+| `sha256:3b5e1175ed376da324d2a0e9080cd9831f549f6ec2cfe99a241e8043518d6bc5` | `0xc18` |
 
 ## `kamidori.stage.after_list_preview`
 
@@ -91,6 +112,16 @@ Every layer's map and stage loader has run (mpinit_layer_script_ids and stage_lo
 | `sha256:e350246cc923622b92342a9377a75f597623c09c2b78b423d90fe067cde35f21` | `0x527` |
 | `sha256:0c93c6815a7b6903564000ff470d4c5854b5baac4c994cddcda81899e25cbfd4` | `0x527` |
 
+## `kamidori.stage.after_party_screen_loader`
+
+Script: `ORGANIZE.BIN`
+
+The party screen (ORGANIZE, 出撃準備) has run every layer's map and stage loader for the stage it shows (ORGANIZE@0xa55 to 0xa93: mpinit_layer_script_ids and stage_loader_script_ids, layer by layer) and has read nothing of them yet: it goes on to mark the party's tiles from the stage's ally slots (from ORGANIZE@0xa96). The floor's map and the stage's tables hold the stage as authored. current_stage_id is the stage, current_labyrinth_id and current_floor_no its floor.
+
+| Revision | Site |
+|---|---|
+| `sha256:2aefa25cd5dc5a0dc4b6d89718f9b6b7d042cce1f1f38986991608612a026e76` | `0xa96` |
+
 ## `kamidori.stage.after_ready_handlers`
 
 Script: `FIELD.BIN`
@@ -102,6 +133,17 @@ The floor's enemies are placed and every layer's ready handler has run (stage_re
 | `sha256:e350246cc923622b92342a9377a75f597623c09c2b78b423d90fe067cde35f21` | `0xd58` |
 | `sha256:0c93c6815a7b6903564000ff470d4c5854b5baac4c994cddcda81899e25cbfd4` | `0xd58` |
 
+## `kamidori.stage.after_restore_loader`
+
+Script: `INIT2.BIN`
+
+At the load of a save made on a floor (party_on_field set, INIT2@0x274), INIT2 has run every layer's stage loader for the saved stage (INIT2@0x28a to 0x2b0) and has built nothing from the tables yet: SETMAPTEX, SETHALLTEX and SETOBJ follow, which read the stage's textures and objects. The map loaders do not run: the save holds the floor's map. A boot or a load off a floor does not reach here (INIT2@0x274 jumps past it). current_stage_id is the saved stage.
+
+| Revision | Site |
+|---|---|
+| `sha256:5e4932184f30e6d35d9ee9b259f2987bd62e443479fa2d207fde2edfbac5a65d` | `0x2b3` |
+| `sha256:a60b27687b52d51c06ecfb1371e3aea7393b45a21612bb3715992ef2970925f8` | `0x2b3` |
+
 ## `kamidori.stage.after_round_handlers`
 
 Script: `FIELD.BIN`
@@ -112,3 +154,14 @@ The start of a player turn after the first (current_stage_turn > 1): every layer
 |---|---|
 | `sha256:e350246cc923622b92342a9377a75f597623c09c2b78b423d90fe067cde35f21` | `0x933d` |
 | `sha256:0c93c6815a7b6903564000ff470d4c5854b5baac4c994cddcda81899e25cbfd4` | `0x933d` |
+
+## `kamidori.stage.list_opening`
+
+Script: `SELSTAGE.BIN`
+
+The stage list (SELSTAGE, the world map's choice of a floor) is entered: its first instruction. It has read nothing of the stages yet; it goes on to build the list of the labyrinth's open stages and to run the first preview (SELSTAGE@0x4d). Control reaches here once each time the list is opened, and again when the party screen comes back to a list that is entered anew.
+
+| Revision | Site |
+|---|---|
+| `sha256:c8389a8e2e4e458f67a291eec354f8f8fcff0dc4b646ecceb9de0daf105e14f6` | `0x0` |
+| `sha256:be5dae26bea9f372872bea96d97bcc64c00a6b32785582c1d533e280d35a0d17` | `0x0` |

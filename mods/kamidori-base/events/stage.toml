@@ -36,6 +36,66 @@ at = "current_stage_id"
 type = "int"
 
 [[event]]
+name = "kamidori.stage.layered"
+point = [
+  "kamidori.stage.after_loader", "kamidori.stage.after_party_screen_loader", "kamidori.stage.after_list_preview",
+  "kamidori.stage.after_info_search_loader", "kamidori.stage.after_info_reload", "kamidori.stage.after_arena_loader",
+  "kamidori.stage.after_restore_loader",
+]
+description = """
+Every layer's stage loader has run for a stage (the base's STINIT and each append's), wherever the game runs them: \
+FIELD on the way into a floor, the party screen, the stage list's preview of the stage under its cursor, INFO's \
+獲得地点 view (once for each stage it searches, then the floor's own again), the arena, and INIT2 at the load of a \
+save made on a floor, before it builds the floor's textures and objects. The stage's tables (its rules and texts, \
+textures, objects, enemy slots and the party's tiles) hold the stage as authored, or nothing for a stage no layer \
+knows, and nothing has read them yet. A handler that writes what the loaders write subscribes here and makes the same \
+change each time. The stage may not be the one being played (a preview, a search), and the event is raised while a \
+load restores too, so a handler writes the tables and counts nothing. kamidori.stage.loaded and \
+kamidori.stage.previewed are raised at three of these runs as before."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event]]
+name = "kamidori.map.layered"
+point = ["kamidori.stage.after_loader", "kamidori.stage.after_party_screen_loader"]
+description = """
+Every layer's map loader has run for a floor (the base's MPINIT and each append's), where the game runs them: FIELD \
+on the way into a floor and the party screen. The floor's map (floor_terrain_template and its size) holds the floor \
+as authored, or nothing for a floor no layer knows, and nothing has read it yet. A handler that writes a floor's map \
+writes it here, the same map each time: FIELD runs the map loaders again when it is entered again after a load of a \
+save made with the floor's own SAVE (maid.session.restoring is true), and they have cleared the map first. The stage \
+list's preview, INFO, the arena and INIT2's rebuild at a load do not run the map loaders and do not raise this: the \
+map there is the one the party stands on, which a handler must leave. The stage's loaders have run too, and \
+kamidori.stage.layered is raised at the same instruction."""
+
+[[event.field]]
+name = "stage"
+at = "current_stage_id"
+type = "int"
+
+[[event.field]]
+name = "labyrinth"
+at = "current_labyrinth_id"
+type = "int"
+
+[[event.field]]
+name = "floor"
+at = "current_floor_no"
+type = "int"
+
+[[event]]
+name = "kamidori.stage.list_opened"
+point = "kamidori.stage.list_opening"
+description = """
+The stage list (the world map's choice of a floor) opens, before it reads which stages are open and before its \
+first preview. A handler that prepares what the list shows runs here. The list is a script the game enters again \
+when a load restores a save made on a floor it led to (maid.session.restoring is true, and party_on_field is set): \
+a handler that prepares a new visit skips that."""
+
+[[event]]
 name = "kamidori.stage.ready"
 point = "kamidori.stage.after_ready_handlers"
 description = "Once per stage, at its start: the enemies are placed and every layer's ready handler has run."

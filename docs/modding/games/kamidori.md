@@ -134,8 +134,9 @@ A data file ([data files](../data-files.md)) changes the unit, item and skill ta
 conditions, stage list, dig tables, character profiles, objectives and glossary, and each floor's enemies, with no
 Lua and no script. `kamidori-base` accepts the kind `kamidori.tables`. It applies each file's boot
 tables at `kamidori.data.layered`, after every layer has written them and before INIT2's own work reads them, and a
-stage's part each time the floor's loaders have run: at `kamidori.stage.loaded` for the floor being played, and at
-`kamidori.stage.previewed` for the stage list's preview. This one changes the enemy unit 761
+stage's part at `kamidori.stage.layered`, each time the stage's loaders have run: on the way into the floor, on the
+party screen, for the stage list's preview, for INFO's 獲得地点 view, in the arena and at the load of a save made on
+the floor. This one changes the enemy unit 761
 (緑プテテット), which appears in the first stage; the comments give the game's own values:
 
 ```toml
@@ -393,17 +394,20 @@ with `event.amount = event.amount * 2`, and leaves the same state as the patch a
 character at the level cap, gains no experience. Weapon experience is awarded after the point and does not read the
 amount.
 
-The other seven follow the boot, each floor and the stage list. Each is raised where INIT2, FIELD, INFO3 or SELSTAGE has
-walked the chains the appends register their handlers in ([Kamidori's data tables](../../kamidori-data-tables.md), "Hook
-chains"), so a handler runs after the base game's and every append's. Each point lists both installs' scripts, which put
-it at the same site. Their fields are read-only:
+The other ten follow the boot, each floor and the stage list. Each but `kamidori.stage.list_opened` is raised where
+INIT2, FIELD, ORGANIZE, INFO3, ARENA or SELSTAGE has walked the chains the appends register their handlers in
+([Kamidori's data tables](../../kamidori-data-tables.md), "Hook chains"), so a handler runs after the base game's and
+every append's. Each point lists both installs' scripts, which put it at the same site. Their fields are read-only:
 
 | Event | Raised | Fields |
 |---|---|---|
 | `kamidori.data.layered` | `kamidori.boot.data_layered` (INIT2, after op `0x143`): every layer has written its tables, the appends' included, and the boot has not used them yet | none |
 | `kamidori.data.ready` | `kamidori.boot.data_ready` (INIT2's exit): every data table is built, and INIT2's own work on them is done | none |
-| `kamidori.stage.loaded` | `kamidori.stage.after_loader` (FIELD): every layer's MPINIT and STINIT have run; `kamidori.stage.after_info_reload` (INFO3): INFO's third tab, アイテム情報, has run every layer's STINIT again for its 獲得地点 view on the floor. A data file's stage part is applied there | `stage` (`current_stage_id`) |
-| `kamidori.stage.previewed` | `kamidori.stage.after_list_preview` (SELSTAGE): the stage list has run every layer's STINIT for its preview of the stage under its cursor, which is not being played. A data file's stage part is applied there too | `stage` |
+| `kamidori.stage.loaded` | `kamidori.stage.after_loader` (FIELD): every layer's MPINIT and STINIT have run; `kamidori.stage.after_info_reload` (INFO3): INFO's third tab, アイテム情報, has run every layer's STINIT again for its 獲得地点 view on the floor | `stage` (`current_stage_id`) |
+| `kamidori.stage.previewed` | `kamidori.stage.after_list_preview` (SELSTAGE): the stage list has run every layer's STINIT for its preview of the stage under its cursor, which is not being played | `stage` |
+| `kamidori.stage.layered` | every run of the stage's loaders (every layer's STINIT): `kamidori.stage.after_loader` (FIELD), `kamidori.stage.after_party_screen_loader` (ORGANIZE), `kamidori.stage.after_list_preview` (SELSTAGE), `kamidori.stage.after_info_search_loader` and `kamidori.stage.after_info_reload` (INFO3), `kamidori.stage.after_arena_loader` (ARENA) and `kamidori.stage.after_restore_loader` (INIT2, at the load of a save made on a floor). A data file's stage part is applied there | `stage` |
+| `kamidori.map.layered` | every run of the map's loaders (every layer's MPINIT), which the stage's follow: `kamidori.stage.after_loader` (FIELD) and `kamidori.stage.after_party_screen_loader` (ORGANIZE) | `stage`, `labyrinth` (`current_labyrinth_id`), `floor` (`current_floor_no`) |
+| `kamidori.stage.list_opened` | `kamidori.stage.list_opening` (SELSTAGE's entry): the stage list opens, before it reads which stages are open | none |
 | `kamidori.stage.ready` | `kamidori.stage.after_ready_handlers`: once per floor, at its start, with the units placed | `stage` |
 | `kamidori.stage.round` | `kamidori.stage.after_round_handlers`: each player turn after the first | `stage`, `turn` (`current_stage_turn`) |
 | `kamidori.stage.close` | `kamidori.stage.after_close_handlers`: the floor ends | `stage`, `result` (`stage_result`: 1 won, 2 lost), `turn` |
@@ -429,20 +433,30 @@ it at the same site. Their fields are read-only:
   panel or a key moves the cursor, and when the party screen comes back to it without setting out; `stage.previewed`
   is raised after each run (`kamidori.stage.after_list_preview`, `SELSTAGE@0x1408`), and `stage` is the stage under
   the cursor. That stage is not being played, so a handler on `stage.loaded` does not run there. A handler that
-  rewrites the stage's enemy slots and should change the preview too subscribes to both events, as `kamidori-base`
-  does for data files. Work that belongs once to a played floor goes to `stage.ready`.
+  rewrites the stage's enemy slots and should change the preview too subscribes to `stage.layered`, as
+  `kamidori-base` does for data files. Work that belongs once to a played floor goes to `stage.ready`.
 - **`result`.** Withdrawing from a free floor (撤退, 探索を終了しますか？) closes it with 1, as winning does, and the
   floor's clear screen follows; forfeiting an arena match (試合を放棄しますか？) closes it with 2.
-- **Three runs of the loaders raise no event.** The party screen runs every layer's MPINIT and STINIT to show the
-  party's tiles (`ORGANIZE@0xa55`), the arena runs STINIT's (`ARENA@0x14cc`), and at the load of a save made on a
-  floor INIT2 runs STINIT's and builds the floor's textures and objects from the stage's tables (`INIT2@0x28a`)
-  before FIELD's own run raises `stage.loaded`. No event tells the map loader's run from the stage loader's either,
-  and the stage list and INFO run only the second
-  ([Kamidori's data tables](../../kamidori-data-tables.md), "Who runs the loaders"). A handler that writes what
-  those three runs read (a stage's textures, its objects, the party's tiles, a floor's map) is too late at the
-  events and hooks the scripts themselves, which takes `vm`: the
-  [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/) hooks the exits of
-  `MPINIT.BIN` and `STINIT.BIN` ([the backlog](../../backlog.md)).
+- **`stage.layered` and `map.layered` follow every run of the loaders.** A save keeps a floor's map and none of the
+  stage's tables, so the game runs the loaders again wherever it needs them
+  ([Kamidori's data tables](../../kamidori-data-tables.md), "Who runs the loaders"). FIELD and the party screen run
+  the map's and then the stage's, and raise `map.layered` and `stage.layered` at one instruction, in that order. The
+  stage list's preview, INFO's 獲得地点 view, the arena and INIT2 at the load of a save made on a floor run the
+  stage's only and raise `stage.layered`: the map there is the one the party stands on, and a handler leaves it.
+  After the load of a save made with the floor's own SAVE, FIELD is entered again and runs both once more
+  (`field_map_continue_mode` was saved as 2), so both events follow INIT2's: the map's loaders have cleared the
+  floor's template by then, and a handler writes its map again. A handler that writes what the loaders write (a floor's map; a stage's rules, texts, textures,
+  objects and enemy slots; the party's tiles) subscribes to these two and needs no `vm`. It writes the same thing at
+  every run and counts nothing: the stage may be one a preview or a search asked for, and the events are raised
+  while a load restores too. At INFO's search `stage` is each stage in turn, and the floor's own again at the end.
+- **Each of the two is raised at all its runs or not at all.** On an install where one of the scripts is a revision
+  the base mod does not know, the event is not raised anywhere, the link report says so, a mod that subscribes
+  does not link, and a data file with a stage part is refused whole with the reason. A stage that the field showed
+  one way and the party screen another would be worse.
+- **`stage.list_opened`** is raised at the entry of the stage list's script, each time the list opens from the
+  town or the world map. The game enters that script again when a load restores a save made on a floor the list
+  led to (`maid.session.restoring` is true and `party_on_field` is set): a handler that prepares a new visit skips
+  that. The [random dungeon example](../../../oms/examples/mods/example.kamidori-random-dungeon/) uses all three.
 - **A stage a mod adds.** `stage_catalog` takes a new entry at a free stage id, with a free floor number of its
   labyrinth, and the stage list shows it once the game finds it open (its `required_story_flags`, for one). The game's loaders write nothing
   for it, and `kamidori.tables` has tables for a stage's objects, enemies and reward texts only, so the map, the
@@ -477,9 +491,9 @@ it at the same site. Their fields are read-only:
 | [example.kamidori-prologue-line](../../../oms/examples/mods/example.kamidori-prologue-line/) | a patch against the translated opening |
 | [the kamidori-gate6 example](../../../oms/examples/kamidori-gate6/) | a boot-time data edit and a script called by packed id |
 | [example.kamidori-double-exp-event](../../../oms/examples/mods/example.kamidori-double-exp-event/) | a Lua subscriber of `kamidori.experience.award`, without `vm` |
-| [example.kamidori-stage-enemies](../../../oms/examples/mods/example.kamidori-stage-enemies/) | a data file that edits two floors' enemy slots, applied at `kamidori.stage.loaded` and `kamidori.stage.previewed`; `example.kamidori-stage-enemies-mistake` is its twin with a mistake no shape can say (a unit name code page 932 cannot encode), which the link takes and the boot reports; the driver's [port scenarios](../../../tools/drive/scenarios/port/) `kamidori-stage-enemies*` drive both through the stage list's preview, INFO's 獲得地点 view, a floor save and its load with the mod and without |
+| [example.kamidori-stage-enemies](../../../oms/examples/mods/example.kamidori-stage-enemies/) | a data file that edits two floors' enemy slots, applied at `kamidori.stage.layered`; `example.kamidori-stage-enemies-mistake` is its twin with a mistake no shape can say (a unit name code page 932 cannot encode), which the link takes and the boot reports; the driver's [port scenarios](../../../tools/drive/scenarios/port/) `kamidori-stage-enemies*` drive both through the stage list's preview, INFO's 獲得地点 view, a floor save and its load with the mod and without |
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
-| [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file adds the stage list's entries, a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it after the game's loaders. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
+| [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file adds the stage list's entries, a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load |
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each

@@ -189,11 +189,17 @@ public sealed partial class DataPatchWorkspaceTests
         SceneResult field = booted.RunScene(game.Scripts.RequireByName("FIELD.BIN"), game.Table, new HeadlessWaits(),
                                             provider: game.Scripts, build: game.Build, scripting: atStage);
         Assert.Equal("STEP-LIMIT", field.Halt);
-        Assert.Contains($"failed at {profile}.stage.loaded", Assert.Single(Logged(atStage, $"{example}-mistake")),
+        Assert.Contains($"failed at {StagePartEvent(profile)}", Assert.Single(Logged(atStage, $"{example}-mistake")),
                         StringComparison.Ordinal);
         Assert.NotEqual(unit, booted.Globals.GetValueOrDefault(Cell(profile, "stage_enemy_unit_id", slot)));
         Assert.DoesNotContain(unit, PlacedEnemies(profile, booted));
     }
+
+    /// <summary>The event a base mod applies a data file's stage part at: Kamidori's is raised wherever the game runs a
+    /// stage's loaders (docs/superpowers/specs/2026-12-02-mod-stages-design.md, §2), Himegari's where the stage is
+    /// played.</summary>
+    private static string StagePartEvent(string profile)
+        => profile == "kamidori" ? "kamidori.stage.layered" : $"{profile}.stage.loaded";
 
     /// <summary><paramref name="game"/>'s link base with another revision of <paramref name="script"/>, whose bytes no
     /// point names, so the events at its points are not raised in this install: FIELD's, the stage events.</summary>
@@ -216,7 +222,7 @@ public sealed partial class DataPatchWorkspaceTests
     [Trait("Category", "Workspace")]
     [InlineData("himegari")]
     [InlineData("kamidori")]
-    public void AFileWithAStagePartIsRefusedWholeWhereStageLoadedIsNotRaisedAndABootFileIsApplied(string profile)
+    public void AFileWithAStagePartIsRefusedWholeWhereItsEventIsNotRaisedAndABootFileIsApplied(string profile)
     {
         GateGame game = Game(profile);
         GameSession plain = game.Boot(null);
@@ -224,10 +230,10 @@ public sealed partial class DataPatchWorkspaceTests
             DataMod(profile, "test.both", "both.toml", $"[unit.{game.Unit}]\nstats.max_hp = 150\n\n[stage.1.enemy.2]\nunit_id = 810\n"),
             DataMod(profile, "test.boot", "boot.toml", $"[unit.{game.Unit}]\nexperience_reward = 999\n"));
         string report = linked.Report.Render();
-        // Kamidori's stage list raises its own event, at SELSTAGE, which this FIELD does not change.
-        string raised = profile == "kamidori" ? "kamidori.data.layered and kamidori.stage.previewed" : $"{profile}.data.layered";
-        Assert.Contains($"kind {profile}.tables ({profile}-base), at {raised}; not raised in this install: "
-                        + $"{profile}.stage.loaded", report, StringComparison.Ordinal);
+        // Kamidori's two events name FIELD's point among theirs, and an event is raised only where every point binds.
+        string unraised = profile == "kamidori" ? "kamidori.stage.layered, kamidori.map.layered" : $"{profile}.stage.loaded";
+        Assert.Contains($"kind {profile}.tables ({profile}-base), at {profile}.data.layered; not raised in this install: "
+                        + unraised, report, StringComparison.Ordinal);
 
         Scripting native = Native(linked, LuaErrorPolicy.Continue);
         GameSession booted = game.Boot(native);
@@ -237,14 +243,14 @@ public sealed partial class DataPatchWorkspaceTests
         string logged = Assert.Single(Logged(native, "test.both"));
         Assert.StartsWith($"data/both.toml ({profile}-base tables.lua:apply_boot) failed at {profile}.data.layered at "
                           + $"{game.Layered}: test.both data/both.toml: 1 problem, so nothing of it is applied: "
-                          + $"stage.1.enemy: stage_enemy is applied at {profile}.stage.loaded, which this install does "
+                          + $"stage.1.enemy: stage_enemy is applied at {StagePartEvent(profile)}, which this install does "
                           + "not raise\nstack traceback:", logged);
     }
 
     // ------------------------------------------------------------------------------------- Kamidori's stage list
 
-    /// <summary>A Lua mod of Kamidori that logs each <c>stage.loaded</c> and <c>stage.previewed</c> it is told of, by
-    /// the event and its stage.</summary>
+    /// <summary>A Lua mod of Kamidori that logs each <c>stage.loaded</c>, <c>stage.previewed</c> and
+    /// <c>stage.layered</c> it is told of, by the event and its stage, and each <c>stage.list_opened</c>.</summary>
     private ModPackage StageLogger()
     {
         string folder = Path.Combine(_root, "test.stage-logger");
@@ -273,9 +279,18 @@ public sealed partial class DataPatchWorkspaceTests
             [[hooks]]
             event = "kamidori.stage.previewed"
             handler = "logger.lua:on_stage"
+
+            [[hooks]]
+            event = "kamidori.stage.layered"
+            handler = "logger.lua:on_stage"
+
+            [[hooks]]
+            event = "kamidori.stage.list_opened"
+            handler = "logger.lua:on_list"
             """);
         File.WriteAllText(Path.Combine(folder, "lua", "logger.lua"), """
             function on_stage(e) maid.log.info(e.event .. " " .. e.stage) end
+            function on_list(e) maid.log.info(e.event) end
             """);
         ModPackage mod = ModPackage.Open(folder);
         _opened.Add(mod);
@@ -309,10 +324,12 @@ public sealed partial class DataPatchWorkspaceTests
     [Trait("Profile", "kamidori")]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheStageListsPreviewRaisesStagePreviewedWhereAStagePartIsAppliedAndNoStageLoadedHandlerRuns(bool translated)
+    public void TheStageListRaisesItsEventsAndAStagePartIsAppliedAtItsPreviewAndNoStageLoadedHandlerRuns(bool translated)
     {
         // Plan §12.6, the owner's decision of 2026-11-19: the stage list's preview is not a played stage, so it raises
-        // an event of its own, kamidori.stage.previewed, where kamidori-base applies a stage part too.
+        // an event of its own, kamidori.stage.previewed. The mod stages design (2026-12-02, §2) adds two: the list's
+        // opening, and kamidori.stage.layered at every run of a stage's loaders, where kamidori-base applies a stage
+        // part.
         GateGame game = StageGame("kamidori", translated);
         int slot = Cell("kamidori", "stage_enemy_unit_id", 1);
         GameSession plain = AtStageList(game, null, 51, out _);
@@ -322,10 +339,12 @@ public sealed partial class DataPatchWorkspaceTests
             DataMod("kamidori", "test.stage", "stage.toml", "[stage.51.enemy.1]\nunit_id = 761\n"), StageLogger());
         GameSession edited = AtStageList(game, linked, 51, out Scripting? native);
         Assert.Equal(761, edited.Globals.GetValueOrDefault(slot));                // 緑プテテット, in the preview
-        // The handler on stage.previewed ran, at the preview's point; the one on stage.loaded did not.
-        Assert.Equal(["kamidori.stage.previewed 51"], Logged(native!, "test.stage-logger"));
+        // The list opened, then its preview's point raised stage.previewed and stage.layered; stage.loaded's handler
+        // did not run.
+        Assert.Equal(["kamidori.stage.list_opened", "kamidori.stage.previewed 51", "kamidori.stage.layered 51"],
+                     Logged(native!, "test.stage-logger"));
         JsonElement delivery = Delivery(native!, "stage");
-        Assert.Equal(("kamidori.stage.previewed", "SELSTAGE.BIN@0x1408", "ok"),
+        Assert.Equal(("kamidori.stage.layered", "SELSTAGE.BIN@0x1408", "ok"),
                      (delivery.GetProperty("hook").GetString(), delivery.GetProperty("at").GetString(),
                       delivery.GetProperty("result").GetString()));
     }
@@ -333,24 +352,30 @@ public sealed partial class DataPatchWorkspaceTests
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "kamidori")]
-    public void WhereTheStageListDoesNotRaisePreviewedTheReportSaysSoAndAStagePartIsAppliedWhereTheStageIsPlayed()
+    public void WhereOneRunOfTheStageLoadersIsNotKnownStageLayeredIsNotRaisedAndAStagePartIsRefusedWhole()
     {
-        // An install whose SELSTAGE the point does not name: kamidori.stage.previewed is not raised, which the report
-        // gives as it gives any unraised event of a kind. The part is not refused: it applies where the stage is
-        // played, and the preview lists the stage's own enemies.
+        // An install whose SELSTAGE no point names: kamidori.stage.layered names the list's preview among its points,
+        // and an event is raised only where every point binds, so it is not raised, which the report gives as it gives
+        // any unraised event of a kind. A file with a stage part is refused whole, with the reason: a stage that the
+        // field shows one way and the stage list another is not applied in part (mod stages design §2.3, which
+        // supersedes the lenient case of data patches plan §12.6). The map's event does not name the list, and is raised.
         GateGame game = Game("kamidori");
         ModLinkResult linked = LinkedInOrder(WithAnotherRevision(game, "SELSTAGE.BIN"),
             DataMod("kamidori", "test.stage", "stage.toml", "[stage.51.enemy.2]\nunit_id = 810\n"));
-        Assert.Contains("kind kamidori.tables (kamidori-base), at kamidori.data.layered and kamidori.stage.loaded; "
-                        + "not raised in this install: kamidori.stage.previewed", linked.Report.Render(), StringComparison.Ordinal);
+        Assert.Contains("kind kamidori.tables (kamidori-base), at kamidori.data.layered and kamidori.map.layered; "
+                        + "not raised in this install: kamidori.stage.layered", linked.Report.Render(), StringComparison.Ordinal);
         Assert.Contains(linked.Report.Lines, line => line.Class == ModReportClass.Note && line.Message.StartsWith(
-            "kind kamidori.tables (kamidori-base): kamidori.stage.previewed is not raised in this install, so its data files "
+            "kind kamidori.tables (kamidori-base): kamidori.stage.layered is not raised in this install, so its data files "
             + "are not delivered there, and each delivery lists it in contribution.unraised: ", StringComparison.Ordinal));
-        Assert.Contains(linked.Report.Lines, line => line.Class == ModReportClass.Note && line.Message.StartsWith(
-            "events/stage.toml: kamidori.stage.previewed: not raised in this install, so a mod that subscribes to it does "
-            + "not link: ", StringComparison.Ordinal));
+        foreach (string unraised in new[] { "kamidori.stage.layered", "kamidori.stage.previewed", "kamidori.stage.list_opened" })
+            Assert.Contains(linked.Report.Lines, line => line.Class == ModReportClass.Note && line.Message.StartsWith(
+                $"events/stage.toml: {unraised}: not raised in this install, so a mod that subscribes to it does "
+                + "not link: ", StringComparison.Ordinal));
 
-        GameSession edited = AtStageStart(game, linked, 51);
-        Assert.Equal(810, edited.Globals.GetValueOrDefault(Cell("kamidori", "stage_enemy_unit_id", 2)));
+        Scripting native = Native(linked, LuaErrorPolicy.Continue);
+        game.Boot(native);
+        Assert.Contains("test.stage data/stage.toml: 1 problem, so nothing of it is applied: stage.51.enemy: stage_enemy is "
+                        + "applied at kamidori.stage.layered, which this install does not raise",
+                        Assert.Single(Logged(native, "test.stage")), StringComparison.Ordinal);
     }
 }

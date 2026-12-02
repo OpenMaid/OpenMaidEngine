@@ -18,16 +18,20 @@ enabled mod requires it. A Lua mod reads and writes the game's cells by name thr
   `kamidori.data.ready`, once the boot's own work on them is done) and `stage.toml` (`kamidori.stage.loaded`,
   `.ready`, `.round` and `.close`, around FIELD's walks of the stage chains the appends register their handlers in;
   `kamidori.stage.loaded` is raised too where INFO's third tab, アイテム情報, runs a floor's loaders again for its
-  獲得地点 view; and `kamidori.stage.previewed`, where the stage list runs the loaders of the stage under its cursor
-  for its preview, a stage that is not being played).
+  獲得地点 view; `kamidori.stage.previewed`, where the stage list runs the loaders of the stage under its cursor
+  for its preview, a stage that is not being played; `kamidori.stage.layered` and `kamidori.map.layered`, after
+  every run of the stage's and the map's loaders, in the field, on the party screen, for the stage list's preview,
+  in INFO's search, in the arena and at the load of a save made on a floor; and `kamidori.stage.list_opened`, at the
+  entry of the stage list's script).
 - `lua/init.lua` is hand-written: the helpers the base mod returns to a mod that requires it, each changing the game
   through one of its own scripts (`give_item` through ADDITEM). `[lua] calls` in the manifest lists those scripts.
 - `lua/tables.lua` is hand-written: the handlers of the `kamidori.tables` format (data patches spec §6,
   `docs/superpowers/specs/2026-11-17-data-patches-design.md`), which the manifest's `[[accepts]]` declares.
   `apply_boot`, bound at `kamidori.data.layered`, checks a data file's document against the record map and writes its
-  boot tables, and `apply_stage`, bound at `kamidori.stage.loaded` and `kamidori.stage.previewed`, writes its part for
-  the stage whose loaders have run (`stage.<id>.enemy` and `stage.<id>.reward`), both through `ome-records`, the
-  library the manifest requires. Its `labels` line names the `built_by` labels the format applies, `boot` and `stage`;
+  boot tables, `apply_stage`, bound at `kamidori.stage.layered`, writes its part for the stage whose loaders have run
+  (the tables under `stage.<id>` that the stage's loaders build), and `apply_map`, bound at `kamidori.map.layered`,
+  writes the part of it the map's loaders build, all through `ome-records`, the library the manifest requires. Its
+  `labels` line names the `built_by` labels the format applies, `boot`, `stage` and `map`;
   the registry's `class_change` block, built by `class_change`, is none of them. The modder's guide to the format is
   `docs/modding/data-files.md`.
 - `lua/generated/tables.lua` is the record map, generated with `layout/` by `tools/base_mod_build.py --build` from

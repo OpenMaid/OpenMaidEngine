@@ -133,6 +133,84 @@ fingerprint = "sha256:be5dae26bea9f372872bea96d97bcc64c00a6b32785582c1d533e280d3
 site = 0x1408
 
 [[point]]
+name = "kamidori.stage.after_party_screen_loader"
+script = "ORGANIZE.BIN"
+description = """
+The party screen (ORGANIZE, 出撃準備) has run every layer's map and stage loader for the stage it shows \
+(ORGANIZE@0xa55 to 0xa93: mpinit_layer_script_ids and stage_loader_script_ids, layer by layer) and has read nothing \
+of them yet: it goes on to mark the party's tiles from the stage's ally slots (from ORGANIZE@0xa96). The floor's map \
+and the stage's tables hold the stage as authored. current_stage_id is the stage, current_labyrinth_id and \
+current_floor_no its floor."""
+
+[[point.at]]                    # both installs: neither has a loose ORGANIZE, so each serves the archive's
+fingerprint = "sha256:2aefa25cd5dc5a0dc4b6d89718f9b6b7d042cce1f1f38986991608612a026e76"
+site = 0xa96
+
+[[point]]
+name = "kamidori.stage.after_info_search_loader"
+script = "INFO3.BIN"
+description = """
+INFO's third tab (INFO3, アイテム情報) has run every layer's stage loader for one stage of its 獲得地点 search \
+(INFO3@0xb88 to 0xc12), inside the loop that walks the stages of the labyrinth it lists, and reads that stage's \
+objects next. current_stage_id is the stage searched, which is not the floor the party stands on; the map loaders \
+have not run, so the floor's map is the party's floor's still. Control reaches here once for each stage searched."""
+
+[[point.at]]                    # both installs: the translated install's patch/INFO3.BIN is the same bytes
+fingerprint = "sha256:3b5e1175ed376da324d2a0e9080cd9831f549f6ec2cfe99a241e8043518d6bc5"
+site = 0xc18
+
+[[point]]
+name = "kamidori.stage.after_arena_loader"
+script = "ARENA.BIN"
+description = """
+The arena (ARENA, 闘技場) has put the stage of the match it shows into current_stage_id and run every layer's stage \
+loader for it (ARENA@0x14cc to 0x14f2), and draws the match's panel from the stage's tables next. The map loaders \
+have not run. current_stage_id is the match's stage."""
+
+[[point.at]]                    # the clean install
+fingerprint = "sha256:9dc69e1b13cf56e1bf5159c9301e9f5aa1145822f55663d754625afc6bddc1c9"
+site = 0x14f5
+
+[[point.at]]                    # the translated install's patch/ARENA.BIN: the same code, other text
+fingerprint = "sha256:6ca95e211bbe1f8ba6eec1b755efbb86ee921e386e36b4b6ecb14716af80f635"
+site = 0x14f5
+
+[[point]]
+name = "kamidori.stage.after_restore_loader"
+script = "INIT2.BIN"
+description = """
+At the load of a save made on a floor (party_on_field set, INIT2@0x274), INIT2 has run every layer's stage loader \
+for the saved stage (INIT2@0x28a to 0x2b0) and has built nothing from the tables yet: SETMAPTEX, SETHALLTEX and \
+SETOBJ follow, which read the stage's textures and objects. The map loaders do not run: the save holds the floor's \
+map. A boot or a load off a floor does not reach here (INIT2@0x274 jumps past it). current_stage_id is the saved \
+stage."""
+
+[[point.at]]                    # the clean install
+fingerprint = "sha256:5e4932184f30e6d35d9ee9b259f2987bd62e443479fa2d207fde2edfbac5a65d"
+site = 0x2b3
+
+[[point.at]]                    # the translated install's patch/INIT2.BIN
+fingerprint = "sha256:a60b27687b52d51c06ecfb1371e3aea7393b45a21612bb3715992ef2970925f8"
+site = 0x2b3
+
+[[point]]
+name = "kamidori.stage.list_opening"
+script = "SELSTAGE.BIN"
+description = """
+The stage list (SELSTAGE, the world map's choice of a floor) is entered: its first instruction. It has read nothing \
+of the stages yet; it goes on to build the list of the labyrinth's open stages and to run the first preview \
+(SELSTAGE@0x4d). Control reaches here once each time the list is opened: the party screen, which the list calls, \
+comes back into it without entering it again."""
+
+[[point.at]]                    # the clean install
+fingerprint = "sha256:c8389a8e2e4e458f67a291eec354f8f8fcff0dc4b646ecceb9de0daf105e14f6"
+site = 0x0
+
+[[point.at]]                    # the translated install's patch/SELSTAGE.BIN: the same code, other text
+fingerprint = "sha256:be5dae26bea9f372872bea96d97bcc64c00a6b32785582c1d533e280d35a0d17"
+site = 0x0
+
+[[point]]
 name = "kamidori.stage.after_ready_handlers"
 script = "FIELD.BIN"
 description = """

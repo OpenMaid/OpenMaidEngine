@@ -1,7 +1,7 @@
 omp = 4
 id = "example.kamidori-random-dungeon"
 name = "Shifting tunnels (Kamidori)"
-version = "0.1.0"
+version = "0.2.0"
 description = "Five floors in ユイドラ鉱脈, for levels 1 to 99, whose rooms, enemies and treasure are drawn anew each time the party sets out."
 
 [game]
@@ -10,16 +10,15 @@ target = "extended"
 
 [[requires]]
 id = "kamidori-base"
-version = ">=1.3, <2"
+version = ">=1.4, <2"
 
 [lua]
 api = 1
-# A script hook needs vm. Every cell is still written by its name, through kamidori-base.
-capabilities = ["vm"]
+# No capability: the mod subscribes to kamidori-base's events and writes every cell by its name.
 writes = [
-  # a floor's map (MPINIT's)
+  # a floor's map (the map loaders')
   "floor_terrain_template", "current_floor_width_tiles", "current_floor_height_tiles",
-  # a stage's rules and texts (STINIT's)
+  # a stage's rules and texts (the stage loaders')
   "stage_description_lines", "stage_objective_texts", "stage_reward_condition_texts", "stage_bgm_id",
   "stage_keep_conditions_on_revisit", "stage_victory_capture_object_slots", "stage_victory_story_flag",
   "stage_defeat_base_loss_mode", "stage_defeat_story_flag", "stage_first_visit_party_restriction",
@@ -58,20 +57,19 @@ shape = "floors.schema.json"
 event = "kamidori.data.layered"
 handler = "dungeon.lua:on_floors"
 
-# The game's two loaders write nothing for these floors, so the mod writes after each.
+# The game's loaders write nothing for these floors, so the mod writes after them, wherever the game runs them: the
+# map after the map loaders, the stage's tables after the stage loaders.
 [[hooks]]
-script = "MPINIT.BIN"
-when = "exit"
+event = "kamidori.map.layered"
 handler = "dungeon.lua:on_map"
 
 [[hooks]]
-script = "STINIT.BIN"
-when = "exit"
+event = "kamidori.stage.layered"
 handler = "dungeon.lua:on_stage_tables"
 
+# The stage list opens: a floor the party has set out on gets another layout.
 [[hooks]]
-script = "SELSTAGE.BIN"
-when = "enter"
+event = "kamidori.stage.list_opened"
 handler = "dungeon.lua:on_stage_list"
 
 [[hooks]]

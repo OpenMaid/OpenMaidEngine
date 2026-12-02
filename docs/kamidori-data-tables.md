@@ -863,15 +863,21 @@ reads them, and only two places run MPINIT's:
 
 | where | chains | what follows |
 |---|---|---|
-| FIELD@`0x4df`, unless MapContinue is 1 | each layer's MPINIT, then its STINIT | the floor; `kamidori.stage.loaded` |
-| ORGANIZE@`0xa55`, the party screen | each layer's MPINIT, then its STINIT | the party's tiles on the floor's map; no event |
-| SELSTAGE@`0x13df`, the stage list's preview of the stage under its cursor | STINIT's | `kamidori.stage.previewed` |
-| INFO3@`0xb88`, for the stages its 獲得地点 view searches, and at `0xcdc` for the floor's own again | STINIT's | `kamidori.stage.loaded` after the second |
-| ARENA@`0x14cc` | STINIT's | no event |
-| INIT2@`0x28a`, at the load of a save made on a floor (`party_on_field`) | STINIT's | SETMAPTEX, SETHALLTEX and SETOBJ build the floor's textures and objects from the stage's tables; no event. FIELD's own run follows when MapContinue was saved as 2 |
+| FIELD@`0x4df`, unless MapContinue is 1 | each layer's MPINIT, then its STINIT | the floor; the events at `0x527` |
+| ORGANIZE@`0xa55`, the party screen | each layer's MPINIT, then its STINIT | the party's tiles on the floor's map; the events at `0xa96` |
+| SELSTAGE@`0x13df`, the stage list's preview of the stage under its cursor | STINIT's | the events at `0x1408` |
+| INFO3@`0xb88`, for the stages its 獲得地点 view searches, and at `0xcdc` for the floor's own again | STINIT's | the events at `0xc18` after each stage of the search, and at `0xd20` after the floor's own |
+| ARENA@`0x14cc` | STINIT's | the event at `0x14f5` |
+| INIT2@`0x28a`, at the load of a save made on a floor (`party_on_field`) | STINIT's | the event at `0x2b3`, then SETMAPTEX, SETHALLTEX and SETOBJ build the floor's textures and objects from the stage's tables. FIELD's own run follows when MapContinue was saved as 2 |
 
 INFO3 runs STINIT for other stages while the party stands on a floor, and puts the floor's own back after. Nothing
 there runs MPINIT, so the map under the party stays.
+
+`kamidori-base` raises `kamidori.stage.layered` after every one of these runs of STINIT's layers, and
+`kamidori.map.layered` after the two of MPINIT's (FIELD's includes the run that follows a load when MapContinue was
+saved as 2), each at the instruction after the loop that walks the chain. Its
+older events sit at three of the same instructions: `kamidori.stage.loaded` at FIELD's and at INFO3's second, and
+`kamidori.stage.previewed` at SELSTAGE's (`modding/games/kamidori.md`, the events).
 
 **Runtime map state** lives beside the terrain grid:
 
@@ -1128,8 +1134,8 @@ when a handler clears `0x2c81`.
 
 The registry names the three stage chains (`stage_ready_handler_script_ids`, `stage_close_handler_script_ids`,
 `stage_round_handler_script_ids`), and `kamidori-base` raises `kamidori.stage.ready`, `.close` and `.round` after FIELD
-walks them, `kamidori.stage.loaded` after the MPINIT and STINIT layers of a played stage, and
-`kamidori.stage.previewed` after the stage list's run of them for its preview (`modding/games/kamidori.md`).
+walks them, and its events after the MPINIT and STINIT layers wherever the game runs them ("Who runs the loaders"
+above; `modding/games/kamidori.md`).
 
 ### Quests (QUINIT)
 

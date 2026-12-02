@@ -189,7 +189,8 @@ source = "docs/kamidori-data-tables.md (Table inventory; Battle animations)"
 [[script]]
 name = "STINIT"
 summary = """The per-stage loader: it writes the tables of the stage in current_stage_id (its enemy and ally slots, \
-objects and rules), which FIELD, SELSTAGE's preview and INFO3 run before they read them. It is reached through \
+objects and rules), which FIELD, the party screen (ORGANIZE), SELSTAGE's preview, INFO3, ARENA and INIT2 at the load of \
+a save made on a floor run before they read them. It is reached through \
 stage_loader_script_ids, each layer's loader in turn, not by a constant call."""
 source = "docs/kamidori-data-tables.md (Stage catalog and per-stage loader); the patch point kamidori.stage.after_loader"
 [script.arguments]

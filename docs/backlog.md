@@ -423,36 +423,20 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `example.kamidori-title-hover`). Done when a committed native-target mod removes that exit on each base it
   supports, so it runs in the port (`--mod`) and through `omp export` on native AGE. It is for development, so it
   goes outside `mods/`, which `Ome.Mods` embeds whole.
-- **`kamidori.stage.loaded` may be missed at the load of a save made on a floor.** Read from the disassembly, not
-  run. FIELD runs the loader chains, and reaches the point `kamidori.stage.after_loader` (`FIELD@0x527`), only when
-  `field_map_continue_mode` is not 1 (`FIELD@0x4c9`). In ordinary play on a floor the mode is 1 (`FIELD@0x144d`).
-  FIELD's own save command sets it to 2 around `SAVE.BIN` (`FIELD@0x28cb`..`0x28d8`), so a save made with it loads
-  with 2 and the event is raised. At a load INIT2 runs the stage loaders itself when `party_on_field` (`G[0x428c]`) is set
-  (`INIT2@0x274`..`0x2b0`; FIELD sets it on entering a floor, `FIELD@0x1fd`), and raises no event. So a save made on
-  a floor by any other route would load with the mode at 1: INIT2 has written the stage's tables, FIELD does not
-  write them again, and a handler that rewrites them (`../oms/examples/mods/example.random-enemies`) has not run.
-  A data file's stage part is applied at the same event, so it would be missed too. Driven in data patches M2
-  (`../tools/drive/scenarios/port/kamidori-stage-enemies.steps`): a save made with FIELD's own command loads with
-  the event at `FIELD@0x527`, and the stage part is applied. The floor reads the enemy table again after it has
-  placed the enemies, for a spawner's reinforcements (`FIELD@0xa040`), so a missed event would leave those to the
-  floor's own table. Not known: whether the game offers another route (the menu of an event scene during a floor,
-  for one). Himegari's INIT2 runs no stage loader. Done when a driven run shows that no such save can be made, or
-  `kamidori.stage.loaded` names a second point after INIT2's loader loop (`INIT2@0x2b3`) and a driven load of such
-  a save shows the handler's change in place.
-- **No `kamidori-base` event covers every run of a stage's loaders (found 2026-12-01, with
-  `example.kamidori-random-dungeon`).** The stage events follow FIELD, INFO3 and SELSTAGE. Three more places run
-  the loaders and raise nothing: the party screen (`ORGANIZE@0xa55`, both chains, before it shows the party's
-  tiles), the arena (`ARENA@0x14cc`) and the load of a save made on a floor (`INIT2@0x28a`, after which INIT2 builds
-  the floor's textures and objects from the stage's tables, the case of the item above). No event tells MPINIT's
-  run from STINIT's either, and SELSTAGE and INFO3 run only STINIT's (`kamidori-data-tables.md`, "Who runs the
-  loaders"), so a handler that wrote a map at `stage.loaded` would be wrong at INFO's. And no event says the stage
-  list has opened. A mod that writes a floor's map, a stage's rules, textures or objects, or the party's tiles
-  therefore cannot use the events: the example hooks the exits of `MPINIT.BIN` and `STINIT.BIN` and the entry of
-  `SELSTAGE.BIN`. That takes `vm`, which makes the mod opaque to the link report, names scripts where a mod should
-  name an event, and runs before the appends' layers where the events run after them. A data file's stage part has
-  the same gap: `kamidori-base` applies it at the two events only. Done when `kamidori-base` raises an event after
-  the map loader's layers and one after the stage loader's wherever they run, and one when the stage list opens, it
-  applies stage parts at them, and the example has no `vm`. The other games' base mods want the same look.
+- **`kamidori.stage.loaded` is not raised at INIT2's rebuild of a floor.** Read from the disassembly, not run. At
+  the load of a save made on a floor INIT2 runs the stage's loaders itself when `party_on_field` (`G[0x428c]`) is set
+  (`INIT2@0x274`..`0x2b0`; FIELD sets it on entering a floor, `FIELD@0x1fd`). FIELD runs the loader chains again, and
+  reaches the point `kamidori.stage.after_loader` (`FIELD@0x527`), only when `field_map_continue_mode` is not 1
+  (`FIELD@0x4c9`). In ordinary play on a floor the mode is 1 (`FIELD@0x144d`), and FIELD's own save command sets it
+  to 2 around `SAVE.BIN` (`FIELD@0x28cb`..`0x28d8`), so a save made with it loads with 2 and the event is raised
+  (driven: `../tools/drive/scenarios/port/kamidori-stage-enemies.steps`). A save made on a floor by any other route
+  would load with the mode at 1 and INIT2's run alone. Since `kamidori-base` 1.4 that run raises
+  `kamidori.stage.layered` (`INIT2@0x2b3`), where a data file's stage part is applied, so a data file and a handler
+  on that event are not missed. A handler on `kamidori.stage.loaded` still would be: the event means the played
+  stage's entry, and a handler that draws at random there must not run at every run of the loaders. Not known:
+  whether the game offers such a route (the menu of an event scene during a floor, for one). Himegari's INIT2 runs
+  no stage loader. Done when a driven run shows that no such save can be made, or shows one, and the game guide then
+  says what a handler on `kamidori.stage.loaded` does about it.
 - **A new stage cannot be written as data (Kamidori, found 2026-12-01).** `kamidori.tables` takes a new
   `stage_catalog` entry, and under the `stage` scope a stage's objects, enemies and reward texts, but it has no
   table for the stage's header (the victory and defeat cells, BGM, textures, objective and description texts), the

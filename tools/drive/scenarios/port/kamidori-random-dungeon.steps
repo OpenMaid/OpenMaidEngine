@@ -12,6 +12,9 @@
 # A console step marks the first layout (a field the mod does not read), which is how the later steps tell it from
 # the second. The goal is not walked to: a console step gives the party its 拠点, and the turn's end finds it taken.
 # rand-seed makes the run's draws the same every time, so the second layout differs from the first in every run.
+# The field's idle loop is waited for by its script, not by its sleep (FIELD@0x1495) as the scenarios at normal speed
+# do: at speed 4 the loop's 50 ms callback presents a frame every 12.5 ms, so on a 60 Hz display the engine is found at
+# the callback's present-frame (FIELD@0xc53c) every time and never at the sleep.
 # The save is slot 019 of the clean install: ウィル's workshop when シセティカ湖 has just opened (the sandbox k1clean of
 # the main checkout holds it; the repository does not ship it), where ユイドラ鉱脈 is open and four characters can be
 # fielded. Run on a new sandbox seeded with k1clean:
@@ -71,7 +74,7 @@ wait 3
 settle timeout=20
 click 512 400                                                    # the objectives' panel
 wait 2
-wait-state top=FIELD@0x1495 waiting=menu timeout=30
+wait-state script=FIELD waiting=menu timeout=30
 lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first" and describe(46):match("\n(.*)") == first, "not the first layout") return verify(46, true)
 shot kamidori-random-dungeon-field
 
@@ -84,7 +87,7 @@ wait 1.5
 click 360 102                                                    # slot 030
 wait 1.5
 click 470 298                                                    # セーブしますか？ -> はい
-wait-state top=FIELD@0x1495 waiting=menu timeout=30
+wait-state script=FIELD waiting=menu timeout=30
 wait 1
 
 # The goal 拠点 becomes the party's, and the turn's end finds the floor won: the reward row pays its 500.
@@ -126,7 +129,7 @@ wait 3
 settle timeout=20
 click 512 400
 wait 2
-wait-state top=FIELD@0x1495 waiting=menu timeout=30
+wait-state script=FIELD waiting=menu timeout=30
 lua mod=example.kamidori-random-dungeon return verify(46, true)
 click 415 27                                                     # 撤退
 wait 1.5

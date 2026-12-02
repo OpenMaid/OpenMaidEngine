@@ -30,19 +30,21 @@ list's preview and INFO's 獲得地点 view run STINIT, the party screen and the
 made on a floor runs STINIT
 ([Kamidori's data tables](../../../../docs/kamidori-data-tables.md), "Who runs the loaders").
 
-Neither script knows these floors, so both leave their tables empty. The mod writes them at the end of each script,
-with a hook on `MPINIT.BIN` and one on `STINIT.BIN` (`when = "exit"`). A script hook needs the `vm` capability; the
-handlers still write every cell by its name, through `kamidori-base`, and the manifest's `writes` lists them.
-`kamidori.stage.loaded` and `kamidori.stage.previewed` would not do: the party screen and a load raise neither before
-they read the tables.
+Neither script knows these floors, so both leave their tables empty. The mod writes them after each has run, at two
+of `kamidori-base`'s events: `kamidori.map.layered`, raised after every run of the map's loaders, and
+`kamidori.stage.layered`, raised after every run of the stage's. The handlers write every cell by its name, through
+`kamidori-base`, and the manifest's `writes` lists them. The mod asks for no capability: it names events and no
+script, so the link report shows where it runs and it comes after the game's appends, which write at the same
+places.
 
-The map is written at MPINIT's exit and not at STINIT's, because INFO's view runs STINIT for other stages while the
-party stands on a floor. A map written there would replace the floor under the party.
+The map is written at `kamidori.map.layered` and not at `kamidori.stage.layered`, because INFO's view runs the
+stage's loaders for other stages while the party stands on a floor. A map written there would replace the floor
+under the party.
 
 ## Why the layout is kept, and when it changes
 
 The loaders run many times for one visit, and every run must write the same floor. So the mod does not draw in the
-hooks. It draws a layout once, keeps it in `maid.state.floors[stage]`, and the hooks write what is kept. `maid.state`
+handlers. It draws a layout once, keeps it in `maid.state.floors[stage]`, and the handlers write what is kept. `maid.state`
 is saved beside each save, so a save made on a floor holds that floor: loading it puts the party back on the layout
 they were on, whatever the mod has drawn since.
 
@@ -50,7 +52,7 @@ The mod keeps the layout itself and not a seed for it. A seed would make the sav
 line of `generator.lua` and an old save's floor no longer matches the map the save holds.
 
 A layout is spent when the party sets out on it (`kamidori.stage.ready`). The next time the stage list opens
-(a hook on `SELSTAGE.BIN`), each spent floor gets another. So the list's preview, the party screen and the field all
+(`kamidori.stage.list_opened`), each spent floor gets another. So the list's preview, the party screen and the field all
 show one floor, and it changes between visits, not under the player.
 
 ## What the game remembers of a floor

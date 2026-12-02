@@ -506,7 +506,7 @@ CDINIT2 dungeon field cards keyed by card id, 85 written by it and its appends (
 
 Ids 1 to 999. A data file reaches each table below as `stage.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
 
-A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reach 977, and the per-stage arrays hold 1,000 (stage_display_names). kamidori-base applies a scoped table at kamidori.stage.loaded and kamidori.stage.previewed, whose stage is the id.
+A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reach 977, and the per-stage arrays hold 1,000 (stage_display_names). kamidori-base applies a scoped table at kamidori.stage.layered, wherever the game runs the stage's loaders, and a table of the floor's map at kamidori.map.layered; the event's stage is the id.
 
 | name | table |
 |---|---|

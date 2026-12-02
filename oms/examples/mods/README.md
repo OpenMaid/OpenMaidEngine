@@ -280,7 +280,8 @@ ran the same scenarios on native AGE.
   five new floors in ユイドラ鉱脈 (stages 46 to 50, for levels 1 to 99 in five ranges) whose rooms, doors, enemies and
   treasure are drawn anew each time the party sets out. A `kamidori.tables` file adds the stage list's entries, a
   data kind of the mod's own (`example.random-dungeon.floors`, with a shape) holds what each floor is drawn from,
-  and Lua draws a layout, keeps it in `maid.state` and writes it at the exits of `MPINIT.BIN` and `STINIT.BIN`. It
+  and Lua draws a layout, keeps it in `maid.state` and writes it at `kamidori-base`'s events for the map's and the
+  stage's loaders (`kamidori.map.layered`, `kamidori.stage.layered`), with no `vm`. It
   has no OMS: nothing it does needs the game's bytecode changed. Its own `README.md` explains each part, why the
   layout and not a seed is saved, what it clears of the game's memory of a floor, and its limits.
   `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor from the workshop save (above) through
