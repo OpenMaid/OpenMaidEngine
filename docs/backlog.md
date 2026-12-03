@@ -530,29 +530,23 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   - write groups and pattern selectors;
   - hooks on another mod's code (with the loader's mod-owned sites, above);
   - a debugger, and outside capabilities.
-- **Asset recipes in a release: a mod that makes its assets from another installed game (the user, 2026-12-02).**
-  `tools/asset_recipe.py` builds a package's `assets/` from a recipe naming another game's files and how to convert
-  them (copy, colour key, crop, scale, canvas, fade, cut, mirror, plate, panel; `tools-reference.md`). A mod can so
-  carry another game's content without redistributing it: `example.kamidori-crossover` ships only its `recipe.toml`,
-  and the player's own Himegari supplies the pictures and voices. The user wants to look at standardizing it, or at
-  whether it is only useful for the experiment, when the crossover reaches its fourth step (an AGF encoder and a
-  recipe tool). Today it needs a checkout, Python with Pillow and a built `Ome.Cli` (to
-  decode and encode AGF), so a player with a release cannot run it, and a package whose assets are not made yet only
-  fails to open ("assets.names: 'X' has no assets/X"). Done when a design spec settles the questions below and:
-  - the recipe runs from a release (an `OME-Tool` command, in C#), finding the source game as a player profile or an
-    install;
-  - its format is documented in `modding/`, and it names the source game by its profile id, checked against the
-    install's fingerprint, so that another release of the source game is refused rather than misread;
-  - the manifest says a package has a recipe, so `omp check` and the launcher's checks report the assets as not
-    made, with the command that makes them, and the launcher can make them when the source game is one of the
-    player's profiles;
-  - the steps that use Pillow have a C# form: the resampling, and `plate`'s text, drawn with an installed font.
-
-  The design is `superpowers/specs/2026-12-03-asset-recipes-design.md`, a draft written 2026-12-03 and not accepted.
-  It starts from the notes `superpowers/specs/2026-12-02-asset-recipes-notes.md`. Its §12 lists the choices for the
-  user, and it departs from this item on two points: the profile's `[source_installs]` holds an install root, not a
-  profile id, and no step draws text (the author's overlay replaces `plate`). The made assets live in a store in each
-  profile, made by the engine's start.
+- **Asset recipes in a release: a mod that makes its assets from another installed game (the user, 2026-12-02;
+  held until after 1.0, 2026-12-03).**
+  - **Today.** `tools/asset_recipe.py` builds a package's `assets/` from a recipe that names another game's files and
+    how to convert them (copy, colour key, crop, scale, canvas, fade, cut, mirror, plate, panel; `tools-reference.md`).
+    So `example.kamidori-crossover` ships only its `recipe.toml`, and the player's own Himegari supplies the pictures
+    and voices. The tool needs a checkout, Python with Pillow and a built `Ome.Cli`, so a player with a release cannot
+    run it. It stays as the experiment's tool until this item is done.
+  - **The design.** `superpowers/specs/2026-12-03-asset-recipes-design.md` standardizes the tool. It was written
+    2026-12-03 from the notes `superpowers/specs/2026-12-02-asset-recipes-notes.md`, and an agent reviewed it. It is
+    not accepted, and its §12 holds the choices left open.
+  - **Why it waits.** On 2026-12-03 the user set finalizing the design aside until after a 1.0 release. It is a fair
+    amount of work, and much of it has to be tested in practice. With a single crossover between two Meister games,
+    the format could fit Meister to Meister and not a conversion into another kind of game.
+  - **When to reopen it.** After 1.0, once players' mods show what people do with it, and once a few more cross-game
+    mods exist to test the steps against, some of them into games unlike their source.
+  - **Done when** the spec, revised against those mods, is accepted and built (its §11), and the Python tool is
+    retired.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the

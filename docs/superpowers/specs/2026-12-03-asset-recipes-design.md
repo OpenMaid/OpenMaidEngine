@@ -1,8 +1,10 @@
 # Asset recipes design
 
 **Date:** 2026-12-03
-**Status:** a draft for the user to accept, not accepted. Nothing in it is built beyond the experiment's tool,
-`tools/asset_recipe.py`. An agent reviewed it against the repository the same day, and §15 says what that changed.
+**Status:** a draft, not accepted, and held. On 2026-12-03 the user set finalizing it aside until after a 1.0 release;
+the backlog item "Asset recipes in a release" says why and when to reopen it. Nothing in it is built beyond the
+experiment's tool, `tools/asset_recipe.py`. An agent reviewed it against the repository the same day, and §15 says
+what that changed.
 **How it came about:** the crossover experiment's fourth step. The notes
 `docs/superpowers/specs/2026-12-02-asset-recipes-notes.md` looked at the experiment's tool again and leaned towards
 standardizing it. They ended by asking "Should I write the design spec to standardize recipes along those lines?",
