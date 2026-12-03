@@ -49,6 +49,16 @@ public partial class Main : IWindowDevice
         _shell!.StartScreenMode(windowedArgument: Array.IndexOf(userArgs, "--windowed") >= 0);
     }
 
+    /// <summary>AGE titles its window with the game's name; the port adds its own, so a taskbar tells the games apart,
+    /// and names the game in the player's language (<see cref="EngineIdentity.WindowTitle"/>). Startup and every
+    /// language switch call it.</summary>
+    private void ShowWindowTitle(string language)
+    {
+        string title = EngineIdentity.WindowTitle(_catalog.Title, _selectedProfile.Profile.DisplayTitle, language);
+        GetTree().Root.Title = title;
+        GD.Print($"[window] title \"{title}\" ({language})");
+    }
+
     /// <summary>Native's settings loader and engine_create_main_window (4.38D): with set:SaveWinPos the window opens
     /// at the kept position, or centred when none is kept or the window would not lie on a screen from it
     /// (<see cref="WindowPosition.Restore"/>). A fullscreen start keeps the position for the switch to a window.

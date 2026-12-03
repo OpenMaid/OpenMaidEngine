@@ -311,6 +311,7 @@ public partial class Main : Godot.Control
                                      out int useAppDataFolder) && useAppDataFolder == 1);
         Window rootWindow = GetTree().Root;
         DisplayServer.SetIcon(ShellAssets.Icon(64));   // the OME icon: the game's is inside its binaries
+        ShowWindowTitle(_portOptions.Effective.Language);
         rootWindow.ContentScaleMode = Window.ContentScaleModeEnum.Viewport;
         rootWindow.ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
         rootWindow.ContentScaleSize = new Vector2I(_screenWidth, _screenHeight + _menuBarHeight);

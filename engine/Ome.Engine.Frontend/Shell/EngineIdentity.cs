@@ -1,4 +1,5 @@
 using System.Reflection;
+using Ome.Engine.Localization;
 
 namespace Ome.Engine.Frontend.Shell;
 
@@ -24,6 +25,27 @@ public static class EngineIdentity
     /// <summary>The commit the program was built from, <c>git rev-parse --short=12 HEAD</c> or a <c>-p:OmeCommit=</c>
     /// override: OME-Tool's <c>--version</c> names it (modding from a release plan §3.2).</summary>
     public const string CommitMetadataKey = "OmeCommit";
+
+    /// <summary>The game window's title in the player's <paramref name="language"/>: the game's name, then the engine's,
+    /// so a taskbar tells the games apart and names the port (docs/engine-re.md, "Screen mode", Title). In the games'
+    /// source language (<c>ja</c> and its regions) the name is the catalog title (<c>set:GameName</c>), as AGE's
+    /// engine_create_main_window titles its window; in any other it is the profile's <c>displayTitle</c>. Either one
+    /// stands in for the other when it is empty, and with neither the title is the engine's name.</summary>
+    public static string WindowTitle(string? catalogTitle, string? displayTitle, string? language)
+    {
+        string catalog = catalogTitle?.Trim() ?? "", display = displayTitle?.Trim() ?? "";
+        (string preferred, string other) = ReadsSourceLanguage(language) ? (catalog, display) : (display, catalog);
+        string game = preferred.Length > 0 ? preferred : other;
+        return game.Length == 0 ? Name : $"{game} - {Name}";
+    }
+
+    /// <summary>Whether <paramref name="language"/> is the games' source language or a region of it; no language is
+    /// the source's, as OME.INI's default is.</summary>
+    private static bool ReadsSourceLanguage(string? language)
+    {
+        string tag = LanguageTag.Normalize(language ?? "");
+        return tag.Length == 0 || tag == LanguageTag.Source || LanguageTag.Parents(tag).Contains(LanguageTag.Source);
+    }
 
     /// <summary>The value of the AssemblyMetadata attribute <paramref name="key"/> that the build stamped into
     /// <paramref name="assembly"/>, or null.</summary>

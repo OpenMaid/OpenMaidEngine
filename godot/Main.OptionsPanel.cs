@@ -231,11 +231,13 @@ public partial class Main
             ApplyWindowSize(edited);
     }
 
-    /// <summary>ui:Language: the game text's language and the shell's tables (Main.Language.cs).</summary>
+    /// <summary>ui:Language: the game text's language and the shell's tables (Main.Language.cs), and the window's title.
+    /// </summary>
     private void ApplyShellLanguage(string language)
     {
         GD.Print($"[options] the shell's language is {language}");
         ApplyGameLanguage(language, startup: false);
+        ShowWindowTitle(language);
     }
 
     /// <summary>The shell's texts, for the engine build's shell: the bar and the strip switch tables. The 終了 dialog,

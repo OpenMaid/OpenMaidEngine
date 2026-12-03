@@ -6169,6 +6169,13 @@ then reaches the game. While the strip's menu loop runs, the game holds, as it d
   instruction boundary, or inside a polling text wait.
 - **Startup.** The game starts in the mode `display:ScreenMode` names. A run without `SYS4REG.INI` (self-test,
   read-only persistence) or with `--windowed` starts windowed.
+- **Title.** `engine_create_main_window` (4.38D `@0x4a07c0`) titles the window `"%s"` (`0x5b2290`) of
+  `ctx+0xaa520`, the game's name, and the strip copies that title. The port titles its window with the game's name
+  and then its own, so a taskbar tells the games apart and names the port, as its icon does
+  (`EngineIdentity.WindowTitle`). The name follows ui:Language: in `ja` and its regions it is the catalog title
+  (`set:GameName`), "姫狩りダンジョンマイスター - Open Maid Engine"; in any other language it is the profile's `displayTitle`,
+  "Himegari Dungeon Meister - Open Maid Engine". A language switch retitles the window at once. A debug build's title
+  ends in Godot's own " (DEBUG)". The strip's caption shows the catalog title alone, in every language.
 - **Fullscreen.** The port uses a modern fullscreen rather than native's exclusive mode: a borderless window over
   the monitor, with the canvas scaled to fit, its aspect kept and centred. It ignores `VirtualFullScreen`,
   `AspectMode`, `FullScreenWidth`/`Height` and `FullScreenBit`, and never changes the display mode.
