@@ -1,3 +1,4 @@
+using Ome.Engine.Devices;
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
@@ -12,13 +13,21 @@ public readonly record struct ScreenTransitionStart(long StartMs, long DurationM
 /// pixel rule: the frame's items draw over what the screen shows, whichever renderer draws them.</summary>
 public readonly record struct BackbufferPublicationPolicy(bool PreserveExistingPixels);
 
-/// <summary>The pending whole-screen transition at one instant: the source and target objects, the progress (0..1) and
+/// <summary>One of a whole-screen transition's two frames: objects to lower, or, when <see cref="Pixels"/> is set, a
+/// surface's pixels as one texture item at the screen's origin.</summary>
+public readonly record struct ScreenTransitionFrame(IReadOnlyList<RenderObject> Objects, FrameItem? Pixels = null)
+{
+    /// <summary>Nothing over the frame's clear: black, or the white fade's overlay.</summary>
+    public static ScreenTransitionFrame Clear { get; } = new(System.Array.Empty<RenderObject>());
+}
+
+/// <summary>The pending whole-screen transition at one instant: the source and target frames, the progress (0..1) and
 /// the overlay colour the target is flattened over. A running pattern reveal carries its <see cref="Pattern"/> and a
 /// running mosaic transition sets <see cref="Mosaic"/>, each with the timer <see cref="Periods"/> that have passed; a
 /// running tile transition carries its <see cref="Tiles"/> and how many of them show (<see cref="TilesShown"/>). At
 /// its end, and when it is forced there, each is the target alone (progress 1).</summary>
 public readonly record struct LegacyScreenTransitionSnapshot(
-    IReadOnlyList<RenderObject> Source, IReadOnlyList<RenderObject> Target, double Progress, long OverlayRgb,
+    ScreenTransitionFrame Source, ScreenTransitionFrame Target, double Progress, long OverlayRgb,
     SurfacePatternTransitionRequest? Pattern = null, long Periods = 0, bool Mosaic = false,
     LegacyTileReveal? Tiles = null, int TilesShown = 0);
 
@@ -27,8 +36,14 @@ public readonly record struct LegacyScreenTransitionSnapshot(
 // screen transition with its timing. The input and waits native's waits block on them.
 public sealed partial class Graphics
 {
-    // surface slot -> the objects op 0x222/0x20c last published into it; the screen transitions draw from them.
-    private readonly Dictionary<int, IReadOnlyList<RenderObject>> _renderTargetSnapshots = new();
+    // surface slot -> what op 0x222/0x20c last published into it; a screen transition draws a surface from its captured
+    // objects while they stand for its pixels (SurfaceFrame).
+    private readonly Dictionary<int, RenderTargetCapture> _renderTargetSnapshots = new();
+
+    /// <summary>What a publication left in a render target: the objects it drew, the surface's image it left (null when
+    /// the surface has none), and whether it drew onto a blank surface. The objects stand for the surface's pixels while
+    /// the surface still holds that image and they drew onto a blank one.</summary>
+    private sealed record RenderTargetCapture(IReadOnlyList<RenderObject> Objects, RgbaImage? Pixels, bool OntoBlank);
 
     // Scene-lifetime state: op 0x9's reset rebuilds it (engine layering spec §5.1, rule 5).
     private sealed class Scene
@@ -78,8 +93,10 @@ public sealed partial class Graphics
         {
             int slot = State.CurrentRenderTargetSlot;
             var snapshot = State.SnapshotVisibleObjects(_clock.NowMs);
-            PublishObjectRangeToSurface(0, long.MaxValue, snapshot);
-            _renderTargetSnapshots[slot] = snapshot;
+            // A surface the publication cannot draw into (one never created) keeps the objects alone.
+            if (!PublishObjectRangeToSurface(0, long.MaxValue, snapshot))
+                _renderTargetSnapshots[slot] = new RenderTargetCapture(
+                    snapshot, _surfaceImages.GetValueOrDefault(slot), !_surfaceImages.ContainsKey(slot));
             _timeline?.Event("render-target-snapshot", new()
             {
                 ["surface"] = slot, ["objects"] = snapshot.Count,
@@ -146,12 +163,13 @@ public sealed partial class Graphics
         return captured;
     }
 
-    private void PublishObjectRangeToSurface(long firstHandle, long count, IReadOnlyList<RenderObject>? sampled = null)
+    // Draws the range into the selected render target and keeps what it drew; false when there is none to draw into.
+    private bool PublishObjectRangeToSurface(long firstHandle, long count, IReadOnlyList<RenderObject>? sampled = null)
     {
         int targetSlot = State.CurrentRenderTargetSlot;
         if (targetSlot < 0 || !_slotDims.TryGetValue(targetSlot, out var dimensions)
             || dimensions.W <= 0 || dimensions.H <= 0)
-            return;
+            return false;
 
         RgbaImage destination;
         destination = _surfaceImages.TryGetValue(targetSlot, out var current)
@@ -170,7 +188,8 @@ public sealed partial class Graphics
         IReadOnlyList<RenderObject> retained = visible
             .Where(item => item.Handle >= firstHandle && item.Handle - firstHandle < count)
             .ToArray();
-        _renderTargetSnapshots[targetSlot] = retained;
+        bool ontoBlank = current == null || IsBlank(current);
+        _renderTargetSnapshots[targetSlot] = new RenderTargetCapture(retained, _surfaceImages[targetSlot], ontoBlank);
         _timeline?.Event("render-target-publish", new()
         {
             ["surface"] = targetSlot,
@@ -178,25 +197,60 @@ public sealed partial class Graphics
             ["count"] = count,
             ["objects"] = retained.Count,
             ["rendered"] = rendered,
+            ["onto_blank"] = ontoBlank,
         });
+        return true;
     }
 
-    private IReadOnlyList<RenderObject>? RenderTargetSnapshot(int slot)
+    // Pixels whose colour is black throughout add nothing to a transition's frame, which is drawn over a black clear.
+    private static bool IsBlank(RgbaImage image)
     {
-        return _renderTargetSnapshots.GetValueOrDefault(slot);
+        System.ReadOnlySpan<uint> pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(image.Pixels);
+        uint colour = System.BitConverter.IsLittleEndian ? 0x00ffffffu : 0xffffff00u;
+        foreach (uint pixel in pixels)
+            if ((pixel & colour) != 0) return false;
+        return true;
     }
+
+    /// <summary>
+    /// What a screen transition draws for surface <paramref name="slot"/>. Native draws the surface's pixels
+    /// (docs/engine-re.md, "Legacy transitions and scratch surface 0x20" and "The mosaic transition"). The port draws
+    /// the objects a publication captured there while they alone made those pixels: the publication drew onto a blank
+    /// surface and nothing has written to it since. Otherwise it draws the pixels as they are now (a fill, a copy, text,
+    /// a loaded picture, a publication over earlier pixels), and the captured objects when it has none. Null when the
+    /// surface has neither.
+    /// </summary>
+    private ScreenTransitionFrame? SurfaceFrame(int slot)
+    {
+        _surfaceImages.TryGetValue(slot, out RgbaImage? current);
+        _renderTargetSnapshots.TryGetValue(slot, out RenderTargetCapture? capture);
+        if (capture is { OntoBlank: true } && ReferenceEquals(capture.Pixels, current))
+            return new ScreenTransitionFrame(capture.Objects);
+        // A movie's frame or the surface's own pixels; else its picture, with its colour key applied.
+        SurfaceTexture? texture = ResolveSurfaceTexture(slot, 0);
+        RgbaImage? image = texture?.Image ?? SurfacePixels(slot);
+        if (image is { Width: > 0, Height: > 0 })
+            return new ScreenTransitionFrame(System.Array.Empty<RenderObject>(), new FrameItem(
+                FrameItemKind.Texture, image, texture?.AssetId ?? int.MinValue + slot, true, slot, -1, 0, 0,
+                image.Width, image.Height, new Affine2D(1, 0, 0, 1, 0, 0), 1f, 0xffffff, 0, true, BlendKind.Alpha));
+        return capture != null ? new ScreenTransitionFrame(capture.Objects) : null;
+    }
+
+    // The live objects as they are now: what a reveal draws over, and a transition's target that has no surface frame.
+    private ScreenTransitionFrame LiveFrame(long nowMs) => new(State.SnapshotVisibleObjects(nowMs));
 
     // ---- the whole-screen transition (ops 0x21, 0x22, 0x24, 0x25) ----
 
-    /// <summary>Ops 0x21/0x22: fade surface <paramref name="surface"/>'s captured objects from or to black.</summary>
+    /// <summary>Ops 0x21/0x22: fade surface <paramref name="surface"/> (<see cref="SurfaceFrame"/>) from or to
+    /// black.</summary>
     public ScreenTransitionStart StartSurfaceBlackFade(
         int surface, long intervalArgument, SurfaceBlackFadeDirection direction, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> captured = RenderTargetSnapshot(surface) ?? System.Array.Empty<RenderObject>();
-        IReadOnlyList<RenderObject> black = System.Array.Empty<RenderObject>();
-        IReadOnlyList<RenderObject> source = direction == SurfaceBlackFadeDirection.FromBlack ? black : captured;
-        IReadOnlyList<RenderObject> target = direction == SurfaceBlackFadeDirection.FromBlack ? captured : black;
+        ScreenTransitionFrame shown = SurfaceFrame(surface) ?? ScreenTransitionFrame.Clear;
+        ScreenTransitionFrame black = ScreenTransitionFrame.Clear;
+        ScreenTransitionFrame source = direction == SurfaceBlackFadeDirection.FromBlack ? black : shown;
+        ScreenTransitionFrame target = direction == SurfaceBlackFadeDirection.FromBlack ? shown : black;
         return StartScreenTransition(source, target, start, intervalArgument, forceEndpoint, new()
         {
             ["kind"] = "surface-black-fade",
@@ -205,20 +259,17 @@ public sealed partial class Graphics
         });
     }
 
-    /// <summary>Op 0x25: crossfade one surface's captured objects into another's (the live objects when the target
-    /// has none). A negative target, which the op passes only when it finishes at once, is black: native's
-    /// <c>screen_transition_finalize</c> fills scratch surface 0x20 with black for it.</summary>
+    /// <summary>Op 0x25: crossfade one surface into another (<see cref="SurfaceFrame"/>; a source with neither objects
+    /// nor pixels is black, a target with neither the live objects). A negative target, which the op passes only when it
+    /// finishes at once, is black: native's <c>screen_transition_finalize</c> fills scratch surface 0x20 with black for
+    /// it.</summary>
     public ScreenTransitionStart StartSurfaceCrossfade(
         int sourceSurface, int targetSurface, long intervalArgument, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> source;
-        IReadOnlyList<RenderObject> target;
-        source = _renderTargetSnapshots.TryGetValue(sourceSurface, out var capturedSource)
-            ? capturedSource : System.Array.Empty<RenderObject>();
-        target = targetSurface < 0 ? System.Array.Empty<RenderObject>()
-            : _renderTargetSnapshots.TryGetValue(targetSurface, out var capturedTarget)
-                ? capturedTarget : State.SnapshotVisibleObjects(start);
+        ScreenTransitionFrame source = SurfaceFrame(sourceSurface) ?? ScreenTransitionFrame.Clear;
+        ScreenTransitionFrame target = targetSurface < 0 ? ScreenTransitionFrame.Clear
+            : SurfaceFrame(targetSurface) ?? LiveFrame(start);
         return StartScreenTransition(source, target, start, intervalArgument, forceEndpoint, new()
         {
             ["kind"] = "surface-crossfade",
@@ -227,13 +278,14 @@ public sealed partial class Graphics
         });
     }
 
-    /// <summary>The white fade: surface <paramref name="surface"/>'s captured objects fade to white.</summary>
+    /// <summary>The white fade: surface <paramref name="surface"/> (<see cref="SurfaceFrame"/>) fades to
+    /// white.</summary>
     public ScreenTransitionStart StartSurfaceWhiteFade(int surface, long intervalArgument, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> captured = RenderTargetSnapshot(surface) ?? System.Array.Empty<RenderObject>();
         return StartScreenTransition(
-            captured, System.Array.Empty<RenderObject>(), start, intervalArgument, forceEndpoint,
+            SurfaceFrame(surface) ?? ScreenTransitionFrame.Clear, ScreenTransitionFrame.Clear, start,
+            intervalArgument, forceEndpoint,
             new()
             {
                 ["kind"] = "surface-white-fade",
@@ -242,15 +294,16 @@ public sealed partial class Graphics
             }, overlayRgb: 0xffffff);
     }
 
-    /// <summary>Ops 0x26, 0x27 and 0x28: reveal a surface's captured objects over the live ones in the pattern's
-    /// rectangles (<see cref="LegacyPatternReveal"/>). A negative surface, which the ops pass only when they finish at
-    /// once, is black: native's <c>screen_transition_finalize</c> fills scratch surface 0x20 with black for it.</summary>
+    /// <summary>Ops 0x26, 0x27 and 0x28: reveal a surface (<see cref="SurfaceFrame"/>; the live objects when it has
+    /// neither objects nor pixels) over the live objects in the pattern's rectangles (<see cref="LegacyPatternReveal"/>).
+    /// A negative surface, which the ops pass only when they finish at once, is black: native's
+    /// <c>screen_transition_finalize</c> fills scratch surface 0x20 with black for it.</summary>
     public ScreenTransitionStart StartSurfacePatternReveal(SurfacePatternTransitionRequest request, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> target = request.Surface < 0 ? System.Array.Empty<RenderObject>()
-            : RenderTargetSnapshot(request.Surface) ?? State.SnapshotVisibleObjects(start);
-        IReadOnlyList<RenderObject> source = State.SnapshotVisibleObjects(start);
+        ScreenTransitionFrame target = request.Surface < 0 ? ScreenTransitionFrame.Clear
+            : SurfaceFrame(request.Surface) ?? LiveFrame(start);
+        ScreenTransitionFrame source = LiveFrame(start);
         long duration = LegacyScreenTransitionTiming.PatternDurationMilliseconds(
             _screenWidth, _screenHeight, request.IntervalMilliseconds, request.Divisions, request.Mode);
         return StartScreenTransition(source, target, start, request.IntervalMilliseconds,
@@ -265,7 +318,8 @@ public sealed partial class Graphics
     }
 
     /// <summary>
-    /// Op 0x2b: show a surface's captured objects (the live ones when it has none) over the live ones a tile at a time,
+    /// Op 0x2b: show a surface (<see cref="SurfaceFrame"/>; the live objects when it has neither objects nor pixels)
+    /// over the live objects a tile at a time,
     /// <see cref="SurfaceTileTransitionRequest.Step"/> tiles a period in the order the game's generator gives
     /// (<see cref="LegacyTileReveal"/>), which is drawn here unless the op finishes at once. A negative surface, which
     /// the op passes only when it finishes at once, is black. The surfaces the transition leaves are left so here, as
@@ -274,9 +328,9 @@ public sealed partial class Graphics
     public ScreenTransitionStart StartSurfaceTileReveal(SurfaceTileTransitionRequest request, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> target = request.Surface < 0 ? System.Array.Empty<RenderObject>()
-            : RenderTargetSnapshot(request.Surface) ?? State.SnapshotVisibleObjects(start);
-        IReadOnlyList<RenderObject> source = State.SnapshotVisibleObjects(start);
+        ScreenTransitionFrame target = request.Surface < 0 ? ScreenTransitionFrame.Clear
+            : SurfaceFrame(request.Surface) ?? LiveFrame(start);
+        ScreenTransitionFrame source = LiveFrame(start);
         LegacyTileReveal? tiles = null;
         long period = LegacyScreenTransitionTiming.PatternPeriodMilliseconds(request.IntervalMilliseconds);
         long duration = 0;
@@ -298,19 +352,17 @@ public sealed partial class Graphics
         }, durationOverride: duration, periodMs: period, tiles: tiles);
     }
 
-    /// <summary>Op 0x36: the source surface's captured objects break up into growing blocks, then the target's (the
-    /// live objects when it has none) come back out of shrinking ones (<see
-    /// cref="LegacyScreenTransitionTiming.MosaicAt"/>). A negative target, which the op passes only when it finishes
-    /// at once, is black.</summary>
+    /// <summary>Op 0x36: the source surface (<see cref="SurfaceFrame"/>; black when it has neither objects nor
+    /// pixels) breaks up into growing blocks, then the target (the live objects when it has neither) comes back out of
+    /// shrinking ones (<see cref="LegacyScreenTransitionTiming.MosaicAt"/>). A negative target, which the op passes only
+    /// when it finishes at once, is black.</summary>
     public ScreenTransitionStart StartSurfaceMosaic(
         int sourceSurface, int targetSurface, long intervalMilliseconds, bool forceEndpoint)
     {
         long start = _clock.NowMs;
-        IReadOnlyList<RenderObject> source = _renderTargetSnapshots.TryGetValue(sourceSurface, out var capturedSource)
-            ? capturedSource : System.Array.Empty<RenderObject>();
-        IReadOnlyList<RenderObject> target = targetSurface < 0 ? System.Array.Empty<RenderObject>()
-            : _renderTargetSnapshots.TryGetValue(targetSurface, out var capturedTarget)
-                ? capturedTarget : State.SnapshotVisibleObjects(start);
+        ScreenTransitionFrame source = SurfaceFrame(sourceSurface) ?? ScreenTransitionFrame.Clear;
+        ScreenTransitionFrame target = targetSurface < 0 ? ScreenTransitionFrame.Clear
+            : SurfaceFrame(targetSurface) ?? LiveFrame(start);
         return StartScreenTransition(source, target, start, intervalMilliseconds, forceEndpoint, new()
         {
             ["kind"] = "surface-mosaic",
@@ -324,7 +376,7 @@ public sealed partial class Graphics
     // interval and step alpha by sixteen; larger values divide the interval by sixteen and step alpha by one. This
     // reproduces its blocking wall-clock duration.
     private ScreenTransitionStart StartScreenTransition(
-        IReadOnlyList<RenderObject> source, IReadOnlyList<RenderObject> target,
+        ScreenTransitionFrame source, ScreenTransitionFrame target,
         long start, long intervalArgument, bool forceEndpoint,
         Dictionary<string, object?> detail, long overlayRgb = 0, long? durationOverride = null,
         SurfacePatternTransitionRequest? pattern = null, long periodMs = 1, bool mosaic = false,
@@ -342,8 +394,10 @@ public sealed partial class Graphics
         RequestPresentation();
         detail["interval_argument"] = intervalArgument;
         detail["duration_ms"] = duration;
-        detail["source_objects"] = source.Count;
-        detail["target_objects"] = target.Count;
+        detail["source_objects"] = source.Objects.Count;
+        detail["source_pixels"] = source.Pixels != null;
+        detail["target_objects"] = target.Objects.Count;
+        detail["target_pixels"] = target.Pixels != null;
         detail["forced"] = forceEndpoint;
         return new ScreenTransitionStart(start, duration, detail);
     }
@@ -424,7 +478,7 @@ public sealed partial class Graphics
     }
 
     /// <summary>scene_context_init_reset: the backbuffer publishes everything again over a clean frame, and a pending
-    /// screen transition goes. A render target's captured objects stay with its surface.</summary>
+    /// screen transition goes. A render target's capture stays with its surface.</summary>
     public void ResetScene()
     {
         _scene = new();
@@ -433,8 +487,8 @@ public sealed partial class Graphics
 
     private sealed class ScreenTransition
     {
-        public IReadOnlyList<RenderObject> Source { get; }
-        public IReadOnlyList<RenderObject> Target { get; }
+        public ScreenTransitionFrame Source { get; }
+        public ScreenTransitionFrame Target { get; }
         public long StartMs { get; }
         public long DurationMs { get; set; }                             // a tile skip brings the end nearer
         public long OverlayRgb { get; }
@@ -445,7 +499,7 @@ public sealed partial class Graphics
         public long SkippedTiles { get; set; }                           // the tiles effect skips added
         public long PeriodMs { get; init; } = 1;                         // the interval timer's period for those three
 
-        public ScreenTransition(IReadOnlyList<RenderObject> source, IReadOnlyList<RenderObject> target,
+        public ScreenTransition(ScreenTransitionFrame source, ScreenTransitionFrame target,
                                 long startMs, long durationMs, long overlayRgb)
         {
             Source = source;

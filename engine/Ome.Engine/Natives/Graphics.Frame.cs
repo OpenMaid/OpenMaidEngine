@@ -78,14 +78,14 @@ public sealed partial class Graphics
                 // refuses on the first period.
                 (bool showsTarget, int dot) = transition.Periods <= 0
                     ? (false, 1) : LegacyScreenTransitionTiming.MosaicAt(transition.Periods);
-                LowerObjects(showsTarget ? transition.Target : transition.Source, screen.Source, perf, decisions,
-                             sceneEffects: showsTarget);
+                LowerTransitionFrame(showsTarget ? transition.Target : transition.Source, screen.Source, perf,
+                                     decisions, sceneEffects: showsTarget);
                 screen.Alpha = 0;
                 screen.MosaicDot = dot;
             }
             else
             {
-                LowerObjects(transition.Source, screen.Source, perf, decisions);
+                LowerTransitionFrame(transition.Source, screen.Source, perf, decisions);
                 if (transition.Pattern is { } pattern)
                 {
                     // Ops 0x26 to 0x28: the target shows inside the rectangles the tick has drawn so far.
@@ -103,7 +103,7 @@ public sealed partial class Graphics
                 }
                 else screen.Alpha = LegacyScreenTransitionComposite.Alpha(transition.Progress);
                 if (screen.Alpha != 0)
-                    LowerObjects(transition.Target, screen.Target, perf, decisions, sceneEffects: true);
+                    LowerTransitionFrame(transition.Target, screen.Target, perf, decisions, sceneEffects: true);
             }
             frame.ScreenTransition = screen;
         }
@@ -115,6 +115,14 @@ public sealed partial class Graphics
         perf?.RecordCompositeAllocation(PerformanceFrameLog.AllocatedBytes() - allocated);
         _images.Trim();
         return frame;
+    }
+
+    // A screen transition's frame: a surface's pixels as they are, or its objects lowered as a frame's are.
+    private void LowerTransitionFrame(ScreenTransitionFrame frame, List<FrameItem> items, PerformanceFrameLog? perf,
+                                      Dictionary<long, string>? decisions, bool sceneEffects = false)
+    {
+        if (frame.Pixels is { } pixels) items.Add(pixels);
+        else LowerObjects(frame.Objects, items, perf, decisions, sceneEffects);
     }
 
     // The objects in z-order (ascending handle). Native scale and translation channels are already sampled; an

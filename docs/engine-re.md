@@ -3630,9 +3630,21 @@ draws as was not measured; the port shows the source unchanged for that period.
 Action 4 passes `0x10000000`, which caps the counter and shows the target at a dot of 1. With fast-forward set at
 dispatch the handler calls `screen_transition_finalize(target, 0)` and begins nothing.
 
-The port keeps the two captured frames as it does for the crossfade, and its reference renderer draws the one
-`LegacyScreenTransitionTiming.MosaicAt` names and breaks it into blocks
-(`LegacyScreenTransitionComposite.Mosaic`). No frame of it has been compared with native's.
+The port takes the two surfaces as every legacy transition does ("Legacy transitions and scratch surface `0x20`",
+"What the port draws for a surface"). Both renderers draw the one `LegacyScreenTransitionTiming.MosaicAt` names and
+break it into blocks (the reference renderer's `LegacyScreenTransitionComposite.Mosaic`, the GPU renderer's mosaic
+shader), and Verita's battle start compares them (`tools/drive/scenarios/port/verita-debug-reference-diff.steps`).
+
+**Native's Verita battle start (2026-12-03).** BTL fills surface `0x2a` white (BTL@0x8eb3) and fades the screen to it
+through a timed callback sequence (BTL@0x8f01) whose callbacks break the field into blocks with op `0x35`. It then
+mosaics `0x2a` into the battle field (BTL@0x8f23, 10 ms periods): surface 2, which BTL created blank and captured
+with op `0x20c` just before it called the battle start. A random battle on native 4.24N (the sweep's sandbox `v1`,
+slot 7, 日陰の遺跡), shot about every 16 ms, shows the fade reaching white, then white throughout for the first
+0.77 s of the mosaic and the field in blocks of about 80 pixels and smaller until it ends 1.56 s in: 80 periods of
+each half, as above. The port showed that first
+half black before 2026-12-03 ("What the port draws for a surface") and now shows it white. The port's debug battle is
+another battle on another map, so only the first half was compared, by its colour; the blocks of the second half
+were not compared with native's.
 
 #### The tile transition
 
@@ -10677,6 +10689,20 @@ stops at one with a compatibility failure (a probe run traces it and goes on); o
 transition"). Test: `SurfaceRecordTableTests.LegacyTransitionsMarkScratch0x20OnlyWhereNativeFillsIt`.
 Live check: the port loaded slot 008, entered 木漏れ日の深緑地 (SC0500 and the SC2000 tutorial) and saved. The save
 records `0x20` with created 0, as native's slot 009 does; before the fix the port recorded 1.
+
+**What the port draws for a surface (2026-12-03).** Every mode above draws its surface operands' pixels: mode 4
+composites them, the fades draw the captured surface under the scratch surface, the pattern reveals and the tiles
+blit its rectangles, and the mosaic copies it into `0x24` or `0x25`. The port draws a surface from the objects a
+publication (op `0x20c` or `0x222` into it) captured there while those objects alone made its pixels: the
+publication drew onto a blank surface (black throughout) and nothing has written to it since. The renderers then draw
+those objects as they draw the screen's. Otherwise it draws the surface's pixels as they are when the transition
+begins: a fill, a copy, text, a loaded picture, a movie's frame, or a publication over earlier pixels. A surface with
+neither keeps the port's older reading: black as a source, the live objects as a target
+(`Graphics.SurfaceFrame`; timeline: the start's `source_pixels` and `target_pixels`). Before 2026-12-03 the port
+drew only captured objects, so a surface the script filled showed black: Verita's battle fills `0x2a` white
+(BTL@0x8eb3) and mosaics it into the field (BTL@0x8f23), and 封緘のグラセスタ's (BTLMAIN@0x4c32, @0x4caa) and
+天秤のLa DEA。's (BTLMAIN@0x66cb, @0x673b) do the same. Tests:
+`PatternRevealAndMosaicTransitionTests` ("a surface's pixels").
 
 ---
 

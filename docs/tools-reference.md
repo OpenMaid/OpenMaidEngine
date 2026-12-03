@@ -1829,8 +1829,9 @@ renderer with the reference on the title, GAMESTART, ADV pages, SC0000's effect 
 first field and its map (`reference-diff`; engine layering spec §6.3, "As built"). Himegari's also compares a frame of
 the title's fade to black (op `0x25`'s crossfade, which the title starts after 46 s idle) with the frame clock
 slowed, and every comparison of it allows no pixel over the tolerance; Kamidori's compares a frame of the staggered
-strips (op `0x28`) that open SC0000's page 24. `verita-debug-reference-diff.steps` compares op `0x36`'s mosaic over a
-picture, the battle field coming back out of its blocks as Verita's debug battle opens; it needs
+strips (op `0x28`) that open SC0000's page 24. `verita-debug-reference-diff.steps` compares op `0x36`'s mosaic as Verita's
+debug battle opens: the white surface the battle fills breaking up, then the battle field coming back out of its
+blocks; it needs
 `example.verita-debug-menu`, so it runs by hand. `validate.py`'s full level runs a game's
 `<game>-reference-diff.steps` through `reference_diff_gate.py`. `arterial-reference-diff.steps`
 compares them on the polygon items of 創刻のアテリアル's logo, and must start with the port, since the logo runs on
