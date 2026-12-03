@@ -74,6 +74,9 @@ def add_launch_options(command: argparse.ArgumentParser) -> None:
                          help="load this mod package (.omp or folder) in addition to the sandbox's mods/ (repeatable)")
     command.add_argument("--port-arg", action="append", default=[], metavar="ARG",
                          help="extra argument for the port after --, e.g. --port-arg=--locator-hud (repeatable)")
+    command.add_argument("--godot-arg", action="append", default=[], metavar="ARG",
+                         help="extra argument for Godot itself, before --, e.g. --godot-arg=--rendering-driver "
+                              "--godot-arg=d3d12 (repeatable)")
     command.add_argument("--data-root", metavar="DIR",
                          help="run this player profile root (it holds profile.toml) as it is: no sandbox, no "
                               "--game-root, nothing written into it, and its own settings and volume; refuses "
@@ -185,8 +188,8 @@ def start(arguments: argparse.Namespace) -> int:
                                   session.resolve(), arguments.mod, arguments.port_arg, game_root=paths.CONTEXT.game_root)
     token = secrets.token_hex(16)
     environment = {**os.environ, core.TOKEN_ENVIRONMENT: token}
-    command = ([str(package), "--", *engine] if package is not None
-               else [str(godot), "--path", str(GODOT_PROJECT), "--", *engine])
+    command = ([str(package), *arguments.godot_arg, "--", *engine] if package is not None
+               else [str(godot), "--path", str(GODOT_PROJECT), *arguments.godot_arg, "--", *engine])
     log_path = root / "godot.log"
     log = log_path.open("wb")
     flags = 0x00000008 | 0x00000200            # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP

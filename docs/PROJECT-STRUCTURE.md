@@ -251,6 +251,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   ├── live2d_check.py                     the Live2D check against a running native AGE 4.60B: its
     │   │                                       parameters and mesh points against Ome.Cli live2d-pose's
     │   ├── drive_mcp.py (+ test_drive_mcp.py)  MCP server: the driver's operations as five agent tools
+    │   ├── reference_diff_gate.py              validate.py full's `reference-diff` gate: the port through
+    │   │                                       scenarios/port/<game>-reference-diff.steps, start to stop
     │   ├── drive/                              the driver's data: <game>.toml (points, sandbox settings,
     │   │                                       native engine pointer / polling / dialog policy, hook values
     │   │                                       per AGE.EXE build), native-agent.js (Frida agent),
@@ -698,8 +700,10 @@ reports) and persists the mixer settings, and
 (`IAudioStreamDevice`: an `AudioStreamGenerator` player per stream, on its bus); the decoder is
 `FfmpegMovieDecoderFactory` (`engine/Ome.Engine.Frontend/`), and `Main.cs` runs the movie native's frame service.
 `godot/Main.Compositor.cs` draws each frame: the graphics native lowers it to a frame description, the GPU renderer
-(`godot/GpuRetainedRenderer.cs`, an `IFrameRenderer`) draws it or declines it, and otherwise the reference renderer
-(`engine/Ome.Engine/Hosting/ReferenceRenderer.cs`, below) draws it and Main, the `IFramePresenter`, uploads its pixels.
+(`godot/GpuRetainedRenderer.cs`, an `IFrameRenderer`) draws it, whole-screen transitions included, into a canvas-sized
+offscreen target that Main shows; under `--render-backend software` the reference renderer
+(`engine/Ome.Engine/Hosting/ReferenceRenderer.cs`, below) draws it instead and Main, the `IFramePresenter`, uploads its
+pixels.
 It also runs the driver's `reference-diff`, which draws every frame with the reference too and compares the two.
 `godot/Main.FrontEnd.cs` is Main's cursor device (`ICursorDevice`) and its dialogs (`IShellDialogs`).
 `godot/Main.Input.cs` owns

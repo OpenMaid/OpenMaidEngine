@@ -57,7 +57,6 @@ public sealed partial class Graphics
 
         frame.BackgroundRgb = State.DisplayBackgroundColor;
         frame.PreserveExistingPixels = policy.PreserveExistingPixels;
-        frame.AppendLayers = policy.AppendGpuLayers;
         allocated = perf != null ? PerformanceFrameLog.AllocatedBytes() : 0;
         if (hasScreenTransition)
         {

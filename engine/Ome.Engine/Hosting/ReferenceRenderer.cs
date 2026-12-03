@@ -11,9 +11,9 @@ namespace Ome.Engine.Hosting;
 /// the stated tolerance. Decoded catalog pixels, with their colour key baked in, are cached by identity, since this
 /// runs every frame it draws; a dynamic surface's are never cached.
 /// </summary>
-/// <remarks>The front end draws with it on its thread: a screen transition, a diagnostic log, a frame the GPU renderer
-/// declines, or a run with <c>--render-backend software</c>. Normal play draws on the GPU. A render-target publication
-/// draws with its rules, uncached (<see cref="DrawItems(RgbaImage, IReadOnlyList{FrameItem})"/>).</remarks>
+/// <remarks>The front end shows its drawing only in a run with <c>--render-backend software</c>; every other run draws
+/// on the GPU, screen transitions included, and the driver's <c>reference-diff</c> draws each frame with this renderer
+/// too to compare the two. A render-target publication draws with its rules in every run, uncached (<see cref="DrawItems(RgbaImage, IReadOnlyList{FrameItem})"/>).</remarks>
 public sealed class ReferenceRenderer
 {
     private readonly int _width;

@@ -290,6 +290,21 @@ class GatePlanTests(unittest.TestCase):
         selftest = next(gate for gate in plan if gate.key == "godot-selftest")
         self.assertIn(str(state_root / "godot.log"), selftest.command)
         self.assertIn(("APPDATA", str(state_root / "appdata")), selftest.environment)
+        # Himegari has a port reference-diff scenario, so the full level drives it windowed.
+        reference_diff = next(gate for gate in plan if gate.key == "reference-diff")
+        self.assertIn(str(validate.HERE / "reference_diff_gate.py"), reference_diff.command)
+        self.assertIn(str(fake_godot), reference_diff.command)
+        self.assertNotIn("--headless", reference_diff.command)
+        self.assertIn(("APPDATA", str(state_root / "appdata")), reference_diff.environment)
+
+    def test_full_drives_reference_diff_only_for_a_game_with_the_scenario(self) -> None:
+        self.assertTrue(validate.reference_diff_scenario("himegari").is_file())
+        self.assertFalse(validate.reference_diff_scenario("labyrinth").is_file())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            context = validate.paths.ToolContext.resolve("labyrinth", root / "game", root / "extract", environ={})
+            plan = validate.build_gate_plan("full", Path("godot"), context.game_root, root / "state", context)
+        self.assertNotIn("reference-diff", {gate.key for gate in plan})
 
     def test_kamidori_full_uses_natural_boot_acceptance_not_himegari_direct_sweep(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

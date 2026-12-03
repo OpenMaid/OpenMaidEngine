@@ -130,6 +130,11 @@ def resolve_godot(explicit: str | None, environ: dict[str, str] | None = None) -
     )
 
 
+def reference_diff_scenario(profile_id: str) -> Path:
+    """The port scenario the full level's reference-diff gate runs (tools/reference_diff_gate.py), if the game has one."""
+    return REPO / "tools" / "drive" / "scenarios" / "port" / f"{profile_id}-reference-diff.steps"
+
+
 def resolve_game_root(root: Path) -> Path:
     """Check the selected install. paths.py resolves it once (--game-root, OME_GAME_ROOT, then the conventional
     sibling install) and consumes --game-root from the command line, so validation never resolves it again: a second
@@ -685,6 +690,21 @@ def build_gate_plan(
         else:
             raise ValueError(
                 f"Profile {context.profile_id!r} has no full-validation terminal gate"
+            )
+        # The GPU renderer against the reference renderer on the game's driven scenario, a whole-screen transition
+        # included (engine layering spec §6.3). It runs windowed: headless Godot's dummy renderer draws nothing.
+        if reference_diff_scenario(context.profile_id).is_file():
+            gates.append(
+                Gate(
+                    "reference-diff",
+                    f"GPU renderer against the reference renderer ({context.profile_id})",
+                    _python_tool(
+                        "reference_diff_gate.py", "--game", context.profile_id,
+                        "--game-root", str(game_root or context.game_root), "--godot", str(godot),
+                    ),
+                    900,
+                    runtime_environment,
+                )
             )
 
     gates.append(Gate("diff-check", "Git whitespace check", ("git", "diff", "--check")))

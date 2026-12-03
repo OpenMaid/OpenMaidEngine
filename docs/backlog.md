@@ -293,24 +293,16 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   pipeline and each front-end concern (audio, movies, compositing, the shell, input, driving, screenshots) own their
   fields; `_Process` calls them in an explicit order rather than Godot's node order; and the screen geometry is one
   shared object.
-- **The GPU renderer declines screen transitions.** `GpuRetainedRenderer.TryDraw` (`godot/GpuRetainedRenderer.cs`)
-  leaves a frame description to the reference renderer (`engine/Ome.Engine/Hosting/ReferenceRenderer.cs`) while a
-  whole-screen transition runs (the description's `ScreenTransition`), and `Main.Recomposite`
-  (`godot/Main.Compositor.cs`) sends it every frame of a `--gfx-log` or `--timeline-log` run. The screen transitions
-  are AGE's blocking transitions between two complete frames: the black and white fades, `0x25`'s crossfade, the
-  `0x26` to `0x28` pattern reveals and `0x36`'s mosaic. Kamidori's title fades to and from Game Start are among them. Native (mode 4) flattens
-  the target frame into one surface and blends it over the captured source frame
-  (`ReferenceRenderer.DrawFlattenedTransitionTarget`). Fading each item on the GPU would dim the frame and let layers
-  show through each other, so the GPU renderer needs an offscreen target it does not have.
-
-  The reference renderer's frames can take tens of milliseconds (engine layering spec §6.3). Also, where a full
-  redraw draws over the previous frame (`PreserveExistingPixels` without `AppendLayers`), the reference keeps the old
-  pixels under what the frame does not cover and the GPU renderer shows black there; no driven frame has shown it.
-  Done when the GPU renderer draws screen transitions through an offscreen texture (a `SubViewport`) blended over the
-  captured source and keeps the uncovered pixels, and the reference renderer draws only when chosen
-  (`--render-backend software`, the two logs). Check it with the driver's `reference-diff` on a driven fade, within
-  the tolerance of the engine layering spec §6.3, "As built".
-
+- **No driven frame compares a mosaic over a picture.** Since 2026-12-03 (`feature/gpu-screen-transitions`) the GPU
+  renderer draws op `0x36`'s mosaic itself (`godot/GpuRetainedRenderer.cs`, its mosaic shader: each block shows its
+  top-left pixel, read with `texelFetch`). The fade, the crossfade and Kamidori's staggered strips are compared on
+  driven frames, with no pixel over the tolerance on Vulkan, Direct3D 12 and OpenGL 3, but the two mosaics reached
+  both mosaic a black frame: 創刻のアテリアル's SC0000@0x629f, whose source is two black polygons, and Verita's debug
+  battle (BTL@0x8f23, the debug menu's 戦闘 then 通常デバッグ用), whose source lowers to no item. The Godot self-test
+  checks only that the mosaic draws one item. Whether native's battle mosaic shows a picture there is not checked.
+  This branch's work surfaced it, so it is settled before that branch merges. Done when `reference-diff ...
+  transition=mosaic` passes on a frame whose source shows a picture (other sites: Arterial SC3410@0x4f2f after 76
+  pages, 天結いキャッスルマイスター's SC0590@0x152e after 3, the battle mosaics of 封緘のグラセスタ and 天秤のLa DEA。).
 - **The two renderers filter scaled layers differently.** Where a texture item is scaled or rotated, the GPU renderer
   (Godot's linear filter) and the reference renderer (`engine/Ome.Engine/Model/SoftwareAffineRasterizer.cs`: D3D9's
   bilinear with 8-bit weights) differ by a level or two, in fine stripes across the layer. Both blend alike since

@@ -1,7 +1,9 @@
 # Port only (scenarios/port/): the GPU renderer against the reference renderer on the same frames (engine layering
 # milestone 7, spec §6.3), through Kamidori's opening to the first stage's field and its map. `reference-diff on`
 # makes the reference draw every frame as well; each `reference-diff NAME` compares the screen with the reference's
-# drawing of the same frame description and writes shots/NAME-gpu.png, -reference.png and -diff.png. Run on a fresh
+# drawing of the same frame description and writes shots/NAME-gpu.png, -reference.png and -diff.png. SC0000's page 24
+# opens with a patterned reveal (op 0x28, a whole-screen transition): the frame clock is slowed to compare one frame of
+# it. validate.py's full level runs it (the gate `reference-diff`, tools/reference_diff_gate.py). By hand, on a fresh
 # sandbox:
 #   py -3.11 -X utf8 tools/drive.py --game kamidori port start
 #   py -3.11 -X utf8 tools/drive.py --game kamidori port run tools/drive/scenarios/port/kamidori-reference-diff.steps
@@ -20,6 +22,14 @@ click newgame.begin
 wait-state script=SC0000 timeout=60
 settle timeout=60
 reference-diff kamidori-sc0000
+wait-state top=SC0000@0x12ed click=adv.next every=2.5 timeout=240   # page 23, the last before the workshop's door
+settle
+click adv.next
+wait-state top=SC0000@0x13be waiting=transition timeout=20   # page 24 opens with op 0x28's staggered strips
+speed 0.05
+wait 1
+reference-diff kamidori-sc0000-reveal transition=reveal max-over=0
+speed 1
 wait-state script=FIELD click=adv.next every=2.5 timeout=1200
 wait 3
 reference-diff kamidori-field                # the stage's first event over the map

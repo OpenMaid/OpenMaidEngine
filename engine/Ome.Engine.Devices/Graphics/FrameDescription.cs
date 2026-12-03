@@ -147,10 +147,6 @@ public sealed class FrameDescription
     /// <summary>The frame draws over the previous frame's pixels instead of a clean background.</summary>
     public bool PreserveExistingPixels { get; set; }
 
-    /// <summary>For a retained renderer: the items add to the previous frame's layers rather than replacing them
-    /// (a partial publication, or an empty full one).</summary>
-    public bool AppendLayers { get; set; }
-
     /// <summary>The draws, bottom first.</summary>
     public List<FrameItem> Items { get; } = new(1024);
 
@@ -164,14 +160,17 @@ public sealed class FrameDescription
 
 /// <summary>A graphics device that draws frame descriptions with the GPU: the renderer for play (spec §6.3, part 3).
 /// It must match the reference renderer within the stated tolerance.</summary>
+/// <remarks>It draws every frame of a run that uses it, a whole-screen transition included: no frame goes to the
+/// reference renderer in its place, so a change to one renderer shows in every run of it, and the driver's
+/// <c>reference-diff</c> compares the two.</remarks>
 public interface IFrameRenderer
 {
-    /// <summary>Draw <paramref name="frame"/>, or return false without drawing when it holds something this renderer
-    /// cannot draw, so the frame goes to the reference renderer instead.</summary>
-    bool TryDraw(FrameDescription frame);
+    /// <summary>Draw <paramref name="frame"/>.</summary>
+    void Draw(FrameDescription frame);
 }
 
-/// <summary>A graphics device that shows a finished frame (spec §6.3, part 3): the reference renderer's output.</summary>
+/// <summary>A graphics device that shows a finished frame (spec §6.3, part 3): the reference renderer's output, in a
+/// run that asked for it (<c>--render-backend software</c>).</summary>
 public interface IFramePresenter
 {
     /// <summary>Show <paramref name="rgba"/>, <paramref name="width"/> × <paramref name="height"/> RGBA8 pixels, rows

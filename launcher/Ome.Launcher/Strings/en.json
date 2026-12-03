@@ -288,7 +288,7 @@
   "advanced.renderer": "Renderer",
   "advanced.renderer-gpu": "GPU",
   "advanced.renderer-software": "Software renderer",
-  "advanced.renderer-help": "The software renderer draws with the processor instead of the graphics card. It is slow, but it may run where the GPU renderer does not.",
+  "advanced.renderer-help": "The software renderer draws each frame with the processor and shows it through the graphics card. It is slow and meant for checking a drawing problem. It does not help where the game cannot start on the graphics card.",
   "advanced.text": "Text drawing",
   "advanced.text-auto": "Automatic",
   "advanced.text-gdi": "GDI (exact, Windows)",

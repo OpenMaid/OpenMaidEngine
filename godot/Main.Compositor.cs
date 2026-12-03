@@ -9,14 +9,14 @@ using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 
 // The front end's drawing: the graphics native lowers each frame to a frame description (Natives/Graphics.Frame.cs),
-// and a renderer draws it. Normal play draws on the GPU; the reference renderer draws a frame the GPU renderer
-// declines, every frame of a diagnostic run (--gfx-log, --timeline-log), and a --render-backend software run, and this
-// shows its pixels.
+// and one renderer draws every frame of the run: the GPU renderer, or the reference renderer when the run asks for it
+// (--render-backend software), whose pixels this shows. No frame goes from one to the other, so a change to either
+// shows in every run of it; the driver's reference-diff compares the two.
 public partial class Main : IFramePresenter
 {
-    private TextureRect _screenView = null!;              // shows the reference renderer's frame
+    private TextureRect _screenView = null!;              // shows the renderer's frame: the GPU screen, or _screenTex
     private Image _screen = null!;                        // SYS4INI-sized immediate-mode canvas
-    private ImageTexture _screenTex = null!;
+    private ImageTexture _screenTex = null!;              // the reference renderer's frame
     private GpuRetainedRenderer _gpuRenderer = null!;
     private bool _useGpuBackend = true;
     private ReferenceRenderer _reference = null!;
@@ -24,7 +24,6 @@ public partial class Main : IFramePresenter
     // The driver's reference-diff: once armed, the reference renderer draws every frame as well, into its own buffer,
     // so its pixels keep the history a preserving frame draws over.
     private ReferenceRenderer? _shadowReference;
-    private bool _lastFrameOnGpu;
     private FrameDescription? _lastFrame;   // the description the screen shows; the graphics native keeps it two lowerings
 
     /// <summary>How long a display frame waits for the engine thread's frame turn. It answers at its next instruction
@@ -36,7 +35,7 @@ public partial class Main : IFramePresenter
 
     private string? _gfxLogPath;                // --gfx-log <file>: log per-object draw/skip CHANGES
 
-    /// <summary>Drops the prepared pixels of every catalog image, so the reference renderers (the fallback and
+    /// <summary>Drops the prepared pixels of every catalog image, so the reference renderers (a software run's and
     /// reference-diff's shadow) take each one again: after a language switch, its language assets apply (localization
     /// spec §12). Main thread, as the renderers.</summary>
     private void ForgetPreparedPixels()
@@ -53,30 +52,38 @@ public partial class Main : IFramePresenter
                                             presentStep?.Offset ?? -1, presentStep?.Opcode ?? -1);
     }
 
-    /// <summary>Draw the frame a frame turn published (InputAndWaits.RunFrameTurn). A <paramref name="late"/> frame was
-    /// lowered in an earlier turn, without this frame's diagnostics.</summary>
+    /// <summary>Draw the frame a frame turn published (InputAndWaits.RunFrameTurn) with the run's renderer. A
+    /// <paramref name="late"/> frame was lowered in an earlier turn, without this frame's diagnostics.</summary>
     private void DrawFrame(FrameDescription frame, bool late)
     {
         if (late) _perf?.BeginRecomposite(frame.ScreenTransition != null);
         _lastFrame = frame;
         _shadowReference?.Draw(frame);
-        // The decision strings of a diagnostic run are the reference renderer's evidence, so its frames draw there.
-        bool diagnostic = _decisionLog.Enabled;
-        _lastFrameOnGpu = !diagnostic && _useGpuBackend && _gpuRenderer.TryDraw(frame);
-        if (_lastFrameOnGpu)
+        if (_useGpuBackend)
         {
-            _screenView.Visible = false;
-            _gpuRenderer.Visible = true;
-            _perf?.EndRecomposite();
-            return;
+            _gpuRenderer.Draw(frame);
+            Texture2D screen = _gpuRenderer.Texture;
+            if (_screenView.Texture != screen) _screenView.Texture = screen;
         }
-        _gpuRenderer.Visible = false;
-        _screenView.Visible = true;
-        _reference.Draw(frame);
-        if (diagnostic && !late) _decisionLog.Record(_clock.NowMs, _waits.Pages);
-        Present(_reference.Pixels, _reference.Width, _reference.Height);
+        else
+        {
+            _reference.Draw(frame);
+            Present(_reference.Pixels, _reference.Width, _reference.Height);
+        }
+        // --gfx-log and the timeline: the lowering's outcomes, whichever renderer drew them.
+        if (_decisionLog.Enabled && !late) _decisionLog.Record(_clock.NowMs, _waits.Pages);
         _perf?.EndRecomposite();
     }
+
+    /// <summary>The start's renderer line: which renderer draws every frame of the run, and the driver and rendering
+    /// method Godot runs. Godot picks the driver itself before the engine starts, falling back on its own (with the
+    /// project's settings Vulkan, then D3D12, OpenGL 3 and ANGLE); both renderers draw on the driver it got.</summary>
+    private void ReportRenderer()
+        => GD.Print($"[renderer] backend={RendererName} godot-driver={RenderingServer.GetCurrentRenderingDriverName()} " +
+                    $"godot-method={RenderingServer.GetCurrentRenderingMethod()}");
+
+    /// <summary>The renderer that draws every frame of the run, as <c>--render-backend</c> names it.</summary>
+    private string RendererName => _useGpuBackend ? "gpu" : "software";
 
     /// <summary>Show the reference renderer's frame: upload it to the screen texture.</summary>
     public void Present(byte[] rgba, int width, int height)
@@ -98,9 +105,10 @@ public partial class Main : IFramePresenter
     /// PATH-gpu.png, PATH-reference.png and PATH-diff.png (each channel's difference times eight; red where one is over
     /// <paramref name="tolerance"/>) and PATH-items.json (the frame's draws, back to front), and report how many pixels
     /// differ by more than it, the largest and mean channel
-    /// difference, and the box around the pixels over it. Run it settled: the screen and the reference then show the
-    /// same frame. It also counts the frame's draws, and the texture draws that are not a whole-pixel move (scaled,
-    /// rotated or at a fractional position), where filtering may differ.
+    /// difference, and the box around the pixels over it. The step runs before the next frame is drawn, so the screen
+    /// and the reference show the same frame, even mid-animation. It also counts the frame's draws, and the texture
+    /// draws that are not a whole-pixel move (scaled, rotated or at a fractional position), where filtering may differ,
+    /// and names the kind of whole-screen transition the frame holds.
     /// </summary>
     private JsonObject DriveReferenceDiff(string? path, int tolerance)
     {
@@ -158,7 +166,8 @@ public partial class Main : IFramePresenter
         FrameCounts counts = CountItems(_lastFrame);
         return new JsonObject
         {
-            ["renderer"] = _lastFrameOnGpu ? "gpu" : "reference",
+            ["renderer"] = _useGpuBackend ? "gpu" : "reference",
+            ["transition"] = TransitionKind(_lastFrame),
             ["items"] = counts.Items,
             ["transformed"] = counts.Transformed,
             ["polygons"] = counts.Polygons,
@@ -178,6 +187,16 @@ public partial class Main : IFramePresenter
             ["bbox"] = right < 0 ? null : new JsonArray(left, top, right + 1, bottom + 1),
         };
     }
+
+    // The kind of the frame's whole-screen transition, as the renderers draw it: a blend of the target over the source
+    // (fade, crossfade), a pattern's or tiles' reveal, or a mosaic; none while the frame has none.
+    private static string? TransitionKind(FrameDescription? frame) => frame?.ScreenTransition switch
+    {
+        null => null,
+        { MosaicDot: > 1 } => "mosaic",
+        { Patterned: true } => "reveal",
+        _ => "blend",
+    };
 
     // The frame's draws, back to front, as both renderers take them: what a comparison needs to work out a pixel by
     // hand. A screen transition's source and target follow the frame's items, marked by their list.

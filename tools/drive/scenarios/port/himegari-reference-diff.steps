@@ -1,35 +1,47 @@
 # Port only (scenarios/port/): the GPU renderer against the reference renderer on the same frames (engine layering
 # milestone 7, spec §6.3). `reference-diff on` makes the reference draw every frame as well; each `reference-diff NAME`
-# compares the settled screen with the reference's drawing of the same frame description and writes
-# shots/NAME-gpu.png, -reference.png and -diff.png. Integer frames (title, ADV pages, history) should show max <= 3;
-# pages 14 and 15 draw SC0000's effect band, whose scaled layers (`transformed`) differ by filtering (spec §6.3).
-# Run on a fresh sandbox:
+# compares the screen with the reference's drawing of the same frame description and writes shots/NAME-gpu.png,
+# -reference.png and -diff.png. Every comparison allows no pixel over the tolerance of 3 levels per channel
+# (`max-over=0`); scaled layers (`transformed`) differ by filtering within it (spec §6.3).
+# The title left idle fades to black (TITLE@0x15c, op 0x25's crossfade, a whole-screen transition) and plays the
+# opening movie: the frame clock is slowed to compare one frame of the fade, and a click skips the movie.
+# validate.py's full level runs it (the gate `reference-diff`, tools/reference_diff_gate.py). By hand, on a fresh sandbox:
 #   py -3.11 -X utf8 tools/drive.py port start
 #   py -3.11 -X utf8 tools/drive.py port run tools/drive/scenarios/port/himegari-reference-diff.steps
+#   py -3.11 -X utf8 tools/drive.py port stop
 
+point aside 20 20                                             # a click that lands on no title button
 wait-state script=TITLE click=adv.next every=3 timeout=120   # click through the logos and opening movie
 wait 1.5
 reference-diff on
 wait 1
-reference-diff himegari-title
+reference-diff himegari-title max-over=0
+wait-state top=TITLE@0x163 waiting=transition timeout=120   # the title idle for 46 s starts its fade to black
+speed 0.05
+wait 1
+reference-diff himegari-title-fade transition=blend max-over=0
+speed 1
+wait-state top=TITLE@0xe8 click=aside every=3 timeout=120    # skip the opening movie back to the title's menu
+wait 1.5
+reference-diff himegari-title-again max-over=0
 click title.start
 wait-state script=GAMESTART timeout=20
 wait 1
-reference-diff himegari-gamestart
+reference-diff himegari-gamestart max-over=0
 click newgame.begin
 wait-state top=SC0000@0x83f timeout=90  # page 1
 settle
-reference-diff himegari-page1
+reference-diff himegari-page1 max-over=0
 wait-state top=SC0000@0xe0f click=adv.next every=1.5 timeout=240    # page 14, over the effect band's scaled CG
 settle
-reference-diff himegari-page14
+reference-diff himegari-page14 max-over=0
 click adv.next
 wait 0.9
-reference-diff himegari-page15-effect                                # mid-effect: two scaled layers
+reference-diff himegari-page15-effect max-over=0                     # mid-effect
 wait-state top=SC0000@0x133c click=adv.next every=1.5 timeout=240   # page 17
 settle
-reference-diff himegari-page17
+reference-diff himegari-page17 max-over=0
 wheel up 1
 wait-state script=HISTORY timeout=10
 wait 2
-reference-diff himegari-history
+reference-diff himegari-history max-over=0

@@ -8,9 +8,9 @@ namespace Ome.Engine.Natives;
 /// timeline records about it. The input and waits native blocks the engine thread until it is drawn.</summary>
 public readonly record struct ScreenTransitionStart(long StartMs, long DurationMs, Dictionary<string, object?> Detail);
 
-/// <summary>How a backbuffer publication lands: over the current pixels or on a clean frame, and whether a retained
-/// renderer adds the items to its previous layers (a partial range, or an empty full redraw).</summary>
-public readonly record struct BackbufferPublicationPolicy(bool PreserveExistingPixels, bool AppendGpuLayers);
+/// <summary>How a backbuffer publication lands: over the current pixels or on a clean frame. Native preservation is a
+/// pixel rule: the frame's items draw over what the screen shows, whichever renderer draws them.</summary>
+public readonly record struct BackbufferPublicationPolicy(bool PreserveExistingPixels);
 
 /// <summary>The pending whole-screen transition at one instant: the source and target objects, the progress (0..1) and
 /// the overlay colour the target is flattened over. A running pattern reveal carries its <see cref="Pattern"/> and a
@@ -131,17 +131,7 @@ public sealed partial class Graphics
         for (int read = 0; read < snapshot.Count; read++)
             if (range.Contains(snapshot[read].Handle)) snapshot[write++] = snapshot[read];
         if (write < snapshot.Count) snapshot.RemoveRange(write, snapshot.Count - write);
-        return ResolveBackbufferPublicationPolicy(preserveExistingPixels, range, snapshot.Count);
-    }
-
-    /// <summary>Native preservation is a pixel rule, not a history of layers a retained renderer keeps: a partial
-    /// range overlays, a nonempty full redraw replaces the layers, and an empty full redraw leaves them.</summary>
-    public static BackbufferPublicationPolicy ResolveBackbufferPublicationPolicy(
-        bool preserveExistingPixels, GfxHandleRange range, int visibleObjectCount)
-    {
-        bool appendGpuLayers = preserveExistingPixels
-                               && (range != GfxHandleRange.All || visibleObjectCount == 0);
-        return new BackbufferPublicationPolicy(preserveExistingPixels, appendGpuLayers);
+        return new BackbufferPublicationPolicy(preserveExistingPixels);
     }
 
     /// <summary>Draw the visible objects of a handle range into a fresh image of surface

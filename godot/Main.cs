@@ -326,7 +326,8 @@ public partial class Main : Godot.Control
                  $"source={WindowSizeSource()} " +
                  $"actual={rootWindow.Size.X}x{rootWindow.Size.Y} mode={rootWindow.Mode}");
 
-        // One logical canvas that draw-texture blits into, shown behind the dialogue.
+        // The screen, shown behind the dialogue: the GPU renderer's canvas-sized screen, or the reference renderer's
+        // frame uploaded to _screenTex. The root viewport is the canvas's size, so it shows each pixel as it is.
         _screen = Image.CreateEmpty(_screenWidth, _screenHeight, false, Image.Format.Rgba8);
         _screenTex = ImageTexture.CreateFromImage(_screen);
         _screenView = new TextureRect
@@ -334,9 +335,10 @@ public partial class Main : Godot.Control
             Texture = _screenTex,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
+            TextureFilter = TextureFilterEnum.Nearest,
             MouseFilter = MouseFilterEnum.Ignore,
             // The canvas's colour alone, opaque: native presents its back buffer without its alpha, and a polygon's
-            // replace blend writes an alpha below 255 there (the GPU stage's window shows its colour alone too).
+            // replace blend writes an alpha below 255 there, in either renderer's screen.
             Material = new ShaderMaterial
             {
                 Shader = new Shader
@@ -349,7 +351,7 @@ public partial class Main : Godot.Control
         _screenView.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         CreateMenuBar();
         Win32Dialog.GameClientOrigin = new Vector2I(0, _menuBarHeight);
-        _gpuRenderer = new GpuRetainedRenderer(this);
+        _gpuRenderer = new GpuRetainedRenderer(this, _screenWidth, _screenHeight);
 
         _status = new Label();
         AddChild(_status);
@@ -469,7 +471,7 @@ public partial class Main : Godot.Control
             return;
         }
         _clock.Speed = System.Math.Clamp(speed, 0.05, 8.0);
-        GD.Print($"[renderer] retained backend={(_useGpuBackend ? "gpu" : "software")}");
+        ReportRenderer();
 
         var table = OmeRuntimeMetadata.LoadOpcodeTable(engineBuild.AbiId);
         _opcodeTable = table;

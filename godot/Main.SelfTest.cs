@@ -136,7 +136,7 @@ public partial class Main
             bool gpuAccepted = false;
             if (pixels != null)
             {
-                _gpuRenderer.BeginFrame(false);
+                _gpuRenderer.BeginFrame();
                 gpuAccepted = _gpuRenderer.DrawTexture(
                     pixels, int.MinValue + 997, -1,
                     0, 0, pixels.Width, pixels.Height,
@@ -342,23 +342,13 @@ public partial class Main
         _waits.PresentFrame();
         BackbufferPublicationPolicy fullPolicy =
             _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
-        bool backbufferPreservationOk =
-            fullPolicy
-                == new BackbufferPublicationPolicy(
-                    PreserveExistingPixels: true,
-                    AppendGpuLayers: backbufferSnapshot.Count == 0)
-            && Ome.Engine.Natives.Graphics.ResolveBackbufferPublicationPolicy(
-                true, GfxHandleRange.All, 1)
-                == new BackbufferPublicationPolicy(true, false)
-            && Ome.Engine.Natives.Graphics.ResolveBackbufferPublicationPolicy(
-                true, new GfxHandleRange(0, 60000), 1)
-                == new BackbufferPublicationPolicy(true, true);
+        bool backbufferPreservationOk = fullPolicy == new BackbufferPublicationPolicy(PreserveExistingPixels: true);
         _graphics.ClearRenderTarget();
         _waits.PresentFrame();
         BackbufferPublicationPolicy clearedPolicy =
             _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
-        backbufferPreservationOk &=
-            clearedPolicy == new BackbufferPublicationPolicy(false, false);
+        backbufferPreservationOk &= clearedPolicy == new BackbufferPublicationPolicy(false);
+        string gpuTransitions = CheckGpuScreenTransitions();
         // Launcher spec §12: Ome.Cli and the launcher compute Godot's user folder by its rule; it must be Godot's own.
         bool machineFolderOk = string.Equals(
             Ome.Mods.Launch.RootSafety.Normalize(Ome.Mods.Launch.MachineState.DefaultFolder()),
@@ -374,7 +364,7 @@ public partial class Main
               && immediateSurfaceTextOk
               && liveRetainedTextOk
               && historyRetainedTextOk
-              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk;
+              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok";
         if (ok) GD.Print($"SELFTEST OK: threaded host matches headless ({actual.Count} lines, full handling); " +
                          $"debug launcher catalog/UI smoke ({debugEntries.Count} packed scripts); " +
                          $"sleep-min=1ms; native-key-translation=ok; cp932-wav-info=ok; " +
@@ -385,6 +375,7 @@ public partial class Main
                          $"live-adv-text={liveRetainedTextMode}; " +
                          $"history-text={historyRetainedTextMode}; " +
                          $"backbuffer-preservation=ok; " +
+                         $"gpu-screen-transitions=ok; " +
                          $"logical-canvas={_screenWidth}x{_screenHeight}; " +
                          $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                          $"machine-folder=ok");
@@ -401,10 +392,49 @@ public partial class Main
                       $"live-adv-text={liveRetainedTextOk}({liveRetainedTextMode}); " +
                       $"history-text={historyRetainedTextOk}({historyRetainedTextMode}); " +
                       $"backbuffer-preservation={backbufferPreservationOk}; " +
+                      $"gpu-screen-transitions={gpuTransitions}; " +
                       $"logical-canvas={logicalCanvasOk}({_screenWidth}x{_screenHeight}); " +
                       $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                       $"machine-folder={machineFolderOk}");
         GetTree().Quit(ok ? 0 : 1);
+    }
+
+    /// <summary>The GPU renderer draws each kind of whole-screen transition itself (no frame goes to the reference
+    /// renderer): the source on the screen and the flattened target in the offscreen viewport, then one composite
+    /// for a blend, one for each reveal rectangle inside the frame, and the mosaic's frame offscreen under one
+    /// composite. Headless draws no pixels, so this counts what each frame drew where; the driver's reference-diff
+    /// compares the pixels. Returns "ok" or what differed.</summary>
+    private string CheckGpuScreenTransitions()
+    {
+        var identity = new Affine2D(1, 0, 0, 1, 0, 0);
+        FrameItem Fill(long rgb) => FrameItem.Fill(_screenWidth, _screenHeight, identity, rgb, 1f);
+        (int, int) Drawn(int alpha, bool patterned = false, int mosaic = 0, params FrameRect[] reveal)
+        {
+            var screen = new FrameScreenTransition { Alpha = alpha, Patterned = patterned, MosaicDot = mosaic };
+            screen.Source.Add(Fill(0x204060));
+            screen.Target.Add(Fill(0x80c0ff));
+            screen.Target.Add(Fill(0x102030));
+            screen.Reveal.AddRange(reveal);
+            var frame = new FrameDescription { Width = _screenWidth, Height = _screenHeight, ScreenTransition = screen };
+            _gpuRenderer.Draw(frame);
+            return _gpuRenderer.LastFrameItems;
+        }
+        var problems = new List<string>();
+        void Expect(string name, (int, int) drawn, (int, int) expected)
+        {
+            if (drawn != expected) problems.Add($"{name}={drawn}, expected {expected}");
+        }
+        Expect("fade", Drawn(128), (2, 3));                       // the source and one blend; the overlay and two targets
+        Expect("fade-start", Drawn(0), (1, 0));                   // the source alone
+        Expect("pattern", Drawn(256, patterned: true, reveal: [new FrameRect(0, 0, 16, 16), new FrameRect(8, 8, 40, 24),
+                                                       new FrameRect(-50, -50, -10, -10)]),
+               (3, 3));                                           // two rectangles inside the frame
+        Expect("mosaic", Drawn(0, mosaic: 8), (1, 1));            // the frame offscreen, one composite
+        var preserved = new FrameDescription { Width = _screenWidth, Height = _screenHeight, PreserveExistingPixels = true };
+        preserved.Items.Add(Fill(0x112233));
+        _gpuRenderer.Draw(preserved);
+        Expect("preserved", _gpuRenderer.LastFrameItems, (1, 0));
+        return problems.Count == 0 ? "ok" : string.Join(",", problems);
     }
 
     private void RunSelfTestAndQuitOnFailure()

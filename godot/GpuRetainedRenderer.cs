@@ -6,14 +6,22 @@ using Ome.Engine.Diagnostics;
 using Ome.Engine.Model;
 
 /// <summary>
-/// The GPU renderer (engine layering spec §6.3, part 3): draws frame descriptions with pooled Sprite2D canvas items,
-/// and a polygon item (AGE 4.38D's polygon objects) with a pooled MeshInstance2D in the same order.
-/// Static decoded/color-key variants are uploaded once; the canvas items keep their GPU resources between
-/// presentation boundaries. The reference renderer (Ome.Engine.Hosting.ReferenceRenderer) defines each item, and
-/// this must match it within the stated tolerance. Objects sample as native's D3D9 sprite does (docs/engine-re.md,
-/// "Object sampling"): bilinear for any transform other than an integer translation, clamped to the texture's edge
-/// rather than the source region.
+/// The GPU renderer (engine layering spec §6.3, part 3): draws every frame description of a GPU run, with pooled
+/// Sprite2D canvas items, and a polygon item (AGE 4.38D's polygon objects) with a pooled MeshInstance2D in the same
+/// order. Static decoded/color-key variants are uploaded once. The reference renderer
+/// (Ome.Engine.Hosting.ReferenceRenderer) defines each item, and this must match it within the stated tolerance
+/// (tools-reference.md, "Game driver", reference-diff). Objects sample as native's D3D9 sprite does
+/// (docs/engine-re.md, "Object sampling"): bilinear for any transform other than an integer translation, clamped to
+/// the texture's edge rather than the source region.
 /// </summary>
+/// <remarks>
+/// The items draw into <see cref="Texture"/>, a canvas-sized viewport that keeps its pixels from one frame to the next,
+/// as AGE's back buffer does: a frame that starts clean clears it, and a frame that keeps the existing pixels draws its
+/// items over them, the reference renderer's rule (Graphics.SnapshotBackbufferObjects). A whole-screen
+/// transition draws its source items there; its target is flattened in a second viewport, over the overlay colour,
+/// then blended over the source at the transition's alpha, or shown inside the pattern's rectangles. A mosaic draws
+/// its frame in the second viewport and copies the top-left pixel of each block (LegacyScreenTransitionComposite).
+/// </remarks>
 internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
 {
     internal readonly record struct FrameStats(int DrawItems, int TextureUploads, long TextureUploadTicks);
@@ -39,11 +47,45 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     /// step.</summary>
     public const long MaterialBudget = 256;
 
-    private readonly Node2D _stage;
-    private readonly List<Sprite2D> _items = new(1024);
-    // A polygon item takes its slot's mesh node in place of the slot's sprite: the node is made when a slot first
-    // draws a polygon, and sits right after the sprite among the stage's children, so the order stays the items'.
-    private readonly List<PolygonNode?> _polygons = new(1024);
+    /// <summary>The items a pending frame keeps past this, while the window draws nothing (minimized), before they are
+    /// let go: see <see cref="Draw"/>.</summary>
+    public const int PendingItemLimit = 16384;
+
+    // One viewport's pooled canvas items, in drawing order. A polygon item takes its slot's mesh node in place of the
+    // slot's sprite: the node is made when a slot first draws a polygon, and sits right after the sprite among the
+    // stage's children, so the order stays the items'.
+    private sealed class Layer(Node2D stage)
+    {
+        public readonly Node2D Stage = stage;
+        public readonly List<Sprite2D> Items = new(1024);
+        public readonly List<PolygonNode?> Polygons = new(1024);
+        public int Used;
+    }
+
+    // The screen: the canvas, which keeps its pixels between renders (clear mode never) and renders once for each frame
+    // drawn. The offscreen viewport, a child of it so that it renders first, holds a screen transition's flattened
+    // target, or a mosaic's frame.
+    private readonly SubViewport _screen;
+    private readonly SubViewport _offscreen;
+    private readonly Layer _screenLayer;
+    private readonly Layer _offscreenLayer;
+    private Layer _layer;
+    private readonly int _width;
+    private readonly int _height;
+    // The transition's composites: the flattened target's colour at an alpha (a uniform, so a target pixel's own alpha
+    // does not count), and a mosaic's blocks.
+    private readonly Shader _targetShader;
+    private readonly ShaderMaterial _blendMaterial;
+    private readonly ShaderMaterial _revealMaterial;
+    private readonly Shader _mosaicShader;
+    private readonly ShaderMaterial _mosaicMaterial;
+    // A frame drawn into the screen that it has not rendered yet: the window draws nothing while it is minimized.
+    // A frame that keeps the existing pixels then draws after the pending frame's items rather than in their place,
+    // so the two land in order when it renders.
+    private readonly bool _rendersFrames;
+    private bool _renderPending;
+    private bool _pendingLimitReported;
+    private int _offscreenItems;   // this frame's items in the offscreen viewport
 
     private sealed class PolygonNode
     {
@@ -85,79 +127,206 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     private readonly Shader _additiveLerpShader;
     private readonly Shader _subtractiveLerpShader;
     private PerformanceFrameLog? _perf;
-    private int _used;
     private int _textureUploads;
     private long _textureUploadTicks;
 
-    public bool Visible
-    {
-        get => _stage.Visible;
-        set => _stage.Visible = value;
-    }
+    /// <summary>The screen the frames are drawn into, canvas-sized: what the front end shows.</summary>
+    public Texture2D Texture => _screen.GetTexture();
 
     /// <summary><c>--perf-log</c>'s per-frame counters for the frames this draws.</summary>
     public PerformanceFrameLog? Perf { get; set; }
 
     /// <summary>
-    /// Draw <paramref name="frame"/>, or decline it untouched: a whole-screen transition (it needs the flattened
-    /// whole-screen target) goes to the reference renderer.
+    /// Draw <paramref name="frame"/> into <see cref="Texture"/>, which renders it with Godot's next frame. A frame that
+    /// starts clean (or holds a screen transition) clears the screen and fills its background colour; one that keeps
+    /// the existing pixels draws its items over them.
     /// </summary>
-    public bool TryDraw(FrameDescription frame)
+    /// <remarks>While the window draws nothing, a frame that keeps the existing pixels adds its items after those of the
+    /// frame not yet rendered, so both land in order. Past <see cref="PendingItemLimit"/> items the pending ones go, and
+    /// the log says so once: the next render then shows the newest frame over the last one rendered.</remarks>
+    public void Draw(FrameDescription frame)
     {
-        if (frame.ScreenTransition != null) return false;
-        List<FrameItem> items = frame.Items;
-        if (!frame.AppendLayers)
+        bool clean = frame.ScreenTransition != null || !frame.PreserveExistingPixels;
+        bool keepPending = !clean && _renderPending;
+        if (keepPending && _screenLayer.Used + frame.Items.Count > PendingItemLimit)
         {
-            // An appended frame adds to the one before it, whose sprites still show that frame's textures.
+            keepPending = false;
+            if (!_pendingLimitReported)
+            {
+                _pendingLimitReported = true;
+                GD.PushWarning($"[renderer] more than {PendingItemLimit} items drawn while the window showed nothing; " +
+                               "the screen keeps the newest frame over the last one rendered");
+            }
+        }
+        if (!keepPending)
+        {
+            // A pending frame's sprites still show their textures, so the cache keeps what they use.
             _textures.BeginFrame();
             _maskTextures.BeginFrame();
             _lerpMaterials.BeginFrame();
+            _screenLayer.Used = 0;
         }
-
-        BeginFrame(frame.AppendLayers, Perf);
-        // A frame that starts clean shows its background colour under the items, as the reference clears to it.
-        if (!frame.PreserveExistingPixels && frame.BackgroundRgb != 0)
+        _perf = Perf;
+        _textureUploads = 0;
+        _textureUploadTicks = 0;
+        _offscreenItems = 0;
+        _layer = _screenLayer;
+        if (clean)
         {
-            var screen = new Affine2D(1, 0, 0, 1, 0, 0);
-            Perf?.RecordFillLayer();
-            if (DrawFill(frame.Width, frame.Height, screen, frame.BackgroundRgb, 1f))
-                Perf?.RecordGpuLayer(frame.Width, frame.Height, screen, frame.Width, frame.Height,
-                                     dynamic: false, BlendKind.Alpha);
+            _screen.RenderTargetClearMode = SubViewport.ClearMode.Once;
+            DrawBackground(frame.BackgroundRgb);
         }
+        if (frame.ScreenTransition is { } screen) DrawScreenTransition(frame, screen);
+        else DrawItems(frame.Items);
+        FrameStats stats = EndFrame();
+        _screen.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        _renderPending = _rendersFrames;
+        Perf?.RecordGpu(stats.DrawItems, stats.TextureUploads, stats.TextureUploadTicks);
+        _textures.Trim();
+        _maskTextures.Trim();
+        _lerpMaterials.Trim();
+    }
+
+    // A frame that starts clean shows its background colour under the items, as the reference fills it after its
+    // clear; the viewport's clear is transparent black, as the reference's is.
+    private void DrawBackground(long backgroundRgb)
+    {
+        if (backgroundRgb == 0) return;
+        var screen = new Affine2D(1, 0, 0, 1, 0, 0);
+        Perf?.RecordFillLayer();
+        if (DrawFill(_width, _height, screen, backgroundRgb, 1f))
+            Perf?.RecordGpuLayer(_width, _height, screen, _width, _height, dynamic: false, BlendKind.Alpha);
+    }
+
+    private void DrawItems(List<FrameItem> items)
+    {
         for (int index = 0; index < items.Count; index++)
         {
             FrameItem item = items[index];
             if (item.Kind == FrameItemKind.Fill)
             {
                 if (DrawFill(item.Width, item.Height, item.Matrix, item.Tint, item.Opacity))
-                    Perf?.RecordGpuLayer(item.Width, item.Height, item.Matrix, frame.Width, frame.Height,
+                    Perf?.RecordGpuLayer(item.Width, item.Height, item.Matrix, _width, _height,
                                          dynamic: false, BlendKind.Alpha);
             }
             else if (item.Kind == FrameItemKind.Polygon)
             {
                 if (DrawPolygon(item))
-                    Perf?.RecordGpuLayer(frame.Width, frame.Height, item.Matrix, frame.Width, frame.Height,
-                                         item.Dynamic, BlendKind.Alpha);
+                    Perf?.RecordGpuLayer(_width, _height, item.Matrix, _width, _height, item.Dynamic,
+                                         BlendKind.Alpha);
             }
             else if (DrawTexture(item.Pixels!, item.AssetId, item.ColorKey,
                          item.SourceX, item.SourceY, item.Width, item.Height, item.Matrix, item.Tint,
                          item.TintStrength, item.Opacity, item.MultiplyTint, item.Dynamic, item.DynamicKey,
                          item.Blend))
-                Perf?.RecordGpuLayer(item.Width, item.Height, item.Matrix, frame.Width, frame.Height,
-                                     item.Dynamic, item.Blend);
+                Perf?.RecordGpuLayer(item.Width, item.Height, item.Matrix, _width, _height, item.Dynamic,
+                                     item.Blend);
         }
-        FrameStats stats = EndFrame();
-        Perf?.RecordGpu(stats.DrawItems, stats.TextureUploads, stats.TextureUploadTicks);
-        _textures.Trim();
-        _maskTextures.Trim();
-        _lerpMaterials.Trim();
-        return true;
     }
 
-    public GpuRetainedRenderer(Node parent)
+    // Native's screen_transition_tick mode 4 and its patterned and mosaic forms, as the reference renderer draws them
+    // (ReferenceRenderer.Draw): the source frame on the cleared screen, then the target frame, flattened over the
+    // overlay colour, blended over it at the alpha (0..256) or copied inside the pattern's rectangles. A mosaic shows one
+    // frame in blocks, each the colour of its top-left pixel.
+    private void DrawScreenTransition(FrameDescription frame, FrameScreenTransition screen)
     {
-        _stage = new Node2D { Name = "GpuRetainedStage", Visible = false };
-        parent.AddChild(_stage);
+        var identity = new Affine2D(1, 0, 0, 1, 0, 0);
+        if (screen.MosaicDot > 1)
+        {
+            DrawOffscreen(frame.BackgroundRgb, overlay: false, screen.Source);
+            _mosaicMaterial.SetShaderParameter("ome_dot", screen.MosaicDot);
+            DrawComposite(new Rect2I(0, 0, _width, _height), _mosaicMaterial);
+            return;
+        }
+        DrawItems(screen.Source);
+        if (screen.Alpha == 0) return;
+        DrawOffscreen(screen.OverlayRgb, overlay: true, screen.Target);
+        if (screen.Patterned)
+        {
+            foreach (FrameRect rect in screen.Reveal)
+            {
+                int left = Math.Max(0, rect.Left), right = Math.Min(_width, rect.Right);
+                int top = Math.Max(0, rect.Top), bottom = Math.Min(_height, rect.Bottom);
+                if (left < right && top < bottom)
+                    DrawComposite(new Rect2I(left, top, right - left, bottom - top), _revealMaterial);
+            }
+            return;
+        }
+        _blendMaterial.SetShaderParameter("ome_alpha", Math.Clamp(screen.Alpha, 0, 256) / 256f);
+        DrawComposite(new Rect2I(0, 0, _width, _height), _blendMaterial);
+        Perf?.RecordGpuLayer(_width, _height, identity, _width, _height, dynamic: true, BlendKind.Alpha);
+    }
+
+    // The offscreen viewport, cleared: the overlay colour under the items (a transition's flattened target), or the
+    // background colour, as a frame that starts clean has it (a mosaic's frame). It renders once, before the screen.
+    private void DrawOffscreen(long rgb, bool overlay, List<FrameItem> items)
+    {
+        _offscreenLayer.Used = 0;
+        _layer = _offscreenLayer;
+        if (overlay) DrawFill(_width, _height, new Affine2D(1, 0, 0, 1, 0, 0), rgb, 1f);
+        else DrawBackground(rgb);
+        DrawItems(items);
+        EndLayer(_offscreenLayer);
+        _offscreenItems = _offscreenLayer.Used;
+        _offscreen.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        _layer = _screenLayer;
+    }
+
+    // One rectangle of the offscreen viewport, drawn at its place on the screen with a composite's material.
+    private void DrawComposite(Rect2I rect, Material material)
+    {
+        Sprite2D item = NextItem();
+        item.Texture = _offscreen.GetTexture();
+        item.RegionEnabled = true;
+        item.RegionRect = new Rect2(rect.Position, rect.Size);
+        item.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        item.Transform = new Godot.Transform2D(0, new Vector2(rect.Position.X, rect.Position.Y));
+        item.Modulate = Colors.White;
+        item.Material = material;
+        item.Visible = true;
+    }
+
+    // The flattened target's colour, at the uniform alpha: a target pixel's own alpha (a replace polygon writes one)
+    // is not part of it, as the reference's blend reads the target's colour alone.
+    private const string TargetShaderCode = """
+        shader_type canvas_item;
+        render_mode blend_mix, unshaded;
+        uniform float ome_alpha = 1.0;
+        void fragment() {
+            COLOR = vec4(texture(TEXTURE, UV).rgb, ome_alpha);
+        }
+        """;
+
+    // MosaicTexture: each pixel takes the pixel at the top-left corner of its dot × dot block, alpha included.
+    private const string MosaicShaderCode = """
+        shader_type canvas_item;
+        render_mode blend_disabled, unshaded;
+        uniform int ome_dot = 1;
+        void fragment() {
+            ivec2 size = textureSize(TEXTURE, 0);
+            ivec2 pixel = ivec2(floor(UV * vec2(size)));
+            pixel -= pixel % ome_dot;
+            COLOR = texelFetch(TEXTURE, pixel, 0);
+        }
+        """;
+
+    /// <param name="parent">The node the two viewports join (they draw only into their textures).</param>
+    /// <param name="width">The canvas's width.</param>
+    /// <param name="height">The canvas's height.</param>
+    public GpuRetainedRenderer(Node parent, int width, int height)
+    {
+        _width = width;
+        _height = height;
+        _screen = NewViewport("GpuScreen", width, height, SubViewport.ClearMode.Never);
+        parent.AddChild(_screen);
+        _offscreen = NewViewport("GpuOffscreen", width, height, SubViewport.ClearMode.Always);
+        _screen.AddChild(_offscreen);
+        _screenLayer = NewLayer(_screen, "GpuScreenStage");
+        _offscreenLayer = NewLayer(_offscreen, "GpuOffscreenStage");
+        _layer = _screenLayer;
+        // A headless run renders nothing, so no frame waits for a render there.
+        _rendersFrames = DisplayServer.GetName() != "headless";
+        RenderingServer.FramePostDraw += OnFramePostDraw;
 
         var white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
         white.SetData(1, 1, false, Image.Format.Rgba8, new byte[] { 255, 255, 255, 255 });
@@ -166,7 +335,33 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         _lerpShader = new Shader { Code = LerpShaderCode("blend_mix") };
         _additiveLerpShader = new Shader { Code = LerpShaderCode("blend_add") };
         _subtractiveLerpShader = new Shader { Code = LerpShaderCode("blend_sub") };
+        _targetShader = new Shader { Code = TargetShaderCode };
+        _blendMaterial = new ShaderMaterial { Shader = _targetShader };
+        _revealMaterial = new ShaderMaterial { Shader = _targetShader };
+        _revealMaterial.SetShaderParameter("ome_alpha", 1f);
+        _mosaicShader = new Shader { Code = MosaicShaderCode };
+        _mosaicMaterial = new ShaderMaterial { Shader = _mosaicShader };
     }
+
+    private static SubViewport NewViewport(string name, int width, int height, SubViewport.ClearMode clear) => new()
+    {
+        Name = name,
+        Size = new Vector2I(width, height),
+        Disable3D = true,
+        TransparentBg = true,
+        GuiDisableInput = true,
+        RenderTargetClearMode = clear,
+        RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+    };
+
+    private static Layer NewLayer(SubViewport viewport, string name)
+    {
+        var stage = new Node2D { Name = name };
+        viewport.AddChild(stage);
+        return new Layer(stage);
+    }
+
+    private void OnFramePostDraw() => _renderPending = false;
 
     // A polygon's source colour, as the reference renderer has it (SoftwareAffineRasterizer.Polygons.cs): its texture
     // times the interpolated vertex colour, alpha included; with two textures the second goes over the first by its
@@ -230,10 +425,14 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         }
         """;
 
-    public void BeginFrame(bool preserveExistingLayers, PerformanceFrameLog? perf = null)
+    /// <summary>Start drawing items into the screen by hand, as the self-test does: the screen's items so far are let
+    /// go. <see cref="EndFrame"/> ends it.</summary>
+    public void BeginFrame(PerformanceFrameLog? perf = null)
     {
         _perf = perf;
-        if (!preserveExistingLayers) _used = 0;
+        _layer = _screenLayer;
+        _screenLayer.Used = 0;
+        _offscreenItems = 0;
         _textureUploads = 0;
         _textureUploadTicks = 0;
     }
@@ -447,23 +646,35 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         return cached.Texture;
     }
 
+    /// <summary>End the screen's items: the pool's others are hidden. The draws counted are the screen's and the
+    /// offscreen viewport's.</summary>
     public FrameStats EndFrame()
     {
-        for (int i = _used; i < _items.Count; i++)
-        {
-            _items[i].Visible = false;
-            if (_polygons[i] is { } polygon) polygon.Node.Visible = false;
-        }
-        return new FrameStats(_used, _textureUploads, _textureUploadTicks);
+        EndLayer(_screenLayer);
+        return new FrameStats(_screenLayer.Used + _offscreenItems, _textureUploads, _textureUploadTicks);
     }
+
+    private static void EndLayer(Layer layer)
+    {
+        for (int i = layer.Used; i < layer.Items.Count; i++)
+        {
+            layer.Items[i].Visible = false;
+            if (layer.Polygons[i] is { } polygon) polygon.Node.Visible = false;
+        }
+    }
+
+    /// <summary>The items the last frame drew into the screen, and into the offscreen viewport (0 when it drew none
+    /// there): what the self-test checks of a screen transition.</summary>
+    public (int Screen, int Offscreen) LastFrameItems => (_screenLayer.Used, _offscreenItems);
 
     // The next slot as a polygon: its sprite hidden, its mesh node shown in the sprite's place.
     private PolygonNode NextPolygon()
     {
         Sprite2D sprite = NextItem();
         sprite.Visible = false;
-        int slot = _used - 1;
-        if (_polygons[slot] is { } existing) return existing;
+        Layer layer = _layer;
+        int slot = layer.Used - 1;
+        if (layer.Polygons[slot] is { } existing) return existing;
         var mesh = new ArrayMesh();
         var node = new MeshInstance2D
         {
@@ -473,16 +684,17 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
             TextureRepeat = CanvasItem.TextureRepeatEnum.Disabled,
             Visible = false,
         };
-        _stage.AddChild(node);
-        _stage.MoveChild(node, sprite.GetIndex() + 1);
+        layer.Stage.AddChild(node);
+        layer.Stage.MoveChild(node, sprite.GetIndex() + 1);
         var created = new PolygonNode { Node = node, Mesh = mesh };
-        _polygons[slot] = created;
+        layer.Polygons[slot] = created;
         return created;
     }
 
     private Sprite2D NextItem()
     {
-        if (_used == _items.Count)
+        Layer layer = _layer;
+        if (layer.Used == layer.Items.Count)
         {
             var item = new Sprite2D
             {
@@ -492,18 +704,16 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 Visible = false,
             };
-            _stage.AddChild(item);
-            _items.Add(item);
-            _polygons.Add(null);
+            layer.Stage.AddChild(item);
+            layer.Items.Add(item);
+            layer.Polygons.Add(null);
         }
-        var result = _items[_used];
+        var result = layer.Items[layer.Used];
         // The slot draws a sprite this frame: its polygon of an earlier frame, if any, is not shown.
-        if (_polygons[_used] is { } polygon) polygon.Node.Visible = false;
-        // Children are created in retained handle order, which is enough to preserve AGE z-order. Keep
-        // their absolute Godot Z at the stage level so Main's later dialogue/wait controls remain above
-        // the complete AGE canvas instead of being covered by a high-numbered full-screen sprite.
+        if (layer.Polygons[layer.Used] is { } polygon) polygon.Node.Visible = false;
+        // The children's order is the items' order, which is AGE's z-order.
         result.ZIndex = 0;
-        _used++;
+        layer.Used++;
         return result;
     }
 
@@ -628,22 +838,26 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
 
     public void Dispose()
     {
-        _stage.Visible = false;
-        foreach (var item in _items)
+        RenderingServer.FramePostDraw -= OnFramePostDraw;
+        foreach (Layer layer in new[] { _screenLayer, _offscreenLayer })
         {
-            item.Texture = null;
-            item.Material = null;
+            foreach (var item in layer.Items)
+            {
+                item.Texture = null;
+                item.Material = null;
+            }
+            foreach (PolygonNode? polygon in layer.Polygons)
+            {
+                if (polygon == null) continue;
+                polygon.Node.Texture = null;
+                polygon.Node.Material = null;
+                polygon.ShaderMaterial?.Dispose();
+                polygon.Arrays?.Dispose();
+                polygon.Mesh.Dispose();
+            }
+            layer.Polygons.Clear();
+            layer.Items.Clear();
         }
-        foreach (PolygonNode? polygon in _polygons)
-        {
-            if (polygon == null) continue;
-            polygon.Node.Texture = null;
-            polygon.Node.Material = null;
-            polygon.ShaderMaterial?.Dispose();
-            polygon.Arrays?.Dispose();
-            polygon.Mesh.Dispose();
-        }
-        _polygons.Clear();
         _whiteTexture.Dispose();
         _alphaMaterial.Dispose();
         _additiveMaterial.Dispose();
@@ -652,8 +866,14 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         _polygonShaders.Clear();
         _lerpMaterials.Clear();
         _textures.Clear();
+        _maskTextures.Clear();
         _lerpShader.Dispose();
         _additiveLerpShader.Dispose();
-        _items.Clear();
+        _subtractiveLerpShader.Dispose();
+        _blendMaterial.Dispose();
+        _revealMaterial.Dispose();
+        _mosaicMaterial.Dispose();
+        _targetShader.Dispose();
+        _mosaicShader.Dispose();
     }
 }
