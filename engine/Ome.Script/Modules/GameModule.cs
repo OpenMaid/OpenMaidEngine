@@ -43,6 +43,9 @@ public sealed record TableSymbol(string Name, int Records, IReadOnlyList<(string
 public sealed class GameModule
 {
     private static readonly Regex Identifier = new("^[a-z_][a-z0-9_]*$", RegexOptions.CultureInvariant);
+    // A column's name follows a '.', where no bank or keyword can stand, so it may have capitals as the registry writes
+    // them (Kamidori's unit_graphic_asset_ids: status_art_a_CS_AZA, face_CA_AA, ...).
+    private static readonly Regex ColumnIdentifier = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
     private static readonly Regex TypeShape = new(@"^(int|string|float)((?:\[\d*\])*)$", RegexOptions.CultureInvariant);
 
     private readonly Dictionary<string, GlobalSymbol> _byName = new(StringComparer.Ordinal);
@@ -220,7 +223,7 @@ public sealed class GameModule
             var columns = new Dictionary<string, int>(StringComparer.Ordinal);
             if (entry.TryGetProperty("columns", out JsonElement map) && dimensions.Length == 2)
                 foreach (JsonProperty column in map.EnumerateObject())
-                    if (column.Value.GetString() is { } columnName && Identifier.IsMatch(columnName)
+                    if (column.Value.GetString() is { } columnName && ColumnIdentifier.IsMatch(columnName)
                         && int.TryParse(column.Name, out int index))
                         columns.TryAdd(columnName, index);
             uint address = Convert.ToUInt32(entry.GetProperty("address").GetString(), 16);

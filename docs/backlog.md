@@ -412,7 +412,9 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `example.kamidori-random-dungeon` (2026-12-01) adds five stages to Kamidori's `stage_catalog` at ids and floor
   numbers picked by hand (46 to 50), and they work through the stage list, the field and saves. It also wanted an
   id it could not get: a story flag of its own, for a reward row that pays again for each new layout and not for a
-  withdrawal (its README, "Limits"). Done when a design
+  withdrawal (its README, "Limits"). `example.kamidori-crossover` (2026-12-02, in `oms/examples/crossover/`) adds a
+  partner to Kamidori's `unit` table at id 53, picked by hand among the ids below 100 that UNITECH takes: she joins,
+  fights, levels and saves (`kamidori-data-tables.md`, "A partner a mod adds"). Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
 - **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on

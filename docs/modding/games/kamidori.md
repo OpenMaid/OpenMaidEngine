@@ -340,6 +340,15 @@ drop_chance.drop_1 = 100   # 30
   skills' ranges, `unit.cutin_element`), and EQUIP the condition floors (`item.equipped_condition_levels`, into
   `unit_condition_baseline_levels`). The battle units are saved, so a save made on a floor keeps them as they were
   placed and worked out, with the mod or without it.
+- **A new partner.** A mod can add a character at a unit id the game leaves empty below 100: 35, 37, 38, 53 to 59,
+  63 and 65 to 69 (UNITECH refuses 100 and above). Its record 0 writes the unit's rows each boot (the names, `graphic`
+  and `voice` with its own pictures and voices by `asset "NAME"`, race, sex, resistances, weapon and equipment,
+  skills, party cost, levels, stats, growth and caps), since the tables are not saved. A join is the game's own:
+  `joining_unit_ids[0]` the id, `joining_unit_modes[0]` 0, `joining_unit_levels[0]` 0, `joining_unit_count` 1, then
+  `run UNITECH`, which shows nothing, so a rule of `scjump_handler_chain` can run it. The first join copies the rows
+  above into the character's saved state, and the roster keeps the id: a save made after the join needs the mod,
+  whose boot writes the rows the game draws the character from. [Kamidori's data
+  tables](../../kamidori-data-tables.md), "A partner a mod adds", lists what was seen in play.
 - **Play keeps its results,** as it does without a mod: while the mod is on, an edit changes what an action gives or
   costs, and the result is saved. `item.price` is paid from `player_money` when an item is bought (SHOP), and its
   `sell` column is added to it when one is sold (SALE, `CHANGEARM@0x103`, `USEITEM@0x20d`) and for the part of a
@@ -584,6 +593,11 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
 | [example.kamidori-fixed-floor](../../../oms/examples/mods/example.kamidori-fixed-floor/) | a data file alone that adds a whole stage, 忘れられた試掘坑 in ユイドラ鉱脈: its stage list entry, header, texts, map of three rooms, party tiles, objects and enemies; the [kamidori-fixed-floor](../../../tools/drive/scenarios/port/kamidori-fixed-floor.steps) scenario shows it in the stage list, on the party screen, on the field and after the load of a save made on it |
 | [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file holds the stage list's entries and what every layout of a stage shares (its rules, backdrops and texts), a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. It marks a save made on a floor as needing it. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load. Its data file's texts are Japanese and a text catalog gives their English, for a language the mod declares by its tag alone; the scenario's second visit runs in English |
+
+[example.kamidori-crossover](../../../oms/examples/crossover/example.kamidori-crossover/) adds a partner this way:
+姫狩りダンジョンマイスター's シルフィーヌ as unit 53, who joins the first time the party enters town. Her pictures and
+voices are Himegari's, which no package may share, so its `recipe.toml` makes them from an installed Himegari; its
+README says how.
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each

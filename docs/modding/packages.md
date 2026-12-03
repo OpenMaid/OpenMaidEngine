@@ -233,7 +233,8 @@ landing on the wrong instructions.
   the mod's append catalog, and scripts reach it with `asset "NAME"` ([new scenes](new-scenes.md)).
 - `assets/<language>/NAME` (format version 2) is a **language asset**: it replaces `NAME` only while that language is
   selected, in the port only. A `.png` there stands for the `.AGF` of the same name. Plain `assets/` holds no PNG,
-  because native AGE reads only AGF. See [language packages](languages.md), "Images and other assets".
+  because native AGE reads only AGF: `OME-Tool picture --encode` turns a PNG into one ([the command line](cli.md)).
+  See [language packages](languages.md), "Images and other assets".
 
 ### Text and fonts: `text/`, `fonts/`
 

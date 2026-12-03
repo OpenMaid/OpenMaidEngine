@@ -285,7 +285,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   └── examples/                           example scripts, not modules (gate 6: himegari-gate6/,
     │                                           kamidori-gate6/; gate 7 fragment: himegari-patch/; example mod
     │                                           packages, from mod loader gate 2 to the data patches' data
-    │                                           files: mods/, whose README.md says what each shows)
+    │                                           files: mods/, whose README.md says what each shows; crossover mods,
+    │                                           a character of one game in another: crossover/, each with the
+    │                                           recipe.toml that tools/asset_recipe.py makes its assets/ from, the
+    │                                           other game's pictures and voices, which git ignores and no gate opens)
     │
     ├── mods/ome-records/                  the Lua library the base mods apply record tables with (data patches
     │                                           spec §6.4; embedded in Ome.Mods, mounted when a base mod is): no game

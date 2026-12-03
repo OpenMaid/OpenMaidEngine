@@ -63,6 +63,8 @@ name is the file name the port's F5 list shows (an append's with its `$n$` prefi
 A movie under a picture's name is refused. Without `--output-dir` they go to `pictures/` in the current folder.
 The pictures a translation replaces: [the translation walkthrough](translating.md), step 8.
 
+`picture --encode FILE.png… [--output-dir DIR]` goes the other way and needs no game: each PNG becomes an AGF of the same name, beside it or in `DIR`, for your package's `assets/` (native AGE reads no PNG there). Transparency is kept, and a picture of 256 colours or fewer is written with a palette, as the games' own sprites are.
+
 ## `locate`: from a page to its script
 
 `locate` turns what the port's page locator shows (**F2**, **F3** copies it) into the script and instructions behind

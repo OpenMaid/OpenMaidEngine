@@ -1,0 +1,18 @@
+oms 1
+// A rule of SCJUMP's chain, for trying her out: the first time the chain runs in town (context 10, TOWN@0xd8 and
+// SELSTAGE@0x73f) and she has not joined, シルフィーヌ joins the party as the scenes join a partner: entry 0 of
+// UNITECH's list, mode 0 (character_join_flags bits 0 and 1, her equipment registered), level 0 (her own starting
+// level), and a count of 1. UNITECH draws nothing, so it can run inside the chain's walk. Her join flag is saved, so
+// she joins once a game. The rule takes no turn: the chain goes on to the next rule.
+script "JOIN"
+use kamidori.globals
+use kamidori.scripts
+
+    if scjump_context_id == 0xa && (character_join_flags[0x35] & 0x1) == 0x0 {
+        joining_unit_ids[0x0] = 0x35
+        joining_unit_modes[0x0] = 0x0
+        joining_unit_levels[0x0] = 0x0
+        joining_unit_count = 0x1
+        run UNITECH
+    }
+    exit

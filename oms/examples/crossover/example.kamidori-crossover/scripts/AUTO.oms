@@ -1,0 +1,136 @@
+oms 1
+// Record 0 of the mod's append catalog: op 0x143 runs it at boot, after INIT2 has filled the tables and the install's
+// own appends have run their $n$AUTORUN (docs/kamidori-data-tables.md). INIT2 runs again on a load and on the way
+// back to the title, and this script with it, so the unit is always there.
+//
+// シルフィーヌ (姫狩りダンジョンマイスター's unit 5) becomes Kamidori's unit 53. A partner's unit id is her character
+// id, which UNITECH refuses at 100 and above (加入キャラクター番号不正), and EBINIT leaves 53 empty. Her rows follow
+// the appends' partners (リリィ 45, リフィア 41): one battle picture in graphic columns 11..13, columns 15..16 empty,
+// and 25 voice columns, whose layout Himegari's battle-voice row shares.
+script "AUTO"
+use kamidori.globals
+
+    with unit[0x35] {
+        .speaker_name.name = set_string("シルフィーヌ")
+        .speaker_name.alternate_name = set_string("シルフィーヌ")
+        .speaker_name.descriptor = set_string("王国第三王女")
+        .speaker_name.unknown_placeholder = set_string("？？？？")
+        .full_name = set_string("シルフィーヌ")
+        .display_name = set_string("シルフィーヌ")
+        .initial_class_title = set_string("王国第三王女")
+
+        // Her pictures (recipe.toml makes them from Himegari's CS005, CA005, CP005, CIC005, CIN005 and CB005).
+        .history_face_asset_id = asset "CF053.AGF"
+        .graphic.status_art_a_CS_AZA = asset "CS053AZA.AGF"
+        .graphic.status_art_b_CS_AZB = asset "CS053AZB.AGF"
+        .graphic.status_art_c_CS_AZC = asset "CS053AZC.AGF"
+        .graphic.room_art_CS_AYA = asset "CS053AYA.AGF"
+        .graphic.face_CA_AA = asset "CA053AA.AGF"
+        .graphic.face_CA_AB = asset "CA053AB.AGF"
+        .graphic.face_CA_AC = asset "CA053AC.AGF"
+        .graphic.map_sprite_compact_CP_AA = asset "CP053AA.AGF"
+        .graphic.map_sprite_directional_CP_AB = asset "CP053AB.AGF"
+        .graphic.cutin_CIC_AA = asset "CIC053AA.AGF"
+        .graphic.cutin_CIC_AB = asset "CIC053AB.AGF"
+        .graphic.battle_sprite_1_CB_AAA = asset "CB053AAA.AGF"
+        .graphic.battle_sprite_2_CB_AAA_or_AAB = asset "CB053AAA.AGF"
+        .graphic.battle_sprite_3_CB_AAA_or_AAB = asset "CB053AAA.AGF"
+        .graphic.battle_sprite_CB_AB = asset "CB053AB.AGF"
+
+        // Her battle voices, in the columns Himegari's row gives them. Column 2 is empty there, and columns 17 and 18
+        // repeat 15 and 16, as Kamidori's own rows do.
+        .voice_family_unit_id = 0x35
+        .voice_setting_slot = 0x0
+        .voice.warp = asset "SYL0629.OGG"
+        .voice.treasure_capture = asset "SYL0631.OGG"
+        .voice.objective_occupied = asset "SYL0633.OGG"
+        .voice[4] = asset "SYL0634.OGG"
+        .voice[5] = asset "SYL0635.OGG"
+        .voice[6] = asset "SYL0636.OGG"
+        .voice.normal_attack_1 = asset "SYL0639.OGG"
+        .voice.normal_attack_2 = asset "SYL0640.OGG"
+        .voice.normal_attack_3 = asset "SYL0641.OGG"
+        .voice.critical_normal_attack = asset "SYL0642.OGG"
+        .voice.skill_use_1 = asset "SYL0643.OGG"
+        .voice.critical_skill_1 = asset "SYL0644.OGG"
+        .voice.skill_use_2 = asset "SYL0645.OGG"
+        .voice.critical_skill_2 = asset "SYL0646.OGG"
+        .voice.skill_use_3 = asset "SYL0647.OGG"
+        .voice.critical_skill_3 = asset "SYL0648.OGG"
+        .voice[17] = asset "SYL0647.OGG"
+        .voice[18] = asset "SYL0648.OGG"
+        .voice.damage_reaction_1 = asset "SYL0649.OGG"
+        .voice.damage_reaction_2 = asset "SYL0650.OGG"
+        .voice.damage_reaction_3 = asset "SYL0651.OGG"
+        .voice.defeated = asset "SYL0652.OGG"
+        .voice.finishing_blow = asset "SYL0656.OGG"
+        .voice.level_up = asset "SYL0657.OGG"
+
+        // A human (race 1) woman of the light: holy cut-ins (element 6), strong against holy and weak to dark.
+        .sort_key = 0x19a
+        .race = 0x1
+        .sex = 0x2
+        .cutin_element = 0x6
+        .element_resistance.physical = 0x0
+        .element_resistance.earth = 0x1
+        .element_resistance.cold = 0x1
+        .element_resistance.fire = 0x1
+        .element_resistance.lightning = 0x1
+        .element_resistance.holy = 0x4
+        .element_resistance.dark = -3
+
+        // A staff (item category 12) user who starts with 光の杖. Her skills are Kamidori's of Himegari's names:
+        // 転移, 防護結界Ⅰ, 光弾, 癒しの息吹 and 光の守護者.
+        .default_attack_item_id = 0x79f
+        .initial_weapon_level = 0x1
+        .equippable_category_mask = 0x1000
+        .initial_equipment.weapon = 0x44d
+        .skill.skill_1 = 0x3
+        .skill.skill_2 = 0x6e
+        .skill.skill_3 = 0x1eb
+        .skill.skill_4 = 0x209
+        .skill.skill_5 = 0x2e
+
+        // She joins at Himegari's level 28 with her stats there, in Kamidori's columns.
+        .party_cost = 0x10
+        .initial_affinity_tenths = 0x32
+        .starting_level = 0x1c
+        .level_cap = 0x63
+        .stats.accuracy = 0xa
+        .stats.evasion = 0x14
+        .stats.physical_attack = 0x12
+        .stats.physical_defense = 0x16
+        .stats.magic_attack = 0x24
+        .stats.magic_defense = 0x21
+        .stats.agility = 0x12
+        .stats.luck = 0xe
+        .stats.movement = 0x3
+        .stats.customer_service = 0x1e
+        .stats.max_hp = 0x37
+        .stats.max_sp = 0x34
+        .stats.max_fs = 0x28
+        .stats.capacity = 0x20
+        .stat_growth.physical_attack = 0x12
+        .stat_growth.physical_defense = 0x18
+        .stat_growth.magic_attack = 0x2a
+        .stat_growth.magic_defense = 0x21
+        .stat_growth.agility = 0x12
+        .stat_growth.luck = 0xe
+        .stat_growth.max_hp = 0x69
+        .stat_growth.max_sp = 0x26
+        .stat_growth.max_fs = 0x20
+        .initial_stat_caps.accuracy = 0x14
+        .initial_stat_caps.evasion = 0x1e
+        .initial_stat_caps.physical_attack = 0x64
+        .initial_stat_caps.physical_defense = 0x64
+        .initial_stat_caps.magic_attack = 0x64
+        .initial_stat_caps.magic_defense = 0x64
+        .initial_stat_caps.agility = 0x64
+        .initial_stat_caps.luck = 0x64
+        .initial_stat_caps.movement = 0x9
+    }
+
+    // JOIN joins SCJUMP's chain in the slot of this catalog's selector, as each of the install's appends puts its own
+    // rule in the chain.
+    scjump_handler_chain[asset "JOIN" >> 0x18] = asset "JOIN"
+    exit

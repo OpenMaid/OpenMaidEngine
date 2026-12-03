@@ -1,0 +1,22 @@
+omp = 1
+id = "example.kamidori-crossover"
+name = "Sylphine joins (Kamidori, from Himegari)"
+version = "0.1.0"
+description = "姫狩りダンジョンマイスター's シルフィーヌ as a partner in 神採りアルケミーマイスター: unit 53, with her pictures and battle voices made from an installed Himegari by recipe.toml. For experiment only: its assets are Himegari's and are never shared."
+
+[game]
+profile = "kamidori"
+target = "native"
+
+[scripts]
+names = ["AUTO", "JOIN"]
+
+[assets]
+names = [
+    "SYL0629.OGG", "SYL0631.OGG", "SYL0633.OGG", "SYL0634.OGG", "SYL0635.OGG", "SYL0636.OGG", "SYL0639.OGG",
+    "SYL0640.OGG", "SYL0641.OGG", "SYL0642.OGG", "SYL0643.OGG", "SYL0644.OGG", "SYL0645.OGG", "SYL0646.OGG",
+    "SYL0647.OGG", "SYL0648.OGG", "SYL0649.OGG", "SYL0650.OGG", "SYL0651.OGG", "SYL0652.OGG", "SYL0656.OGG",
+    "SYL0657.OGG",
+    "CS053AZA.AGF", "CS053AZB.AGF", "CS053AZC.AGF", "CS053AYA.AGF", "CA053AA.AGF", "CA053AB.AGF", "CA053AC.AGF",
+    "CP053AA.AGF", "CP053AB.AGF", "CIC053AA.AGF", "CIC053AB.AGF", "CB053AAA.AGF", "CB053AB.AGF", "CF053.AGF",
+]

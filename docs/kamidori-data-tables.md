@@ -125,6 +125,31 @@ UNITECH@`0x3a5` index the title array `0x3287` with the same id. Every parallel 
 has 445 units, ids 1..996: 368 base, plus 22 from `$1$`, 6 from `$2$` and 49 from `$3$`. Append layers only add
 records; the boot image shows no base cell overwritten.
 
+**The appends' new partners.** `$1$` adds ロカ 40, リフィア 41, エヴリーヌ 42 and パイモン 43 (voice slots 29..32), `$2$`
+ハンナ 39 and 44, and `$3$` リリィ 45 (48 and 49 are her other forms, canonical 45), レグナー 46 and ストーンゴーレム 47. Each
+partner has a full 17-column graphic row, with one battle picture in columns 11..13 and columns 15..16 empty for 40
+and 45, and 25 of the 30 voice columns filled. `$3$`'s リリィ is 姫狩りダンジョンマイスター's familiar: her three forms'
+descriptors are Himegari's units 2..4 (無邪気な使い魔, ツンデレ使い魔, 一人前な使い魔). Of her 69 voice files
+(`$3$LILA0001`..`LILC0023.OGG`, 23 for each form), 66 are Himegari's battle clips, byte-identical and renamed
+(`LILA0001` is Himegari's `LILA1381`). Her pictures are new: no `$3$` picture equals a Himegari file, and her status
+art is a new 400×576 pose where Himegari's is 456×420 (2026-12-02).
+
+**A partner a mod adds.** A partner's unit id is its character id, and UNITECH refuses one of 100 or more
+(`UNITECH@0x6d`, 加入キャラクター番号不正), since the per-character arrays (`character_join_flags`, `character_levels`,
+`character_experience`, the roster's 100 entries) hold 100. EBINIT leaves 35, 37, 38, 53..59, 63 and 65..69 empty,
+53 and 54 wholly. Writing a free unit's rows at boot is enough for every screen the port showed on 2026-12-02 with
+`oms/examples/crossover/example.kamidori-crossover` (姫狩りダンジョンマイスター's シルフィーヌ as unit 53): the
+names, the graphic row (status art, faces, map sprites, battle picture and battle face, all of the mod's catalog), the
+voice row, race, sex, element resistances, weapon and equipment, skills, party cost, starting level, stats, growth and
+caps. A join is the scenes' own: `joining_unit_ids[0]`, `joining_unit_modes[0]` 0, `joining_unit_levels[0]` 0 (the
+unit's starting level), `joining_unit_count` 1, then UNITECH, which draws nothing and so can run in a rule of
+`scjump_handler_chain`. Then the party screen lists the partner, the field draws its status art, sprites and skills, the
+battle plays its picture and `play-voice`s its row (attack column 7, damage 19, finishing blow 23, SHOWGROW's level-up
+24), STATUS draws the framed bust and the resistances, and a save made on the field loads back from the title with
+level, experience and roster as they were. The rows are not saved state (they lie above the saved prefix), so the boot
+script writes them again on each INIT2. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3) and the
+history face.
+
 **Strings:**
 
 | base | contents |

@@ -7,12 +7,66 @@ namespace Ome.Commands;
 /// (<see cref="ResourceMap.DecodeTexture"/>: a loose file first, then the archives, and a language package's PNG) and
 /// write each as <c>NAME.png</c>. A name is the catalog record's, with an append's <c>$n$</c> prefix; <c>--all</c>
 /// writes every AGF record of the catalog and its appends. Without <c>--output-dir</c>, the program's folder
-/// (<see cref="CommandDefaults.PictureFolder"/>).</summary>
+/// (<see cref="CommandDefaults.PictureFolder"/>).
+/// <para><c>picture --encode FILE.png... [--output-dir DIR]</c> goes the other way, with no game: each PNG becomes
+/// <c>FILE.AGF</c> (<see cref="AgfEncoder"/>), beside it or in the folder given, for a package's <c>assets/</c>.</para>
+/// </summary>
 internal static class PictureCommand
 {
     /// <summary>The options that take a value, whose values are no picture's name.</summary>
     private static readonly string[] Valued =
         ["--output-dir", "--game", "--game-root", "--overlay-root", "--data-root", "--mod", "--home"];
+
+    public static bool IsEncode(string[] args) => args.Length > 0 && args[0] == "picture" && args.Contains("--encode");
+
+    /// <summary><c>picture --encode</c>: write each PNG as an AGF. A file that is no PNG, or that does not decode,
+    /// fails the command after the rest are written.</summary>
+    public static int RunEncode(string[] args)
+    {
+        string? outputDir = null;
+        var files = new List<string>();
+        for (int k = 1; k < args.Length; k++)
+        {
+            if (args[k] == "--encode") continue;
+            if (args[k] == "--output-dir")
+            {
+                if (k + 1 >= args.Length) throw new CommandUsageException("--output-dir needs a folder");
+                outputDir = Path.GetFullPath(args[++k]);
+                continue;
+            }
+            if (args[k].StartsWith("--", StringComparison.Ordinal))
+                throw new CommandUsageException($"picture --encode takes PNG files and --output-dir, not {args[k]}");
+            files.Add(args[k]);
+        }
+        if (files.Count == 0)
+        {
+            Console.Error.WriteLine("usage: picture --encode <FILE.png...> [--output-dir DIR]");
+            return 2;
+        }
+        if (outputDir is not null) Directory.CreateDirectory(outputDir);
+        int written = 0, failed = 0;
+        foreach (string file in files)
+        {
+            try
+            {
+                byte[] png = File.ReadAllBytes(file);
+                if (!PngDecoder.IsPng(png)) throw new InvalidDataException("not a PNG");
+                RgbaImage image = PngDecoder.Decode(png, file);
+                string target = Path.Combine(outputDir ?? Path.GetDirectoryName(Path.GetFullPath(file))!,
+                                             Path.GetFileNameWithoutExtension(file) + ".AGF");
+                File.WriteAllBytes(target, AgfEncoder.Encode(image));
+                written++;
+                Console.WriteLine($"{file}: {image.Width}x{image.Height} -> {target}");
+            }
+            catch (Exception error) when (error is InvalidDataException or IOException or ArgumentException)
+            {
+                failed++;
+                Console.Error.WriteLine($"picture: {file}: {error.Message}");
+            }
+        }
+        Console.WriteLine($"picture: {written} encoded" + (failed > 0 ? $", {failed} failed" : ""));
+        return failed > 0 ? 1 : 0;
+    }
 
     public static int Run(CommandInputs inputs)
     {

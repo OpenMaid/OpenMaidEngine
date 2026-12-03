@@ -1,0 +1,141 @@
+# How this package's assets are made from 姫狩りダンジョンマイスター, which the project never ships
+# (tools/asset_recipe.py; run it with both games installed):
+#
+#     py -3.11 -X utf8 tools/asset_recipe.py oms/examples/crossover/example.kamidori-crossover/recipe.toml
+#
+# It writes assets/ beside this file, which git ignores. Sylphine is Himegari's unit 5; in Kamidori she is unit 53,
+# and her pictures take Kamidori's names for it (CS053..., which the game does not have).
+recipe = 1
+from = "himegari"
+target = "kamidori"
+
+# Her 22 battle voices, byte for byte. Himegari's battle-voice row has Kamidori's layout, so they keep their columns
+# (scripts/AUTO.oms).
+[[file]]
+name = "SYL0629.OGG"
+[[file]]
+name = "SYL0631.OGG"
+[[file]]
+name = "SYL0633.OGG"
+[[file]]
+name = "SYL0634.OGG"
+[[file]]
+name = "SYL0635.OGG"
+[[file]]
+name = "SYL0636.OGG"
+[[file]]
+name = "SYL0639.OGG"
+[[file]]
+name = "SYL0640.OGG"
+[[file]]
+name = "SYL0641.OGG"
+[[file]]
+name = "SYL0642.OGG"
+[[file]]
+name = "SYL0643.OGG"
+[[file]]
+name = "SYL0644.OGG"
+[[file]]
+name = "SYL0645.OGG"
+[[file]]
+name = "SYL0646.OGG"
+[[file]]
+name = "SYL0647.OGG"
+[[file]]
+name = "SYL0648.OGG"
+[[file]]
+name = "SYL0649.OGG"
+[[file]]
+name = "SYL0650.OGG"
+[[file]]
+name = "SYL0651.OGG"
+[[file]]
+name = "SYL0652.OGG"
+[[file]]
+name = "SYL0656.OGG"
+[[file]]
+name = "SYL0657.OGG"
+
+# Status art, three expressions (graphic columns 0..2). Kamidori's is 576 high with the figure standing on the bottom
+# edge and room above the head; Himegari's 300 x 460 figure already has Kamidori's scale, so it only moves down.
+[[picture]]
+name = "CS053AZA.AGF"
+from = "CS005ZA.AGF"
+steps = [ { canvas = [300, 576], anchor = "bottom" } ]
+[[picture]]
+name = "CS053AZB.AGF"
+from = "CS005ZB.AGF"
+steps = [ { canvas = [300, 576], anchor = "bottom" } ]
+[[picture]]
+name = "CS053AZC.AGF"
+from = "CS005ZC.AGF"
+steps = [ { canvas = [300, 576], anchor = "bottom" } ]
+
+# Room art (column 3): the full standing picture, 420 x 576.
+[[picture]]
+name = "CS053AYA.AGF"
+from = "CS005AA.AGF"
+steps = [ { height = 576 }, { canvas = [420, 576], anchor = "bottom-left" } ]
+
+# The name plate (column 4): her face at the right, faded in from the left, under Kamidori's banner with her name.
+[[picture]]
+name = "CA053AA.AGF"
+from = "CA005D.AGF"
+steps = [
+    { scale = 0.75 },
+    { crop = [0, 10, 92, 54] },
+    { fade = "left", length = 18 },
+    { canvas = [124, 54], anchor = "right" },
+    { plate = "シルフィーヌ" },
+]
+
+# The framed bust (column 5): her upper body, from the status art, rising out of a gold panel, 280 x 400.
+[[picture]]
+name = "CA053AB.AGF"
+from = "CS005ZA.AGF"
+steps = [
+    { scale = 0.9 },
+    { canvas = [280, 400], anchor = "top", offset = [4, 56] },
+    { panel = [0, 228, 280, 172] },
+]
+
+# The small face (column 6), 52 x 72, with its top-left and bottom-right corners cut as Kamidori's are.
+[[picture]]
+name = "CA053AC.AGF"
+from = "CA005D.AGF"
+steps = [ { crop = [18, 0, 86, 119] }, { resize = [52, 72] }, { cut = [4, 0, 4, 0] } ]
+
+# Map sprites (columns 7 and 8): Himegari's sheets have Kamidori's cells; their green key becomes transparency.
+[[picture]]
+name = "CP053AA.AGF"
+from = "CP005AA.AGF"
+steps = [ { key = "00ff00" } ]
+[[picture]]
+name = "CP053AB.AGF"
+from = "CP005AB.AGF"
+steps = [ { key = "00ff00" } ]
+
+# Cut-ins (columns 9 and 10), from 800 wide to Kamidori's 1024, keeping her crown in the frame.
+[[picture]]
+name = "CIC053AA.AGF"
+from = "CIC005.AGF"
+steps = [ { scale = 1.28 }, { crop = [0, 20, 1024, 400] } ]
+[[picture]]
+name = "CIC053AB.AGF"
+from = "CIN005.AGF"
+steps = [ { scale = 1.28 }, { crop = [0, 12, 1024, 600] } ]
+
+# The battle sprite (columns 11..13, one picture as Kamidori's partners have) and the battle face (column 14, 124 x 122).
+[[picture]]
+name = "CB053AAA.AGF"
+from = "CB005A.AGF"
+[[picture]]
+name = "CB053AB.AGF"
+from = "CA005D.AGF"
+steps = [ { canvas = [124, 122] } ]
+
+# The backlog face (the unit's history face), 144 x 94.
+[[picture]]
+name = "CF053.AGF"
+from = "CA005A.AGF"
+steps = [ { crop = [38, 62, 144, 94] }, { cut = [10, 0, 10, 0] } ]
