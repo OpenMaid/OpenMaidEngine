@@ -187,27 +187,55 @@ Code signing, an installer, Windows-on-Linux execution, and retroactively modify
 `v0.1.0` release are outside this effort. A future signing slice can use `osslsigncode` and protected credentials
 without changing how the unsigned portable ZIP is assembled.
 
-### Deferred Linux font-bundling follow-up (2026-08-11)
+### Bundled fonts (2026-12-03)
 
-The current Linux package deliberately retains its explicit Japanese-capable system-font prerequisite; no font
-binary or package behavior changes in this follow-up record. When this work resumes, the preferred first candidate
-is an unmodified, pinned upstream set of four region-specific Noto JP static OTFs: Serif Regular/Bold for authored
-Mincho requests and Sans Regular/Bold for Gothic requests. Bundled files should be loaded ahead of the existing
-`SystemFont` substitutions while retaining system fallback for additional mod-authored Unicode.
+The Linux package ships four fonts in a `fonts/` folder beside `OME`: BIZ UDGothic and BIZ UDMincho, Regular and
+Bold, the unmodified TrueType files of their repositories' `v1.051` and `v1.06` tags under the SIL Open Font License
+1.1 (`THIRD_PARTY_NOTICES.md`, "BIZ UDGothic and BIZ UDMincho"). `tools/fonts-linux-x64.json` pins each file to its
+commit, size and SHA-256. The build fetches them, and the packager checks and stages them (tools reference, "Bundled
+fonts"), so they are not committed: 22.6 MB, 14.8 MB of the compressed archive. Until then a Linux player needed a
+Japanese-capable system font (the 2026-08-11 follow-up record, which named pinned Noto JP files as the first
+candidate). The Windows package ships none: Windows draws through GDI and has the MS faces.
 
-The implementation slice must pin upstream versions and hashes, include the SIL Open Font License and attribution,
-extend package membership/build provenance, and smoke both weights/families plus missing-glyph fallback from the
-final archive. Variable fonts remain a size-optimization alternative only after TextServer weight-axis behavior is
-validated. Game-corpus-only subsetting is not the default because it would constrain first-class modding and name
-entry. The system-font-only policy remains supported until the bundled-font option is deliberately selected.
+- **Why these.** The MS faces are fixed-width, and outside aspect mode the scripts size text by character count, so
+  translated Latin text fits only in a face whose Latin letters are half-width (`docs/modding/languages.md`,
+  "Fonts"). BIZ UD's are: 1024 of the em's 2048 units, its kanji 2048, and its TrueType files set
+  `post.isFixedPitch`, so GDI's rules list it fixed-pitch as they list the MS faces (`docs/engine-re.md`, "What GDI
+  derives from a font file"). Noto Sans JP and Noto Serif JP are proportional, and Noto Sans Mono CJK JP is a CFF face
+  that carries neither mark. All four files cover the 7,484 characters of CP932 outside its user-defined area, so the
+  game's own text never leaves them. Subsetting them to the game corpus stays out: mods and name entry use more.
+- **How the engine finds them.** It reads the folder's files with the installed fonts, after them
+  (`godot/BundledFonts.cs`, `Main.ScanInstalledFonts`), so the portable text backend finds them by name as it finds
+  an installed face, and a game's font list shows them as Windows lists an installed face. A system with its own copy
+  of a family draws that one. Windows 10 ships BIZ UDGothic, and a BIZ UDMincho Medium whose typographic family name
+  the index also answers to.
+- **The policy** (`godot/config/japanese-text-rendering.json`, now `sys4-japanese-godot-system-font-v3`) names them
+  first among the stand-ins for ＭＳ ゴシック and ＭＳ 明朝, behind the face itself. It also names BIZ UDGothic, last
+  but for `sans-serif`, for a face it does not map.
+- **A character no font of the chain has** draws from the system's font for it, as Godot's shaping finds one
+  (`OS.GetSystemFontPathForText`), where the policy allows system fallback (`raster.allowSystemFallback`). The face
+  that has it joins the end of that chain, standing in, so the next such character looks there first
+  (`GodotTextServerGlyphMaskRasterizer.SystemFallbackRid`). Until 2026-12-03 the backend relied on its system font's
+  `AllowSystemFallback`, which Godot applies only when it shapes text, never to the glyph lookups the rasterizer
+  makes. So a character outside the named faces was a missing glyph, whatever the system had; it still is where no
+  system font has it.
+- **The smoke.** In a package with the folder, the package smoke (`--package-smoke`, `godot/Main.PackageSmoke.cs`)
+  checks the bundled files on their own:
+  - each reads as a face, and each family has its regular and its bold face;
+  - the policy stands each family in first for its MS face;
+  - 漢 draws through both families at both weights;
+  - a character none of them has (U+0531) goes on to the system's fonts.
 
-Since 2026-11-14 the text server rasterizer draws the face the game requests when the machine has it, and the
-substitutes for ＭＳ ゴシック and ＭＳ 明朝 put fixed-width faces first and proportional ones last
-(`godot/config/japanese-text-rendering.json`). The MS faces are fixed-width, and outside aspect mode the scripts
-size text by character count, so translated Latin text fits only in a face whose Latin letters are half-width
-(`docs/modding/languages.md`, "Fonts"). A bundled set should therefore be fixed-width too, for example Noto Sans
-Mono CJK JP for Gothic requests, rather than the proportional Noto Sans and Serif JP named above. A stand-in draws in
-the room of the face it stands in for (half the height per half cell), not by its own file's metrics: Windows'
+  It also checks the files among the installed fonts: all are there, and the first face the policy names for each MS
+  face that the system has is the face itself or the bundled family. Then it prints `BUNDLED FONTS OK: faces=4
+  fallback=drawn` or `fallback=none` (whether a system font drew U+0531) before its own line. The build and the
+  release require that line. Checked on Windows on 2026-12-03, with the four files beside an editor build: `faces=4
+  fallback=drawn`, each MS face drawn from its bundled file standing in, and U+0531 from Segoe UI. The Linux package
+  itself is built and smoked on Linux only, in the release workflow.
+
+The text server rasterizer has drawn the face the game requests when the machine has it since 2026-11-14, with
+fixed-width faces first among the substitutes for ＭＳ ゴシック and ＭＳ 明朝 and proportional ones last. A stand-in draws
+in the room of the face it stands in for (half the height per half cell), not by its own file's metrics: Windows'
 rules would squeeze Noto Sans Mono CJK JP to half its width, since its file marks it neither monospaced nor
 fixed-pitch and its average width is its Japanese glyphs'.
 
@@ -238,7 +266,7 @@ provides. Neither installs anything, and nothing is written to disk.
 | AGE movie decode (`0x236` scene movies; `0x20f` modal LOGO/OP/ED; `0x24d` movie masks) | `FfmpegMovieDecoder` is the sole factory over the project-owned `native/ome_movie_ffmpeg` ABI | Windows-x64 and Linux-x64 both pass the complete 213-payload installed video/audio corpus gate. The Linux library bundle is present in a validated Godot export; Windows also passes audible LOGO/OP/CHAPTER playback and real TEST.AGF green-mask decode | Add macOS native builds, distributable source-offer packaging, and real Linux/macOS window/audio movie gates |
 | Movie integration | Each surface owns a unique playback-instance id; `MovieRuntime` owns `IMovieDecoder` from an injected factory; video-only streams use monotonic pacing while audio-bearing streams use the Godot output clock. Opcode `0x24d` redirects decoded green bytes through the platform-neutral retained rasterizer and exact managed packed-alpha mask helper | Concurrent/restarted uses of one asset have independent frame/audio/completion/teardown state. Ordinary and mask movies share VFS/FFmpeg ownership; the mask result is a backend-neutral dynamic RGBA surface consumed by either Godot renderer. Managed code is no longer Windows-annotated, and target-aware builds stage either the win-x64 or Linux-x64 native bundle | Add macOS native builds and Linux/macOS in-engine smoke gates |
 | Movie audio | ABI v3 returns timestamped stereo float PCM; bounded managed buffering feeds a per-playback Godot `AudioStreamGenerator` and routes native movie flags to engine buses | All 29 installed audio-bearing streams decode with signal. Video follows the output-latency-compensated hardware clock; video and audio both retain the common zero-based media timeline, and completion holds the terminal image through the audibly drained graph endpoint | Manually recheck the 2026-08-11 LOGO/OP synchronization fix on Windows and Linux; treat any remaining absent, distorted, or unsynchronized audio as a runtime bug |
-| ADV font discovery/raster fidelity | `Ome.Engine.Text` remains OS-neutral. On compatible ACP-932 Windows, `auto` selects the separate exact-to-request `Ome.Engine.Text.Windows` GDI gray-4 backend. Otherwise Godot TextServer supplies Unicode masks and metrics from the selected profile's `portableTextRendering` metadata reference, falling back to the shared Japanese policy in `godot/config/japanese-text-rendering.json` when none is specified; portable rendering is explicitly not GDI pixel-exact. A portable glyph's cell is its font's ascent plus descent, as GDI's `GetTextExtentPoint32A` height is (2026-11-10): a retained glyph shows only its cell, so an em-high cell cut off Latin descenders. While a language presents text, every string uses the portable backend (localization spec §7.4), and a presented run tests a layout's bottom bound against the font height its rows advance by, not that taller cell (2026-11-11: Kamidori's 25-pixel name layout otherwise drew nothing). Immediate `0x204`/`0x205`, live ADV, retained History, and the wait atlas all enter ordinary RGBA surfaces/retained handles | Three Mincho/Gothic regular/bold samples byte-match an independent Unicode GDI oracle. A live `SC0000@0x869` trace proves that the `AGE Patch.exe`/`jprun.dll` wrapper overrides authored Mincho to MS Gothic: 13 captured masks match Gothic byte-for-byte and Mincho 0/13. This is wrapper behavior, not the true-native default, and reproducing it is outside the compatibility target. Forced exact and forced portable self-tests cover immediate, live, and History rasterization, bounded caching, complete-line materialization, retained ordering, alpha/tint/fade, transforms, clipping, capture, HIDEWIN suspension, partial erase/republication, reset, and teardown. Gameplay `Label` pools and overlay projection are gone | Select and smoke-test a redistributable Linux font-bundling policy or retain the explicit system-font prerequisite; add macOS runtime coverage and keep the GDI project out of non-Windows deliverables |
+| ADV font discovery/raster fidelity | `Ome.Engine.Text` remains OS-neutral. On compatible ACP-932 Windows, `auto` selects the separate exact-to-request `Ome.Engine.Text.Windows` GDI gray-4 backend. Otherwise Godot TextServer supplies Unicode masks and metrics from the selected profile's `portableTextRendering` metadata reference, falling back to the shared Japanese policy in `godot/config/japanese-text-rendering.json` when none is specified; portable rendering is explicitly not GDI pixel-exact. A portable glyph's cell is its font's ascent plus descent, as GDI's `GetTextExtentPoint32A` height is (2026-11-10): a retained glyph shows only its cell, so an em-high cell cut off Latin descenders. While a language presents text, every string uses the portable backend (localization spec §7.4), and a presented run tests a layout's bottom bound against the font height its rows advance by, not that taller cell (2026-11-11: Kamidori's 25-pixel name layout otherwise drew nothing). Immediate `0x204`/`0x205`, live ADV, retained History, and the wait atlas all enter ordinary RGBA surfaces/retained handles | Three Mincho/Gothic regular/bold samples byte-match an independent Unicode GDI oracle. A live `SC0000@0x869` trace proves that the `AGE Patch.exe`/`jprun.dll` wrapper overrides authored Mincho to MS Gothic: 13 captured masks match Gothic byte-for-byte and Mincho 0/13. This is wrapper behavior, not the true-native default, and reproducing it is outside the compatibility target. Forced exact and forced portable self-tests cover immediate, live, and History rasterization, bounded caching, complete-line materialization, retained ordering, alpha/tint/fade, transforms, clipping, capture, HIDEWIN suspension, partial erase/republication, reset, and teardown. Gameplay `Label` pools and overlay projection are gone | Add macOS runtime coverage and keep the GDI project out of non-Windows deliverables. The Linux package has shipped its own Japanese fonts since 2026-12-03 ("Bundled fonts") |
 | Filesystem semantics | An install's files are found by name as AGE finds them on Windows, whatever their case (`InstallFileNames`): the name as written, else the one file whose name differs only in case, two such files refused; its append catalogs mount in the order Windows lists them. Containment checks compare with case ignored | Before 2026-11-24 a lookup on Linux matched the catalog's spelling only: on the site's first deploy, the importer found 696 of Kamidori's 732 scripts unchanged and translated 101 of 45,895 messages (on Windows, 302 and 44,336), and the export held 253 English texts where Windows' holds 10,595, since the translation's `patch/` folder holds `SC2600.bin` for `SC2600.BIN`. The second deploy, on `v0.10.1`, matched Windows' export row for row | Done: tests with mixed-case synthetic roots (a lower-case catalog, append catalogs, archives, loose and overlay files) run on Linux in core CI, and passed on WSL ext4, where two of them fail against the earlier lookups. A containment check compares a path built from its root with that root, so ignoring case lets nothing out |
 | Kept window position (`SAVEWINPOS`) | `Main.ScreenMode.cs` reads the screens and places the window through Godot's `DisplayServer`; the position lives in `OME.INI`, never the registry (`engine-re.md`, "The kept window position") | A game that sets the key opens its window where it was left | Tested on Windows only. A display server that reports no window position or ignores a requested one (Wayland) would open the window where the platform puts it and keep a meaningless position; check there before relying on it. |
 | Save/profile/settings storage | `GamePersistencePolicy` owns the game's native identity (magic, game id), expected SYS4INI `SAVEVERSION`, numbered-bank dimensions, capability, and stable namespace; the engine build's `SaveRules` (`Ome.Engine.Vm/EngineBuilds.cs`) supply the version stamp written at header `+0x04` and the numbered graphics-record size. `Sys4PersistencePaths` still models AGE's independent `SAVEPATH` and `REGFILEPATH`; Godot preserves their relationship below `user://games/<game>/`, so Himegari uses `games/himegari/SAVE` plus `games/himegari/SYS4REG.INI`. Diagnostics share that profile root. The preserving INI writer changes only its nine `[sound]` keys | Existing Himegari save payloads and engine options remain isolated without changing native formats. Cross-profile regressions exercise open/save/copy/delete against disjoint Himegari and Kamidori roots. Passing no store makes every VM save/delete/copy/thumbnail operation fail without a write and suppresses settings persistence; probes and mismatches use that path. Native/drop-in resolution remains available through `USEAPPDATAFOLDER` plus both SYS4INI paths | Validate CP932 availability, replace/flush, case, permissions, and interrupted-write behavior on each export target. Both numbered graphics layouts pass managed persistence tests; native-application acceptance of port-authored Kamidori slots remains untested |

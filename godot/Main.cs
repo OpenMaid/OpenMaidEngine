@@ -1273,7 +1273,8 @@ public partial class Main : Godot.Control
 
     /// <summary>The installed fonts, read from the platform's font directories (<see cref="SystemFontFiles"/>); away
     /// from Windows also from each file the system's font configuration gives for a family it lists, which may lie in
-    /// a directory of its own.</summary>
+    /// a directory of its own. The fonts a package ships beside its program join them last (<see cref="BundledFonts"/>).
+    /// </summary>
     private static InstalledFontIndex ScanInstalledFonts()
     {
         var stopwatch = Stopwatch.StartNew();
@@ -1282,9 +1283,12 @@ public partial class Main : Godot.Control
             files = files.Concat(OS.GetSystemFonts()
                                    .Select(name => OS.GetSystemFontPath(name))
                                    .Where(path => !string.IsNullOrEmpty(path)));
-        InstalledFontIndex index = InstalledFontIndex.Scan(files, message => GD.PushWarning($"[text] font {message}"));
+        IReadOnlyList<string> bundled = BundledFonts.Files();
+        InstalledFontIndex index = InstalledFontIndex.Scan(files.Concat(bundled),
+                                                           message => GD.PushWarning($"[text] font {message}"));
         GD.Print($"[text] installed fonts: {index.Families.Count} families from their files in " +
-                 $"{stopwatch.ElapsedMilliseconds} ms");
+                 $"{stopwatch.ElapsedMilliseconds} ms" +
+                 (bundled.Count > 0 ? $", {bundled.Count} of the files the package's own" : ""));
         return index;
     }
 }

@@ -125,6 +125,19 @@ repository's `Sans2.004` tag (SHA-256 `dff723ba59d57d136764a04b9b2d03205544f7cd7
 ships the repository's OFL text as `NotoSansJP-LICENSE.txt`. The repository keeps that file unmodified in
 `notices/noto-sans-jp/`, pinned (`notices.json`) to the same tag.
 
+## BIZ UDGothic and BIZ UDMincho
+
+The Linux package draws ＭＳ ゴシック and ＭＳ 明朝 where the system lacks them in
+[BIZ UDGothic](https://github.com/googlefonts/morisawa-biz-ud-gothic) Regular and Bold, version 1.051, and
+[BIZ UDMincho](https://github.com/googlefonts/morisawa-biz-ud-mincho) Regular and Bold, version 1.06: Copyright 2022
+The BIZ UDGothic Project Authors and Copyright 2022 The BIZ UDMincho Project Authors, under the SIL Open Font License,
+Version 1.1. BIZ UDGothic and BIZ UDMincho are trademarks of Morisawa Inc. The four files are the unmodified
+`fonts/ttf/` TrueType files of the repositories' `v1.051` and `v1.06` tags. `tools/fonts-linux-x64.json` pins each to
+its commit, size and SHA-256; the build fetches them and ships them in the package's `fonts/` folder; their name tables
+keep the copyright and license records. The Linux package ships each repository's OFL text, as
+`BIZUDGothic-LICENSE.txt` and `BIZUDMincho-LICENSE.txt`. The repository keeps those files unmodified in
+`notices/biz-ud-gothic/` and `notices/biz-ud-mincho/`, pinned (`notices.json`) to the same commits.
+
 ## Eushully-Decompiler research
 
 Early SYS4 instruction decoding and the initial opcode ABI/catalog were informed by Kelebek's public

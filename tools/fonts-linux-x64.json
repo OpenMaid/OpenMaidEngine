@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "note": "The fonts the Linux package ships in fonts/ (docs/platform-portability.md, \"Bundled fonts\"): unmodified, pinned to their repositories' commits. tools/bundled_fonts.py fetches and checks them.",
+  "directory": "fonts",
+  "fonts": [
+    {
+      "file": "BIZUDGothic-Regular.ttf",
+      "family": "BIZ UDGothic",
+      "weight": 400,
+      "repository": "googlefonts/morisawa-biz-ud-gothic",
+      "release_tag": "v1.051",
+      "commit": "18934af56b9c003ca58c54bffbf226848cb11032",
+      "url": "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-gothic/18934af56b9c003ca58c54bffbf226848cb11032/fonts/ttf/BIZUDGothic-Regular.ttf",
+      "sha256": "7d2b48d84ef4e65c9f85bcf65fb1fb41c92b134be641fab6a7141d597c9a92b0",
+      "size": 4667380
+    },
+    {
+      "file": "BIZUDGothic-Bold.ttf",
+      "family": "BIZ UDGothic",
+      "weight": 700,
+      "repository": "googlefonts/morisawa-biz-ud-gothic",
+      "release_tag": "v1.051",
+      "commit": "18934af56b9c003ca58c54bffbf226848cb11032",
+      "url": "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-gothic/18934af56b9c003ca58c54bffbf226848cb11032/fonts/ttf/BIZUDGothic-Bold.ttf",
+      "sha256": "c686d1b05b36d98473d98f67e74e96048a5ad6695de143111b8328b78900006e",
+      "size": 4638128
+    },
+    {
+      "file": "BIZUDMincho-Regular.ttf",
+      "family": "BIZ UDMincho",
+      "weight": 400,
+      "repository": "googlefonts/morisawa-biz-ud-mincho",
+      "release_tag": "v1.06",
+      "commit": "c30a6221b1f3d09afae9137ffe73c7cbec649947",
+      "url": "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-mincho/c30a6221b1f3d09afae9137ffe73c7cbec649947/fonts/ttf/BIZUDMincho-Regular.ttf",
+      "sha256": "468ee6d9b149ca144809e03841bf18740ecf014e055a00da6ecaf1aaf4165af2",
+      "size": 6153932
+    },
+    {
+      "file": "BIZUDMincho-Bold.ttf",
+      "family": "BIZ UDMincho",
+      "weight": 700,
+      "repository": "googlefonts/morisawa-biz-ud-mincho",
+      "release_tag": "v1.06",
+      "commit": "c30a6221b1f3d09afae9137ffe73c7cbec649947",
+      "url": "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-mincho/c30a6221b1f3d09afae9137ffe73c7cbec649947/fonts/ttf/BIZUDMincho-Bold.ttf",
+      "sha256": "1f077f8f84c1e09d5c4acdd6828048180c2f733ae5ae13271f48cf01bee4ae83",
+      "size": 7107032
+    }
+  ]
+}

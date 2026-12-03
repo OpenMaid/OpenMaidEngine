@@ -670,14 +670,30 @@ Both packagers also copy `notices/noto-sans-jp/LICENSE.txt` as `NotoSansJP-LICEN
 options panel (`THIRD_PARTY_NOTICES.md`, "Noto Sans JP"). `test_package_notices.py` also checks that the committed
 font's SHA-256 is the one `THIRD_PARTY_NOTICES.md` records.
 
+**Bundled fonts (`tools/bundled_fonts.py`).** The Linux package ships BIZ UDGothic and BIZ UDMincho, Regular and Bold,
+in a `fonts/` folder beside `OME`, which the engine reads with the installed fonts (`platform-portability.md`, "Bundled
+fonts"). `tools/fonts-linux-x64.json` pins each file to its repository's commit, its size and its SHA-256.
+- `build-linux-x64.sh` runs `bundled_fonts.py fetch`. It downloads each file `build/downloads/fonts-linux-x64/` lacks,
+  through a partial file that only a matching download replaces, then checks every pin.
+- The packager stages them with `bundled_fonts.stage`, checking each again, and `BUILD-INFO.json` lists them under
+  `fonts`.
+- The Linux packager copies their licenses, `notices/biz-ud-gothic/OFL.txt` and `notices/biz-ud-mincho/OFL.txt`, as
+  `BIZUDGothic-LICENSE.txt` and `BIZUDMincho-LICENSE.txt`, pinned as the others are.
+- The release workflow caches the downloads with Linux's other inputs, keyed on the manifest too.
+
+`bundled_fonts.py check` checks the downloaded files without downloading; `--downloads DIR` names another folder for
+either command. A new font version changes the manifest's entries and the notices' pins together.
+
 Before reporting success, the command launches the staged executable as
 `OME --headless -- --package-smoke`. This asset-independent mode runs before game-root discovery
 and proves that the packaged engine can read all 558 embedded opcode records and dynamically load the bundled
 native movie shim plus its local FFmpeg dependencies at ABI version 4. It also reaches the code a NativeAOT release
 compiles differently from the JIT the tests run under: it reads the embedded game manifests, the shell's strings and
-every shipped package, round-trips a session snapshot, and compiles a Lua chunk. It does not exercise game
-archives, fonts, rendering, audio output, or a desktop window; retain the installed-game self-test below as a
-separate trusted/runtime gate.
+every shipped package, round-trips a session snapshot, and compiles a Lua chunk. In a package with a `fonts/`
+folder, the Linux one, it first checks the bundled fonts as the text backend finds them and prints
+`BUNDLED FONTS OK: faces=4 fallback=drawn` (or `fallback=none`, when no system font has a character they lack)
+before its own line (`platform-portability.md`, "Bundled fonts"). It does not exercise game archives, rendering, audio
+output, or a desktop window; retain the installed-game self-test below as a separate trusted/runtime gate.
 
 The smoke runs through `package_linux_x64.py smoke PACKAGE_ROOT --log FILE` with `--hold`, which keeps the engine
 running after its line until its standard input closes. The line must reach the pipe while the engine runs, and
@@ -729,7 +745,8 @@ reads or writes the machine's own state.
 
   Then the log gets `HAND-OVER OK`, and the copy is removed.
 
-`build-linux-x64.sh` and the release publisher both require all four lines (`package_linux_x64.SMOKE_MARKERS`).
+`build-linux-x64.sh` and the release publisher both require all five lines, the fonts' among them
+(`package_linux_x64.SMOKE_MARKERS`).
 
 The focused component commands are:
 
@@ -802,9 +819,10 @@ A Windows host cannot build the Linux package: NativeAOT compiles the Linux libr
 `build-linux-x64.sh`. Output is `build/export/linux-x64/OME` with `OME.pck` and the `data_OME_linuxbsd_x86_64/` data
 folder. Do not relocate only the executable; the three items are one artifact.
 
-The portable font policy requires a Japanese-capable system font. A minimal Ubuntu install needs, for
-example, `sudo apt install fonts-noto-cjk`; absence is a startup failure rather than silent missing-glyph
-output. The exported headless smoke command is:
+The packaged engine draws Japanese with its bundled fonts, which the packager adds; a loose export has none. On a
+system without a Japanese-capable font, such as a minimal Ubuntu install, run the staged package
+(`build/package/staging/OME-linux-x64/`), copy its `fonts/` folder beside the exported `OME`, or install one (for
+example `sudo apt install fonts-noto-cjk`). The exported headless smoke command is:
 
 ```bash
 ./build/export/linux-x64/OME --headless -- \

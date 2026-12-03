@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import age_opcodes
+import bundled_fonts
 import package_notices
 import package_linux_x64
 import parse_sys4ini
@@ -94,6 +96,22 @@ def verify(export: Path, root: Path, deps: Path | None = None, readelf: dict[str
 NOTICES = ", ".join(f"`{name}`" for name in ("GodotSharp", "Tomlyn", *LAUNCHER_FIXTURE_PACKAGES)) + "\n"
 
 
+def write_font_fixture(root: Path, files: dict[str, bytes] | None = None) -> tuple[Path, Path]:
+    """A fonts manifest pinning `files` (name to bytes) and a downloads folder holding them."""
+    files = files if files is not None else {"Fixture-Regular.ttf": b"regular", "Fixture-Bold.ttf": b"bold!"}
+    downloads = root / "font-downloads"
+    downloads.mkdir(parents=True, exist_ok=True)
+    fonts = []
+    for weight, (name, data) in zip((400, 700, 400, 700), files.items()):
+        (downloads / name).write_bytes(data)
+        fonts.append({"file": name, "family": "Fixture", "weight": weight, "repository": "example/fixture",
+                      "release_tag": "v1", "commit": "0" * 40, "url": f"https://example.invalid/{name}",
+                      "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
+    manifest = root / "fonts-fixture.json"
+    manifest.write_text(json.dumps({"schema_version": 1, "directory": "fonts", "fonts": fonts}), encoding="utf-8")
+    return manifest, downloads
+
+
 def fake_engine(body: str) -> list[str]:
     """A stand-in for `OME --headless -- --package-smoke --hold`: a Python program running `body`."""
     return [sys.executable, "-c", "import sys\n" + body]
@@ -159,6 +177,110 @@ class PackageSmokeTests(unittest.TestCase):
         self.assertIn(f"entries; expected {count}\")", smoke)
         build = (package_linux_x64.REPO / "tools/build-linux-x64.sh").read_text(encoding="utf-8")
         self.assertIn(f'"{marker}"', build)
+
+
+class BundledFontsTests(unittest.TestCase):
+    def test_the_pins_are_the_faces_the_policy_and_the_smoke_name(self) -> None:
+        directory, fonts = bundled_fonts.load()
+        self.assertEqual("fonts", directory)
+        self.assertEqual({("BIZ UDGothic", 400), ("BIZ UDGothic", 700), ("BIZ UDMincho", 400), ("BIZ UDMincho", 700)},
+                         {(font.family, font.weight) for font in fonts})
+        for font in fonts:
+            self.assertRegex(font.sha256, r"^[0-9a-f]{64}$")
+            self.assertRegex(font.commit, r"^[0-9a-f]{40}$")
+            self.assertTrue(font.url.startswith("https://raw.githubusercontent.com/googlefonts/"), font.url)
+            self.assertIn(f"/{font.commit}/", font.url)
+            self.assertTrue(font.url.endswith(f"/{font.file}"), font.url)
+        # The engine's smoke counts the faces; its line, the build's check and the release's are the same.
+        self.assertEqual(f"BUNDLED FONTS OK: faces={len(fonts)}", package_linux_x64.FONTS_MARKER)
+        smoke = (package_linux_x64.REPO / "godot/Main.PackageSmoke.cs").read_text(encoding="utf-8")
+        self.assertIn('$"BUNDLED FONTS OK: faces={faces} fallback={fallback}"', smoke)
+        build = (package_linux_x64.REPO / "tools/build-linux-x64.sh").read_text(encoding="utf-8")
+        self.assertIn(f'"{package_linux_x64.FONTS_MARKER}"', build)
+        self.assertIn('bundled_fonts.py" fetch', build)
+        self.assertEqual(1, package_linux_x64.SMOKE_MARKERS.index(package_linux_x64.FONTS_MARKER))
+        # The policy stands each family in first for the MS face it replaces, and the smoke checks that pairing.
+        policy = json.loads((package_linux_x64.REPO / "godot/config/japanese-text-rendering.json")
+                            .read_text(encoding="utf-8"))
+        for requested, family in (("ＭＳ ゴシック", "BIZ UDGothic"), ("ＭＳ 明朝", "BIZ UDMincho")):
+            mapping = next(entry for entry in policy["families"] if requested in entry["requested"])
+            stand_ins = [name for name in mapping["substitutes"] if name not in mapping["requested"]]
+            self.assertEqual(family, stand_ins[0], requested)
+            self.assertIn(f'("{requested}", "{family}")', smoke)
+        self.assertIn("BIZ UDGothic", policy["defaultSubstitutes"])
+
+    def test_each_familys_license_is_a_pinned_notice(self) -> None:
+        shipped = {notice.package_name for notice in package_linux_x64.PINNED_NOTICES}
+        self.assertLessEqual({"BIZUDGothic-LICENSE.txt", "BIZUDMincho-LICENSE.txt"}, shipped)
+        for manifest in bundled_fonts.NOTICE_MANIFESTS:
+            for notice in package_notices.pinned_notices(manifest):
+                self.assertIn("SIL OPEN FONT LICENSE Version 1.1", notice.source.read_text(encoding="utf-8"))
+        notices = (package_linux_x64.REPO / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        for family in ("BIZ UDGothic", "BIZ UDMincho"):
+            self.assertIn(family, notices)
+
+    def test_check_refuses_a_missing_file_a_wrong_size_and_a_wrong_hash(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest, downloads = write_font_fixture(Path(temporary))
+            _, fonts = bundled_fonts.load(manifest)
+            font, path = fonts[0], downloads / fonts[0].file
+            bundled_fonts.check(font, path)
+            path.write_bytes(b"regular!")
+            with self.assertRaisesRegex(ValueError, "size mismatch: expected 7, got 8"):
+                bundled_fonts.check(font, path)
+            path.write_bytes(b"REGULAR")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                bundled_fonts.check(font, path)
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, "was not found.*bundled_fonts.py fetch"):
+                bundled_fonts.check(font, path)
+
+    def test_load_refuses_a_repeated_name_or_a_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest, _ = write_font_fixture(Path(temporary))
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            for name in (data["fonts"][0]["file"], "sub/Other.ttf"):
+                data["fonts"][1]["file"] = name
+                manifest.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "plain file name of its own"):
+                    bundled_fonts.load(manifest)
+
+    def test_fetch_keeps_only_what_matches_its_pin(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest, _ = write_font_fixture(root / "pins")
+            served = {"https://example.invalid/Fixture-Regular.ttf": b"regular",
+                      "https://example.invalid/Fixture-Bold.ttf": b"bold!"}
+
+            def urlopen(url, timeout):
+                return io.BytesIO(served[url])
+
+            downloads = root / "downloads"
+            with patch.object(bundled_fonts.urllib.request, "urlopen", side_effect=urlopen) as opened:
+                self.assertEqual(downloads, bundled_fonts.fetch(downloads, manifest))
+                self.assertEqual(2, opened.call_count)
+                bundled_fonts.fetch(downloads, manifest)   # both there: nothing fetched again
+                self.assertEqual(2, opened.call_count)
+            self.assertEqual(b"bold!", (downloads / "Fixture-Bold.ttf").read_bytes())
+            (downloads / "Fixture-Bold.ttf").unlink()
+            served["https://example.invalid/Fixture-Bold.ttf"] = b"BOLD!"
+            with patch.object(bundled_fonts.urllib.request, "urlopen", side_effect=urlopen):
+                with self.assertRaisesRegex(ValueError, "Fixture-Bold.ttf SHA-256 mismatch"):
+                    bundled_fonts.fetch(downloads, manifest)
+            self.assertEqual(["Fixture-Regular.ttf"], sorted(path.name for path in downloads.iterdir()))
+
+    def test_stage_copies_the_checked_fonts_into_the_package(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest, downloads = write_font_fixture(root)
+            package = root / "package"
+            self.assertEqual(["fonts/Fixture-Regular.ttf", "fonts/Fixture-Bold.ttf"],
+                             bundled_fonts.stage(package, downloads, manifest))
+            self.assertEqual(b"regular", (package / "fonts/Fixture-Regular.ttf").read_bytes())
+            (downloads / "Fixture-Bold.ttf").write_bytes(b"bold?")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                bundled_fonts.stage(root / "other", downloads, manifest)
+            self.assertEqual("fonts/Fixture-Bold.ttf", bundled_fonts.provenance(manifest)[1]["path"])
 
 
 PASSED_CHECKS = "".join(f"passed   {kind}: fine\n" for kind in package_linux_x64.LAUNCHER_CHECK_KINDS)
@@ -624,7 +746,10 @@ class PackageLinuxX64Tests(unittest.TestCase):
                 ),
             )
             deps = launcher_deps(temporary_root)
-            with patch.object(package_linux_x64, "REPO", temporary_root), patch.object(
+            font_manifest, font_downloads = write_font_fixture(temporary_root)
+            with patch.object(bundled_fonts, "MANIFEST", font_manifest), patch.object(
+                bundled_fonts, "DOWNLOADS", font_downloads
+            ), patch.object(package_linux_x64, "REPO", temporary_root), patch.object(
                 package_linux_x64, "PROJECT_FILES", ("LICENSE", "THIRD_PARTY_NOTICES.md")
             ), patch.object(package_linux_x64, "PINNED_NOTICES", pinned), patch.object(
                 package_linux_x64.subprocess, "run", side_effect=fake_readelf()
@@ -647,8 +772,9 @@ class PackageLinuxX64Tests(unittest.TestCase):
             checksums = (package_root / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
             names = [line.split("  ", 1)[1] for line in checksums]
             for name in ("OME", ENGINE_LIBRARY, "THIRD_PARTY_NOTICES.md", *package_linux_x64.LAUNCHER.files(),
-                         *package_linux_x64.TOOL_FILES):
+                         *package_linux_x64.TOOL_FILES, "fonts/Fixture-Regular.ttf", "fonts/Fixture-Bold.ttf"):
                 self.assertIn(name, names)
+            self.assertEqual(b"bold!", (package_root / "fonts/Fixture-Bold.ttf").read_bytes())
 
 
 if __name__ == "__main__":

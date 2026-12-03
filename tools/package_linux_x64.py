@@ -24,6 +24,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import bundled_fonts
 import package_notices
 import publish_engine
 import publish_launcher
@@ -80,8 +81,16 @@ PROJECT_FILES = ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md")
 # FfmpegMovieNative.SupportedAbiVersion is; test_package_linux_x64.py checks every copy.
 SMOKE_MARKER = "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4"
 SMOKE_TIMEOUT_S = 120.0
-# Godot's notices and the license of the font OME.dll embeds.
-PINNED_NOTICES = package_notices.pinned_notices() + package_notices.pinned_notices(package_notices.NOTO_NOTICES)
+# The line the engine's smoke prints before SMOKE_MARKER once the bundled fonts read and draw ＭＳ ゴシック and ＭＳ 明朝 at
+# both weights (godot/Main.PackageSmoke.cs); it goes on with fallback=drawn or fallback=none, whether a system font drew
+# a character they lack. The count is tools/fonts-linux-x64.json's; test_package_linux_x64.py checks every copy.
+FONTS_MARKER = "BUNDLED FONTS OK: faces=4"
+# Godot's notices, the license of the font OME.dll embeds, and those of the fonts the package ships in fonts/.
+PINNED_NOTICES = (
+    package_notices.pinned_notices()
+    + package_notices.pinned_notices(package_notices.NOTO_NOTICES)
+    + tuple(notice for manifest in bundled_fonts.NOTICE_MANIFESTS for notice in package_notices.pinned_notices(manifest))
+)
 
 
 def _resolved_directory(path: Path, label: str) -> Path:
@@ -229,6 +238,7 @@ def build_metadata(epoch: int) -> dict[str, object]:
             "archive_sha256": ffmpeg["sha256"],
             "minimum_glibc": ffmpeg["minimum_glibc"],
         },
+        "fonts": bundled_fonts.provenance(),
     }
 
 
@@ -271,6 +281,7 @@ def create_package(
     launcher_deps: Path | None = None,
     engine_deps: Path | None = None,
     tool_deps: Path | None = None,
+    font_downloads: Path | None = None,
 ) -> tuple[Path, Path]:
     export_directory = verify_export(export_directory, launcher_deps, engine_deps, tool_deps=tool_deps)
     output_directory = output_directory.resolve()
@@ -292,6 +303,9 @@ def create_package(
             raise ValueError(f"package notice file was not found: {source}")
         shutil.copy2(source, package_root / name)
     package_notices.copy_pinned_notices(PINNED_NOTICES, package_root)
+    # The fonts the engine draws ＭＳ ゴシック and ＭＳ 明朝 with where the system lacks them, checked against their pins
+    # (docs/platform-portability.md, "Bundled fonts").
+    bundled_fonts.stage(package_root, font_downloads)
     (package_root / "BUILD-INFO.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -388,7 +402,7 @@ HAND_OVER_MARKER = "HAND-OVER OK"
 # The smoke's tool step (modding from a release spec §12, gates 2, 5 and 7; plan §3.4).
 TOOL_MARKER = "TOOL OK: gates=2,5,7"
 # Every line an accepted smoke log holds; the release publisher requires them all.
-SMOKE_MARKERS = (SMOKE_MARKER, LAUNCHER_CHECK_MARKER, TOOL_MARKER, HAND_OVER_MARKER)
+SMOKE_MARKERS = (SMOKE_MARKER, FONTS_MARKER, LAUNCHER_CHECK_MARKER, TOOL_MARKER, HAND_OVER_MARKER)
 SMOKE_PROFILE = "smoke"
 SMOKE_GAME = "himegari"
 # One line of `OME-Launcher --check`: the status padded to eight, then `Kind: message`.

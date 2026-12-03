@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "release_tag": "v1.06",
+  "files": [
+    {
+      "path": "OFL.txt",
+      "package_name": "BIZUDMincho-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-mincho/c30a6221b1f3d09afae9137ffe73c7cbec649947/OFL.txt",
+      "sha256": "ef0ed524b3bd012f37015e986809eed6f67905456ebfc1ebd7fcc2765282ee01"
+    }
+  ]
+}

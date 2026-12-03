@@ -532,17 +532,20 @@ class PublishGithubReleaseTests(unittest.TestCase):
                     publish_github_release.prepare_release_assets(TAG, TARGET, *directories)
 
     def test_refuses_a_smoke_log_without_the_launchers_steps(self) -> None:
-        # Launcher plan §9.4, modding from a release plan §3.4: the engine's smoke, the launcher's check, the tool's
-        # step and the hand-over each leave their line.
-        self.assertEqual(("PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4", "LAUNCHER CHECK OK: checks=6",
-                          "TOOL OK: gates=2,5,7", "HAND-OVER OK"), publish_github_release.SMOKE_MARKERS)
-        engine, check, tool, hand_over = publish_github_release.SMOKE_MARKERS
+        # Launcher plan §9.4, modding from a release plan §3.4: the engine's smoke, its bundled fonts, the launcher's
+        # check, the tool's step and the hand-over each leave their line.
+        self.assertEqual(("PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4", "BUNDLED FONTS OK: faces=4",
+                          "LAUNCHER CHECK OK: checks=6", "TOOL OK: gates=2,5,7", "HAND-OVER OK"),
+                         publish_github_release.SMOKE_MARKERS)
+        engine, fonts, check, tool, hand_over = publish_github_release.SMOKE_MARKERS
         cases = (
-            (f"{engine}\n", f"{check}, {tool}, {hand_over}"),
-            (f"{engine}\n{check}\nthe tool failed: omp check of the fragment exited with 1\n", f"{tool}, {hand_over}"),
-            (f"{engine}\n{check}\n{tool}\nthe hand-over failed: with no argument the engine exited with 2\n",
+            (f"{fonts}\n{engine}\n", f"{check}, {tool}, {hand_over}"),
+            (f"{fonts}\n{engine}\n{check}\nthe tool failed: omp check of the fragment exited with 1\n",
+             f"{tool}, {hand_over}"),
+            (f"{fonts}\n{engine}\n{check}\n{tool}\nthe hand-over failed: with no argument the engine exited with 2\n",
              hand_over),
-            (f"{check}\n{tool}\n{hand_over}\n", engine),
+            (f"{fonts}\n{check}\n{tool}\n{hand_over}\n", engine),
+            (f"{engine}\n{check}\n{tool}\n{hand_over}\n", fonts),
         )
         for log, missing in cases:
             with self.subTest(missing), tempfile.TemporaryDirectory() as temporary:

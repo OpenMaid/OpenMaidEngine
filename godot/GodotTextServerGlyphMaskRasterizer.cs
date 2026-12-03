@@ -33,9 +33,15 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
     /// </summary>
     private sealed record ChainMember(Font Font, Rid[] OwnRids, OpenTypeFace? Face, int Weight, bool StandsIn = false);
 
-    /// <summary>A requested face's fonts, first to last fallback; <see cref="Root"/> carries the rest as fallbacks.
-    /// </summary>
-    private sealed record ResolvedFont(Font Root, IReadOnlyList<ChainMember> Members);
+    /// <summary>A requested face's fonts, first to last fallback; <see cref="Root"/> carries the rest as fallbacks. The
+    /// system's fonts for characters none of them has join the end as they are found (<see cref="SystemFallbackRid"/>),
+    /// made by <see cref="MakeFile"/> at <see cref="Weight"/>; <see cref="Unfound"/> keeps the characters the system had
+    /// no font for.</summary>
+    private sealed record ResolvedFont(Font Root, List<ChainMember> Members, int Weight,
+                                       Func<byte[], int, FontFile> MakeFile)
+    {
+        public HashSet<int> Unfound { get; } = [];
+    }
 
     private static readonly System.Text.Encoding Cp932 = CreateCp932();
 
@@ -208,8 +214,9 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
     {
         ResolvedFont resolved = ResolveFont(request, languageFonts);
         Font font = resolved.Root;
-        // Asking the high-level Font for the character primes both the selected system face
-        // and any system fallback RID before we inspect the TextServer cache directly.
+        // Asking the high-level Font for the character primes the selected system face's RID before we inspect the
+        // TextServer cache directly. Its AllowSystemFallback adds none: Godot applies it only when it shapes text, so a
+        // character no font of the chain has is looked up apart (SystemFallbackRid).
         _ = font.GetCharSize(request.UnicodeScalar, request.PixelHeight);
         // A control character no face draws (a tab in a script's string) takes a space's room and draws nothing,
         // as the layout counts it. So does a script string's raw unit (Sys4TextEncoding), a code with no Unicode
@@ -231,7 +238,9 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
                 languageFonts);
             return (Blank(space), spaceDrawnRegular, spaceFace);
         }
-        Rid rid = FindGlyphRid(font, request);
+        Rid rid = FindGlyphRid(font, request.UnicodeScalar)
+                  ?? SystemFallbackRid(resolved, request)
+                  ?? throw MissingGlyph(request);
         ChainMember? member = resolved.Members.FirstOrDefault(candidate => candidate.OwnRids.Contains(rid));
         OpenTypeFace? face = member?.Face;
         bool drawnRegular = face != null
@@ -335,8 +344,8 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
     /// The fonts a requested face draws with, first to last: the language's bundled files for it; then the first of
     /// the language's family names and the policy's families (the requested face, then its substitutes) that the
     /// installed fonts have, from its own file at the weight GDI would pick; then a system font over all those names,
-    /// for a face the index lacks and the system's fallback for characters none of them has. Without
-    /// <paramref name="languageFonts"/> the language's fonts are left out.
+    /// for a face the index lacks. The system's fonts for characters none of them has join later
+    /// (<see cref="SystemFallbackRid"/>). Without <paramref name="languageFonts"/> the language's fonts are left out.
     /// </summary>
     private ResolvedFont ResolveFont(GlyphRasterRequest request, bool languageFonts)
     {
@@ -447,7 +456,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
             foreach (ChainMember member in members.Skip(1)) fallbacks.Add(member.Font);
             members[0].Font.Fallbacks = fallbacks;
         }
-        var resolved = new ResolvedFont(members[0].Font, members);
+        var resolved = new ResolvedFont(members[0].Font, members, weight, FileFont);
         _fonts.Set(key, resolved);
         GD.Print($"[text] {request.FontFace} at weight {weight}{(languageFonts ? "" : " (reference)")}: " +
                  string.Join(" > ", members.Select(member => member.Face is { } face
@@ -503,12 +512,54 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         }
     }
 
-    private Rid FindGlyphRid(Font font, GlyphRasterRequest request)
+    private Rid? FindGlyphRid(Font font, int scalar)
     {
         foreach (Rid rid in font.GetRids())
-            if (_textServer.FontHasChar(rid, request.UnicodeScalar))
+            if (_textServer.FontHasChar(rid, scalar))
                 return rid;
-        throw MissingGlyph(request);
+        return null;
+    }
+
+    /// <summary>
+    /// A character no font of the chain has, drawn from the system's font for it, as TextServer's shaping finds one
+    /// when the policy allows system fallback (<c>OS.GetSystemFontPathForText</c>): the first face of the files it
+    /// gives that has the character joins the end of the chain, standing in, so the next such character looks there
+    /// first. Null when the policy allows none or no system font has the character, which is remembered (the game's own
+    /// text never needs one where a CP932 font is in the chain; a mod's or a translation's may).
+    /// </summary>
+    private Rid? SystemFallbackRid(ResolvedFont resolved, GlyphRasterRequest request)
+    {
+        int scalar = request.UnicodeScalar;
+        if (!_policy.Raster.AllowSystemFallback || resolved.Unfound.Contains(scalar)) return null;
+        string text = char.ConvertFromUtf32(scalar);
+        foreach (string path in OS.GetSystemFontPathForText(request.FontFace, text, weight: resolved.Weight))
+        {
+            if (FontData(path) is not { } data) continue;
+            FontFile first = resolved.MakeFile(data, 0);
+            long faces = Math.Max(1, first.GetFaceCount());
+            for (int index = 0; index < faces; index++)
+            {
+                FontFile file = index == 0 ? first : resolved.MakeFile(data, index);
+                Rid[] own = OwnRids(file);
+                Rid? rid = own.Where(candidate => _textServer.FontHasChar(candidate, scalar)).Cast<Rid?>().FirstOrDefault();
+                if (rid == null)
+                {
+                    if (index != 0) file.Dispose();
+                    continue;
+                }
+                if (index != 0) first.Dispose();
+                resolved.Members.Add(new ChainMember(file, own, null, resolved.Weight, StandsIn: true));
+                Godot.Collections.Array<Font> fallbacks = resolved.Root.Fallbacks;
+                fallbacks.Add(file);
+                resolved.Root.Fallbacks = fallbacks;
+                GD.Print($"[text] {request.FontFace} at weight {resolved.Weight}: the system's " +
+                         $"{Path.GetFileName(path)}#{index} for U+{scalar:X4}, which no font of the chain has");
+                return rid;
+            }
+            first.Dispose();
+        }
+        resolved.Unfound.Add(scalar);
+        return null;
     }
 
     private byte[] ExtractCoverage(

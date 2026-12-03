@@ -175,7 +175,8 @@ jobs:
             build/downloads/Godot_*_mono_linux_x86_64.zip
             build/downloads/ome-ffmpeg-*-linux-x64-lgpl-shared.tar.xz
             build/toolchains/godot-*/xdg-data/godot/export_templates/*/linux_release.x86_64
-          key: linux-release-inputs-${{ hashFiles('tools/godot-linux-x64.json', 'native/ome_movie_ffmpeg/dependency-linux-x64.json') }}
+            build/downloads/fonts-linux-x64/*.ttf
+          key: linux-release-inputs-${{ hashFiles('tools/godot-linux-x64.json', 'native/ome_movie_ffmpeg/dependency-linux-x64.json', 'tools/fonts-linux-x64.json') }}
 
       - name: Report toolchain
         run: |

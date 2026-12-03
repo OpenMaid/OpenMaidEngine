@@ -13479,7 +13479,8 @@ names, order and pitch byte. Read from Linux, the Windows font folders give the 
 catalogs as on Windows.
 
 **Port.** `GodotTextServerGlyphMaskRasterizer` resolves each request to a face file: a language's font, else the
-requested face, else a substitute (`godot/config/japanese-text-rendering.json`). It draws the glyph at its natural
+requested face, else a substitute (`godot/config/japanese-text-rendering.json`), else, for a character none of them
+has, the system's font for it (`platform-portability.md`, "Bundled fonts"). It draws the glyph at its natural
 width with the text server and realizes it by these rules (`GdiGlyphRealization`). A substitute stands in for a face
 the machine lacks and is realized as that face would be, half the height per half cell, not by its own file's
 metrics: native never meets this case, and by its own rules Noto Sans Mono CJK JP would draw at half its width. Tests:

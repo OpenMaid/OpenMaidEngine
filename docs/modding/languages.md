@@ -312,9 +312,10 @@ lack falls back to the next font, then to the system's.
 
 Without a table the port draws the face the game asks for (the player's choice in the game's config, or the
 script's) when the machine has it. On a machine without it, the port's stand-ins for ＭＳ ゴシック and ＭＳ 明朝 are
-other fixed-width Japanese faces (Noto Sans Mono CJK JP, BIZ UDGothic and BIZ UDMincho, IPAGothic and IPAMincho,
-Osaka-Mono) first, and proportional faces only as a last resort. A stand-in draws in the room of the face it stands
-in for, half the height per half cell, whatever its own metrics.
+other fixed-width Japanese faces (BIZ UDGothic and BIZ UDMincho, which the Linux release ships, then Noto Sans Mono
+CJK JP, IPAGothic and IPAMincho, Osaka-Mono) first, and proportional faces only as a last resort. A stand-in draws in
+the room of the face it stands in for, half the height per half cell, whatever its own metrics. A character that none
+of these fonts has, nor a table's, draws from a system font that has it, where there is one.
 
 A table's font is not a stand-in: it replaces the face as a whole, as a player's choice in the game's config does,
 and the game treats it as Windows treats that font. Its first font decides how.

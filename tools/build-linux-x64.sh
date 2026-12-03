@@ -107,6 +107,9 @@ python3 -X utf8 "$script_dir/publish_launcher.py" --runtime linux-x64 --into "$e
 python3 -X utf8 "$script_dir/publish_engine.py" --runtime linux-x64 --place-tool "$export_directory"
 
 python3 -X utf8 "$script_dir/package_linux_x64.py" verify "$export_directory"
+# The fonts the package ships in fonts/ (docs/platform-portability.md, "Bundled fonts"), fetched and checked against
+# their pins; the packager checks them again as it copies them.
+python3 -X utf8 "$script_dir/bundled_fonts.py" fetch >/dev/null
 mapfile -t package_outputs < <(
     python3 -X utf8 "$script_dir/package_linux_x64.py" package "$export_directory" \
         --output-directory "$package_directory"
@@ -128,9 +131,9 @@ if [[ $smoke_status -ne 0 ]]; then
     echo "packaged Linux runtime smoke failed with exit code $smoke_status" >&2
     exit "$smoke_status"
 fi
-# The engine's smoke, the launcher's check with no display, the tool (modding from a release plan §3.4) and the
-# hand-over (launcher plan §9.4).
-for marker in "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4" "LAUNCHER CHECK OK: checks=6" "TOOL OK: gates=2,5,7" "HAND-OVER OK"; do
+# The engine's smoke and its bundled fonts, the launcher's check with no display, the tool (modding from a release plan
+# §3.4) and the hand-over (launcher plan §9.4).
+for marker in "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4" "BUNDLED FONTS OK: faces=4" "LAUNCHER CHECK OK: checks=6" "TOOL OK: gates=2,5,7" "HAND-OVER OK"; do
     if ! grep -Fq "$marker" "$smoke_log"; then
         echo "packaged Linux runtime did not report its success marker: $marker" >&2
         exit 1

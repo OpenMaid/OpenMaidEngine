@@ -165,6 +165,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                         notices.json pins it (Windows packages ship MinGW-w64-runtime-COPYING.txt)
     ├── notices/noto-sans-jp/                 noto-cjk's OFL LICENSE (Sans2.004) as LICENSE.txt, unmodified; notices.json
     │                                         pins it (packages ship NotoSansJP-LICENSE.txt for the embedded panel font)
+    ├── notices/biz-ud-gothic/,
+    │   notices/biz-ud-mincho/                each repository's OFL.txt (v1.051, v1.06), unmodified; notices.json pins
+    │                                         it (the Linux package ships BIZUD*-LICENSE.txt for its bundled fonts)
     ├── global.json                           pins the .NET SDK 10.0.4xx feature band (launcher plan §5.1); every
     │                                         project targets net10.0, whose tests run on that SDK's runtime
     ├── Directory.Build.targets               makes a Debug build recompile when Optimize changes
@@ -199,6 +202,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   ├── verify_windows_native.py           static AMD64 PE/native-bundle contract verifier
     │   ├── bootstrap-godot-linux-x64.sh       repo-local Godot 4.7 Linux editor/template bootstrap
     │   ├── godot-linux-x64.json               immutable Godot editor/template source + SHA-256 manifest
+    │   ├── fonts-linux-x64.json,
+    │   │   bundled_fonts.py                   the Linux package's fonts/ (BIZ UD): pinned sources, fetch, check, stage
     │   ├── install_godot_templates.py         selective HTTP-range installer for pinned template members
     │   ├── package_linux_x64.py,
     │   │   package_windows_x64.py             target-specific export verifiers and normalized packagers
@@ -645,6 +650,7 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
                                             build/opcodes.json that Ome.Engine embeds (OmeRuntimeMetadata), so
                                             exports do not need repository discovery. Also contains the portable
                                             TextServer glyph adapter, profile-selected Japanese font policy,
+                                            the fonts a package ships beside its program (BundledFonts.cs),
                                             and TITLE-only F4 debug scene launcher
 ```
 
