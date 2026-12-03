@@ -849,8 +849,71 @@ On VM termination the console prints the exact halt reason and step count before
 Every engine command has the shape `OME [Godot's flags] -- [the engine's flags]` (launcher spec §5.1). The engine
 reads only the arguments after Godot's `--` (`OS.GetCmdlineUserArgs`), so `OME --data-root R` passes it nothing,
 and the form is `OME -- --data-root R`. Godot's own flags, such as `--headless` or `--rendering-driver`, go before
-the `--`: Godot reads them before managed code runs, so no file the engine reads can carry them. User args (after
-`--`):
+the `--`: Godot reads them before managed code runs, so no file the engine reads can carry them.
+
+**Launch flags.** Every flag the engine reads is in one table, `LaunchFlags` (`engine/Ome.Mods/Launch/LaunchFlags.cs`),
+in the order below; `LaunchFlagsTests` holds this list and every reader's flag to it. Each option keeps its own
+reader. The start checks the command line against the table and warns about what no reader takes, then goes on:
+`[startup] ignoring --windowd: the engine reads no such flag; did you mean --windowed?`, a value joined by `=`
+(`--speed=2`), and a value with no flag before it (`--fps-counter 1`). A flag that takes a value takes the next
+argument unless it starts with `--`, as the run resolver reads it; a missing value is its reader's to report.
+
+| Flag | What it does |
+|---|---|
+| `--game ID` | the game profile (below) |
+| `--game-root DIR` | the install (below) |
+| `--overlay-root DIR` | a loose-file root before the install; repeatable (below) |
+| `--allow-bmp-as-agf` | BMP payloads under `.AGF` records (below) |
+| `--probe` | a read-only diagnostic run of `--game` (below) |
+| `--data-root DIR` | the profile root (below) |
+| `--profile ID` | refused: a player profile runs from its folder (`OME-Tool` and `Ome.Cli` take it) |
+| `--allow-network-paths` | approves a profile file's network paths for one run (under `--data-root`) |
+| `--mod PATH` | a package for this run; repeatable (below, with `--no-mods`, `--skip-failed-mods`, `--forget-mod`) |
+| `--no-mods` | no mod |
+| `--skip-failed-mods` | drop a mod that cannot load instead of stopping |
+| `--forget-mod ID` | release a mod's selector; repeatable |
+| `--quit-after-link` | quit once the stack has linked |
+| `--lua-errors MODE` | `continue` or `halt` (below) |
+| `--lua-dev` | writes a mod does not declare are allowed (below) |
+| `--lua-trace` | the Lua attribution trace (below) |
+| `--lua-reload` | reload a mod's Lua when it changes (below) |
+| `--language TAG` | this run's language (below) |
+| `--text-root DIR` | a folder of text catalogs (below) |
+| `--text-log` | log text no catalog entry met (below) |
+| `--text-backend NAME` | `auto`, `gdi` or `portable` (below) |
+| `--windowed` | start in a window (below) |
+| `--window-width PIXELS` | the window's client width (below) |
+| `--window-height PIXELS` | the window's client height (below) |
+| `--no-menu-bar` | no menu bar (below) |
+| `--fps-counter` | the FPS overlay (below) |
+| `--locator-hud` | the page locator's HUD at launch ("Runtime page locator") |
+| `--desktop-dir DIR` | the Desktop folder F1 writes to (below) |
+| `--render-backend NAME` | `gpu` or `software` |
+| `--scene NAME` | start in one script (below) |
+| `--seed ADDRESS=VALUE` | an initial global; repeatable (below) |
+| `--native-debug-menu` | op `0x1` does not exit (below) |
+| `--selftest` | the headless self-test (below) |
+| `--shot PNG` | capture a page and quit (below) |
+| `--shot-page N` | the page `--shot` captures |
+| `--shot-settle FRAMES` | frames `--shot` waits before it captures (3) |
+| `--shot-sequence DIR` | one PNG per frame (below) |
+| `--frames N` | how many `--shot-sequence` writes |
+| `--sleep-scale FACTOR` | scales op `0xc8`'s sleeps (below) |
+| `--speed FACTOR` | scales sleeps and presentation clocks (below) |
+| `--transition-click-ms MS` | a click into a transition (below) |
+| `--hold-message-skip` | hold message skip from boot (below) |
+| `--gfx-log FILE` | the frame-lowering log (below) |
+| `--timeline-log FILE` | the event timeline (below) |
+| `--perf-log FILE` | the performance frame log (below) |
+| `--trace-histogram FILE` | opcode and call-site counts (the VM's `--trace-histogram` above) |
+| `--page-map FILE` | the page map's path ("Runtime page locator") |
+| `--control` | the port control channel ("Port control channel") |
+| `--control-file FILE` | where the channel's session file goes |
+| `--control-input MODE` | `exclusive` or `shared` ("Port control channel") |
+| `--package-smoke` | the release package's smoke check, then quit |
+| `--hold` | with `--package-smoke`, run until standard input closes |
+
+In detail:
 
 The local launchers also accept **`-StartupDiagnostics`** for a native-faithful cold boot through TITLE,
 Game Start, and SC0000. The switch overrides `run-godot.cmd`'s usual `-NativeDebugMenu` convenience for
@@ -1132,10 +1195,10 @@ use the last `input-wait` event in `timeline.jsonl` as the authoritative manual 
   disabled unless explicitly requested. The local `run-godot.cmd` convenience launcher enables it by
   default; use `run-godot.ps1` without `-NativeDebugMenu` for a native-faithful launch.
 - `--shot <png> [--shot-page N]` — capture page N to a PNG then quit (dev screenshot). At scene end it also prints the call-scripts executed as nested frames.
-- `--shot-sequence <dir> [--frames N]` — dump one PNG per rendered frame (`frame_0000.png…`, default N=180 ≈ 3s @60fps) then quit, auto-advancing past ordinary input waits and input-cancellable modal movies. Verifies time-based retained effects and publication boundaries as distinct frames, which a single `--shot` cannot. CPU/IO-heavy by design (a PNG every frame); a dev diagnostic, not a normal run. e.g. `godot --path godot -- --scene SC0000 --boot --shot-sequence out/seq --frames 300`.
+- `--shot-sequence <dir> [--frames N]` — dump one PNG per rendered frame (`frame_0000.png…`, default N=180 ≈ 3s @60fps) then quit, auto-advancing past ordinary input waits and input-cancellable modal movies. Verifies time-based retained effects and publication boundaries as distinct frames, which a single `--shot` cannot. CPU/IO-heavy by design (a PNG every frame); a dev diagnostic, not a normal run. e.g. `godot --path godot -- --scene SC0000 --shot-sequence out/seq --frames 300`.
 - `--sleep-scale <f>` — multiply every explicit `sleep` (op 0xc8) duration by `f` (default 1.0). This stretches only script-authored sleep holds; it does not slow ordinary opcode bursts or replace `0x20c`/`0x21c` presentation pacing. Debug-only; leave at 1.0 for real playback.
 - `--speed <f>` — scale sleeps and retained presentation clocks without throttling ordinary opcode bursts or auto-advancing input waits. Values 0.05–8 are accepted; `--speed 0.25` is useful for transform inspection, while 1.0 is normal playback.
-- `--gfx-log <file>` — **frame lowering + op diagnostic** (the tool that root-caused the grey background). Logs, per drawn frame, only the objects whose outcome in the graphics native's frame lowering **CHANGED** (drawn↔skip↔gone, resId, resolved file, `slot`, `src`/`dst`, `op`acity, `tintStr`ength) — quiet until something actually changes, so the exact frame a layer drops out (and why) stands out (`GfxDecisionLog`). Its frames draw with the reference renderer. Also prints every surface op, slot assignments included (the graphics native's `TraceOps`). Works live or with `--shot-sequence`. Use it before theorising about layering/blend/geometry: it showed the grey BG = the slot-selecting globals resolving to 0 → every texture collapsing into slot 0 (see engine-re.md §"Grey-background root cause"). e.g. `godot --path godot -- --scene SC0000 --boot --gfx-log out/gfx.log` then click to the bad page.
+- `--gfx-log <file>` — **frame lowering + op diagnostic** (the tool that root-caused the grey background). Logs, per drawn frame, only the objects whose outcome in the graphics native's frame lowering **CHANGED** (drawn↔skip↔gone, resId, resolved file, `slot`, `src`/`dst`, `op`acity, `tintStr`ength) — quiet until something actually changes, so the exact frame a layer drops out (and why) stands out (`GfxDecisionLog`). Its frames draw with the reference renderer. Also prints every surface op, slot assignments included (the graphics native's `TraceOps`). Works live or with `--shot-sequence`. Use it before theorising about layering/blend/geometry: it showed the grey BG = the slot-selecting globals resolving to 0 → every texture collapsing into slot 0 (see engine-re.md §"Grey-background root cause"). e.g. `godot --path godot -- --scene SC0000 --gfx-log out/gfx.log` then click to the bad page.
   Matrix-channel outcomes also include `base`, `anchor`, projected `dst`, sampled `scale`/`trans`, and
   one-shot-plus-cyclic `rot`ation angles. Active op-`0x202` outcomes include packed `color=current->target`
   and `colorProgress`, synchronized with the same frame/clock in `--timeline-log`. Parent directories are

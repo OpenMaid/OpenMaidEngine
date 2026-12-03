@@ -153,6 +153,9 @@ public partial class Main : Godot.Control
             return;
         }
         InitializeExitPolicy();
+        // Each option has its own reader, which passes over what it does not know: the one table of flags says what no
+        // reader takes, a misspelt flag or a stray value (docs/tools-reference.md, "Launch flags"). The start goes on.
+        foreach (string warning in LaunchFlags.Check(commandLine)) GD.PushWarning($"[startup] {warning}");
         // Every reader below takes the resolver's list: the command line, and a data root's profile.toml mapped to the
         // flags it stands for (launcher spec §5.2).
         string[] userArgs;

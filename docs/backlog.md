@@ -250,11 +250,6 @@ it; git history keeps the record.
 
 Gaps the 2026-11-10 codebase review found and the fixes that followed it left open. None affects retail scripts.
 
-- **Unknown launch flags are ignored.** Flags are parsed across `Main._Ready`, `AssetLaunchOptions`,
-  `GameProfileSelection`, `WindowLaunchOptions`, mod linking, screenshots and the port options, each by its own
-  lookup, so a misspelt flag is silently ignored. Since 2026-11-10 `--seed`, `--speed` and `--sleep-scale` reject a
-  bad value with a warning. Done when one table lists every flag with its arity, startup warns on any argument it does
-  not name, and `tools-reference.md` is generated from or checked against it.
 - **The movie shim configures audio resampling once.** `native/ome_movie_ffmpeg/ome_movie.c` sets up swr when the
   movie opens, from the audio decoder's channel layout, sample format and rate, and a seek only re-initialises that
   setup. A stream whose layout or format changes mid-stream would be converted with the old setup, which can read a
