@@ -1,0 +1,79 @@
+oms 1
+// The class-change rules of units 53 and 54. CALCCC zeroes its output, then calls each script of
+// class_change_rule_script_ids with current_character_id set; AUTO puts this one in the slot of the mod's selector, as
+// each append puts its $n$CCINIT (docs/kamidori-data-tables.md, "Class changes"). A rule fires once: it sets bit 0
+// of its own column of character_class_change_state, which a save keeps, and adds its deltas to the output.
+//
+// The rules are Himegari's (its CCINIT for units 5 and 10): the same levels and titles, and its bonuses by AUTO's
+// rule (stats x1.55, party cost x1.25, rounded half up; movement as it is). Kamidori's stat columns: 2 physical
+// attack, 3 physical defense, 4 magic attack, 5 magic defense, 6 agility, 7 luck, 8 movement, 10 HP, 11 SP, 12 FS.
+script "CLASS"
+use kamidori.globals
+
+    // シルフィーヌ at 50: 聖王女 (HP +5, attack +3, defense +3, magic +5, magic defense +3, movement +1, cost +2), and
+    // she learns 光燐衝撃 (Himegari's skill 202, Kamidori's 492) in her sixth skill slot.
+    if current_character_id == 0x35 && (character_class_change_state[current_character_id][0x1] & 0x1) == 0x0 && character_levels[current_character_id] >= 0x32 {
+        character_class_change_state[current_character_id][0x1] = bit_set(0x0)
+        if class_change_title_priority == 0x0 || class_change_title_priority < 0x32 {
+            class_change_title_priority = 0x32
+            class_change_title_out = set_string("聖王女")
+        }
+        class_change_party_cost_delta += 0x3
+        class_change_stat_deltas[0xa] += 0x8
+        class_change_stat_deltas[0x2] += 0x5
+        class_change_stat_deltas[0x3] += 0x5
+        class_change_stat_deltas[0x4] += 0x8
+        class_change_stat_deltas[0x5] += 0x5
+        class_change_stat_deltas[0x8] += 0x1
+        class_change_skill_slot_replacements[0x5] = 0x1ec
+        class_change_skill_learn_flags[0x1ec] = 0x1
+    }
+    // シルフィーヌ at 80: 覚醒した聖王女 (HP +10, SP +10, attack +10, movement +2, cost +4).
+    if current_character_id == 0x35 && (character_class_change_state[current_character_id][0x2] & 0x1) == 0x0 && character_levels[current_character_id] >= 0x50 {
+        character_class_change_state[current_character_id][0x2] = bit_set(0x0)
+        if class_change_title_priority == 0x0 || class_change_title_priority < 0x50 {
+            class_change_title_priority = 0x50
+            class_change_title_out = set_string("覚醒した聖王女")
+        }
+        class_change_party_cost_delta += 0x5
+        class_change_stat_deltas[0xa] += 0x10
+        class_change_stat_deltas[0xb] += 0x10
+        class_change_stat_deltas[0x2] += 0x10
+        class_change_stat_deltas[0x8] += 0x2
+    }
+    // コレット at 25: 探索の幼馴染み (HP +8, FS +5, attack +4, defense +2).
+    if current_character_id == 0x36 && (character_class_change_state[current_character_id][0x1] & 0x1) == 0x0 && character_levels[current_character_id] >= 0x19 {
+        character_class_change_state[current_character_id][0x1] = bit_set(0x0)
+        if class_change_title_priority == 0x0 || class_change_title_priority < 0x19 {
+            class_change_title_priority = 0x19
+            class_change_title_out = set_string("探索の幼馴染み")
+        }
+        class_change_stat_deltas[0xa] += 0xc
+        class_change_stat_deltas[0xc] += 0x8
+        class_change_stat_deltas[0x2] += 0x6
+        class_change_stat_deltas[0x3] += 0x3
+    }
+    // コレット at 40: 疾走の幼馴染み (HP +5, attack +2, movement +2, cost +1).
+    if current_character_id == 0x36 && (character_class_change_state[current_character_id][0x2] & 0x1) == 0x0 && character_levels[current_character_id] >= 0x28 {
+        character_class_change_state[current_character_id][0x2] = bit_set(0x0)
+        if class_change_title_priority == 0x0 || class_change_title_priority < 0x28 {
+            class_change_title_priority = 0x28
+            class_change_title_out = set_string("疾走の幼馴染み")
+        }
+        class_change_party_cost_delta += 0x1
+        class_change_stat_deltas[0xa] += 0x8
+        class_change_stat_deltas[0x2] += 0x3
+        class_change_stat_deltas[0x8] += 0x2
+    }
+    // コレット at 70: 忍の幼馴染み (agility +2, movement +2, cost +2).
+    if current_character_id == 0x36 && (character_class_change_state[current_character_id][0x3] & 0x1) == 0x0 && character_levels[current_character_id] >= 0x46 {
+        character_class_change_state[current_character_id][0x3] = bit_set(0x0)
+        if class_change_title_priority == 0x0 || class_change_title_priority < 0x46 {
+            class_change_title_priority = 0x46
+            class_change_title_out = set_string("忍の幼馴染み")
+        }
+        class_change_party_cost_delta += 0x3
+        class_change_stat_deltas[0x6] += 0x3
+        class_change_stat_deltas[0x8] += 0x2
+    }
+    exit

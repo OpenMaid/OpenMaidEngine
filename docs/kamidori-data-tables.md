@@ -125,6 +125,35 @@ UNITECH@`0x3a5` index the title array `0x3287` with the same id. Every parallel 
 has 445 units, ids 1..996: 368 base, plus 22 from `$1$`, 6 from `$2$` and 49 from `$3$`. Append layers only add
 records; the boot image shows no base cell overwritten.
 
+**The appends' new partners.** `$1$` adds ロカ 40, リフィア 41, エヴリーヌ 42 and パイモン 43 (voice slots 29..32), `$2$`
+ハンナ 39 and 44, and `$3$` リリィ 45 (48 and 49 are her other forms, canonical 45), レグナー 46 and ストーンゴーレム 47. Each
+partner has a full 17-column graphic row, with one battle picture in columns 11..13 and columns 15..16 empty for 40
+and 45, and 25 of the 30 voice columns filled. `$3$`'s リリィ is 姫狩りダンジョンマイスター's familiar: her three forms'
+descriptors are Himegari's units 2..4 (無邪気な使い魔, ツンデレ使い魔, 一人前な使い魔). Of her 69 voice files
+(`$3$LILA0001`..`LILC0023.OGG`, 23 for each form), 66 are Himegari's battle clips, byte-identical and renamed
+(`LILA0001` is Himegari's `LILA1381`). Her pictures are new: no `$3$` picture equals a Himegari file, and her status
+art is a new 400×576 pose where Himegari's is 456×420 (2026-12-02).
+
+**A partner a mod adds.** A partner's unit id is its character id, and UNITECH refuses one of 100 or more
+(`UNITECH@0x6d`, 加入キャラクター番号不正), since the per-character arrays (`character_join_flags`, `character_levels`,
+`character_experience`, the roster's 100 entries) hold 100. EBINIT leaves 35, 37, 38, 53..59, 63 and 65..69 empty,
+53 and 54 wholly. Writing a free unit's rows at boot is enough for every screen the port showed on 2026-12-02 with
+`oms/examples/crossover/example.kamidori-crossover` (姫狩りダンジョンマイスター's シルフィーヌ as unit 53, and コレット as 54): the
+names, the graphic row (status art, faces, map sprites, battle picture and battle face, all of the mod's catalog), the
+voice row, race, sex, element resistances, weapon and equipment, skills, party cost, starting level, stats, growth and
+caps. A join is the scenes' own: `joining_unit_ids[0]`, `joining_unit_modes[0]` 0, `joining_unit_levels[0]` 0 (the
+unit's starting level), `joining_unit_count` 1, then UNITECH, which draws nothing and so can run in a rule of
+`scjump_handler_chain`. Then the party screen lists the partner, the field draws its status art, sprites and skills, the
+battle plays its picture and `play-voice`s its row (attack column 7, damage 19, finishing blow 23, SHOWGROW's level-up
+24), STATUS draws the framed bust and the resistances, and a save made on the field loads back from the title with
+level, experience and roster as they were. The rows are not saved state (they lie above the saved prefix), so the boot
+script writes them again on each INIT2. Two partners join in one UNITECH run, with the count 2. The crossover
+example's two join so in a scene of their own, MEET ("Scene dispatch" below), which a rule asks for the first time the
+party enters town; on native AGE too they joined at their starting levels with roster 1, 2, 3, 4, 53, 54 (2026-12-02).
+A partner can also have a voice setting, a character profile and class-change rules of its own: see CVINIT, CIINIT
+and "A mod's rules" below. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3), the history face,
+and unit 54 in battle.
+
 **Strings:**
 
 | base | contents |
@@ -287,12 +316,17 @@ A row of condition levels is indexed by ILINIT's condition ids, column c being c
 
 Scenes pick a name form with `0x306f`: 0 name, 1 alternate, 2 descriptor, 4 `？？？？`.
 
-**CVINIT** (generic extraction failed) has 33 voice-setting slots: slot 0 is エキストラ, slots 1..28 are base,
-and 29..32 come from `$1$`.
+**CVINIT** (generic extraction failed) fills 33 voice-setting slots: slot 0 is エキストラ, slots 1..28 are base,
+and 29..32 come from `$1$`. The arrays hold 1000 slots, not 33: they lie 1000 cells apart, CONFIG4@`0x1136` lists
+every slot whose name is not empty, LOADCONFIG and INITCONFIG keep 1000 mute flags, and INIT2@`0x20d` copies the
+default colours into setting `0x3225` after the autoruns. So a mod's record 0 adds a setting past 32 (name,
+descriptor, colour, unit and preview, and the unit's `voice_setting_slot`); CONFIG4 shows the name once the unit's
+`unit_story_speaker_seen_flags` is set and the descriptor before, and `？？？` for an empty voice actress. The crossover
+example's settings 33 and 34 listed, coloured and muted so in the port (2026-12-02).
 
 | address | contents |
 |---|---|
-| `0x16aa` | `string[33][3]`: name / descriptor / voice actress |
+| `0x16aa` | `string[1000][3]`: name / descriptor / voice actress |
 | `0xfe43c` | slot → unit |
 | `0xfe054` | unit → slot (not an exact inverse) |
 | `0xfe824` | preview OGG |
@@ -312,7 +346,13 @@ and 29..32 come from `$1$`.
 | `0x3d2016` | biography script id (`CIMES.BIN`; `$1$CIMES` = `0x1000261`) |
 
 A profile is visible when it has no unlock flags or any of them is set, and also, if it links to a unit, that
-unit's `0xf5cb3[unit]` is set (INFO7@`0x73f..0x811`).
+unit's `unit_story_speaker_seen_flags[unit]` (`0xf5cb3`) is set (INFO7@`0x73f..0x811`). A scene sets that flag
+when it shows the unit as a speaker by name, and keeps it in the shared profile, so it holds across saves. A mod adds
+a profile at a free id (the crossover example writes 60 and 61 in its record 0) with a biography script of its own,
+which the screen runs with `character_profile_selected_id` set, as it runs `$1$CIMES`. The crossover's MEET names
+its two as `？？？？` (`form: form_unknown`) until they introduce themselves, and by name after, which sets the flag;
+a mod that joins a unit without a scene sets the unit's flag as a scene would (`store_shared_profile_int`). Both
+listed on キャラクター一覧's second page in the port, with portrait, race, sex, epithet and biography (2026-12-02).
 
 ### Class changes (CCINIT)
 
@@ -341,6 +381,12 @@ and its level 99, fires exactly that column's rule. The registry names the outpu
 `class_change`, and the patch point `kamidori.class_change.rules_run` (CALCCC@`0x60`, after the rule scripts) is
 where it is read; the game data export publishes it so, as a unit's title changes. A variant unit with its own id
 (`unit_canonical_character_id`) has no rules of its own.
+
+**A mod's rules.** A mod's record 0 puts a rule script of its own in the array at its catalog's selector, as each
+append puts its `$n$CCINIT` at its own; the rules take the shape above, with a free state column per rule. CALCCC runs
+at a character's first join (UNITECH) and at each level-up (ADDEXP), and a fired rule's bit is saved, so it fires once.
+The crossover example's `CLASS` holds five; joined at levels 50 and 40, its units took their titles, cost, stats and
+skill as the rules say (2026-12-02, in the port). The level-up path was not exercised.
 
 **Open questions:**
 - `0x2bd024` has no reader.
@@ -532,8 +578,10 @@ Level names are at `0x6168 + id*5 + level − 1`.
 | `0x3b28ac` | critical delta, scaled by level/5 |
 | `0x3b28ca[30×15]` | HP/SP/FS deltas, 3 per level |
 
-**Unit state:** current level `0x60d44`, equipment baseline `0x618fc`, remaining turns `0x61320`. The RECOVER ABI
-is identical to Himegari's. Append layers are empty.
+**Unit state:** current level `0x60d44`, equipment baseline `0x618fc`, remaining turns `0x61320`, each `[50][30]`:
+a row for each battle slot (`current_battle_slot`), as the other `battle_unit_*` arrays, and a column for each
+condition. The skills a battle unit has are `0x548c8[50][1000]`, a column for each skill id. The RECOVER ABI is
+identical to Himegari's. Append layers are empty.
 
 ### Affinity and progression constants (AFINIT)
 
@@ -1237,6 +1285,35 @@ SCJUMP contexts (names are medium confidence):
 Many decisions are not dispatched directly. They are queued into town-location slots `0x13eba1` or
 per-character studio slots `0x140386`, or chained from inside SC scripts. Viewed scenes are recorded in the
 cross-save bank `0xf35a3`.
+
+**How a scene is entered and left.** SYSTEM4's loop runs the mode `G[0x0]` asks for: 1 a scene, 2 the world map
+(ALLMAP), 3 the town, 4 the field, 6 the studio, 7 the arena; `G[0x2]` keeps the mode before. For a scene it copies
+`scjump_scene_script_resource_ids[scjump_decision_out]` into `G[0x4f6]`, the next script (SC0000, `0x6d`, for an
+empty row), and marks `viewed_scene_flags[decision]` for a decision below 10000. With `G[0x3208]` set it takes the
+decision from the queue `G[0x3140][G[0x3209]]` instead. A rule of `scjump_handler_chain` asks for a scene in one
+form:
+
+```text
+G[0x2] = G[0x0]
+G[0x0] = 0x1
+scjump_chain_pending = 0x0
+scjump_decision_out = <decision>
+G[0x3208] = 0x0
+```
+
+TOWN sets `G[0x3677]` to 1, walks the chain with `scjump_context_id` 10 and leaves for SYSTEM4 when `G[0x0]` is 1;
+SELSTAGE walks it with context 10 too, with `G[0x3677]` at 0. Every append scene opens with the same header (ADV
+handlers, hotspots, the save-resume mark, the code that restores a load) but for `G[0x4f7]`, the scene's own packed
+id. Its content starts by marking its decision in `story_event_flags`, and ends with one return block, which sets
+`G[0x0]` by where the scene was asked from: the field (4) while the party is on it and the stage goes on; after a
+stage's end the arena (7), the town (3) for labyrinth 2, else the world map (2); off the field the town when
+`G[0x3677]` is set, else the world map. A scene names a resource by its catalog's raw slot (the asset index's
+`raw_index`: `0x51` is BG001A, the town square, and `0x57` BG003A, the workshop). Its pictures go through the ADV
+layer cells: `G[0xfd435]` is the layer slot (0 the background, 2 a character; slots up to 7 are set bottom-centred),
+`G[0xfd43d]` slot 2's picture object, `G[0xfd45d]` and `G[0xfd45e]` a cross-fade's kind and time, and the scenes
+set a slot's first picture at (512, 576) by the geometry of `G[0xfd43d]`. The crossover example's MEET is a scene
+of this kind (decision `0x2500`), entered from town by a rule: on the port and on native AGE it plays, and a save
+made in it loads back into it (2026-12-02; `docs/modding/games/kamidori.md`, "A scene of your own").
 
 ### Glossary, galleries, cards, CG substitution
 

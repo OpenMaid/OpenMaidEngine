@@ -1,0 +1,381 @@
+oms 1
+// The scene in which シルフィーヌ and コレット turn up in town and join, a scene of the game's own kind: the scene
+// dispatch enters it (SYSTEM4 reads scjump_scene_script_resource_ids[0x2500], which AUTO writes), so the player can
+// open the menu, save in it and load back into it. JOIN asks for it the first time the party enters town.
+//
+// Everything above label_985 is the scene header every append scene has, copied unchanged from $3$SC2800: the ADV
+// handlers and hotspots, the save-resume mark, the code that restores a load, and the set-up and tear-down around
+// the content (docs/modding/new-scenes.md, "A scene of your own"). Only G[0x4f7], the scene's own id, differs. The
+// content below it is this mod's own; its lines are not Himegari's.
+script "MEET"
+use kamidori.globals
+use kamidori.scripts
+use kamidori.adv
+
+// The two speakers, by unit id: the prelude's enum speaker names only the game's own (CNINIT's rows), and AUTO writes
+// their name forms (unit_speaker_names). A page that shows one by name marks the unit as met (show_speaker).
+const シルフィーヌ = 0x35
+const コレット = 0x36
+
+// Another picture in layer slot 2, cross-faded over 300 ms as the scenes change a speaker's picture.
+inline show_picture(picture: expr) {
+    begin_window_transition()
+    G[0xfd435] = 0x2
+    adv_substituted_image_resource = picture
+    G[0xfd45d] = 0x0
+    G[0xfd45e] = 0x12c
+    crossfade_layer_graphic()
+    G[0xfd462] = 0x1
+    present_window_transition()
+}
+
+    atomic {
+        script_entry()
+        set_surface_persistence_flags(0x4, 0x1)
+        set_surface_persistence_flags(0x5, 0x1)
+        set_surface_persistence_flags(0x6, 0x1)
+        set_surface_persistence_flags(0x7, 0x1)
+        set_surface_persistence_flags(0x8, 0x1)
+        set_surface_persistence_flags(0x9, 0x1)
+        set_surface_persistence_flags(0xa, 0x1)
+        set_surface_persistence_flags(0xb, 0x1)
+        set_surface_persistence_flags(0x2b, 0x1)
+        set_surface_persistence_flags(0x2c, 0x1)
+        set_surface_persistence_flags(0x2d, 0x1)
+        set_surface_persistence_flags(0x2e, 0x1)
+        set_surface_persistence_flags(0x2f, 0x1)
+        set_surface_persistence_flags(0x30, 0x1)
+        set_surface_persistence_flags(0x31, 0x1)
+        set_surface_persistence_flags(0x32, 0x1)
+        set_surface_persistence_flags(0x33, 0x1)
+        set_surface_persistence_flags(0x34, 0x1)
+        set_surface_persistence_flags(0x35, 0x1)
+        set_surface_persistence_flags(0x36, 0x1)
+        set_surface_persistence_flags(0x37, 0x1)
+        set_surface_persistence_flags(0x38, 0x1)
+        set_surface_persistence_flags(0x39, 0x1)
+        set_surface_persistence_flags(0x3a, 0x1)
+        set_surface_persistence_flags(0x8f, 0x1)
+        set_surface_persistence_flags(0x90, 0x1)
+        set_surface_persistence_flags(0x91, 0x1)
+        set_surface_persistence_flags(0x92, 0x1)
+        set_surface_persistence_flags(0x93, 0x1)
+        set_surface_persistence_flags(0x94, 0x1)
+        coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+    }
+    register_adv_hotspots()
+    mark_save_resume_frame()
+    goto label_61e
+label_61e:
+    continue_save_load_stack_restore()
+    if G[0x1372d9] == 0x1 goto label_631
+label_62d:
+    loop {
+        label_985()
+        exit
+    label_631:
+        if !0x1 goto label_980
+        note "ループ開始"
+        instruction_marker_noop()
+        G[0x4f8] = coroutine_label_yield("LABEL", "J", G[0x4f8])
+        G[0x4fd] = &label_62d
+        if !(G[0x4fd] == G[0x4f8]) break
+        G[0x1372d9] = 0x0
+    }
+    G[0x0] = 0x1
+    atomic {
+        set_tick_presentation(0x1)
+        if G[0x1372d9] == 0x0 {
+            if scjump_decision_out >= 0x0 && scjump_decision_out < 0x2710 {
+                viewed_scene_flags[scjump_decision_out] = 0x1
+                store_shared_profile_int(viewed_scene_flags[scjump_decision_out])
+            }
+        }
+        if G[0x30c4] == 0x0 {
+            if G[0x428d] {
+                gfx_elem_erase(0xcb20, 0x15f90 - 0xcb20)
+                goto label_77a
+            }
+            set_gfx_range_transform(0x0, 0x0, 0x0, 0x0, 0x0)
+            clear_retained_gfx_objects()
+            release_transient_surfaces()
+            if G[0xfd496] {
+                if G[0x2] == 0x1 {
+                    draw_texture(0xcf08, 0x3, 0x0, 0x0, 0x400, 0x240, 0x0, 0x0)
+                    gfx_draw_color(0xcf08, 0x0, 0xff, 0x0)
+                    G[0x313f] = 0xff
+                    G[0x313e] = 0x0
+                    G[0x313d] = 0x0
+                    draw_texture(0x15f90, 0x1, 0x0, 0x0, 0x400, 0x240, 0x0, 0x0)
+                    gfx_blit_color(0x15f90, 0x0, 0x258, 0x0, 0xffffff)
+                    mark_frame_yield()
+                    gfx_elem_erase(0x15f90, 0x1)
+                } else {
+                    draw_texture(0xcf08, 0x1, 0x0, 0x0, 0x400, 0x240, 0x0, 0x0)
+                }
+                goto label_77a
+            }
+            draw_texture(0xcf08, 0x3, 0x0, 0x0, 0x400, 0x240, 0x0, 0x0)
+            gfx_draw_color(0xcf08, 0x0, 0xff, 0x0)
+            G[0x313f] = 0xff
+            G[0x313e] = 0x0
+            G[0x313d] = 0x0
+        label_77a:
+            clear_render_target()
+            init_adv_layer_slots()
+            G[0x4fb] = 0x1
+            G[0x4ff] = 0x0
+            G[0x501] = 0x0
+            G[0x502] = 0x0
+            G[0x500] = 0x0
+            G[0xfd411] = 0x0
+            G[0xfd412] = 0x0
+            G[0xfd413] = 0x0
+            G[0xfd414] = 0x0
+            G[0xfd415] = 0x0
+            G[0x503] = 0x0
+            G[0x504] = 0x0
+            G[0x505] = 0x0
+            G[0x506] = 0x0
+            G[0x507] = 0x0
+            G[0xfd419] = 0x0
+            G[0x313d] = 0x0
+            G[0x306d] = -(0x1)
+            G[0x4f9] = 0x0
+            draw_message_window()
+            draw_nameplate()
+            clear_message_text()
+        }
+        G[0x30c4] = 0x0
+        G[0xfd498] = 0x545454
+        set_font_size(0x16)
+        set_text_color(0xffffff)
+        set_text_effect_color(G[0xfd498])
+        if G[0x306c] != 0x2 {
+            set_font(GS[0x279])
+            set_font_bold(0x1)
+            set_ruby_font_size(0x8)
+            set_text_line_spacing(0xa)
+            set_text_render_mode(G[0xfd499])
+            set_text_effect_offset(G[0xfd49a], G[0xfd49a])
+            G[0x306c] = 0x2
+        }
+        clear_message_text()
+        if G[0x428d] == 0x0 {
+            draw_texture(0x0, 0x3, 0x0, 0x0, 0x400, 0x240, 0x0, 0x0)
+            gfx_draw_color(0x0, 0x0, 0xff, 0x0)
+        }
+        resume_adv_skip_service()
+        note "loadmesskip advset"
+        instruction_marker_noop()
+    }
+    call *G[0x4f8]
+    atomic {
+        set_tick_presentation(0x0)
+        cancel_hotspot_wait()
+        set_adv_wait_indicator_enabled(0x0)
+        suspend_adv_skip_service()
+        note "savemesskip advend"
+        instruction_marker_noop()
+        G[0x3084] = 0x0
+        sfx_release(G[0xfd423])
+        sfx_release(G[0xfd424])
+        sfx_release(G[0xfd425])
+        sfx_release(G[0xfd426])
+        reset_message_voice_state()
+        set_voice_bgm_duck_control(0x0)
+        G[0x3086] = 0x0
+        arm_voice_duck_release()
+        clear_run_state_0x1000()
+        if G[0xfd41d] == 0x0 && G[0x428d] == 0x0 {
+            create_texture(0x1, 0x400, 0x240, 0x2)
+            select_render_target(0x1)
+            clear_render_target()
+            present_frame()
+            select_render_target(-(0x1))
+            G[0xfd496] = 0x1
+        }
+        if G[0x30c4] == 0x0 {
+            script_entry()
+            if G[0x428d] {
+                gfx_elem_erase(0xcb20, 0x15f90 - 0xcb20)
+            } else {
+                clear_retained_gfx_objects()
+            }
+            clear_render_target()
+            for shared_scratch_value = 0x0; shared_scratch_value < 0x14; shared_scratch_value += 0x1 {
+                G[0x30c5][shared_scratch_value] = 0x0
+                G[0x30d9][shared_scratch_value] = 0x0
+                G[0x3101][shared_scratch_value] = 0x0
+                for G[0xfec0d] = 0x0; G[0xfec0d] < 0x3; G[0xfec0d] += 0x1 {
+                    if G[0x3088:0x3][shared_scratch_value][G[0xfec0d]] {
+                        gfx_elem_release(G[0x3088:0x3][shared_scratch_value][G[0xfec0d]])
+                    }
+                }
+            }
+        }
+        if G[0x428d] == 0x0 {
+            set_gfx_range_transform(0x0, 0x0, 0x0, 0x0, 0x0)
+        }
+    }
+    goto label_631
+label_980:
+    G[0x4f7] = asset "MEET"
+label_985:
+    // The scene's decision is marked played first, as each scene marks its own, so JOIN does not ask for it again.
+    story_event_flags[0x2500] = 0x1
+    note "▼クロスオーバー　シルフィーヌとコレット"
+    instruction_marker_noop()
+    play_bgm(town_bgm)
+    // The town square (BG001A, resource 0x51, a resource id being the catalog's raw slot) in layer slot 0. G[0xfd435]
+    // is the ADV layer slot the library's pictures go to, G[0xfd43d] slot 2's picture object, and G[0xfd45d] and
+    // G[0xfd45e] a cross-fade's kind and time. The registry names none of them, so they are written as the game's
+    // scenes decompile.
+    G[0xfd435] = 0x0
+    adv_substituted_image_resource = 0x51
+    show_layer_graphic()
+    place_scene_background()
+    "工房へ戻る途中、広場の方がやけに騒がしいことに気づいた。"
+    "人だかりの真ん中で、見慣れない格好の女の子が二人、途方に暮れたように立ち尽くしている。"
+    // コレット in layer slot 2. A first picture in a slot is set at the bottom centre (512, 576), as the scenes set
+    // theirs; a later picture in the slot keeps that place.
+    begin_window_transition()
+    G[0xfd435] = 0x2
+    adv_substituted_image_resource = asset "CS054AAC.AGF"
+    G[0xfd45d] = 0x0
+    G[0xfd45e] = 0x12c
+    crossfade_layer_graphic()
+    G[0xfd462] = 0x1
+    op_0x21a(G[0xfd43d], out G[0xfd456], out G[0xfd457], out G[0xfd458])
+    op_0x218(G[0xfd43d], out G[0xfd459], out G[0xfd45a], out G[0xfd45b])
+    G[0xfd456] += 0x200 - G[0xfd459]
+    G[0xfd457] += 0x240 - G[0xfd45a]
+    G[0xfd459] = 0x200
+    G[0xfd45a] = 0x240
+    set_gfx_geom3_b(G[0xfd43d], G[0xfd456], G[0xfd457], G[0xfd458])
+    set_gfx_geom3(G[0xfd43d], G[0xfd459], G[0xfd45a], G[0xfd45b])
+    set_current_translation(G[0xfd43d], 0x0, 0x0, 0x0)
+    present_window_transition()
+    コレット "「ど、どうしよう……ここ、どこなの……？」" (form: form_unknown)
+    show_picture(asset "CS053AAD.AGF")
+    シルフィーヌ "「落ち着いてください。まずは、ここがどこなのかを確かめましょう」" (form: form_unknown)
+    ウィル "「あの……どうかしましたか？」" (voice: 0x3b)
+    show_picture(asset "CS053AAC.AGF")
+    シルフィーヌ "「あっ……！　し、失礼いたしました」" (form: form_unknown)
+    show_picture(asset "CS053AAA.AGF")
+    シルフィーヌ "「わたくしたち、気がついたらこの街にいたのです」" (form: form_unknown)
+    ウィル "「気がついたら……ですか？」" (voice: 0x3b)
+    show_picture(asset "CS054AAD.AGF")
+    コレット "「迷宮の奥で、光る魔法陣を踏んじゃって……気づいたら、目の前が真っ白になってて！」" (form: form_unknown)
+    "魔法陣……転移の魔術か何かに巻き込まれたんだろうか。"
+    show_picture(asset "CS053AAA.AGF")
+    シルフィーヌ "「申し遅れました。わたくしはシルフィーヌと申します」"
+    show_picture(asset "CS054AAA.AGF")
+    コレット "「あたしはコレット。えっと……よろしくね」"
+    ウィル "「ウィルフレドです。この街、ユイドラで工匠をしています」" (voice: 0x3b)
+    show_picture(asset "CS053AAD.AGF")
+    シルフィーヌ "「ユイドラ……聞いたことのない地名です」"
+    "どうやら、ずいぶん遠くから飛ばされてきたらしい。"
+    ウィル "「帰る方法が見つかるまで、うちの工房に来ませんか？　部屋なら空いていますから」" (voice: 0x3b)
+    show_picture(asset "CS054AAB.AGF")
+    コレット "「ほんと！？　助かるよー！」"
+    show_picture(asset "CS053AAB.AGF")
+    シルフィーヌ "「ご厚意に感謝いたします。その代わり、わたくしたちにもお手伝いをさせてください」"
+    シルフィーヌ "「魔術でしたら、少しは心得がありますので」"
+    show_picture(asset "CS054AAB.AGF")
+    コレット "「あたしも！　罠や鍵の扱いなら任せて！」"
+    "こうして、不思議な二人組が工房の仲間に加わった。"
+    // The join, as the scenes join a partner: UNITECH, then the scene's handlers and save mark again (as $3$SC2800
+    // does after each UNITECH). Each joins only if not in the party yet, so a save made with the mod's earlier JOIN
+    // gives no second join.
+    atomic {
+        joining_unit_count = 0x0
+        if (character_join_flags[シルフィーヌ] & 0x1) == 0x0 {
+            joining_unit_ids[joining_unit_count] = シルフィーヌ
+            joining_unit_modes[joining_unit_count] = 0x0
+            joining_unit_levels[joining_unit_count] = 0x0
+            joining_unit_count += 0x1
+        }
+        if (character_join_flags[コレット] & 0x1) == 0x0 {
+            joining_unit_ids[joining_unit_count] = コレット
+            joining_unit_modes[joining_unit_count] = 0x0
+            joining_unit_levels[joining_unit_count] = 0x0
+            joining_unit_count += 0x1
+        }
+        cancel_hotspot_wait()
+        if joining_unit_count != 0x0 {
+            run UNITECH
+        }
+        if G[0xfd420] {
+            atomic {
+                redraw_message_window()
+                present_frame()
+                G[0xfd420] = 0x0
+            }
+        }
+        coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+        register_adv_hotspots()
+        mark_save_resume_frame()
+    }
+    // The notice, as the scenes give one (a chime and a centred line with no speaker).
+    sfx_load(0x59, 0x0)
+    sfx_start(0x0)
+    set_tick_presentation(0x0)
+    set_text_history_recording(0x0)
+    reset_adv_text_layout(0x9)
+    set_text_history_recording(0x1)
+    reset_adv_text_layout(0x1)
+    G[0x306e] = 0x1
+    begin_page_voice()
+    atomic {
+        clear_speaker()
+        arm_voice_duck_release()
+        set_tick_presentation(0x1)
+    }
+    show_text(0x0, "　　　　『シルフィーヌとコレットが仲間になりました』　　　　")
+    wait_for_input(0x0)
+    end_text_line(0x0)
+    hide_message_window_slow()
+    // Back to where the scene was asked for, as every scene ends: the field, the arena or a labyrinth, else the town
+    // (G[0x3677], which TOWN sets), else the world map.
+    if party_on_field {
+        if stage_result {
+            if arena_battle_active {
+                G[0x2] = G[0x0]
+                G[0x0] = 0x7
+                current_world_area_id = 0x1
+                if party_on_field {
+                    party_on_field = 0x0
+                    stage_result = 0x1
+                }
+                goto label_back
+            }
+            if current_labyrinth_id == 0x2 {
+                G[0x2] = G[0x0]
+                G[0x0] = 0x3
+                current_world_area_id = 0x1
+                if party_on_field {
+                    party_on_field = 0x0
+                    stage_result = 0x1
+                }
+                goto label_back
+            }
+            G[0x2] = G[0x0]
+            G[0x0] = 0x2
+            if party_on_field {
+                party_on_field = 0x0
+                stage_result = 0x1
+            }
+        label_back:
+        } else {
+            G[0x2] = G[0x0]
+            G[0x0] = 0x4
+        }
+    } else if G[0x3677] {
+        G[0x2] = G[0x0]
+        G[0x0] = 0x3
+    } else {
+        G[0x2] = G[0x0]
+        G[0x0] = 0x2
+    }
+    return

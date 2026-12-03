@@ -1,0 +1,25 @@
+oms 1
+// The biographies of profiles 60 and 61, which AUTO writes. The profile screen runs a profile's biography script with
+// character_profile_selected_id set, as it runs $1$CIMES for the first append's guests; the lines are this mod's own,
+// in the style of those guests' (Himegari's own biographies stay in Himegari).
+script "PROFILE"
+use kamidori.globals
+
+    if character_profile_selected_id == 0x3c {
+        show_text(0x0, "姫狩りダンジョンマイスターからの特別参戦。")
+        end_text_line(0x0)
+        show_text(0x0, "魔王を封じる役目を担う、")
+        end_text_line(0x0)
+        show_text(0x0, "ユークリッド王国の第三王女。")
+        end_text_line(0x0)
+        exit
+    }
+    if character_profile_selected_id == 0x3d {
+        show_text(0x0, "姫狩りダンジョンマイスターからの特別参戦。")
+        end_text_line(0x0)
+        show_text(0x0, "エミリオの幼なじみ。")
+        end_text_line(0x0)
+        show_text(0x0, "臆病だが、芯は強い。")
+        end_text_line(0x0)
+    }
+    exit

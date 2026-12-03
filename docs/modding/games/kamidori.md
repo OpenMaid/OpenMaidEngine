@@ -340,6 +340,20 @@ drop_chance.drop_1 = 100   # 30
   skills' ranges, `unit.cutin_element`), and EQUIP the condition floors (`item.equipped_condition_levels`, into
   `unit_condition_baseline_levels`). The battle units are saved, so a save made on a floor keeps them as they were
   placed and worked out, with the mod or without it.
+- **A new partner.** A mod can add a character at a unit id the game leaves empty below 100: 35, 37, 38, 53 to 59,
+  63 and 65 to 69 (UNITECH refuses 100 and above). Its record 0 writes the unit's rows each boot (the names, `graphic`
+  and `voice` with its own pictures and voices by `asset "NAME"`, race, sex, resistances, weapon and equipment,
+  skills, party cost, levels, stats, growth and caps), since the tables are not saved. A join is the game's own:
+  `joining_unit_ids[0]` the id, `joining_unit_modes[0]` 0, `joining_unit_levels[0]` 0, `joining_unit_count` 1, then
+  `run UNITECH`, which shows nothing, so a rule of `scjump_handler_chain` can run it. The first join copies the rows
+  above into the character's saved state, and the roster keeps the id: a save made after the join needs the mod,
+  whose boot writes the rows the game draws the character from. The same boot can give the character a voice
+  setting past slot 32 (設定's キャラ個別設定 lists every named slot of 1000), a character profile at a free id with a
+  biography script of the mod's own, and class-change rules in `class_change_rule_script_ids` at the mod's selector.
+  A profile lists, and a voice setting shows the name, once `unit_story_speaker_seen_flags[id]` is set, which a scene
+  does when it names a speaker; a mod that joins a character without a scene sets it and stores it with
+  `store_shared_profile_int`. [Kamidori's data tables](../../kamidori-data-tables.md), "A partner a mod adds", lists
+  what was seen in play.
 - **Play keeps its results,** as it does without a mod: while the mod is on, an edit changes what an action gives or
   costs, and the result is saved. `item.price` is paid from `player_money` when an item is bought (SHOP), and its
   `sell` column is added to it when one is sold (SALE, `CHANGEARM@0x103`, `USEITEM@0x20d`) and for the part of a
@@ -434,8 +448,8 @@ A fragment names one fingerprint, so this one patches the untranslated install; 
 second fragment for the other. A Lua hook or event subscriber names no fingerprint and links on both.
 
 In Lua ([the Lua guide](../lua.md), "Game names"), `kamidori-base` gives the game's tables by name.
-`require("kamidori-base").table("unit_condition_levels")[unit].charm` reads a battle unit's charm level. The table
-has 50 rows, which end where `unit_condition_remaining_turns` starts. The names are those of
+`require("kamidori-base").table("unit_condition_levels")[slot].charm` reads a battle unit's charm level. The table
+has 50 rows, one for each battle slot (`current_battle_slot`), as the `battle_unit_*` tables. The names are those of
 [the global reference](../../global-reference-kamidori.md). Levels and experience belong to the character, not the unit:
 `character_levels` and `character_experience` are indexed by `current_character_id`, the unit's canonical
 character.
@@ -568,8 +582,24 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 - **Scene registry.** SCJUMP decision 0 already maps to SC0000. Writing a mod scene into
   `scjump_scene_script_resource_ids[0x0]` replaces the opening instead of preceding it. Pick the decision your
   scene belongs to.
-- **Untested.** No Kamidori save-capable scene mod has been tested yet ([the backlog](../../backlog.md)). Copy the
-  skeleton from one of Kamidori's own append scenes, and test saving on native AGE as well as in the port.
+- **A scene of your own.** Tested on the port and on native AGE (2026-12-02) with MEET, the join scene of
+  [example.kamidori-crossover](../../../oms/examples/crossover/example.kamidori-crossover/): it plays, a save made in
+  it loads back into it, and it does not play again. Kamidori's dispatch has both a registry and a chain, and a scene
+  uses both ([Kamidori's data tables](../../kamidori-data-tables.md), "Scene dispatch"):
+  - **Its decision.** Take a decision no script uses (the example takes `0x2500`) and write the scene into its row at
+    boot: `scjump_scene_script_resource_ids[<decision>] = asset "SCENE"`. SYSTEM4 enters the scene when
+    `scjump_decision_out` holds the decision, and marks `viewed_scene_flags[<decision>]` for a decision below 10000.
+  - **A rule that asks for it.** Add a rule script to `scjump_handler_chain`, as the example's `AUTO` does. A rule
+    asks for a scene as SCJUMP's own rules do: `G[0x2] = G[0x0]`, `G[0x0] = 0x1`, `scjump_chain_pending = 0x0`,
+    `scjump_decision_out = <decision>` and `G[0x3208] = 0x0`. The town walks the chain with `scjump_context_id` 10 and
+    `G[0x3677]` at 1; the stage list walks it with context 10 too, but `G[0x3677]` at 0.
+  - **The skeleton.** Copy everything but the content from one of the append scenes (the example copies `$3$SC2800`)
+    and change only `G[0x4f7]`, the scene's own id, to `asset "SCENE"`.
+  - **The content.** Start it with `story_event_flags[<decision>] = 0x1`, as the game's scenes mark themselves, and
+    make the rule test that flag. End it with the skeleton scene's return block, which goes back to the field, the
+    arena, a labyrinth, the town or the world map. A speaker is a unit id (`const シルフィーヌ = 0x35`), and a
+    picture is `asset "NAME"` in the ADV layer slot 2. The layer cells (`G[0xfd435]` and up) have no names: write them
+    as the skeleton scene's content does.
 - **Free cells.** The examples use the string cells `GS[0x9000]` and `GS[0x9001]` ([the kamidori-gate6
   example](../../../oms/examples/kamidori-gate6/)).
 
@@ -584,6 +614,12 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 | [example.kamidori-unit-stats](../../../oms/examples/mods/example.kamidori-unit-stats/) | a data file that raises ウィル's maximum HP, which reaches only a character who joins after it; the [kamidori-unit-stats](../../../tools/drive/scenarios/port/kamidori-unit-stats.steps) scenario loads a save with it |
 | [example.kamidori-fixed-floor](../../../oms/examples/mods/example.kamidori-fixed-floor/) | a data file alone that adds a whole stage, 忘れられた試掘坑 in ユイドラ鉱脈: its stage list entry, header, texts, map of three rooms, party tiles, objects and enemies; the [kamidori-fixed-floor](../../../tools/drive/scenarios/port/kamidori-fixed-floor.steps) scenario shows it in the stage list, on the party screen, on the field and after the load of a save made on it |
 | [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file holds the stage list's entries and what every layout of a stage shares (its rules, backdrops and texts), a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. It marks a save made on a floor as needing it. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load. Its data file's texts are Japanese and a text catalog gives their English, for a language the mod declares by its tag alone; the scenario's second visit runs in English |
+
+[example.kamidori-crossover](../../../oms/examples/crossover/example.kamidori-crossover/) adds two partners this way:
+姫狩りダンジョンマイスター's シルフィーヌ and コレット as units 53 and 54, who join in a scene of their own the first
+time the party enters town, with voice settings, profiles and class changes of their own. Their pictures and voices
+are Himegari's, which no package may share, so its `recipe.toml` makes them from an installed Himegari; its README
+says how.
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each

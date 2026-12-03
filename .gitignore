@@ -35,3 +35,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 *.swp
+
+# A crossover mod's assets are another game's, made on the user's machine by its recipe (tools/asset_recipe.py):
+# never committed.
+oms/examples/crossover/*/assets/

@@ -1,0 +1,30 @@
+omp = 1
+id = "example.kamidori-crossover"
+name = "Sylphine and Colette join (Kamidori, from Himegari)"
+version = "0.3.0"
+description = "姫狩りダンジョンマイスター's シルフィーヌ and コレット as partners in 神採りアルケミーマイスター: units 53 and 54, who join in a scene of their own, with their class changes, voice settings and profiles, and their pictures and voices made from an installed Himegari by recipe.toml. For experiment only: its assets are Himegari's and are never shared."
+
+[game]
+profile = "kamidori"
+target = "native"
+
+[scripts]
+names = ["AUTO", "JOIN", "CLASS", "PROFILE", "MEET"]
+
+[assets]
+names = [
+    "SYL0629.OGG", "SYL0631.OGG", "SYL0633.OGG", "SYL0634.OGG", "SYL0635.OGG", "SYL0636.OGG", "SYL0639.OGG",
+    "SYL0640.OGG", "SYL0641.OGG", "SYL0642.OGG", "SYL0643.OGG", "SYL0644.OGG", "SYL0645.OGG", "SYL0646.OGG",
+    "SYL0647.OGG", "SYL0648.OGG", "SYL0649.OGG", "SYL0650.OGG", "SYL0651.OGG", "SYL0652.OGG", "SYL0656.OGG",
+    "SYL0657.OGG",
+    "CS053AZA.AGF", "CS053AZB.AGF", "CS053AZC.AGF", "CS053AYA.AGF", "CA053AA.AGF", "CA053AB.AGF", "CA053AC.AGF",
+    "CP053AA.AGF", "CP053AB.AGF", "CIC053AA.AGF", "CIC053AB.AGF", "CB053AAA.AGF", "CB053AB.AGF", "CF053.AGF",
+    "COL0792.OGG", "COL0794.OGG", "COL0796.OGG", "COL0797.OGG", "COL0798.OGG", "COL0799.OGG", "COL0802.OGG",
+    "COL0803.OGG", "COL0804.OGG", "COL0805.OGG", "COL0806.OGG", "COL0807.OGG", "COL0808.OGG", "COL0809.OGG",
+    "COL0810.OGG", "COL0811.OGG", "COL0812.OGG", "COL0813.OGG", "COL0814.OGG", "COL0815.OGG", "COL0817.OGG",
+    "COL0818.OGG",
+    "CS054AZA.AGF", "CS054AZB.AGF", "CS054AZC.AGF", "CS054AYA.AGF", "CA054AA.AGF", "CA054AB.AGF", "CA054AC.AGF",
+    "CP054AA.AGF", "CP054AB.AGF", "CIC054AA.AGF", "CIC054AB.AGF", "CB054AAA.AGF", "CB054AB.AGF", "CF054.AGF",
+    "SYL0675.OGG", "COL0836.OGG", "CS053AAA.AGF", "CS054AAA.AGF",
+    "CS053AAB.AGF", "CS053AAC.AGF", "CS053AAD.AGF", "CS054AAB.AGF", "CS054AAC.AGF", "CS054AAD.AGF",
+]

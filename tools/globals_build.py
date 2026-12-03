@@ -115,8 +115,10 @@ def load_toml(path) -> tuple[Registry, dict]:
     return out, data.get("meta", {})
 
 
-def lint(entries: dict[int, dict], all_addrs: set[int]) -> tuple[list[str], list[str]]:
-    """Errors: bad vocabulary, auto-shape@high, dangling depends_on. Warnings: overlapping arrays."""
+def lint(entries: dict[int, dict], all_addrs: set[int],
+         records: dict[str, int] | None = None) -> tuple[list[str], list[str]]:
+    """Errors: bad vocabulary, auto-shape@high, dangling depends_on. Warnings: overlapping arrays, a dimension that
+    names a record table taking that table's record count from `records` (see table_records)."""
     errors: list[str] = []
     warnings: list[str] = []
     all_addrs = {key[1] if isinstance(key, tuple) else key for key in all_addrs}
@@ -151,20 +153,33 @@ def lint(entries: dict[int, dict], all_addrs: set[int]) -> tuple[list[str], list
         for dep in e.get("depends_on", []):
             if _parse_addr(dep) not in all_addrs:
                 errors.append(f"{tag}: depends_on missing address {dep}")
-    warnings.extend(overlap_warnings(entries))
+    warnings.extend(overlap_warnings(entries, records))
     return errors, warnings
 
 
-def dims_of(type_: str | None) -> list[int] | None:
+def dims_of(type_: str | None, records: dict[str, int] | None = None) -> list[int] | None:
     """The dimensions of a fully sized array (`int[1000][14]` -> [1000, 14]); None for a scalar, an open
-    leading dimension (`int[][27]`) or a shape the OMS module loader would not read."""
-    m = re.fullmatch(r"(?:int|string|float)((?:\[\d*\])+)", type_ or "")
+    leading dimension (`int[][27]`) or a shape the OMS module loader would not read. With `records`, a dimension that
+    names a record table is its record count (`int[unit][30]` -> [1000, 30]), as base_mod_build.oms_type writes it
+    for the compiler; without, such a type is None."""
+    m = re.fullmatch(r"(?:int|string|float)((?:\[[a-z0-9_]*\])+)", type_ or "")
     if not m:
         return None
-    dims = re.findall(r"\[(\d*)\]", m.group(1))
-    if "" in dims:
-        return None
-    return [int(d) for d in dims]
+    dims = []
+    for d in re.findall(r"\[([a-z0-9_]*)\]", m.group(1)):
+        if d.isdigit():
+            dims.append(int(d))
+        elif records and d in records:
+            dims.append(records[d])
+        else:
+            return None
+    return dims
+
+
+def table_records(tables: list[dict]) -> dict[str, int]:
+    """Each record table's record count by its name, for a dimension that names it."""
+    return {t["name"]: t["records"] for t in tables
+            if isinstance(t.get("name"), str) and isinstance(t.get("records"), int)}
 
 
 def record_dims(type_: str | None, records: int) -> list[int] | None:
@@ -183,9 +198,9 @@ def record_dims(type_: str | None, records: int) -> list[int] | None:
     return None
 
 
-def extent_of(type_: str | None) -> int | None:
+def extent_of(type_: str | None, records: dict[str, int] | None = None) -> int | None:
     """Cells a fully sized array covers (`int[1000][14]` -> 14000), or None (see dims_of)."""
-    dims = dims_of(type_)
+    dims = dims_of(type_, records)
     return None if dims is None else math.prod(dims)
 
 
@@ -787,13 +802,14 @@ def lint_aliases(entries: dict) -> list[str]:
     return errors
 
 
-def overlap_warnings(entries: dict) -> list[str]:
-    """Fully sized arrays of one bank whose cells overlap. The OMS decompiler names a cell by the smallest
-    array containing it (spec §11.3), so a size error here misnames cells, though it never changes bytes."""
+def overlap_warnings(entries: dict, records: dict[str, int] | None = None) -> list[str]:
+    """Fully sized arrays of one bank whose cells overlap, a dimension that names a record table sized by `records`
+    as the compiler sizes it. The OMS decompiler names a cell by the smallest array containing it (spec §11.3), so a
+    size error here misnames cells, though it never changes bytes."""
     spans = collections.defaultdict(list)
     for key, e in entries.items():
         bank, addr = key if isinstance(key, tuple) else (bank_of(e.get("type")), key)
-        if (extent := extent_of(e.get("type"))) is not None:
+        if (extent := extent_of(e.get("type"), records)) is not None:
             spans[bank].append((addr, addr + extent, e.get("name") or "?"))
     warnings = []
     for bank, arrays in sorted(spans.items()):
@@ -1015,8 +1031,8 @@ def _linted_merge(tp: Path, auto_map: Path | None) -> tuple[Registry, dict, list
     curated, meta = load_toml(tp)
     auto = load_auto(auto_map) if auto_map is not None else {}
     all_addrs = curated.addresses() | {int(a, 16) for a in auto.get("globals", {})}
-    errors, warnings = lint(curated, all_addrs)
     tables = load_tables(tp)
+    errors, warnings = lint(curated, all_addrs, table_records(tables))
     scopes = load_scopes(tp)
     errors += lint_tables(tables, curated)
     errors += lint_scopes(scopes, tables, curated)
@@ -1123,7 +1139,7 @@ def main(argv=None):
     tp = Path(args.toml)
     if args.lint:
         entries, _ = load_toml(tp)
-        errors, warnings = lint(entries, entries.addresses())
+        errors, warnings = lint(entries, entries.addresses(), table_records(load_tables(tp)))
         errors += lint_tables(load_tables(tp), entries)
         errors += lint_scopes(load_scopes(tp), load_tables(tp), entries)
         errors += lint_aliases(entries)

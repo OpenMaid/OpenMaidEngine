@@ -986,6 +986,26 @@ public class OmsCoreTests
         Assert.Equal(["hero_lvls", "scjump_progress_a"], globals.Aliases.Keys.Order());
     }
 
+    [Fact]
+    public void AColumnNamedWithCapitalsCompilesByItsName()
+    {
+        // Kamidori's registry names unit_graphic_asset_ids's columns face_CA_AA and the like; a column follows a '.', so
+        // its capitals are no bank's and no keyword's.
+        GameModule globals = GameModule.ParseGlobals("test", System.Text.Encoding.UTF8.GetBytes("""
+            {"cells": {
+                "G:0x200": {"name": "unit_graphics", "type": "int[10][17]", "address": "0x200",
+                            "columns": {"0": "status_art_a_CS_AZA", "4": "face_CA_AA"}}
+             },
+             "tables": [{"name": "unit", "records": 10, "fields": {"graphic": "unit_graphics"}}]}
+            """));
+        GameModule? Lookup(string name) => name == globals.Name ? globals : null;
+        IrScript Build(string body) => OmsCompiler.Compile(
+            Parser.ParseScript("script \"T.BIN\"\nuse test.globals\n" + body, "t.oms"), Abi, Table, null, Intrinsics, Lookup);
+
+        string named = Shape(Build("unit[3].graphic.face_CA_AA = 7\nunit_graphics[3].status_art_a_CS_AZA = 8\nexit\n"));
+        Assert.Equal(Shape(Build("unit[3].graphic[4] = 7\nunit_graphics[3][0] = 8\nexit\n")), named);
+    }
+
     [Theory]
     [InlineData("himegari")]
     [InlineData("kamidori")]
@@ -999,6 +1019,12 @@ public class OmsCoreTests
         int named = file.RootElement.GetProperty("cells").EnumerateObject().Count();
         GameModule globals = GameModule.ParseGlobals(profile, json);
         Assert.Equal(named, globals.Symbols.Count);
+        // And every named column of a [rows][columns] table, Kamidori's capitalized graphic columns (status_art_a_CS_AZA)
+        // included. A one-dimensional array's named entries are no columns.
+        int columns = file.RootElement.GetProperty("cells").EnumerateObject()
+            .Where(cell => System.Text.RegularExpressions.Regex.Matches(cell.Value.GetProperty("type").GetString()!, @"\[").Count == 2)
+            .Sum(cell => cell.Value.TryGetProperty("columns", out var map) ? map.EnumerateObject().Count() : 0);
+        Assert.Equal(columns, globals.Symbols.Sum(symbol => symbol.Columns.Count));
         // Every table but a one-record one, whose fields name a scalar or one row: table[i].field does not reach those
         // (the Lua record map does, data patches spec §6.3).
         Assert.Equal(file.RootElement.GetProperty("tables").EnumerateArray()

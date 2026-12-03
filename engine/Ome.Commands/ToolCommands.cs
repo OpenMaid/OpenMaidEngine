@@ -17,14 +17,15 @@ public static class ToolCommands
     public static bool Handles(string command) => Names.Contains(command);
 
     /// <summary>Runs the command <paramref name="args"/> names, which <see cref="Handles"/> accepts: <c>--profile</c>
-    /// first (<see cref="ExpandProfile"/>), then the inputs, which <c>omp text po-export</c> and <c>po-import</c> do
-    /// without.</summary>
+    /// first (<see cref="ExpandProfile"/>), then the inputs, which <c>omp text po-export</c> and <c>po-import</c> and
+    /// <c>picture --encode</c> do without.</summary>
     public static int Run(string[] args, CommandDefaults defaults)
     {
         if (ExpandProfile(args) is not { } expanded) return 2;
         try
         {
             if (OmpTextCommand.IsPo(expanded)) return OmpTextCommand.RunPo(expanded);
+            if (PictureCommand.IsEncode(expanded)) return PictureCommand.RunEncode(expanded);
             CommandInputs inputs = CommandInputs.Open(expanded, defaults, Console.Error);
             return expanded[0] switch
             {

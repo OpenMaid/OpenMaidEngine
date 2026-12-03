@@ -356,11 +356,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   values by name, and both games still rebuild byte-identically. A record that a mod adds would be a name of the
   same kind whose number the port supplies (`superpowers/specs/2026-11-28-named-records-notes.md` §8; notes, not
   accepted).
-- **Overlapping registry arrays.** `globals_build.py --lint` reports 2 Himegari pairs of overlapping arrays
-  (`attack_element_effectiveness_percent` with `item_tuning_stat_bonus_curves`, and `defense_element_names` with
-  `terrain_type_names`). Classify each as a deliberate sub-view or a size error, since element names depend on it
-  (OMS spec §11.3, §13). Kamidori's 43 were all one placement error, fixed on 2026-11-22: its three battle routine
-  arrays sat one RTINIT bank too late (`kamidori-data-tables.md`, "Enemy AI routines").
 - **Compiler warnings.** Two of the five §8.2 warnings are missing: an implicit string↔number conversion, which needs
   a type checker, and an `atomic` body that contains a wait (OMS spec §8.2). The compiler reports the other three
   through `OmsWarning`: an opcode no corpus executes, a division by a constant zero, and a recursive call over bound
@@ -412,12 +407,13 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `example.kamidori-random-dungeon` (2026-12-01) adds five stages to Kamidori's `stage_catalog` at ids and floor
   numbers picked by hand (46 to 50), and they work through the stage list, the field and saves. It also wanted an
   id it could not get: a story flag of its own, for a reward row that pays again for each new layout and not for a
-  withdrawal (its README, "Limits"). Done when a design
+  withdrawal (its README, "Limits"). `example.kamidori-crossover` (2026-12-02, in `oms/examples/crossover/`) adds two
+  partners to Kamidori's `unit` table at ids 53 and 54, picked by hand among the ids below 100 that UNITECH takes, with
+  voice settings 33 and 34, profiles 60 and 61 and five class-change state columns, all picked by hand too: they join,
+  fight, level and save (`kamidori-data-tables.md`, "A partner a mod adds"). Its join scene, MEET, takes decision and
+  story flag 0x2500, picked by hand too among the ids no script of the game uses. Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
-- **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
-  Himegari only (`example.prologue`, gates 4 and 5). Done when a Kamidori scene mod, built on one of its append
-  scenes' skeletons, plays and saves on native AGE.
 - **Two mods' unpinned fragment locals share slots.** A fragment's unpinned `local` takes the first slot above the
   base's highest (`OmsCompiler` patch mode, `UsePatchBase`), and the applier keeps each plan's slots as compiled
   (`OmsPatchApplier`), so two mods patching one script get the same slots. If one mod's code runs while the other's
@@ -534,6 +530,23 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   - write groups and pattern selectors;
   - hooks on another mod's code (with the loader's mod-owned sites, above);
   - a debugger, and outside capabilities.
+- **Asset recipes in a release: a mod that makes its assets from another installed game (the user, 2026-12-02;
+  held until after 1.0, 2026-12-03).**
+  - **Today.** `tools/asset_recipe.py` builds a package's `assets/` from a recipe that names another game's files and
+    how to convert them (copy, colour key, crop, scale, canvas, fade, cut, mirror, plate, panel; `tools-reference.md`).
+    So `example.kamidori-crossover` ships only its `recipe.toml`, and the player's own Himegari supplies the pictures
+    and voices. The tool needs a checkout, Python with Pillow and a built `Ome.Cli`, so a player with a release cannot
+    run it. It stays as the experiment's tool until this item is done.
+  - **The design.** `superpowers/specs/2026-12-03-asset-recipes-design.md` standardizes the tool. It was written
+    2026-12-03 from the notes `superpowers/specs/2026-12-02-asset-recipes-notes.md`, and an agent reviewed it. It is
+    not accepted, and its §12 holds the choices left open.
+  - **Why it waits.** On 2026-12-03 the user set finalizing the design aside until after a 1.0 release. It is a fair
+    amount of work, and much of it has to be tested in practice. With a single crossover between two Meister games,
+    the format could fit Meister to Meister and not a conversion into another kind of game.
+  - **When to reopen it.** After 1.0, once players' mods show what people do with it, and once a few more cross-game
+    mods exist to test the steps against, some of them into games unlike their source.
+  - **Done when** the spec, revised against those mods, is accepted and built (its §11), and the Python tool is
+    retired.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the

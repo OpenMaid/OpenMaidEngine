@@ -567,12 +567,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 128],
         "unit_voice_setting_slot": [0, 0, 128],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 127]
       },
-      "unnamed": [1326, 1606, 71],
+      "unnamed": [1326, 1606, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -608,12 +609,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 89],
         "unit_voice_setting_slot": [0, 0, 89],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 88]
       },
-      "unnamed": [1136, 1301, 72],
+      "unnamed": [1136, 1301, 69],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -651,12 +653,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 71],
         "unit_voice_setting_slot": [0, 0, 71],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 70]
       },
-      "unnamed": [677, 817, 64],
+      "unnamed": [677, 817, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -709,12 +712,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 149],
         "unit_voice_setting_slot": [0, 0, 149],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 148]
       },
-      "unnamed": [1594, 1996, 67],
+      "unnamed": [1594, 1996, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 14,
@@ -754,12 +758,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 64],
         "unit_voice_setting_slot": [0, 0, 64],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 63]
       },
-      "unnamed": [715, 875, 64],
+      "unnamed": [715, 875, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -800,12 +805,13 @@
         "town_site_x": [0, 0, 2],
         "town_site_y": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 50],
         "unit_voice_setting_slot": [0, 0, 50],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 49]
       },
-      "unnamed": [832, 971, 64],
+      "unnamed": [832, 971, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -839,12 +845,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 22],
         "unit_voice_setting_slot": [0, 0, 22],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 21]
       },
-      "unnamed": [470, 504, 64],
+      "unnamed": [470, 504, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -881,12 +888,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 54],
         "unit_voice_setting_slot": [0, 0, 54],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 53]
       },
-      "unnamed": [783, 887, 64],
+      "unnamed": [783, 887, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -1017,11 +1025,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 66],
         "unit_voice_setting_slot": [0, 0, 66],
         "voice_suppressed": [0, 0, 65]
       },
-      "unnamed": [498, 586, 59],
+      "unnamed": [498, 586, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -1047,11 +1056,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 70],
         "unit_voice_setting_slot": [0, 0, 70],
         "voice_suppressed": [0, 0, 69]
       },
-      "unnamed": [514, 584, 59],
+      "unnamed": [514, 584, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -1077,11 +1087,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 66],
         "unit_voice_setting_slot": [0, 0, 66],
         "voice_suppressed": [0, 0, 65]
       },
-      "unnamed": [603, 665, 62],
+      "unnamed": [603, 665, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -1737,12 +1748,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 115],
         "unit_voice_setting_slot": [0, 0, 115],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 114]
       },
-      "unnamed": [866, 1130, 64],
+      "unnamed": [866, 1130, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -1784,12 +1796,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 136],
         "unit_voice_setting_slot": [0, 0, 136],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 135]
       },
-      "unnamed": [1005, 1311, 64],
+      "unnamed": [1005, 1311, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 16,
@@ -1819,12 +1832,13 @@
         "stage_result": [1, 3, 0],
         "story_event_flags": [0, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 2],
         "unit_voice_setting_slot": [0, 0, 2],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 1]
       },
-      "unnamed": [366, 292, 64],
+      "unnamed": [366, 292, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -1939,11 +1953,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 70],
         "unit_voice_setting_slot": [0, 0, 70],
         "voice_suppressed": [0, 0, 69]
       },
-      "unnamed": [506, 567, 59],
+      "unnamed": [506, 567, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -2719,12 +2734,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 199],
         "unit_voice_setting_slot": [0, 0, 199],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 198]
       },
-      "unnamed": [1643, 1943, 64],
+      "unnamed": [1643, 1943, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 39,
@@ -2761,12 +2777,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 123],
         "unit_voice_setting_slot": [0, 0, 123],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 122]
       },
-      "unnamed": [713, 866, 86],
+      "unnamed": [713, 866, 83],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -2804,12 +2821,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 74],
         "unit_voice_setting_slot": [0, 0, 74],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 73]
       },
-      "unnamed": [750, 797, 82],
+      "unnamed": [750, 797, 79],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -2850,12 +2868,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 78],
         "unit_voice_setting_slot": [0, 0, 78],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 77]
       },
-      "unnamed": [736, 792, 82],
+      "unnamed": [736, 792, 79],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -2894,12 +2913,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 87],
         "unit_voice_setting_slot": [0, 0, 87],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 86]
       },
-      "unnamed": [1002, 1044, 82],
+      "unnamed": [1002, 1044, 79],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 24,
@@ -2938,12 +2958,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 87],
         "unit_voice_setting_slot": [0, 0, 87],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 86]
       },
-      "unnamed": [920, 987, 82],
+      "unnamed": [920, 987, 79],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -2980,12 +3001,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 68],
         "unit_voice_setting_slot": [0, 0, 68],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 67]
       },
-      "unnamed": [694, 737, 82],
+      "unnamed": [694, 737, 79],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -3022,12 +3044,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [617, 620, 64],
+      "unnamed": [617, 620, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -3062,12 +3085,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [480, 508, 64],
+      "unnamed": [480, 508, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3150,12 +3174,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 63],
         "unit_voice_setting_slot": [0, 0, 63],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 62]
       },
-      "unnamed": [672, 779, 72],
+      "unnamed": [672, 779, 69],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3196,12 +3221,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 34],
         "unit_voice_setting_slot": [0, 0, 34],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 33]
       },
-      "unnamed": [538, 624, 68],
+      "unnamed": [538, 624, 65],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3238,12 +3264,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 30],
         "unit_voice_setting_slot": [0, 0, 30],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 29]
       },
-      "unnamed": [584, 589, 64],
+      "unnamed": [584, 589, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3280,12 +3307,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 42],
         "unit_voice_setting_slot": [0, 0, 42],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 41]
       },
-      "unnamed": [685, 709, 64],
+      "unnamed": [685, 709, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3322,12 +3350,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 35],
         "unit_voice_setting_slot": [0, 0, 35],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 34]
       },
-      "unnamed": [602, 627, 64],
+      "unnamed": [602, 627, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3372,12 +3401,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 42],
         "unit_voice_setting_slot": [0, 0, 42],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 41]
       },
-      "unnamed": [537, 615, 64],
+      "unnamed": [537, 615, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -3672,11 +3702,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 62],
         "unit_voice_setting_slot": [0, 0, 62],
         "voice_suppressed": [0, 0, 61]
       },
-      "unnamed": [482, 522, 59],
+      "unnamed": [482, 522, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -3702,11 +3733,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 100],
         "unit_voice_setting_slot": [0, 0, 100],
         "voice_suppressed": [0, 0, 99]
       },
-      "unnamed": [558, 638, 59],
+      "unnamed": [558, 638, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -4715,11 +4747,10 @@
         "routine_step_index": [12, 2, 0],
         "skill_attack_element_encoded": [0, 0, 2],
         "story_event_flags": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1],
         "unit_skill_possessed_flags": [0, 0, 2]
       },
-      "unnamed": [8, 4, 6]
+      "unnamed": [8, 4, 8]
     },
     "BUINIT.BIN": {
       "id": 17670,
@@ -6132,6 +6163,7 @@
       "globals": {
         "shared_loop_index": [11, 3, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 2],
         "unit_voice_family_unit_ids": [0, 0, 2],
         "unit_voice_setting_slot": [0, 0, 2],
         "voice_setting_default_text_colors": [0, 0, 1],
@@ -6140,7 +6172,7 @@
         "voice_setting_unit_ids": [0, 0, 3],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [102, 40, 44],
+      "unnamed": [102, 40, 42],
       "waits": {
         "display-furigana": 1,
         "show-text": 3,
@@ -6244,11 +6276,12 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 1],
         "unit_voice_setting_slot": [0, 0, 1],
         "viewed_scene_flags": [0, 0, 2]
       },
-      "unnamed": [352, 297, 45],
+      "unnamed": [352, 297, 42],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -6301,12 +6334,13 @@
         "shared_loop_index": [35, 11, 0],
         "shared_scratch_value": [8, 3, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 4],
         "unit_voice_setting_slot": [0, 0, 4],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 3]
       },
-      "unnamed": [1980, 1409, 75],
+      "unnamed": [1980, 1409, 72],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 31,
@@ -7617,7 +7651,6 @@
         "tile_room_ids": [0, 0, 2],
         "unit_boss_class": [0, 0, 3],
         "unit_canonical_character_id": [0, 0, 24],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 6],
         "unit_condition_remaining_turns": [0, 0, 5],
         "unit_default_attack_item_id": [0, 0, 2],
@@ -7632,7 +7665,7 @@
         "world_area_travel_days": [0, 0, 1],
         "world_area_visited_profile_flags": [0, 0, 2]
       },
-      "unnamed": [1059, 289, 538],
+      "unnamed": [1059, 289, 540],
       "patch_points": {
         "kamidori.stage.after_loader": "0x527",
         "kamidori.stage.after_ready_handlers": "0xd58",
@@ -8876,9 +8909,10 @@
         "character_profile_unit_ids": [0, 0, 2],
         "character_profile_unlock_flag_ids": [0, 0, 3],
         "debug_unlock_all_entries": [1, 0, 0],
+        "unit_story_speaker_seen_flags": [0, 0, 2],
         "viewed_scene_flags": [0, 0, 2]
       },
-      "unnamed": [10, 7, 4],
+      "unnamed": [10, 7, 2],
       "waits": {
         "sleep": 1
       }
@@ -9650,10 +9684,9 @@
         "routine_id": [8, 1, 0],
         "routine_step_index": [11, 2, 0],
         "story_event_flags": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1]
       },
-      "unnamed": [6, 3, 1]
+      "unnamed": [6, 3, 3]
     },
     "MVSEEK.BIN": {
       "id": 17727,
@@ -9904,11 +9937,10 @@
         "current_battle_slot": [16, 0, 0],
         "party_on_field": [1, 0, 0],
         "roster_flags": [0, 0, 3],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1],
         "unit_condition_remaining_turns": [0, 0, 1]
       },
-      "unnamed": [4, 3, 14]
+      "unnamed": [4, 3, 16]
     },
     "RENDERMAP.BIN": {
       "id": 11559,
@@ -10089,10 +10121,11 @@
         "shared_loop_index": [11, 4, 0],
         "unit_graphic_asset_ids": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 5],
         "unit_voice_family_unit_ids": [0, 0, 1],
         "unit_voice_setting_slot": [0, 0, 1]
       },
-      "unnamed": [76, 40, 7],
+      "unnamed": [76, 40, 2],
       "waits": {
         "crossfade-surfaces": 2,
         "fade-surface-out-to-black": 1,
@@ -10179,10 +10212,9 @@
       "fingerprint": "sha256:e376757dd21949bddfd13baadc9c1b354bbe326fba1a4db403e076f06ca6a24f",
       "instructions": 5,
       "globals": {
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [2, 1, 0]
+      "unnamed": [2, 1, 2]
     },
     "RTN_M002.BIN": {
       "id": 17597,
@@ -10194,10 +10226,9 @@
       "globals": {
         "current_floor_height_tiles": [1, 0, 0],
         "current_floor_width_tiles": [1, 0, 0],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [4, 3, 2]
+      "unnamed": [4, 3, 4]
     },
     "RTN_M003.BIN": {
       "id": 17598,
@@ -10207,10 +10238,9 @@
         "SETMVWORK.BIN": 1
       },
       "globals": {
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [6, 3, 7]
+      "unnamed": [6, 3, 9]
     },
     "RTN_M004.BIN": {
       "id": 17599,
@@ -10231,10 +10261,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 2],
         "stage_object_tile_y": [0, 0, 2],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M005.BIN": {
       "id": 17600,
@@ -10256,10 +10285,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M006.BIN": {
       "id": 17601,
@@ -10273,10 +10301,9 @@
         "current_floor_width_tiles": [1, 0, 0],
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
-        "routine_step_index": [3, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [3, 0, 0]
       },
-      "unnamed": [11, 9, 16]
+      "unnamed": [11, 9, 18]
     },
     "RTN_M007.BIN": {
       "id": 17602,
@@ -10293,10 +10320,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
-        "routine_step_index": [4, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [4, 0, 0]
       },
-      "unnamed": [12, 9, 17]
+      "unnamed": [12, 9, 19]
     },
     "RTN_M008.BIN": {
       "id": 17603,
@@ -10384,10 +10410,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [15, 6, 17]
+      "unnamed": [15, 6, 19]
     },
     "RTN_M012.BIN": {
       "id": 17607,
@@ -10409,10 +10434,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M013.BIN": {
       "id": 17608,
@@ -10427,10 +10451,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
         "routine_step_index": [3, 0, 0],
-        "tile_owner_faction_mask": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "tile_owner_faction_mask": [0, 0, 2]
       },
-      "unnamed": [13, 9, 16]
+      "unnamed": [13, 9, 18]
     },
     "RTN_M014.BIN": {
       "id": 17609,
@@ -10441,10 +10464,9 @@
         "current_floor_width_tiles": [2, 0, 0],
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
-        "routine_step_index": [3, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [3, 0, 0]
       },
-      "unnamed": [16, 9, 18]
+      "unnamed": [16, 9, 20]
     },
     "RTN_M015.BIN": {
       "id": 17610,
@@ -10478,10 +10500,9 @@
       "globals": {
         "current_floor_height_tiles": [1, 0, 0],
         "current_floor_width_tiles": [1, 0, 0],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [12, 9, 19]
+      "unnamed": [12, 9, 21]
     },
     "RTN_M017.BIN": {
       "id": 17612,
@@ -10492,10 +10513,9 @@
       },
       "globals": {
         "battle_unit_current_pools": [0, 0, 1],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [6, 3, 6]
+      "unnamed": [6, 3, 8]
     },
     "RTN_M018.BIN": {
       "id": 17613,
@@ -10508,10 +10528,9 @@
         "item_attack_element": [0, 0, 1],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 1]
       },
-      "unnamed": [10, 3, 7]
+      "unnamed": [10, 3, 9]
     },
     "RTN_M019.BIN": {
       "id": 17614,
@@ -10527,10 +10546,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
-        "routine_step_index": [4, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [4, 0, 0]
       },
-      "unnamed": [8, 9, 15]
+      "unnamed": [8, 9, 17]
     },
     "RTN_M051.BIN": {
       "id": 17615,
@@ -10543,10 +10561,9 @@
         "item_attack_element": [0, 0, 2],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [13, 2, 12]
+      "unnamed": [13, 2, 14]
     },
     "RTN_M052.BIN": {
       "id": 17616,
@@ -10560,10 +10577,9 @@
         "item_attack_element": [0, 0, 2],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [14, 2, 15]
+      "unnamed": [14, 2, 17]
     },
     "RTN_M053.BIN": {
       "id": 17617,
@@ -10579,10 +10595,9 @@
         "skill_attack_element_encoded": [0, 0, 2],
         "skill_category": [0, 0, 1],
         "skill_combat_stat_deltas": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 2]
       },
-      "unnamed": [9, 2, 10]
+      "unnamed": [9, 2, 12]
     },
     "RTN_M054.BIN": {
       "id": 17618,
@@ -10599,10 +10614,9 @@
         "routine_id": [2, 0, 0],
         "routine_step_index": [4, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [13, 2, 13]
+      "unnamed": [13, 2, 15]
     },
     "RTN_M061.BIN": {
       "id": 17619,
@@ -10613,10 +10627,9 @@
         "battle_unit_stats": [0, 0, 3],
         "current_battle_slot": [1, 0, 0],
         "routine_step_index": [2, 0, 0],
-        "skill_resource_deltas": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "skill_resource_deltas": [0, 0, 1]
       },
-      "unnamed": [10, 2, 13]
+      "unnamed": [10, 2, 15]
     },
     "RTN_M071.BIN": {
       "id": 17620,
@@ -10640,10 +10653,9 @@
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
         "routine_step_index": [4, 0, 0],
-        "skill_attack_element_encoded": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "skill_attack_element_encoded": [0, 0, 2]
       },
-      "unnamed": [20, 7, 11]
+      "unnamed": [20, 7, 13]
     },
     "SALE.BIN": {
       "id": 17578,
@@ -10801,12 +10813,13 @@
         "town_site_y": [0, 0, 2],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 578],
         "unit_voice_setting_slot": [0, 0, 578],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 577]
       },
-      "unnamed": [4957, 6185, 71],
+      "unnamed": [4957, 6185, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 13,
@@ -10850,12 +10863,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 147],
         "unit_voice_setting_slot": [0, 0, 147],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 146]
       },
-      "unnamed": [1888, 2188, 79],
+      "unnamed": [1888, 2188, 76],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -10902,12 +10916,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 284],
         "unit_voice_setting_slot": [0, 0, 284],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 283]
       },
-      "unnamed": [3813, 4235, 79],
+      "unnamed": [3813, 4235, 76],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 16,
@@ -10947,12 +10962,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 225],
         "unit_voice_setting_slot": [0, 0, 225],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 224]
       },
-      "unnamed": [3308, 3546, 79],
+      "unnamed": [3308, 3546, 76],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 84,
@@ -10991,12 +11007,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 59],
         "unit_voice_setting_slot": [0, 0, 59],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 58]
       },
-      "unnamed": [1305, 1331, 79],
+      "unnamed": [1305, 1331, 76],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 23,
@@ -11034,12 +11051,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 83],
         "unit_voice_setting_slot": [0, 0, 83],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 82]
       },
-      "unnamed": [850, 1044, 76],
+      "unnamed": [850, 1044, 73],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -11078,12 +11096,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 12],
         "unit_voice_setting_slot": [0, 0, 12],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 11]
       },
-      "unnamed": [467, 493, 64],
+      "unnamed": [467, 493, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -11123,12 +11142,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 81],
         "unit_voice_setting_slot": [0, 0, 81],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 80]
       },
-      "unnamed": [914, 1035, 67],
+      "unnamed": [914, 1035, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -11165,12 +11185,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [612, 599, 76],
+      "unnamed": [612, 599, 73],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -11246,12 +11267,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 69],
         "unit_voice_setting_slot": [0, 0, 69],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 68]
       },
-      "unnamed": [827, 972, 64],
+      "unnamed": [827, 972, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -11284,12 +11306,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [494, 453, 76],
+      "unnamed": [494, 453, 73],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -11324,12 +11347,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 24],
         "unit_voice_setting_slot": [0, 0, 24],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 23]
       },
-      "unnamed": [617, 655, 64],
+      "unnamed": [617, 655, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -11366,12 +11390,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 28],
         "unit_voice_setting_slot": [0, 0, 28],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 27]
       },
-      "unnamed": [674, 671, 76],
+      "unnamed": [674, 671, 73],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -11410,12 +11435,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 90],
         "unit_voice_setting_slot": [0, 0, 90],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 89]
       },
-      "unnamed": [1343, 1540, 67],
+      "unnamed": [1343, 1540, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 27,
@@ -11452,12 +11478,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 41],
         "unit_voice_setting_slot": [0, 0, 41],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 40]
       },
-      "unnamed": [896, 954, 64],
+      "unnamed": [896, 954, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -11494,12 +11521,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 13],
         "unit_voice_setting_slot": [0, 0, 13],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 12]
       },
-      "unnamed": [534, 501, 76],
+      "unnamed": [534, 501, 73],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -11533,12 +11561,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 27],
         "unit_voice_setting_slot": [0, 0, 27],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 26]
       },
-      "unnamed": [614, 651, 64],
+      "unnamed": [614, 651, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -11576,12 +11605,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 314],
         "unit_voice_setting_slot": [0, 0, 314],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 313]
       },
-      "unnamed": [3492, 3844, 79],
+      "unnamed": [3492, 3844, 76],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -11624,12 +11654,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 246],
         "unit_voice_setting_slot": [0, 0, 246],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 245]
       },
-      "unnamed": [2667, 3060, 67],
+      "unnamed": [2667, 3060, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -11672,12 +11703,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 253],
         "unit_voice_setting_slot": [0, 0, 253],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 252]
       },
-      "unnamed": [2940, 3291, 67],
+      "unnamed": [2940, 3291, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -11731,12 +11763,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 293],
         "unit_voice_setting_slot": [0, 0, 293],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 292]
       },
-      "unnamed": [2598, 3385, 71],
+      "unnamed": [2598, 3385, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 18,
@@ -11789,12 +11822,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 208],
         "unit_voice_setting_slot": [0, 0, 208],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 207]
       },
-      "unnamed": [2409, 3033, 67],
+      "unnamed": [2409, 3033, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 13,
@@ -11842,12 +11876,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 73],
         "unit_voice_setting_slot": [0, 0, 73],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 72]
       },
-      "unnamed": [1115, 1213, 67],
+      "unnamed": [1115, 1213, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 17,
@@ -11884,12 +11919,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 114],
         "unit_voice_setting_slot": [0, 0, 114],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 113]
       },
-      "unnamed": [1391, 1576, 67],
+      "unnamed": [1391, 1576, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 10,
@@ -11973,12 +12009,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 241],
         "unit_voice_setting_slot": [0, 0, 241],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 240]
       },
-      "unnamed": [3410, 4065, 67],
+      "unnamed": [3410, 4065, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -12019,12 +12056,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 386],
         "unit_voice_setting_slot": [0, 0, 386],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 385]
       },
-      "unnamed": [4165, 5070, 67],
+      "unnamed": [4165, 5070, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12060,12 +12098,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 60],
         "unit_voice_setting_slot": [0, 0, 60],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 59]
       },
-      "unnamed": [739, 853, 64],
+      "unnamed": [739, 853, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -12107,12 +12146,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 303],
         "unit_voice_setting_slot": [0, 0, 303],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 302]
       },
-      "unnamed": [2172, 2810, 67],
+      "unnamed": [2172, 2810, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 28,
@@ -12153,12 +12193,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 279],
         "unit_voice_setting_slot": [0, 0, 279],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 278]
       },
-      "unnamed": [2509, 2993, 67],
+      "unnamed": [2509, 2993, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12200,12 +12241,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 82],
         "unit_voice_setting_slot": [0, 0, 82],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 81]
       },
-      "unnamed": [1349, 1476, 67],
+      "unnamed": [1349, 1476, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12248,12 +12290,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 460],
         "unit_voice_setting_slot": [0, 0, 460],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 459]
       },
-      "unnamed": [3653, 4668, 67],
+      "unnamed": [3653, 4668, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -12293,12 +12336,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 230],
         "unit_voice_setting_slot": [0, 0, 230],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 229]
       },
-      "unnamed": [2284, 2702, 64],
+      "unnamed": [2284, 2702, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -12343,12 +12387,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 320],
         "unit_voice_setting_slot": [0, 0, 320],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 319]
       },
-      "unnamed": [2957, 3612, 68],
+      "unnamed": [2957, 3612, 65],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 67,
@@ -12382,12 +12427,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 205],
         "unit_voice_setting_slot": [0, 0, 205],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 204]
       },
-      "unnamed": [1398, 1830, 67],
+      "unnamed": [1398, 1830, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 23,
@@ -12424,12 +12470,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 117],
         "unit_voice_setting_slot": [0, 0, 117],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 116]
       },
-      "unnamed": [1474, 1650, 67],
+      "unnamed": [1474, 1650, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 23,
@@ -12470,12 +12517,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 285],
         "unit_voice_setting_slot": [0, 0, 285],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 284]
       },
-      "unnamed": [3879, 4231, 67],
+      "unnamed": [3879, 4231, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 77,
@@ -12514,12 +12562,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 155],
         "unit_voice_setting_slot": [0, 0, 155],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 154]
       },
-      "unnamed": [1765, 2044, 71],
+      "unnamed": [1765, 2044, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
@@ -12565,12 +12614,13 @@
         "town_site_x": [0, 0, 2],
         "town_site_y": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 190],
         "unit_voice_setting_slot": [0, 0, 190],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 189]
       },
-      "unnamed": [1764, 2250, 71],
+      "unnamed": [1764, 2250, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 8,
@@ -12615,12 +12665,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 249],
         "unit_voice_setting_slot": [0, 0, 249],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 248]
       },
-      "unnamed": [1916, 2567, 71],
+      "unnamed": [1916, 2567, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -12658,12 +12709,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 46],
         "unit_voice_setting_slot": [0, 0, 46],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 45]
       },
-      "unnamed": [599, 610, 67],
+      "unnamed": [599, 610, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -12702,12 +12754,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 125],
         "unit_voice_setting_slot": [0, 0, 125],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 124]
       },
-      "unnamed": [1127, 1375, 64],
+      "unnamed": [1127, 1375, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 15,
@@ -12750,12 +12803,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 68],
         "unit_voice_setting_slot": [0, 0, 68],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 67]
       },
-      "unnamed": [814, 952, 64],
+      "unnamed": [814, 952, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -12801,12 +12855,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 155],
         "unit_voice_setting_slot": [0, 0, 155],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 154]
       },
-      "unnamed": [1470, 1939, 67],
+      "unnamed": [1470, 1939, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 11,
@@ -12845,12 +12900,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 91],
         "unit_voice_setting_slot": [0, 0, 91],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 90]
       },
-      "unnamed": [988, 1251, 67],
+      "unnamed": [988, 1251, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -12888,12 +12944,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 93],
         "unit_voice_setting_slot": [0, 0, 93],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 92]
       },
-      "unnamed": [790, 946, 64],
+      "unnamed": [790, 946, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -12930,12 +12987,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 41],
         "unit_voice_setting_slot": [0, 0, 41],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 40]
       },
-      "unnamed": [662, 785, 64],
+      "unnamed": [662, 785, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -12976,12 +13034,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 478],
         "unit_voice_setting_slot": [0, 0, 478],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 477]
       },
-      "unnamed": [4692, 5694, 71],
+      "unnamed": [4692, 5694, 68],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 116,
@@ -13017,12 +13076,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 223],
         "unit_voice_setting_slot": [0, 0, 223],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 222]
       },
-      "unnamed": [1335, 1861, 67],
+      "unnamed": [1335, 1861, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -13055,12 +13115,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 295],
         "unit_voice_setting_slot": [0, 0, 295],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 294]
       },
-      "unnamed": [2200, 2828, 67],
+      "unnamed": [2200, 2828, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 44,
@@ -13096,12 +13157,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 193],
         "unit_voice_setting_slot": [0, 0, 193],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 192]
       },
-      "unnamed": [1542, 1872, 67],
+      "unnamed": [1542, 1872, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -13136,12 +13198,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 245],
         "unit_voice_setting_slot": [0, 0, 245],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 244]
       },
-      "unnamed": [1530, 1942, 67],
+      "unnamed": [1530, 1942, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -13176,12 +13239,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 88],
         "unit_voice_setting_slot": [0, 0, 88],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 87]
       },
-      "unnamed": [1021, 1155, 67],
+      "unnamed": [1021, 1155, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -13216,12 +13280,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 222],
         "unit_voice_setting_slot": [0, 0, 222],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 221]
       },
-      "unnamed": [1665, 2238, 67],
+      "unnamed": [1665, 2238, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 12,
@@ -13259,12 +13324,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 122],
         "unit_voice_setting_slot": [0, 0, 122],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 121]
       },
-      "unnamed": [1508, 1666, 67],
+      "unnamed": [1508, 1666, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -13299,12 +13365,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 16],
         "unit_voice_setting_slot": [0, 0, 16],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 15]
       },
-      "unnamed": [436, 444, 64],
+      "unnamed": [436, 444, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -13341,12 +13408,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 43],
         "unit_voice_setting_slot": [0, 0, 43],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 42]
       },
-      "unnamed": [666, 800, 67],
+      "unnamed": [666, 800, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -13380,12 +13448,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 305],
         "unit_voice_setting_slot": [0, 0, 305],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 304]
       },
-      "unnamed": [3167, 4009, 89],
+      "unnamed": [3167, 4009, 86],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -13422,12 +13491,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 383],
         "unit_voice_setting_slot": [0, 0, 383],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 382]
       },
-      "unnamed": [3338, 4252, 75],
+      "unnamed": [3338, 4252, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -13470,12 +13540,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 288],
         "unit_voice_setting_slot": [0, 0, 288],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 287]
       },
-      "unnamed": [3946, 4643, 67],
+      "unnamed": [3946, 4643, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -13515,12 +13586,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 207],
         "unit_voice_setting_slot": [0, 0, 207],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 206]
       },
-      "unnamed": [1855, 2298, 67],
+      "unnamed": [1855, 2298, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -13554,12 +13626,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 35],
         "unit_voice_setting_slot": [0, 0, 35],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 34]
       },
-      "unnamed": [704, 724, 64],
+      "unnamed": [704, 724, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -13593,12 +13666,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 214],
         "unit_voice_setting_slot": [0, 0, 214],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 213]
       },
-      "unnamed": [1595, 2239, 71],
+      "unnamed": [1595, 2239, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -13639,12 +13713,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 169],
         "unit_voice_setting_slot": [0, 0, 169],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 168]
       },
-      "unnamed": [1359, 1771, 75],
+      "unnamed": [1359, 1771, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -13680,12 +13755,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 144],
         "unit_voice_setting_slot": [0, 0, 144],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 143]
       },
-      "unnamed": [1643, 1825, 87],
+      "unnamed": [1643, 1825, 84],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 32,
@@ -13719,12 +13795,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 9],
         "unit_voice_setting_slot": [0, 0, 9],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 8]
       },
-      "unnamed": [468, 501, 64],
+      "unnamed": [468, 501, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -13761,12 +13838,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 94],
         "unit_voice_setting_slot": [0, 0, 94],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 93]
       },
-      "unnamed": [1083, 1304, 64],
+      "unnamed": [1083, 1304, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -13805,12 +13883,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 108],
         "unit_voice_setting_slot": [0, 0, 108],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 107]
       },
-      "unnamed": [1209, 1490, 64],
+      "unnamed": [1209, 1490, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -13845,12 +13924,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 28],
         "unit_voice_setting_slot": [0, 0, 28],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 27]
       },
-      "unnamed": [669, 762, 64],
+      "unnamed": [669, 762, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -13884,12 +13964,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 24],
         "unit_voice_setting_slot": [0, 0, 24],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 23]
       },
-      "unnamed": [645, 701, 64],
+      "unnamed": [645, 701, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -13924,12 +14005,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 7],
         "unit_voice_setting_slot": [0, 0, 7],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 6]
       },
-      "unnamed": [502, 512, 64],
+      "unnamed": [502, 512, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -13978,12 +14060,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 4],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 180],
         "unit_voice_setting_slot": [0, 0, 180],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 179]
       },
-      "unnamed": [2456, 2689, 75],
+      "unnamed": [2456, 2689, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -14034,12 +14117,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 10],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 618],
         "unit_voice_setting_slot": [0, 0, 618],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 617]
       },
-      "unnamed": [5849, 7133, 87],
+      "unnamed": [5849, 7133, 84],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -14089,12 +14173,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 454],
         "unit_voice_setting_slot": [0, 0, 454],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 453]
       },
-      "unnamed": [3153, 4298, 68],
+      "unnamed": [3153, 4298, 65],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -14136,12 +14221,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 156],
         "unit_voice_setting_slot": [0, 0, 156],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 155]
       },
-      "unnamed": [1383, 1776, 64],
+      "unnamed": [1383, 1776, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 24,
@@ -14190,12 +14276,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 157],
         "unit_voice_setting_slot": [0, 0, 157],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 156]
       },
-      "unnamed": [2088, 2295, 71],
+      "unnamed": [2088, 2295, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -14231,12 +14318,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 78],
         "unit_voice_setting_slot": [0, 0, 78],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 77]
       },
-      "unnamed": [1326, 1527, 67],
+      "unnamed": [1326, 1527, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -14271,12 +14359,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 37],
         "unit_voice_setting_slot": [0, 0, 37],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 36]
       },
-      "unnamed": [622, 694, 64],
+      "unnamed": [622, 694, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -14310,12 +14399,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 90],
         "unit_voice_setting_slot": [0, 0, 90],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 89]
       },
-      "unnamed": [992, 1195, 67],
+      "unnamed": [992, 1195, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 15,
@@ -14349,12 +14439,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [532, 555, 64],
+      "unnamed": [532, 555, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -14394,12 +14485,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 251],
         "unit_voice_setting_slot": [0, 0, 251],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 250]
       },
-      "unnamed": [2261, 2872, 67],
+      "unnamed": [2261, 2872, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -14438,12 +14530,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 179],
         "unit_voice_setting_slot": [0, 0, 179],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 178]
       },
-      "unnamed": [2102, 2419, 67],
+      "unnamed": [2102, 2419, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -14485,12 +14578,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 122],
         "unit_voice_setting_slot": [0, 0, 122],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 121]
       },
-      "unnamed": [1441, 1673, 67],
+      "unnamed": [1441, 1673, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -14532,12 +14626,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 125],
         "unit_voice_setting_slot": [0, 0, 125],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 124]
       },
-      "unnamed": [1026, 1296, 75],
+      "unnamed": [1026, 1296, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -14581,12 +14676,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 138],
         "unit_voice_setting_slot": [0, 0, 138],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 137]
       },
-      "unnamed": [1788, 2121, 71],
+      "unnamed": [1788, 2121, 68],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 30,
@@ -14625,12 +14721,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 61],
         "unit_voice_setting_slot": [0, 0, 61],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 60]
       },
-      "unnamed": [877, 1008, 75],
+      "unnamed": [877, 1008, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -14665,12 +14762,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [463, 467, 64],
+      "unnamed": [463, 467, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -14706,12 +14804,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 57],
         "unit_voice_setting_slot": [0, 0, 57],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 56]
       },
-      "unnamed": [709, 849, 64],
+      "unnamed": [709, 849, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -14746,12 +14845,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 87],
         "unit_voice_setting_slot": [0, 0, 87],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 86]
       },
-      "unnamed": [1256, 1456, 75],
+      "unnamed": [1256, 1456, 72],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 24,
@@ -14785,12 +14885,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 27],
         "unit_voice_setting_slot": [0, 0, 27],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 26]
       },
-      "unnamed": [623, 680, 68],
+      "unnamed": [623, 680, 65],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -14828,12 +14929,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 186],
         "unit_voice_setting_slot": [0, 0, 186],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 185]
       },
-      "unnamed": [1965, 2389, 67],
+      "unnamed": [1965, 2389, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 28,
@@ -14868,12 +14970,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 9],
         "unit_voice_setting_slot": [0, 0, 9],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 8]
       },
-      "unnamed": [658, 658, 67],
+      "unnamed": [658, 658, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -14911,12 +15014,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 80],
         "unit_voice_setting_slot": [0, 0, 80],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 79]
       },
-      "unnamed": [911, 1057, 67],
+      "unnamed": [911, 1057, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -14956,12 +15060,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 38],
         "unit_voice_setting_slot": [0, 0, 38],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 37]
       },
-      "unnamed": [807, 864, 64],
+      "unnamed": [807, 864, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 16,
@@ -14997,12 +15102,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 55],
         "unit_voice_setting_slot": [0, 0, 55],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 54]
       },
-      "unnamed": [845, 957, 64],
+      "unnamed": [845, 957, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -15041,12 +15147,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 150],
         "unit_voice_setting_slot": [0, 0, 150],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 149]
       },
-      "unnamed": [2744, 2866, 75],
+      "unnamed": [2744, 2866, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -15085,12 +15192,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 31],
         "unit_voice_setting_slot": [0, 0, 31],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 30]
       },
-      "unnamed": [828, 911, 67],
+      "unnamed": [828, 911, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15129,12 +15237,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 100],
         "unit_voice_setting_slot": [0, 0, 100],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 99]
       },
-      "unnamed": [1190, 1407, 67],
+      "unnamed": [1190, 1407, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15173,12 +15282,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 81],
         "unit_voice_setting_slot": [0, 0, 81],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 80]
       },
-      "unnamed": [1255, 1459, 69],
+      "unnamed": [1255, 1459, 66],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15211,12 +15321,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [531, 503, 64],
+      "unnamed": [531, 503, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -15248,12 +15359,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [531, 503, 64],
+      "unnamed": [531, 503, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -15285,12 +15397,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [531, 503, 64],
+      "unnamed": [531, 503, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -15322,12 +15435,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 49],
         "unit_voice_setting_slot": [0, 0, 49],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 48]
       },
-      "unnamed": [972, 997, 67],
+      "unnamed": [972, 997, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -15362,12 +15476,13 @@
         "town_site_x": [0, 0, 2],
         "town_site_y": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 115],
         "unit_voice_setting_slot": [0, 0, 115],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 114]
       },
-      "unnamed": [1241, 1607, 75],
+      "unnamed": [1241, 1607, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15403,12 +15518,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [453, 427, 64],
+      "unnamed": [453, 427, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -15441,12 +15557,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 72],
         "unit_voice_setting_slot": [0, 0, 72],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 71]
       },
-      "unnamed": [689, 788, 64],
+      "unnamed": [689, 788, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -15479,12 +15596,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 54],
         "unit_voice_setting_slot": [0, 0, 54],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 53]
       },
-      "unnamed": [522, 649, 64],
+      "unnamed": [522, 649, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -15516,12 +15634,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 17],
         "unit_voice_setting_slot": [0, 0, 17],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 16]
       },
-      "unnamed": [505, 476, 64],
+      "unnamed": [505, 476, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -15553,12 +15672,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 12],
         "unit_voice_setting_slot": [0, 0, 12],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 11]
       },
-      "unnamed": [502, 478, 64],
+      "unnamed": [502, 478, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -15590,12 +15710,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 18],
         "unit_voice_setting_slot": [0, 0, 18],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 17]
       },
-      "unnamed": [536, 526, 64],
+      "unnamed": [536, 526, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -15632,12 +15753,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 221],
         "unit_voice_setting_slot": [0, 0, 221],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 220]
       },
-      "unnamed": [2050, 2635, 64],
+      "unnamed": [2050, 2635, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15672,12 +15794,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 22],
         "unit_voice_setting_slot": [0, 0, 22],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 21]
       },
-      "unnamed": [575, 614, 64],
+      "unnamed": [575, 614, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -15714,12 +15837,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 83],
         "unit_voice_setting_slot": [0, 0, 83],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 82]
       },
-      "unnamed": [1018, 1182, 64],
+      "unnamed": [1018, 1182, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 16,
@@ -15756,12 +15880,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 64],
         "unit_voice_setting_slot": [0, 0, 64],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 63]
       },
-      "unnamed": [1477, 1577, 67],
+      "unnamed": [1477, 1577, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -15798,12 +15923,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 403],
         "unit_voice_setting_slot": [0, 0, 403],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 402]
       },
-      "unnamed": [3491, 4312, 64],
+      "unnamed": [3491, 4312, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -15845,12 +15971,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 56],
         "unit_voice_setting_slot": [0, 0, 56],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 55]
       },
-      "unnamed": [889, 936, 72],
+      "unnamed": [889, 936, 69],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -15886,12 +16013,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 248],
         "unit_voice_setting_slot": [0, 0, 248],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 247]
       },
-      "unnamed": [1447, 2081, 64],
+      "unnamed": [1447, 2081, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -15929,12 +16057,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 40],
         "unit_voice_setting_slot": [0, 0, 40],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 39]
       },
-      "unnamed": [539, 611, 64],
+      "unnamed": [539, 611, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -15968,12 +16097,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 28],
         "unit_voice_setting_slot": [0, 0, 28],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 27]
       },
-      "unnamed": [552, 635, 64],
+      "unnamed": [552, 635, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -16011,12 +16141,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 29],
         "unit_voice_setting_slot": [0, 0, 29],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 28]
       },
-      "unnamed": [646, 708, 64],
+      "unnamed": [646, 708, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -16050,12 +16181,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 3],
         "unit_voice_setting_slot": [0, 0, 3],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 2]
       },
-      "unnamed": [449, 443, 64],
+      "unnamed": [449, 443, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -16089,12 +16221,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [444, 418, 64],
+      "unnamed": [444, 418, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -16131,12 +16264,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 9, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 74],
         "unit_voice_setting_slot": [0, 0, 74],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 73]
       },
-      "unnamed": [1119, 1299, 67],
+      "unnamed": [1119, 1299, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -16171,12 +16305,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 9, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 32],
         "unit_voice_setting_slot": [0, 0, 32],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 31]
       },
-      "unnamed": [657, 681, 64],
+      "unnamed": [657, 681, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -16217,12 +16352,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 33],
         "unit_voice_setting_slot": [0, 0, 33],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 32]
       },
-      "unnamed": [704, 778, 64],
+      "unnamed": [704, 778, 61],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 6,
@@ -16257,12 +16393,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 46],
         "unit_voice_setting_slot": [0, 0, 46],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 45]
       },
-      "unnamed": [854, 880, 64],
+      "unnamed": [854, 880, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -16291,12 +16428,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 3],
         "unit_voice_setting_slot": [0, 0, 3],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 2]
       },
-      "unnamed": [331, 355, 35],
+      "unnamed": [331, 355, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -16333,12 +16471,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [1, 15, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 23],
         "unit_voice_setting_slot": [0, 0, 23],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 22]
       },
-      "unnamed": [634, 688, 64],
+      "unnamed": [634, 688, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -16372,12 +16511,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [847, 813, 67],
+      "unnamed": [847, 813, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -16410,12 +16550,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [656, 673, 64],
+      "unnamed": [656, 673, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -16455,12 +16596,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 37],
         "unit_voice_setting_slot": [0, 0, 37],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 36]
       },
-      "unnamed": [753, 857, 64],
+      "unnamed": [753, 857, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 17,
@@ -16494,12 +16636,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [557, 547, 64],
+      "unnamed": [557, 547, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -16533,12 +16676,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 44],
         "unit_voice_setting_slot": [0, 0, 44],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 43]
       },
-      "unnamed": [876, 911, 64],
+      "unnamed": [876, 911, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -16577,12 +16721,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [1, 12, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 37],
         "unit_voice_setting_slot": [0, 0, 37],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 36]
       },
-      "unnamed": [903, 990, 67],
+      "unnamed": [903, 990, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -16619,12 +16764,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [867, 809, 67],
+      "unnamed": [867, 809, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -16662,12 +16808,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 37],
         "unit_voice_setting_slot": [0, 0, 37],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 36]
       },
-      "unnamed": [874, 919, 67],
+      "unnamed": [874, 919, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -16697,12 +16844,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 3],
         "unit_voice_setting_slot": [0, 0, 3],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 2]
       },
-      "unnamed": [331, 358, 35],
+      "unnamed": [331, 358, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -16736,12 +16884,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 47],
         "unit_voice_setting_slot": [0, 0, 47],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 46]
       },
-      "unnamed": [912, 972, 64],
+      "unnamed": [912, 972, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -16771,12 +16920,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [621, 569, 64],
+      "unnamed": [621, 569, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -16806,12 +16956,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [645, 589, 64],
+      "unnamed": [645, 589, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -16841,12 +16992,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [645, 589, 64],
+      "unnamed": [645, 589, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -16876,12 +17028,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 9],
         "unit_voice_setting_slot": [0, 0, 9],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 8]
       },
-      "unnamed": [597, 549, 64],
+      "unnamed": [597, 549, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -16911,12 +17064,13 @@
         "stage_result": [1, 3, 0],
         "story_event_flags": [0, 2, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 20],
         "unit_voice_setting_slot": [0, 0, 20],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 19]
       },
-      "unnamed": [414, 372, 68],
+      "unnamed": [414, 372, 65],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -16950,12 +17104,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [2, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 53],
         "unit_voice_setting_slot": [0, 0, 53],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 52]
       },
-      "unnamed": [745, 812, 64],
+      "unnamed": [745, 812, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -16990,12 +17145,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 3],
         "unit_voice_setting_slot": [0, 0, 3],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 2]
       },
-      "unnamed": [506, 472, 69],
+      "unnamed": [506, 472, 66],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -17028,12 +17184,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 4],
         "unit_voice_setting_slot": [0, 0, 4],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 3]
       },
-      "unnamed": [433, 415, 64],
+      "unnamed": [433, 415, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -17068,12 +17225,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [543, 565, 71],
+      "unnamed": [543, 565, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -17107,12 +17265,13 @@
         "stage_result": [7, 21, 0],
         "story_event_flags": [0, 7, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 72],
         "unit_voice_setting_slot": [0, 0, 72],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 71]
       },
-      "unnamed": [702, 764, 64],
+      "unnamed": [702, 764, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -17150,12 +17309,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 60],
         "unit_voice_setting_slot": [0, 0, 60],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 59]
       },
-      "unnamed": [1347, 1450, 71],
+      "unnamed": [1347, 1450, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -17190,12 +17350,13 @@
         "stage_result": [11, 33, 0],
         "story_event_flags": [35, 26, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 56],
         "unit_voice_setting_slot": [0, 0, 56],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 55]
       },
-      "unnamed": [625, 655, 76],
+      "unnamed": [625, 655, 73],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -17236,12 +17397,13 @@
         "stage_result": [12, 36, 0],
         "story_event_flags": [20, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 34],
         "unit_voice_setting_slot": [0, 0, 34],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 33]
       },
-      "unnamed": [719, 881, 64],
+      "unnamed": [719, 881, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -17276,12 +17438,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [18, 28, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 28],
         "unit_voice_setting_slot": [0, 0, 28],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 27]
       },
-      "unnamed": [453, 715, 35],
+      "unnamed": [453, 715, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -17323,12 +17486,13 @@
         "stage_result": [12, 36, 0],
         "story_event_flags": [2, 12, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 30],
         "unit_voice_setting_slot": [0, 0, 30],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 29]
       },
-      "unnamed": [661, 766, 64],
+      "unnamed": [661, 766, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -17361,12 +17525,13 @@
         "stage_result": [14, 42, 0],
         "story_event_flags": [4, 16, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [439, 648, 35],
+      "unnamed": [439, 648, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -17397,12 +17562,13 @@
         "stage_result": [16, 48, 0],
         "story_event_flags": [6, 20, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 17],
         "unit_voice_setting_slot": [0, 0, 17],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 16]
       },
-      "unnamed": [473, 737, 35],
+      "unnamed": [473, 737, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -17433,12 +17599,13 @@
         "stage_result": [11, 33, 0],
         "story_event_flags": [5, 16, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 10],
         "unit_voice_setting_slot": [0, 0, 10],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 9]
       },
-      "unnamed": [358, 418, 35],
+      "unnamed": [358, 418, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -17472,12 +17639,13 @@
         "stage_result": [9, 27, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 41],
         "unit_voice_setting_slot": [0, 0, 41],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 40]
       },
-      "unnamed": [701, 717, 72],
+      "unnamed": [701, 717, 69],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -17511,12 +17679,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 8],
         "unit_voice_setting_slot": [0, 0, 8],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 7]
       },
-      "unnamed": [470, 457, 64],
+      "unnamed": [470, 457, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -17549,12 +17718,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 9],
         "unit_voice_setting_slot": [0, 0, 9],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 8]
       },
-      "unnamed": [547, 522, 64],
+      "unnamed": [547, 522, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -17588,12 +17758,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 30],
         "unit_voice_setting_slot": [0, 0, 30],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 29]
       },
-      "unnamed": [929, 893, 67],
+      "unnamed": [929, 893, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -17627,12 +17798,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 16],
         "unit_voice_setting_slot": [0, 0, 16],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 15]
       },
-      "unnamed": [495, 498, 64],
+      "unnamed": [495, 498, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -17663,12 +17835,13 @@
         "stage_result": [9, 27, 0],
         "story_event_flags": [1, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 38],
         "unit_voice_setting_slot": [0, 0, 38],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 37]
       },
-      "unnamed": [569, 614, 64],
+      "unnamed": [569, 614, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -17702,12 +17875,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 12],
         "unit_voice_setting_slot": [0, 0, 12],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 11]
       },
-      "unnamed": [604, 613, 64],
+      "unnamed": [604, 613, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 12,
@@ -17748,12 +17922,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [2, 17, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 17],
         "unit_voice_setting_slot": [0, 0, 17],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 16]
       },
-      "unnamed": [566, 591, 64],
+      "unnamed": [566, 591, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -17790,12 +17965,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 16],
         "unit_voice_setting_slot": [0, 0, 16],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 15]
       },
-      "unnamed": [468, 484, 64],
+      "unnamed": [468, 484, 61],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 6,
@@ -17827,12 +18003,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [2, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 13],
         "unit_voice_setting_slot": [0, 0, 13],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 12]
       },
-      "unnamed": [429, 441, 64],
+      "unnamed": [429, 441, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -17869,12 +18046,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 18],
         "unit_voice_setting_slot": [0, 0, 18],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 17]
       },
-      "unnamed": [614, 623, 67],
+      "unnamed": [614, 623, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -17912,12 +18090,13 @@
         "stage_result": [12, 36, 0],
         "story_event_flags": [2, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 15],
         "unit_voice_setting_slot": [0, 0, 15],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 14]
       },
-      "unnamed": [525, 572, 64],
+      "unnamed": [525, 572, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -17949,12 +18128,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -17986,12 +18166,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18023,12 +18204,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18060,12 +18242,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18097,12 +18280,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [501, 477, 64],
+      "unnamed": [501, 477, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -18134,12 +18318,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [501, 477, 64],
+      "unnamed": [501, 477, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -18171,12 +18356,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [501, 477, 64],
+      "unnamed": [501, 477, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -18208,12 +18394,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [501, 477, 64],
+      "unnamed": [501, 477, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -18245,12 +18432,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [501, 477, 64],
+      "unnamed": [501, 477, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -18282,12 +18470,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18319,12 +18508,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18356,12 +18546,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [525, 499, 64],
+      "unnamed": [525, 499, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18393,12 +18584,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 2],
         "unit_voice_setting_slot": [0, 0, 2],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 1]
       },
-      "unnamed": [429, 411, 64],
+      "unnamed": [429, 411, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -18434,12 +18626,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [1, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 34],
         "unit_voice_setting_slot": [0, 0, 34],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 33]
       },
-      "unnamed": [785, 853, 67],
+      "unnamed": [785, 853, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -18477,12 +18670,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 9],
         "unit_voice_setting_slot": [0, 0, 9],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 8]
       },
-      "unnamed": [455, 495, 64],
+      "unnamed": [455, 495, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -18516,12 +18710,13 @@
         "stage_result": [12, 36, 0],
         "story_event_flags": [2, 12, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 33],
         "unit_voice_setting_slot": [0, 0, 33],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 32]
       },
-      "unnamed": [821, 850, 67],
+      "unnamed": [821, 850, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -18568,12 +18763,13 @@
         "story_event_flags": [0, 11, 0],
         "unit_canonical_character_id": [0, 0, 4],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 26],
         "unit_voice_setting_slot": [0, 0, 26],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 25]
       },
-      "unnamed": [936, 894, 67],
+      "unnamed": [936, 894, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 22,
@@ -18613,12 +18809,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 26],
         "unit_voice_setting_slot": [0, 0, 26],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 25]
       },
-      "unnamed": [594, 624, 64],
+      "unnamed": [594, 624, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -18649,12 +18846,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [337, 374, 35],
+      "unnamed": [337, 374, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -18721,12 +18919,13 @@
         "stage_result": [9, 27, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 13],
         "unit_voice_setting_slot": [0, 0, 13],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 12]
       },
-      "unnamed": [619, 584, 64],
+      "unnamed": [619, 584, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -18756,12 +18955,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [645, 589, 64],
+      "unnamed": [645, 589, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -18794,12 +18994,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 15, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [625, 576, 64],
+      "unnamed": [625, 576, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 13,
@@ -18832,12 +19033,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 14, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 8],
         "unit_voice_setting_slot": [0, 0, 8],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 7]
       },
-      "unnamed": [529, 495, 64],
+      "unnamed": [529, 495, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -18870,12 +19072,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 20, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 11],
         "unit_voice_setting_slot": [0, 0, 11],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 10]
       },
-      "unnamed": [645, 589, 64],
+      "unnamed": [645, 589, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -18952,12 +19155,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [4, 18, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 22],
         "unit_voice_setting_slot": [0, 0, 22],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 21]
       },
-      "unnamed": [894, 883, 67],
+      "unnamed": [894, 883, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 15,
@@ -18998,12 +19202,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [4, 13, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 60],
         "unit_voice_setting_slot": [0, 0, 60],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 59]
       },
-      "unnamed": [945, 999, 71],
+      "unnamed": [945, 999, 68],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 17,
@@ -19042,12 +19247,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 18],
         "unit_voice_setting_slot": [0, 0, 18],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 17]
       },
-      "unnamed": [486, 509, 64],
+      "unnamed": [486, 509, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -19083,12 +19289,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [499, 582, 64],
+      "unnamed": [499, 582, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -19124,12 +19331,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [2, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 54],
         "unit_voice_setting_slot": [0, 0, 54],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 53]
       },
-      "unnamed": [738, 843, 67],
+      "unnamed": [738, 843, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 9,
@@ -19166,12 +19374,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [3, 12, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 33],
         "unit_voice_setting_slot": [0, 0, 33],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 32]
       },
-      "unnamed": [778, 778, 71],
+      "unnamed": [778, 778, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -19206,12 +19415,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 19],
         "unit_voice_setting_slot": [0, 0, 19],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 18]
       },
-      "unnamed": [536, 556, 67],
+      "unnamed": [536, 556, 64],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -19249,12 +19459,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 11, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 34],
         "unit_voice_setting_slot": [0, 0, 34],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 33]
       },
-      "unnamed": [744, 859, 64],
+      "unnamed": [744, 859, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 15,
@@ -19288,12 +19499,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 12, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 18],
         "unit_voice_setting_slot": [0, 0, 18],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 17]
       },
-      "unnamed": [550, 551, 64],
+      "unnamed": [550, 551, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -19327,12 +19539,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 14],
         "unit_voice_setting_slot": [0, 0, 14],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 13]
       },
-      "unnamed": [489, 498, 64],
+      "unnamed": [489, 498, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -19364,12 +19577,13 @@
         "stage_result": [10, 30, 0],
         "story_event_flags": [0, 10, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 7],
         "unit_voice_setting_slot": [0, 0, 7],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 6]
       },
-      "unnamed": [375, 526, 35],
+      "unnamed": [375, 526, 32],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -19404,12 +19618,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 20],
         "unit_voice_setting_slot": [0, 0, 20],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 19]
       },
-      "unnamed": [942, 918, 64],
+      "unnamed": [942, 918, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 23,
@@ -19440,12 +19655,13 @@
         "stage_result": [20, 60, 0],
         "story_event_flags": [13, 34, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [955, 929, 64],
+      "unnamed": [955, 929, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 24,
@@ -19476,12 +19692,13 @@
         "stage_result": [20, 60, 0],
         "story_event_flags": [16, 38, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 21],
         "unit_voice_setting_slot": [0, 0, 21],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 20]
       },
-      "unnamed": [955, 929, 64],
+      "unnamed": [955, 929, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 24,
@@ -19512,12 +19729,13 @@
         "stage_result": [16, 48, 0],
         "story_event_flags": [6, 30, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 15],
         "unit_voice_setting_slot": [0, 0, 15],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 14]
       },
-      "unnamed": [783, 755, 64],
+      "unnamed": [783, 755, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -19617,12 +19835,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 94],
         "unit_voice_setting_slot": [0, 0, 94],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 93]
       },
-      "unnamed": [1065, 1351, 64],
+      "unnamed": [1065, 1351, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -19655,12 +19874,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 47],
         "unit_voice_setting_slot": [0, 0, 47],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 46]
       },
-      "unnamed": [587, 660, 64],
+      "unnamed": [587, 660, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -19693,12 +19913,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 93],
         "unit_voice_setting_slot": [0, 0, 93],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 92]
       },
-      "unnamed": [700, 840, 64],
+      "unnamed": [700, 840, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -19748,12 +19969,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 187],
         "unit_voice_setting_slot": [0, 0, 187],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 186]
       },
-      "unnamed": [2410, 2786, 67],
+      "unnamed": [2410, 2786, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -19789,12 +20011,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [529, 520, 71],
+      "unnamed": [529, 520, 68],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 18,
@@ -19829,12 +20052,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 169],
         "unit_voice_setting_slot": [0, 0, 169],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 168]
       },
-      "unnamed": [1539, 2021, 69],
+      "unnamed": [1539, 2021, 66],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 20,
@@ -19870,12 +20094,13 @@
         "town_site_x": [0, 0, 3],
         "town_site_y": [0, 0, 3],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 133],
         "unit_voice_setting_slot": [0, 0, 133],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 132]
       },
-      "unnamed": [1769, 2089, 71],
+      "unnamed": [1769, 2089, 68],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -19910,12 +20135,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 120],
         "unit_voice_setting_slot": [0, 0, 120],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 119]
       },
-      "unnamed": [1500, 1828, 67],
+      "unnamed": [1500, 1828, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
@@ -19960,12 +20186,13 @@
         "town_site_y": [0, 0, 1],
         "unit_canonical_character_id": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 225],
         "unit_voice_setting_slot": [0, 0, 225],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 224]
       },
-      "unnamed": [1494, 2120, 64],
+      "unnamed": [1494, 2120, 61],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 14,
@@ -20001,12 +20228,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 6],
         "unit_voice_setting_slot": [0, 0, 6],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 5]
       },
-      "unnamed": [597, 542, 69],
+      "unnamed": [597, 542, 66],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -20041,12 +20269,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 122],
         "unit_voice_setting_slot": [0, 0, 122],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 121]
       },
-      "unnamed": [1305, 1513, 73],
+      "unnamed": [1305, 1513, 70],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -20086,12 +20315,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 114],
         "unit_voice_setting_slot": [0, 0, 114],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 113]
       },
-      "unnamed": [1195, 1479, 85],
+      "unnamed": [1195, 1479, 82],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -20126,12 +20356,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 5],
         "unit_voice_setting_slot": [0, 0, 5],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 4]
       },
-      "unnamed": [770, 647, 69],
+      "unnamed": [770, 647, 66],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 14,
@@ -20165,12 +20396,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 31],
         "unit_voice_setting_slot": [0, 0, 31],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 30]
       },
-      "unnamed": [700, 740, 71],
+      "unnamed": [700, 740, 68],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 11,
@@ -20204,12 +20436,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 58],
         "unit_voice_setting_slot": [0, 0, 58],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 57]
       },
-      "unnamed": [757, 848, 69],
+      "unnamed": [757, 848, 66],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 8,
@@ -20248,12 +20481,13 @@
         "town_site_x": [0, 0, 3],
         "town_site_y": [0, 0, 3],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 150],
         "unit_voice_setting_slot": [0, 0, 150],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 149]
       },
-      "unnamed": [1502, 1970, 75],
+      "unnamed": [1502, 1970, 72],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -20287,12 +20521,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 39],
         "unit_voice_setting_slot": [0, 0, 39],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 38]
       },
-      "unnamed": [597, 651, 64],
+      "unnamed": [597, 651, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -20325,12 +20560,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 31],
         "unit_voice_setting_slot": [0, 0, 31],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 30]
       },
-      "unnamed": [544, 593, 64],
+      "unnamed": [544, 593, 61],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -20362,12 +20598,13 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 149],
         "unit_voice_setting_slot": [0, 0, 149],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 148]
       },
-      "unnamed": [1558, 1864, 67],
+      "unnamed": [1558, 1864, 64],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
@@ -20401,12 +20638,13 @@
         "town_site_x": [0, 0, 2],
         "town_site_y": [0, 0, 2],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 13],
         "unit_voice_setting_slot": [0, 0, 13],
         "viewed_scene_flags": [0, 0, 2],
         "voice_suppressed": [0, 0, 12]
       },
-      "unnamed": [377, 381, 45],
+      "unnamed": [377, 381, 42],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -20915,7 +21153,6 @@
         "stage_enemy_movement_routine_set_ids": [0, 0, 1],
         "unit_auto_level_scale_divisor": [0, 0, 1],
         "unit_base_stats": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6],
         "unit_element_resistance_levels": [0, 0, 1],
         "unit_graphic_asset_ids": [0, 0, 1],
         "unit_initial_class_titles": [0, 0, 1],
@@ -20926,7 +21163,7 @@
         "unit_starting_level": [0, 0, 7],
         "unit_stat_growth_rates": [0, 0, 1]
       },
-      "unnamed": [14, 0, 4]
+      "unnamed": [14, 0, 10]
     },
     "SETEQUIP.BIN": {
       "id": 17508,
@@ -21639,11 +21876,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 65],
         "unit_voice_setting_slot": [0, 0, 65],
         "voice_suppressed": [0, 0, 64]
       },
-      "unnamed": [640, 707, 59],
+      "unnamed": [640, 707, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -21674,11 +21912,12 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 60],
         "unit_voice_setting_slot": [0, 0, 60],
         "voice_suppressed": [0, 0, 59]
       },
-      "unnamed": [805, 792, 59],
+      "unnamed": [805, 792, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -21708,11 +21947,12 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 72],
         "unit_voice_setting_slot": [0, 0, 72],
         "voice_suppressed": [0, 0, 71]
       },
-      "unnamed": [533, 617, 59],
+      "unnamed": [533, 617, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -21738,11 +21978,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 47],
         "unit_voice_setting_slot": [0, 0, 47],
         "voice_suppressed": [0, 0, 46]
       },
-      "unnamed": [472, 471, 59],
+      "unnamed": [472, 471, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 9,
@@ -21768,11 +22009,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 90],
         "unit_voice_setting_slot": [0, 0, 90],
         "voice_suppressed": [0, 0, 89]
       },
-      "unnamed": [570, 771, 59],
+      "unnamed": [570, 771, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -21799,11 +22041,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 63],
         "unit_voice_setting_slot": [0, 0, 63],
         "voice_suppressed": [0, 0, 62]
       },
-      "unnamed": [519, 696, 62],
+      "unnamed": [519, 696, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -21829,11 +22072,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 104],
         "unit_voice_setting_slot": [0, 0, 104],
         "voice_suppressed": [0, 0, 103]
       },
-      "unnamed": [614, 868, 59],
+      "unnamed": [614, 868, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -21860,11 +22104,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 106],
         "unit_voice_setting_slot": [0, 0, 106],
         "voice_suppressed": [0, 0, 105]
       },
-      "unnamed": [758, 1003, 62],
+      "unnamed": [758, 1003, 59],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 6,
@@ -21891,11 +22136,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 159],
         "unit_voice_setting_slot": [0, 0, 159],
         "voice_suppressed": [0, 0, 158]
       },
-      "unnamed": [718, 1020, 59],
+      "unnamed": [718, 1020, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -21921,11 +22167,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 44],
         "unit_voice_setting_slot": [0, 0, 44],
         "voice_suppressed": [0, 0, 43]
       },
-      "unnamed": [523, 582, 62],
+      "unnamed": [523, 582, 59],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 7,
@@ -21952,11 +22199,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 95],
         "unit_voice_setting_slot": [0, 0, 95],
         "voice_suppressed": [0, 0, 94]
       },
-      "unnamed": [624, 842, 59],
+      "unnamed": [624, 842, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 3,
@@ -21983,11 +22231,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 42],
         "unit_voice_setting_slot": [0, 0, 42],
         "voice_suppressed": [0, 0, 41]
       },
-      "unnamed": [453, 474, 59],
+      "unnamed": [453, 474, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -22013,11 +22262,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 85],
         "unit_voice_setting_slot": [0, 0, 85],
         "voice_suppressed": [0, 0, 84]
       },
-      "unnamed": [616, 727, 59],
+      "unnamed": [616, 727, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 10,
@@ -22043,11 +22293,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 66],
         "unit_voice_setting_slot": [0, 0, 66],
         "voice_suppressed": [0, 0, 65]
       },
-      "unnamed": [576, 619, 62],
+      "unnamed": [576, 619, 59],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -22074,11 +22325,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 91],
         "unit_voice_setting_slot": [0, 0, 91],
         "voice_suppressed": [0, 0, 90]
       },
-      "unnamed": [632, 712, 62],
+      "unnamed": [632, 712, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -22104,11 +22356,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 69],
         "unit_voice_setting_slot": [0, 0, 69],
         "voice_suppressed": [0, 0, 68]
       },
-      "unnamed": [551, 594, 59],
+      "unnamed": [551, 594, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22135,11 +22388,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 177],
         "unit_voice_setting_slot": [0, 0, 177],
         "voice_suppressed": [0, 0, 176]
       },
-      "unnamed": [741, 941, 59],
+      "unnamed": [741, 941, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22165,11 +22419,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 49],
         "unit_voice_setting_slot": [0, 0, 49],
         "voice_suppressed": [0, 0, 48]
       },
-      "unnamed": [491, 508, 62],
+      "unnamed": [491, 508, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 7,
@@ -22199,11 +22454,12 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 91],
         "unit_voice_setting_slot": [0, 0, 91],
         "voice_suppressed": [0, 0, 90]
       },
-      "unnamed": [666, 775, 59],
+      "unnamed": [666, 775, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 6,
@@ -22229,11 +22485,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 31],
         "unit_voice_setting_slot": [0, 0, 31],
         "voice_suppressed": [0, 0, 30]
       },
-      "unnamed": [425, 397, 59],
+      "unnamed": [425, 397, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22259,11 +22516,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 66],
         "unit_voice_setting_slot": [0, 0, 66],
         "voice_suppressed": [0, 0, 65]
       },
-      "unnamed": [496, 595, 59],
+      "unnamed": [496, 595, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22289,11 +22547,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 91],
         "unit_voice_setting_slot": [0, 0, 91],
         "voice_suppressed": [0, 0, 90]
       },
-      "unnamed": [558, 683, 59],
+      "unnamed": [558, 683, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22319,11 +22578,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 76],
         "unit_voice_setting_slot": [0, 0, 76],
         "voice_suppressed": [0, 0, 75]
       },
-      "unnamed": [640, 673, 62],
+      "unnamed": [640, 673, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 5,
@@ -22349,11 +22609,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 89],
         "unit_voice_setting_slot": [0, 0, 89],
         "voice_suppressed": [0, 0, 88]
       },
-      "unnamed": [572, 661, 59],
+      "unnamed": [572, 661, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22379,11 +22640,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 65],
         "unit_voice_setting_slot": [0, 0, 65],
         "voice_suppressed": [0, 0, 64]
       },
-      "unnamed": [712, 744, 62],
+      "unnamed": [712, 744, 59],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 8,
@@ -22409,11 +22671,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 61],
         "unit_voice_setting_slot": [0, 0, 61],
         "voice_suppressed": [0, 0, 60]
       },
-      "unnamed": [503, 545, 59],
+      "unnamed": [503, 545, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22439,11 +22702,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 61],
         "unit_voice_setting_slot": [0, 0, 61],
         "voice_suppressed": [0, 0, 60]
       },
-      "unnamed": [498, 557, 59],
+      "unnamed": [498, 557, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22469,11 +22733,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 236],
         "unit_voice_setting_slot": [0, 0, 236],
         "voice_suppressed": [0, 0, 235]
       },
-      "unnamed": [852, 1336, 59],
+      "unnamed": [852, 1336, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22499,11 +22764,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 62],
         "unit_voice_setting_slot": [0, 0, 62],
         "voice_suppressed": [0, 0, 61]
       },
-      "unnamed": [513, 613, 59],
+      "unnamed": [513, 613, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -22529,11 +22795,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 180],
         "unit_voice_setting_slot": [0, 0, 180],
         "voice_suppressed": [0, 0, 179]
       },
-      "unnamed": [757, 1063, 59],
+      "unnamed": [757, 1063, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22559,11 +22826,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 63],
         "unit_voice_setting_slot": [0, 0, 63],
         "voice_suppressed": [0, 0, 62]
       },
-      "unnamed": [501, 557, 59],
+      "unnamed": [501, 557, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 4,
@@ -22589,11 +22857,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 61],
         "unit_voice_setting_slot": [0, 0, 61],
         "voice_suppressed": [0, 0, 60]
       },
-      "unnamed": [499, 574, 59],
+      "unnamed": [499, 574, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22619,11 +22888,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 34],
         "unit_voice_setting_slot": [0, 0, 34],
         "voice_suppressed": [0, 0, 33]
       },
-      "unnamed": [428, 404, 59],
+      "unnamed": [428, 404, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22649,11 +22919,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 56],
         "unit_voice_setting_slot": [0, 0, 56],
         "voice_suppressed": [0, 0, 55]
       },
-      "unnamed": [488, 539, 59],
+      "unnamed": [488, 539, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22679,11 +22950,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 66],
         "unit_voice_setting_slot": [0, 0, 66],
         "voice_suppressed": [0, 0, 65]
       },
-      "unnamed": [504, 701, 59],
+      "unnamed": [504, 701, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -22711,11 +22983,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 89],
         "unit_voice_setting_slot": [0, 0, 89],
         "voice_suppressed": [0, 0, 88]
       },
-      "unnamed": [591, 790, 59],
+      "unnamed": [591, 790, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 4,
@@ -22746,11 +23019,12 @@
         "town_site_x": [0, 0, 1],
         "town_site_y": [0, 0, 1],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 29],
         "unit_voice_setting_slot": [0, 0, 29],
         "voice_suppressed": [0, 0, 28]
       },
-      "unnamed": [413, 451, 59],
+      "unnamed": [413, 451, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -22777,11 +23051,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 44],
         "unit_voice_setting_slot": [0, 0, 44],
         "voice_suppressed": [0, 0, 43]
       },
-      "unnamed": [447, 452, 59],
+      "unnamed": [447, 452, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22807,11 +23082,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 44],
         "unit_voice_setting_slot": [0, 0, 44],
         "voice_suppressed": [0, 0, 43]
       },
-      "unnamed": [412, 421, 59],
+      "unnamed": [412, 421, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -22837,11 +23113,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 61],
         "unit_voice_setting_slot": [0, 0, 61],
         "voice_suppressed": [0, 0, 60]
       },
-      "unnamed": [464, 592, 59],
+      "unnamed": [464, 592, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 5,
@@ -22868,11 +23145,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 68],
         "unit_voice_setting_slot": [0, 0, 68],
         "voice_suppressed": [0, 0, 67]
       },
-      "unnamed": [536, 645, 59],
+      "unnamed": [536, 645, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 2,
@@ -22900,11 +23178,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 65],
         "unit_voice_setting_slot": [0, 0, 65],
         "voice_suppressed": [0, 0, 64]
       },
-      "unnamed": [636, 798, 62],
+      "unnamed": [636, 798, 59],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -22931,11 +23210,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 43],
         "unit_voice_setting_slot": [0, 0, 43],
         "voice_suppressed": [0, 0, 42]
       },
-      "unnamed": [401, 393, 59],
+      "unnamed": [401, 393, 56],
       "waits": {
         "coroutine-resume": 2,
         "display-furigana": 1,
@@ -22962,11 +23242,12 @@
         "shared_loop_index": [25, 7, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 72],
         "unit_voice_setting_slot": [0, 0, 72],
         "voice_suppressed": [0, 0, 71]
       },
-      "unnamed": [568, 715, 66],
+      "unnamed": [568, 715, 63],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 15,
@@ -22992,11 +23273,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 63],
         "unit_voice_setting_slot": [0, 0, 63],
         "voice_suppressed": [0, 0, 62]
       },
-      "unnamed": [505, 595, 59],
+      "unnamed": [505, 595, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -23022,11 +23304,12 @@
         "shared_loop_index": [17, 5, 0],
         "shared_scratch_value": [1, 1, 0],
         "unit_speaker_names": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 3],
         "unit_voice_family_unit_ids": [0, 0, 92],
         "unit_voice_setting_slot": [0, 0, 92],
         "voice_suppressed": [0, 0, 91]
       },
-      "unnamed": [564, 687, 59],
+      "unnamed": [564, 687, 56],
       "waits": {
         "coroutine-resume": 2,
         "mark-frame-yield": 3,
@@ -23596,11 +23879,12 @@
         "town_site_x": [0, 0, 3],
         "town_site_y": [0, 0, 3],
         "unit_graphic_asset_ids": [0, 0, 2],
+        "unit_story_speaker_seen_flags": [0, 0, 2],
         "world_area_names": [0, 0, 1],
         "world_area_state_flags": [1, 0, 0],
         "world_area_travel_days": [0, 0, 1]
       },
-      "unnamed": [9, 11, 7],
+      "unnamed": [9, 11, 5],
       "waits": {
         "mark-frame-yield": 3,
         "sleep": 1

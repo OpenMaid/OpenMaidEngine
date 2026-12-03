@@ -1,0 +1,22 @@
+oms 1
+// A rule of SCJUMP's chain (AUTO puts it there). The first time the chain runs in town (scjump_context_id 10, with
+// G[0x3677] set, which TOWN sets and the stage list does not), while units 53 and 54 are not both in the party and
+// their scene has not played, it asks for MEET, as the game's own rules ask for a scene: the scene requested
+// (G[0x0] 1, the mode to come back to in G[0x2]), the walk of the chain ended, and the scene's decision, 0x2500, which
+// AUTO maps to MEET. TOWN then leaves for the scene dispatch, and MEET joins them and comes back to town.
+//
+// A save made with the mod's earlier JOIN, which joined them without a scene, has both in the party: the scene does
+// not play there.
+script "JOIN"
+use kamidori.globals
+
+    if scjump_context_id == 0xa && G[0x3677] == 0x1 && story_event_flags[0x2500] == 0x0 {
+        if (character_join_flags[0x35] & 0x1) == 0x0 || (character_join_flags[0x36] & 0x1) == 0x0 {
+            G[0x2] = G[0x0]
+            G[0x0] = 0x1
+            scjump_chain_pending = 0x0
+            scjump_decision_out = 0x2500
+            G[0x3208] = 0x0
+        }
+    }
+    exit

@@ -175,7 +175,7 @@ public sealed class BaseModTests : IDisposable
 
         using ModPackage kamidori = ShippedPackages.Open("kamidori-base")!;
         Assert.True(kamidori.BaseLayout!.TryGet("unit_condition_levels", out LayoutGlobal conditions));
-        Assert.Equal([null, 30], conditions.Dimensions);   // int[unit][30]: the row count is open
+        Assert.Equal([50, 30], conditions.Dimensions);     // int[50][30]: a row for each battle slot
         Assert.Equal(6, conditions.Columns["charm"]);
         Assert.True(kamidori.BaseLayout.TryGet("town_site_cursor_links", out LayoutGlobal links));
         Assert.Equal([30, 4], links.Dimensions);           // int[30x4]

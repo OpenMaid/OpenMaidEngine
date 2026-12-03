@@ -65,6 +65,7 @@ CORE_TESTS = (
     "test_entities_build.py",
     "test_reference_bundle.py",
     "test_launcher_icon_build.py",
+    "test_asset_recipe.py",
     "test_paths.py",
     "test_revision_diff.py",
     "test_decomp_pair_diff.py",
