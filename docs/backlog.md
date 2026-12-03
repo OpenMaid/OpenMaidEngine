@@ -548,11 +548,11 @@ still handled on their own. Each change should be behaviour-neutral and pass the
     player's profiles;
   - the steps that use Pillow have a C# form: the resampling, and `plate`'s text, drawn with an installed font.
 
-  The spec's open question: where the made assets live, in the package's `assets/` or in the profile, since the
-  mod library is shared between profiles. Notes toward that spec, not accepted, are
-  `superpowers/specs/2026-12-02-asset-recipes-notes.md` (2026-12-02): other uses (translations' region patches, content
-  mods reusing the game's art), generic steps with the author's own overlays in place of `plate` and `panel`, the
-  linker making the assets into a cache shared by profiles, and `[sources]` in `profile.toml`.
+  The design is `superpowers/specs/2026-12-03-asset-recipes-design.md`, a draft written 2026-12-03 and not accepted.
+  It starts from the notes `superpowers/specs/2026-12-02-asset-recipes-notes.md`. Its §12 lists the choices for the
+  user, and it departs from this item on two points: `[sources]` holds an install root, not a profile id, and no step
+  draws text (the author's overlay replaces `plate`). The made assets live in a store in each profile, made by the
+  engine's start.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the
