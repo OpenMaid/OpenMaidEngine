@@ -361,6 +361,18 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `terrain_type_names`). Classify each as a deliberate sub-view or a size error, since element names depend on it
   (OMS spec §11.3, §13). Kamidori's 43 were all one placement error, fixed on 2026-11-22: its three battle routine
   arrays sat one RTINIT bank too late (`kamidori-data-tables.md`, "Enemy AI routines").
+- **Kamidori's battle-slot arrays are sized by the unit table.** `vm-map/globals-kamidori.toml` types
+  `unit_skill_possessed_flags` (`0x548c8`) as `int[unit][1000]` and `unit_condition_levels`,
+  `unit_condition_remaining_turns` and `unit_condition_baseline_levels` (`0x60d44`, `0x61320`, `0x618fc`) as
+  `int[unit][30]`, and `[unit]` resolves to the unit table's 1000 records. Their scripts index them by battle slot, and
+  the addresses leave room for 50 rows each (`0x60d44 + 50 × 30 = 0x61320`). So the decompiler reaches past them: it
+  prints every unnamed cell up to about `0x148b08` as an element of `unit_skill_possessed_flags`, 238,924 times in
+  Kamidori's scripts (2026-12-02), the ADV layer cells at `0xfd435` and up among them
+  (`unit_skill_possessed_flags[0x2b3][0x35]`). A script that names one of them reads wrongly, which is why
+  `example.kamidori-crossover`'s MEET writes them as `G[…]`. The lint does not size a dimension a table names
+  (`globals_build.py`, `dims_of`), so it reports no overlap. Done when the four arrays have a battle-slot dimension of
+  50 rows, the derived files and the script index are rebuilt, Kamidori still rebuilds byte-identically, and the base
+  mod's version says whether a name a mod used went away.
 - **Compiler warnings.** Two of the five §8.2 warnings are missing: an implicit string↔number conversion, which needs
   a type checker, and an `atomic` body that contains a wait (OMS spec §8.2). The compiler reports the other three
   through `OmsWarning`: an opcode no corpus executes, a division by a constant zero, and a recursive call over bound
@@ -415,12 +427,10 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   withdrawal (its README, "Limits"). `example.kamidori-crossover` (2026-12-02, in `oms/examples/crossover/`) adds two
   partners to Kamidori's `unit` table at ids 53 and 54, picked by hand among the ids below 100 that UNITECH takes, with
   voice settings 33 and 34, profiles 60 and 61 and five class-change state columns, all picked by hand too: they join,
-  fight, level and save (`kamidori-data-tables.md`, "A partner a mod adds"). Done when a design
+  fight, level and save (`kamidori-data-tables.md`, "A partner a mod adds"). Its join scene, MEET, takes decision and
+  story flag 0x2500, picked by hand too among the ids no script of the game uses. Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
-- **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
-  Himegari only (`example.prologue`, gates 4 and 5). Done when a Kamidori scene mod, built on one of its append
-  scenes' skeletons, plays and saves on native AGE.
 - **Two mods' unpinned fragment locals share slots.** A fragment's unpinned `local` takes the first slot above the
   base's highest (`OmsCompiler` patch mode, `UsePatchBase`), and the applier keeps each plan's slots as compiled
   (`OmsPatchApplier`), so two mods patching one script get the same slots. If one mod's code runs while the other's

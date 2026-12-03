@@ -582,8 +582,26 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 - **Scene registry.** SCJUMP decision 0 already maps to SC0000. Writing a mod scene into
   `scjump_scene_script_resource_ids[0x0]` replaces the opening instead of preceding it. Pick the decision your
   scene belongs to.
-- **Untested.** No Kamidori save-capable scene mod has been tested yet ([the backlog](../../backlog.md)). Copy the
-  skeleton from one of Kamidori's own append scenes, and test saving on native AGE as well as in the port.
+- **A scene of your own.** Tested on the port and on native AGE (2026-12-02) with MEET, the join scene of
+  [example.kamidori-crossover](../../../oms/examples/crossover/example.kamidori-crossover/): it plays, a save made in
+  it loads back into it, and it does not play again. Kamidori's dispatch has both a registry and a chain, and a scene
+  uses both ([Kamidori's data tables](../../kamidori-data-tables.md), "Scene dispatch"):
+  - **Its decision.** Take a decision no script uses (the example takes `0x2500`) and write the scene into its row at
+    boot: `scjump_scene_script_resource_ids[<decision>] = asset "SCENE"`. SYSTEM4 enters the scene when
+    `scjump_decision_out` holds the decision, and marks `viewed_scene_flags[<decision>]` for a decision below 10000.
+  - **A rule that asks for it.** Add a rule script to `scjump_handler_chain`, as the example's `AUTO` does. A rule
+    asks for a scene as SCJUMP's own rules do: `G[0x2] = G[0x0]`, `G[0x0] = 0x1`, `scjump_chain_pending = 0x0`,
+    `scjump_decision_out = <decision>` and `G[0x3208] = 0x0`. The town walks the chain with `scjump_context_id` 10 and
+    `G[0x3677]` at 1; the stage list walks it with context 10 too, but `G[0x3677]` at 0.
+  - **The skeleton.** Copy everything but the content from one of the append scenes (the example copies `$3$SC2800`)
+    and change only `G[0x4f7]`, the scene's own id, to `asset "SCENE"`.
+  - **The content.** Start it with `story_event_flags[<decision>] = 0x1`, as the game's scenes mark themselves, and
+    make the rule test that flag. End it with the skeleton scene's return block, which goes back to the field, the
+    arena, a labyrinth, the town or the world map. A speaker is a unit id (`const シルフィーヌ = 0x35`), and a
+    picture is `asset "NAME"` in the ADV layer slot 2.
+  - **Cells to write as `G[…]`.** The decompiler prints the ADV layer cells (`0xfd435` and up) and other cells up to
+    about `0x148b08` as elements of `unit_skill_possessed_flags`, a registry error ([the backlog](../../backlog.md)).
+    Write such a cell by its address.
 - **Free cells.** The examples use the string cells `GS[0x9000]` and `GS[0x9001]` ([the kamidori-gate6
   example](../../../oms/examples/kamidori-gate6/)).
 
@@ -600,9 +618,10 @@ every append's. Each point lists both installs' scripts, which put it at the sam
 | [example.kamidori-random-dungeon](../../../oms/examples/mods/example.kamidori-random-dungeon/) | a larger mod: five new floors in ユイドラ鉱脈 whose layout is drawn anew each time the party sets out. A data file holds the stage list's entries and what every layout of a stage shares (its rules, backdrops and texts), a data kind of the mod's own holds what each floor is drawn from, and Lua draws a layout, keeps it in `maid.state` so a save holds its floor, and writes it at `kamidori.map.layered` and `kamidori.stage.layered`, with no `vm`. It marks a save made on a floor as needing it. Its README explains each part; the [kamidori-random-dungeon](../../../tools/drive/scenarios/port/kamidori-random-dungeon.steps) scenario drives a floor through the list, the party screen, the field, a save, a clear, a second layout and the save's load. Its data file's texts are Japanese and a text catalog gives their English, for a language the mod declares by its tag alone; the scenario's second visit runs in English |
 
 [example.kamidori-crossover](../../../oms/examples/crossover/example.kamidori-crossover/) adds two partners this way:
-姫狩りダンジョンマイスター's シルフィーヌ and コレット as units 53 and 54, who join the first time the party enters town,
-with voice settings, profiles and class changes of their own. Their pictures and voices are Himegari's, which no
-package may share, so its `recipe.toml` makes them from an installed Himegari; its README says how.
+姫狩りダンジョンマイスター's シルフィーヌ and コレット as units 53 and 54, who join in a scene of their own the first
+time the party enters town, with voice settings, profiles and class changes of their own. Their pictures and voices
+are Himegari's, which no package may share, so its `recipe.toml` makes them from an installed Himegari; its README
+says how.
 
 The Kamidori scenarios start from saves in the clean install's story: one in ウィルの工房 (the workshop) when
 シセティカ湖 has just opened, before the first visit to 蒼月の南湖畔, and two on 蒼月の南湖畔 (turns 1 and 5). Each

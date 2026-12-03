@@ -1,15 +1,15 @@
 omp = 1
 id = "example.kamidori-crossover"
 name = "Sylphine and Colette join (Kamidori, from Himegari)"
-version = "0.2.0"
-description = "姫狩りダンジョンマイスター's シルフィーヌ and コレット as partners in 神採りアルケミーマイスター: units 53 and 54, with their class changes, voice settings and profiles, and their pictures and voices made from an installed Himegari by recipe.toml. For experiment only: its assets are Himegari's and are never shared."
+version = "0.3.0"
+description = "姫狩りダンジョンマイスター's シルフィーヌ and コレット as partners in 神採りアルケミーマイスター: units 53 and 54, who join in a scene of their own, with their class changes, voice settings and profiles, and their pictures and voices made from an installed Himegari by recipe.toml. For experiment only: its assets are Himegari's and are never shared."
 
 [game]
 profile = "kamidori"
 target = "native"
 
 [scripts]
-names = ["AUTO", "JOIN", "CLASS", "PROFILE"]
+names = ["AUTO", "JOIN", "CLASS", "PROFILE", "MEET"]
 
 [assets]
 names = [
@@ -26,4 +26,5 @@ names = [
     "CS054AZA.AGF", "CS054AZB.AGF", "CS054AZC.AGF", "CS054AYA.AGF", "CA054AA.AGF", "CA054AB.AGF", "CA054AC.AGF",
     "CP054AA.AGF", "CP054AB.AGF", "CIC054AA.AGF", "CIC054AB.AGF", "CB054AAA.AGF", "CB054AB.AGF", "CF054.AGF",
     "SYL0675.OGG", "COL0836.OGG", "CS053AAA.AGF", "CS054AAA.AGF",
+    "CS053AAB.AGF", "CS053AAC.AGF", "CS053AAD.AGF", "CS054AAB.AGF", "CS054AAC.AGF", "CS054AAD.AGF",
 ]

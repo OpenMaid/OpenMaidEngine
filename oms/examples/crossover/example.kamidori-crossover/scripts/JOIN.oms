@@ -1,39 +1,22 @@
 oms 1
-// A rule of SCJUMP's chain (AUTO puts it there). The first time the chain runs in town (scjump_context_id 10), each of
-// units 53 and 54 not yet in the party joins, as the game's scenes join a partner: the ids, modes and levels to join,
-// their count, then UNITECH, which draws nothing and so can run here. It is a way to try them out; a scene of their
-// own would replace it.
+// A rule of SCJUMP's chain (AUTO puts it there). The first time the chain runs in town (scjump_context_id 10, with
+// G[0x3677] set, which TOWN sets and the stage list does not), while units 53 and 54 are not both in the party and
+// their scene has not played, it asks for MEET, as the game's own rules ask for a scene: the scene requested
+// (G[0x0] 1, the mode to come back to in G[0x2]), the walk of the chain ended, and the scene's decision, 0x2500, which
+// AUTO maps to MEET. TOWN then leaves for the scene dispatch, and MEET joins them and comes back to town.
 //
-// Each is then marked as having spoken in a scene by name, as a scene marks its speakers, in the shared profile: their
-// profiles list only then, and 設定's voice page reloads the mark. A scene of their own would mark them itself.
+// A save made with the mod's earlier JOIN, which joined them without a scene, has both in the party: the scene does
+// not play there.
 script "JOIN"
 use kamidori.globals
-use kamidori.scripts
 
-    if scjump_context_id == 0xa {
-        joining_unit_count = 0x0
-        if (character_join_flags[0x35] & 0x1) == 0x0 {
-            joining_unit_ids[joining_unit_count] = 0x35
-            joining_unit_modes[joining_unit_count] = 0x0
-            joining_unit_levels[joining_unit_count] = 0x0
-            joining_unit_count += 0x1
-        }
-        if (character_join_flags[0x36] & 0x1) == 0x0 {
-            joining_unit_ids[joining_unit_count] = 0x36
-            joining_unit_modes[joining_unit_count] = 0x0
-            joining_unit_levels[joining_unit_count] = 0x0
-            joining_unit_count += 0x1
-        }
-        if joining_unit_count != 0x0 {
-            run UNITECH
-        }
-        if unit_story_speaker_seen_flags[0x35] == 0x0 {
-            unit_story_speaker_seen_flags[0x35] = 0x1
-            store_shared_profile_int(unit_story_speaker_seen_flags[0x35])
-        }
-        if unit_story_speaker_seen_flags[0x36] == 0x0 {
-            unit_story_speaker_seen_flags[0x36] = 0x1
-            store_shared_profile_int(unit_story_speaker_seen_flags[0x36])
+    if scjump_context_id == 0xa && G[0x3677] == 0x1 && story_event_flags[0x2500] == 0x0 {
+        if (character_join_flags[0x35] & 0x1) == 0x0 || (character_join_flags[0x36] & 0x1) == 0x0 {
+            G[0x2] = G[0x0]
+            G[0x0] = 0x1
+            scjump_chain_pending = 0x0
+            scjump_decision_out = 0x2500
+            G[0x3208] = 0x0
         }
     }
     exit

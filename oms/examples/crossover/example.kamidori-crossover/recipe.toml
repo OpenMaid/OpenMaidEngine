@@ -274,10 +274,36 @@ name = "SYL0675.OGG"
 [[file]]
 name = "COL0836.OGG"
 
-# The profiles' portraits: the standing pictures Himegari's own profiles show (CIINIT).
+# Their scene pictures, four expressions each, which MEET shows: Kamidori's are CS<unit>AA<x>, about 420 x 550, standing
+# on the bottom edge (the scenes set a picture's bottom centre at 512, 576). Himegari's have Kamidori's scale. Its
+# シルフィーヌ is 480 x 651 with her staff above her head, so her pictures lose their top 75 rows, which puts her
+# head where Kamidori's heads are; its コレット's are 340 x 533 and stay as they are. The first of each is also the
+# profile's portrait, as a Kamidori profile shows the character's first scene picture.
 [[picture]]
-name = "CS053AAA.AGF"
+name = "CS053AAA.AGF"              # calm
 from = "CS005AA.AGF"
+steps = [ { crop = [0, 75, 480, 576] } ]
 [[picture]]
-name = "CS054AAA.AGF"
+name = "CS053AAB.AGF"              # smiling
+from = "CS005AC.AGF"
+steps = [ { crop = [0, 75, 480, 576] } ]
+[[picture]]
+name = "CS053AAC.AGF"              # surprised
+from = "CS005AE.AGF"
+steps = [ { crop = [0, 75, 480, 576] } ]
+[[picture]]
+name = "CS053AAD.AGF"              # serious
+from = "CS005AN.AGF"
+steps = [ { crop = [0, 75, 480, 576] } ]
+[[picture]]
+name = "CS054AAA.AGF"              # calm
 from = "CS010AA.AGF"
+[[picture]]
+name = "CS054AAB.AGF"              # smiling
+from = "CS010AC.AGF"
+[[picture]]
+name = "CS054AAC.AGF"              # anxious
+from = "CS010AG.AGF"
+[[picture]]
+name = "CS054AAD.AGF"              # flustered
+from = "CS010AB.AGF"

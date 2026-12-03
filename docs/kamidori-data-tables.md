@@ -147,9 +147,12 @@ unit's starting level), `joining_unit_count` 1, then UNITECH, which draws nothin
 battle plays its picture and `play-voice`s its row (attack column 7, damage 19, finishing blow 23, SHOWGROW's level-up
 24), STATUS draws the framed bust and the resistances, and a save made on the field loads back from the title with
 level, experience and roster as they were. The rows are not saved state (they lie above the saved prefix), so the boot
-script writes them again on each INIT2. Two partners join in one UNITECH run, with the count 2. A partner can also
-have a voice setting, a character profile and class-change rules of its own: see CVINIT, CIINIT and "A mod's rules"
-below. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3), the history face, and unit 54 in battle.
+script writes them again on each INIT2. Two partners join in one UNITECH run, with the count 2. The crossover
+example's two join so in a scene of their own, MEET ("Scene dispatch" below), which a rule asks for the first time the
+party enters town; on native AGE too they joined at their starting levels with roster 1, 2, 3, 4, 53, 54 (2026-12-02).
+A partner can also have a voice setting, a character profile and class-change rules of its own: see CVINIT, CIINIT
+and "A mod's rules" below. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3), the history face,
+and unit 54 in battle.
 
 **Strings:**
 
@@ -346,9 +349,10 @@ A profile is visible when it has no unlock flags or any of them is set, and also
 unit's `unit_story_speaker_seen_flags[unit]` (`0xf5cb3`) is set (INFO7@`0x73f..0x811`). A scene sets that flag
 when it shows the unit as a speaker by name, and keeps it in the shared profile, so it holds across saves. A mod adds
 a profile at a free id (the crossover example writes 60 and 61 in its record 0) with a biography script of its own,
-which the screen runs with `character_profile_selected_id` set, as it runs `$1$CIMES`; a mod that joins a unit without
-a scene sets the unit's flag as a scene would (`store_shared_profile_int`). Both listed on キャラクター一覧's second
-page in the port, with portrait, race, sex, epithet and biography (2026-12-02).
+which the screen runs with `character_profile_selected_id` set, as it runs `$1$CIMES`. The crossover's MEET names
+its two as `？？？？` (`form: form_unknown`) until they introduce themselves, and by name after, which sets the flag;
+a mod that joins a unit without a scene sets the unit's flag as a scene would (`store_shared_profile_int`). Both
+listed on キャラクター一覧's second page in the port, with portrait, race, sex, epithet and biography (2026-12-02).
 
 ### Class changes (CCINIT)
 
@@ -1279,6 +1283,35 @@ SCJUMP contexts (names are medium confidence):
 Many decisions are not dispatched directly. They are queued into town-location slots `0x13eba1` or
 per-character studio slots `0x140386`, or chained from inside SC scripts. Viewed scenes are recorded in the
 cross-save bank `0xf35a3`.
+
+**How a scene is entered and left.** SYSTEM4's loop runs the mode `G[0x0]` asks for: 1 a scene, 2 the world map
+(ALLMAP), 3 the town, 4 the field, 6 the studio, 7 the arena; `G[0x2]` keeps the mode before. For a scene it copies
+`scjump_scene_script_resource_ids[scjump_decision_out]` into `G[0x4f6]`, the next script (SC0000, `0x6d`, for an
+empty row), and marks `viewed_scene_flags[decision]` for a decision below 10000. With `G[0x3208]` set it takes the
+decision from the queue `G[0x3140][G[0x3209]]` instead. A rule of `scjump_handler_chain` asks for a scene in one
+form:
+
+```text
+G[0x2] = G[0x0]
+G[0x0] = 0x1
+scjump_chain_pending = 0x0
+scjump_decision_out = <decision>
+G[0x3208] = 0x0
+```
+
+TOWN sets `G[0x3677]` to 1, walks the chain with `scjump_context_id` 10 and leaves for SYSTEM4 when `G[0x0]` is 1;
+SELSTAGE walks it with context 10 too, with `G[0x3677]` at 0. Every append scene opens with the same header (ADV
+handlers, hotspots, the save-resume mark, the code that restores a load) but for `G[0x4f7]`, the scene's own packed
+id. Its content starts by marking its decision in `story_event_flags`, and ends with one return block, which sets
+`G[0x0]` by where the scene was asked from: the field (4) while the party is on it and the stage goes on; after a
+stage's end the arena (7), the town (3) for labyrinth 2, else the world map (2); off the field the town when
+`G[0x3677]` is set, else the world map. A scene names a resource by its catalog's raw slot (the asset index's
+`raw_index`: `0x51` is BG001A, the town square, and `0x57` BG003A, the workshop). Its pictures go through the ADV
+layer cells: `G[0xfd435]` is the layer slot (0 the background, 2 a character; slots up to 7 are set bottom-centred),
+`G[0xfd43d]` slot 2's picture object, `G[0xfd45d]` and `G[0xfd45e]` a cross-fade's kind and time, and the scenes
+set a slot's first picture at (512, 576) by the geometry of `G[0xfd43d]`. The crossover example's MEET is a scene
+of this kind (decision `0x2500`), entered from town by a rule: on the port and on native AGE it plays, and a save
+made in it loads back into it (2026-12-02; `docs/modding/games/kamidori.md`, "A scene of your own").
 
 ### Glossary, galleries, cards, CG substitution
 
