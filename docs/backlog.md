@@ -549,7 +549,10 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   - the steps that use Pillow have a C# form: the resampling, and `plate`'s text, drawn with an installed font.
 
   The spec's open question: where the made assets live, in the package's `assets/` or in the profile, since the
-  mod library is shared between profiles.
+  mod library is shared between profiles. Notes toward that spec, not accepted, are
+  `superpowers/specs/2026-12-02-asset-recipes-notes.md` (2026-12-02): other uses (translations' region patches, content
+  mods reusing the game's art), generic steps with the author's own overlays in place of `plate` and `panel`, the
+  linker making the assets into a cache shared by profiles, and `[sources]` in `profile.toml`.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the
