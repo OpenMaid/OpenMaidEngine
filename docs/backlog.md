@@ -2155,7 +2155,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   The onboarding target, P3 and M3 (`adding-a-game.md`), was reached on 2026-11-20. The item stays for the open points
   above, each with its own end; the sweep (P4) is the next target by the plan, unless the user sets another.
-- **Deferred by the user:** the `LICENSE` copyright holder is blank; `main` trails `develop` (the GitHub default);
-  artifacts published before their notices existed are not backfilled, but taken down or updated if anyone asks:
-  the `v0.4.0` packages lack the Godot, .NET and MinGW-w64 notices, and the `deps-ffmpeg-ome-8.1.3-mpeg1-r1` Windows
-  SDK lacks the MinGW-w64 one. Later SDK revisions and packages carry them.
+- **Deferred by the user:** the `LICENSE` copyright holder is blank; artifacts published before their notices existed
+  are not backfilled, but taken down or updated if anyone asks: the `v0.4.0` packages lack the Godot, .NET and
+  MinGW-w64 notices, and the `deps-ffmpeg-ome-8.1.3-mpeg1-r1` Windows SDK lacks the MinGW-w64 one. Later SDK revisions
+  and packages carry them.
