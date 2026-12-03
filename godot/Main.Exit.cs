@@ -1,3 +1,5 @@
+using System;
+using System.Runtime.InteropServices;
 using Ome.Engine.Frontend.Shell;
 using Godot;
 
@@ -17,6 +19,9 @@ using Godot;
 /// window's minimized state when the close arrives.</item>
 /// </list>
 /// The shell's 終了 command (Main.MenuBar.cs) sends 0x9c41 here as an unforced close.
+/// <para>While a modal dialog is open (設定, 終了, a message box), it disables AGE's window, so the close button asks
+/// nothing: Windows sends a click on a disabled window as WM_SETCURSOR(HTERROR, WM_LBUTTONDOWN), and DefWindowProc
+/// beeps and flashes the dialog (<see cref="AnswerClickOnDisabledWindow"/>).</para>
 /// An accepted close saves the shared profile unless set:NoSaveDat (_ExitTree's shutdown flush).
 /// <para>Native's dialogs are modal: their message loop runs inside AGE's main loop, so the game window keeps the
 /// last presented frame until the dialog closes. The port shows a snapshot of that frame meanwhile
@@ -32,6 +37,9 @@ public partial class Main
     /// <summary>A message box is open: one of AGE's error boxes, or the port's question about a save that needs
     /// mods. Either disables the window behind it, as a Win32 message box does.</summary>
     private bool MessageBoxOpen => _scriptErrorDialog != null || _saveNeedsDialog != null;
+    /// <summary>One of the port's modal windows is open in place of native's dialogs, which disable AGE's window: the
+    /// 終了 dialog, a message box or the options panel (設定).</summary>
+    private bool ModalOpen => _exitConfirmation != null || MessageBoxOpen || _optionsPanel != null;
     private CanvasLayer? _exitDimLayer;
     private ColorRect? _exitDim;
     private CanvasLayer? _frozenFrameLayer;
@@ -50,7 +58,7 @@ public partial class Main
         switch ((long)what)
         {
             case NotificationWMCloseRequest:
-                RequestUnforcedClose();
+                RequestCloseFromWindow();
                 break;
             case NotificationApplicationFocusIn:
                 SetMenuBarActive(true);
@@ -64,11 +72,45 @@ public partial class Main
         }
     }
 
+    /// <summary>The window's close button and the window manager's close (the taskbar's, Alt+F4): SC_CLOSE, which
+    /// posts an unforced WM_CLOSE, or, while a modal disables AGE's window, Windows' answer to a click on it.</summary>
+    private void RequestCloseFromWindow()
+    {
+        if (ModalOpen) AnswerClickOnDisabledWindow();
+        else RequestUnforcedClose();
+    }
+
+    /// <summary>
+    /// A click on AGE's window while a modal dialog disables it, the close button's included. Windows sends the window
+    /// WM_SETCURSOR(HTERROR, WM_LBUTTONDOWN). AGE's window procedure keeps it while a script cursor is installed (op
+    /// <c>0x86</c> or <c>0x1c9</c> since the last op <c>0x87</c> or scene reset) and otherwise hands it to
+    /// DefWindowProc, which plays the Default Beep and flashes the dialog seven times (native's 設定, driven
+    /// 2026-12-03; docs/engine-re.md, "A click on the disabled window").
+    /// </summary>
+    private void AnswerClickOnDisabledWindow()
+    {
+        if (_ageCursorTexture != null)
+        {
+            GD.Print("[exit] close while a modal is open: the script cursor keeps the click (AGE's WM_SETCURSOR)");
+            return;
+        }
+        GD.Print("[exit] close while a modal is open: the Default Beep, and the modal flashes (DefWindowProc, HTERROR)");
+        if (OperatingSystem.IsWindows()) MessageBeep(0);   // MB_OK: the Default Beep; other systems have none to ask for
+        if (_scriptErrorDialog != null) _scriptErrorDialog.Flash();
+        else if (_saveNeedsDialog != null) _saveNeedsDialog.Flash();
+        else if (_exitConfirmation != null) _exitConfirmation.Flash();
+        else _optionsPanel?.Flash();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int MessageBeep(uint type);
+
     /// <summary>Native WM_CLOSE with wParam 0: confirm through the 終了 dialog while a game is running.</summary>
     private void RequestUnforcedClose()
     {
-        // A modal message box disables AGE's window, so neither its close button nor ESC can ask meanwhile.
-        if (_exitConfirmation != null || MessageBoxOpen || _optionsPanel != null) return;
+        // A modal dialog disables AGE's window, so nothing asks to close meanwhile: a click on its close button gets
+        // Windows' answer (RequestCloseFromWindow), and ESC goes to the dialog.
+        if (ModalOpen) return;
         if (_vm == null || _waits == null || _done || _selftest)
         {
             GetTree().Quit(0);

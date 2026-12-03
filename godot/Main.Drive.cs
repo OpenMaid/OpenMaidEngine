@@ -237,7 +237,7 @@ public partial class Main
 
         /// <summary>Deferred to the end of the frame, so the reply is on its way before a close that quits at once
         /// (a minimized window) ends the process.</summary>
-        public void RequestClose() => Callable.From(main.RequestUnforcedClose).CallDeferred();
+        public void RequestClose() => Callable.From(main.RequestCloseFromWindow).CallDeferred();
 
         /// <summary>The window manager's minimize and restore, which brings back the screen mode the game was in;
         /// restoring leaves the window's z-order to the launcher (drive_port.py sends it back to the bottom).</summary>

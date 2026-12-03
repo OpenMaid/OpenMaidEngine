@@ -14,7 +14,7 @@ public partial class Win32DialogFrame : Control
     private readonly Win32Dialog _dialog;
     private readonly string _caption;
     private readonly bool _closeEnabled;
-    private bool _closeHover, _closePressed, _dragging;
+    private bool _closeHover, _closePressed, _dragging, _active = true;
 
     public Win32DialogFrame(Win32Dialog dialog, string caption, bool closeEnabled)
     {
@@ -26,10 +26,25 @@ public partial class Win32DialogFrame : Control
 
     private Rect2 CloseRect => new(Size.X - 1 - CloseButtonWidth, 1, CloseButtonWidth, Win32Dialog.CaptionHeight);
 
+    /// <summary>Whether the frame looks like an active window's or an inactive one's: Windows 10 draws an inactive
+    /// dialog's border and its caption's text and ✕ lighter (<see cref="Win32DialogStyle.FrameInactive"/>,
+    /// <see cref="Win32DialogStyle.CaptionTextInactive"/>). The port's dialogs look active; a flash switches them.
+    /// </summary>
+    public bool Active
+    {
+        get => _active;
+        set
+        {
+            if (_active == value) return;
+            _active = value;
+            QueueRedraw();
+        }
+    }
+
     public override void _Draw()
     {
         var size = (Vector2I)Size;
-        DrawRect(new Rect2(0, 0, size.X, size.Y), Win32DialogStyle.Frame);
+        DrawRect(new Rect2(0, 0, size.X, size.Y), _active ? Win32DialogStyle.Frame : Win32DialogStyle.FrameInactive);
         DrawRect(new Rect2(1, 1, size.X - 2, Win32Dialog.CaptionHeight), Win32DialogStyle.Caption);
         DrawRect(new Rect2(1, 1 + Win32Dialog.CaptionHeight, size.X - 2, size.Y - Win32Dialog.CaptionHeight - 2),
             Win32DialogStyle.Face);
@@ -38,9 +53,10 @@ public partial class Win32DialogFrame : Control
         // its ClearType glyphs up with the captures.
         Win32Font font = Win32DialogStyle.CaptionFont;
         float top = Mathf.Round(1 + (Win32Dialog.CaptionHeight - font.Height) / 2f) - 1;
-        font.Draw(this, new Vector2(4, top), _caption, Win32DialogStyle.CaptionText, mnemonic: false);
+        Color text = _active ? Win32DialogStyle.CaptionText : Win32DialogStyle.CaptionTextInactive;
+        font.Draw(this, new Vector2(4, top), _caption, text, mnemonic: false);
 
-        Color cross = Win32DialogStyle.CaptionText;
+        Color cross = text;
         if (!_closeEnabled) cross = Win32DialogStyle.CloseDisabled;
         else if (_closeHover)
         {

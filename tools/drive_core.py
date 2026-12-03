@@ -693,7 +693,8 @@ STEPS = {
     "answer": _spec(1, 1, "", "answer BUTTON                 press a button of an open dialog (radio buttons too)",
                     "answer"),
     "close-request": _spec(0, 0, "", "close-request                 ask to close as the close button and ESC do: AGE "
-                           "opens its 終了 dialog (quit / return to title / cancel)"),
+                           "opens its 終了 dialog (quit / return to title / cancel); while a dialog is open, the "
+                           "click on the disabled window beeps and flashes it"),
     "window": _spec(1, 1, "", "window minimize|restore       minimize or restore the game window, as its title-bar "
                     "and taskbar buttons do (AGE: WM_SYSCOMMAND SC_MINIMIZE/SC_RESTORE)", "window"),
     "menu": _spec(1, 1, "", "menu NAME|ID                  choose a menu-bar command as a user does: the menu "

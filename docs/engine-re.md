@@ -4792,8 +4792,9 @@ A native drive confirmed this (`tools/drive/scenarios/himegari-exit-dialog.steps
 
 - **Op `0x1`:** the VM ends with `exit-request` and the frontend quits at once (`Main.QuitAfterExitRequest`). As in
   native, it writes `SAVE.DAT` unless `NoSaveDat` is set.
-- **Unforced closes:** the window's close request and ESC go to `Main.RequestUnforcedClose`. ESC is also still
-  forwarded to the VM. That method:
+- **Unforced closes:** the window's close request and ESC go to `Main.RequestUnforcedClose` (the close request
+  through `Main.RequestCloseFromWindow`, which answers it as a click on the disabled window while a modal is open:
+  "A click on the disabled window" below). ESC is also still forwarded to the VM. That method:
   1. holds the VM thread at its next frame yield;
   2. dims to 128/255;
   3. freezes the presented frame (see "Port appearance" below);
@@ -4814,6 +4815,38 @@ The port's drive of the same scenario passes. Its return to TITLE takes 0.28 s, 
 scenario passes on the port too.
 
 The port's drawn menu bar sends `0x9c41` from ｹﾞｰﾑ>終了 as native's does: the asking close (see "Native menu bar" below).
+
+**A click on the disabled window (2026-12-03).** A modal dialog of AGE's (設定, 終了, a message box) disables its
+main window, so its close button cannot ask: Windows sends a click on a disabled window, the close button's included,
+as `WM_SETCURSOR` with `HTERROR` and `WM_LBUTTONDOWN` in `lParam`, and no close. `age_main_window_proc`'s
+`WM_SETCURSOR` case (4.15D at `0x4866d8`) compares the default cursor `ctx+0xa069c` with the current one
+`ctx+0xa06a0`:
+
+- They differ while a script cursor is installed: op `0x86` stores it there (`cursor_install_from_resource@0x485ce0`,
+  `this` = `ctx+0xa0294`, so `+0x40c`), and op `0x87` and the scene reset put the default back
+  (`cursor_restore_default_os_cursor@0x4856b0`). The case then sets that cursor over `HTCLIENT` and returns TRUE, so
+  the click does nothing at all.
+- Otherwise the message goes to `DefWindowProc`, which plays the Default Beep (`MessageBeep`, as `WM_SETCURSOR`'s
+  documentation says for `HTERROR` with a button down) and flashes the enabled popup.
+
+4.24N (`0x487b90`, `ctx+0xa0708`/`ctx+0xa070c`) and 4.82J (`0x4e35b0`, `ctx+0xaaf0c`/`ctx+0xaaf10`) have the same case.
+A native drive confirmed it on Himegari's title with 設定 open (`menu message-settings`). Frida hooks on the case and
+on the shared `DefWindowProc` call (`0x48652d`) saw the main window disabled, both cursors `0x10005`, and the message
+handed to `DefWindowProc`. PrintWindow captures of 設定 every few ms then showed Windows' flash. 設定 was inactive,
+since a driven AGE is not the foreground: a `#2b2b2b` border and `#999999` caption text and ✕. Its frame switched to
+the active look (`#191919`, black) and back 14 times, about every 80 ms (switches at 90, 159, 260, 340 … 1110 ms), so
+seven flashes ending as it began. The driver's `close-request` now sends that `WM_SETCURSOR` instead of posting
+`WM_CLOSE` while AGE's window is disabled (a posted `WM_CLOSE` would reach the disabled window and open 終了 over 設定,
+which no click can do).
+
+**Port:** `Main.RequestCloseFromWindow` takes the window's close request and the driver's `close-request`. While the
+options panel, the 終了 dialog or a message box is open, `Main.AnswerClickOnDisabledWindow` answers as native: nothing
+while the AGE cursor device shows a script cursor, otherwise `MessageBeep(MB_OK)` on Windows (other systems have no
+Default Beep to ask for) and a flash of the modal. A `Win32Dialog` switches its frame between the captured active and
+inactive looks (`Win32DialogFrame.Active`) 14 times at 80 ms. The options panel, which has no native look, lights its
+frame in its accent colour on the same beat. Driven 2026-12-03: the panel's frame and the 終了 dialog's caption both
+flash and settle back. ESC, the menu bar and the fullscreen strip cannot reach a close while a modal is open, as
+natively the dialog takes the keys and the disabled window gets no mouse messages.
 
 **Port appearance (2026-11-04).** Both modal dialogs (this one and the interpreter error box) are drawn to look like
 AGE's on Windows 10. The reference is PrintWindow captures of the native dialogs with their layout read through

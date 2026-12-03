@@ -119,6 +119,27 @@ public abstract partial class Win32Dialog : Window
         }
     }
 
+    /// <summary>How Windows flashes a modal dialog whose disabled owner is clicked: the frame switches between its
+    /// active and inactive looks 14 times, every 80 ms, so seven flashes and back to how it was (native's 設定,
+    /// captured 2026-12-03; docs/engine-re.md, "A click on the disabled window").</summary>
+    public const int FlashSwitches = 14;
+    public const double FlashSwitchSeconds = 0.08;
+
+    private Tween? _flash;
+
+    /// <summary>Flash the dialog, as Windows does when its disabled owner window is clicked.</summary>
+    public void Flash()
+    {
+        _flash?.Kill();
+        _frame.Active = true;
+        _flash = CreateTween();
+        for (int i = 1; i <= FlashSwitches; i++)
+        {
+            bool active = i % 2 == 0;
+            _flash.TweenCallback(Callable.From(() => _frame.Active = active)).SetDelay(FlashSwitchSeconds);
+        }
+    }
+
     /// <summary>Called by the frame's ✕ when it is enabled.</summary>
     protected virtual void OnCloseButton() => EmitSignal(Window.SignalName.CloseRequested);
 
@@ -147,6 +168,9 @@ public static class Win32DialogStyle
     public static readonly Color Frame = Color.Color8(0x19, 0x19, 0x19);
     public static readonly Color Caption = Colors.White;
     public static readonly Color CaptionText = Colors.Black;
+    // An inactive dialog's border, and its caption's text and ✕ (native's 設定, captured 2026-12-03).
+    public static readonly Color FrameInactive = Color.Color8(0x2b, 0x2b, 0x2b);
+    public static readonly Color CaptionTextInactive = Color.Color8(0x99, 0x99, 0x99);
     public static readonly Color CloseDisabled = Color.Color8(0xcc, 0xcc, 0xcc);
     public static readonly Color CloseHover = Color.Color8(0xe8, 0x11, 0x23);
     public static readonly Color ClosePressed = Color.Color8(0xf1, 0x70, 0x7a);

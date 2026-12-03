@@ -55,6 +55,8 @@ public partial class OptionsPanel : Control
     private Button? _copy;
     private Label? _copied;
     private bool _completed;
+    private StyleBoxFlat? _cardBox;
+    private Tween? _flash;
 
     private ShellStrings S => _context.Strings;
     private ShellStrings Ja => _context.Japanese;
@@ -77,6 +79,28 @@ public partial class OptionsPanel : Control
     {
         ShowSection(_section);
         CallDeferred(MethodName.FocusFirst, diagnostics);
+    }
+
+    /// <summary>Flash the panel, as Windows flashes a modal dialog whose disabled owner window is clicked
+    /// (<see cref="Win32Dialog.Flash"/>, native's 設定): its frame lights in the accent colour and goes back
+    /// <see cref="Win32Dialog.FlashSwitches"/> times, every <see cref="Win32Dialog.FlashSwitchSeconds"/>.</summary>
+    public void Flash()
+    {
+        if (_cardBox is not { } box) return;
+        _flash?.Kill();
+        SetFrameLit(box, false);
+        _flash = CreateTween();
+        for (int i = 1; i <= Win32Dialog.FlashSwitches; i++)
+        {
+            bool lit = i % 2 == 1;
+            _flash.TweenCallback(Callable.From(() => SetFrameLit(box, lit))).SetDelay(Win32Dialog.FlashSwitchSeconds);
+        }
+    }
+
+    private static void SetFrameLit(StyleBoxFlat box, bool lit)
+    {
+        box.BorderColor = lit ? Accent : Border;
+        box.SetBorderWidthAll(lit ? 2 : 1);
     }
 
     private void FocusFirst(bool diagnostics)
@@ -112,7 +136,8 @@ public partial class OptionsPanel : Control
 
         var size = new Vector2(Math.Min(720, _context.Canvas.X - 24), Math.Min(532, _context.Canvas.Y - 24));
         var card = new PanelContainer();
-        card.AddThemeStyleboxOverride("panel", Box(CardColor, Border, 1, 10, 0));
+        _cardBox = Box(CardColor, Border, 1, 10, 0);
+        card.AddThemeStyleboxOverride("panel", _cardBox);
         AddChild(card);
         card.SetAnchorsPreset(LayoutPreset.Center);
         card.OffsetLeft = -size.X / 2;

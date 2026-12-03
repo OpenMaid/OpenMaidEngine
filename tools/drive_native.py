@@ -455,6 +455,7 @@ WM_SYSKEYDOWN, WM_SYSKEYUP, VK_MENU, VK_F10, VK_RETURN = 0x104, 0x105, 0x12, 0x7
 WM_SYSCOMMAND, SC_MINIMIZE, SC_RESTORE = 0x112, 0xF020, 0xF120
 WM_COMMAND, WM_INITMENU, MF_BYCOMMAND, MF_GRAYED, MF_DISABLED, MF_CHECKED = 0x111, 0x116, 0x0, 0x1, 0x2, 0x8
 WM_ENTERMENULOOP = 0x211
+WM_SETCURSOR, HTERROR = 0x20, 0xFFFE
 WM_HSCROLL, WM_VSCROLL, TB_THUMBPOSITION, TB_ENDTRACK, TBS_VERT = 0x114, 0x115, 4, 8, 0x2
 TBM_GETPOS, TBM_SETPOS, BM_GETCHECK, IDOK, IDCANCEL, GWL_STYLE = 0x400, 0x405, 0xF0, 1, 2, -16
 
@@ -1002,8 +1003,16 @@ class Daemon:
         return {"exit_code": code}
 
     def op_close_request(self, request: dict[str, Any]) -> dict[str, Any]:
-        """An unforced WM_CLOSE (wParam 0), as the close button and ESC post: AGE opens its 終了 dialog."""
-        win32().post(self.require_window(), WM_CLOSE, 0, 0)
+        """An unforced WM_CLOSE (wParam 0), as the close button and ESC post: AGE opens its 終了 dialog. While a
+        modal dialog of AGE's disables its window (設定, 終了, a message box), a click on the close button reaches
+        AGE as Windows sends any click on a disabled window, WM_SETCURSOR(HTERROR, WM_LBUTTONDOWN), and not as a
+        close: AGE's window procedure hands it to DefWindowProc, which beeps and flashes the dialog, unless a script
+        cursor is installed (docs/engine-re.md, "A click on the disabled window")."""
+        hwnd = self.require_window()
+        if not win32().user32.IsWindowEnabled(hwnd):
+            win32().send(hwnd, WM_SETCURSOR, hwnd, (WM_LBUTTONDOWN << 16) | HTERROR)
+            return {"disabled": True}
+        win32().post(hwnd, WM_CLOSE, 0, 0)
         return {}
 
     def op_window(self, request: dict[str, Any]) -> dict[str, Any]:
