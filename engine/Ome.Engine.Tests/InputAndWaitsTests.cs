@@ -23,6 +23,27 @@ public class InputAndWaitsTests
     // it waits for the engine thread's answer.
     private static readonly string[] BlockingFiles = ["InputAndWaits.Blocking.cs", "InputAndWaits.Turns.cs"];
 
+    // The port's waits write a warning where the front end's log goes, not standard error, whose console code page
+    // garbled Japanese text in a log otherwise UTF-8 (backlog, found 2026-12-02).
+    [Fact]
+    public void AWarningGoesWhereTheShellSendsIt()
+    {
+        var warnings = new List<string>();
+        var clock = new FrameClock();
+        SkipAndAuto skip = SkipAndAuto.WithSystemClock();
+        Audio audio = Audio.Silent(skip);
+        Graphics graphics = Graphics.Headless();
+        IInputAndWaits waits = new InputAndWaits(skip, audio, new EngineTick(audio), graphics, Movies.Headless(graphics),
+                                                 new ShellServices(warn: warnings.Add),
+                                                 TextManager.Headless(graphics, skip), clock,
+                                                 new PageLocatorState("SC0000", null),
+                                                 synchronizeExplicitPresentation: false);
+
+        waits.ReportWarning("SC0000@0x10: L2Dテクスチャファイル X.PNG の読み込みに失敗しました");
+
+        Assert.Equal(["SC0000@0x10: L2Dテクスチャファイル X.PNG の読み込みに失敗しました"], warnings);
+    }
+
     [Fact]
     public void TheWaitsBlockOnlyThroughTheirHelper()
     {

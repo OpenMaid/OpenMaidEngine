@@ -260,14 +260,6 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   setup. A stream whose layout or format changes mid-stream would be converted with the old setup, which can read a
   missing plane. This is inferred from FFmpeg's behaviour; no shipped movie is known to change layout. Done when the shim reconfigures swr when a frame's layout, rate or format differs from the
   last, with a synthesized test stream that changes layout.
-- **Host warnings reach the port's log in the console's code page (found 2026-12-02).** `IInputAndWaits.ReportWarning`
-  has one body, the interface's default (`Console.Error.WriteLine`), and no waits override it. The port's stderr is
-  written in the console's code page, cp932 on the development machine, into a log that is otherwise UTF-8. Seen in
-  `build/games/kamidori/drive/port/godot.log`: a warning that carried a mod's Japanese text came out unreadable, so
-  the warning about a save that needs a mod names mods by id and leaves their reasons to the shell's log line
-  (`ShellServices.OpenSaveNeeds`). A warning that names a file or a script's text in Japanese has the same fate.
-  Done when the port's waits send a warning where its other log lines go, and a warning with Japanese text reads in
-  the log.
 - **A driven scenario cannot name a menu's own idle loop by one condition (found 2026-12-02).** A script-polled menu
   loops on a short sleep while its 50 ms mouse callback presents a frame, and the port's driver looks at the engine
   once a frame (`Main._Process`, `DriveServer.Pump`). At a raised `speed` the callback comes round sooner than a

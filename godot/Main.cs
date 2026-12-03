@@ -518,7 +518,10 @@ public partial class Main : Godot.Control
         // no shared profile at shutdown (set:NoSaveDat). This node is the shell's window and shows its dialogs.
         _saves = new SavesAndSettings(sharedProfile, nativeSaveStore, settingsStore,
                                       noSaveDat: GodotVmOptions.NoSaveDat(_selftest));
-        _shell = new ShellServices(settingsStore, window: this, dialogs: this, print: message => GD.Print(message));
+        // Warnings go through Godot's logger, which writes UTF-8 beside the print lines; standard error from .NET would
+        // take the console's code page. Not GD.PushWarning: the VM's warnings can repeat, and it adds a backtrace each.
+        _shell = new ShellServices(settingsStore, window: this, dialogs: this, print: message => GD.Print(message),
+                                   warn: message => GD.PrintErr($"[vm] warning: {message}"));
         InitScreenMode(userArgs);
 
         // Full op handling everywhere: the provider lets call-script load & run subroutines. Selftest

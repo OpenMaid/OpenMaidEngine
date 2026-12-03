@@ -270,8 +270,7 @@ public partial class Main : IAudioDevice
         catch (Exception error) when (
             error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            System.Console.Error.WriteLine(
-                $"[settings] audio mixer save failed; runtime setting remains active: {error.Message}");
+            GD.PrintErr($"[settings] audio mixer save failed; runtime setting remains active: {error.Message}");
         }
     }
 }

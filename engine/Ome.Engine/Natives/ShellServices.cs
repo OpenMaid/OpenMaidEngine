@@ -112,6 +112,7 @@ public sealed partial class ShellServices
     private readonly Sys4RegIniStore? _settings;
     private readonly DiagnosticOutputState _diagnostics;
     private readonly Action<string> _print;
+    private readonly Action<string> _warn;
     private Action _wake = static () => { };
 
     // Scene-lifetime state: op 0x9's reset rebuilds it (engine layering spec §5.1, rule 5).
@@ -152,17 +153,23 @@ public sealed partial class ShellServices
     /// <param name="print">Where the display log lines go.</param>
     /// <param name="agercMap">AGERC.DLL's map, which lives as long as the program does: a session shares it across its
     /// scene VMs. A new one by default.</param>
+    /// <param name="warn">Where the engine's warnings go (<see cref="ReportWarning"/>): the front end's log, beside the
+    /// print lines. Standard error by default, for a tool or a test.</param>
     public ShellServices(Sys4RegIniStore? settings = null, IWindowDevice? window = null, IShellDialogs? dialogs = null,
                          DiagnosticOutputState? diagnostics = null, Action<string>? print = null,
-                         AgercMap? agercMap = null)
+                         AgercMap? agercMap = null, Action<string>? warn = null)
     {
         _settings = settings;
         _window = window;
         _dialogs = dialogs;
         _diagnostics = diagnostics ?? new DiagnosticOutputState();
         _print = print ?? (_ => { });
+        _warn = warn ?? System.Console.Error.WriteLine;
         AgercMap = agercMap ?? new AgercMap();
     }
+
+    /// <summary>Write a recoverable runtime discrepancy to the front end's log (the waits' warnings): any thread.</summary>
+    public void ReportWarning(string message) => _warn(message);
 
     /// <summary>A shell native without a window or dialogs (tests, tools, a headless session): a screen-mode switch
     /// changes only the state, and a dialog stays open until a stop. <paramref name="diagnostics"/> is op 0x1b2's text

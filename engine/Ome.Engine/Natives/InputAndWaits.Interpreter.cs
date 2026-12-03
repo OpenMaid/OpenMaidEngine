@@ -77,7 +77,7 @@ public sealed partial class InputAndWaits : IInputAndWaits
         }
         catch (Exception ex)
         {
-            System.Console.Error.WriteLine($"cursor decode {asset.Name}: {ex.Message}");
+            ReportWarning($"cursor decode {asset.Name}: {ex.Message}");
         }
     }
 
@@ -98,7 +98,7 @@ public sealed partial class InputAndWaits : IInputAndWaits
         }
         catch (Exception ex)
         {
-            System.Console.Error.WriteLine($"drawn cursor decode {asset.Name}: {ex.Message}");
+            ReportWarning($"drawn cursor decode {asset.Name}: {ex.Message}");
         }
     }
 

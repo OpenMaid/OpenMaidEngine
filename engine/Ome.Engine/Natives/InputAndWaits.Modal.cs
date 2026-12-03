@@ -14,6 +14,10 @@ public sealed partial class InputAndWaits
     /// <summary>Op 0x20f's modal movie parks the engine thread.</summary>
     public bool IsModalMovieWaiting => _scene.ModalMovieWaiting;
 
+    /// <summary>A recoverable runtime discrepancy: the shell native writes it where the front end's log goes, in its
+    /// encoding (the interface's default writes standard error, which the console's code page would garble).</summary>
+    public void ReportWarning(string message) => _shell.ReportWarning(message);
+
     /// <summary>Op 0x1b4's box: the engine thread blocks until it is dismissed.</summary>
     public void ShowDiagnosticMessage(DiagnosticMessage message)
     {
