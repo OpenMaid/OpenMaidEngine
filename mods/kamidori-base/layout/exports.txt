@@ -617,6 +617,7 @@ unit_sort_key
 unit_speaker_names
 unit_starting_level
 unit_stat_growth_rates
+unit_story_speaker_seen_flags
 unit_unused_0x2bd024
 unit_voice_asset_ids
 unit_voice_family_unit_ids

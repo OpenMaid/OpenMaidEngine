@@ -3,8 +3,9 @@
 #
 #     py -3.11 -X utf8 tools/asset_recipe.py oms/examples/crossover/example.kamidori-crossover/recipe.toml
 #
-# It writes assets/ beside this file, which git ignores. Sylphine is Himegari's unit 5; in Kamidori she is unit 53,
-# and her pictures take Kamidori's names for it (CS053..., which the game does not have).
+# It writes assets/ beside this file, which git ignores. Sylphine is Himegari's unit 5 and Colette its unit 10; in
+# Kamidori they are units 53 and 54, and their pictures take Kamidori's names for those (CS053..., CS054..., which the
+# game does not have).
 recipe = 1
 from = "himegari"
 target = "kamidori"
@@ -139,3 +140,144 @@ steps = [ { canvas = [124, 122] } ]
 name = "CF053.AGF"
 from = "CA005A.AGF"
 steps = [ { crop = [38, 62, 144, 94] }, { cut = [10, 0, 10, 0] } ]
+
+# ------------------------------------------------------------------------------------------------------------ Colette
+# Her pictures have Sylphine's sizes and framing, so her steps are Sylphine's, moved where her pictures differ.
+
+# Her 22 battle voices, in the columns of Himegari's row, which has Sylphine's layout (scripts/AUTO.oms).
+[[file]]
+name = "COL0792.OGG"
+[[file]]
+name = "COL0794.OGG"
+[[file]]
+name = "COL0796.OGG"
+[[file]]
+name = "COL0797.OGG"
+[[file]]
+name = "COL0798.OGG"
+[[file]]
+name = "COL0799.OGG"
+[[file]]
+name = "COL0802.OGG"
+[[file]]
+name = "COL0803.OGG"
+[[file]]
+name = "COL0804.OGG"
+[[file]]
+name = "COL0805.OGG"
+[[file]]
+name = "COL0806.OGG"
+[[file]]
+name = "COL0807.OGG"
+[[file]]
+name = "COL0808.OGG"
+[[file]]
+name = "COL0809.OGG"
+[[file]]
+name = "COL0810.OGG"
+[[file]]
+name = "COL0811.OGG"
+[[file]]
+name = "COL0812.OGG"
+[[file]]
+name = "COL0813.OGG"
+[[file]]
+name = "COL0814.OGG"
+[[file]]
+name = "COL0815.OGG"
+[[file]]
+name = "COL0817.OGG"
+[[file]]
+name = "COL0818.OGG"
+
+# Status art, three expressions: 340 x 490, standing on the bottom of Kamidori's 576-high canvas.
+[[picture]]
+name = "CS054AZA.AGF"
+from = "CS010ZA.AGF"
+steps = [ { canvas = [340, 576], anchor = "bottom" } ]
+[[picture]]
+name = "CS054AZB.AGF"
+from = "CS010ZB.AGF"
+steps = [ { canvas = [340, 576], anchor = "bottom" } ]
+[[picture]]
+name = "CS054AZC.AGF"
+from = "CS010ZC.AGF"
+steps = [ { canvas = [340, 576], anchor = "bottom" } ]
+
+# Room art: the full standing picture, 420 x 576.
+[[picture]]
+name = "CS054AYA.AGF"
+from = "CS010AA.AGF"
+steps = [ { height = 576 }, { canvas = [420, 576], anchor = "bottom-left" } ]
+
+# The name plate, the framed bust and the small face.
+[[picture]]
+name = "CA054AA.AGF"
+from = "CA010D.AGF"
+steps = [
+    { scale = 0.75 },
+    { crop = [0, 10, 92, 54] },
+    { fade = "left", length = 18 },
+    { canvas = [124, 54], anchor = "right" },
+    { plate = "コレット" },
+]
+[[picture]]
+name = "CA054AB.AGF"
+from = "CS010ZA.AGF"
+steps = [
+    { scale = 0.9 },
+    { canvas = [280, 400], anchor = "top", offset = [0, 40] },
+    { panel = [0, 228, 280, 172] },
+]
+[[picture]]
+name = "CA054AC.AGF"
+from = "CA010D.AGF"
+steps = [ { crop = [18, 0, 86, 119] }, { resize = [52, 72] }, { cut = [4, 0, 4, 0] } ]
+
+# Map sprites.
+[[picture]]
+name = "CP054AA.AGF"
+from = "CP010AA.AGF"
+steps = [ { key = "00ff00" } ]
+[[picture]]
+name = "CP054AB.AGF"
+from = "CP010AB.AGF"
+steps = [ { key = "00ff00" } ]
+
+# Cut-ins: her head is at the top of Himegari's, so the crop keeps the top edge.
+[[picture]]
+name = "CIC054AA.AGF"
+from = "CIC010.AGF"
+steps = [ { scale = 1.28 }, { crop = [0, 0, 1024, 400] } ]
+[[picture]]
+name = "CIC054AB.AGF"
+from = "CIN010.AGF"
+steps = [ { scale = 1.28 }, { crop = [0, 0, 1024, 600] } ]
+
+# The battle sprite, the battle face and the backlog face.
+[[picture]]
+name = "CB054AAA.AGF"
+from = "CB010A.AGF"
+[[picture]]
+name = "CB054AB.AGF"
+from = "CA010D.AGF"
+steps = [ { canvas = [124, 122] } ]
+[[picture]]
+name = "CF054.AGF"
+from = "CA010A.AGF"
+steps = [ { crop = [28, 64, 144, 94] }, { cut = [10, 0, 10, 0] } ]
+
+# ------------------------------------------------------------------------------------------------------------ Both
+# The voice settings' sample lines: the clip each one's slot plays in Himegari's own voice settings (CVINIT).
+[[file]]
+name = "SYL0675.OGG"
+[[file]]
+name = "COL0836.OGG"
+
+# The profiles' portraits: the standing pictures Himegari's own profiles show (CIINIT).
+[[picture]]
+name = "CS053AAA.AGF"
+from = "CS005AA.AGF"
+[[picture]]
+name = "CS054AAA.AGF"
+from = "CS010AA.AGF"

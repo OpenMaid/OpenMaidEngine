@@ -138,7 +138,7 @@ art is a new 400×576 pose where Himegari's is 456×420 (2026-12-02).
 (`UNITECH@0x6d`, 加入キャラクター番号不正), since the per-character arrays (`character_join_flags`, `character_levels`,
 `character_experience`, the roster's 100 entries) hold 100. EBINIT leaves 35, 37, 38, 53..59, 63 and 65..69 empty,
 53 and 54 wholly. Writing a free unit's rows at boot is enough for every screen the port showed on 2026-12-02 with
-`oms/examples/crossover/example.kamidori-crossover` (姫狩りダンジョンマイスター's シルフィーヌ as unit 53): the
+`oms/examples/crossover/example.kamidori-crossover` (姫狩りダンジョンマイスター's シルフィーヌ as unit 53, and コレット as 54): the
 names, the graphic row (status art, faces, map sprites, battle picture and battle face, all of the mod's catalog), the
 voice row, race, sex, element resistances, weapon and equipment, skills, party cost, starting level, stats, growth and
 caps. A join is the scenes' own: `joining_unit_ids[0]`, `joining_unit_modes[0]` 0, `joining_unit_levels[0]` 0 (the
@@ -147,8 +147,9 @@ unit's starting level), `joining_unit_count` 1, then UNITECH, which draws nothin
 battle plays its picture and `play-voice`s its row (attack column 7, damage 19, finishing blow 23, SHOWGROW's level-up
 24), STATUS draws the framed bust and the resistances, and a save made on the field loads back from the title with
 level, experience and roster as they were. The rows are not saved state (they lie above the saved prefix), so the boot
-script writes them again on each INIT2. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3) and the
-history face.
+script writes them again on each INIT2. Two partners join in one UNITECH run, with the count 2. A partner can also
+have a voice setting, a character profile and class-change rules of its own: see CVINIT, CIINIT and "A mod's rules"
+below. Not yet seen in play: the cut-ins (columns 9, 10), the room art (3), the history face, and unit 54 in battle.
 
 **Strings:**
 
@@ -312,12 +313,17 @@ A row of condition levels is indexed by ILINIT's condition ids, column c being c
 
 Scenes pick a name form with `0x306f`: 0 name, 1 alternate, 2 descriptor, 4 `？？？？`.
 
-**CVINIT** (generic extraction failed) has 33 voice-setting slots: slot 0 is エキストラ, slots 1..28 are base,
-and 29..32 come from `$1$`.
+**CVINIT** (generic extraction failed) fills 33 voice-setting slots: slot 0 is エキストラ, slots 1..28 are base,
+and 29..32 come from `$1$`. The arrays hold 1000 slots, not 33: they lie 1000 cells apart, CONFIG4@`0x1136` lists
+every slot whose name is not empty, LOADCONFIG and INITCONFIG keep 1000 mute flags, and INIT2@`0x20d` copies the
+default colours into setting `0x3225` after the autoruns. So a mod's record 0 adds a setting past 32 (name,
+descriptor, colour, unit and preview, and the unit's `voice_setting_slot`); CONFIG4 shows the name once the unit's
+`unit_story_speaker_seen_flags` is set and the descriptor before, and `？？？` for an empty voice actress. The crossover
+example's settings 33 and 34 listed, coloured and muted so in the port (2026-12-02).
 
 | address | contents |
 |---|---|
-| `0x16aa` | `string[33][3]`: name / descriptor / voice actress |
+| `0x16aa` | `string[1000][3]`: name / descriptor / voice actress |
 | `0xfe43c` | slot → unit |
 | `0xfe054` | unit → slot (not an exact inverse) |
 | `0xfe824` | preview OGG |
@@ -337,7 +343,12 @@ and 29..32 come from `$1$`.
 | `0x3d2016` | biography script id (`CIMES.BIN`; `$1$CIMES` = `0x1000261`) |
 
 A profile is visible when it has no unlock flags or any of them is set, and also, if it links to a unit, that
-unit's `0xf5cb3[unit]` is set (INFO7@`0x73f..0x811`).
+unit's `unit_story_speaker_seen_flags[unit]` (`0xf5cb3`) is set (INFO7@`0x73f..0x811`). A scene sets that flag
+when it shows the unit as a speaker by name, and keeps it in the shared profile, so it holds across saves. A mod adds
+a profile at a free id (the crossover example writes 60 and 61 in its record 0) with a biography script of its own,
+which the screen runs with `character_profile_selected_id` set, as it runs `$1$CIMES`; a mod that joins a unit without
+a scene sets the unit's flag as a scene would (`store_shared_profile_int`). Both listed on キャラクター一覧's second
+page in the port, with portrait, race, sex, epithet and biography (2026-12-02).
 
 ### Class changes (CCINIT)
 
@@ -366,6 +377,12 @@ and its level 99, fires exactly that column's rule. The registry names the outpu
 `class_change`, and the patch point `kamidori.class_change.rules_run` (CALCCC@`0x60`, after the rule scripts) is
 where it is read; the game data export publishes it so, as a unit's title changes. A variant unit with its own id
 (`unit_canonical_character_id`) has no rules of its own.
+
+**A mod's rules.** A mod's record 0 puts a rule script of its own in the array at its catalog's selector, as each
+append puts its `$n$CCINIT` at its own; the rules take the shape above, with a free state column per rule. CALCCC runs
+at a character's first join (UNITECH) and at each level-up (ADDEXP), and a fired rule's bit is saved, so it fires once.
+The crossover example's `CLASS` holds five; joined at levels 50 and 40, its units took their titles, cost, stats and
+skill as the rules say (2026-12-02, in the port). The level-up path was not exercised.
 
 **Open questions:**
 - `0x2bd024` has no reader.

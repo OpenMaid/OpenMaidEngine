@@ -412,9 +412,10 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `example.kamidori-random-dungeon` (2026-12-01) adds five stages to Kamidori's `stage_catalog` at ids and floor
   numbers picked by hand (46 to 50), and they work through the stage list, the field and saves. It also wanted an
   id it could not get: a story flag of its own, for a reward row that pays again for each new layout and not for a
-  withdrawal (its README, "Limits"). `example.kamidori-crossover` (2026-12-02, in `oms/examples/crossover/`) adds a
-  partner to Kamidori's `unit` table at id 53, picked by hand among the ids below 100 that UNITECH takes: she joins,
-  fights, levels and saves (`kamidori-data-tables.md`, "A partner a mod adds"). Done when a design
+  withdrawal (its README, "Limits"). `example.kamidori-crossover` (2026-12-02, in `oms/examples/crossover/`) adds two
+  partners to Kamidori's `unit` table at ids 53 and 54, picked by hand among the ids below 100 that UNITECH takes, with
+  voice settings 33 and 34, profiles 60 and 61 and five class-change state columns, all picked by hand too: they join,
+  fight, level and save (`kamidori-data-tables.md`, "A partner a mod adds"). Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
 - **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
@@ -540,8 +541,9 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `tools/asset_recipe.py` builds a package's `assets/` from a recipe naming another game's files and how to convert
   them (copy, colour key, crop, scale, canvas, fade, cut, mirror, plate, panel; `tools-reference.md`). A mod can so
   carry another game's content without redistributing it: `example.kamidori-crossover` ships only its `recipe.toml`,
-  and the player's own Himegari supplies the pictures and voices. The user wants it to become the standard way to
-  bring content from one game to another. Today it needs a checkout, Python with Pillow and a built `Ome.Cli` (to
+  and the player's own Himegari supplies the pictures and voices. The user wants to look at standardizing it, or at
+  whether it is only useful for the experiment, when the crossover reaches its fourth step (an AGF encoder and a
+  recipe tool). Today it needs a checkout, Python with Pillow and a built `Ome.Cli` (to
   decode and encode AGF), so a player with a release cannot run it, and a package whose assets are not made yet only
   fails to open ("assets.names: 'X' has no assets/X"). Done when a design spec settles the questions below and:
   - the recipe runs from a release (an `OME-Tool` command, in C#), finding the source game as a player profile or an

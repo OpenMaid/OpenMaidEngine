@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-kamidori.toml by tools/globals_build.py --build -->
 # Global Variable Reference — kamidori (generated)
 
-8304 globals (642 curated, 7662 auto shape-inferred). Source of truth: `vm-map/globals-kamidori.toml`.
+8304 globals (643 curated, 7661 auto shape-inferred). Source of truth: `vm-map/globals-kamidori.toml`.
 
 ## Tables
 
@@ -716,6 +716,7 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | `0x82100` | item_costume_enhancement_grid | med | investigation | CALCARM@0x000a2 walks all 225 cells of a costume. For each cell with bits 0x70000 it resolves a costume_enhancement id from 0x3a092a[(r+1)*2][(c+1)*2]-100 and applies effects 0..2 whose bit (16+k) is set. SELSEWUP reads and writes the cells. Also observed: [maps decode, named costume_board_node_states] CALCARM@0xa2 iterates 225 nodes (mask 0x70000) to sum bonuses; ENHANCE@0xf53/0xf7e set bit0. |
 | `0xefed0` | item_costume_gem_sockets | high | investigation | CALCARM@0x0021a adds each socketed orb's item_affinity_level_deltas and item_stat_modifiers to the costume totals; orbs 283..285 instead add +2/+3/+5 to the skill-activation bonus 0x2a9b87. The open-socket count comes from enhancement type 3 (capped at 4). |
 | `0xf35a3` | viewed_scene_flags | high | investigation | SYSTEM4@0x329 sets [scjump_decision_out]=1 and store-shared-profile-int's it (SC scripts repeat this, e.g. SC0010@0x693); INFO8@0x7af tests [v-1] for glossary unlocks; HMODE@0xcd4 reads it. |
+| `0xf5cb3` | unit_story_speaker_seen_flags | high | investigation | A scene sets [speaker] = 1 and store-shared-profile-int's it when it shows a line's speaker (0x306d) by name (name form 0x306f below 2), e.g. $3$SC2810@0xa66e. CONFIG4@0x1136 reloads it from the shared profile for each voice setting's unit; INFO7@0x7d8 lists a profile linked to a unit only once it is set. |
 | `0xf686b` | alchemy_recipe_ever_learned_flags | high | investigation | CHECKRECIPE@0x1fb sets it and persists it with store-shared-profile-int; INFO4@0x80a/0xf16 lets the encyclopedia show recipes known from previous runs. |
 | `0xf8427` | objective_seen_flags | med | investigation | INFO1@0x6be sets 1 for the objective the cursor lands on (NEW badge suppression). |
 | `0xf8bf7` | quest_journal_seen_states | med | investigation | INFO2@0x65f copies the current state when a card is highlighted; INFO2@0xe89 draws the NEW badge while state>0 and seen&1==0. |
@@ -1126,7 +1127,7 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | `0x3cfa95` | objective_incomplete_override_flag_ids | med | investigation | INFO1@0x8d9: any populated column forces done=1 unless one of its flags is set (which forces done=0). Never authored. |
 | `0x3d1205` | objective_message_script_ids | high | investigation | INFO1@0xffa call-script's it with current_objective_id set, rendering the FAMES description. |
 | `0x3d19d6` | character_profile_sort_keys | high | investigation | INFO7@0x006e2 sort-indices-by-key over 200 profiles. |
-| `0x3d1a9e` | character_profile_unit_ids | high | investigation | INFO7@0x007d8: a linked profile is unlocked only when 0xf5cb3[unit] (persistent unit-met flag) is set. |
+| `0x3d1a9e` | character_profile_unit_ids | high | investigation | INFO7@0x007d8: a linked profile is unlocked only when unit_story_speaker_seen_flags[unit] is set. |
 | `0x3d1b66` | character_profile_unlock_flag_ids | high | investigation | INFO7@0x0073f..0x007ce: profile visible if any listed flag 0xf35a3[v-1] is set (AND the unit-id condition above). |
 | `0x3d1dbe` | character_profile_portrait_x_offsets | high | investigation | INFO7@0x00dbc adds it to the portrait x. |
 | `0x3d1e86` | character_profile_portrait_y_offsets | high | investigation | INFO7@0x00dcf adds it to the portrait y. |
@@ -1207,7 +1208,6 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | `0xf29d6` | — | low | auto-shape | array |
 | `0xf29d8` | — | low | auto-shape | array |
 | `0xf31ab` | — | low | auto-shape | array |
-| `0xf5cb3` | — | low | auto-shape | array |
 | `0xf609b` | — | low | auto-shape | array |
 | `0xf6483` | — | low | auto-shape | array |
 | `0xf709f` | — | low | auto-shape | array |
@@ -1333,7 +1333,7 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | `GS 0x281` | battle_unit_titles | high | investigation | SETEN@0x00026, SETCH@0x00054, ADDEXP@0x00629. |
 | `GS 0x2b3` | character_class_titles | high | investigation | Seeded from unit_initial_class_titles by UNITECH@0x0039e, replaced by CALCCC; SETCH@0x0004d copies it to the battle title 0x281. |
 | `GS 0x322` | unit_speaker_names | high | investigation | Every scene script draws 0x322[0x306d][0x306f] on the name plate (e.g. SC0000@0x1fa1e); scripts select the form with mov 0x306f 0 (25124x), 2 (299x, e.g. '女剣士' before introduction), 1 (262x), 4 (73x, '？？？？'). Column 3 is never written. Columns: 0=name, 1=alternate_name, 2=descriptor, 3=unused, 4=unknown_placeholder. |
-| `GS 0x16aa` | voice_setting_labels | high | investigation | CONFIG4 draws the per-character voice/colour rows; SC4500 reads it. Columns: 0=name, 1=descriptor, 2=voice_actress. |
+| `GS 0x16aa` | voice_setting_labels | high | investigation | CONFIG4 draws the per-character voice/colour rows; SC4500 reads it. The voice settings are 1000 slots, of which CVINIT and $1$CVINIT fill 0..32: CONFIG4@0x1136 lists every slot with a name, INIT2@0x20d (after the appends' autoruns) and INITCONFIG copy each slot's default text colour, LOADCONFIG and INITCONFIG keep 1000 voice_suppressed flags, and the slot arrays lie 1000 cells apart. Columns: 0=name, 1=descriptor, 2=voice_actress. |
 | `GS 0x241d` | world_area_names | high | investigation | AMINIT2 writes 0x241d+id. TOWN@0xc copies the current area's name (0x3612) to the location title; INFO3@0x1b50 and INFO5@0x10b0 list it (or ？？？ when undiscovered and never visited). |
 | `GS 0x2481` | town_site_names | high | investigation | SIINIT@0x47.. set-string; cleared to '' for site 1 in single-site areas. |
 | `GS 0x249f` | stage_objective_texts | high | investigation | FIELD@0x615 copies row (0x4a6d\|0x14c4e4)[stage] into 0x27b..0x280, which AIM@0x4b1.. draws as the objective panel. |
