@@ -536,6 +536,25 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   - write groups and pattern selectors;
   - hooks on another mod's code (with the loader's mod-owned sites, above);
   - a debugger, and outside capabilities.
+- **Asset recipes in a release: a mod that makes its assets from another installed game (the user, 2026-12-02).**
+  `tools/asset_recipe.py` builds a package's `assets/` from a recipe naming another game's files and how to convert
+  them (copy, colour key, crop, scale, canvas, fade, cut, mirror, plate, panel; `tools-reference.md`). A mod can so
+  carry another game's content without redistributing it: `example.kamidori-crossover` ships only its `recipe.toml`,
+  and the player's own Himegari supplies the pictures and voices. The user wants it to become the standard way to
+  bring content from one game to another. Today it needs a checkout, Python with Pillow and a built `Ome.Cli` (to
+  decode and encode AGF), so a player with a release cannot run it, and a package whose assets are not made yet only
+  fails to open ("assets.names: 'X' has no assets/X"). Done when a design spec settles the questions below and:
+  - the recipe runs from a release (an `OME-Tool` command, in C#), finding the source game as a player profile or an
+    install;
+  - its format is documented in `modding/`, and it names the source game by its profile id, checked against the
+    install's fingerprint, so that another release of the source game is refused rather than misread;
+  - the manifest says a package has a recipe, so `omp check` and the launcher's checks report the assets as not
+    made, with the command that makes them, and the launcher can make them when the source game is one of the
+    player's profiles;
+  - the steps that use Pillow have a C# form: the resampling, and `plate`'s text, drawn with an installed font.
+
+  The spec's open question: where the made assets live, in the package's `assets/` or in the profile, since the
+  mod library is shared between profiles.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the
