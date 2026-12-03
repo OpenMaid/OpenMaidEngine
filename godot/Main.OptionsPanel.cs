@@ -293,7 +293,7 @@ public partial class Main
         [
             ("diag.os", Join(OS.GetName(), OS.GetVersion(), $"({Engine.GetArchitectureName()})")),
             ("diag.godot", (string)version["string"]),
-            ("diag.renderer", Join(RenderingServer.GetCurrentRenderingDriverName(),
+            ("diag.renderer", Join(RendererName, "·", RenderingServer.GetCurrentRenderingDriverName(),
                                    $"({RenderingServer.GetCurrentRenderingMethod()})")),
             ("diag.gpu", Join(RenderingServer.GetVideoAdapterName(), "·", RenderingServer.GetVideoAdapterVendor(),
                               "·", RenderingServer.GetVideoAdapterApiVersion())),

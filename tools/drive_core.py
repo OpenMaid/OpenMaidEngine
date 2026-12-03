@@ -492,6 +492,8 @@ LIVE_REFUSED_MENU_COMMANDS = {
     0x9C47: "画像の保存場所 would change the live system:SaveBMPPath; drive a sandbox",
 }
 WAITING_KINDS = ("input", "menu", "movie", "transition", "sleep")
+# The kinds of whole-screen transition reference-diff reports for its frame (Main.Compositor.cs, TransitionKind).
+REFERENCE_DIFF_TRANSITIONS = ("blend", "reveal", "mosaic", "none")
 CONDITION_KEYS = ("at", "top", "script", "waiting")
 
 
@@ -710,11 +712,13 @@ STEPS = {
                       "OME.INI keeps it (port)", "language"),
     "pictures": _spec(0, 0, "", "pictures                      list the picture files on screen, back to front, each "
                       "once, as F5 does: the names a language asset replaces (port)", "pictures"),
-    "reference-diff": _spec(1, 1, "tolerance max-over",
-                            "reference-diff on|NAME [tolerance=N] [max-over=M]  on: the reference renderer draws every "
-                            "frame too; NAME: compare the screen with its drawing of the same frame (run settled), "
-                            "counting pixels with a channel more than N (default 3) apart, and fail when more than M "
-                            "are; writes shots/NAME-gpu.png, -reference.png, -diff.png (port)", "reference-diff"),
+    "reference-diff": _spec(1, 1, "tolerance max-over transition",
+                            "reference-diff on|NAME [tolerance=N] [max-over=M] [transition=KIND]  on: the reference "
+                            "renderer draws every frame too; NAME: compare the screen with its drawing of the same "
+                            "frame, counting pixels with a channel more than N (default 3) apart, and fail when more "
+                            "than M are, or when the frame's whole-screen transition is not KIND (blend, reveal, "
+                            "mosaic or none); writes shots/NAME-gpu.png, -reference.png, -diff.png (port)",
+                            "reference-diff"),
     "lua": _spec(1, 1, "mod timeout",
                  "lua [mod=ID] CODE             run a Lua chunk on the engine thread and report what it returns (the "
                  "rest of the line is the chunk, so no comment may follow it); mod=ID runs it in that mod's "
@@ -834,6 +838,8 @@ def _validate(step: Step) -> None:
             raise DriveError("reference-diff tolerance is a whole number of levels per channel")
         if "max-over" in step.options and not step.options["max-over"].isdigit():
             raise DriveError("reference-diff max-over is a whole number of pixels")
+        if "transition" in step.options and step.options["transition"] not in REFERENCE_DIFF_TRANSITIONS:
+            raise DriveError(f"reference-diff transition= takes one of {', '.join(REFERENCE_DIFF_TRANSITIONS)}")
         if step.args[0] == "on" and step.options:
             raise DriveError("reference-diff on takes no options: they belong to a comparison")
     elif step.name == "wait":
@@ -1221,6 +1227,9 @@ class Executor:
             path = (self.shots / step.args[0]).resolve()
             result = self.client.call("reference-diff", path=str(path),
                                       tolerance=int(options.get("tolerance", 3)))
+            if "transition" in options and (result.get("transition") or "none") != options["transition"]:
+                raise DriveError(f"reference-diff {step.args[0]}: the frame's whole-screen transition is "
+                                 f"{result.get('transition') or 'none'}, not {options['transition']}")
             if "max-over" in options and int(result.get("over", 0)) > int(options["max-over"]):
                 raise DriveError(f"reference-diff {step.args[0]}: {result.get('over')} pixels over the tolerance, "
                                  f"more than max-over={options['max-over']} (max={result.get('max')}, "
@@ -1271,7 +1280,8 @@ def describe(result: dict[str, Any]) -> str:
     details = []
     for key in ("error", "path", "location", "settled", "pokes", "seconds", "answered", "exit_code",
                 "cursor_moved_to", "label", "checked", "seed", "previous_seed", "draws", "option", "value",
-                "section", "language", "previous", "armed", "renderer", "items", "transformed", "polygons",
+                "section", "language", "previous", "armed", "renderer", "transition", "items", "transformed",
+                "polygons",
                 "polygon_textured", "polygon_two_textures", "polygon_wrapped", "polygon_masked", "polygon_blends",
                 "over", "max", "mean", "bbox", "result"):
         if key in result and result[key] is not None:

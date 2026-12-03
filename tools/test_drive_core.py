@@ -728,6 +728,8 @@ def test_reference_diff_step():
     check(raises(core.parse_step, "reference-diff", contains="takes 1..1"), "reference-diff needs on or a name")
     check(raises(core.parse_step, "reference-diff page max-over=x", contains="whole number of pixels"),
           "a bound that is not a count is refused")
+    check(raises(core.parse_step, "reference-diff page transition=fade", contains="one of blend, reveal"),
+          "transition= takes a kind the port reports")
     check(raises(core.parse_step, "reference-diff on max-over=0", contains="takes no options"),
           "on takes no comparison options")
 
@@ -739,9 +741,10 @@ def test_reference_diff_step():
         if request.get("arm"):
             return {"ok": True, "result": {"armed": True}}
         over = 12 if Path(request["path"]).name == "edges" else 0
-        return {"ok": True, "result": {"renderer": "gpu", "over": over, "max": 2, "mean": 0.01, "bbox": None,
-                                       "path": request["path"]}}
-    server = FakeServer(answer, connections=2)
+        transition = "blend" if Path(request["path"]).name == "fade" else None
+        return {"ok": True, "result": {"renderer": "gpu", "transition": transition, "over": over, "max": 2,
+                                       "mean": 0.01, "bbox": None, "path": request["path"]}}
+    server = FakeServer(answer, connections=3)
     with tempfile.TemporaryDirectory() as directory:
         with core.Client(server.port, "secret") as client:
             executor = core.Executor(client, core.Profile(points={}), Path(directory))
@@ -768,6 +771,19 @@ def test_reference_diff_step():
           "max-over fails a comparison with more pixels over the tolerance, and stops the run")
     check("12 pixels over the tolerance, more than max-over=11" in bounded[3]["error"],
           "the failure says how many pixels were over and the bound")
+
+    with tempfile.TemporaryDirectory() as directory:
+        with core.Client(server.port, "secret") as client:
+            executor = core.Executor(client, core.Profile(points={}), Path(directory))
+            caught = []
+            ok = executor.run(core.parse_steps(["reference-diff on", "reference-diff fade transition=blend",
+                                                "reference-diff page transition=none",
+                                                "reference-diff page transition=blend"]),
+                              caught.append)
+    check(not ok and [result["ok"] for result in caught] == [True, True, True, False],
+          "transition= fails a comparison whose frame holds another transition, or none")
+    check("transition is none, not blend" in caught[3]["error"] and "transition=blend" in core.describe(caught[1]),
+          "the failure names the frame's transition, and describe shows it")
 
 
 def test_language_step():

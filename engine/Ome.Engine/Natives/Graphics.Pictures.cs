@@ -86,7 +86,7 @@ public sealed partial class Graphics
             if (_surfaceCopySources.TryGetValue(slot, out var copied))
                 foreach (string name in copied) Add(name, false);
             if (depth < PictureDepthLimit && _renderTargetSnapshots.TryGetValue(slot, out var drawn))
-                foreach (RenderObject item in drawn) AddObject(item, depth + 1);
+                foreach (RenderObject item in drawn.Objects) AddObject(item, depth + 1);
         }
 
         void AddResource(long resourceId)

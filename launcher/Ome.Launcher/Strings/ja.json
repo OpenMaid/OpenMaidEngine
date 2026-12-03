@@ -288,7 +288,7 @@
   "advanced.renderer": "レンダラー",
   "advanced.renderer-gpu": "GPU",
   "advanced.renderer-software": "ソフトウェアレンダラー",
-  "advanced.renderer-help": "ソフトウェアレンダラーはグラフィックカードではなくCPUで描画します。動作は遅くなりますが、GPUレンダラーが動かない環境でも動く場合があります。",
+  "advanced.renderer-help": "ソフトウェアレンダラーは各フレームをCPUで描画し、グラフィックカードを通して表示します。動作が遅く、描画の不具合を確かめるためのものです。グラフィックカードでゲームが起動しない環境では役に立ちません。",
   "advanced.text": "文字の描画",
   "advanced.text-auto": "自動",
   "advanced.text-gdi": "GDI（正確、Windows）",

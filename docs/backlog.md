@@ -293,24 +293,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   pipeline and each front-end concern (audio, movies, compositing, the shell, input, driving, screenshots) own their
   fields; `_Process` calls them in an explicit order rather than Godot's node order; and the screen geometry is one
   shared object.
-- **The GPU renderer declines screen transitions.** `GpuRetainedRenderer.TryDraw` (`godot/GpuRetainedRenderer.cs`)
-  leaves a frame description to the reference renderer (`engine/Ome.Engine/Hosting/ReferenceRenderer.cs`) while a
-  whole-screen transition runs (the description's `ScreenTransition`), and `Main.Recomposite`
-  (`godot/Main.Compositor.cs`) sends it every frame of a `--gfx-log` or `--timeline-log` run. The screen transitions
-  are AGE's blocking transitions between two complete frames: the black and white fades, `0x25`'s crossfade, the
-  `0x26` to `0x28` pattern reveals and `0x36`'s mosaic. Kamidori's title fades to and from Game Start are among them. Native (mode 4) flattens
-  the target frame into one surface and blends it over the captured source frame
-  (`ReferenceRenderer.DrawFlattenedTransitionTarget`). Fading each item on the GPU would dim the frame and let layers
-  show through each other, so the GPU renderer needs an offscreen target it does not have.
-
-  The reference renderer's frames can take tens of milliseconds (engine layering spec §6.3). Also, where a full
-  redraw draws over the previous frame (`PreserveExistingPixels` without `AppendLayers`), the reference keeps the old
-  pixels under what the frame does not cover and the GPU renderer shows black there; no driven frame has shown it.
-  Done when the GPU renderer draws screen transitions through an offscreen texture (a `SubViewport`) blended over the
-  captured source and keeps the uncovered pixels, and the reference renderer draws only when chosen
-  (`--render-backend software`, the two logs). Check it with the driver's `reference-diff` on a driven fade, within
-  the tolerance of the engine layering spec §6.3, "As built".
-
 - **The two renderers filter scaled layers differently.** Where a texture item is scaled or rotated, the GPU renderer
   (Godot's linear filter) and the reference renderer (`engine/Ome.Engine/Model/SoftwareAffineRasterizer.cs`: D3D9's
   bilinear with 8-bit weights) differ by a level or two, in fine stripes across the layer. Both blend alike since

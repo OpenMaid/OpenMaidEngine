@@ -1,0 +1,32 @@
+# Port only (scenarios/port/): the GPU renderer against the reference renderer on op 0x36's mosaic over a picture
+# (engine layering spec §6.3). The debug menu's 戦闘 (example.verita-debug-menu; docs/modding/games/verita.md) shows the
+# titles it awards, asks which battle, and 通常デバッグ用 opens BTL, which starts with a mosaic (BTL@0x8f23, surface 0x2a
+# into 2, a period of 10 ms): 80 periods of the source in growing blocks, then 80 of the battle field coming back out
+# of shrinking ones. The source is the white BTL@0x8eb3 fills surface 0x2a with, which no publication drew, so it
+# lowers to the surface's pixels (Graphics.SurfaceFrame); the field is a capture. With the frame clock slowed to 0.05,
+# the first comparison falls in the first half and the other two in the second, the field in blocks of about 60 and
+# then about 10 pixels; each allows no pixel over the tolerance. Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game verita port start --mod oms/examples/mods/example.verita-debug-menu
+#   py -3.11 -X utf8 tools/drive.py --game verita port run tools/drive/scenarios/port/verita-debug-reference-diff.steps
+#   py -3.11 -X utf8 tools/drive.py --game verita port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=120
+wait 6
+click title.quit                        # the debug menu
+wait 2
+settle timeout=20
+reference-diff on
+click 420 359                           # 戦闘
+point mid 512 300
+wait-state top=SBUNKI@0x9f4 waiting=menu click=mid every=1.5 timeout=180   # past the awarded titles to the battle menu
+click 510 508                           # 通常デバッグ用
+wait-state top=BTL@0x8f2a waiting=transition timeout=120   # the mosaic has begun
+speed 0.05
+wait 4
+reference-diff verita-btl-mosaic-source transition=mosaic max-over=0
+wait 16
+reference-diff verita-btl-mosaic-coarse transition=mosaic max-over=0
+wait 10
+reference-diff verita-btl-mosaic-fine transition=mosaic max-over=0
+speed 1

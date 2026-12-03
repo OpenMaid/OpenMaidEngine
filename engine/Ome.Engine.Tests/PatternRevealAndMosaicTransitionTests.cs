@@ -256,6 +256,97 @@ public class PatternRevealAndMosaicTransitionTests
         Assert.Equal(new byte[] { 200, 200, 200, 200 }, Reds(renderer, 0));
     }
 
+    // ---- a surface's pixels (docs/engine-re.md, "The mosaic transition") ----
+
+    private static void Fill(Graphics graphics, int slot, int x, int width, byte value)
+        => graphics.FillSurfaceRect(new SurfaceRectFill(slot, x, 0, width, 2, 255, value * 0x10101L));
+
+    [Fact]
+    public void AMosaicFromASurfaceTheScriptFilledBreaksUpItsPixels()
+    {
+        // Verita's battle start: BTL@0x8eb3 fills surface 0x2a and BTL@0x8f23 mosaics it into the field. Nothing was
+        // ever published into it, so there are no objects to stand for it.
+        (Graphics graphics, FrameClock clock) = SurfaceFiveTwoHundredUnder(Image(4, 2, 10));
+        graphics.CreateSurface(7, 4, 2);
+        Fill(graphics, 7, 0, 4, 100);
+        Fill(graphics, 7, 1, 1, 250);
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(4, 2));
+
+        graphics.StartSurfaceMosaic(7, 5, 10, false);
+        renderer.Draw(graphics.LowerFrame(clock.NowMs + 5));
+        Assert.Equal(new byte[] { 100, 250, 100, 100 }, Reds(renderer, 0));
+        renderer.Draw(graphics.LowerFrame(clock.NowMs + 35));            // blocks of 2: each its top-left pixel
+        Assert.Equal(new byte[] { 100, 100, 100, 100 }, Reds(renderer, 0));
+        renderer.Draw(graphics.LowerFrame(clock.NowMs + 1000));          // the target, captured onto a blank surface
+        Assert.Equal(new byte[] { 200, 200, 200, 200 }, Reds(renderer, 0));
+    }
+
+    [Fact]
+    public void ACaptureStandsForItsSurfaceUntilSomethingElseWritesIt()
+    {
+        (Graphics graphics, FrameClock clock) = SurfaceFiveTwoHundredUnder(Image(4, 2, 10));
+        GfxState gfx = graphics.State;
+        graphics.CreateSurface(6, 4, 2);
+        gfx.SelectRenderTarget(6);
+        graphics.PresentFrame();                       // objects 20 and 30 onto a blank surface: all 10
+        gfx.SelectRenderTarget(-1);
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(4, 2));
+
+        // The capture stands for the surface: its two objects, each drawing its own surface.
+        graphics.StartSurfaceCrossfade(6, 5, 10, false);
+        FrameDescription frame = graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(new long[] { 2, 3 }, frame.ScreenTransition!.Source.Select(item => item.DynamicKey));
+        Assert.True(graphics.ForceScreenTransition());
+        graphics.LowerFrame(clock.NowMs);
+
+        // A fill over half of it: the surface's pixels now, one item.
+        Fill(graphics, 6, 0, 2, 77);
+        graphics.StartSurfaceCrossfade(6, 5, 10, false);
+        frame = graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(6, Assert.Single(frame.ScreenTransition!.Source).DynamicKey);
+        renderer.Draw(frame);
+        Assert.Equal(new byte[] { 77, 77, 10, 10 }, Reds(renderer, 0));
+    }
+
+    [Fact]
+    public void ARangePublishedOverEarlierPixelsShowsThemAll()
+    {
+        (Graphics graphics, FrameClock clock) = SurfaceFiveTwoHundredUnder(Image(4, 2, 10));
+        GfxState gfx = graphics.State;
+        graphics.CreateSurface(7, 4, 2);
+        Fill(graphics, 7, 0, 4, 100);
+        gfx.BindDraw(40, 2, 0, 0, 2, 2, 0, 0);         // surface 2's 200 over the left half
+        gfx.SelectRenderTarget(7);
+        Assert.False(graphics.PresentObjectRange(40, 1));
+        gfx.SelectRenderTarget(-1);
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(4, 2));
+
+        // Object 40 alone would leave the right half black.
+        graphics.StartSurfaceMosaic(7, 5, 10, false);
+        renderer.Draw(graphics.LowerFrame(clock.NowMs + 5));
+        Assert.Equal(new byte[] { 200, 200, 100, 100 }, Reds(renderer, 0));
+    }
+
+    [Fact]
+    public void ATargetWithPixelsAndNoCaptureShowsThemNotTheLiveObjects()
+    {
+        (Graphics graphics, FrameClock clock) = SurfaceFiveTwoHundredUnder(Image(4, 2, 10));
+        graphics.CreateSurface(7, 4, 2);
+        Fill(graphics, 7, 0, 4, 100);
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(4, 2));
+
+        graphics.StartSurfaceCrossfade(5, 7, 10, false);
+        Assert.True(graphics.ForceScreenTransition());
+        renderer.Draw(graphics.LowerFrame(clock.NowMs));
+        Assert.Equal(new byte[] { 100, 100, 100, 100 }, Reds(renderer, 0));
+
+        // A surface with neither keeps the port's reading: the live objects.
+        graphics.StartSurfaceCrossfade(5, 9, 10, false);
+        Assert.True(graphics.ForceScreenTransition());
+        renderer.Draw(graphics.LowerFrame(clock.NowMs));
+        Assert.Equal(new byte[] { 10, 10, 10, 10 }, Reds(renderer, 0));
+    }
+
     // ---- the handlers ----
 
     private static (VirtualMachine Vm, RecordingWaits Host) Run(bool fastForward, params (int, Operand[])[] ops)
