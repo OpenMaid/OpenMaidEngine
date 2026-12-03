@@ -43,19 +43,64 @@ public sealed partial class Scripting
     {
         if (_scene.Session is { } session)
         {
+            // Mod stages spec §4.2: a mod that is on gets the mark its handler made for this save, or none, whatever its
+            // last block held; a mod that is off, or not in the session, has its block carried with its mark.
             ModStateCapture capture = session.CaptureState();
-            foreach (var (modId, block) in capture.Blocks) _scene.Blocks[modId] = block;
+            foreach (var (modId, block) in capture.Blocks)
+                _scene.Blocks[modId] = block with { Needs = _scene.Needs.GetValueOrDefault(modId) };
             foreach (ModStateFailure failure in capture.Failures)
             {
-                string kept = _scene.Blocks.ContainsKey(failure.ModId) ? "its last good state is kept" : "it has none saved";
+                ModSaveNeed? need = _scene.Needs.GetValueOrDefault(failure.ModId);
+                bool has = _scene.Blocks.TryGetValue(failure.ModId, out ModStateBlock? last);
+                string kept = has ? "its last good state is kept" : "it has none saved";
+                // The mark is this save's even so. A mod with no good state yet keeps the mark with an empty one.
+                if (has) _scene.Blocks[failure.ModId] = last! with { Needs = need };
+                else if (need != null && _setup.Stack.Mods.FirstOrDefault(mod => mod.Id == failure.ModId) is { } failed)
+                    _scene.Blocks[failure.ModId] = new ModStateBlock(failed.Version, "{}", need);
                 WriteLog(ModLogLevel.Error, failure.ModId, $"maid.state was not saved in slot {slot}, {kept}: {failure.Message}");
                 Notify($"Lua: {failure.ModId}'s state was not saved: {FirstLine(failure.Message)}");
                 if (_setup.Errors == LuaErrorPolicy.Halt)
                     _scene.HaltPending ??= $"lua-state-error: {failure.ModId}: {FirstLine(failure.Message)}";
             }
+            _scene.Needs.Clear();
         }
         if (_scene.Blocks.Count == 0 && !_setup.Stack.HasLua) return null;
         return ModStateFile.Write(timestamp, playSeconds, _scene.Blocks);
+    }
+
+    /// <summary><c>maid.save.needs_mod</c> (mod stages spec §4.2): <paramref name="mod"/> marks the save being written
+    /// as needing it. Only the mod whose <c>ome.save.writing</c> handler is running may, so the mark is always of the
+    /// save that handler was called for. The engine keeps the mod's name and its words, and knows nothing of why.</summary>
+    private void MarkSaveNeeds(ModRuntimeMod? mod, string reason)
+    {
+        if (mod == null) throw new ScriptAccessException("maid.save.needs_mod marks a save for a mod; the console is none");
+        if (_saveWriter != mod.Id)
+            throw new ScriptAccessException("maid.save.needs_mod marks the save being written, so it is called from the "
+                                            + $"mod's own {SaveWritingEvent} handler"
+                                            + (_saveWriter == null ? "" : $" (the one running is {_saveWriter}'s)"));
+        if (ModSaveNeed.Refusal(reason) is { } refusal) throw new ScriptAccessException($"maid.save.needs_mod: {refusal}");
+        _scene.Needs[mod.Id] = new ModSaveNeed(mod.DisplayName, reason);
+    }
+
+    /// <summary>
+    /// The mods a save is marked as needing that the running stack lacks (mod stages spec §4.3), by id, from the texts
+    /// the store read beside the save; the save native asks before a numbered load changes anything. A state file that
+    /// is missing, that cannot be read or that does not belong to its save gives none: <see cref="ReadSaveRecord"/>
+    /// reports those once the load has happened. A mod that is in the stack does not count, on or off: the load builds
+    /// a new session, in which it runs.
+    /// </summary>
+    public IReadOnlyList<MissingSaveMod> MissingSaveMods(IReadOnlyDictionary<string, string> sidecars, NativeSaveMetadata metadata)
+    {
+        if (!sidecars.TryGetValue(StateFileSuffix, out string? text)
+            || ModStateFile.Read(text, _setup.Limits.StateDepth, out ModStateFile.Contents contents) != null
+            || contents.Timestamp != ModStateFile.Stamp(metadata.Timestamp)
+            || contents.PlaySeconds != metadata.AccumulatedPlaySeconds)
+            return [];
+        var inStack = _setup.Stack.Mods.Select(mod => mod.Id).ToHashSet(StringComparer.Ordinal);
+        return contents.Blocks.Where(pair => pair.Value.Needs != null && !inStack.Contains(pair.Key))
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new MissingSaveMod(pair.Key, pair.Value.Needs!.Name, pair.Value.Version, pair.Value.Needs.Reason))
+            .ToList();
     }
 
     /// <summary>The halt a save's state failure asked for under <c>--lua-errors halt</c>, once.</summary>
@@ -162,7 +207,9 @@ public sealed partial class Scripting
 
     /// <summary>
     /// The state file (spec §11): its format, the save's time and play time, and each mod's version and state, mods by
-    /// id in ordinal order so the same state gives the same file. The state is the runtime's JSON, written as it is.
+    /// id in ordinal order so the same state gives the same file. The state is the runtime's JSON, written as it is. An
+    /// entry may hold the mod's mark, <c>"needs": { "name", "reason" }</c> (mod stages spec §4.2); the format number
+    /// stays 1, since a reader that does not know the key ignores it.
     /// </summary>
     internal static class ModStateFile
     {
@@ -190,6 +237,13 @@ public sealed partial class Scripting
                 {
                     json.WriteStartObject(modId);
                     json.WriteString("version", block.Version);
+                    if (block.Needs is { } needs)
+                    {
+                        json.WriteStartObject("needs");
+                        json.WriteString("name", needs.Name);
+                        json.WriteString("reason", needs.Reason);
+                        json.WriteEndObject();
+                    }
                     json.WritePropertyName("state");
                     json.WriteRawValue(block.Json);
                     json.WriteEndObject();
@@ -226,7 +280,7 @@ public sealed partial class Scripting
                         || !mod.Value.TryGetProperty("version", out JsonElement version) || version.ValueKind != JsonValueKind.String
                         || !mod.Value.TryGetProperty("state", out JsonElement state))
                         return $"the entry of {mod.Name} lacks its version or its state";
-                    blocks[mod.Name] = new ModStateBlock(version.GetString()!, state.GetRawText());
+                    blocks[mod.Name] = new ModStateBlock(version.GetString()!, state.GetRawText(), Needs(mod));
                 }
                 contents = new Contents(timestamp.GetString()!, playSeconds, blocks);
                 return null;
@@ -235,6 +289,21 @@ public sealed partial class Scripting
             {
                 return error.Message;
             }
+        }
+
+        /// <summary>An entry's mark (mod stages spec §4.2), or null. A <c>needs</c> that is not an object with a
+        /// reason that passes <see cref="ModSaveNeed.Refusal"/> is no mark: it does not make the file unreadable,
+        /// which would empty every mod's state. A missing or blank name is the mod's id.</summary>
+        private static ModSaveNeed? Needs(JsonProperty mod)
+        {
+            if (!mod.Value.TryGetProperty("needs", out JsonElement needs) || needs.ValueKind != JsonValueKind.Object
+                || !needs.TryGetProperty("reason", out JsonElement reason) || reason.ValueKind != JsonValueKind.String
+                || ModSaveNeed.Refusal(reason.GetString()!) != null)
+                return null;
+            string? name = needs.TryGetProperty("name", out JsonElement given) && given.ValueKind == JsonValueKind.String
+                ? given.GetString() : null;
+            // A name is shown beside the id, so it is held to the reason's rule; anything else falls back to the id.
+            return new ModSaveNeed(name != null && ModSaveNeed.Refusal(name) == null ? name : mod.Name, reason.GetString()!);
         }
     }
 }

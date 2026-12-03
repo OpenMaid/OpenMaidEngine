@@ -3803,7 +3803,7 @@ confidence = "high"
 address = "0x249f"
 name = "stage_objective_texts"
 category = "string-table"
-type = "string[2x6]"
+type = "string[2][6]"
 value_domain = "row 0 first visit, row 1 revisit; cols 0-2 victory lines, 3-5 defeat lines"
 usage = "FIELD@0x615 copies row (0x4a6d|0x14c4e4)[stage] into 0x27b..0x280, which AIM@0x4b1.. draws as the objective panel."
 source = "investigation"
@@ -3963,7 +3963,7 @@ confidence = "high"
 address = "0x378e"
 name = "floor_terrain_template"
 category = "data-table"
-type = "int[53x53]"
+type = "int[53][53]"
 value_domain = "LAINIT terrain id 0..39 per doubled-coordinate cell; 0 = void (no tile) on tile cells, wall on edge cells"
 usage = "Pristine authored floor. MPINIT@0x0 zeroes 53*53 cells from here, then the matching block copies 2*height rows of 2*width cells to 0x378e+y*53+1 (y=1..2H, e.g. MPINIT@0x3c dest 0x37c4 = row 1 col 1). FIELD@0x69e copy-dwords it into current_floor_terrain_grid on fresh entry; RESETLAND@0x73 restores a rectangle from it. 172 maps total: 145 base, 11 $1$, 2 $2$, 14 $3$."
 source = "investigation"
@@ -4566,7 +4566,7 @@ confidence = "high"
 address = "0x140424"
 name = "stage_reward_row_required_story_flags"
 category = "data-table"
-type = "int[4x2]"
+type = "int[4][2]"
 value_domain = "story flag ids gating each of the 4 clear-reward rows (STINIT2 4-column reward tables); 0 none"
 usage = "FIELD@0xc9b3: for reward row i, if a listed flag is not set the row's completion bit 0x1dcc5[stage][i] bit0 is reset and 0x4e55[stage] cleared."
 source = "investigation"
@@ -4922,7 +4922,7 @@ confidence = "high"
 address = "0x140ce8"
 name = "stage_ally_slot_required_story_flags"
 category = "data-table"
-type = "int[10x5]"
+type = "int[10][5]"
 value_domain = "story flag ids"
 usage = "FIELD@0x4a2e and ORGANIZE@0xcec: slot unusable unless all set."
 source = "investigation"
@@ -4932,7 +4932,7 @@ confidence = "high"
 address = "0x140d1a"
 name = "stage_ally_slot_forbidden_story_flags"
 category = "data-table"
-type = "int[10x5]"
+type = "int[10][5]"
 value_domain = "story flag ids"
 usage = "FIELD@0x4a88 and ORGANIZE@0xd46: slot unusable if any set."
 source = "investigation"
@@ -6813,6 +6813,74 @@ usage = "The current stage's four clear-reward rows: the condition each one's re
 
 [table.fields]
 condition_text = "stage_reward_condition_texts"
+required_story_flags = "stage_reward_row_required_story_flags"
+
+[[table]]
+name = "stage_header"
+records = 1
+built_by = "stage"
+usage = "The current stage's own cells, one record: its pictures and music, its turn limit, how it is won and lost, the factions' sides, and the description the stage list shows. STINIT, then each append's $n$STINIT, write them with the rest of the stage. STINIT zeroes most of them before it writes a stage and leaves bgm_id, map_tint_color, keep_conditions_on_revisit, first_visit_party_restriction and description_lines as the last stage wrote them, so a file that adds a stage sets those too. A data file reaches it through the stage scope, as record 0."
+
+[table.fields]
+background_texture_asset_ids = "stage_background_texture_asset_ids"
+map_tint_color = "stage_map_tint_color"
+bgm_id = "stage_bgm_id"
+turn_limit_outcome = "stage_turn_limit_outcome"
+turn_limit = "stage_turn_limit"
+keep_conditions_on_revisit = "stage_keep_conditions_on_revisit"
+victory_capture_object_slots = "stage_victory_capture_object_slots"
+victory_defeat_unit = "stage_victory_defeat_unit"
+victory_story_flag = "stage_victory_story_flag"
+defeat_base_loss_mode = "stage_defeat_base_loss_mode"
+defeat_story_flag = "stage_defeat_story_flag"
+faction_alliance = "stage_faction_alliance"
+first_visit_party_restriction = "stage_first_visit_party_restriction"
+map_texture_asset_overrides = "stage_map_texture_asset_overrides"
+description_lines = "stage_description_lines"
+
+[[table]]
+name = "stage_goal"
+records = 2
+built_by = "stage"
+usage = "The current stage's objective texts, which AIM draws: record 0 before the stage is cleared and record 1 after (FIELD@0x615 picks the row), each with three ways to win, then three ways to lose. STINIT, then each append's $n$STINIT, write them, and leave a stage they do not know with the last stage's. A data file reaches it through the stage scope."
+
+[table.fields]
+texts = "stage_objective_texts"
+
+[[table]]
+name = "stage_ally"
+records = 10
+built_by = "stage"
+usage = "The current stage's party slots, 1 to 9: the tile each fielded character starts on, the unit a slot is kept for, and the story flags that open or close a slot. STINIT, then each append's $n$STINIT, write them with the rest of the stage; FIELD places the party from them and ORGANIZE shows them on the party screen. A data file reaches it through the stage scope."
+
+[table.fields]
+start_tile_x = "stage_ally_start_tile_x"
+start_tile_y = "stage_ally_start_tile_y"
+forced_unit_id = "stage_ally_forced_unit_id"
+forced_first_visit_only = "stage_ally_forced_first_visit_only"
+slot_required_story_flags = "stage_ally_slot_required_story_flags"
+slot_forbidden_story_flags = "stage_ally_slot_forbidden_story_flags"
+
+[[table]]
+name = "stage_map"
+records = 1
+built_by = "map"
+saved = "as_built"
+usage = "The size in tiles of the floor MPINIT's layers last wrote, one record. MPINIT, then each append's $n$MPINIT, the map loaders FIELD and ORGANIZE call, write it with the floor's template. A save holds both cells; the loaders write them at each run. A data file reaches it through the stage scope, as record 0, and sets it for a floor no layer writes."
+
+[table.fields]
+width = "current_floor_width_tiles"
+height = "current_floor_height_tiles"
+
+[[table]]
+name = "stage_map_row"
+records = 53
+built_by = "map"
+saved = "as_built"
+usage = "The floor's authored template, one record for each row of its doubled grid: tile (tx, ty), each from 1, is cell [2ty][2tx], and the cells between two tiles are the edge they share. MPINIT's layers zero all of it and write the floor they know; FIELD copies it into the live grid on the way in. A save holds it; the loaders write it at each run. A data file reaches it through the stage scope and names the cells that are not walls."
+
+[table.fields]
+cells = "floor_terrain_template"
 
 [[table]]
 name = "quest"
@@ -7143,9 +7211,14 @@ awarded_item_id = "item"
 name = "stage"
 first = 1
 last = 999
-usage = "A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reach 977, and the per-stage arrays hold 1,000 (stage_display_names). kamidori-base applies a scoped table at kamidori.stage.loaded and kamidori.stage.previewed, whose stage is the id."
+usage = "A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reach 977, and the per-stage arrays hold 1,000 (stage_display_names). kamidori-base applies a scoped table at kamidori.stage.layered, wherever the game runs the stage's loaders, and a table of the floor's map at kamidori.map.layered; the event's stage is the id."
 
 [scope.tables]
 enemy = "stage_enemy"
 reward = "stage_reward"
 object = "stage_object"
+header = "stage_header"
+goal = "stage_goal"
+ally = "stage_ally"
+map = "stage_map"
+map_row = "stage_map_row"

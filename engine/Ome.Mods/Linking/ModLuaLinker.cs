@@ -366,7 +366,7 @@ public static class ModLuaLinker
             if (report.Lines.Count(line => line.Stops) == problemsBefore && (sources.Count > 0 || mod.BaseLayout != null))
                 mods.Add(new ModRuntimeMod(mod.Id, mod.Manifest.Version.ToString(), mod.Manifest.TargetsAnyProfile, vm,
                                            requires, sources, mod.BaseLayout, writes, luaDev, calls.Count > 0 ? calls : null,
-                                           ownScripts.Count > 0 ? ownScripts : null));
+                                           ownScripts.Count > 0 ? ownScripts : null, mod.Manifest.Name));
             // Spec §15: the report shows what each mod may change, so a player can see it.
             if (vm)
                 report.Add(ModReportClass.Note, mod.Id, null,

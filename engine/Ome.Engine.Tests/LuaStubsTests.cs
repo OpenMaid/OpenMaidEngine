@@ -187,7 +187,7 @@ public sealed class LuaStubsTests : IDisposable
         // maid.vm's fields, each present (frame is nil outside a frame), and the sub-tables'.
         foreach (string field in Fields(maid, "maid.vm").Where(field => field != "frame"))
             Assert.Equal("true", Run("mod.vm", $"return tostring(maid.vm.{field} ~= nil)"));
-        foreach (var (table, className) in new[] { ("log", "maid.log"), ("mod", "maid.mod"), ("events", "maid.events") })
+        foreach (var (table, className) in new[] { ("log", "maid.log"), ("mod", "maid.mod"), ("events", "maid.events"), ("save", "maid.save") })
             foreach (string field in Fields(maid, className).Where(field => field != "state_version"))
                 Assert.Equal("true", Run("mod.vm", $"return tostring(maid.{table}.{field} ~= nil)"));
         Assert.Equal(["reason", "restoring"], Fields(maid, "maid.session"));

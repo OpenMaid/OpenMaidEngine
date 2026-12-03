@@ -89,7 +89,11 @@ public static class LuaStubs
             ---@field events maid.events
             ---@field state table the mod's own table, kept beside each numbered save
             ---@field text_fits fun(text: string): boolean, string? whether a string cell would take the text: true, or false and the reason the write would give; writes nothing
+            ---@field save maid.save
             maid = {}
+
+            ---@class maid.save
+            ---@field needs_mod fun(reason: string) in an ome.save.writing handler: mark the save being written as needing this mod; reason is one line of 1 to 200 characters that the player reads when the save is loaded without the mod
 
             ---@class maid.log
             ---@field info fun(...: any) a line in diagnostics/lua.log

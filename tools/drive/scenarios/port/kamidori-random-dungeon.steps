@@ -1,0 +1,180 @@
+# Port only (scenarios/port/): example.kamidori-random-dungeon, five floors in ユイドラ鉱脈 whose layout the mod draws
+# anew each time the party sets out (the mod's README says how). The scenario follows one floor, 変幻の坑道・浅層
+# (stage 46), through everything that runs the game's loaders, and the mod's verify() fails wherever the game's
+# tables are not the layout the mod holds for the stage, or lack what the mod's data file gives every layout of it
+# (its rules, backdrops and texts, which kamidori-base applies at the same event; the description's first line is
+# passed in, so another stage's text left in place fails too):
+#   - the stage list's preview draws the first layout, and moving the pointer away and back keeps it;
+#   - the party screen and the field hold the same layout, map included;
+#   - the floor's SAVE (slot 030) keeps it, and the clear pays the stage's reward (500);
+#   - the stage list, opened again, shows another layout, with the floor's memory cleared (the tiles held, whose each
+#     拠点 is) and the clear kept;
+#   - a withdrawal from the second layout pays nothing more;
+#   - that second visit runs in English, switched to in the town as a player does: the mod's catalog (text/en/) gives
+#     the floors' names, descriptions and objective, and the tables keep the Japanese, so verify() finds the same
+#     description as before. What is drawn is for the eye, in the three shots taken there: no step reads drawn text;
+#   - the save made on the first layout, loaded from the title, puts the party back on the first layout.
+# A console step marks the first layout (a field the mod does not read), which is how the later steps tell it from
+# the second. The goal is not walked to: a console step gives the party its 拠点, and the turn's end finds it taken.
+# rand-seed makes the run's draws the same every time, so the second layout differs from the first in every run.
+# The stack holds no language package for the game, so in English the game's own text stays Japanese (自軍拠点の制圧 in
+# the objectives, beside the mod's "Reach the Innermost Base"). With one in the stack too (another --mod) the game's
+# text is English as well, the three texts of the game's own that the mod's data file repeats included.
+# The workshop's, the town's and the field's idle loops are waited for by their scripts, not by their sleeps
+# (STUDIO@0x424, TOWN@0x2df, FIELD@0x1495) as the scenarios at normal speed do. The port looks at the engine once a
+# frame, and at speed 4 a loop's 50 ms callback presents a frame every 12.5 ms: where the port's frames come at a
+# display's 60 Hz the engine is found at the callback's present-frame (STUDIO@0x42b, TOWN@0x2e6, FIELD@0xc53c) at
+# every look and never at the sleep, and where they come faster it is found at either. The title's wait is at its
+# callback's present-frame (TITLE@0x9ab), which both find.
+# The save is slot 019 of the clean install: ウィル's workshop when シセティカ湖 has just opened (the sandbox k1clean of
+# the main checkout holds it; the repository does not ship it), where ユイドラ鉱脈 is open and four characters can be
+# fielded. Run on a new sandbox seeded with k1clean:
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port start --sandbox random-dungeon --seed port:k1clean --mod oms/examples/mods/example.kamidori-random-dungeon
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port run tools/drive/scenarios/port/kamidori-random-dungeon.steps
+
+speed 4
+rand-seed 13
+point screen.next 512 300
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120   # the title's input loop
+wait 4
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 111                                                     # slots 10-19
+wait 1.5
+click 360 525                                                    # slot 019: the workshop
+wait 1.5
+click 470 298                                                    # はい
+wait-state script=STUDIO waiting=menu timeout=30
+wait 1
+click 125 235                                                    # 街へ行く
+wait-state script=TOWN waiting=menu timeout=30
+wait 1
+click 914 100                                                    # ユイドラ鉱脈: its stage list
+wait-state script=SELSTAGE waiting=menu timeout=30
+wait 1
+
+# The pointer on the floor's panel: the preview runs the stage's loader, and the mod draws the first layout.
+move 902 312                                                     # 変幻の坑道・浅層
+wait 1.5
+lua mod=example.kamidori-random-dungeon first = describe(46):match("\n(.*)") maid.state.floors[46].mark = "first" return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+shot kamidori-random-dungeon-list
+move 902 362                                                     # 変幻の坑道・中層: its own layout
+wait 1.5
+lua mod=example.kamidori-random-dungeon return verify(47, false, "変幻の坑道の中ほど。岩盤の継ぎ目から魔力が滲み出している。")
+move 902 312                                                     # back: the same layout as before
+wait 1.5
+lua mod=example.kamidori-random-dungeon assert(describe(46):match("\n(.*)") == first, "the layout changed under the list") return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+
+# The party screen, then the field: both run the map's loader too.
+click 902 312
+wait 2
+settle timeout=10
+expect script=ORGANIZE
+lua mod=example.kamidori-random-dungeon return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+click 332 91                                                     # four characters, onto the layout's tiles
+wait 0.7
+click 472 91
+wait 0.7
+click 612 91
+wait 0.7
+click 332 158
+wait 0.7
+click 125 81                                                     # 探索開始
+wait 3
+settle timeout=20
+click 512 400                                                    # the objectives' panel
+wait 2
+wait-state script=FIELD waiting=menu timeout=30
+lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first" and describe(46):match("\n(.*)") == first, "not the first layout") return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+shot kamidori-random-dungeon-field
+
+# The floor's SAVE (slot 030): the save takes the layout with it.
+click 730 25                                                     # SAVE
+wait-state script=SAVE timeout=30
+wait 1
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030
+wait 1.5
+click 470 298                                                    # セーブしますか？ -> はい
+wait-state script=FIELD waiting=menu timeout=30
+wait 1
+
+# The goal 拠点 becomes the party's, and the turn's end finds the floor won: the reward row pays its 500.
+lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") money = game.g.player_money game.table("stage_object_persistent_state")[46][maid.state.floors[46].goal] = 1 return money
+click 950 40                                                     # the turn's end
+wait-state script=STAGECLEAR waiting=menu timeout=60
+wait 2
+shot kamidori-random-dungeon-clear
+wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
+lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = string.format("money=+%d cleared=%d reward=%d", game.g.player_money - money, game.table("stage_cleared_flags")[46], game.table("stage_objective_reward_state")[46][1]) assert(got == "money=+500 cleared=1 reward=3", got) return got
+
+# The stage list again: the layout the party set out on is spent, so the floor has another, and the game's memory of
+# the floor is a first visit's, but for the clear. In English this time: the list draws its names as it opens, so
+# the language is chosen in the town.
+wait 1
+language en
+wait 1
+click 914 100                                                    # ユイドラ鉱脈
+wait-state script=SELSTAGE waiting=menu timeout=30
+wait 1
+lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local plan = maid.state.floors[46] assert(plan.mark == nil and not plan.entered, "the floor has no new layout") assert(describe(46):match("\n(.*)") ~= first, "the new layout is the first one again") local state = game.table("stage_object_persistent_state")[46] local got = string.format("held=%d%% base=%d goal=%d cleared=%d", game.table("stage_occupation_percent")[46], state[1], state[plan.goal], game.table("stage_cleared_flags")[46]) assert(got == "held=0% base=1 goal=0 cleared=1", got) return got
+move 902 312
+wait 1.5
+lua mod=example.kamidori-random-dungeon return verify(46, false, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+shot kamidori-random-dungeon-list-again
+
+# Set out again and withdraw, which the game offers on a cleared stage and counts as a win: nothing more is paid.
+click 902 312
+wait 2
+settle timeout=10
+expect script=ORGANIZE
+click 332 91
+wait 0.7
+click 472 91
+wait 0.7
+click 612 91
+wait 0.7
+click 332 158
+wait 0.7
+click 125 81                                                     # 探索開始
+wait 3
+settle timeout=20
+shot kamidori-random-dungeon-objectives-en
+click 512 400
+wait 2
+wait-state script=FIELD waiting=menu timeout=30
+lua mod=example.kamidori-random-dungeon return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+click 415 27                                                     # 撤退
+wait 1.5
+click 448 298                                                    # はい
+wait-state script=STAGECLEAR waiting=menu timeout=60
+wait 2
+shot kamidori-random-dungeon-withdrawn
+wait-state script=TOWN waiting=menu click=screen.next every=2 timeout=60
+lua mod=example.kamidori-random-dungeon local game = require("kamidori-base") local got = game.g.player_money - money assert(got == 500, "paid " .. got) return got
+language ja                                                      # the sandbox's OME.INI keeps the language: leave it as it was
+wait 1
+
+# Back to the title and the save made on the first layout: the party stands on the first layout again.
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state top=TITLE@0x9ab click=adv.next every=3 timeout=120
+wait 4
+move 775 362
+click 775 362                                                    # Load Data
+wait 2
+click 62 153                                                     # slots 30-39
+wait 1.5
+click 360 102                                                    # slot 030
+wait 1.5
+click 470 298                                                    # はい
+wait 4
+wait-state script=FIELD waiting=menu timeout=60
+wait 1
+lua mod=example.kamidori-random-dungeon local plan = maid.state.floors[46] assert(plan.entered and plan.mark == "first", "not the layout the save was made on") return verify(46, true, "坑道の奥で見つかった、崩落と再生を繰り返す不思議な区画。")
+shot kamidori-random-dungeon-loaded
+rand-seed off

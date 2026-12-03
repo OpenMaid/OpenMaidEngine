@@ -25,6 +25,7 @@ public class ShellServicesTests
         public void ShowDiagnostic(DiagnosticBox box) => Shown.Add(box);
         public void ShowScriptError(ScriptErrorBox box) => Shown.Add(box);
         public void ShowTextEntry(TextEntry entry) => Shown.Add(entry);
+        public void ShowSaveNeeds(SaveNeedsBox box) => Shown.Add(box);
     }
 
     private static readonly DiagnosticMessage Box = new("AGE", "body");
@@ -300,11 +301,69 @@ public class ShellServicesTests
     }
 
     /// <summary>Answers each script error box at once, as a front end would later on its own thread.</summary>
-    private sealed class AnsweringDialogs(ScriptErrorChoice choice) : IShellDialogs
+    private sealed class AnsweringDialogs(ScriptErrorChoice choice, bool loadAnyway = false) : IShellDialogs
     {
+        public readonly List<SaveNeedsBox> Asked = [];
         public void ShowDiagnostic(DiagnosticBox box) => box.Close();
         public void ShowScriptError(ScriptErrorBox box) => Task.Run(() => box.Answer(choice));
         public void ShowTextEntry(TextEntry entry) => entry.Answer(false, entry.Request.CurrentText);
+
+        public void ShowSaveNeeds(SaveNeedsBox box)
+        {
+            Asked.Add(box);
+            Task.Run(() => box.Answer(loadAnyway));
+        }
+    }
+
+    private static readonly Ome.Engine.Modding.MissingSaveMod[] MissingMods =
+        [new("example.dungeon", "Shifting tunnels", "1.2.0", "the party is on one of its floors")];
+
+    /// <summary>The question about a save that needs mods (mod stages spec §4.3): the wait gives the front end's
+    /// answer; a stop while it is open, and a front end with no dialogs, do not load.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheQuestionAboutASavesModsWaitsForTheFrontEndsAnswer(bool loadAnyway)
+    {
+        var answering = new AnsweringDialogs(ScriptErrorChoice.Retry, loadAnyway);
+        using var locator = new PageLocatorState("SC0000", null);
+        InputAndWaits waits = HeadlessNativesTests.Waits(locator, new FrameClock(),
+                                                         shell: new ShellServices(dialogs: answering));
+
+        Assert.Equal(loadAnyway, waits.ConfirmSaveNeeds(MissingMods));
+        Assert.Same(MissingMods, Assert.Single(answering.Asked).Mods);
+    }
+
+    [Fact]
+    public void TheQuestionAboutASavesModsIsNotToLoadAtAStopOrWithNobodyToAsk()
+    {
+        // A dialog nobody answers: a stop cancels it, and the answer is not to load.
+        using var locator = new PageLocatorState("SC0000", null);
+        var silent = new RecordingDialogs();
+        InputAndWaits stopped = HeadlessNativesTests.Waits(locator, new FrameClock(),
+                                                           shell: new ShellServices(dialogs: silent));
+        var waiting = Task.Run(() => stopped.ConfirmSaveNeeds(MissingMods));
+        SpinWait.SpinUntil(() => silent.Shown.Count == 1, TimeSpan.FromSeconds(10));
+        stopped.Stop();
+
+        Assert.True(waiting.Wait(TimeSpan.FromSeconds(10)));
+        Assert.False(waiting.Result);
+        Assert.True(silent.Shown[0].IsCancelled);
+
+        // No dialogs device: the shell answers itself, at once, and its log names the mod with its reason.
+        using var locator2 = new PageLocatorState("SC0000", null);
+        var log = new List<string>();
+        InputAndWaits headless = HeadlessNativesTests.Waits(locator2, new FrameClock(), shell: new ShellServices(print: log.Add));
+        Assert.False(headless.ConfirmSaveNeeds(MissingMods));
+        Assert.Equal(["[save] the save needs mods that are not enabled: Shifting tunnels (example.dungeon 1.2.0): "
+                      + "the party is on one of its floors",
+                      "[save] there is no dialog to ask with: the save is not loaded"], log);
+
+        // The box itself: not to load until an answer comes.
+        var box = new SaveNeedsBox(MissingMods);
+        Assert.False(box.Load);
+        box.Answer(true);
+        Assert.True(box.Load);
     }
 
     private static string NewTemporaryDirectory()

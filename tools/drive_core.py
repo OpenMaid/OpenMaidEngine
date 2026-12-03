@@ -688,8 +688,8 @@ STEPS = {
     "rand-seed": _spec(1, 1, "", "rand-seed SEED|off            draw op 0x60 from SEED's per-call-site streams, alike on "
                        "both targets, and each Lua mod's math.random from its own (port) (off: the game's own draws); "
                        "reports the draws per site and per mod since the last rand-seed", "rand"),
-    "dialogs": _spec(0, 0, "", "dialogs                       list the game's open dialogs (native message boxes; "
-                     "both: the 終了 dialog)", "dialogs"),
+    "dialogs": _spec(0, 0, "text", "dialogs [text=TEXT]           list the game's open dialogs (native message boxes; "
+                     "both: the 終了 dialog); with text=, fail unless one's title or text holds TEXT", "dialogs"),
     "answer": _spec(1, 1, "", "answer BUTTON                 press a button of an open dialog (radio buttons too)",
                     "answer"),
     "close-request": _spec(0, 0, "", "close-request                 ask to close as the close button and ESC do: AGE "
@@ -1186,7 +1186,13 @@ class Executor:
         elif step.name == "rand-seed":
             return self.client.call("rand-seed", seed=rand_seed(step.args[0]))
         elif step.name == "dialogs":
-            return self.client.call("dialogs")
+            result = self.client.call("dialogs")
+            wanted = options.get("text")
+            if wanted is not None and not any(
+                    wanted in f"{box.get('title') or ''}\n{box.get('text') or ''}" for box in result.get("dialogs") or []):
+                raise DriveError(f"no open dialog's title or text holds {wanted!r}: "
+                                 + json.dumps(result.get("dialogs") or [], ensure_ascii=False))
+            return result
         elif step.name == "answer":
             return self.client.call("answer", button=step.args[0])
         elif step.name == "close-request":

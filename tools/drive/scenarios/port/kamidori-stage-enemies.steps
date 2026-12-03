@@ -1,7 +1,7 @@
 # Port only (scenarios/port/): data patches gate 8 on Kamidori (plan §5.3). The data-only
 # example.kamidori-stage-enemies gives slot 1 of ◆開けた涼風西湖畔◆ (stage 51) 緑プテテット (761) in place of
 # ハルピュア (331), and slot 3 of 蒼月の南湖畔 (stage 52) 赤プテテット (762). kamidori-base's tables.lua:apply_stage
-# applies stage 51's part at kamidori.stage.loaded, after the floor's loaders: slot 3 keeps the floor's own 水精
+# applies stage 51's part at kamidori.stage.layered, after the floor's loaders: slot 3 keeps the floor's own 水精
 # (402), and slot 1's spawner places the 緑プテテット at the floor's start. From the workshop save (slot 019 of the
 # clean install, when シセティカ湖 has just opened) the run first opens INFO's third tab (アイテム情報) in the workshop, whose 獲得地点 view runs
 # every stage's loaders off a floor; then it enters the floor afresh, opens the same view on the floor, where INFO3

@@ -155,7 +155,7 @@ folder:
 | `profile.toml` | What the profile is: its game, install, overlays, mode and mods. The launcher writes it; the engine only reads it. |
 | `mods/selectors.toml` | Written by the engine: the selector each mod with new scripts or assets was given. Do not edit it. |
 | `mods/.cache/` | The linked results, each reused while nothing changes, and only on the machine that linked it: a copied profile links once again. An entry is linked again when a base script its link read is not the install's any more (a fan patch's loose files, say) or its kept data files no longer read as the link read them, with a `[mods] link cache entry cannot be used` line in the log. A link keeps the 8 most recent and removes older ones, but none younger than an hour. Safe to delete at any time. |
-| `SAVE/` | Saves. With mods loaded, each `SAVEnn.DAT` gets a `SAVEnn.mods.toml` stamp beside it. A save made while a mod ships Lua, or after loading a save that had one, gets `SAVEnn.modstate.json`, the mods' `maid.state` ([the Lua guide](lua.md), "State"). Copy a save with every `SAVEnn.*` file. |
+| `SAVE/` | Saves. With mods loaded, each `SAVEnn.DAT` gets a `SAVEnn.mods.toml` stamp beside it. A save made while a mod ships Lua, or after loading a save that had one, gets `SAVEnn.modstate.json`: the mods' `maid.state` ([the Lua guide](lua.md), "State"), and a mod's mark that the save needs it ("A save that needs your mod"). Copy a save with every `SAVEnn.*` file. |
 | `diagnostics/` | `mod-link.txt` (the last link report), `mod-save-stamps.txt` (save-stamp warnings), `engine.log` (the engine's output in the last run that Play or `OME-Tool start` began), `page-maps/` (the page locator's maps), `lua.log` and, with their flags, `lua-trace.jsonl` and `text-misses.jsonl`. The launcher's Advanced page has "Open the diagnostics folder". |
 
 `profile.toml`'s `[mods]` table names the profile's mods, as the Mods page sets them:
@@ -180,6 +180,11 @@ start once with `--forget-mod ID`.
 removed, reordered and re-versioned mods and changed selectors, in its output and in
 `diagnostics/mod-save-stamps.txt`. It warns and never blocks. A save without a stamp was made without mods, or by
 native AGE.
+
+**A save that needs a mod.** A mod may mark a save as needing it, on a floor that only the mod builds, say. When
+such a save is loaded and the mod is not enabled, the port asks first: its dialog names the mod and the mod's
+reason, and offers to load the save anyway or not to, which returns to the title. The save is not changed either
+way ([the Lua guide](lua.md), "A save that needs your mod").
 
 **A folder without a profile file.** The engine also runs a data folder that has no `profile.toml`, with the game
 named on its command line (`--game`, `--game-root`). Such a folder holds its installed mods itself: each `.omp` and

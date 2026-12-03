@@ -1,0 +1,86 @@
+omp = 4
+id = "example.kamidori-random-dungeon"
+name = "Shifting tunnels (Kamidori)"
+version = "0.5.0"
+description = "Five floors in ユイドラ鉱脈, for levels 1 to 99, whose rooms, enemies and treasure are drawn anew each time the party sets out."
+
+[game]
+profile = "kamidori"
+target = "extended"
+
+[[requires]]
+id = "kamidori-base"
+version = ">=1.4, <2"
+
+# English for the floors' names and texts (text/en/). The table has the tag and nothing else: it makes the mod link
+# without a language package in the stack, and sets nothing over one that is there.
+[[language]]
+tag = "en"
+
+[lua]
+api = 1
+# No capability: the mod subscribes to kamidori-base's events and writes every cell by its name.
+writes = [
+  # a floor's map (the map loaders')
+  "floor_terrain_template", "current_floor_width_tiles", "current_floor_height_tiles",
+  # the two of a stage's settings that follow from its layout (the stage loaders'): the rest are data/stages.toml's
+  "stage_bgm_id", "stage_map_texture_asset_overrides",
+  # its objects, enemies and the party's tiles
+  "stage_object_tile_x", "stage_object_tile_y", "stage_object_type_id", "stage_object_base_value",
+  "stage_object_primary_param", "stage_object_secondary_param", "stage_object_reinforcement_interval_turns",
+  "stage_object_reinforcement_spawn_limit", "stage_object_difficulty_mask",
+  "stage_enemy_spawn_tile_x", "stage_enemy_spawn_tile_y", "stage_enemy_unit_id", "stage_enemy_spawn_object_slot",
+  "stage_enemy_random_selection_weight", "stage_enemy_min_level", "stage_enemy_max_level",
+  "stage_enemy_auto_level_scale_divisor", "stage_enemy_movement_routine_set_ids",
+  "stage_enemy_battle_routine_set_ids", "stage_enemy_difficulty_mask",
+  "stage_ally_start_tile_x", "stage_ally_start_tile_y",
+  # what the save remembers of a stage's floor, cleared for a new layout
+  "stage_occupation_percent", "stage_revealed_tile_bitmask", "stage_player_occupied_tile_bitmask",
+  "stage_object_use_counts", "stage_object_persistent_state",
+]
+
+# The five floors in the game's own record tables: the stage list's entries, and each stage's rules, backdrops and
+# texts, which are the same in every layout. kamidori-base applies them.
+[[data]]
+kind = "kamidori.tables"
+file = "stages.toml"
+
+# What each floor is made from, in the mod's own format. Another mod that requires this one can ship a file of the
+# kind too, to add its monsters or its loot to a floor.
+[[data]]
+kind = "example.random-dungeon.floors"
+file = "floors.toml"
+
+[[accepts]]
+kind = "example.random-dungeon.floors"
+description = "The shifting tunnels' floors: each one's size, level range, enemies, treasure and gathering points."
+shape = "floors.schema.json"
+
+[[accepts.at]]
+event = "kamidori.data.layered"
+handler = "dungeon.lua:on_floors"
+
+# The game's loaders write nothing for these floors, so a layout is written after them, wherever the game runs them:
+# the map after the map loaders, the stage's objects, enemies and party tiles after the stage loaders. kamidori-base
+# applies stages.toml's part of a stage at the second event too.
+[[hooks]]
+event = "kamidori.map.layered"
+handler = "dungeon.lua:on_map"
+
+[[hooks]]
+event = "kamidori.stage.layered"
+handler = "dungeon.lua:on_stage_tables"
+
+# The stage list opens: a floor the party has set out on gets another layout.
+[[hooks]]
+event = "kamidori.stage.list_opened"
+handler = "dungeon.lua:on_stage_list"
+
+[[hooks]]
+event = "kamidori.stage.ready"
+handler = "dungeon.lua:on_stage_ready"
+
+# A save is written: one made on a floor is marked as needing this mod, which alone can build the floor.
+[[hooks]]
+engine = "ome.save.writing"
+handler = "dungeon.lua:on_save"

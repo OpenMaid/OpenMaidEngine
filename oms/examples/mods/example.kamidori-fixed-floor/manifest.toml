@@ -1,0 +1,17 @@
+omp = 4
+id = "example.kamidori-fixed-floor"
+name = "A fixed floor (Kamidori)"
+version = "1.0.0"
+description = "One new floor in ユイドラ鉱脈, 忘れられた試掘坑 (stage 40), written as data alone: its entry in the stage list, its rules and texts, its map, the party's tiles, its objects and its enemies."
+
+[game]
+profile = "kamidori"
+target = "extended"
+
+[[requires]]
+id = "kamidori-base"
+version = ">=1.4, <2"
+
+[[data]]
+kind = "kamidori.tables"
+file = "floor.toml"

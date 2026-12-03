@@ -299,6 +299,18 @@ return {
                 upgrade_family_id = { global = "skill_upgrade_family_id", kind = "integer" },
             },
         },
+        stage_ally = {
+            records = 10,
+            built_by = "stage",
+            fields = {
+                forced_first_visit_only = { global = "stage_ally_forced_first_visit_only", kind = "integer" },
+                forced_unit_id = { global = "stage_ally_forced_unit_id", kind = "integer" },
+                slot_forbidden_story_flags = { global = "stage_ally_slot_forbidden_story_flags", kind = "integer", width = 5 },
+                slot_required_story_flags = { global = "stage_ally_slot_required_story_flags", kind = "integer", width = 5 },
+                start_tile_x = { global = "stage_ally_start_tile_x", kind = "integer" },
+                start_tile_y = { global = "stage_ally_start_tile_y", kind = "integer" },
+            },
+        },
         stage_catalog = {
             records = 1000,
             built_by = "boot",
@@ -343,6 +355,49 @@ return {
                 unit_id = { global = "stage_enemy_unit_id", kind = "integer" },
             },
         },
+        stage_goal = {
+            records = 2,
+            built_by = "stage",
+            fields = {
+                texts = { global = "stage_objective_texts", kind = "string", width = 6 },
+            },
+        },
+        stage_header = {
+            records = 1,
+            built_by = "stage",
+            fields = {
+                background_texture_asset_ids = { global = "stage_background_texture_asset_ids", kind = "integer", width = 2, one = "row" },
+                bgm_id = { global = "stage_bgm_id", kind = "integer", one = "cell" },
+                defeat_base_loss_mode = { global = "stage_defeat_base_loss_mode", kind = "integer", one = "cell" },
+                defeat_story_flag = { global = "stage_defeat_story_flag", kind = "integer", one = "cell" },
+                description_lines = { global = "stage_description_lines", kind = "string", width = 4, one = "row" },
+                faction_alliance = { global = "stage_faction_alliance", kind = "integer", width = 5, one = "row" },
+                first_visit_party_restriction = { global = "stage_first_visit_party_restriction", kind = "integer", one = "cell" },
+                keep_conditions_on_revisit = { global = "stage_keep_conditions_on_revisit", kind = "integer", one = "cell" },
+                map_texture_asset_overrides = { global = "stage_map_texture_asset_overrides", kind = "integer", width = 20, one = "row" },
+                map_tint_color = { global = "stage_map_tint_color", kind = "integer", one = "cell" },
+                turn_limit = { global = "stage_turn_limit", kind = "integer", width = 2, one = "row" },
+                turn_limit_outcome = { global = "stage_turn_limit_outcome", kind = "integer", width = 2, one = "row" },
+                victory_capture_object_slots = { global = "stage_victory_capture_object_slots", kind = "integer", width = 3, one = "row" },
+                victory_defeat_unit = { global = "stage_victory_defeat_unit", kind = "integer", one = "cell" },
+                victory_story_flag = { global = "stage_victory_story_flag", kind = "integer", one = "cell" },
+            },
+        },
+        stage_map = {
+            records = 1,
+            built_by = "map",
+            fields = {
+                height = { global = "current_floor_height_tiles", kind = "integer", one = "cell" },
+                width = { global = "current_floor_width_tiles", kind = "integer", one = "cell" },
+            },
+        },
+        stage_map_row = {
+            records = 53,
+            built_by = "map",
+            fields = {
+                cells = { global = "floor_terrain_template", kind = "integer", width = 53 },
+            },
+        },
         stage_object = {
             records = 50,
             built_by = "stage",
@@ -366,6 +421,7 @@ return {
             built_by = "stage",
             fields = {
                 condition_text = { global = "stage_reward_condition_texts", kind = "string" },
+                required_story_flags = { global = "stage_reward_row_required_story_flags", kind = "integer", width = 2, columns = { flag_a = 0, flag_b = 1 } },
             },
         },
         terrain = {
@@ -445,6 +501,6 @@ return {
         },
     },
     scopes = {
-        stage = { first = 1, last = 999, tables = { enemy = "stage_enemy", object = "stage_object", reward = "stage_reward" } },
+        stage = { first = 1, last = 999, tables = { ally = "stage_ally", enemy = "stage_enemy", goal = "stage_goal", header = "stage_header", map = "stage_map", map_row = "stage_map_row", object = "stage_object", reward = "stage_reward" } },
     },
 }

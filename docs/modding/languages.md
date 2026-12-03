@@ -143,6 +143,22 @@ a manifest.
 scope. When two packages both declare the language, each key the later one sets wins, and the link report names it.
 If no package in the stack defines a language that one adds text to, the link stops.
 
+**A mod with text of its own.** A content mod that adds text to the game, such as a data file's names, can carry
+its translations: `text/<tag>/` catalogs whose sources are the text it adds, written in the game's own language.
+
+- Give the mod a `[[language]]` table with the `tag` and no other key. It then links without a language package for
+  the game in the stack, and it sets nothing over one that is there, whichever loads first. Where no package gives
+  the language a `name`, the settings panel lists it by its tag (Japanese and English have the engine's own names).
+- Write the entries without a scope. A string a data file or Lua puts in a table was stored by no script, so only a
+  global entry, or one of the script or instruction that draws it, reaches it ("Scope", below).
+- Leave out the game's own text that the mod repeats: the game's language package translates it there too, where
+  its entry for that text is global. An entry scoped to the script that stores the game's copy does not reach the
+  mod's.
+- The values stay text, never keys. The game's own language takes no catalog, so what the mod's files hold is what
+  a player reads in it, and in any language the mod has no catalog for.
+- `OME-Tool omp text check` warns that such entries match nothing in the installed scripts. It knows the game's
+  scripts and not what a mod adds.
+
 ## Catalogs
 
 ```toml
@@ -356,7 +372,8 @@ and `OME-Tool picture` writes one out as PNG ([the translation walkthrough](tran
 ## Engine text
 
 The port's own text has keys: the menu bar and its strip, the settings panel, the quit dialog, the folder picker,
-the name entry, and the error box AGE shows when a script fails. The engine has it in Japanese and English. A
+the name entry, the error box AGE shows when a script fails, and the question the port asks before it loads a
+save that needs a mod which is not enabled (`save-needs.*`; the mod's own reason in it is shown as the mod wrote it). The engine has it in Japanese and English. A
 catalog sets it for its language with `[[engine]]` tables:
 
 ```toml

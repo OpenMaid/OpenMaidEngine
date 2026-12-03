@@ -308,8 +308,12 @@ def saved_prefixes(manifest: Path) -> tuple[dict[str, int] | None, str | None]:
 def record_tables(tables: list[dict], values: list[dict], prefixes: dict[str, int] | None,
                   source: str) -> tuple[list[dict], list[str]]:
     """The record map's tables (data patches spec §6.3), and the errors: a field whose global the layout does not map,
-    a 1-D field with column names (they would name records), and a field whose array straddles its bank's saved
-    prefix. A field is state when its array ends at or below the prefix, so that a load brings its value back."""
+    a 1-D field with column names (they would name records), a field whose array straddles its bank's saved prefix,
+    and a table that says `saved = "as_built"` with a field a save does not hold. A field is state when its array ends
+    at or below the prefix, so that a load brings its value back. A table that says `saved = "as_built"` is the
+    exception (mod stages spec §3.3): its cells lie in the prefix, and the part of the game that builds the table
+    writes them whole at each run, so a file's edit is applied after each run and a save holds what that run left.
+    Its fields are not state."""
     by_name = {value["name"]: value for value in values}
     out: list[dict] = []
     errors: list[str] = []
@@ -347,8 +351,14 @@ def record_tables(tables: list[dict], values: list[dict], prefixes: dict[str, in
             start = int(value["address"], 16)
             end = start + table["records"] * (dims[1] if len(dims) == 2 else 1)
             prefix = prefixes[value["bank"]] if prefixes else None
+            as_built = table.get("saved") == "as_built"
             if prefix is not None and end <= prefix:
-                entry["state"] = True
+                if not as_built:
+                    entry["state"] = True
+            elif as_built and prefix is not None and start >= prefix:
+                errors.append(f"{where}: the table says saved = \"as_built\", and {global_name} ({value['bank']} "
+                              f"{value['address']}) lies above the saved prefix 0x{prefix:x}: a save does not hold it")
+                continue
             elif prefix is not None and start < prefix:
                 errors.append(f"{where}: {global_name} ({value['bank']} {value['address']} to 0x{end:x}) straddles "
                               f"the saved prefix 0x{prefix:x}, so a save would keep part of it")

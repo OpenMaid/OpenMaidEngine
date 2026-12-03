@@ -1,0 +1,174 @@
+# A whole stage as data: 忘れられた試掘坑, stage 40, floor 40 of labyrinth 2 (ユイドラ鉱脈). Both numbers are free in
+# the game and its three appends. No loader of the game writes anything for the stage, so this file sets all of it.
+# kamidori-base applies [stage_catalog.40] with the boot's tables, the tables under [stage.40] that the stage's loaders
+# build each time those have run (kamidori.stage.layered), and its map each time the map's loaders have run
+# (kamidori.map.layered).
+
+# ---- the stage list's entry -------------------------------------------------------------------------------------
+# Story flag 11 is the one the mine's first floors ask for, so the floor is listed as soon as the mine is.
+# objective_money_rewards.1 pays for reward row 1 below, once.
+
+[stage_catalog.40]
+name = "忘れられた試掘坑"
+labyrinth_id = 2
+floor_number = 40
+select_background_asset_id = 138
+recommended_level = 5
+sort_key = 439
+required_story_flags.0 = 11
+objective_money_rewards.1 = 300
+
+# ---- the stage's own cells --------------------------------------------------------------------------------------
+# The stage's loaders clear most of these before they write a stage. They leave bgm_id, map_tint_color,
+# keep_conditions_on_revisit, first_visit_party_restriction and the texts as the last stage wrote them, so a new stage
+# sets every one of those, the empty lines too.
+
+[stage.40.header.0]
+background_texture_asset_ids = { 0 = 13339, 1 = 13340 }   # the mine's two backdrops
+map_texture_asset_overrides.1 = -1       # below zero: the game's own ground texture for slot 1, which terrains 2 and 13 use
+map_tint_color = 0
+bgm_id = 14
+keep_conditions_on_revisit = 1           # a cleared stage keeps these conditions
+victory_capture_object_slots.0 = 2       # won by taking the 拠点 in object slot 2
+defeat_base_loss_mode = 2                # lost with the party's last 拠点
+first_visit_party_restriction = 0
+description_lines = { 0 = "鉱脈の外れに残された、古い試掘の跡。", 1 = "三つの部屋しかない小さな坑道だが、", 2 = "奥には魔物が棲みついている。", 3 = "" }
+
+# The objective panel's texts: record 0 before the stage is cleared, record 1 after. Columns 0 to 2 are ways to win,
+# 3 to 5 ways to lose.
+[stage.40.goal.0]
+texts = { 0 = "奥の拠点の制圧", 1 = "", 2 = "", 3 = "自軍拠点の陥落", 4 = "味方ユニットの全滅", 5 = "" }
+
+[stage.40.goal.1]
+texts = { 0 = "奥の拠点の制圧", 1 = "", 2 = "", 3 = "自軍拠点の陥落", 4 = "味方ユニットの全滅", 5 = "" }
+
+# The clear's reward rows. The game draws a label of its own for row 0.
+[stage.40.reward.0]
+condition_text = ""
+[stage.40.reward.1]
+condition_text = "ステージクリア"
+[stage.40.reward.2]
+condition_text = ""
+[stage.40.reward.3]
+condition_text = ""
+
+# ---- the map ----------------------------------------------------------------------------------------------------
+# Six tiles by five, in three rooms:
+#
+#     A A A | B B B        A  the party's room, terrain 2 (平地, seen from the start)
+#     A A A   B B B        B  terrain 13 (平地), through the door on row 1
+#     ---------d---        C  terrain 13, through the door under B's fifth column
+#     C C C C C C
+#     C C C C C C
+#     C C C C C C
+#
+# The game's grid is doubled: tile (x, y), each from 1, is cell [2y][2x], and the cell between two tiles is the edge
+# they share. An edge holds 0 for a wall, 1 for a door, or the tiles' terrain to leave them open to each other. The
+# map's loaders zero the whole grid first, so only the cells that are not walls are named.
+
+[stage.40.map.0]
+width = 6
+height = 5
+
+[stage.40.map_row.2]                    # the tiles of row 1, and the door between A and B
+cells = { 2 = 2, 3 = 2, 4 = 2, 5 = 2, 6 = 2, 7 = 1, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+[stage.40.map_row.3]                    # the edges between rows 1 and 2
+cells = { 2 = 2, 4 = 2, 6 = 2, 8 = 13, 10 = 13, 12 = 13 }
+[stage.40.map_row.4]                    # the tiles of row 2
+cells = { 2 = 2, 3 = 2, 4 = 2, 5 = 2, 6 = 2, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+[stage.40.map_row.5]                    # the edges between rows 2 and 3: the door between B and C
+cells = { 10 = 1 }
+[stage.40.map_row.6]                    # the tiles of row 3
+cells = { 2 = 13, 3 = 13, 4 = 13, 5 = 13, 6 = 13, 7 = 13, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+[stage.40.map_row.7]                    # the edges between rows 3 and 4
+cells = { 2 = 13, 4 = 13, 6 = 13, 8 = 13, 10 = 13, 12 = 13 }
+[stage.40.map_row.8]                    # the tiles of row 4
+cells = { 2 = 13, 3 = 13, 4 = 13, 5 = 13, 6 = 13, 7 = 13, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+[stage.40.map_row.9]                    # the edges between rows 4 and 5
+cells = { 2 = 13, 4 = 13, 6 = 13, 8 = 13, 10 = 13, 12 = 13 }
+[stage.40.map_row.10]                   # the tiles of row 5
+cells = { 2 = 13, 3 = 13, 4 = 13, 5 = 13, 6 = 13, 7 = 13, 8 = 13, 9 = 13, 10 = 13, 11 = 13, 12 = 13 }
+
+# ---- the party's tiles ------------------------------------------------------------------------------------------
+# Slots 1 to 9; a slot with no tile is not offered. The first stands on the party's 拠点.
+
+[stage.40.ally.1]
+start_tile_x = 2
+start_tile_y = 1
+[stage.40.ally.2]
+start_tile_x = 1
+start_tile_y = 1
+[stage.40.ally.3]
+start_tile_x = 3
+start_tile_y = 1
+[stage.40.ally.4]
+start_tile_x = 2
+start_tile_y = 2
+[stage.40.ally.5]
+start_tile_x = 1
+start_tile_y = 2
+[stage.40.ally.6]
+start_tile_x = 3
+start_tile_y = 2
+
+# ---- the objects ------------------------------------------------------------------------------------------------
+# Slots 1 to 49. type_id is an object type of the game (1 拠点, 8 財宝). difficulty_mask 7 is every difficulty.
+
+[stage.40.object.1]                     # the party's 拠点: base_value counts toward the defeat rule, primary_param 1 makes it the party's
+tile_x = 2
+tile_y = 1
+type_id = 1
+base_value = 1
+primary_param = 1
+difficulty_mask = 7
+
+[stage.40.object.2]                     # the 拠点 to take, in the far corner of room C
+tile_x = 5
+tile_y = 5
+type_id = 1
+difficulty_mask = 7
+
+[stage.40.object.3]                     # a 財宝 in room B: two 治癒の水・小 (item 234)
+tile_x = 6
+tile_y = 1
+type_id = 8
+primary_param = 234
+secondary_param = 2
+difficulty_mask = 7
+
+# ---- the enemies ------------------------------------------------------------------------------------------------
+# Slots 1 to 29. An enemy takes the party's average level, held between min_level and max_level. The routine sets are
+# the ones the game gives each unit, one for each difficulty.
+
+[stage.40.enemy.1]                      # 牙コウモリ (741), in room B
+unit_id = 741
+spawn_tile_x = 5
+spawn_tile_y = 2
+min_level = 2
+max_level = 8
+auto_level_scale_divisor = 1
+movement_routine_set_ids = { 0 = 12, 1 = 12, 2 = 12 }
+battle_routine_set_ids = { 0 = 2, 1 = 2, 2 = 2 }
+difficulty_mask = 7
+
+[stage.40.enemy.2]                      # 緑プテテット (761), in room C
+unit_id = 761
+spawn_tile_x = 2
+spawn_tile_y = 4
+min_level = 2
+max_level = 8
+auto_level_scale_divisor = 1
+movement_routine_set_ids = { 0 = 2, 1 = 2, 2 = 2 }
+battle_routine_set_ids = { 0 = 2, 1 = 2, 2 = 2 }
+difficulty_mask = 7
+
+[stage.40.enemy.3]                      # 赤プテテット (762), by the 拠点 to take
+unit_id = 762
+spawn_tile_x = 4
+spawn_tile_y = 5
+min_level = 2
+max_level = 8
+auto_level_scale_divisor = 1
+movement_routine_set_ids = { 0 = 2, 1 = 2, 2 = 2 }
+battle_routine_set_ids = { 0 = 9, 1 = 9, 2 = 9 }
+difficulty_mask = 7

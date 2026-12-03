@@ -281,6 +281,7 @@ public partial class Main
             var dialogs = new System.Text.Json.Nodes.JsonArray();
             if (main._exitConfirmation is { } exit) dialogs.Add((System.Text.Json.Nodes.JsonNode?)exit.Describe());
             if (main._scriptErrorDialog is { } error) dialogs.Add((System.Text.Json.Nodes.JsonNode?)error.Describe());
+            if (main._saveNeedsDialog is { } needs) dialogs.Add((System.Text.Json.Nodes.JsonNode?)needs.Describe());
             if (main._screenshotFolderDialog?.Describe() is { } folder) dialogs.Add((System.Text.Json.Nodes.JsonNode?)folder);
             if (main._optionsPanel is { } panel) dialogs.Add((System.Text.Json.Nodes.JsonNode?)panel.Describe());
             return dialogs;
@@ -305,6 +306,12 @@ public partial class Main
                 return new System.Text.Json.Nodes.JsonObject
                 {
                     ["text"] = (string?)error.Describe()["text"], ["answered"] = errorButton,
+                };
+            if (main._saveNeedsDialog is { } needs && needs.Describe() is { } question
+                && needs.Press(button) is { } needsButton)
+                return new System.Text.Json.Nodes.JsonObject
+                {
+                    ["text"] = (string?)question["text"], ["answered"] = needsButton,
                 };
             if (main._exitConfirmation is not { } dialog || dialog.Press(button) is not { } pressed)
                 throw new DriveProtocolException($"no open dialog has a '{button}' button");

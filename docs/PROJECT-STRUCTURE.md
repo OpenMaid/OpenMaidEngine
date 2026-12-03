@@ -293,8 +293,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     ├── mods/<game>-base/                  the base mods the engine ships (Lua scripting spec §9; embedded in
     │   │                                       Ome.Mods, mounted when an enabled mod requires one): manifest.toml
     │   │                                       (format 5: its [[accepts]] declares <game>.tables at
-    │   │                                       <game>.data.layered and at its scope's event (stage.loaded,
-    │   │                                       Kamidori's kamidori.stage.previewed too; Arterial's area.loaded;
+    │   │                                       <game>.data.layered and at its scope's event (stage.loaded;
+    │   │                                       Kamidori's stage.layered and map.layered; Arterial's area.loaded;
     │   │                                       Verita's map.loaded; 戦女神ZERO's world.loaded,
     │   │                                       town.loaded and map.loaded; 魔導巧殻's
     │   │                                       battlefield.loaded), with its shape),
@@ -534,7 +534,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       prune/refresh, state, options, string tables in
     │                                       Strings/*.json with the mods' engine text in front, the 終了
     │                                       dialog's texts, AGE's boxes and the name entry
-    │                                       (ShellBoxes), IShellHost (the
+    │                                       (ShellBoxes), the question about a save that needs a mod
+    │                                       (ShellSaveNeedsDialog), IShellHost (the
     │                                       frontend services its commands reach), the options panel's
     │                                       layout, draft and 情報 rows, the engine identity, and the
     │                                       port options with their OME.INI store)
@@ -700,7 +701,9 @@ injected input events, exclusive input, and the port side of the protocol (state
 of their checked files to the scripting native through the waits native's requests.
 `godot/Main.MenuBar.cs` attaches the shell's menu bar (`ShellMenu`, the tree of AGERC's menu 110) above the game
 canvas and runs its commands (`ShellCommands`), reaching the frontend's services through `godot/Main.ShellHost.cs`,
-Main's `IShellHost`; `godot/ExitConfirmationDialog.cs` is the shell's 終了 dialog;
+Main's `IShellHost`; `godot/ExitConfirmationDialog.cs` is the shell's 終了 dialog, and `godot/SaveNeedsDialog.cs`
+the port's question before a load of a save that needs a mod which is not enabled (its text is
+`ShellSaveNeedsDialog` in `engine/Ome.Engine.Frontend/Shell/`);
 `godot/NativeMenuBar.cs` draws the bar and its popups and runs its keyboard mode, `godot/WindowSystemMenu.cs`
 supplies the window menu at the end of its keyboard cycle, and `godot/GdiTextMetrics.cs` supplies the GDI advances
 that the bar and the `godot/Win32Dialog.cs` dialogs lay their labels out with. `godot/Main.ScreenMode.cs` switches
@@ -890,7 +893,9 @@ and decides a numbered save's order: each native writes and reads its own record
 The shell-services native `engine/Ome.Engine/Natives/ShellServices.cs` owns ops `0x142`, `0x148`/`0x149` and `0x10f`'s
 system-menu fields, the menu commands queued for the interpreter (`TakeMenuRequests`), the callback scripts they and a
 screen-mode switch launch (`TakeCallbackScript`), and ops `0x1b2`-`0x1b4`'s text. Its partials own the dialogs
-(`Dialogs`: each a request the front end completes through `IShellDialogs`; a stop or a reset cancels it) and the
+(`Dialogs`: each a request the front end completes through `IShellDialogs`; a stop or a reset cancels it; the
+question about a save that needs mods, `SaveNeedsBox`, is one, which the shell answers itself with no dialogs
+device) and the
 screen mode (`ScreenMode`: every switch, `display:ScreenMode` and `ForceScreen`, op `0x2cf`'s request), which the front
 end shows through `engine/Ome.Engine.Devices/Window/IWindowDevice.cs`.
 The input and waits native `engine/Ome.Engine/Natives/InputAndWaits.cs` owns native's waits and the wait flags (run-state

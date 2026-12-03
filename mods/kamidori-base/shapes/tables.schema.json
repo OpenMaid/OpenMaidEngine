@@ -49,11 +49,31 @@
     "stage": {
       "$ref": "#/definitions/scope.stage"
     },
+    "stage_ally": {
+      "description": "stage_ally is reached through its scope: write stage.<id>.ally",
+      "type": "null"
+    },
     "stage_catalog": {
       "$ref": "#/definitions/records.stage_catalog"
     },
     "stage_enemy": {
       "description": "stage_enemy is reached through its scope: write stage.<id>.enemy",
+      "type": "null"
+    },
+    "stage_goal": {
+      "description": "stage_goal is reached through its scope: write stage.<id>.goal",
+      "type": "null"
+    },
+    "stage_header": {
+      "description": "stage_header is reached through its scope: write stage.<id>.header",
+      "type": "null"
+    },
+    "stage_map": {
+      "description": "stage_map is reached through its scope: write stage.<id>.map",
+      "type": "null"
+    },
+    "stage_map_row": {
+      "description": "stage_map_row is reached through its scope: write stage.<id>.map_row",
       "type": "null"
     },
     "stage_object": {
@@ -4546,6 +4566,65 @@
       },
       "additionalProperties": false
     },
+    "record.stage_ally": {
+      "description": "stage_ally: one record's fields, by name; write stage.<id>.ally.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "forced_first_visit_only": {
+          "description": "stage_ally.forced_first_visit_only: stage_ally_forced_first_visit_only, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "forced_unit_id": {
+          "description": "stage_ally.forced_unit_id: stage_ally_forced_unit_id, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "slot_forbidden_story_flags": {
+          "description": "stage_ally.slot_forbidden_story_flags: stage_ally_slot_forbidden_story_flags, a row of 5 columns by number, 0 to 4; write slot_forbidden_story_flags.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "stage_ally.slot_forbidden_story_flags.<column>: a column of stage_ally_slot_forbidden_story_flags, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "slot_required_story_flags": {
+          "description": "stage_ally.slot_required_story_flags: stage_ally_slot_required_story_flags, a row of 5 columns by number, 0 to 4; write slot_required_story_flags.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "stage_ally.slot_required_story_flags.<column>: a column of stage_ally_slot_required_story_flags, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "start_tile_x": {
+          "description": "stage_ally.start_tile_x: stage_ally_start_tile_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "start_tile_y": {
+          "description": "stage_ally.start_tile_y: stage_ally_start_tile_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
     "record.stage_catalog": {
       "description": "stage_catalog: one record's fields, by name; write stage_catalog.<id>.<field> = ...",
       "type": "object",
@@ -4838,6 +4917,216 @@
       },
       "additionalProperties": false
     },
+    "record.stage_goal": {
+      "description": "stage_goal: one record's fields, by name; write stage.<id>.goal.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "texts": {
+          "description": "stage_goal.texts: stage_objective_texts, a row of 6 columns by number, 0 to 5; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "stage_goal.texts.<column>: a column of stage_objective_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.stage_header": {
+      "description": "stage_header: one record's fields, by name; write stage.<id>.header.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "background_texture_asset_ids": {
+          "description": "stage_header.background_texture_asset_ids: stage_background_texture_asset_ids, a row of 2 columns by number, 0 to 1; write background_texture_asset_ids.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "stage_header.background_texture_asset_ids.<column>: a column of stage_background_texture_asset_ids, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "bgm_id": {
+          "description": "stage_header.bgm_id: stage_bgm_id, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "defeat_base_loss_mode": {
+          "description": "stage_header.defeat_base_loss_mode: stage_defeat_base_loss_mode, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "defeat_story_flag": {
+          "description": "stage_header.defeat_story_flag: stage_defeat_story_flag, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "description_lines": {
+          "description": "stage_header.description_lines: stage_description_lines, a row of 4 columns by number, 0 to 3; write description_lines.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "stage_header.description_lines.<column>: a column of stage_description_lines, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "faction_alliance": {
+          "description": "stage_header.faction_alliance: stage_faction_alliance, a row of 5 columns by number, 0 to 4; write faction_alliance.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "stage_header.faction_alliance.<column>: a column of stage_faction_alliance, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "first_visit_party_restriction": {
+          "description": "stage_header.first_visit_party_restriction: stage_first_visit_party_restriction, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "keep_conditions_on_revisit": {
+          "description": "stage_header.keep_conditions_on_revisit: stage_keep_conditions_on_revisit, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "map_texture_asset_overrides": {
+          "description": "stage_header.map_texture_asset_overrides: stage_map_texture_asset_overrides, a row of 20 columns by number, 0 to 19; write map_texture_asset_overrides.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "stage_header.map_texture_asset_overrides.<column>: a column of stage_map_texture_asset_overrides, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_tint_color": {
+          "description": "stage_header.map_tint_color: stage_map_tint_color, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "turn_limit": {
+          "description": "stage_header.turn_limit: stage_turn_limit, a row of 2 columns by number, 0 to 1; write turn_limit.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "stage_header.turn_limit.<column>: a column of stage_turn_limit, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "turn_limit_outcome": {
+          "description": "stage_header.turn_limit_outcome: stage_turn_limit_outcome, a row of 2 columns by number, 0 to 1; write turn_limit_outcome.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "stage_header.turn_limit_outcome.<column>: a column of stage_turn_limit_outcome, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "victory_capture_object_slots": {
+          "description": "stage_header.victory_capture_object_slots: stage_victory_capture_object_slots, a row of 3 columns by number, 0 to 2; write victory_capture_object_slots.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "stage_header.victory_capture_object_slots.<column>: a column of stage_victory_capture_object_slots, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "victory_defeat_unit": {
+          "description": "stage_header.victory_defeat_unit: stage_victory_defeat_unit, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "victory_story_flag": {
+          "description": "stage_header.victory_story_flag: stage_victory_story_flag, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.stage_map": {
+      "description": "stage_map: one record's fields, by name; write stage.<id>.map.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "height": {
+          "description": "stage_map.height: current_floor_height_tiles, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "width": {
+          "description": "stage_map.width: current_floor_width_tiles, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.stage_map_row": {
+      "description": "stage_map_row: one record's fields, by name; write stage.<id>.map_row.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "cells": {
+          "description": "stage_map_row.cells: floor_terrain_template, a row of 53 columns by number, 0 to 52; write cells.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 52
+          },
+          "additionalProperties": {
+            "description": "stage_map_row.cells.<column>: a column of floor_terrain_template, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "record.stage_object": {
       "description": "stage_object: one record's fields, by name; write stage.<id>.object.<id>.<field> = ...",
       "type": "object",
@@ -4948,6 +5237,33 @@
         "condition_text": {
           "description": "stage_reward.condition_text: stage_reward_condition_texts, text the save's code page (932) can encode",
           "type": "string"
+        },
+        "required_story_flags": {
+          "description": "stage_reward.required_story_flags: stage_reward_row_required_story_flags, a row of 2 columns by name; write required_story_flags.<column> = ...",
+          "type": "object",
+          "properties": {
+            "0": {
+              "description": "column 0 is named: write flag_a",
+              "type": "null"
+            },
+            "1": {
+              "description": "column 1 is named: write flag_b",
+              "type": "null"
+            },
+            "flag_a": {
+              "description": "stage_reward.required_story_flags.flag_a: column 0 of stage_reward_row_required_story_flags, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            },
+            "flag_b": {
+              "description": "stage_reward.required_story_flags.flag_b: column 1 of stage_reward_row_required_story_flags, a whole number",
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 4294967295
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -6789,6 +7105,17 @@
         "$ref": "#/definitions/record.skill"
       }
     },
+    "records.stage_ally": {
+      "description": "stage_ally: records by id, 0 to 9; write stage.<id>.ally.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 9
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.stage_ally"
+      }
+    },
     "records.stage_catalog": {
       "description": "stage_catalog: records by id, 0 to 999; write stage_catalog.<id>.<field> = ...",
       "type": "object",
@@ -6809,6 +7136,50 @@
       },
       "additionalProperties": {
         "$ref": "#/definitions/record.stage_enemy"
+      }
+    },
+    "records.stage_goal": {
+      "description": "stage_goal: records by id, 0 to 1; write stage.<id>.goal.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 1
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.stage_goal"
+      }
+    },
+    "records.stage_header": {
+      "description": "stage_header: records by id, 0 to 0; write stage.<id>.header.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 0
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.stage_header"
+      }
+    },
+    "records.stage_map": {
+      "description": "stage_map: records by id, 0 to 0; write stage.<id>.map.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 0
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.stage_map"
+      }
+    },
+    "records.stage_map_row": {
+      "description": "stage_map_row: records by id, 0 to 52; write stage.<id>.map_row.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 52
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.stage_map_row"
       }
     },
     "records.stage_object": {
@@ -6867,18 +7238,33 @@
       }
     },
     "scope.stage": {
-      "description": "stage: each stage's tables by its id, 1 to 999; write stage.<id>.enemy or object or reward.<id>.<field> = ...",
+      "description": "stage: each stage's tables by its id, 1 to 999; write stage.<id>.ally or enemy or goal or header or map or map_row or object or reward.<id>.<field> = ...",
       "type": "object",
       "x-ome-decimal-keys": {
         "minimum": 1,
         "maximum": 999
       },
       "additionalProperties": {
-        "description": "one stage's tables, by short name; write stage.<id>.enemy or object or reward.<id>.<field> = ...",
+        "description": "one stage's tables, by short name; write stage.<id>.ally or enemy or goal or header or map or map_row or object or reward.<id>.<field> = ...",
         "type": "object",
         "properties": {
+          "ally": {
+            "$ref": "#/definitions/records.stage_ally"
+          },
           "enemy": {
             "$ref": "#/definitions/records.stage_enemy"
+          },
+          "goal": {
+            "$ref": "#/definitions/records.stage_goal"
+          },
+          "header": {
+            "$ref": "#/definitions/records.stage_header"
+          },
+          "map": {
+            "$ref": "#/definitions/records.stage_map"
+          },
+          "map_row": {
+            "$ref": "#/definitions/records.stage_map_row"
           },
           "object": {
             "$ref": "#/definitions/records.stage_object"

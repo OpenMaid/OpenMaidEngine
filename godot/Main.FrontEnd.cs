@@ -20,4 +20,5 @@ public partial class Main : ICursorDevice, IShellDialogs
     void IShellDialogs.ShowScriptError(ScriptErrorBox box) => Callable.From(() => ShowAgeScriptError(box)).CallDeferred();
     void IShellDialogs.ShowTextEntry(TextEntry entry)
         => Callable.From(() => ShowAgeFullwidthTextEditor(entry)).CallDeferred();
+    void IShellDialogs.ShowSaveNeeds(SaveNeedsBox box) => Callable.From(() => ShowSaveNeeds(box)).CallDeferred();
 }

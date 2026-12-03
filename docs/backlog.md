@@ -260,6 +260,28 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   setup. A stream whose layout or format changes mid-stream would be converted with the old setup, which can read a
   missing plane. This is inferred from FFmpeg's behaviour; no shipped movie is known to change layout. Done when the shim reconfigures swr when a frame's layout, rate or format differs from the
   last, with a synthesized test stream that changes layout.
+- **Host warnings reach the port's log in the console's code page (found 2026-12-02).** `IInputAndWaits.ReportWarning`
+  has one body, the interface's default (`Console.Error.WriteLine`), and no waits override it. The port's stderr is
+  written in the console's code page, cp932 on the development machine, into a log that is otherwise UTF-8. Seen in
+  `build/games/kamidori/drive/port/godot.log`: a warning that carried a mod's Japanese text came out unreadable, so
+  the warning about a save that needs a mod names mods by id and leaves their reasons to the shell's log line
+  (`ShellServices.OpenSaveNeeds`). A warning that names a file or a script's text in Japanese has the same fate.
+  Done when the port's waits send a warning where its other log lines go, and a warning with Japanese text reads in
+  the log.
+- **A driven scenario cannot name a menu's own idle loop by one condition (found 2026-12-02).** A script-polled menu
+  loops on a short sleep while its 50 ms mouse callback presents a frame, and the port's driver looks at the engine
+  once a frame (`Main._Process`, `DriveServer.Pump`). At a raised `speed` the callback comes round sooner than a
+  60 Hz frame, so the engine is found at the callback's present-frame at every look; where the port's frames come
+  faster it is found at the sleep too. A wait for the sleep's position (`wait-state top=TOWN@0x2df waiting=menu`)
+  therefore passed in most runs at `speed 4` and timed out in one: `kamidori-fixed-floor.steps`, at the step that
+  passed in `kamidori-random-dungeon.steps` minutes later. The three scenarios of the mod-stages design now wait by
+  `script=TOWN waiting=menu`, which holds at both positions, and no other committed scenario waits for a menu's sleep
+  at a raised speed. But `script=` matches any frame of the stack, so it cannot say "this script's own loop" where
+  the script is still on the stack under a menu it called: the title's waits stay at its callback's present-frame
+  (`top=TITLE@0x9ab`), which every run so far has found. Done when the step language has a condition for the
+  innermost frame's script without an offset (the wire's condition, on both targets:
+  `superpowers/specs/2026-11-03-game-driving-design.md`), or the port reports one position for a menu's wait, and
+  the tools reference says which to use.
 
 ## Architecture
 
@@ -280,6 +302,7 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   that threw. All three are fixed. Done when each layer has one documented fault type that its filters name, and the
   VM turns any fault raised during a step into a halt, with a reason and a trace event, in one place.
 - **Modal dialogs are separate fields.** `Main` keeps the 終了 dialog (`_exitConfirmation`), the script error box,
+  the question about a save that needs a mod (`_saveNeedsDialog`; `MessageBoxOpen` tests the two boxes together),
   the options panel, the screenshot folder dialog and the full-width editor in their own fields, plus a hold
   counter (`_frontendModalHolds`). Input routing, the drive `dialogs` and `answer` steps and screen-mode changes each
   test the fields: they are used in 7 files. The host's half is done: since engine layering milestone 9
@@ -385,7 +408,11 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   The loader already allocates selectors this way (mod loader spec §6.2). Notes toward a design, not accepted, are
   `superpowers/specs/2026-11-28-named-records-notes.md`: the name's form, which ids are free, how a data file, a
   script and a Lua mod use a name, and the open choice between the base mod's Lua, the user's lean, and the loader.
-  Its first step is to show by hand that a new record works at all in one table of one game. Done when a design
+  Its first step is to show by hand that a new record works at all in one table of one game:
+  `example.kamidori-random-dungeon` (2026-12-01) adds five stages to Kamidori's `stage_catalog` at ids and floor
+  numbers picked by hand (46 to 50), and they work through the stage list, the field and saves. It also wanted an
+  id it could not get: a story flag of its own, for a reward row that pays again for each new layout and not for a
+  withdrawal (its README, "Limits"). Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
 - **Kamidori new-scene example.** The save-capable scene recipe (`docs/modding/new-scenes.md`) is proven on
@@ -419,22 +446,50 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `example.kamidori-title-hover`). Done when a committed native-target mod removes that exit on each base it
   supports, so it runs in the port (`--mod`) and through `omp export` on native AGE. It is for development, so it
   goes outside `mods/`, which `Ome.Mods` embeds whole.
-- **`kamidori.stage.loaded` may be missed at the load of a save made on a floor.** Read from the disassembly, not
-  run. FIELD runs the loader chains, and reaches the point `kamidori.stage.after_loader` (`FIELD@0x527`), only when
-  `field_map_continue_mode` is not 1 (`FIELD@0x4c9`). In ordinary play on a floor the mode is 1 (`FIELD@0x144d`).
-  FIELD's own save command sets it to 2 around `SAVE.BIN` (`FIELD@0x28cb`..`0x28d8`), so a save made with it loads
-  with 2 and the event is raised. At a load INIT2 runs the stage loaders itself when `party_on_field` (`G[0x428c]`) is set
-  (`INIT2@0x274`..`0x2b0`; FIELD sets it on entering a floor, `FIELD@0x1fd`), and raises no event. So a save made on
-  a floor by any other route would load with the mode at 1: INIT2 has written the stage's tables, FIELD does not
-  write them again, and a handler that rewrites them (`../oms/examples/mods/example.random-enemies`) has not run.
-  A data file's stage part is applied at the same event, so it would be missed too. Driven in data patches M2
-  (`../tools/drive/scenarios/port/kamidori-stage-enemies.steps`): a save made with FIELD's own command loads with
-  the event at `FIELD@0x527`, and the stage part is applied. The floor reads the enemy table again after it has
-  placed the enemies, for a spawner's reinforcements (`FIELD@0xa040`), so a missed event would leave those to the
-  floor's own table. Not known: whether the game offers another route (the menu of an event scene during a floor,
-  for one). Himegari's INIT2 runs no stage loader. Done when a driven run shows that no such save can be made, or
-  `kamidori.stage.loaded` names a second point after INIT2's loader loop (`INIT2@0x2b3`) and a driven load of such
-  a save shows the handler's change in place.
+- **`kamidori.stage.loaded` is not raised at INIT2's rebuild of a floor.** Read from the disassembly, not run. At
+  the load of a save made on a floor INIT2 runs the stage's loaders itself when `party_on_field` (`G[0x428c]`) is set
+  (`INIT2@0x274`..`0x2b0`; FIELD sets it on entering a floor, `FIELD@0x1fd`). FIELD runs the loader chains again, and
+  reaches the point `kamidori.stage.after_loader` (`FIELD@0x527`), only when `field_map_continue_mode` is not 1
+  (`FIELD@0x4c9`). In ordinary play on a floor the mode is 1 (`FIELD@0x144d`), and FIELD's own save command sets it
+  to 2 around `SAVE.BIN` (`FIELD@0x28cb`..`0x28d8`), so a save made with it loads with 2 and the event is raised
+  (driven: `../tools/drive/scenarios/port/kamidori-stage-enemies.steps`). A save made on a floor by any other route
+  would load with the mode at 1 and INIT2's run alone. Since `kamidori-base` 1.4 that run raises
+  `kamidori.stage.layered` (`INIT2@0x2b3`), where a data file's stage part is applied, so a data file and a handler
+  on that event are not missed. A handler on `kamidori.stage.loaded` still would be: the event means the played
+  stage's entry, and a handler that draws at random there must not run at every run of the loaders. Not known:
+  whether the game offers such a route (the menu of an event scene during a floor, for one). Himegari's INIT2 runs
+  no stage loader. Done when a driven run shows that no such save can be made, or shows one, and the game guide then
+  says what a handler on `kamidori.stage.loaded` does about it.
+- **A whole stage as data, and events at every run of the loaders, are Kamidori's alone (2026-12-02).**
+  `kamidori-base` 1.4 raises an event after every run of the map's and the stage's loaders and has tables for a whole
+  stage (`superpowers/specs/2026-12-02-mod-stages-design.md`), so one data file adds a fixed floor
+  (`example.kamidori-fixed-floor`). The other base mods were left as they were. Each applies its scope's part at one
+  event of the played stage, floor, map or battle field (`<game>.stage.loaded` and its like), and none has been
+  surveyed for the four things Kamidori needed: every script that runs the scope's loaders (a preview, a party
+  screen, an information screen, the boot's rebuild at a load), with a point after each; which cells the loaders
+  leave to a stage they do not know, so that a table holds each; whether the map lies in the saved prefix and its
+  loader writes it whole (`saved = "as_built"`); and what a save keeps by the stage's id. Himegari's INIT2 runs no
+  stage loader, and its base mod has `stage_goal`, `stage_object` and `stage_map_texture` under the stage scope but no
+  header, party tiles or map. Done, for a game, when its guide says where its loaders run, its base mod raises an
+  event at each, and a data-only example adds a stage, floor or map that a driver scenario shows on every screen
+  that reads it and after a load.
+- **A `<game>.tables` file says a shared record once for each id (found 2026-12-02).** A record is named by its
+  id, and the format has no way to give several ids one record. `example.kamidori-random-dungeon` adds five stages
+  with the same objective texts, reward rows, backdrops and rules, so its `stages.toml` holds each five times: of a
+  stage's seven records there (a header, two objective panels, four reward rows) six are the same in all five
+  stages, and the header differs in its description alone. A mod that adds many stages, units or items of one
+  mould writes such a file with a script, or keeps the mould in Lua, which is what the data tables were to spare it.
+  Done when a design
+  says how a file gives one record to several ids (a key that lists ids, or a named record others start from) with
+  the link report still naming each cell's writer, or records that the format stays as it is and why.
+- **A data file cannot say that a save needs its mod (2026-12-02).** A mod with Lua marks a save as needing it
+  (`maid.save.needs_mod`, `docs/modding/lua.md`, "A save that needs your mod"), and a load without the mod then
+  asks first, naming the mod. A data-only mod has
+  no Lua, so a save made on `example.kamidori-fixed-floor`'s stage and loaded without it still stops at the game's
+  error box (`SETMAPTEX@0x7`). The base mod could mark such a save for the file's mod, since it knows which stages a
+  file adds, but a mark names the mod that sets it, and a base mod is always there. Done when a design says how a
+  mark is set for another mod (or how a data file declares the state its saves need it in), and a save made on the
+  fixed floor warns by the example's name when loaded without it.
 - **Accepted future work** in the mod loader design (`superpowers/specs/2026-11-03-mod-loader-design.md` §12; its
   launcher is built: `superpowers/specs/2026-11-15-launcher-design.md`, `launcher/`):
   - mod-owned sites (patching another mod's inserted code);
@@ -579,6 +634,36 @@ test's results: `localization-import-test.md`. The future work spec §17 lists s
   been compared: a click route to the native item screen landed on another screen. Done when a geometry pair in
   `tools/drive/scenarios/geometry/` reaches a stat box screen and an item table on both targets, with their regions
   in `text_geometry_compare.py`, and passes, or each difference is explained.
+
+The next three were found on 2026-12-02, when the random dungeon example
+(`oms/examples/mods/example.kamidori-random-dungeon/`) was given an English catalog for the text its data file adds.
+The user had asked whether such a file should hold keys, with a catalog for every language, Japanese included, and
+left the choice open; the example keeps Japanese text as the source, for the first item's reason.
+
+- **Text a mod adds can be read in Japanese only if it is written in Japanese.** A catalog entry is found by its
+  source text, and the source language takes no catalog: `ja` is refused as a `[[language]]` tag and as a `text/`
+  folder (`TextCatalogFileReader.ReadLanguage`, `ModLayout`). So what a mod's data file or script holds is what a
+  Japanese reader sees, and what a reader sees in every language the mod has no entry for. Two things follow. A mod
+  cannot write a key (`tunnels.floor1.name`) and give each language its text, since the key would be on screen in
+  Japanese. And a mod whose author writes English, with English text in its tables, can be translated into French
+  and not into the game's own language. Done when it is decided whether a package may give text for the source
+  language to strings a mod adds (and whether every language's fallback then ends at that text and not at the raw
+  string), and that is built or the language packages guide says why not. The game's own strings need no such
+  catalog and should not get one: they are the source.
+- **The text tools know the installed scripts only.** `omp text extract` writes its templates from the install's
+  scripts, and the link and `omp text check` test an entry's source against the same scripts. Text a stack adds is
+  outside both: a data file's strings, a mod's own scripts, what Lua writes. The dungeon's 17 entries therefore get
+  the note "17 entries match nothing in the installed scripts" at every link and a warning from `omp text check`,
+  and their sources were copied by hand from `data/stages.toml`. Done when `extract` can write templates for the
+  text of a stack's mods, and an entry whose source a data file or a script of the stack holds is not reported.
+  What Lua composes stays out of reach; the guide says so then.
+- **A mod's texts outside the game's drawing have one language.** The reason a mod gives `maid.save.needs_mod`, and
+  its manifest's `name` and `description`, are shown as written: the port's question about a save that needs a mod
+  shows the name and the reason, and a list of mods shows the name and the description. Lua cannot read the port's
+  language or look a text up, and the question is asked when the mod is absent, its catalogs with it, so a reason
+  in the reader's language would have to be kept per language beside the save. The dungeon's reason is English in a dialog that is otherwise in the
+  port's language. Done when a mod can give these texts per language, or it is decided that they stay as written
+  (the Lua guide says so today for the reason).
 
 ## Game data export and the site
 

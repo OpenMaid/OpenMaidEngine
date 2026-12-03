@@ -11,12 +11,12 @@ local applier = records.applier {
     table = maid.names.table,
     -- A one-record table's single cell is written through the base mod's scalars.
     g = maid.names.g,
-    labels = { "boot", "stage" },
+    labels = { "boot", "stage", "map" },
     -- The event each label is applied at: a document with a part at an event this install does not raise is refused
-    -- whole, rather than applied in part (spec §6.2). The manifest may bind apply_stage at other stage events too,
-    -- such as a screen that shows a stage without playing it: one of those that this install does not raise costs
-    -- only its own deliveries, and refuses nothing.
-    events = { boot = "kamidori.data.layered", stage = "kamidori.stage.loaded" },
+    -- whole, rather than applied in part (spec §6.2). A stage's part and a floor's map are applied wherever the game
+    -- runs their loaders (docs/superpowers/specs/2026-12-02-mod-stages-design.md): one event each, which is raised
+    -- only on an install where every one of those runs is known.
+    events = { boot = "kamidori.data.layered", stage = "kamidori.stage.layered", map = "kamidori.map.layered" },
     -- A file that names a table or a field by an old name gets one line for each old name in lua.log.
     log = maid.log.warn,
 }
@@ -26,8 +26,14 @@ function apply_boot(event, contribution)
     return applier:apply(contribution, { built_by = "boot" })
 end
 
---- At kamidori.stage.loaded, and at each other stage event the manifest binds it to: a contribution's part for the
---- stage whose loaders have just run, each time they run.
+--- At kamidori.stage.layered: a contribution's part for the stage whose loaders have just run, each time they run,
+--- whether the stage is played, previewed or searched.
 function apply_stage(event, contribution)
     return applier:apply(contribution, { built_by = "stage", scope = { stage = event.stage } })
+end
+
+--- At kamidori.map.layered: a contribution's map for the stage whose floor the map loaders have just built. The map
+--- is named through the stage, as the rest of a stage is: no two stages share a floor.
+function apply_map(event, contribution)
+    return applier:apply(contribution, { built_by = "map", scope = { stage = event.stage } })
 end

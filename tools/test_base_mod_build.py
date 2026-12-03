@@ -435,6 +435,30 @@ built_by = "boot"
             mods, source = workspace(Path(directory), REGISTRY + globals_ + table + fields, profile=profile)
             _, errors = generate(mods, source)
             check(any(needle in error for error in errors), f"the record map refuses {what} ({errors})")
+    # saved = "as_built" (mod stages spec §3.3): a table whose cells a save holds and its builder writes whole at each
+    # run. Its fields in the prefix are not state, and a field above the prefix is refused (a save does not hold it).
+    built = table.replace('built_by = "boot"\n', 'built_by = "boot"\nsaved = "as_built"\n')
+    with tempfile.TemporaryDirectory() as directory:
+        mods, source = workspace(Path(directory), REGISTRY + entry("0x4c", "hero_seen_flags", "int[4]")
+                                 + built + "seen_flag = \"hero_seen_flags\"\n")
+        files, errors = generate(mods, source)
+        check(not errors, f"a table that says saved = \"as_built\" over saved cells generates ({errors})")
+        check('seen_flag = { global = "hero_seen_flags", kind = "integer" },' in record_map(files),
+              "its field in the saved prefix is not state")
+        shape = next(text for path, text in files.items() if path.name == "tables.schema.json")
+        check('"type": "null"' not in shape, "and the shape offers it")
+    with tempfile.TemporaryDirectory() as directory:
+        mods, source = workspace(Path(directory), REGISTRY + entry("0x80", "hero_flags", "int[4]")
+                                 + built + "flags = \"hero_flags\"\n")
+        _, errors = generate(mods, source)
+        check(any('the table says saved = "as_built", and hero_flags (G 0x80) lies above the saved prefix 0x50: a save '
+                  'does not hold it' in error for error in errors), f"a field above the prefix is refused ({errors})")
+    with tempfile.TemporaryDirectory() as directory:
+        mods, source = workspace(Path(directory), REGISTRY + entry("0x4e", "hero_split", "int[4]")
+                                 + built + "split = \"hero_split\"\n")
+        _, errors = generate(mods, source)
+        check(any("hero_split (G 0x4e to 0x52) straddles the saved prefix 0x50" in error for error in errors),
+              f"and a field across the prefix still is ({errors})")
     with tempfile.TemporaryDirectory() as directory:
         mods, source = workspace(Path(directory), REGISTRY + entry("0x80", "hero_flags", "int[4]")
                                  + table.replace('built_by = "boot"\n', "") + "flags = \"hero_flags\"\n")

@@ -98,8 +98,8 @@ public sealed class BaseModTests : IDisposable
             // Each requires the library, which the engine ships too.
             Assert.Contains(shipped.Manifest.Requires, requirement => requirement.Id == "ome-records");
             // Each accepts its game's record tables as data files, applied at the boot's data.layered and at each
-            // stage's stage.loaded (data patches spec §6.2), by the same handlers; Kamidori's stage part at its stage
-            // list's preview too (plan §12.6). Arterial's scope is an area, whose part comes at area.loaded; Verita's a
+            // stage's stage.loaded (data patches spec §6.2), by the same handlers; Kamidori's stage part at
+            // stage.layered, wherever the game runs a stage's loaders, and its floor's map at map.layered. Arterial's scope is an area, whose part comes at area.loaded; Verita's a
             // dungeon map, whose part comes at map.loaded and, after a load of a save made on it, at data.ready.
             // 戦女神ZERO's scopes are the world map, a town and a field map, each at its own loaded event, and a field
             // map's part after a load of a save made in a scene after it at data.ready. 魔導巧殻's scope is a
@@ -140,7 +140,11 @@ public sealed class BaseModTests : IDisposable
                                 ("labyrinth.shop.loaded", "tables.lua:apply_shop")],
                 _ => [($"{game}.data.layered", "tables.lua:apply_boot"), ($"{game}.stage.loaded", "tables.lua:apply_stage")],
             };
-            if (game == "kamidori") at = [.. at, ("kamidori.stage.previewed", "tables.lua:apply_stage")];
+            // Kamidori's stage part comes wherever the game runs a stage's loaders, and a floor's map where it runs the
+            // map loaders (mod stages design, 2026-12-02).
+            if (game == "kamidori")
+                at = [("kamidori.data.layered", "tables.lua:apply_boot"), ("kamidori.stage.layered", "tables.lua:apply_stage"),
+                      ("kamidori.map.layered", "tables.lua:apply_map")];
             Assert.Equal(at, kind.At.Select(entry => (entry.Event, entry.Handler.ToString())));
             Assert.Empty(shipped.Manifest.Data);
         }

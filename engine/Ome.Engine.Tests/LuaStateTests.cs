@@ -14,7 +14,7 @@ using Ome.Scripting.Lua;
 /// the session a load rebuilds, <c>maid.session.restoring</c>, <c>ome.session.resumed</c> and <c>ome.save.writing</c>
 /// (spec §5.7, §7.7, §11). Gates 7 and 8 and gate 10's load case, over real saves in a temporary directory.
 /// </summary>
-public sealed class LuaStateTests : IDisposable
+public sealed partial class LuaStateTests : IDisposable
 {
     private const int T_IMM = 0, T_GINT = 3, T_LINT = 9;
     private const uint RootId = 0x77;

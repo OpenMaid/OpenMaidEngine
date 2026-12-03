@@ -60,6 +60,11 @@ public interface IModAccess
     /// by the rule every string write applies (<see cref="CellRules.Text"/>, in the save's code page), or null when it
     /// would take it. It reads and writes nothing, so a mod can check a text before its first write.</summary>
     string? TextRefusal(string text);
+
+    /// <summary><c>maid.save.needs_mod</c> (mod stages spec §4.2): mark the save being written as needing this mod,
+    /// with a reason the player reads. A refused access anywhere but in one of this mod's <c>ome.save.writing</c>
+    /// handlers, and for a reason that is not one line of 1 to 200 characters.</summary>
+    void MarkSaveNeedsMod(string reason);
 }
 
 /// <summary>

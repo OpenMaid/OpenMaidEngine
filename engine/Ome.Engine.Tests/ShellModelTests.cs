@@ -571,6 +571,7 @@ public class ShellModelTests
             .Append("command.hide.hidden")
             .Concat(["exit.title", "exit.prompt", "exit.quit", "exit.return-to-title", "dialog.ok", "dialog.cancel"])
             .Append("folder.prompt")
+            .Concat(ShellSaveNeedsDialog.Keys)
             .Concat(Enum.GetValues<ShellSection>().Select(s => $"section.{s.ToString().ToLowerInvariant()}"))
             .Concat(ShellOptions.All.Select(o => o.LabelKey))
             .Concat(ShellPanel.PortSwitches.Concat(ShellPanel.PortChoices).Select(ShellPanel.LabelKey))
@@ -607,6 +608,37 @@ public class ShellModelTests
         Assert.Same(Ja, ShellStrings.Load(null));
         Assert.Same(Ja, ShellStrings.Load(" JA "));
         Assert.Equal("&Skip", ShellStrings.Load("EN")["command.skip"]);
+    }
+
+    [Fact]
+    public void TheQuestionAboutASavesModsNamesEachModWithItsReason()
+    {
+        // Mod stages spec §4.3: the mod's name, id and version with its reason, that it is not enabled, that the game
+        // may not be able to go on, and where declining leads. The reason is the mod's own text, shown as it is.
+        Ome.Engine.Modding.MissingSaveMod[] mods =
+        [
+            new("example.dungeon", "変幻の坑道", "1.2.0", "変幻の坑道の階にいます"),
+            new("other.mod", "Other {0}", "0.3.1", "it holds {braces} and 100%"),
+        ];
+
+        ShellSaveNeedsDialog ja = ShellSaveNeedsDialog.For(Ja, mods);
+        Assert.Equal("必要なMODが有効になっていません", ja.Title);
+        Assert.Equal(
+            "このセーブデータは次のMODを必要としていますが、有効になっていません。\n\n"
+            + "・変幻の坑道 (example.dungeon 1.2.0)\n　変幻の坑道の階にいます\n"
+            + "・Other {0} (other.mod 0.3.1)\n　it holds {braces} and 100%\n\n"
+            + "MODなしでは、ゲームを続けられないことがあります。\nこのまま読み込みますか？\n（読み込まない場合はタイトルに戻ります）",
+            ja.Text);
+        Assert.Equal(["読み込む(&L)", "読み込まない(&N)"], ja.Buttons);
+
+        ShellSaveNeedsDialog en = ShellSaveNeedsDialog.For(ShellStrings.Load("en"), mods);
+        Assert.Equal("A mod this save needs is not enabled", en.Title);
+        Assert.Contains("- 変幻の坑道 (example.dungeon 1.2.0)\n   変幻の坑道の階にいます\n", en.Text);
+        Assert.EndsWith("Load the save anyway?\n(If you do not, the game returns to the title.)", en.Text);
+        Assert.Equal(["&Load", "Do &not load"], en.Buttons);
+        // Each answer has its own access key.
+        Assert.Equal(2, en.Buttons.Select(MenuItem.MnemonicOf).Distinct().Count());
+        Assert.Equal(2, ja.Buttons.Select(MenuItem.MnemonicOf).Distinct().Count());
     }
 
     [Fact]

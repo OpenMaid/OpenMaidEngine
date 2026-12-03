@@ -276,6 +276,36 @@ ran the same scenarios on native AGE.
   without the mod, where her definition is the game's own and her saved stats keep the edit.
   `kamidori-unit-stats.steps` loads the Kamidori workshop save (above) with the Kamidori one: ウィル (unit 1)
   joined long before, so his definition holds the edit and his saved stats the save's own.
+- `example.kamidori-fixed-floor` is one data file and nothing else: it adds a whole fixed stage to Kamidori,
+  忘れられた試掘坑 (stage 40, floor 40 of ユイドラ鉱脈), through `kamidori.tables`. The file gives the stage list's
+  entry, the stage's header (backdrops, BGM, what wins and loses it, the description), the objective and reward
+  texts, a map of three rooms as rows of the game's grid, the party's tiles, three objects and three enemies; its
+  comments say what each part is and what a new stage must set. `kamidori-base` applies the stage's tables each time
+  the game has run the stage's loaders and the map each time it has run the map's.
+  `tools/drive/scenarios/port/kamidori-fixed-floor.steps` shows the stage in the stage list, on the party screen, on
+  the field and after the load of a save made on it, and checks the game's cells against the file at each;
+  `DataPatchWorkspaceTests` runs the installed FIELD on it headless.
+- `example.kamidori-random-dungeon` is a larger mod, made on 2026-12-01 to see what a mod of several parts takes:
+  five new floors in ユイドラ鉱脈 (stages 46 to 50, for levels 1 to 99 in five ranges) whose rooms, doors, enemies and
+  treasure are drawn anew each time the party sets out. A `kamidori.tables` file holds the stage list's entries and
+  what every layout of a stage shares (its rules, backdrops, description and objective texts), a
+  data kind of the mod's own (`example.random-dungeon.floors`, with a shape) holds what each floor is drawn from,
+  and Lua draws a layout, keeps it in `maid.state` and writes it at `kamidori-base`'s events for the map's and the
+  stage's loaders (`kamidori.map.layered`, `kamidori.stage.layered`), with no `vm`. So one stage is filled in by a
+  file and by Lua at the same event, each with its own cells. It
+  has no OMS: nothing it does needs the game's bytecode changed. Its own `README.md` explains each part, why the
+  layout and not a seed is saved, what it clears of the game's memory of a floor, and its limits.
+  `tools/drive/scenarios/port/kamidori-random-dungeon.steps` drives one floor from the workshop save (above) through
+  the stage list's preview, the party screen, the field, a save, a clear, a second layout, a withdrawal and the
+  load of the first layout's save; the mod's `verify()` fails wherever the game's tables are not the layout it holds,
+  or lack the file's part of the stage.
+  The file's texts are Japanese, and the mod carries their English as a text catalog (`text/en/`), with a
+  `[[language]]` table of the tag alone so that it links without a language package for the game; the scenario's
+  second visit runs in English, switched to in the town, and its shots show the floors' names, description and
+  objective in English beside the game's own Japanese.
+  The mod marks a save made on one of its floors as needing it (`maid.save.needs_mod`), and
+  `kamidori-random-dungeon-load-without.steps` then runs without the mod on the same sandbox: the load of that save
+  stops at the port's question, which names the mod and its reason, and 読み込まない returns to the title.
 
 - `example.kamidori-title-hover` makes Kamidori's title draw the hovered button in the same tick that finds it. The
   title's 50 ms mouse callback (`TITLE@0x182`) draws the highlight first and reads the cursor second, so a hover

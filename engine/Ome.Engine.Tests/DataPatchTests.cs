@@ -40,12 +40,19 @@ public sealed partial class DataPatchTests : IDisposable
 
     /// <summary>A link base for <paramref name="profile"/> with no script but the wait-free ones the base mods'
     /// <c>[lua] calls</c> name (ADDITEM.BIN, ADDCARD.BIN, ADDPART.BIN, ADDMEDAL.BIN). The base mod's own copy of the patch points is used, and binds nothing here.</summary>
+    private static string AbiOf(string profile) =>
+        profile switch { "himegari" => "SYS4422", "arterial" => "SYS4438", _ => "SYS4433" };
+
+    /// <summary>A script that only returns: what the synthetic catalog holds for a script the link must decode.</summary>
+    private static byte[] BareRet(string profile) =>
+        ScriptAssembler.AssembleBytes(new List<(int, Operand[])> { (0x5, []) }, [], AbiOf(profile));
+
     private ModLinkBase LinkBase(string profile)
     {
-        string abi = profile switch { "himegari" => "SYS4422", "arterial" => "SYS4438", _ => "SYS4433" };
+        string abi = AbiOf(profile);
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abi);
         // The scripts the base mods' Lua calls ([lua] calls), each a bare ret.
-        byte[] helper = ScriptAssembler.AssembleBytes(new List<(int, Operand[])> { (0x5, []) }, [], abi);
+        byte[] helper = BareRet(profile);
         string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN"];
         return new ModLinkBase
         {
@@ -645,34 +652,53 @@ public sealed partial class DataPatchTests : IDisposable
     private static readonly string[] Games = ["himegari", "kamidori"];
 
     [Fact]
-    public void BothBaseModsAcceptTheirTablesAtTheSameEventsByTheSameHandlersButForTheGamesName()
+    public void BothBaseModsAcceptTheirTablesByTheSameBootAndStageHandlers()
     {
-        // Spec §12, gate 11: the format is one design, which each base mod declares over its own game. Kamidori's
-        // stage list has an event of its own, where its base mod applies the stage part by the same handler (plan
-        // §12.6, the owner's decision of 2026-11-19); Himegari has no such screen.
+        // Spec §12, gate 11: the format is one design, which each base mod declares over its own game: the boot's
+        // tables by apply_boot at data.layered, a stage's part by apply_stage. The events differ since the mod stages
+        // design (2026-12-02): Himegari's stage part comes where the stage is played, Kamidori's wherever the game
+        // runs a stage's loaders (stage.layered), and Kamidori has a floor's map too, by apply_map at map.layered.
         var declared = Games.Select(game =>
         {
             using ModPackage baseMod = ShippedPackages.Open($"{game}-base")!;
-            return baseMod.Manifest.Accepts.Select(kind => (kind.Kind.Replace(game, "<game>"),
-                                                            kind.Description?.Replace(game, "<game>"),
-                                                            string.Join(", ", kind.At.Select(at => $"{at.Event.Replace(game, "<game>")} {at.Handler}"))))
-                                   .ToList();
+            ModKind kind = Assert.Single(baseMod.Manifest.Accepts);
+            Assert.Equal($"{game}.tables", kind.Kind);
+            Assert.StartsWith("Edits to the game's record tables: the boot's, such as units, items and skills, and each "
+                              + "stage's, such as its enemies, ", kind.Description);
+            return string.Join(", ", kind.At.Select(at => $"{at.Event.Replace(game, "<game>")} {at.Handler}"));
         }).ToList();
-        const string Description = "Edits to the game's record tables: the boot's, such as units, items and skills, and "
-                                   + "each stage's, such as its enemies, which its loaders write.";
-        const string Shared = "<game>.data.layered tables.lua:apply_boot, <game>.stage.loaded tables.lua:apply_stage";
-        Assert.Equal([("<game>.tables", Description, Shared)], declared[0]);
-        Assert.Equal([("<game>.tables", Description, Shared + ", <game>.stage.previewed tables.lua:apply_stage")], declared[1]);
+        Assert.Equal("<game>.data.layered tables.lua:apply_boot, <game>.stage.loaded tables.lua:apply_stage", declared[0]);
+        Assert.Equal("<game>.data.layered tables.lua:apply_boot, <game>.stage.layered tables.lua:apply_stage, "
+                     + "<game>.map.layered tables.lua:apply_map", declared[1]);
     }
 
     [Fact]
-    public void BothBaseModsTablesLuaAreOneTextButForTheGamesName()
+    public void BothBaseModsTablesLuaBuildOneApplierAndTheirBootAndStageHandlersAreOneText()
     {
+        // Each file builds its applier from the generated record map and its own accessors, and the two handlers the
+        // games share are the same text but for the game's name: only the labels, their events and Kamidori's map
+        // handler differ.
         string[] texts = Games.Select(game => File.ReadAllText(Path.Combine(Paths.Repo, "mods", $"{game}-base", "lua", "tables.lua"))
-                                                  .Replace(game, "<game>")).ToArray();
-        Assert.Equal(texts[0], texts[1]);
-        Assert.DoesNotContain("himegari", texts[0], StringComparison.Ordinal);
-        Assert.DoesNotContain("kamidori", texts[0], StringComparison.Ordinal);
+                                                  .Replace("\r\n", "\n").Replace(game, "<game>")).ToArray();
+        static string Function(string text, string name)
+        {
+            int start = text.IndexOf($"function {name}(event, contribution)", StringComparison.Ordinal);
+            Assert.True(start >= 0, name);
+            return text[start..(text.IndexOf("\nend\n", start, StringComparison.Ordinal) + 5)];
+        }
+        foreach (string text in texts)
+        {
+            Assert.Contains("map = require(\"generated.tables\"),", text, StringComparison.Ordinal);
+            Assert.Contains("table = maid.names.table,", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("himegari", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("kamidori", text, StringComparison.Ordinal);
+        }
+        Assert.Equal(Function(texts[0], "apply_boot"), Function(texts[1], "apply_boot"));
+        Assert.Equal(Function(texts[0], "apply_stage"), Function(texts[1], "apply_stage"));
+        Assert.Contains("labels = { \"boot\", \"stage\" },", texts[0], StringComparison.Ordinal);
+        Assert.Contains("labels = { \"boot\", \"stage\", \"map\" },", texts[1], StringComparison.Ordinal);
+        Assert.Contains("return applier:apply(contribution, { built_by = \"map\", scope = { stage = event.stage } })",
+                        Function(texts[1], "apply_map"), StringComparison.Ordinal);
     }
 
     [Fact]

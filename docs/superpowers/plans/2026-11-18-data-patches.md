@@ -812,6 +812,26 @@ names it lists for a misspelt table, as the shape never suggests a key it refuse
 (`DataPatchTests.Shapes.cs`) reads the same line and checks that the shape and the applier both refuse such a table
 at its name.
 
+### 9.4 Kamidori's stage parts, and a table a save holds (2026-12-02)
+
+Taken by the mod stages design (`../specs/2026-12-02-mod-stages-design.md`), which the user's goal of that day had
+accepted once an agent had reviewed it; its §8 lists the choices the user may reverse.
+
+- **Kamidori's stage part is applied at `kamidori.stage.layered`,** an event raised after every run of the stage's
+  loaders (seven sites), in place of `kamidori.stage.loaded` and `kamidori.stage.previewed`. The lenient case of
+  §12.6 is gone with it: where one of the seven sites is not known, the event is not raised, and a file with a stage
+  part is refused whole, as spec §8 has it for any event of a kind. The preview's event stays for handlers.
+- **A third label, `map`.** `kamidori-base` applies the tables the map's loaders build (`stage_map`,
+  `stage_map_row`) at `kamidori.map.layered`, through the same stage scope. A scope's tables therefore need not share
+  a label or an event; `ome-records` already applied a scope's tables by label, so the library did not change.
+- **`saved = "as_built"`.** Spec §6.3 marks a field whose cells a save holds as state, and the format refuses it. A
+  `[[table]]` may now say that its cells lie in the saved prefix and that its builder writes them whole at each run;
+  its fields are then not state. Kamidori's map tables say so, and no other table does. `globals_build.py` refuses
+  any other value, and `base_mod_build.py` refuses the key on a table with a field above the prefix.
+- **A whole stage is data.** With the header, goal, ally and map tables under Kamidori's stage scope, a file adds a
+  stage with no Lua (`example.kamidori-fixed-floor`). An id that no stage of the game has was "taken and never
+  applied"; it is now applied wherever the loaders run for it.
+
 ## 10. What M1 found
 
 ### 10.1 Gate 10, measured (task 8, 2026-11-18)

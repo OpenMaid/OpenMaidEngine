@@ -1,5 +1,6 @@
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
+using Ome.Engine.Modding;
 using Ome.Engine.Persistence;
 
 namespace Ome.Engine.Natives;
@@ -45,6 +46,10 @@ public enum NumberedLoad
 
     /// <summary>The save's records are live.</summary>
     Loaded,
+
+    /// <summary>The save is marked as needing mods the stack lacks, and the player chose not to load it (mod stages
+    /// spec §4.3): nothing changed, and the save and its files are as they were.</summary>
+    Declined,
 }
 
 public sealed partial class SavesAndSettings
@@ -97,8 +102,11 @@ public sealed partial class SavesAndSettings
     /// <summary>Ops 0x19f (data only) and 0x1a1 (<paramref name="restoreHistory"/>: a full load, whose frames the
     /// interpreter then restores from <see cref="RestoringFrames"/>). The whole save is decoded before anything
     /// changes, so a damaged graphics record or history tail fails the load with the live globals, audio and history
-    /// untouched.</summary>
-    public NumberedLoad LoadNumbered(int slot, bool restoreHistory, NumberedSaveRecords records)
+    /// untouched. Between the two, <paramref name="confirm"/> is asked about a save that is marked as needing mods the
+    /// running stack lacks (mod stages spec §4.3): false declines the load, and nothing changes. The save native holds
+    /// no wait, so the question is the caller's; with none, such a save loads as any other.</summary>
+    public NumberedLoad LoadNumbered(int slot, bool restoreHistory, NumberedSaveRecords records,
+                                     Func<IReadOnlyList<MissingSaveMod>, bool>? confirm = null)
     {
         if (_store == null) return NumberedLoad.Missing;
         try
@@ -111,6 +119,9 @@ public sealed partial class SavesAndSettings
             NativeTextHistoryCodec.Decoded? history = restoreHistory && file.HistoryTail.Length != 0
                 ? NativeTextHistoryCodec.Decode(file.HistoryTail)
                 : null;
+            if (confirm != null && records.Scripting?.MissingSaveMods(file.Sidecars, file.Document.Metadata) is { Count: > 0 } missing
+                && !confirm(missing))
+                return NumberedLoad.Declined;
             records.Memory.ReadSaveRecords(state, _store.Identity.NumberedSaveKeepsFloats);
             records.Audio.ReadSaveRecords(state);
             records.Graphics.ReadSaveRecords(gfxSnapshot, records.ReleaseSurfacesOnLoad, records.ClearPolygonsOnLoad);

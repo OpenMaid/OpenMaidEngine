@@ -108,6 +108,7 @@ internal sealed class ModEnvironment
         maid["session"] = LuaValue.FromUserData(new SessionView(_session));
         maid["events"] = new LuaTable { ["emit"] = Emit() };
         maid["text_fits"] = TextFits();
+        maid["save"] = new LuaTable { ["needs_mod"] = NeedsMod() };
         maid["state"] = new LuaTable();
         MaidTable = maid;
         return maid;
@@ -127,6 +128,20 @@ internal sealed class ModEnvironment
         return Access.TextRefusal(argument.Read<string>()) is { } reason
             ? context.Return(new LuaValue(false), reason)
             : context.Return(new LuaValue(true));
+    });
+
+    /// <summary>
+    /// <c>maid.save.needs_mod(reason)</c> (mod stages spec §4.2): mark the save being written as needing this mod.
+    /// The engine checks where it is called from and the reason, and refuses with a Lua error; every mod has it.
+    /// </summary>
+    private LuaFunction NeedsMod() => _session.Fn("needs_mod", context =>
+    {
+        LuaValue argument = context.ArgumentCount > 0 ? context.GetArgument(0) : LuaValue.Nil;
+        if (argument.Type != LuaValueType.String)
+            throw new LuaRuntimeException(context.State,
+                $"bad argument #1 to 'needs_mod' (a string expected, got {argument.TypeToString()})", 1);
+        Access.MarkSaveNeedsMod(argument.Read<string>());
+        return context.Return();
     });
 
     /// <summary>

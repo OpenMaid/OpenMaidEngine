@@ -22,6 +22,8 @@ This version supports:
 - **script calls:** `maid.vm.call` runs one of the game's scripts from a handler, and the base mods' helpers change
   the game through its own scripts;
 - **`maid.state`:** a table that is saved beside each numbered save and comes back when that save is loaded;
+- **`maid.save.needs_mod`:** a mod marks a save as needing it, and the port asks before it loads that save
+  without the mod;
 - **`maid.log`,** and **the console:** from a checkout, the driver's `lua` step runs a chunk in a running game;
 - **`math.random`,** which the driver's `rand-seed` makes repeatable for each mod;
 - **reloading:** `--lua-reload` runs a mod folder's changed `lua/` files without a restart, keeping `maid.state`.
@@ -160,7 +162,7 @@ title. Keep what must last in `maid.state` ("State").
 |---|---|---|
 | `ome.session.start` | a session has been built, before the game goes on | `reason`: `"boot"`, `"title"`, `"load"` or `"reload"` |
 | `ome.session.resumed` | a load has restored the saved game, before its first instruction ("Loads") | `slot`: the slot loaded |
-| `ome.save.writing` | before each numbered save, ahead of the save's capture: what a handler writes, to `maid.state` or to the game's cells, is in the save | `slot`: the slot written |
+| `ome.save.writing` | before each numbered save, ahead of the save's capture: what a handler writes, to `maid.state` or to the game's cells, is in the save. The one place a mod can mark the save as needing it ("A save that needs your mod") | `slot`: the slot written |
 
 Every event's `ctx.event` is its name. `ome.save.writing` takes its place among the point hooks on the save's
 instruction by `priority`, then load order. An event's handler runs outside any frame, so the locals and `ctx.args`
@@ -565,12 +567,80 @@ table (`maid.state.items[3].f is a function`). `--lua-errors halt` ends the run 
 - **`maid.mod.state_version`** is the version of your mod that wrote the loaded state, or nil when the state
   started empty. Use it to convert a state an older version wrote.
 - **A mod that is removed keeps its state.** The engine carries its block into every later save unchanged, so the
-  mod finds it again when it is enabled again. So does a mod that is off for the session after an error.
+  mod finds it again when it is enabled again. So does a mod that is off for the session after an error. The block
+  keeps its mark too, if the save was marked ("A save that needs your mod").
 - **The state starts empty** in a new game, at the title, and after a load of a save that has no state file (a
   save made without Lua mods, or by native AGE). A state file that does not belong to its save, or that cannot be
   read, is reported and gives empty state ([troubleshooting](troubleshooting.md), "Lua").
 - **The game's save is unchanged:** `SAVEnn.DAT` is the same with and without a mod that only uses `maid.state`,
   and native AGE loads it. Native AGE does not read the state file.
+
+## A save that needs your mod
+
+Some saves cannot go on without the mod that was there when they were made: a save made in a place that only your
+mod builds, say. Loaded without the mod, such a save ends wherever the game first misses what the mod wrote, often at
+one of the game's error boxes. A mod can mark such a save, and the port then asks the player before it loads the save
+without the mod.
+
+```toml
+# manifest.toml
+[[hooks]]
+engine = "ome.save.writing"
+handler = "hooks.lua:on_save"
+```
+
+```lua
+-- lua/hooks.lua
+function on_save(ctx)
+  if on_one_of_my_floors() then
+    maid.save.needs_mod("The save was made on a floor that only this mod can build.")
+  end
+end
+```
+
+`maid.save.needs_mod(reason)` marks the save being written as needing your mod.
+
+- **Where:** only in your mod's own `ome.save.writing` handler. Anywhere else it is a Lua error, and so it is in a
+  handler of yours that another mod's save handler reached through an event.
+- **The reason** is one line of 1 to 200 characters, with no line break. The player reads it, so say what the save
+  holds, in the language your players read. The engine shows it as you wrote it and does not translate it.
+- **No capability:** every mod has the function.
+- **Your mod decides at every save.** A save whose handler does not call the function is not marked, so a save made
+  after the party has left your floor loads without the mod again. The engine keeps the mark and knows nothing of
+  why you made it.
+- **The mark is kept beside the save,** in your mod's block of `SAVEnn.modstate.json` ("State"), with your mod's
+  name and version. `SAVEnn.DAT` is the same file with and without the mark, and native AGE loads it as before.
+  Native AGE reads no mark: it loads the save and goes wherever that leads.
+
+**What the player sees.** When a marked save is loaded and your mod is not among the profile's enabled mods, the port
+stops before anything is read into the game and asks. The dialog names each such mod (its name, its id and the
+version that marked the save) with the reason it gave, says that the game may not be able to go on, and offers two
+answers:
+
+- **読み込まない** (Do not load, the default, and what the dialog's close button answers): nothing is loaded, the
+  save and the files beside it stay as they are, and the game returns to the title.
+- **読み込む** (Load): the save is loaded as it would have been without the mark. The save stamp's report still
+  lists what changed in the mod stack ([the commands](cli.md), "Save stamps").
+
+The dialog is in the port's language, like its other dialogs. A run with nobody to ask, such as a run without a
+window, does not load the save, and its output names the mods.
+
+- **A mod that is enabled counts as there,** whatever its version, and also when it is off for the session after an
+  error: the load builds a new session, in which it runs again. To refuse a save an older version of your own mod
+  wrote, read `maid.mod.state_version`.
+- **A mark stays while your mod is away.** A player who loads a marked save anyway and saves again gets your mod's
+  block carried into the new save, mark included ("State"): nobody is there to say that the save no longer needs
+  your mod. The mark goes at the first save your handler does not mark.
+- **A handler that fails after it called the function** has still marked the save.
+- **Copy a save with every `SAVEnn.*` file.** The mark is in the state file: a save copied without it loads unasked.
+- **A package with no Lua cannot mark a save.** A data file has no way to say it yet
+  ([the data files guide](data-files.md)).
+
+**From source:** in a driven run the driver's `dialogs` step lists the dialog, in Japanese whatever the port's
+language, and `answer 読み込まない` or `answer 読み込む` presses a button
+([the tools reference](../tools-reference.md), "Game driver").
+
+The design is [the design for stages a mod adds](../superpowers/specs/2026-12-02-mod-stages-design.md), §4.
 
 ## Loads
 
@@ -632,7 +702,7 @@ vm.call("NAME")          -- run a script [lua] calls lists ("Calling a script")
 `maid.vm` is raw access: it can corrupt game state and the saves made after it. The link report lists the mods that
 have it.
 
-### `maid.log`, `maid.mod`, `maid.session`, `maid.text_fits`
+### `maid.log`, `maid.mod`, `maid.session`, `maid.save`, `maid.text_fits`
 
 - `maid.log.info(…)`, `maid.log.warn(…)`, `maid.log.error(…)` write a line to `diagnostics/lua.log`, with the
   mod's id. `print` writes at `info`.
@@ -644,6 +714,8 @@ have it.
 - `maid.session.reason` is why the session was built: `"boot"`, `"title"`, `"load"` or `"reload"`.
   `maid.session.restoring` is true while a load restores the saved game ("Loads").
 - `maid.state` is the mod's saved table ("State").
+- `maid.save.needs_mod(reason)` marks the save being written as needing the mod; it is called from the mod's
+  `ome.save.writing` handler ("A save that needs your mod").
 - `maid.names` exists only in a base mod and in the console: `g` and `table` over that base mod's names, with no
   write list ("Game names").
 - `maid.events.emit(name, fields)` raises an event the mod declares with `raised_by = "lua"` ("Game events").

@@ -1,4 +1,5 @@
 using Ome.Engine.Model;
+using Ome.Engine.Modding;
 
 namespace Ome.Engine.Natives;
 
@@ -41,6 +42,11 @@ public interface IInputAndWaits
     /// <summary>Present AGERC's modal full-width editor. Cancel preserves CurrentText.</summary>
     FullwidthTextEditResult EditFullwidthString(FullwidthTextEditRequest request)
         => new(false, request.CurrentText);
+
+    /// <summary>Ask whether to load a save that is marked as needing <paramref name="mods"/>, which the running stack
+    /// lacks (mod stages spec §4.3), and return the answer: true to load it anyway. A stand-in has nobody to ask and
+    /// does not load.</summary>
+    bool ConfirmSaveNeeds(IReadOnlyList<MissingSaveMod> mods) => false;
 
     // ---- the interpreter's frames, sleeps and the scene reset ----
 

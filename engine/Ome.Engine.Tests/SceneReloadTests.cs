@@ -220,6 +220,9 @@ public class SceneReloadTests
             // Whether a session is being built, where maid.vm.call is refused: set and cleared within the build. Whether a
             // failed delivery's cells are being put back (data patches plan §12.6): set and cleared within the put-back.
             "_building", "_puttingBack",
+            // The mod whose ome.save.writing handler is running, which alone may mark the save (mod stages spec §4.2):
+            // set and restored around the handler's call.
+            "_saveWriter",
             // The undeclared writes --lua-dev has logged, once each for the run.
             "_devWrites",
             // The composition's setup, whose stack a reload gives a mod's new files for the run; and a reload due and the

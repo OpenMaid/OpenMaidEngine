@@ -60,6 +60,13 @@
 
   "folder.prompt": "Choose the folder to save screenshots in.",
 
+  "save-needs.title": "A mod this save needs is not enabled",
+  "save-needs.intro": "This save needs the following mods, which are not enabled.",
+  "save-needs.mod": "- {0} ({1} {2})\n   {3}",
+  "save-needs.prompt": "Without them the game may not be able to go on.\nLoad the save anyway?\n(If you do not, the game returns to the title.)",
+  "save-needs.load": "&Load",
+  "save-needs.decline": "Do &not load",
+
   "name-entry.title": "Enter a name",
   "name-entry.prompt": "Enter the name in full-width characters.",
   "name-entry.too-long": "The name is too long.",

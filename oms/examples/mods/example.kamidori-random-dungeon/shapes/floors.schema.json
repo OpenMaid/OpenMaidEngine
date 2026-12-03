@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "floor": {
+      "type": "object",
+      "description": "The floors by stage id: [floor.46].",
+      "x-ome-decimal-keys": { "minimum": 46, "maximum": 50 },
+      "additionalProperties": { "$ref": "#/definitions/floor" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "floor": {
+      "type": "object",
+      "description": "One floor: its ranges and what it draws from.",
+      "properties": {
+        "levels": { "$ref": "#/definitions/levels" },
+        "width": { "$ref": "#/definitions/size" },
+        "height": { "$ref": "#/definitions/size" },
+        "enemies": { "$ref": "#/definitions/count" },
+        "vortexes": { "$ref": "#/definitions/count" },
+        "treasures": { "$ref": "#/definitions/count" },
+        "gathering": { "$ref": "#/definitions/count" },
+        "vortex": {
+          "type": "object",
+          "description": "A 魔物の渦: the turns between two spawns and how many it may spawn.",
+          "properties": {
+            "interval": { "type": "integer", "minimum": 1, "maximum": 99 },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 99 }
+          },
+          "additionalProperties": false
+        },
+        "bgm": {
+          "type": "array",
+          "description": "The music ids a layout draws one from.",
+          "items": { "type": "integer", "minimum": 1, "maximum": 999 }
+        },
+        "enemy": {
+          "type": "array",
+          "description": "The enemies a layout draws from. A later file's entries are added to the earlier ones.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "unit": { "type": "integer", "minimum": 1, "maximum": 999, "description": "The unit's id." },
+              "move": { "type": "integer", "minimum": 1, "maximum": 9999, "description": "Its movement routine set." },
+              "battle": { "type": "integer", "minimum": 1, "maximum": 9999, "description": "Its battle routine set." },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "treasure": {
+          "type": "array",
+          "description": "What a 財宝 holds. A later file's entries are added to the earlier ones.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": { "type": "integer", "minimum": 1, "maximum": 9999 },
+              "count": { "type": "integer", "minimum": 1, "maximum": 99 },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "chest": {
+          "type": "array",
+          "description": "What a 宝箱 holds. A later file's entries are added to the earlier ones.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": { "type": "integer", "minimum": 1, "maximum": 9999 },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "gather": { "$ref": "#/definitions/points" },
+        "mine": { "$ref": "#/definitions/points" }
+      },
+      "additionalProperties": false
+    },
+    "levels": {
+      "type": "array",
+      "description": "Two levels, the lowest and the highest: [1, 20].",
+      "items": { "type": "integer", "minimum": 1, "maximum": 99 }
+    },
+    "size": {
+      "type": "array",
+      "description": "Two sizes in tiles, the smallest and the largest: [7, 9].",
+      "items": { "type": "integer", "minimum": 6, "maximum": 25 }
+    },
+    "count": {
+      "type": "array",
+      "description": "Two counts, the fewest and the most: [2, 4].",
+      "items": { "type": "integer", "minimum": 0, "maximum": 20 }
+    },
+    "points": {
+      "type": "array",
+      "description": "The game's 採取 or 発掘 tables a point rolls on. A later file's entries are added to the earlier ones.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "table": { "type": "integer", "minimum": 1, "maximum": 99 },
+          "rolls": { "type": "integer", "minimum": 1, "maximum": 9 },
+          "weight": { "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

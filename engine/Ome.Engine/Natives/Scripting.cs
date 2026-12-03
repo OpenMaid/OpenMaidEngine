@@ -78,6 +78,9 @@ public sealed partial class Scripting : IDisposable
         // Each mod's last good state block (spec §11): the loaded one until a save captures the mod's own. A block for
         // a mod not in the session, or off in it, is carried into every save unchanged.
         public readonly Dictionary<string, ModStateBlock> Blocks = new(StringComparer.Ordinal);
+        // The marks the mods' ome.save.writing handlers made for the save being written (mod stages spec §4.2), by mod
+        // id: dropped when a save instruction's handlers start, taken by the save's record.
+        public readonly Dictionary<string, ModSaveNeed> Needs = new(StringComparer.Ordinal);
         public bool Restoring;        // maid.session.restoring: a full load's build until its last frame is restored
         public bool ResumedPending;   // ome.session.resumed is due at the next instruction boundary
         public int Slot = -1;         // the slot the session's load read
@@ -105,6 +108,8 @@ public sealed partial class Scripting : IDisposable
     private int _building;
     // Whether the running call may read the frame's locals: a point hook or a console chunk, not an engine event.
     private bool _frameAccess;
+    // The mod whose ome.save.writing handler is running, the one mod that may mark the save (mod stages spec §4.2).
+    private string? _saveWriter;
 
     public Scripting(ScriptMemory memory, ScriptingSetup? setup = null)
     {
@@ -257,9 +262,17 @@ public sealed partial class Scripting : IDisposable
         InstructionSkip? skip = site.MaySkip ? new InstructionSkip() : null;
         // Indexed, not foreach: an enumerator over the interface would be allocated at every hooked instruction.
         IReadOnlyList<PlannedHandler> handlers = site.Planned.Handlers;
+        bool saveStarted = false;
         for (int i = 0; i < handlers.Count; i++)
         {
             PlannedHandler handler = handlers[i];
+            // Mod stages spec §4.2: the marks are this save's, so those of a save that was skipped or that failed go
+            // when the next save instruction's handlers start, whether or not any of them is on.
+            if (handler.EngineEvent == SaveWritingEvent && !saveStarted)
+            {
+                saveStarted = true;
+                _scene.Needs.Clear();
+            }
             if (!IsOn(session, handler.Handler, handler.Contribution)) continue;
             // An engine event's subscriber in the instruction's list (ome.save.writing) gets the event's context:
             // its fields, and no frame.
@@ -271,8 +284,17 @@ public sealed partial class Scripting : IDisposable
                     ? GameEventContext(gameEvent, site, instruction, _interpreter)
                     : HookContext.ForPoint(site, instruction, _interpreter, _memory.Encoding.CodePage,
                                            handler.Site ? "before" : null, skip, handler.Skip);
-            if (Call(session, handler.Handler, context, frameAccess: handler.EngineEvent == null, handler.Contribution) is { } halt)
-                return halt;
+            string? outerWriter = _saveWriter;
+            _saveWriter = handler.EngineEvent == SaveWritingEvent ? _setup.Stack[handler.Handler].ModId : null;
+            try
+            {
+                if (Call(session, handler.Handler, context, frameAccess: handler.EngineEvent == null, handler.Contribution) is { } halt)
+                    return halt;
+            }
+            finally
+            {
+                _saveWriter = outerWriter;
+            }
         }
         skipped = skip?.Skipped == true;
         return null;

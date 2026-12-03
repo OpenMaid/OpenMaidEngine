@@ -110,4 +110,43 @@ public sealed class OmeCliProfileTests : IDisposable
         Linked(run);
         Assert.DoesNotContain("does not link", run.Output);
     }
+
+    /// <summary>A stack with a Lua mod links for <c>omp text</c> as it does for <c>omp check</c>: the mod here ships
+    /// Lua and an English catalog for a language it declares by its tag alone, and <c>check</c> reads the catalog.
+    /// The catalog holds an engine entry and no game text, since the link reads the install's scripts for game text
+    /// and the synthetic install has a catalog and no archive.</summary>
+    [Fact]
+    public void TextCheckLinksAStackWithALuaMod()
+    {
+        string mod = Path.Combine(_root, "with-lua");
+        Directory.CreateDirectory(Path.Combine(mod, "lua"));
+        Directory.CreateDirectory(Path.Combine(mod, "text", "en"));
+        File.WriteAllText(Path.Combine(mod, "manifest.toml"), """
+            omp = 4
+            id = "gate.lua"
+            name = "gate.lua"
+            version = "1.0.0"
+
+            [game]
+            profile = "kamidori"
+            target = "extended"
+
+            [lua]
+            api = 1
+
+            [[language]]
+            tag = "en"
+            """);
+        File.WriteAllText(Path.Combine(mod, "lua", "main.lua"), "return {}");
+        File.WriteAllText(Path.Combine(mod, "text", "en", "own.toml"), """
+            [[engine]]
+            key = "command.skip"
+            text = "Skip ahead"
+            """);
+        var run = Cli("omp", "text", "check", "--no-scripts", "--mod", mod);
+        Assert.True(run.Exit == 0, $"exit {run.Exit}\n{run.Output}\n{run.Error}");
+        Assert.DoesNotContain("no Lua runtime", run.Output);
+        Assert.DoesNotContain("does not link", run.Output);
+        Assert.Contains("text en: 0 entries from 1 files, 1 engine keys", run.Output);
+    }
 }

@@ -121,6 +121,7 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.True(result.Succeeded, result.Report.Render());
         ModRuntimeMod linked = Assert.Single(result.Lua.Stack.Mods);
         Assert.Equal(("double-exp", "1.0.0", false, true), (linked.Id, linked.Version, linked.Library, linked.Vm));
+        Assert.Equal("double-exp", linked.Name);   // the manifest's name, which a save's mark shows (mod stages spec §4.2)
         Assert.Equal(["hooks.lua"], linked.Files.Select(file => file.Path));
         Assert.Equal([new ModRuntimeHandler("double-exp", "hooks.lua", "on_award"),
                       new ModRuntimeHandler("double-exp", "hooks.lua", "on_start")], result.Lua.Stack.Handlers);
@@ -472,6 +473,7 @@ public sealed class ModLuaLinkTests : IDisposable
         ModRuntimeMod cached = Assert.Single(ModLinkCache.TryOpen(cache, "key")!.LuaStack.Mods);
         Assert.Equal(linked.CallList, cached.CallList);
         Assert.Equal([("WAITER", "$2$WAITER")], cached.OwnScripts!.Select(pair => (pair.Key, pair.Value)));
+        Assert.Equal(("m", "m"), (linked.Name, cached.Name));   // the manifest's name comes back from the cache
     }
 
     [Fact]
@@ -1707,6 +1709,69 @@ public sealed class ModLuaLinkTests : IDisposable
         GameEvent previewed = linked.Lua.Stack.Event("kamidori.stage.previewed")!;
         Assert.Equal(["kamidori.stage.after_list_preview"], previewed.Points);
         Assert.Equal(["stage"], previewed.Fields.Select(field => field.Name));
+    }
+
+    [Theory]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kamidori")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KamidorisBaseModRaisesItsLayeredEventsAtEveryRunOfTheLoadersOnBothInstalls(bool translated)
+    {
+        // Mod stages design (2026-12-02), §2: one event after the stage loaders wherever the game runs them, one after
+        // the map loaders where it runs those, and one at the stage list's opening. Each names a point in every script
+        // that runs the loaders, and both installs' revisions put each at the same site.
+        var (linkBase, _) = translated
+            ? KamidoriBase(Paths.KamidoriTranslatedDir, Path.Combine(Paths.KamidoriTranslatedDir, "patch"), Paths.KamidoriTranslatedDir)
+            : KamidoriBase(Paths.KamidoriDir);
+        const string Manifest = """
+            [[requires]]
+            id = "kamidori-base"
+            version = ">=1.4, <2"
+            [[hooks]]
+            event = "kamidori.stage.layered"
+            handler = "hooks.lua:on_stage"
+            [[hooks]]
+            event = "kamidori.map.layered"
+            handler = "hooks.lua:on_map"
+            [[hooks]]
+            event = "kamidori.stage.list_opened"
+            handler = "hooks.lua:on_list"
+            """;
+        ModPackage user = Mod("layered-user", Manifest + Environment.NewLine, Hooks("""
+            function on_stage(e) maid.log.info(e.event .. " " .. e.stage) end
+            function on_map(e) maid.log.info(e.event .. " " .. e.stage .. " " .. e.labyrinth .. " " .. e.floor) end
+            function on_list(e) maid.log.info(e.event) end
+            """), lua: "api = 1", profile: "kamidori");
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([user], new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [user, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        // The mod has no vm: it only subscribes.
+        Assert.DoesNotContain(linked.Lua.Stack.Mods, mod => mod.Id == "layered-user" && mod.Vm);
+
+        Assert.Equal(["kamidori.stage.after_loader", "kamidori.stage.after_party_screen_loader",
+                      "kamidori.stage.after_list_preview", "kamidori.stage.after_info_search_loader",
+                      "kamidori.stage.after_info_reload", "kamidori.stage.after_arena_loader",
+                      "kamidori.stage.after_restore_loader"],
+                     linked.Lua.Stack.Event("kamidori.stage.layered")!.Points);
+        Assert.Equal(["stage"], linked.Lua.Stack.Event("kamidori.stage.layered")!.Fields.Select(field => field.Name));
+        Assert.Equal(["kamidori.stage.after_loader", "kamidori.stage.after_party_screen_loader"],
+                     linked.Lua.Stack.Event("kamidori.map.layered")!.Points);
+        Assert.Equal(["stage", "labyrinth", "floor"],
+                     linked.Lua.Stack.Event("kamidori.map.layered")!.Fields.Select(field => field.Name));
+        Assert.Equal(["kamidori.stage.list_opening"], linked.Lua.Stack.Event("kamidori.stage.list_opened")!.Points);
+        Assert.Empty(linked.Lua.Stack.Event("kamidori.stage.list_opened")!.Fields);
+
+        // FIELD and the party screen run both chains; the stage list, INFO, the arena and INIT2's rebuild at a load run
+        // the stage loaders alone. The list's first instruction is its opening.
+        Assert.Equal([0x527], Offsets(linked, "FIELD"));
+        Assert.Equal([0xa96], Offsets(linked, "ORGANIZE"));
+        Assert.Equal([0x0, 0x1408], Offsets(linked, "SELSTAGE"));
+        Assert.Equal([0xc18, 0xd20], Offsets(linked, "INFO3"));
+        Assert.Equal([0x14f5], Offsets(linked, "ARENA"));
+        Assert.Equal([0x2b3], Offsets(linked, "INIT2"));
     }
 
     [Fact]

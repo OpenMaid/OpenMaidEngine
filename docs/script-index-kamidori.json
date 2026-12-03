@@ -4437,6 +4437,9 @@
         "unit_canonical_character_id": [0, 0, 2]
       },
       "unnamed": [11, 9, 2],
+      "patch_points": {
+        "kamidori.stage.after_arena_loader": "0x14f5"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "sleep": 1
@@ -8729,6 +8732,7 @@
       },
       "unnamed": [13, 8, 26],
       "patch_points": {
+        "kamidori.stage.after_info_search_loader": "0xc18",
         "kamidori.stage.after_info_reload": "0xd20"
       },
       "waits": {
@@ -8985,6 +8989,7 @@
       "unnamed": [0, 16, 11],
       "patch_points": {
         "kamidori.boot.data_layered": "0x20d",
+        "kamidori.stage.after_restore_loader": "0x2b3",
         "kamidori.boot.data_ready": "0x2cf"
       }
     },
@@ -9771,6 +9776,9 @@
         "unit_graphic_asset_ids": [0, 0, 1]
       },
       "unnamed": [22, 8, 18],
+      "patch_points": {
+        "kamidori.stage.after_party_screen_loader": "0xa96"
+      },
       "waits": {
         "sleep": 1
       }
@@ -10707,6 +10715,7 @@
       },
       "unnamed": [115, 56, 115],
       "waits": {
+        "load-numbered-slot-and-resume": 1,
         "run-timed-callback-sequence": 1,
         "sleep": 1
       }
@@ -20751,6 +20760,7 @@
       },
       "unnamed": [26, 13, 5],
       "patch_points": {
+        "kamidori.stage.list_opening": "0x0",
         "kamidori.stage.after_list_preview": "0x1408"
       },
       "waits": {

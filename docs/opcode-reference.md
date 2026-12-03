@@ -2282,7 +2282,7 @@ Uses `set:SaveVersion1` and `set:SaveVersion2` to choose the numbered payload la
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
 - **semantic status:** investigated
 - **summary:** (status_out)(slot) - decode `SAVE%02d.DAT` without restoring the active script-frame chain or text history.
-- **control (port handler):** waits never; leaves falls, loads
+- **control (port handler):** waits may; leaves falls, loads
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x19f`; scope=Himegari SYS4422. Ghidra /v2: op_0x19f_load_numbered_slot_data_only@0x427a40 opens SAVE%2.2d.DAT and calls save_data_deserialize_and_begin_restore@0x40fd10(handle, SaveVersion1, SaveVersion2, 0, 0), then decodes protected integer globals. Missing/open failure writes status 1; otherwise the decoder result is returned. Corpus count: 0.
 
@@ -2306,7 +2306,7 @@ Status 0 means valid metadata was written, 1 means the file could not be opened,
 - **semantic status:** investigated
 - **summary:** (status_out)(slot) - fully load `SAVE%02d.DAT`, including saved script frames and text history, then resume through `CALLBACK_LOAD.BIN` and opcode 0xae.
 - **operand access:** `1` write · `2` read
-- **control (port handler):** waits never; leaves falls, loads
+- **control (port handler):** waits may; leaves falls, loads
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1a1`; scope=Himegari SYS4422. Ghidra /v2: op_0x1a1_load_numbered_slot_and_resume@0x427d30 calls save_data_deserialize_and_begin_restore@0x40fd10(handle, SaveVersion1, SaveVersion2, 1, 1), closes the file, and decodes protected integer globals. The loader activates the saved-frame state consumed by op_0xae. Corpus: one call in SAVE.BIN.
 

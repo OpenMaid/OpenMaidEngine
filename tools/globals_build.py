@@ -255,8 +255,9 @@ def lint_scopes(scopes: list[dict], tables: list[dict], entries: dict) -> list[s
 def lint_tables(tables: list[dict], entries: dict) -> list[str]:
     """Errors: a table or field name that is not a lowercase identifier, a repeated table, a table named like
     a global, a `built_by` label that is missing or not a lowercase identifier (which part of the game writes the
-    table, data patches spec §6.3), a field whose global is missing or is not a fully sized 1-D or 2-D array of
-    `records` entries or rows, the old names' errors (`lint_table_aliases`) and the references' (`lint_table_refs`)."""
+    table, data patches spec §6.3), a `saved` that is not "as_built" (base_mod_build.record_tables reads it), a field
+    whose global is missing or is not a fully sized 1-D or 2-D array of `records` entries or rows, the old names'
+    errors (`lint_table_aliases`) and the references' (`lint_table_refs`)."""
     errors: list[str] = []
     by_name: dict[str, dict] = {}
     for e in entries.values():
@@ -278,6 +279,9 @@ def lint_tables(tables: list[dict], entries: dict) -> list[str]:
         if not isinstance(built_by, str) or not IDENTIFIER.fullmatch(built_by):
             errors.append(f"{tag}: built_by must be a lowercase identifier, the part of the game that writes the "
                           f"table (boot, stage)")
+        if "saved" in t and t["saved"] != "as_built":
+            errors.append(f"{tag}: saved is {t['saved']!r}; the one value is \"as_built\" (its cells lie in the saved "
+                          f"prefix, and the part of the game that builds it writes them whole at each run)")
         records = t.get("records")
         if not isinstance(records, int) or isinstance(records, bool) or records <= 0:
             errors.append(f"{tag}: records must be a positive integer")
@@ -886,6 +890,8 @@ def table_json(t: dict) -> dict:
            "fields": dict(t["fields"])}
     if t.get("aliases"):
         out["aliases"] = sorted(t["aliases"])
+    if t.get("saved"):
+        out["saved"] = t["saved"]
     if t.get("field_aliases"):
         out["field_aliases"] = dict(sorted(t["field_aliases"].items()))
     if t.get("records_of"):
@@ -913,6 +919,9 @@ def emit_reference_md(merged: Registry, tables: list[dict] = (), scopes: list[di
               "Open Maid Script tables (design spec §5.3): `table[record].field` is the field's array element.", ""]
         for t in tables:
             L += [f"### {t['name']}[{t['records']}]", "", f"Built by: `{t['built_by']}`.", ""]
+            if t.get("saved") == "as_built":
+                L += ["A save holds its cells, and what builds it writes them whole at each run, so a data file "
+                      "may set them (`saved = \"as_built\"`).", ""]
             if t.get("aliases"):
                 L += ["Formerly " + ", ".join(f"`{alias}`" for alias in sorted(t["aliases"])) + ".", ""]
             if t.get("usage"):
