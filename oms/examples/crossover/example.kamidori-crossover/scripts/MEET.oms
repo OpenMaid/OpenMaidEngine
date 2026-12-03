@@ -229,9 +229,8 @@ label_985:
     play_bgm(town_bgm)
     // The town square (BG001A, resource 0x51, a resource id being the catalog's raw slot) in layer slot 0. G[0xfd435]
     // is the ADV layer slot the library's pictures go to, G[0xfd43d] slot 2's picture object, and G[0xfd45d] and
-    // G[0xfd45e] a cross-fade's kind and time. (Kamidori's registry declares unit_skill_possessed_flags over 1000 units,
-    // so the decompiler prints these cells as its elements, unit_skill_possessed_flags[0x2b3][0x35] for G[0xfd435]; the
-    // backlog has it.)
+    // G[0xfd45e] a cross-fade's kind and time. The registry names none of them, so they are written as the game's
+    // scenes decompile.
     G[0xfd435] = 0x0
     adv_substituted_image_resource = 0x51
     show_layer_graphic()

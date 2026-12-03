@@ -4747,11 +4747,10 @@
         "routine_step_index": [12, 2, 0],
         "skill_attack_element_encoded": [0, 0, 2],
         "story_event_flags": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1],
         "unit_skill_possessed_flags": [0, 0, 2]
       },
-      "unnamed": [8, 4, 6]
+      "unnamed": [8, 4, 8]
     },
     "BUINIT.BIN": {
       "id": 17670,
@@ -7652,7 +7651,6 @@
         "tile_room_ids": [0, 0, 2],
         "unit_boss_class": [0, 0, 3],
         "unit_canonical_character_id": [0, 0, 24],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 6],
         "unit_condition_remaining_turns": [0, 0, 5],
         "unit_default_attack_item_id": [0, 0, 2],
@@ -7667,7 +7665,7 @@
         "world_area_travel_days": [0, 0, 1],
         "world_area_visited_profile_flags": [0, 0, 2]
       },
-      "unnamed": [1059, 289, 538],
+      "unnamed": [1059, 289, 540],
       "patch_points": {
         "kamidori.stage.after_loader": "0x527",
         "kamidori.stage.after_ready_handlers": "0xd58",
@@ -9686,10 +9684,9 @@
         "routine_id": [8, 1, 0],
         "routine_step_index": [11, 2, 0],
         "story_event_flags": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1]
       },
-      "unnamed": [6, 3, 1]
+      "unnamed": [6, 3, 3]
     },
     "MVSEEK.BIN": {
       "id": 17727,
@@ -9940,11 +9937,10 @@
         "current_battle_slot": [16, 0, 0],
         "party_on_field": [1, 0, 0],
         "roster_flags": [0, 0, 3],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_condition_levels": [0, 0, 1],
         "unit_condition_remaining_turns": [0, 0, 1]
       },
-      "unnamed": [4, 3, 14]
+      "unnamed": [4, 3, 16]
     },
     "RENDERMAP.BIN": {
       "id": 11559,
@@ -10216,10 +10212,9 @@
       "fingerprint": "sha256:e376757dd21949bddfd13baadc9c1b354bbe326fba1a4db403e076f06ca6a24f",
       "instructions": 5,
       "globals": {
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [2, 1, 0]
+      "unnamed": [2, 1, 2]
     },
     "RTN_M002.BIN": {
       "id": 17597,
@@ -10231,10 +10226,9 @@
       "globals": {
         "current_floor_height_tiles": [1, 0, 0],
         "current_floor_width_tiles": [1, 0, 0],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [4, 3, 2]
+      "unnamed": [4, 3, 4]
     },
     "RTN_M003.BIN": {
       "id": 17598,
@@ -10244,10 +10238,9 @@
         "SETMVWORK.BIN": 1
       },
       "globals": {
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [6, 3, 7]
+      "unnamed": [6, 3, 9]
     },
     "RTN_M004.BIN": {
       "id": 17599,
@@ -10268,10 +10261,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 2],
         "stage_object_tile_y": [0, 0, 2],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M005.BIN": {
       "id": 17600,
@@ -10293,10 +10285,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M006.BIN": {
       "id": 17601,
@@ -10310,10 +10301,9 @@
         "current_floor_width_tiles": [1, 0, 0],
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
-        "routine_step_index": [3, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [3, 0, 0]
       },
-      "unnamed": [11, 9, 16]
+      "unnamed": [11, 9, 18]
     },
     "RTN_M007.BIN": {
       "id": 17602,
@@ -10330,10 +10320,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
-        "routine_step_index": [4, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [4, 0, 0]
       },
-      "unnamed": [12, 9, 17]
+      "unnamed": [12, 9, 19]
     },
     "RTN_M008.BIN": {
       "id": 17603,
@@ -10421,10 +10410,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [15, 6, 17]
+      "unnamed": [15, 6, 19]
     },
     "RTN_M012.BIN": {
       "id": 17607,
@@ -10446,10 +10434,9 @@
         "stage_object_secondary_param": [0, 0, 1],
         "stage_object_tile_x": [0, 0, 1],
         "stage_object_tile_y": [0, 0, 1],
-        "stage_object_type_id": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6]
+        "stage_object_type_id": [0, 0, 1]
       },
-      "unnamed": [16, 6, 13]
+      "unnamed": [16, 6, 19]
     },
     "RTN_M013.BIN": {
       "id": 17608,
@@ -10464,10 +10451,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
         "routine_step_index": [3, 0, 0],
-        "tile_owner_faction_mask": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "tile_owner_faction_mask": [0, 0, 2]
       },
-      "unnamed": [13, 9, 16]
+      "unnamed": [13, 9, 18]
     },
     "RTN_M014.BIN": {
       "id": 17609,
@@ -10478,10 +10464,9 @@
         "current_floor_width_tiles": [2, 0, 0],
         "map_routine_parameter_1": [0, 0, 1],
         "routine_id": [1, 0, 0],
-        "routine_step_index": [3, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [3, 0, 0]
       },
-      "unnamed": [16, 9, 18]
+      "unnamed": [16, 9, 20]
     },
     "RTN_M015.BIN": {
       "id": 17610,
@@ -10515,10 +10500,9 @@
       "globals": {
         "current_floor_height_tiles": [1, 0, 0],
         "current_floor_width_tiles": [1, 0, 0],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [12, 9, 19]
+      "unnamed": [12, 9, 21]
     },
     "RTN_M017.BIN": {
       "id": 17612,
@@ -10529,10 +10513,9 @@
       },
       "globals": {
         "battle_unit_current_pools": [0, 0, 1],
-        "routine_step_index": [2, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [2, 0, 0]
       },
-      "unnamed": [6, 3, 6]
+      "unnamed": [6, 3, 8]
     },
     "RTN_M018.BIN": {
       "id": 17613,
@@ -10545,10 +10528,9 @@
         "item_attack_element": [0, 0, 1],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 1]
       },
-      "unnamed": [10, 3, 7]
+      "unnamed": [10, 3, 9]
     },
     "RTN_M019.BIN": {
       "id": 17614,
@@ -10564,10 +10546,9 @@
         "map_routine_parameter_1": [0, 0, 1],
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
-        "routine_step_index": [4, 0, 0],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "routine_step_index": [4, 0, 0]
       },
-      "unnamed": [8, 9, 15]
+      "unnamed": [8, 9, 17]
     },
     "RTN_M051.BIN": {
       "id": 17615,
@@ -10580,10 +10561,9 @@
         "item_attack_element": [0, 0, 2],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [13, 2, 12]
+      "unnamed": [13, 2, 14]
     },
     "RTN_M052.BIN": {
       "id": 17616,
@@ -10597,10 +10577,9 @@
         "item_attack_element": [0, 0, 2],
         "routine_step_index": [2, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [14, 2, 15]
+      "unnamed": [14, 2, 17]
     },
     "RTN_M053.BIN": {
       "id": 17617,
@@ -10616,10 +10595,9 @@
         "skill_attack_element_encoded": [0, 0, 2],
         "skill_category": [0, 0, 1],
         "skill_combat_stat_deltas": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 2]
       },
-      "unnamed": [9, 2, 10]
+      "unnamed": [9, 2, 12]
     },
     "RTN_M054.BIN": {
       "id": 17618,
@@ -10636,10 +10614,9 @@
         "routine_id": [2, 0, 0],
         "routine_step_index": [4, 0, 0],
         "skill_attack_element_encoded": [0, 0, 4],
-        "unit_condition_baseline_levels": [0, 0, 2],
         "unit_skill_possessed_flags": [0, 0, 3]
       },
-      "unnamed": [13, 2, 13]
+      "unnamed": [13, 2, 15]
     },
     "RTN_M061.BIN": {
       "id": 17619,
@@ -10650,10 +10627,9 @@
         "battle_unit_stats": [0, 0, 3],
         "current_battle_slot": [1, 0, 0],
         "routine_step_index": [2, 0, 0],
-        "skill_resource_deltas": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "skill_resource_deltas": [0, 0, 1]
       },
-      "unnamed": [10, 2, 13]
+      "unnamed": [10, 2, 15]
     },
     "RTN_M071.BIN": {
       "id": 17620,
@@ -10677,10 +10653,9 @@
         "map_routine_parameter_2": [0, 0, 1],
         "routine_id": [2, 0, 0],
         "routine_step_index": [4, 0, 0],
-        "skill_attack_element_encoded": [0, 0, 2],
-        "unit_condition_baseline_levels": [0, 0, 2]
+        "skill_attack_element_encoded": [0, 0, 2]
       },
-      "unnamed": [20, 7, 11]
+      "unnamed": [20, 7, 13]
     },
     "SALE.BIN": {
       "id": 17578,
@@ -21178,7 +21153,6 @@
         "stage_enemy_movement_routine_set_ids": [0, 0, 1],
         "unit_auto_level_scale_divisor": [0, 0, 1],
         "unit_base_stats": [0, 0, 1],
-        "unit_condition_baseline_levels": [0, 0, 6],
         "unit_element_resistance_levels": [0, 0, 1],
         "unit_graphic_asset_ids": [0, 0, 1],
         "unit_initial_class_titles": [0, 0, 1],
@@ -21189,7 +21163,7 @@
         "unit_starting_level": [0, 0, 7],
         "unit_stat_growth_rates": [0, 0, 1]
       },
-      "unnamed": [14, 0, 4]
+      "unnamed": [14, 0, 10]
     },
     "SETEQUIP.BIN": {
       "id": 17508,

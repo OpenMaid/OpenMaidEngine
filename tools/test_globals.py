@@ -216,6 +216,19 @@ def test_lint_warns_on_overlapping_arrays():
     check(len(warnings) == 1 and "array a" in warnings[0] and "overlaps b" in warnings[0],
           f"lint warns once, for a and b ({warnings})")
 
+def test_lint_sizes_a_table_named_dimension():
+    base = {"category": "data-table", "source": "inference", "confidence": "med"}
+    entries = {("G", 0x10): {**base, "_addr": 0x10, "name": "slot_flags", "type": "int[hero][3]"},  # [0x10, 0x1c)
+               ("G", 0x16): {**base, "_addr": 0x16, "name": "slot_cost", "type": "int[2]"}}       # inside it
+    _, unsized = G.lint(entries, {0x10, 0x16})
+    check(unsized == [], f"without the tables a table-named dimension has no known end ({unsized})")
+    _, warnings = G.lint(entries, {0x10, 0x16}, G.table_records([{"name": "hero", "records": 4}]))
+    check(len(warnings) == 1 and "array slot_flags [0x10, 0x1c)" in warnings[0] and "overlaps slot_cost" in warnings[0],
+          f"with them it is the table's record count, and the overlap is warned ({warnings})")
+    check(G.dims_of("int[hero][3]", {"hero": 4}) == [4, 3] and G.dims_of("int[hero][3]") is None
+          and G.dims_of("int[1000x3]", {"hero": 4}) is None and G.dims_of("int[][3]", {"hero": 4}) is None,
+          "dims_of sizes a table's name only, and only with the tables")
+
 def test_tables_lint():
     base = {"category": "data-table", "source": "inference", "confidence": "med"}
     entries = {("G", 0x10): {**base, "_addr": 0x10, "name": "hero_levels", "type": "int[4]"},
@@ -1143,6 +1156,7 @@ if __name__ == "__main__":
     test_load_and_lint()
     test_lint_catches_bad_vocab()
     test_lint_warns_on_overlapping_arrays()
+    test_lint_sizes_a_table_named_dimension()
     test_tables_lint()
     test_value_facets()
     test_table_refs()

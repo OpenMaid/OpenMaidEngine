@@ -448,8 +448,8 @@ A fragment names one fingerprint, so this one patches the untranslated install; 
 second fragment for the other. A Lua hook or event subscriber names no fingerprint and links on both.
 
 In Lua ([the Lua guide](../lua.md), "Game names"), `kamidori-base` gives the game's tables by name.
-`require("kamidori-base").table("unit_condition_levels")[unit].charm` reads a battle unit's charm level. The table
-has 50 rows, which end where `unit_condition_remaining_turns` starts. The names are those of
+`require("kamidori-base").table("unit_condition_levels")[slot].charm` reads a battle unit's charm level. The table
+has 50 rows, one for each battle slot (`current_battle_slot`), as the `battle_unit_*` tables. The names are those of
 [the global reference](../../global-reference-kamidori.md). Levels and experience belong to the character, not the unit:
 `character_levels` and `character_experience` are indexed by `current_character_id`, the unit's canonical
 character.
@@ -598,10 +598,8 @@ every append's. Each point lists both installs' scripts, which put it at the sam
   - **The content.** Start it with `story_event_flags[<decision>] = 0x1`, as the game's scenes mark themselves, and
     make the rule test that flag. End it with the skeleton scene's return block, which goes back to the field, the
     arena, a labyrinth, the town or the world map. A speaker is a unit id (`const シルフィーヌ = 0x35`), and a
-    picture is `asset "NAME"` in the ADV layer slot 2.
-  - **Cells to write as `G[…]`.** The decompiler prints the ADV layer cells (`0xfd435` and up) and other cells up to
-    about `0x148b08` as elements of `unit_skill_possessed_flags`, a registry error ([the backlog](../../backlog.md)).
-    Write such a cell by its address.
+    picture is `asset "NAME"` in the ADV layer slot 2. The layer cells (`G[0xfd435]` and up) have no names: write them
+    as the skeleton scene's content does.
 - **Free cells.** The examples use the string cells `GS[0x9000]` and `GS[0x9001]` ([the kamidori-gate6
   example](../../../oms/examples/kamidori-gate6/)).
 

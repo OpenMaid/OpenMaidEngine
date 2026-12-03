@@ -578,8 +578,10 @@ Level names are at `0x6168 + id*5 + level − 1`.
 | `0x3b28ac` | critical delta, scaled by level/5 |
 | `0x3b28ca[30×15]` | HP/SP/FS deltas, 3 per level |
 
-**Unit state:** current level `0x60d44`, equipment baseline `0x618fc`, remaining turns `0x61320`. The RECOVER ABI
-is identical to Himegari's. Append layers are empty.
+**Unit state:** current level `0x60d44`, equipment baseline `0x618fc`, remaining turns `0x61320`, each `[50][30]`:
+a row for each battle slot (`current_battle_slot`), as the other `battle_unit_*` arrays, and a column for each
+condition. The skills a battle unit has are `0x548c8[50][1000]`, a column for each skill id. The RECOVER ABI is
+identical to Himegari's. Append layers are empty.
 
 ### Affinity and progression constants (AFINIT)
 
