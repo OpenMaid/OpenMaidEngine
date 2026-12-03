@@ -50,7 +50,7 @@ The tool works only for the experiment:
   source game sees the mod work, and nothing is written into a package.
 - **The checks say what a package needs** (§6.3). `omp check` and the launcher report a package whose source game is
   missing as not ready, with how to supply it, and make nothing.
-- **The source game is found** through `profile.toml`'s new `[sources]` table, which the launcher fills from the
+- **The source game is found** through `profile.toml`'s new `[source_installs]` table, which the launcher fills from the
   player's profiles (§6.4, §8), or through `--source-root` on a command line.
 - **The mod tool makes and checks recipes** from a release (§7): `OME-Tool omp recipe make` and `check`. `omp check`,
   `build`, `export` and `explain` know recipes.
@@ -148,6 +148,8 @@ The tool works only for the experiment:
 - **The motive** (2026-12-02): "useful to standardize as way to port content cross-game without redistributing
   assets".
 - **The engine knows nothing about a game** (2026-11-16; memory, "engine stays game-agnostic").
+- **The profile's table is `[source_installs]`** (2026-12-03, "Yes, rename it"). The draft called it `[sources]`,
+  which read as part of the recipe format and so as a path a shared mod would carry (§6.4).
 
 ### 3.2 This design's
 
@@ -169,7 +171,7 @@ The tool works only for the experiment:
 
 - **Recipe:** `recipe/recipe.toml` in a package, with the images it uses.
 - **Source:** a game a recipe reads, by its game id. The package's own game may be one.
-- **Source install:** an install of a source game, found through `[sources]` or `--source-root`.
+- **Source install:** an install of a source game, found through `[source_installs]` or `--source-root`.
 - **Made asset:** an asset a recipe makes: a copied file or a converted picture.
 - **Step:** one operation on a picture.
 - **Reference:** how a recipe names an image or a file: a file of the package under `recipe/`, or an asset of a
@@ -247,6 +249,8 @@ revisions = ["sha256:…"]          # the SYS4INI.BIN fingerprints the recipe wa
   source record the recipe reads (§6.1), as the link cache covers every script it reads.
 - **The package's own game as a source** is read from the profile's own install, without its overlays, and its
   fingerprint must be listed too.
+- **A package never names a path.** It names a source by its game id and releases only. Where a player's copy is
+  installed is the player's own: `[source_installs]` in their `profile.toml`, or `--source-root` (§6.4).
 
 ### 5.3 Entries
 
@@ -423,18 +427,26 @@ recipe's format and its `recipe/` files only.
 ```toml
 ome_profile = 2
 
-[sources]
+[source_installs]
 himegari = "D:/Games/Himegari"     # an install root of that game; absolute, or relative to the profile root
 ```
 
-- **`ome_profile = 2`** adds `[sources]`. `ProfileFile` refuses unknown keys and every version but 1 (§2), so the
-  table needs the version. A version 2 reader reads version 1. The launcher writes version 2 only while `[sources]`
-  has an entry (§8), so a profile without one stays readable by an older engine.
+- **The table is the player's, never the package's.** It says where this player's copy of each source game is
+  installed. A package names a source only by its game id and releases (§5.2), and the table's name keeps the two
+  apart: the recipe's `[source.<game>]` and the manifest's `[recipe] sources` travel with the mod, and
+  `[source_installs]` stays on the player's machine.
+- **`ome_profile = 2`** adds `[source_installs]`. `ProfileFile` refuses unknown keys and every version but 1 (§2), so
+  the table needs the version. A version 2 reader reads version 1. The launcher writes version 2 only while
+  `[source_installs]` has an entry (§8), so a profile without one stays readable by an older engine.
+- **Paths are absolute, or relative to the profile root,** as `[install] root` is (launcher §4.3). The launcher writes
+  a relative path when both ends are inside OME home, so a portable OME home keeps working. A profile copied to
+  another machine with a path that is wrong there fails the Sources check (§8), as a wrong `[install] root` fails the
+  Install check.
 - **A value is an install root, not a profile id.** The engine runs a profile from its folder alone (launcher §2),
   and only the launcher and the mod tool resolve a profile id through OME home. The launcher writes the root of one
   of the player's profiles of that game, and records which profile in its own `[launcher]` table (§8).
 - **A network root needs the player's approval on this machine,** as `[install] root` does. `UnapprovedNetworkPaths`
-  gains a key, `sources.<game>` (launcher §5.2 and §12).
+  gains a key, `source_installs.<game>` (launcher §5.2 and §12).
 
 **On a command line,** for the engine and every command that links: `--source-root <game>=<dir>`, repeatable. With a
 profile file it adds or replaces that game's source for the run and is written nowhere, as `--mod` adds a package.
@@ -496,8 +508,8 @@ Nothing in the comparison changes.
 
 - **The package's own game** comes from `--data-root` or `--profile`, or from `--game-root` without them (release
   §6.3). Every command needs it (§2).
-- **The sources** come from the profile's `[sources]`, or from `--source-root`, which adds or replaces one for the
-  run.
+- **The source installs** come from the profile's `[source_installs]`, or from `--source-root`, which adds or
+  replaces one for the run.
 - **Exit codes** are the tool's: 0 success, 1 a failed check (which includes a package that is not ready), 2 a usage
   or link error (release §6.2). A missing source in `omp recipe make` is a link error.
 - **`picture --encode`** stays, for an author's own pictures in `assets/`.
@@ -509,16 +521,17 @@ Nothing in the comparison changes.
 - **The library shows what a package needs.** A package whose manifest has `[recipe]` shows its source games by
   title. A source game the player has no profile of reads "needs 姫狩りダンジョンマイスター". This needs only the
   manifest, which discovery reads (launcher §5.3).
-- **Enabling such a package fills `[sources]`.**
+- **Enabling such a package fills `[source_installs]`.**
   - For each source game the profile lacks, the launcher picks the player's profile of that game whose install
     fingerprint the recipe lists.
   - With several, it takes the first in the profile list. The Mods page shows which, and lets the player choose
     another.
-  - It writes that profile's `[install] root`, and records the profile's id in `[launcher] sources_from`
+  - It writes that profile's `[install] root`, and records the profile's id in `[launcher] source_installs_from`
     (`himegari = "<profile id>"`), which the engine ignores.
 - **Disabling the last package that needs a source removes its entry,** when the launcher wrote it (by
-  `sources_from`). With `[sources]` empty, the profile goes back to version 1. The profile writer (`ProfileDocuments`)
-  always writes the current version today, so it has to learn to write 2 only with `[sources]`.
+  `source_installs_from`). With `[source_installs]` empty, the profile goes back to version 1. The profile writer
+  (`ProfileDocuments`) always writes the current version today, so it has to learn to write 2 only with
+  `[source_installs]`.
 - **A check row: "Sources"** (`ProfileChecks`), after Packages and before Link (`ProfileCheckKind`). It holds the
   findings of a link with stand-ins (§6.3). The Link row passes over a package that is not ready, so each finding
   shows once.
@@ -548,8 +561,8 @@ A recipe and its images are a package's content, and untrusted (loader §11).
 - **Decoding** is the engine's own (`AgfDecoder`, `PngDecoder`), with the limits they have.
 - **Nothing runs:** a recipe is data. Its steps are the format's, with no expressions.
 - **The store** is trusted only when this machine made it, and whole (§6.2).
-- **Paths** in `[sources]` and `--source-root` need the player's approval for a network path, as an install root does
-  (§6.4).
+- **Paths** in `[source_installs]` and `--source-root` need the player's approval for a network path, as an install
+  root does (§6.4).
 
 ## 10. Validation gates
 
@@ -561,7 +574,7 @@ A recipe and its images are a package's content, and untrusted (loader §11).
 | 4. Never shipped | a package whose `assets/` holds a made name does not open; `omp recipe make` refuses an output inside the package; `omp build` of a recipe package, with no source install, packs no made asset |
 | 5. Deterministic | making a recipe twice, in two stores, gives the same bytes; `omp export` writes those bytes; gate 2's pinned hashes hold on every platform the tests run on |
 | 6. The crossover | the converted crossover makes its assets from Himegari; in the port, its pictures match the experiment's, kept aside before the tool was retired, to the eye, and the plates by their layout (their font changes, §11); its scene and join play as in step 3; exported to native AGE, the scene plays (the step 3 check again) |
-| 7. Launcher | a synthetic profile that enables a synthetic recipe package, beside a profile of the source game, gets `[sources]` and `sources_from`, at version 2, and passes its checks; disabling the package takes it back to version 1; without the source profile, the Sources row fails with its message, and under `on_failure = "skip"` it warns |
+| 7. Launcher | a synthetic profile that enables a synthetic recipe package, beside a profile of the source game, gets `[source_installs]` and `source_installs_from`, at version 2, and passes its checks; disabling the package takes it back to version 1; without the source profile, the Sources row fails with its message, and under `on_failure = "skip"` it warns |
 | 8. Release | `OME-Tool omp recipe make` runs in the packaged smoke, over a synthetic install and package |
 
 Tests are content-free: gates 1 to 5, 7 and 8 use synthetic installs and packages. Gate 6 needs both games
@@ -576,12 +589,12 @@ installed and runs locally, as the crossover does now.
    - `omp = 6` and `[recipe]`, `ModLayout`'s rules (§5.1, §6.7) and `ChangesNoContent`;
    - the three ways in `ModLinker.Link`, and their callers (§6.3);
    - the store and the key;
-   - `[sources]` with `ome_profile = 2`, and `--source-root`;
+   - `[source_installs]` with `ome_profile = 2`, and `--source-root`;
    - the report, `omp explain`, `omp export` and `omp build`.
 
    Gates 3 and 4.
-2. **The launcher.** The library's "needs", filling and emptying `[sources]` with `sources_from`, the profile
-   writer's version, and the Sources check row. Gate 7.
+2. **The launcher.** The library's "needs", filling and emptying `[source_installs]` with `source_installs_from`, the
+   profile writer's version, and the Sources check row. Gate 7.
 3. **The crossover and the docs.**
    - Before anything changes, the experiment's made pictures are kept aside, outside the repository, for gate 6.
    - The crossover's recipe is converted to version 2. Its two name plates and two framed busts get overlay and mask
@@ -612,7 +625,7 @@ New with this spec:
 
 5. **New assets only** (§6.1): a recipe cannot override an asset of the game in version 1.
 6. **Sources read without their overlays** (§5.2).
-7. **`[sources]` holds an install root, not a profile id** (§6.4). **This departs from the backlog item**, whose
+7. **`[source_installs]` holds an install root, not a profile id** (§6.4). **This departs from the backlog item**, whose
    "done when" names the source by its profile id. The engine cannot resolve a profile id (§6.4).
 8. **No step draws text** (§5.5). **This departs from the backlog item** too, which asked for `plate`'s text drawn
    with an installed font. The author's overlay replaces it, as the notes leaned.
@@ -683,7 +696,7 @@ Its review changed the following.
   - The maker's version is defined, with its pinned outputs (§6.1).
   - A missing source has a value in the link key (§6.1).
   - A recipe's totals are bounded (§9).
-  - The launcher records where a source came from and empties `[sources]`, the profile writer's version is
+  - The launcher records where a source came from and empties `[source_installs]`, the profile writer's version is
     addressed, and the Sources row has a place and a behaviour under `on_failure = "skip"` (§8).
 - **The package's own install** is always needed by the mod tool, not only when a recipe reads it (§7).
 - **The gates.** Gate 7 is synthetic. Gate 6 keeps the experiment's pictures aside, and judges the plates by layout

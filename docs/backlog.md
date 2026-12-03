@@ -550,9 +550,9 @@ still handled on their own. Each change should be behaviour-neutral and pass the
 
   The design is `superpowers/specs/2026-12-03-asset-recipes-design.md`, a draft written 2026-12-03 and not accepted.
   It starts from the notes `superpowers/specs/2026-12-02-asset-recipes-notes.md`. Its §12 lists the choices for the
-  user, and it departs from this item on two points: `[sources]` holds an install root, not a profile id, and no step
-  draws text (the author's overlay replaces `plate`). The made assets live in a store in each profile, made by the
-  engine's start.
+  user, and it departs from this item on two points: the profile's `[source_installs]` holds an install root, not a
+  profile id, and no step draws text (the author's overlay replaces `plate`). The made assets live in a store in each
+  profile, made by the engine's start.
 - **A devkit for mod authors.** Writing a mod takes the command line and the port's flags: `omp check`, `build`,
   `export`, `explain` and `lua-stubs`, the `omp text` commands, `oms-patch --fingerprint` and `oms-decompile`, and in
   the port `--mod`, `--lua-dev` (the writes a mod does not declare), `--lua-trace`, `--lua-reload`, `--text-log`, the
