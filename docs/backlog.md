@@ -293,16 +293,18 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   pipeline and each front-end concern (audio, movies, compositing, the shell, input, driving, screenshots) own their
   fields; `_Process` calls them in an explicit order rather than Godot's node order; and the screen geometry is one
   shared object.
-- **No driven frame compares a mosaic over a picture.** Since 2026-12-03 (`feature/gpu-screen-transitions`) the GPU
-  renderer draws op `0x36`'s mosaic itself (`godot/GpuRetainedRenderer.cs`, its mosaic shader: each block shows its
-  top-left pixel, read with `texelFetch`). The fade, the crossfade and Kamidori's staggered strips are compared on
-  driven frames, with no pixel over the tolerance on Vulkan, Direct3D 12 and OpenGL 3, but the two mosaics reached
-  both mosaic a black frame: 創刻のアテリアル's SC0000@0x629f, whose source is two black polygons, and Verita's debug
-  battle (BTL@0x8f23, the debug menu's 戦闘 then 通常デバッグ用), whose source lowers to no item. The Godot self-test
-  checks only that the mosaic draws one item. Whether native's battle mosaic shows a picture there is not checked.
-  This branch's work surfaced it, so it is settled before that branch merges. Done when `reference-diff ...
-  transition=mosaic` passes on a frame whose source shows a picture (other sites: Arterial SC3410@0x4f2f after 76
-  pages, 天結いキャッスルマイスター's SC0590@0x152e after 3, the battle mosaics of 封緘のグラセスタ and 天秤のLa DEA。).
+- **A screen transition reads a surface's captured objects, not its pixels.** Ops `0x21`, `0x22`, `0x24`, `0x25`, `0x26`
+  to `0x28`, `0x2b` and `0x36` (`engine/Ome.Engine/Natives/Graphics.Transitions.cs`) take each surface as the objects
+  a render target captured (`_renderTargetSnapshots`). A surface the script filled or drew into directly has none: as
+  a source it draws nothing, black, and as op `0x25`'s or `0x36`'s target it draws the live objects. Native copies the
+  surfaces' pixels (op `0x36`: `gfx_copy_surface_rect` into 0x24 and 0x25; `vm-map/opcodes.toml`). Verita's battle
+  fills surface 0x2a white (BTL@0x8eb3) and mosaics it into the battle field (BTL@0x8f23): the port shows the first
+  half of that mosaic black, where by that reading native shows white (driven on the port 2026-12-03,
+  `tools/drive/scenarios/port/verita-debug-reference-diff.steps`; not captured on native). 封緘のグラセスタ's battle
+  (BTLMAIN@0x4c32, @0x4caa) and 天秤のLa DEA。's (BTLMAIN@0x66cb, @0x673b) do the same. Himegari's title crossfade
+  into a black fill (TITLE@0x15c) shows black because TITLE@0x143 clears the objects just before it. Done when a
+  surface with no captured objects lowers to its pixels in these transitions, checked against a native capture of
+  Verita's battle start.
 - **The two renderers filter scaled layers differently.** Where a texture item is scaled or rotated, the GPU renderer
   (Godot's linear filter) and the reference renderer (`engine/Ome.Engine/Model/SoftwareAffineRasterizer.cs`: D3D9's
   bilinear with 8-bit weights) differ by a level or two, in fine stripes across the layer. Both blend alike since
