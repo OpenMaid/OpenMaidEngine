@@ -109,7 +109,8 @@ public sealed partial class Graphics
         }
         else
             LowerObjects(_frameObjects, frame.Items, perf, decisions, sceneEffects: true,
-                         walkEnd: WalkEnd(_scene.BackbufferRange.First, _scene.BackbufferRange.Count));
+                         walkEnd: WalkEnd(_scene.BackbufferRange.First, _scene.BackbufferRange.Count),
+                         drawModels: true);
         // Native draws the 3D effects in the walk, then steps them (display_scene_effects_step_60hz@0x44f6f0).
         StepSceneEffects(nowMs);
         perf?.RecordCompositeAllocation(PerformanceFrameLog.AllocatedBytes() - allocated);
@@ -130,12 +131,14 @@ public sealed partial class Graphics
     // timeline: DEBUGMAP visits about a thousand objects per frame, so they are formatted only when asked for.
     // A walk with sceneEffects draws the 3D effects where native's walk does (SceneEffectWalk), ending with walkEnd: a
     // range present's first handle plus its count, or every object's. A screen transition's source walk draws none
-    // (docs/backlog.md, "The 3D scene's other cases are not drawn").
+    // (docs/backlog.md, "The 3D scene's other cases are not drawn"). A walk with drawModels draws AGE 4.43B's models
+    // (MeshModelWalk): the frame walk does, and no screen transition's walk (models design §3.4).
     private void LowerObjects(IReadOnlyList<RenderObject> visible, List<FrameItem> items,
                               PerformanceFrameLog? perf, Dictionary<long, string>? decisions, bool sceneEffects = false,
-                              long walkEnd = long.MaxValue)
+                              long walkEnd = long.MaxValue, bool drawModels = false)
     {
         var effects = new SceneEffectWalk(this, sceneEffects, _screenWidth, _screenHeight);
+        var models = new MeshModelWalk(this, drawModels, _screenWidth, _screenHeight);
         long started = perf != null ? PerformanceFrameLog.Timestamp() : 0;
         long allocated = perf != null ? PerformanceFrameLog.AllocatedBytes() : 0;
         _blurSources.Collect(visible);
@@ -147,6 +150,19 @@ public sealed partial class Graphics
             RenderObject v = visible[index];
             effects.At(v.Handle, items);
             perf?.RecordObject(v.TimeVarying);
+            if (v.Mesh is { } meshModel)
+            {
+                started = perf != null ? PerformanceFrameLog.Timestamp() : 0;
+                bool drew = models.Model(v.Handle, meshModel, items);
+                if (perf != null && models.Draws) perf.RecordModel(drew, PerformanceFrameLog.Timestamp() - started);
+                if (!drew) perf?.RecordSkippedLayer();
+                if (decisions != null)
+                    decisions[v.Handle] = $"z{z} MODEL slot={meshModel.Slot} blend={meshModel.Blend} " +
+                                          $"argb=0x{meshModel.Argb:x8}" +
+                                          (drew ? "" : models.Draws ? " SKIP(nothing drawn)" : " SKIP(no models here)");
+                z++;
+                continue;
+            }
             if (v.Drawing is { } drawing)
             {
                 // A drawing ignores its object's colour and visibility (gfx_object_draw_d2d@0x4ce940 reads only its
@@ -171,7 +187,8 @@ public sealed partial class Graphics
             {
                 // A polygon in a blur's source range is drawn here, unblurred (docs/backlog.md).
                 bool drew = LowerPolygon(polygon, 1f, items);
-                if (!drew) perf?.RecordSkippedLayer();
+                if (drew) models.Polygon(polygon);
+                else perf?.RecordSkippedLayer();
                 if (decisions != null)
                     decisions[v.Handle] = $"z{z} POLYGON triangles={polygon.Geometry.Vertices.Length / 3} " +
                                           $"blend={polygon.Geometry.Blend} textures=({polygon.Texture0.Slot}," +
@@ -314,6 +331,7 @@ public sealed partial class Graphics
             z++;
         }
         effects.End(walkEnd, items);
+        models.End();
     }
 
     // Native type-0 surface commands first leave range A in normal z-order, then alpha-composite range B into the
@@ -331,6 +349,8 @@ public sealed partial class Graphics
                 source.SurfaceTransition != null || source.PatternedSurfaceTransition != null)
                 continue;
             perf?.RecordObject(source.TimeVarying);
+            // Native's pre-pass (FUN_0049e7a0 in 4.43B) walks no models (models design §2.4).
+            if (source.Mesh != null) continue;
             if (source.Polygon is { } polygon)
             {
                 // Native's pre-pass draws a range's polygons into the transition's surface with its objects.
@@ -415,7 +435,7 @@ public sealed partial class Graphics
             RenderObject source = visible[index];
             bool contains = directional?.Contains(source.Handle) ?? radial!.Value.Contains(source.Handle);
             if (!contains || source.DirectionalBlurTransition != null || source.RadialBlurTransition != null
-                || source.Polygon != null || source.Live2D != null || source.Drawing != null)
+                || source.Polygon != null || source.Live2D != null || source.Drawing != null || source.Mesh != null)
                 continue;
             perf?.RecordObject(source.TimeVarying);
             Affine2D baseMatrix = ObjectMatrix(source);
@@ -485,23 +505,32 @@ public sealed partial class Graphics
     // one that misses it draws nothing. With
     // sceneEffects the 3D effects are drawn in the walk, as native's frame render and range present draw them into the
     // render target, at its size (SceneEffectWalk). With copyTarget the destination is a kind-1 render target, into
-    // which a colour mode 2 object is copied (BlendKind.Copy, or CopyAll where the build has no alpha test). Returns how
-    // many objects drew.
+    // which a colour mode 2 object is copied (BlendKind.Copy, or CopyAll where the build has no alpha test). With
+    // drawModels AGE 4.43B's models are drawn too, at the destination's size: op 0x20c's frame render draws them, and op
+    // 0x222's range present does not (models design §2.4). Returns how many objects drew.
     private int LowerPublishedRange(IReadOnlyList<RenderObject> visible, long firstHandle, long count,
                                     int width, int height, List<FrameItem> items, bool sceneEffects,
-                                    bool copyTarget = false)
+                                    bool copyTarget = false, bool drawModels = false)
     {
         if (count <= 0) return 0;
         var effects = new SceneEffectWalk(this, sceneEffects, width, height);
+        var models = new MeshModelWalk(this, drawModels, width, height);
         int lowered = 0;
         for (int index = 0; index < visible.Count; index++)
         {
             RenderObject item = visible[index];
             if (item.Handle < firstHandle || item.Handle - firstHandle >= count) continue;
             effects.At(item.Handle, items);
+            if (item.Mesh is { } meshModel)
+            {
+                if (models.Model(item.Handle, meshModel, items)) lowered++;
+                continue;
+            }
             if (item.Polygon is { } polygon)
             {
-                if (LowerPolygon(polygon, 1f, items)) lowered++;
+                if (!LowerPolygon(polygon, 1f, items)) continue;
+                models.Polygon(polygon);
+                lowered++;
                 continue;
             }
             if (item.Live2D is { } model)
@@ -547,6 +576,7 @@ public sealed partial class Graphics
             lowered++;
         }
         effects.End(WalkEnd(firstHandle, count), items);
+        models.End();
         return lowered;
     }
 
@@ -554,16 +584,17 @@ public sealed partial class Graphics
     /// <paramref name="destination"/>, as a render-target publication does: lowered plainly (no object effects, fills
     /// sized to the destination) and drawn by the reference renderer's rules. With <paramref name="sceneEffects"/> the 3D
     /// effects are drawn where the walk reaches their handles. With <paramref name="copyTarget"/> the destination is a
-    /// kind-1 render target, which a colour mode 2 object is copied into. Returns how many objects drew.</summary>
+    /// kind-1 render target, which a colour mode 2 object is copied into. With <paramref name="drawModels"/> AGE 4.43B's
+    /// models are drawn, as op 0x20c's frame render draws them. Returns how many objects drew.</summary>
     public int DrawObjectRange(RgbaImage destination, IReadOnlyList<RenderObject> visible, long firstHandle, long count,
-                               bool sceneEffects = false, bool copyTarget = false)
+                               bool sceneEffects = false, bool copyTarget = false, bool drawModels = false)
     {
         if (destination.Width <= 0 || destination.Height <= 0
             || destination.Pixels.Length != checked(destination.Width * destination.Height * 4))
             return 0;
         var items = new List<FrameItem>();
         int lowered = LowerPublishedRange(visible, firstHandle, count, destination.Width, destination.Height, items,
-                                          sceneEffects, copyTarget);
+                                          sceneEffects, copyTarget, drawModels);
         ReferenceRenderer.DrawItems(destination, items);
         return lowered;
     }

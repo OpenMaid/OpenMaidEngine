@@ -116,6 +116,35 @@ public sealed class ResourceMap
     /// bytes that are no text .X file, as D3DX's load fails for a file it cannot read.</summary>
     public XMesh DecodeMesh(AssetEntry entry) => XMeshDecoder.Decode(_store.ReadAll(entry), entry.Name);
 
+    /// <summary>A Direct3D .X record's bytes, for <see cref="XMeshDecoder"/>.</summary>
+    public byte[] ReadMesh(AssetEntry entry) => _store.ReadAll(entry);
+
+    /// <summary>The catalog record an <c>.X</c> material's <c>TextureFilename</c> opens in AGE 4.43B: the name with
+    /// <c>.AGF</c> for a <c>.BMP</c> extension, looked up without case over the base catalog and the mounted appends
+    /// (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §2.3). A name with a folder finds no record, as the
+    /// catalog's names have none. Null for none.</summary>
+    public AssetEntry? ResolveMeshTexture(string textureName)
+    {
+        string name = textureName;
+        if (name.EndsWith(".BMP", StringComparison.OrdinalIgnoreCase)) name = name[..^4] + ".AGF";
+        return _catalog.ResolveMountedName(name.ToUpperInvariant()) is { IsPlaceholder: false, PackedId: > 0 } entry
+            ? entry : null;
+    }
+
+    /// <summary>Decode a texture <see cref="ResolveMeshTexture"/> found, as <c>mesh_texture_load_agf@0x475540</c> reads
+    /// it: a BMP, or an AGF of type 1 or 2 whose alpha part is not read. Direct3D makes it <c>X8R8G8B8</c>, so every
+    /// texel's alpha is 1. Throws <see cref="InvalidDataException"/> for one it cannot read.</summary>
+    public RgbaImage DecodeMeshTexture(AssetEntry entry)
+    {
+        byte[] bytes = _store.ReadAll(entry);
+        RgbaImage image = bytes.AsSpan().StartsWith("BM"u8)
+            ? BmpDecoder.Decode(bytes, entry.Name)
+            : AgfDecoder.Decode(bytes, entry.Name);
+        byte[] pixels = image.Pixels.ToArray();
+        for (int at = 3; at < pixels.Length; at += 4) pixels[at] = 255;
+        return new RgbaImage(image.Width, image.Height, pixels);
+    }
+
     /// <summary>The name of the record a packed id selects, for an error that names the file; null when it selects
     /// none.</summary>
     public string? RecordName(long resourceId) => _catalog.ResolvePacked(resourceId)?.Name;

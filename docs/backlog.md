@@ -208,18 +208,14 @@ it; git history keeps the record.
   `display:ForceScreen`; 4.45D's page does not (`engine-re.md`, "魔導巧殻 against 天秤のLa DEA。, triaged", step 7).
   The port writes nothing then. Done when a native 魔導巧殻 run clicks the check and its `SYS4REG.INI` shows whether
   ForceScreen changes, and the port does the same.
-- **The models are not drawn (AGE 4.43B).** 魔導巧殻's FIELD and DEBUG make 3D models with ops `0x330` to `0x33e`: a
-  mesh slot of op `0x329` with a colour, a blend mode and world matrices. The port keeps the records
-  (`GfxState.Models.cs`; `engine-re.md`, "The models") but draws none, where native's frame walk (`gfx_render_frame`,
-  `0x4a1c80`) and range present (`gfx_present_object_range`, `0x4a2060`) draw each made model at its handle, and trace
-  `DrawModel エラー：描画元メッシュモデルが作成されていません． Mesh=%d` for one whose slot holds no mesh. Also left out: the
-  model one-shots of ops `0x331`, `0x333` and `0x338` to `0x33a` and ops `0x336` and `0x33c`, which no 魔導巧殻 script
-  runs, with op `0x242`'s write to the model (`+0x1f8`) and op `0x244`'s restart of a model's one-shots. Done when the
-  model draw is read (its world matrix's order, the `+0x8` floats, the lights and the blend), lowered into a frame item as
-  the title's leaves are (`superpowers/specs/2026-11-20-title-leaves-design.md`), and FIELD's models match native's
-  pixels. 4.60B's record shares the map and the transform ops, and its world matrix is read
-  (`gfx_model_compose_world_matrix@0x4a07f0`, `engine-re.md`, "4.60B's Live2D"): the `+0x8` floats are a pivot.
-  4.43B's code is not compared with it yet.
+- **The models' one-shots (AGE 4.43B).** The port draws 魔導巧殻's models since 2026-12-03 (`engine-re.md`, "The
+  models", "The draw"; `superpowers/specs/2026-12-03-koukaku-models-design.md`). It leaves out what no 魔導巧殻 script
+  runs: the model one-shots of ops `0x331`, `0x333` and `0x338` to `0x33a` and ops `0x336` and `0x33c`, with op
+  `0x242`'s write to the model (`+0x1f8`) and op `0x244`'s restart of a model's one-shots, which read and restart only
+  what those ops write. Two cases only a mod's file or script can reach are left too (the spec's §3.7 and §4): a skinned
+  mesh draws unskinned, and a polygon at z above 0 drawn after a model is not hidden by it, where native tests the
+  polygon's depth. Done when an OMS test script runs the one-shots on both targets and the port's models move as
+  native's do.
 - **Live2D's multiply blend (AGE 4.60B and 4.85Q).** A Live2D mesh can multiply what is under it: Cubism 2's blend
   and Cubism 3's mesh flag bit 1, which 4.85Q draws with `DEST_COLOR`, `INV_SRC_ALPHA` on the premultiplied colour
   (`engine-re.md`, "4.85Q's Live2D"). The polygon items have no such blend, so the port draws such a mesh with the

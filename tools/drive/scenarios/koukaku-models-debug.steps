@@ -1,0 +1,32 @@
+# 魔導巧殻's 3D models against native AGE 4.43B (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §5): the
+# debug menu's システム test (DEBUG.BIN) makes 25 models of EF999.X in a 5 x 5 grid with the additive blend,
+# under FIELD's camera. model-time poses every model at one time of its animation on both targets, so the shots
+# compare pixel for pixel. DEBUG's test loops in a frame wait (the port's waiting=transition), which the port's settle
+# never counts as idle, so the steps wait a second after each model-time instead.
+# The debug menu needs TITLE.BIN from example.koukaku-debug-menu: the port runs the mod; native AGE runs a scratch
+# install with the mod's exported TITLE.BIN as an overlay (OME-Tool export, then native_scratch.py --overlay --name
+# native-scratch-debug).
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native start --exe build/games/koukaku/native-scratch-debug/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port start --mod oms/examples/mods/example.koukaku-debug-menu
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port run tools/drive/scenarios/koukaku-models-debug.steps
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port stop
+
+wait-state script=TITLE timeout=120
+settle timeout=20
+click title.quit                        # the debug menu
+wait 2
+settle timeout=20
+expect script=BUNKI
+click 640 615                           # システム
+wait-state script=DEBUG timeout=30
+wait 3
+model-time 0.2
+wait 1
+shot koukaku-models-0.2
+model-time 0.45
+wait 1
+shot koukaku-models-0.45
+model-time 0
+wait 1
+shot koukaku-models-0
+model-time off

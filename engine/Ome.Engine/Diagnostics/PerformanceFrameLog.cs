@@ -47,7 +47,7 @@ public sealed class PerformanceFrameLog : IDisposable
             "general_affine_layers,affine_layers,singular_layers,dynamic_layers,opaque_layers,alpha_layers," +
             "additive_layers,source_pixels,candidate_pixels,full_screen_layers,script,offset,opcode," +
             "present_script,present_offset,present_opcode," +
-            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes");
+            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes,model_ms,models_drawn");
     }
 
     public static long Timestamp() => Stopwatch.GetTimestamp();
@@ -103,6 +103,16 @@ public sealed class PerformanceFrameLog : IDisposable
     {
         _current.GpuSpriteUpdateTicks += ticks;
         _current.GpuSpriteUpdateAllocatedBytes += allocatedBytes;
+    }
+
+    /// <summary>
+    /// One model's turn in a walk (AGE 4.43B's models): its pose and its drawing into an image on the engine thread,
+    /// timed whether or not it drew a pixel.
+    /// </summary>
+    public void RecordModel(bool drew, long ticks)
+    {
+        if (drew) _current.ModelsDrawn++;
+        _current.ModelTicks += ticks;
     }
 
     public void RecordPulse(long ticks) => _current.PulseTicks += ticks;
@@ -303,7 +313,8 @@ public sealed class PerformanceFrameLog : IDisposable
         AppendTicks(b, f.GpuTransformTicks); Append(b, f.GpuTransformAllocatedBytes);
         AppendTicks(b, f.GpuObjectLookupTicks); Append(b, f.GpuObjectLookupAllocatedBytes);
         AppendTicks(b, f.GpuTextureLookupTicks); Append(b, f.GpuTextureLookupAllocatedBytes);
-        AppendTicks(b, f.GpuSpriteUpdateTicks); Append(b, f.GpuSpriteUpdateAllocatedBytes, last: true);
+        AppendTicks(b, f.GpuSpriteUpdateTicks); Append(b, f.GpuSpriteUpdateAllocatedBytes);
+        AppendTicks(b, f.ModelTicks); Append(b, f.ModelsDrawn, last: true);
         _writer.WriteLine(b.ToString());
     }
 
@@ -360,6 +371,7 @@ public sealed class PerformanceFrameLog : IDisposable
         public long GpuObjectLookupTicks, GpuObjectLookupAllocatedBytes;
         public long GpuTextureLookupTicks, GpuTextureLookupAllocatedBytes;
         public long GpuSpriteUpdateTicks, GpuSpriteUpdateAllocatedBytes;
+        public long ModelsDrawn, ModelTicks;
         public long GpuDrawItems, GpuTextureUploads, GpuTextureUploadTicks;
     }
 }

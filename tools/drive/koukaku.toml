@@ -74,6 +74,13 @@ gate = 0x1c28
 [native.rand]
 op60_rand_return = 0x42ad0f
 
+# The drive step model-time holds the 3D models' clock: gfx_model_draw_at_handle@0x49e0e0 advances each slot by the
+# frame's delta through mesh_slot_advance_time@0x489e30 (thiscall, ECX the slot, the delta in ms on the stack; the
+# slot's ID3DXAnimationController at +4). The agent sets the controller's track 0 there and the delta to 0
+# (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §3.6).
+[native.models]
+advance = 0x489e30
+
 [native.build."4.43B"]
 sha256 = "3ce8ae6f17fdc77ec4137a7266f5b61f00e74349c416272003c61458d96760f9"   # packed, as installed
 

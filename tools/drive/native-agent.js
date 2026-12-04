@@ -20,6 +20,9 @@
 //   AGE.EXE op 0x60           randseed(seed) replaces the draw op 0x60 takes from the CRT's rand() with the seeded
 //                             per-site stream the port computes (VirtualMachine.DeterministicRandom.cs); null
 //                             gives the game its own draws back. Installed at the first seed, for the same reason.
+//   AGE.EXE model clock       modeltime(seconds) poses every 3D model at that time: at mesh_slot_advance_time (the
+//                             profile's [native.models] advance) it sets the slot's controller's track 0 to the time
+//                             and the delta to 0; null removes the hook, and each clock runs on from there.
 //
 // Facts behind each hook: docs/engine-re.md, "Where native input comes from" and "Driving native AGE".
 
@@ -504,6 +507,52 @@ function randSeed(seed) {
     return drawn;
 }
 
+let modelPin = null;      // { seconds, poses } while model-time holds the clocks
+let modelHook = null;
+const setTrackPositions = new Map();   // the controller's SetTrackPosition by address: the hook runs at every model draw
+const ADVANCE_ENTRY_BYTES = [0x55, 0x8b, 0xec, 0x83, 0x79, 0x04, 0x00];   // push ebp; mov ebp, esp; cmp [ecx+4], 0
+const CONTROLLER_SET_TRACK_POSITION = 0x54;    // ID3DXAnimationController::SetTrackPosition(track, position)
+
+// mesh_slot_advance_time(this = slot, uint ms) is thiscall: ECX is the slot, args[0] the delta. The slot's +4 is its
+// ID3DXAnimationController, null for a model without animation.
+function modelTime(seconds) {
+    const facts = config.models;
+    if (facts === null || facts === undefined) throw new Error('the profile has no [native.models] facts');
+    const previous = modelPin === null ? { seconds: null, poses: 0 } : modelPin;
+    if (seconds === null) {
+        if (modelHook !== null) modelHook.detach();
+        modelHook = null;
+        modelPin = null;
+        return previous;
+    }
+    if (modelHook === null) {
+        const entry = image(facts.advance);
+        const found = Array.from(new Uint8Array(entry.readByteArray(ADVANCE_ENTRY_BYTES.length)));
+        if (found.some((byte, index) => byte !== ADVANCE_ENTRY_BYTES[index]))
+            throw new Error(`mesh_slot_advance_time does not start with the expected code at ${entry}: ${hex(found)}`);
+        modelHook = Interceptor.attach(entry, {
+            onEnter(args) {
+                // Read once: the driver's RPC runs on another thread and may clear the pin meanwhile.
+                const pin = modelPin;
+                if (pin === null) return;
+                const controller = this.context.ecx.add(4).readPointer();
+                if (controller.isNull()) return;
+                const address = controller.readPointer().add(CONTROLLER_SET_TRACK_POSITION).readPointer();
+                let setTrackPosition = setTrackPositions.get(address.toString());
+                if (setTrackPosition === undefined) {
+                    setTrackPosition = new NativeFunction(address, 'int', ['pointer', 'uint', 'double'], 'stdcall');
+                    setTrackPositions.set(address.toString(), setTrackPosition);
+                }
+                setTrackPosition(controller, 0, pin.seconds);
+                args[0] = ptr(0);
+                pin.poses += 1;
+            },
+        });
+    }
+    modelPin = { seconds, poses: 0 };
+    return previous;
+}
+
 // Windows' keyboard menu starts only in the active window of AGE's thread. This joins that thread's input queue from
 // inside AGE's process and activates the window there. In a background session it runs under LSFW_LOCK, so the
 // activation stays inside AGE's thread even if AGE could still set the foreground.
@@ -571,6 +620,9 @@ rpc.exports = {
     },
     randseed(seed) {
         return randSeed(seed);
+    },
+    modeltime(seconds) {
+        return modelTime(seconds);
     },
     setcursor(x, y) {
         cursor = [x, y];

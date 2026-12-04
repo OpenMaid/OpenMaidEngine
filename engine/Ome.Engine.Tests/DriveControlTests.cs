@@ -60,6 +60,8 @@ public class DriveControlTests
         public JsonObject Window(bool minimize) { Minimized = minimize; return new JsonObject { ["minimized"] = minimize }; }
         public readonly List<uint?> Seeds = new();
         public JsonObject RandSeed(uint? seed) { Seeds.Add(seed); return new JsonObject { ["seed"] = seed }; }
+        public readonly List<double?> ModelTimes = new();
+        public JsonObject ModelTime(double? seconds) { ModelTimes.Add(seconds); return new JsonObject { ["time"] = seconds }; }
         public int? Chosen;
         public JsonObject Menu(int command)
         {
@@ -304,6 +306,27 @@ public class DriveControlTests
         Assert.Contains("'rand' is not supported", (string?)Run(new DriveDispatcher(without), without,
             """{"id":6,"op":"rand-seed","seed":1}""")["error"]);
         Assert.Empty(without.Seeds);
+    }
+
+    [Fact]
+    public void ModelTimeTakesSecondsOrNullAndNeedsTheCapability()
+    {
+        var backend = new FakeBackend { Capabilities = new[] { "models" } };
+        var dispatcher = new DriveDispatcher(backend);
+
+        Assert.Equal(0.45, (double)Run(dispatcher, backend, """{"id":1,"op":"model-time","seconds":0.45}""")["result"]!["time"]!);
+        Assert.True((bool)Run(dispatcher, backend, """{"id":2,"op":"model-time","seconds":0}""")["ok"]!);
+        Assert.True((bool)Run(dispatcher, backend, """{"id":3,"op":"model-time","seconds":null}""")["ok"]!);
+        Assert.Equal(new double?[] { 0.45, 0, null }, backend.ModelTimes);
+        foreach (string bad in new[] { "-1", "86401", "\"1\"", "true" })
+            Assert.Contains("model-time takes seconds",
+                (string?)Run(dispatcher, backend, $$"""{"id":4,"op":"model-time","seconds":{{bad}}}""")["error"]);
+        Assert.Contains("needs 'seconds'", (string?)Run(dispatcher, backend, """{"id":5,"op":"model-time"}""")["error"]);
+
+        var without = new FakeBackend { Capabilities = Array.Empty<string>() };
+        Assert.Contains("'models' is not supported", (string?)Run(new DriveDispatcher(without), without,
+            """{"id":6,"op":"model-time","seconds":1}""")["error"]);
+        Assert.Empty(without.ModelTimes);
     }
 
     [Fact]

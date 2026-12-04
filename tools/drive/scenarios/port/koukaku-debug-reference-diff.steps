@@ -1,0 +1,29 @@
+# Port only (scenarios/port/): the GPU renderer against the reference renderer on frames with 魔導巧殻's 3D models
+# (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §5). example.koukaku-model-effects makes the debug
+# menu's システム test load FIELD's effects, EF001.X to EF010.X, into its grid of models, with a polygon at z 0 drawn
+# before the models and one after them. Each model reaches the renderers as an image the lowering draws, so the two
+# renderers draw the same items. Measured 2026-12-03: max 2, none over 3.
+# The debug menu needs example.koukaku-debug-menu. Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port start --mod oms/examples/mods/example.koukaku-debug-menu --mod oms/examples/mods/example.koukaku-model-effects
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port run tools/drive/scenarios/port/koukaku-debug-reference-diff.steps
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port stop
+
+wait-state script=TITLE timeout=120
+settle timeout=20
+click title.quit                        # the debug menu
+wait 2
+settle timeout=20
+expect script=BUNKI
+click 640 615                           # システム
+wait-state script=DEBUG timeout=30
+reference-diff on
+wait 3
+model-time 0.25
+wait 1
+reference-diff koukaku-debug-models-0.25 max-over=0
+model-time 0.5
+wait 1
+reference-diff koukaku-debug-models-0.5 max-over=0
+model-time off
+wait 1
+reference-diff koukaku-debug-models-running max-over=0

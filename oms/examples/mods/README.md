@@ -108,6 +108,15 @@ ran the same scenarios on native AGE.
   loaded at the game's start, the last map 98 with the changed cell, and the end of the first week).
   `tools/drive/scenarios/port/koukaku-battle-award.steps` runs the debug menu and the event log: 戦闘, lost at once on
   a map MPINIT does not have, and the award RESULT gives each commander.
+- `example.koukaku-model-effects` makes the debug menu's システム test (`DEBUG.BIN`) load FIELD's effect models,
+  `EF001.X` to `EF010.X`, into its grid of 25 3D models in place of `EF999.X`, and adds a polygon at z 0 drawn before the
+  models and one drawn after them (`docs/engine-re.md`, "The models"). It targets `native`.
+  `tools/drive/scenarios/koukaku-models-effects.steps` compares it with native AGE under `model-time`, and
+  `tools/drive/scenarios/port/koukaku-debug-reference-diff.steps` compares the port's two renderers on it.
+- `example.koukaku-model-overlap` makes the same test load `EF001.X`, FIELD's corps effect, into all 25 models and lay
+  them 25 units apart instead of 200, so each is drawn against the depth the ones before it wrote, as a corps's ten
+  effects are in FIELD. It targets `native`. `tools/drive/scenarios/koukaku-models-overlap.steps` compares it with
+  native AGE under `model-time`.
 
 - `example.ladea-prologue-line` is 天秤のLa DEA。's first mod (`docs/modding/games/ladea.md`): a line before the first
   page of its opening scene (site 0xed5, the instruction that turns the tick presentation off), through `ladea.adv`.

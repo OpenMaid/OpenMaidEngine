@@ -151,7 +151,7 @@ public partial class Main
     private sealed class PortDriveBackend(Main main) : IDriveBackend
     {
         private static readonly string[] PortCapabilities =
-            { "speed", "waiting", "dialogs", "answer", "window", "menu", "rand", "options", "language",
+            { "speed", "waiting", "dialogs", "answer", "window", "menu", "rand", "options", "models", "language",
               "pictures", "reference-diff", "lua" };
 
         public string Target => "port";
@@ -218,6 +218,19 @@ public partial class Main
 
         public System.Text.Json.Nodes.JsonObject RandSeed(uint? seed)
             => DriveRandomReport.ToJson(seed, main._waits.Invoke(() => main._vm.Memory.SeedDeterministicRandom(seed)));
+
+        /// <summary>The drive step model-time (koukaku models spec §3.6): the pin is the frame state's, which the
+        /// lowering reads at each model's draw.</summary>
+        public System.Text.Json.Nodes.JsonObject ModelTime(double? seconds)
+        {
+            double? previous = main._waits.Invoke(() =>
+            {
+                double? held = main._graphics.State.ModelTimePin;
+                main._graphics.State.PinModelTime(seconds);
+                return held;
+            });
+            return new System.Text.Json.Nodes.JsonObject { ["time"] = seconds, ["previous_time"] = previous };
+        }
 
         public void Close() => main.GetTree().Quit(0);
 

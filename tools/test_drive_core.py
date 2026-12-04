@@ -80,6 +80,15 @@ def test_step_parsing():
               {"ok": True, "step": "rand-seed 7", "previous_seed": 7, "draws": 0, "sites": {},
                "mods": {"example.lua-random": 5}}),
           "a rand-seed result lists each Lua mod's draws")
+    check(core.model_time("off") is None and core.model_time("0.45") == 0.45 and core.model_time("0") == 0,
+          "model-time takes off, or seconds")
+    check(raises(core.parse_step, "model-time -1", contains="0 to 86400")
+          and raises(core.parse_step, "model-time 1e6", contains="0 to 86400")
+          and raises(core.parse_step, "model-time later", contains="seconds or off"), "model-times are checked")
+    check(core.step_capabilities(core.parse_step("model-time 0.2")) == {"models"}, "model-time needs its capability")
+    check("previous_time=0.2" in core.describe({"ok": True, "step": "model-time off", "time": None,
+                                                 "previous_time": 0.2, "poses": 50}),
+          "a model-time result names the pin it replaced")
     check(core.parse_step("wait-state script=TITLE click=adv.next every=3").options["every"] == "3",
           "wait-state can click while it waits")
 
@@ -440,6 +449,13 @@ def test_profiles():
           "an unknown [native] table is rejected, not ignored")
     check(raises(core.parse_profile, "[native.rand]\nop60_rand_return = 1\n", contains="needs [native.engine]"),
           "the rand hook needs the engine facts to name the call site")
+    koukaku = core.parse_profile((HERE / "drive" / "koukaku.toml").read_text(encoding="utf-8"))
+    check(koukaku.models == {"advance": 0x489E30}
+          and native.agent_config(koukaku, None, engine_ctx)["models"] == koukaku.models,
+          "the agent gets 4.43B's mesh_slot_advance_time for model-time")
+    check(profile.models is None and config["models"] is None, "a profile without models gives the agent none")
+    check(raises(core.parse_profile, "[native.models]\nadvance = 1\nspeed = 2\n", contains="unknown key"),
+          "the models table's keys are checked")
     check(raises(native.agent_config, profile, {0x1C: Path("C:/箱")}, engine_ctx, contains="ASCII"),
           "sandbox paths must be ASCII")
     check(raises(core.parse_profile, '[[native.dialog]]\nmatch = "x"\nanswer = "maybe"\n', contains="dialog policy"),

@@ -131,6 +131,11 @@ public class SceneReloadTests
             // AGE 4.82J's model leaves: the lowering's scratch, refilled for every part it lowers
             // (Graphics.Scene3DModelLowering.cs).
             "_modelClip", "_modelColor", "_leafOrder", "_modelCorners", "_modelOverflow",
+            // AGE 4.43B's models (Graphics.MeshModels.cs): the polygons a walk drew since its last model, which the walk
+            // empties as it ends, and the pose's scratch, refilled for every model. The loads counted, which number each
+            // slot's clock, and the textures a load could not find, reported once a run (Graphics.Scene3D.cs).
+            "_meshWalkPolygons", "_meshLocal", "_meshCombined", "_meshClip", "_meshLight", "_meshLoads",
+            "_reportedMeshTextures",
             // The pixel-shader level start-up reads once, which picks the composite surfaces' kind.
             "_pixelShaderLevel",
             // Parts set after construction, and tracing.
@@ -152,6 +157,9 @@ public class SceneReloadTests
             // AGE 4.82J's Direct2D slots: op 0x9 clears the drawings and keeps the brushes, text formats and text
             // layouts (docs/superpowers/specs/2026-11-30-direct2d-drawing-design.md §2).
             "_d2dBrushes", "_d2dTextFormats", "_d2dTextLayouts",
+            // AGE 4.43B's mesh slots that hold a model, which follow the 3D scene's slots (kept, as _scene3D is); the
+            // handle list a snapshot's walk rebuilds each time; and the drive step model-time's pin, the driver's.
+            "_meshSlotModels", "_modelOrder", "ModelTimePin",
             // The Live2D lowering's scratch vertex list, which each mesh empties before it fills it.
             "_live2DVertices",
             // The animation clock: the reset runs the object clear's part (ClearAnimationServiceForObjectClear), which

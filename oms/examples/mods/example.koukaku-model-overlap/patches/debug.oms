@@ -1,0 +1,14 @@
+oms 1
+// 魔導巧殻's 3D models drawn over one another (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §9). FIELD
+// draws a corps's ten effect models, one EF001.X each, within about 100 pixels, so each model is tested against the
+// depth the ones before it wrote. The debug menu's システム test (DEBUG.BIN; example.koukaku-debug-menu opens the menu)
+// lays its 25 models 200 units apart from (-400, -400) (DEBUG@0x29d to 0x2ce); this mod loads EF001.X into each slot
+// (resource 0x3c17) and lays them 25 apart from (-50, -50), so they overlap. Each model still turns by its place, as in
+// FIELD.
+patch "DEBUG.BIN" fingerprint "sha256:afbd2a06e1dd08399a476edfa2db97697f9c11038e890d3784dc2dae4c699a8e"
+
+replace site 0x265 operand 1 with 0x3c17
+replace site 0x29d operand 3 with 0x32
+replace site 0x2ab operand 3 with 0x19
+replace site 0x2b9 operand 3 with 0x32
+replace site 0x2c7 operand 3 with 0x19

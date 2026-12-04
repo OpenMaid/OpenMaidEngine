@@ -7,10 +7,34 @@ using Ome.Engine.Sys4;
 namespace Ome.Engine.Natives;
 
 /// <summary>A mesh slot's file (AGE 4.38D, op 0x329): the catalog record it was loaded from and the mesh read from it,
-/// which a run with no catalog has none of: a Direct3D <c>.X</c> mesh, or under
-/// <see cref="Graphics.DirectXToolKitEffects"/> a <c>.CMO</c> model.</summary>
+/// which a run with no catalog has none of: a Direct3D <c>.X</c> mesh, collapsed as <c>D3DXLoadMeshFromX</c> gives it
+/// (<see cref="Geometry"/>) and as AGE 4.43B's <c>D3DXLoadMeshHierarchyFromX</c> gives it (<see cref="Hierarchy"/>),
+/// or under <see cref="Graphics.DirectXToolKitEffects"/> a <c>.CMO</c> model.</summary>
 public readonly record struct Scene3DMesh(long ResourceId, string Name, XMesh? Geometry = null,
-                                          Scene3DModel? Model = null);
+                                          Scene3DModel? Model = null, Scene3DHierarchy? Hierarchy = null);
+
+/// <summary>
+/// AGE 4.43B's mesh slot as <c>mesh_slot_load_hierarchy_from_x@0x475fe0</c> fills it: the frame tree with its meshes
+/// and animation (<see cref="XModel"/>), the pictures its materials name, and the slot's animation clock
+/// (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §3.2). Each load makes a new one, so the clock starts at
+/// 0 with the load, as D3DX's new controller does.
+/// </summary>
+public sealed class Scene3DHierarchy(XModel model, IReadOnlyDictionary<string, Scene3DTexture> textures, long generation)
+{
+    public XModel Model { get; } = model;
+    /// <summary>The pictures the materials name, by the name as the file writes it. A name that did not resolve is
+    /// absent, and its materials draw untextured, as native's null texture does.</summary>
+    public IReadOnlyDictionary<string, Scene3DTexture> Textures { get; } = textures;
+    /// <summary>The load's number, counted across every slot: a new load is a new model.</summary>
+    public long Generation { get; } = generation;
+    /// <summary>Track 0's position in seconds: the frame walk's draws advance it (spec §3.4). Engine-thread state,
+    /// never saved, as native saves no mesh.</summary>
+    public double Clock { get; internal set; }
+
+    /// <summary>The picture a material draws, or null for none.</summary>
+    public Scene3DTexture? TextureOf(XModelMaterial material)
+        => material.TextureName is { } name && Textures.TryGetValue(name, out Scene3DTexture texture) ? texture : null;
+}
 
 /// <summary>A picture a <c>.CMO</c> material names, decoded from the catalog record it opens.</summary>
 public readonly record struct Scene3DTexture(string Name, RgbaImage Image, int AssetId);
@@ -136,10 +160,11 @@ public sealed partial class Graphics
     /// succeeds, and the slot holds no geometry.</summary>
     public bool LoadMesh(long resourceId, int slot, out string name)
     {
-        _scene3D.RemoveMesh(slot);
+        ReleaseMesh(slot);
         name = resourceId.ToString(CultureInfo.InvariantCulture);
         XMesh? geometry = null;
         Scene3DModel? model = null;
+        Scene3DHierarchy? hierarchy = null;
         if (_res != null)
         {
             name = _res.RecordName(resourceId) ?? name;
@@ -149,7 +174,7 @@ public sealed partial class Graphics
             try
             {
                 if (DirectXToolKitEffects) model = LoadModel(entry);
-                else geometry = _res.DecodeMesh(entry);
+                else (geometry, hierarchy) = LoadXMesh(entry);
             }
             catch (Exception error) when (error is XMeshFormatException or CmoFormatException or InvalidDataException)
             {
@@ -157,9 +182,57 @@ public sealed partial class Graphics
                 return false;
             }
         }
-        _scene3D.SetMesh(slot, new Scene3DMesh(resourceId, name, geometry, model));
+        _scene3D.SetMesh(slot, new Scene3DMesh(resourceId, name, geometry, model, hierarchy));
+        State.SetMeshSlotModel(slot, hierarchy != null, hierarchy?.Model.IsAnimated == true);
         _timeline?.Event("mesh-load", new() { ["slot"] = slot, ["resource"] = resourceId, ["name"] = name });
         return true;
+    }
+
+    private long _meshLoads;
+    private readonly HashSet<string> _reportedMeshTextures = new(StringComparer.OrdinalIgnoreCase);
+
+    // The collapsed mesh decides whether the load succeeds, as 4.38D's D3DXLoadMeshFromX does. 4.43B's hierarchy loader
+    // also refuses an animation that mixes matrix keys with others; the port then keeps the slot without a hierarchy, so
+    // a model of it draws nothing, and says so (spec §4).
+    private (XMesh Geometry, Scene3DHierarchy? Hierarchy) LoadXMesh(AssetEntry entry)
+    {
+        byte[] bytes = _res!.ReadMesh(entry);
+        XMesh geometry = XMeshDecoder.Decode(bytes, entry.Name);
+        XModel model;
+        try
+        {
+            model = XMeshDecoder.DecodeModel(bytes, entry.Name);
+        }
+        catch (XMeshFormatException error)
+        {
+            _print($"{error.Message}; the slot keeps no model");
+            return (geometry, null);
+        }
+        var textures = new Dictionary<string, Scene3DTexture>(StringComparer.Ordinal);
+        foreach (string textureName in model.TextureNames())
+        {
+            if (LoadMeshTexture(entry.Name, textureName) is { } texture) textures[textureName] = texture;
+        }
+        return (geometry, new Scene3DHierarchy(model, textures, ++_meshLoads));
+    }
+
+    // CreateMeshContainer loads a material's texture through mesh_texture_load_agf@0x475540, the file's .BMP name read
+    // as .AGF (spec §2.3); a name that does not resolve or decode leaves the material untextured, said once a name.
+    private Scene3DTexture? LoadMeshTexture(string meshName, string textureName)
+    {
+        AssetEntry? texture = _res!.ResolveMeshTexture(textureName);
+        try
+        {
+            if (texture != null) return new Scene3DTexture(texture.Name, _res.DecodeMeshTexture(texture), texture.PackedId);
+        }
+        catch (InvalidDataException error)
+        {
+            if (_reportedMeshTextures.Add(textureName)) _print($"{meshName}: its texture {textureName}: {error.Message}");
+            return null;
+        }
+        if (_reportedMeshTextures.Add(textureName))
+            _print($"{meshName}: its texture {textureName} is not in the catalog; its materials draw untextured");
+        return null;
     }
 
     // gfx_mesh_load_cmo@0x4cdc80: every texture name the materials give, each upper-cased and opened from the catalog,
@@ -181,10 +254,18 @@ public sealed partial class Graphics
     }
 
     /// <summary>Op 0x32a: release a mesh slot.</summary>
-    public void ReleaseMesh(int slot) => _scene3D.RemoveMesh(slot);
+    public void ReleaseMesh(int slot)
+    {
+        _scene3D.RemoveMesh(slot);
+        State.SetMeshSlotModel(slot, holdsModel: false, animated: false);
+    }
 
     /// <summary>Op 0x32b: release every mesh slot.</summary>
-    public void ReleaseAllMeshes() => _scene3D.ClearMeshes();
+    public void ReleaseAllMeshes()
+    {
+        _scene3D.ClearMeshes();
+        State.ClearMeshSlotModels();
+    }
 
     /// <summary>The engine build's <c>GfxRules.CameraHandsEffectsTheView</c>: whether op 0x32c hands the display's
     /// effects the transforms at once (AGE 4.43B), where older builds hand them at the next device setup.</summary>

@@ -234,7 +234,7 @@ that opens the same menu on native AGE.
 | ＡＤＶデバッグ（ＰＧ用）, ＡＤＶデバッグ２ | 640 335, 640 405 | two debug scenes |
 | 戦闘 | 640 475 | `DEBUGMAP`: 100 of every item and one of every part, corps for nations 1 and 5, then a battle on map 999 |
 | 全体マップ | 640 545 | `DEBUGAM`: `INITGAME` (each region's first setup, which loads its map), every open region another nation holds taken by the player's (`OCCUPY`), items, parts and corps, then the strategic map |
-| システム | 640 615 | `DEBUG` |
+| システム | 640 615 | `DEBUG`: 25 3D models of `EF999.X` in a 5 × 5 grid |
 | キャンセル | 640 685 | back to the title |
 
 - Run on both targets: the menu (alike, the title's falling leaves aside) and 戦闘. In the port, the
@@ -246,6 +246,13 @@ that opens the same menu on native AGE.
   gets 2 experience. Both targets first stop at READFIELD with 「画像ファイル SYSTEM4.BIN の読み込みに失敗しました」: the
   map's picture is 0, a record that is no picture. After 無視 both take the same route to the same RESULT screen.
 - The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` picks nothing.
+- システム's models are compared with native AGE, each pinned at one time of its animation by the driver's
+  `model-time`: [koukaku-models-debug](../../../tools/drive/scenarios/koukaku-models-debug.steps) as the game has it, and
+  [koukaku-models-effects](../../../tools/drive/scenarios/koukaku-models-effects.steps) with
+  [example.koukaku-model-effects](../../../oms/examples/mods/example.koukaku-model-effects/), which loads FIELD's
+  effects, and [koukaku-models-overlap](../../../tools/drive/scenarios/koukaku-models-overlap.steps) with
+  [example.koukaku-model-overlap](../../../oms/examples/mods/example.koukaku-model-overlap/), which draws 25 of
+  FIELD's corps effect over one another.
 
 ## Catalogs, scenes and saves
 
@@ -262,4 +269,6 @@ that opens the same menu on native AGE.
 | [example.koukaku-speaker-name](../../../oms/examples/mods/example.koukaku-speaker-name/) | a data file that renames ヴァイスハイト's name form 1 at `koukaku.data.layered`; the [koukaku-speaker-name](../../../tools/drive/scenarios/port/koukaku-speaker-name.steps) scenario plays a new game to his first line under it |
 | [example.koukaku-event-log](../../../oms/examples/mods/example.koukaku-event-log/) | a Lua mod that logs every event of `koukaku-base` with its fields, and gives one 転移の石 at each `koukaku.data.ready` through `give_item` |
 | [example.koukaku-battlefield-land](../../../oms/examples/mods/example.koukaku-battlefield-land/) | a data file with a battlefield map's part: map 98's cell at row 1, column 1 becomes 沼地 for its own 地面, at `koukaku.battlefield.loaded` |
+| [example.koukaku-model-effects](../../../oms/examples/mods/example.koukaku-model-effects/) | a script mod that makes the debug menu's システム test load FIELD's effect models, `EF001.X` to `EF010.X`, with two polygons at z 0 beside them; the [koukaku-models-effects](../../../tools/drive/scenarios/koukaku-models-effects.steps) scenario compares it with native AGE |
+| [example.koukaku-model-overlap](../../../oms/examples/mods/example.koukaku-model-overlap/) | a script mod that makes the debug menu's システム test draw its 25 models as `EF001.X`, FIELD's corps effect, 25 units apart, so each is drawn against the depth of the ones before it; the [koukaku-models-overlap](../../../tools/drive/scenarios/koukaku-models-overlap.steps) scenario compares it with native AGE |
 | [example.koukaku-debug-menu](../../../oms/examples/mods/example.koukaku-debug-menu/) | a script mod that opens the title's debug menu from Quit; the [koukaku-debug-events](../../../tools/drive/scenarios/port/koukaku-debug-events.steps) scenario plays 全体マップ with the two mods above, and the [koukaku-battle-award](../../../tools/drive/scenarios/port/koukaku-battle-award.steps) scenario 戦闘 with the event log |

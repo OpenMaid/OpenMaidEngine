@@ -33,6 +33,8 @@ public class PerformanceFrameLogTests
                 log.RecordGpuObjectLookup(System.Diagnostics.Stopwatch.Frequency / 1000, 3);
                 log.RecordGpuTextureLookup(System.Diagnostics.Stopwatch.Frequency / 1000, 4);
                 log.RecordGpuSpriteUpdate(System.Diagnostics.Stopwatch.Frequency / 1000, 5);
+                log.RecordModel(drew: true, System.Diagnostics.Stopwatch.Frequency / 1000);
+                log.RecordModel(drew: false, System.Diagnostics.Stopwatch.Frequency / 1000);
                 log.RecordFillLayer();
                 log.RecordSkippedLayer();
                 log.EndRecomposite();
@@ -57,6 +59,8 @@ public class PerformanceFrameLogTests
             Assert.Equal("4", row[Array.IndexOf(header, "gpu_texture_lookup_allocated_bytes")]);
             Assert.Equal("1.0000", row[Array.IndexOf(header, "gpu_sprite_update_ms")]);
             Assert.Equal("5", row[Array.IndexOf(header, "gpu_sprite_update_allocated_bytes")]);
+            Assert.Equal("2.0000", row[Array.IndexOf(header, "model_ms")]);
+            Assert.Equal("1", row[Array.IndexOf(header, "models_drawn")]);
             Assert.Equal("17", row[0]);
             Assert.Equal("1", row[Array.IndexOf(header, "recomposited")]);
             Assert.Equal("1", row[Array.IndexOf(header, "render_backend")]);
