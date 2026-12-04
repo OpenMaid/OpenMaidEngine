@@ -1,0 +1,175 @@
+# 封緘のグラセスタ's core loop: a new game through the prologue (SN0000, SC0000 and scene 4000), the field tutorial at
+# 東ウストーヌ渓谷／物見の地 (place 151, map 701), a walk with the smash at the rock (SC4010, scene 4013, and its tutorial)
+# through 朽ちた砦 (map 702) down to 谷底の川 (map 703), the figure by the river (SC4000@0x1b289) and the battle it
+# starts: BTL, BTLMAIN, ARGUE's pages, the battle tutorial, the first action choice (SELACT), where 操作モード 自動 lets
+# the battle play itself, its last line (ARGUE), RESULT and scene 4000's pages after it, back to the field at map 703.
+# Written 2026-12-04 from the lockstep run of the core loop sweep (docs/tools-reference.md, "Lockstep"), where both
+# targets drew every page at the same VM position, and the auto battle ends alike on both (総合耐久値 76/96, EXP 1).
+# The port-only fuukan-base-events-play checks the base mod's events on the same run.
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port start --sandbox scn
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port run tools/drive/scenarios/fuukan-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game fuukan native|port stop
+# The field walks while the button is held, so a walk lands a few pixels apart on the two targets (a frame's step is
+# about 13 pixels); the route's events are boxes wide enough for that. Nothing draws from op 0x60 before the battle;
+# the battle draws 159 times at 16 call sites, the same on both targets.
+
+rand-seed 13
+wait-state script=TITLE timeout=120
+wait 3
+click title.start
+wait-state script=GAMESTART timeout=60
+wait 3
+click start.begin
+wait-state top=SN0000@0x1409 timeout=120   # the prologue's first page
+# SN0000's 9 pages, SC0000's 98 and scene 4000's 19 (SC4000) to the field tutorial
+wait-state script=TUTORIAL timeout=1200 click=adv.next every=2
+wait 2
+shot fuukan-field-battle-tutorial
+# the tutorial's five pages: Next, and Close on the last
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 8                                      # the chapter's banner (序章 第十三次ウストーヌ渓谷戦)
+expect script=FIELD
+shot fuukan-field-battle-field
+
+# to the rock: along the plateau, down to the ledge
+click 800 800 hold=1500
+wait 1.8
+click 100 540 hold=1100
+wait 0.8
+click 100 390 hold=1100
+wait 0.8
+click 382 619 hold=900
+wait 0.8
+click 640 520 hold=500                     # into the rock, which stops the leader beside it whatever the drift
+wait 1
+click 800 326                               # the action icon over the leader: the smash (scene 4013)
+wait-state script=SC4010 timeout=20
+settle timeout=20
+advance 2
+wait-state script=TUTORIAL timeout=30
+wait 1
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 5
+expect script=FIELD
+
+# through 朽ちた砦 to the cliff over the river
+click 500 540 hold=800
+wait 0.8
+click 400 450 hold=800
+wait 0.8
+click 300 566 hold=1600
+wait 0.8
+click 100 390 hold=1500
+wait 0.8
+click 500 750 hold=900
+wait 0.8
+click 800 250 hold=170
+wait 0.8
+click 650 700 hold=1500
+wait 0.8
+click 420 560 hold=500                      # down the cliff
+wait 0.8
+click 780 800 hold=900                      # 谷底の川 (map 703)
+wait 0.8
+click 450 420 hold=500                      # the figure by the river
+wait-state script=SC4000 timeout=20
+settle timeout=20
+shot fuukan-field-battle-river
+# the scene's pages to the battle, ARGUE's pages and the battle tutorial
+wait-state script=BTL timeout=120 click=adv.next every=2
+wait-state script=TUTORIAL timeout=120 click=adv.next every=2
+wait 1
+shot fuukan-field-battle-battle
+# the tutorial's eleven pages: Next, and Close on the last
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait 0.8
+click 1022 744
+wait 0.6
+click 790 744
+wait-state script=SELACT timeout=10
+wait 1
+click 78 470                                # 操作モード 自動: the battle plays itself (a click would end it)
+wait-state top=ARGUE@0x16b timeout=240      # 「口ほどにもない。さて、次にいくか」
+wait 1
+shot fuukan-field-battle-won
+wait-state script=RESULT timeout=60 click=adv.next every=2
+wait 2
+shot fuukan-field-battle-result
+click adv.next hold=300
+wait 1.5
+click adv.next hold=300
+# scene 4000's pages after the battle, back to 谷底の川
+wait-state script=FIELD timeout=180 click=adv.next every=2
+wait 4
+expect script=FIELD
+shot fuukan-field-battle-after

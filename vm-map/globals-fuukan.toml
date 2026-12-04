@@ -7449,6 +7449,123 @@ source = "investigation"
 confidence = "high"
 
 [[global]]
+address = "0x77927"
+name = "map_symbol_count"
+category = "index-pointer"
+type = "int"
+usage = "How many of the ten symbol slots the current map uses: FIELD sets 0 on entering a map (FIELD@0x5da) and adds one per symbol it sets up, the map's route symbols then its mobs, at most 10 (FIELD@0x7eb..0x97a); every frame steps slots below it (FIELD@0x4472; docs/engine-re.md, AGE 4.72's AGERC map). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778b9"
+name = "map_symbol_hints"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: the current point of its route, 0 at set-up (FIELD@0xa18), cell 7 of _CalcSymParams, written back each frame (FIELD@0x44b2, @0x4528). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778c3"
+name = "map_symbol_flags"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: bit 0 on the field, bit 1 chasing, bits 16 and 20 FIELD's; set to 1 at set-up (FIELD@0xa24), cell 8 of _CalcSymParams, written back each frame (FIELD@0x4534). A map script sets bit 20 and clears bit 0 to keep a slot off (MP703@0xd2a), and set-up then only clears bit 20 (FIELD@0x9a1..0x9bd); bit 16 is set as the slot's mob starts a battle (FIELD@0x32ae). Cleared on entering another map (FIELD@0x5d5). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778cd"
+name = "map_symbol_kinds"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: its field_symbol id, from the map's route symbols (FIELD@0x81f) or its mob's (FIELD@0x90b); 0 leaves the slot unset (FIELD@0x9d1). Passed whole to AGERC.DLL's _SetSymScout (FIELD@0x2ee4). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778d7"
+name = "map_symbol_routes"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: the hint route it walks, the map's route symbol index, 0 for a mob (FIELD@0x807, @0x8e8). Passed whole to AGERC.DLL's _SetSymHnt (FIELD@0x2ed7). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778e1"
+name = "map_symbol_facings"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: its facing, 0 to 7, 0 at set-up (FIELD@0xa0c), cell 11 of _CalcSymParams, written back each frame (FIELD@0x4582); DRAWSNEAK runs when it matches the leader's (FIELD@0x363d). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778eb"
+name = "map_symbol_target_x"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: the x it heads for, in field coordinates, cell 12 of _CalcSymParams, written back each frame (FIELD@0x44f2, @0x458e). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778f5"
+name = "map_symbol_target_y"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: the y it heads for, cell 13 of _CalcSymParams (FIELD@0x44fe, @0x459a). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778ff"
+name = "map_symbol_waits"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: its wait in milliseconds, cell 14 of _CalcSymParams (FIELD@0x450a, @0x45a6). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x77909"
+name = "map_symbol_mobs"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: the mob it stands for, 0 for a route symbol, which walks its route (FIELD@0x813, @0x8f4); a battle from a slot above 0 marks it (FIELD@0x3292). Passed whole to AGERC.DLL's _SetSymBase (FIELD@0x2ef1). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x77913"
+name = "map_symbol_start_x"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: its start x in field coordinates, the map's origin plus its route's first point (FIELD@0x83d) or its mob's position (FIELD@0x937); set-up puts the slot's float x there (FIELD@0x9e6). Passed whole to AGERC.DLL's _SetSymStX (FIELD@0x2efe). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7791d"
+name = "map_symbol_start_y"
+category = "data-table"
+type = "int[10]"
+usage = "Per symbol slot: its start y, as map_symbol_start_x, 20 above a mob's position (FIELD@0x85d, @0x96c, @0x9f9). Passed whole to AGERC.DLL's _SetSymStY (FIELD@0x2f0b). Saved."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d2518"
+name = "field_clash_radius"
+category = "data-table"
+type = "int"
+usage = "The radius _CalcSymParams's wall checks use (cell 5), 20 from INIT2 (INIT2@0x82); DRAWWALK and FIELD add 450 to it for the walk's own checks (DRAWWALK@0x3b2, FIELD@0x5814). Not saved; INIT2 sets it on every boot and load."
+source = "investigation"
+confidence = "high"
+
+[[global]]
 address = "0x77928"
 name = "mob_present"
 category = "data-table"

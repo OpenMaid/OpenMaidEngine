@@ -392,6 +392,8 @@ The boundary has two layers:
    returns one top-down tightly packed RGBA8 frame; sequential audio decode returns one interleaved stereo float32
    PCM block. Both carry timestamps normalized to a common media origin. Video conversion occurs in an
    FFmpeg-owned aligned frame; only exact visible row bytes are copied into the caller's tightly packed buffer.
+   It converts with the colour matrix and range the stream declares, as Media Foundation does, and BT.601 when it
+   declares none (`docs/engine-re.md`, "The movies are H.264 and Windows Media").
    `libswresample` converts the source channel/sample layout to the Godot generator contract.
    Return statuses distinguish frame, EOF, invalid arguments, undersized output, and decoder failure; the open
    call returns a bounded UTF-8 diagnostic and an opened handle retains its last decode error. Close accepts a
@@ -501,7 +503,8 @@ macOS x64 and macOS arm64. Builds use shared libraries, `$ORIGIN`/`@loader_path`
 targets, recorded source hashes and configure arguments, and no committed original-game data. Packaging
 automation is part of completing the backend, including the corresponding-source/configuration offer.
 
-The current movie ABI is version 3. Its position-seek entry point resets both independent demux/decoder
+The current movie ABI is version 4 (version 4 added the whole-file sound decoder for AGE 4.72's xWMA). Its
+position-seek entry point resets both independent demux/decoder
 pipelines before managed keyframe/audio preroll, so opcode `0x241` has the same bounded, synchronized behavior
 on every future native target rather than relying on a Windows-only DirectShow cursor.
 

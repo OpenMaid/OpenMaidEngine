@@ -239,8 +239,14 @@ Every event binds on the install, and `ModLuaLinkTests` raises the boot events, 
 shop events and the helper headless, on the install's INIT2, SETFLOOROBJ, SETENC, SETPARTY, SETSALE and ADDEXP. In the
 port, the [fuukan-base-events](../../../tools/drive/scenarios/port/fuukan-base-events.steps) scenario checks the boot's
 events and the item's new name at the title, then saves a new game on SN0000's fourth page and loads it back: the
-boot's events come again, and the helper's gift raises `fuukan.experience.award` (2026-11-30). No run has reached a
-labyrinth, a battle or the studio yet, so the events in play have not been raised in the port.
+boot's events come again, and the helper's gift raises `fuukan.experience.award` (2026-11-30). After the shared
+[fuukan-field-battle](../../../tools/drive/scenarios/fuukan-field-battle.steps) run, from a new game through the
+battle at 谷底の川 and back to the field, the
+[fuukan-base-events-play](../../../tools/drive/scenarios/port/fuukan-base-events-play.steps) scenario checks the
+events in play: `fuukan.floor.loaded` for place 151 as the field starts and again after the battle,
+`fuukan.party.loaded` for formation 101 as the battle loads its enemies, and `fuukan.experience.award` as RESULT gives
+character 1 his 10 experience (2026-12-04). No run has met a field symbol's encounter or opened the studio's shop yet,
+so `fuukan.encounter.loaded` and `fuukan.shop.loaded` have not been raised in the port.
 
 ## Catalogs, scenes and saves
 

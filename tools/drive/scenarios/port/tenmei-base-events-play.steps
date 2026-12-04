@@ -1,0 +1,26 @@
+# Port only (scenarios/port/): 天冥のコンキスタ's base mod in play, after the shared tenmei-field-battle.steps has run a
+# new game through the first stage, won in five turns, to the camp. The same two example mods as
+# tenmei-base-events.steps: example.tenmei-map-edits names item 101, gives the first プテテット three levels and draws
+# クラウス (class 11) with ヘルミィナ's sprite sheets, and example.tenmei-event-log lists every event of tenmei-base.
+#
+# The run raises tenmei.map.loaded for map 1, tenmei.class_look.loaded as SETCP builds the looks of the units placed
+# (the プテテット's own, 851, then クラウス's class 11 and ヘルミィナ's class 21), tenmei.experience.award for each of the
+# seven awards of the stage's fights (クラウス's four, ヘルミィナ's three, each with the character's experience before
+# it), and tenmei.stage.won for stage 1 on turn 5, when ヘルミィナ waits on the goal. クラウス's battle slot (slot 1)
+# holds ヘルミィナ's sheets, CP002AA, CP002AB and CP002AZ: the slot's pictures, G[0x8f00f + 3 × slot], which SETUN
+# copies from class_look_pictures 0 to 2, so the field and the unit panel draw him as her (the shot
+# tenmei-field-battle-field). The route holds with the stronger プテテット. ModLuaLinkTests runs the bindings headless.
+# Written 2026-12-04 from the core loop sweep's run.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port start --mod oms/examples/mods/example.tenmei-map-edits --mod oms/examples/mods/example.tenmei-event-log
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port run tools/drive/scenarios/tenmei-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port run tools/drive/scenarios/port/tenmei-base-events-play.steps
+#   py -3.11 -X utf8 tools/drive.py --game tenmei port stop
+
+expect script=CAMP
+lua mod=example.tenmei-event-log local log = table.concat(seen, "; ") local want = "tenmei.data.layered; tenmei.data.ready potions=1; tenmei.map.loaded map=1 variant=1 stage=1; tenmei.class_look.loaded class=851 unit=851; tenmei.class_look.loaded class=11 unit=1; tenmei.class_look.loaded class=21 unit=2; tenmei.experience.award unit=1 class=11 level=1 experience=0 amount=21; tenmei.experience.award unit=2 class=21 level=1 experience=0 amount=38; tenmei.experience.award unit=1 class=11 level=1 experience=21 amount=16; tenmei.experience.award unit=2 class=21 level=1 experience=38 amount=11; tenmei.experience.award unit=1 class=11 level=1 experience=37 amount=45; tenmei.experience.award unit=2 class=21 level=1 experience=49 amount=11; tenmei.experience.award unit=1 class=11 level=1 experience=82 amount=45; tenmei.stage.won stage=1 turn=5" assert(log == want, log) return log
+# クラウス's battle slot, slot 1: ヘルミィナ's sheets (7189 to 7191 for 7181 to 7183)
+lua local g = maid.vm.g local s = g[0x8f00f + 3] .. "," .. g[0x8f00f + 4] .. "," .. g[0x8f00f + 5] assert(s == "7189,7190,7191", s) return s
+# item_names, item 101: the boot part still holds
+lua local s = maid.vm.gs[0x141d0 + 101] assert(s == "[MOD] 治癒の水・小", s) return s
+shot tenmei-base-events-play

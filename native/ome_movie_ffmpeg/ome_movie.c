@@ -37,6 +37,13 @@ struct ome_movie {
     AVFrame *video_frame;
     AVFrame *rgba_frame;
     struct SwsContext *sws;
+    /* The source the conversion's colour details were last set for (sws_details_set is 0 until the first frame). */
+    int sws_details_set;
+    int sws_source_width;
+    int sws_source_height;
+    int sws_source_format;
+    int sws_source_colorspace;
+    int sws_source_range;
     int video_stream_index;
     AVRational video_time_base;
     int video_input_eof;
@@ -661,6 +668,50 @@ int32_t OME_MOVIE_CALL ome_movie_seek(ome_movie *movie, int64_t position_ms) {
     return 0;
 }
 
+/*
+ * Convert with the colour matrix and range the stream declares, as Media Foundation does: without this the conversion
+ * takes BT.601 whatever the stream says, and tenmei's and labyrinth's H.264 movies declare BT.709 (ALTAR0.MP4's VUI:
+ * matrix 1, limited range), whose saturated colours then come out darker than native's (tenmei's camp, its magic
+ * circle: green 66 against 78). A stream that declares nothing (MPEG-1, WMV2, an H.264 without a colour
+ * description) keeps the conversion's default, BT.601 with the range its pixel format implies.
+ */
+static int apply_source_colour(ome_movie *movie, const AVFrame *frame) {
+    int colorspace = (int)frame->colorspace;
+    int range = (int)frame->color_range;
+    if (movie->sws_details_set && movie->sws_source_width == frame->width
+        && movie->sws_source_height == frame->height && movie->sws_source_format == frame->format
+        && movie->sws_source_colorspace == colorspace && movie->sws_source_range == range) {
+        return 0;
+    }
+    int *inverse_table = NULL;
+    int *table = NULL;
+    int source_range = 0;
+    int destination_range = 0;
+    int brightness = 0;
+    int contrast = 0;
+    int saturation = 0;
+    if (sws_getColorspaceDetails(movie->sws, &inverse_table, &source_range, &table, &destination_range,
+            &brightness, &contrast, &saturation) < 0) {
+        snprintf(movie->error, sizeof(movie->error), "read RGBA conversion colour details failed");
+        return -1;
+    }
+    if (range == AVCOL_RANGE_JPEG) source_range = 1;
+    else if (range == AVCOL_RANGE_MPEG) source_range = 0;
+    /* sws_getCoefficients takes an AVColorSpace's number and gives BT.601's for an unspecified or unknown one. */
+    if (sws_setColorspaceDetails(movie->sws, sws_getCoefficients(colorspace), source_range, table, destination_range,
+            brightness, contrast, saturation) < 0) {
+        snprintf(movie->error, sizeof(movie->error), "set RGBA conversion colour details failed");
+        return -1;
+    }
+    movie->sws_details_set = 1;
+    movie->sws_source_width = frame->width;
+    movie->sws_source_height = frame->height;
+    movie->sws_source_format = frame->format;
+    movie->sws_source_colorspace = colorspace;
+    movie->sws_source_range = range;
+    return 0;
+}
+
 int32_t OME_MOVIE_CALL ome_movie_decode_video(ome_movie *movie,
     uint8_t *rgba, size_t rgba_size, int64_t *out_pts_ms) {
     if (movie == NULL || rgba == NULL || out_pts_ms == NULL) return OME_MOVIE_INVALID_ARGUMENT;
@@ -681,6 +732,8 @@ int32_t OME_MOVIE_CALL ome_movie_decode_video(ome_movie *movie,
                 snprintf(movie->error, sizeof(movie->error), "create RGBA conversion context failed");
                 return OME_MOVIE_ERROR;
             }
+            result = apply_source_colour(movie, movie->video_frame);
+            if (result < 0) return OME_MOVIE_ERROR;
             result = av_frame_make_writable(movie->rgba_frame);
             if (result < 0) {
                 set_error(movie, "make aligned RGBA frame writable", result);

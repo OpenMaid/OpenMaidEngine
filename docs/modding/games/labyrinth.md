@@ -257,8 +257,15 @@ No helper gives experience: ADDEXP waits for its gauge's frames, so a script cal
 Every event binds on the install, and `ModLuaLinkTests` raises the boot events, the stage, town and shop loaded events
 and the helper headless, on the install's INIT2, SETSTAGE, TOWN, MART and ADDITEM. In the port, the
 [labyrinth-base-events](../../../tools/drive/scenarios/port/labyrinth-base-events.steps) scenario checks the boot's
-events, the item's new name and the helper's gift at the title (2026-12-01). No run has reached a floor, the town or an
-award in the port yet, so the stage, town, shop and experience events have not been raised there.
+events, the item's new name and the helper's gift at the title (2026-12-01). After the shared
+[labyrinth-field-battle](../../../tools/drive/scenarios/labyrinth-field-battle.steps) run, from a new game through
+event battle 901 won and a fight in 902, the
+[labyrinth-base-events-play](../../../tools/drive/scenarios/port/labyrinth-base-events-play.steps) scenario checks the
+events in play: `labyrinth.stage.loaded` and `labyrinth.stage.ready` for stages 901 and 902, `labyrinth.stage.round`
+at each round's start from the second, `labyrinth.stage.close` with result 1 when stage 901 is won on turn 14, and
+`labyrinth.experience.award` when the fight gives character 1 his 1 experience in COMMITBTL (2026-12-04). Stage 902
+is won only with every room occupied, a whole stage of play before the town, so no run has raised
+`labyrinth.town.loaded` or `labyrinth.shop.loaded` in the port yet.
 
 ## Catalogs, scenes and saves
 

@@ -885,13 +885,21 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     the gift at the title. The manifest said M3 while play was P2, which `docs/adding-a-game.md` has wait for P3 ("M3
     needs M2 and P3"); P3 came the same day, and the events not raised in play below are what play past the prologue
     would prove. What it leaves open:
-    - **The events not yet raised in play:** `labyrinth.stage.loaded`, `.ready`, `.round` and `.close`,
-      `labyrinth.town.loaded`, `labyrinth.shop.loaded` and `labyrinth.experience.award`, and a stage's, the town's or
-      the shop's part seen on screen. No driven run has gone past the prologue's scene 1 to the town or a floor. Done
-      when a port run raises each and shows an edited part.
+    - **The events not yet raised in play:** `labyrinth.town.loaded` and `labyrinth.shop.loaded`, with the town's or
+      the shop's part on screen. `port/labyrinth-base-events-play.steps` raises `labyrinth.stage.loaded`, `.ready`,
+      `.round` and `.close` and `labyrinth.experience.award` on the core loop's run (2026-12-04), which wins event
+      battle 901 and fights in 902; 902 is won only with every room occupied (flag 6502), a whole stage of play before
+      the town (TOWN, MART). Done when a port run raises both and shows the moved 雑貨屋 and item 201 on offer.
     - **The town's second walk:** SELSTAGE walks the SIINIT chain for a town area of the world map, only to test its
       background (`SELSTAGE@0xcb4`..`0xd01`), and raises no event, so a town part that empties the background is not
       seen there. Done when SELSTAGE's walk has a point, or play shows the test needs none.
+  - **Step 8, the sweep (P4), started 2026-12-04** with the core loop: a new game through the prologue's 286 pages,
+    event battle 901 (新胴部第一層南区域) won in 14 turns, 182 pages more to event battle 902 and a fight there (SELACT,
+    BTL, COMMITBTL), at the same VM positions on both targets (`tools/drive/scenarios/labyrinth-field-battle.steps`).
+    Done when the story is driven to its ending on both targets, with each difference fixed or listed. Its MP4s that
+    declare no colour matrix (87, all 640 by 480 or smaller but ED) convert as BT.601 in the port; whether Media
+    Foundation takes BT.709 for ED, 1600 by 900, is part of that check (`engine-re.md`, "The movies are H.264 and
+    Windows Media").
 - **labyrinth's Live2D on the information screen, against native (found 2026-12-01).** The Cubism 3 design's M3
   (`superpowers/specs/2026-12-01-cubism3-design.md` §10) compared the models on native's debug battle and on a scratch
   TITLE, and since the merge with 4.85Q's 100 brush slots the port's debug battle draws them as native's does (§10, the
@@ -1002,10 +1010,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     and `example.tenmei-event-log`. The chains with no point, and why, are in the points file's header. In the port,
     `port/tenmei-base-events.steps` checks the boot's events, the item's name and the gift at the title, then plays a
     new game into the first stage, where `tenmei.map.loaded` comes with the map part applied and
-    `tenmei.class_look.loaded` for the units placed. What it leaves open:
-    - **The events not yet raised in play:** `tenmei.stage.won` and `tenmei.experience.award`, and a class look part
-      seen on screen. No driven run has fought an action or won a stage. Done when a port run raises both and shows an
-      edited class look in battle.
+    `tenmei.class_look.loaded` for the units placed; `port/tenmei-base-events-play.steps` raises
+    `tenmei.experience.award` and `tenmei.stage.won` on the core loop's run, the first stage won, and shows the
+    example's class look part, クラウス drawn with ヘルミィナ's sheets (2026-12-04). What it leaves open:
     - **The on-demand tables without a part:** BTANINIT's battle effects, which FIELD walks once for each part of the
       animation in play, writing the part's record, have no event, so `tenmei.tables` refuses them, as it does the
       roster ADDUNIT writes into the save. Done when the effects have a point and a scope, or the guide says why not.
@@ -1020,6 +1027,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       a declaration names them and the pages show each value with its level or slot.
     - **An awakening goal does not name its character,** though its id is 30 × the character + the goal. Done when
       its page names and links the character.
+  - **Step 8, the sweep (P4), started 2026-12-04** with the core loop: a new game through the opening, the sortie
+    screen, stage 1 (序説　闇の力を操りし者) won in five turns with three fights' awards, RESULT's STAGE CLEAR and scene
+    3000 to the camp, at the same VM positions on both targets (`tools/drive/scenarios/tenmei-field-battle.steps`).
+    The camp's background movie came out darker in the port, which converted every movie as BT.601; it now converts
+    with the matrix a stream declares (`engine-re.md`, "The movies are H.264 and Windows Media"). Done when the story
+    is driven to its ending on both targets, with each difference fixed or listed; what Media Foundation takes for
+    the third append's ED, 1600 by 900 with no colour matrix declared, is part of that check.
 - **Onboard 封緘のグラセスタ (fuukan, AGE 4.72, catalog `S4IC472`, scripts `SYS4472`).** The user, 2026-11-30: "Let's
   push the pending doc commits, then get fuukan up to P3/M3 status". The id is `fuukan`, the install `games/fuukan/`
   (`PROJECT-STRUCTURE.md`). It is the newest build taken in; the nearest supported one is 天結いキャッスルマイスター's
@@ -1066,17 +1080,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     positions (`engine-re.md`, "Checked against native AGE (step 6, 2026-11-30)").
   - **Step 7 is done (2026-11-30):** 4.72's shell, settings and saves are checked against native and the profile
     writes (`engine-re.md`, "The shell, the settings and the saves"), and its `AGERC.DLL` map is ported
-    (`engine-re.md`, "AGE 4.72's AGERC map"). What is left:
-    - **封緘のグラセスタ's field symbols.** `_CalcSymParams` and its setters are ported from the code and tested on cases
-      worked out from it, and `FIELD.BIN`'s 36 bindings and set-up calls run, but no driven run has reached a
-      labyrinth on either target. Unchecked there: whether the DLL's rand (its own UCRT state, seed 1, per thread)
-      runs on one thread from start to exit, as the port's single state assumes (a Frida read of the VM thread's
-      `ptd+0x18` at two field entries, or a look-around kind's facings in a lockstep run, settles it); whether any map
-      has a land index of 200 or more or more than 200 walls, which read across the shared block of land limits and
-      wall-through kinds (the `LAINIT` and wall tables tell); and whether anything changes MXCSR on the VM thread
-      from round-to-nearest. FIELD's radius (`0x1d2518`) and its symbol tables (`0x778b9` to `0x77927`) have no names
-      in `vm-map/globals-fuukan.toml`. Done when a run with `rand-seed` reaches a labyrinth on both targets and the
-      symbols' cells agree over a minute of frames, or each difference is fixed or named.
+    (`engine-re.md`, "AGE 4.72's AGERC map"). Its field symbols were checked against native on the core loop sweep's
+    run of 2026-12-04 (`engine-re.md`, the same section's "Checked against native"), and FIELD's symbol slots and radius
+    are named (`map_symbol_*`, `field_clash_radius`).
   - **Step 9's export is done (2026-11-30):** `vm-map/entities-fuukan.toml` publishes 16 kinds (units, items, skills,
     cards, card combinations, formations, quests, places, arena matches and prizes, 魔王石, trade facts, the glossary,
     the character book, the rules book and the objectives) and the relations `given_in` (ADDINV), `added_in`
@@ -1111,10 +1117,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     with no point, and why, are in the points file's header. In the port, `port/fuukan-base-events.steps` checks the
     boot's events and the item's name at the title, then saves a new game and loads it, where the helper's gift raises
     `fuukan.experience.award`. What it leaves open:
-    - **The events not yet raised in play:** `fuukan.floor.loaded`, `fuukan.encounter.loaded`, `fuukan.party.loaded`
-      and `fuukan.shop.loaded`, and `fuukan.experience.award` from a battle's RESULT, with the shop's edited stock on
-      screen. No driven run has reached a labyrinth, a battle or the studio (step 7's field symbols item). Done when a
-      port run raises each and the studio's shop 1 shows three of ブラウザガ改.
+    - **The events not yet raised in play:** `fuukan.encounter.loaded` and `fuukan.shop.loaded`, with the shop's
+      edited stock on screen. `port/fuukan-base-events-play.steps` raises `fuukan.floor.loaded`,
+      `fuukan.party.loaded` and `fuukan.experience.award` from RESULT on the core loop's run (2026-12-04), whose one
+      battle is SC4000's, not a field symbol's: map 703's symbol walks the far bank of the river. Done when a port run
+      raises both, from a symbol's battle and the studio, and the studio's shop 1 shows three of ブラウザガ改.
     - **The on-demand tables without a part:** EVINIT's event CGs, CSINIT's standing pictures, PAINIT's battle packs,
       FSINIT's guest sorties, DUINIT's fixed battles, BTANINIT's battle effects, LOINIT's first battle logic, MZINIT's
       maze cells and COINIT's leader sprites have no event at their walks, so `fuukan.tables` refuses them, as it does
@@ -1124,8 +1131,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       read cells the registry does not name (G[0x85d93c], G[0x11bf3d]; G[0x85d939] and G[0x85d93b] are `item_in_work`
       and `item_count_in_work` since step 9's export), so the helper is `give_experience`. Done when those cells are
       named and a `give_item` through ADDINV is tested, or the guide says why not.
-  - **Step 8, the sweep (P4), has not started.** Done when the story is driven to its ending on both targets, with
-    each difference fixed or listed.
+  - **Step 8, the sweep (P4), started 2026-12-04** with the core loop: a new game through the prologue, the field
+    tutorial and 東ウストーヌ渓谷 to the battle at 谷底の川, won and back on the field, at the same VM positions on both
+    targets (`tools/drive/scenarios/fuukan-field-battle.steps`). Done when the story is driven to its ending on both
+    targets, with each difference fixed or listed.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It

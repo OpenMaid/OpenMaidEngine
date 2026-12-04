@@ -9,3 +9,12 @@ name = "[MOD] 治癒の水・小"               # 治癒の水・小
 # bonus to the unit's level when the stage places it.
 [map.1.units.11]
 level_bonus = 3                         # none
+
+# A class's look part is applied at tenmei.class_look.loaded, each time SETCP has run the CPINIT chain for class 11
+# (current_class_id), クラウス's, and before SETUN copies the look into the battle slot of the unit it places. Its
+# walking sheet, acting sheet and standing strip become ヘルミィナ's (CP002AA, CP002AB and CP002AZ for CP001AA, CP001AB
+# and CP001AZ), so on the field クラウス is drawn as she is. The look is not saved: SETCP builds it for every slot.
+[look_class.11.look.0.pictures]
+0 = 7189                                # 7181 (0x1c0d)
+1 = 7190                                # 7182
+2 = 7191                                # 7183

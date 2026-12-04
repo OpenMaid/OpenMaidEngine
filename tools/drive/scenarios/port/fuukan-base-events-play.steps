@@ -1,0 +1,25 @@
+# Port only (scenarios/port/): 封緘のグラセスタ's base mod in play, after the shared fuukan-field-battle.steps has run
+# a new game to the field, the battle at 谷底の川 and back. The same two example mods as fuukan-base-events.steps:
+# example.fuukan-event-log lists every event of fuukan-base, and example.fuukan-shop-edits names item 81.
+#
+# The run raises fuukan.floor.loaded for place 151 (東ウストーヌ渓谷) as the field starts, fuukan.party.loaded for
+# formation 101 as the battle loads its enemies, fuukan.experience.award as RESULT gives ジェダル (character 1) his 10
+# experience, and fuukan.floor.loaded for place 151 again back on the field (the mod keeps one line for a run of the
+# same line, so the walk through maps 701 to 703, all of place 151, is one line). It does not raise
+# fuukan.encounter.loaded: the route's one battle is the scene's (SC4000's BTL), not a field symbol's, and map 703's
+# symbol patrols the far bank of the river. Nor fuukan.shop.loaded: the studio's shop opens in the town, later in the
+# story. ModLuaLinkTests runs both headless. Written 2026-12-04 from the core loop sweep's run.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game fuukan port start --mod oms/examples/mods/example.fuukan-shop-edits --mod oms/examples/mods/example.fuukan-event-log
+#   py -3.11 -X utf8 tools/drive.py --game fuukan port run tools/drive/scenarios/fuukan-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game fuukan port run tools/drive/scenarios/port/fuukan-base-events-play.steps
+#   py -3.11 -X utf8 tools/drive.py --game fuukan port stop
+
+expect script=FIELD
+lua mod=example.fuukan-event-log local log = table.concat(seen, "; ") assert(log == "fuukan.data.layered; fuukan.data.ready; fuukan.floor.loaded place=151; fuukan.party.loaded formation=101; fuukan.experience.award character=1 level=1 experience=0 amount=10; fuukan.floor.loaded place=151", log) return log
+# character_levels and character_exp, character 1: the award
+lua local n = maid.vm.g[0x11dee1 + 1] assert(n == 1, tostring(n)) return n
+lua local n = maid.vm.g[0x11df45 + 1] assert(n == 10, tostring(n)) return n
+# item_names, item 81: the boot part still holds
+lua local s = maid.vm.gs[0x44e4b + 81] assert(s == "[MOD] 攻撃陣の秘伝書", s) return s
+shot fuukan-base-events-play
