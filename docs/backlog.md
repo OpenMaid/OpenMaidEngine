@@ -751,10 +751,25 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - every route of the notes' §7 has been measured on both targets, with the long run at `speed 8`, and recorded;
     - every growth found is fixed with a deterministic test, or accepted here.
   - **Direct3D 12 stays a choice, not the default** (the user, 2026-12-04). It saved about 330 MB on this NVIDIA card;
-    a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`. Whether Vulkan's extra
-    32 MB blocks are the driver's or Godot's allocator's is not read.
-  - The footprint's other levers are in the notes' §2.2. The biggest is the decoded images and surfaces held on the GC
-    heap, whose garbage only a full collection frees.
+    a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`. Vulkan's extra 32 MB
+    blocks are the driver's memory, mapped into the process.
+  - **Where the memory goes is traced** (the notes' §2.3). Managed objects other than pixels and fonts weigh about
+    25 MB; the rest is pixels, the driver's mapped memory, Godot's heap and the system's. What would reduce it, waiting
+    for the user's choice:
+    - **A surface op copies the whole surface.** A fill, a copy, a text run or a transition clones the destination's
+      pixels first (`Graphics.Surfaces.cs`, `TextManager.Layout.cs`, `Graphics.Transitions.cs`): about 1.1 GB of
+      large-object garbage in eight loads, which is a player's excess. Done when a surface is copied at most once a
+      frame, only while the renderer holds the old one, and a player's run's peak is measured again.
+    - **`System.GC.ConserveMemory=9`** took 220 MB off Vulkan's peak and 400 MB off Direct3D 12's, with twice the full
+      collections. Done when the release sets it from the build (checked to be read under NativeAOT), its pauses are
+      measured, and it is kept or dropped on that.
+    - **Godot's transfer workers' staging buffers**, most likely, about 130 MB on Vulkan with 16 threads: each grows to
+      the largest texture created with data and is never freed. Done when the GPU renderer's textures no longer go
+      through them and the 32 MB blocks are counted again, or a measurement shows they are something else.
+    - **Font files held two or three times** (about 45 of 75 MB): a `FontFile` per chain, a managed copy of each file,
+      `SystemFont` loading the same files again, and `msgothic.ttc` for the diagnostic overlays loaded at start
+      (`godot/Main.cs`). Done when each file and face is held once and the text gates pass.
+    - **The decoded image cache's budget** (256 MiB; 128 MB used on this route) is left until more routes are measured.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,

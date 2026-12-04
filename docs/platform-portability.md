@@ -841,17 +841,59 @@ Each port reading followed a full compacting collection; native has no collector
 - **Without a forced collection the GC keeps more,** as a player's run does. The release with the trace sink's fixes, the
   same setup and eight loads read without collecting: 1,420 to 1,637 MB private, 470 to 612 MB committed by the GC, and
   a peak of 1,757 MB. One collection at the end brought it back to 1,197 MB. With `DOTNET_GCConserveMemory=5` the same
-  run read 1,307 to 1,544 MB, with a peak of 1,661 MB. That is one run each, so the difference is not yet established.
+  run read 1,307 to 1,544 MB, with a peak of 1,661 MB. `ConserveMemory=9` did more (below).
 - **A Debug run is no heavier than a release once collected.** The probe's 1.4 to 1.8 GB (the notes' §2) was the GC
   not collecting, not the editor binary or the Debug build.
 - **Which driver is in use matters most.** At the same point, Vulkan's path had thirteen 32 MB private blocks (416 MB)
   that Direct3D 12's had two of. A `VirtualQueryEx` walk read 1,153 MB of private commit on Vulkan, in 242
-  allocations, and 826 MB on Direct3D 12, in 133. Whether those blocks belong to the NVIDIA driver or to Godot's
-  allocator has not been read.
+  allocations, and 826 MB on Direct3D 12, in 133. The blocks are the NVIDIA driver's memory, mapped write-combined into
+  the process (below).
 - **What the managed heap holds:** pixels. On the large-object heap, a heap dump of the Debug run found seven arrays of
   2000 x 2000 RGBA and seventeen of 1600 x 900 RGBA. Together they are the decoded image cache (122 MB, 23 images) and
   the surfaces and render targets the scripts made (64 MB, which op `0x24a` counts as texture memory). Native keeps the
   same pixels in Direct3D textures.
+
+**Where the release's memory goes** (the same route, Vulkan, after a collection; traced with Frida and a walk of the
+address space and Godot's heaps; what it means, and what would reduce it, is in the notes' §2.3). The traced run held
+1,187 MB private; the walk accounted for 1,154 to 1,163 MB.
+
+| Owner | MB | What it is |
+|---|---|---|
+| The GC heap | 237 to 246 | Pixels about 195: the decoded image cache 128, the surfaces the scripts made 67. Font files' bytes 18 (`YuGothR.ttc` 13, Noto 4.3). Every other managed object about 25 |
+| Graphics memory mapped write-combined | 449 to 451 | 14 allocations, most of them 32 MB, made by the NVIDIA driver (`nvoglv64`). Some are mapped through `Lock2`, the rest by the kernel |
+| Graphics memory mapped cached | about 62 | the same driver |
+| Godot's heap (MinGW's msvcrt `malloc`) | about 165 | 151 MB in use, in 168,000 blocks. Font files about 57: `YuGothR.ttc` 13.0 twice, `meiryo.ttc` 9.1 twice, `msgothic.ttc` 8.6, Noto 4.4. One block of 19 MB. About 90 of Godot's own |
+| The process heap | about 169 | One block of 51.2 MB, allocated during start-up from a DLL load in `user32` beside a file mapping, and never written: an injected overlay's hook most likely (RivaTuner's `RTSSHooks64.dll` was loaded). The rest, about 118, is drivers, system DLLs and the runtime |
+| The rest | about 70 | The GC's bookkeeping (4 MB committed), a 32 MB block from `KERNELBASE` the trace did not name, thread stacks |
+
+**One setting at a time** (the same route and release, one run each). Collected, 4 loads after the warm-up:
+
+| Run | Private MB | Write-combined MB (allocations) |
+|---|---|---|
+| Vulkan, Forward+ (the default) | 1,170 to 1,182 | 451 (14) |
+| Vulkan, Mobile | 1,139 to 1,152 | 403 (13) |
+| Vulkan, staging buffer 32 MB | 1,164 to 1,178 | 450 (14) |
+| Vulkan, worker pool of 4 threads | 1,167 to 1,179 | 449 (14) |
+| Vulkan, the port's software renderer | 1,033 to 1,043 | 319 (10) |
+| Direct3D 12, Forward+ | 851 to 863 | 293 (11) |
+| Direct3D 12, Mobile | 859 to 871 | 292 (11) |
+| Direct3D 12, worker pool of 4 threads | 838 to 855 | 295 (11) |
+| OpenGL, Compatibility | 860 to 869 | 281 (24) |
+
+- The worker pool's cap (`threading/worker_pool/max_threads`) and the staging buffer's size
+  (`rendering_device/staging_buffer/max_size_mb`) were set in an `override.cfg` beside `OME.exe`; neither changed
+  anything.
+- The software renderer is the port's `--render-backend software`.
+
+Without a forced collection, 8 loads in about 82 s, as a player's run:
+
+| Run | Private MB | Peak MB | GC committed MB | Full collections |
+|---|---|---|---|---|
+| Vulkan | 1,409 to 1,614 | 1,711 | 464 to 610 | 6 |
+| Vulkan, `DOTNET_GCConserveMemory=9` | 1,301 to 1,383 | 1,489 | 333 to 436 | 14 |
+| Vulkan, `DOTNET_GCHeapHardLimit` 640 MB | 1,342 to 1,697 | 1,756 | 396 to 552 | 5 |
+| Direct3D 12 | 1,067 to 1,432 | 1,551 | 436 to 705 | 5 |
+| Direct3D 12, `DOTNET_GCConserveMemory=9` | 971 to 1,049 | 1,152 | 331 to 418 | 14 |
 
 ## Cross-platform validation gates
 

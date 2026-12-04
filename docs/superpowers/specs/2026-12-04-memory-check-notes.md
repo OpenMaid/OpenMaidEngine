@@ -6,7 +6,8 @@ asked for a plan first. One probe ran (§2.1), from a scratch script that is not
 day and left the plan to the agent. Since then, on `feature/memory-check`:
 - the `memory` drive step, the soak runner and labyrinth's scenarios are built (§9);
 - a release built locally has been measured on labyrinth's load cycle against native and the Debug run (§2.2);
-- the two growths it found are fixed (§6).
+- the two growths it found are fixed (§6);
+- where that release's memory goes has been traced, and what would reduce it measured or estimated (§2.3).
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -33,7 +34,18 @@ user expects the port to have one too.
 - **A player's run keeps more,** because the GC is not forced: 1.42 to 1.64 GB on Vulkan, peaking at 1.76 GB. That is
   still under 2 GiB, but closer to it than anything else here.
   - The excess is large-object garbage: decoded images and surfaces that only a full collection frees.
-  - Moving those pixels off the GC heap, and Direct3D 12, are the two big levers (§2.2).
+  - Most of it comes from each drawing op copying its whole surface (§2.3).
+- **Where the 1.18 GB goes** (Vulkan, collected, §2.3):
+  - the graphics driver's memory mapped into the process: 450 MB write-combined and 60 MB cached;
+  - the managed heap: 240 MB, mostly pixels;
+  - Godot's own heap: 165 MB, a third of it font files;
+  - the process heap: 170 MB, drivers and system, and a 51 MB block an injected overlay never touches.
+  - C# itself costs little: the objects that are not pixels or fonts weigh about 25 MB.
+- **What is reasonably reducible** (§2.3): about 200 to 400 MB off a player's peak, and about 175 MB off the steady
+  figure on Vulkan, in the port's own code and settings.
+  - A GC setting alone (`ConserveMemory=9`) took 220 MB off Vulkan's peak and 400 MB off Direct3D 12's.
+  - The driver is the player's choice: Direct3D 12 or OpenGL hold about 310 MB less than Vulkan.
+  - About 300 MB of driver memory stays on any API, and so does Godot's own heap.
 - **Nothing on that route leaked but two counts in the trace sink. Both are fixed,** with tests (§6):
   - the call-script queue grew with every dispatch;
   - the script stack kept the frames each load unwound, which also gave the page locator a wrong call stack after a
@@ -44,8 +56,11 @@ user expects the port to have one too.
   scripts make (§6).
 - **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
   scenarios and EventSource in a release (§9).
-- **What is left:** the other routes of §7, each on both targets, and the long runs at `speed 8`. Direct3D 12 stays
-  a player's choice, not Windows' default (§12, question 6). The numeric soak stays a manual check (§12).
+- **What is left:**
+  - the other routes of §7, each on both targets, and the long runs at `speed 8`;
+  - the reductions of §2.3, as the user chooses.
+  - Direct3D 12 stays a player's choice, not Windows' default (§12, question 6). The numeric soak stays a manual check
+    (§12).
 
 ## 2. What was measured
 
@@ -146,13 +161,86 @@ The trace sink's fixes were published into the same folder afterwards, then the 
 - The user had said yes if it is not a heavy add, so `godot/OME.csproj` sets `EventSourceSupport` in the release form.
   A `--memory-log` flag was not built: the `memory` step reads a release in process already.
 
-**Levers for the footprint, measured or not, in the order they would pay:**
-1. **Direct3D 12 on Windows:** about 330 MB here (measured), the player's choice rather than the default (§12,
-   question 6). On AMD and Intel it is not measured.
-2. **The decoded images and surfaces off the GC heap.** Freeing pixels when an image leaves the cache (native memory or
-   pooled arrays) would end most of the uncollected overhead, up to about 400 MB at the peak (inferred).
-3. **`GCConserveMemory`:** about 100 MB less in one run of eight loads (not established).
-4. **The decoded image cache's budget,** 256 MiB, of which this route used 122 MB.
+What would reduce the footprint, and by how much, is in §2.3.
+
+### 2.3 Where the memory goes, and what would reduce it (later on 2026-12-04)
+
+The same release and route as §2.2, Vulkan unless named, read after `memory collect` unless named. The user asked
+whether the memory is just the cost of managed code; this section answers it.
+
+**How it was traced.** Scratch scripts, not committed; they are in the session group's shared notes folder
+(`memprobe/alloc/`):
+- A Frida tracer spawned the release under the driver and hooked, from the executable's entry point on:
+  - `NtAllocateVirtualMemory` in the process, with a backtrace for every allocation of 64 KB or more;
+  - `NtGdiDdDDILock2`, the call that maps a graphics allocation into the process.
+- At a reading it walked the address space (`VirtualQueryEx`) and Godot's heaps (`HeapWalk`), and grouped the private
+  commit by who allocated it.
+- A second script ran the same soak under one setting at a time: a Godot argument, an `override.cfg` beside
+  `OME.exe` (Godot reads it there; checked with verbose output), a port argument, or a .NET GC environment variable.
+  After each run it walked the address space.
+
+**Where 1.18 GB goes.** The traced run held 1,187 MB private. The table of owners is in
+`docs/platform-portability.md`, "Memory use":
+- the graphics driver's memory mapped into the process, about 510 MB;
+- the managed heap, about 240 MB;
+- Godot's heap, about 165 MB, and the process heap, about 170 MB;
+- the rest, about 70 MB.
+
+So C#'s own cost is small. Objects other than pixels and fonts weigh about 25 MB, and the GC's bookkeeping a few more.
+The managed heap is large because the port keeps pixels there: the decoded images and the surfaces. In a player's run
+it is larger again, because those pixels become garbage faster than the GC returns them (below).
+
+**What the graphics memory is.**
+- On any API, about 280 to 320 MB of write-combined memory is mapped into the process: Direct3D 12 293, OpenGL 281,
+  Vulkan with the software renderer 319. That is the driver's and Godot's floor; the port does not control it.
+- Vulkan with the GPU renderer maps about 130 MB more than Vulkan with the software renderer. That is 12 blocks of
+  32 MB against 8. It follows the GPU renderer's textures.
+- Most likely it is Godot's transfer workers' staging buffers. This is inferred from Godot 4.7's source and these
+  figures, not shown by a change:
+  - Godot's `RenderingDevice` uploads a texture created with data through a transfer worker.
+    `GpuRetainedRenderer` creates its textures that way: `ImageTexture.CreateFromImage` (`godot/GpuRetainedRenderer.cs`).
+  - Each worker keeps a staging buffer as large as the largest upload it made, rounded up to a power of two: 8 MB for a
+    1600 x 900 surface. The buffer is freed only at exit.
+  - The pool may have as many workers as the processor has threads (16 here): 16 times 8 MB is 128 MB.
+  - No project setting caps the workers: `threading/worker_pool/max_threads=4` changed nothing, and neither did a
+    smaller staging buffer (`rendering_device/staging_buffer/max_size_mb=32`), which is the per-frame upload path.
+  - Updating an existing texture (`Texture.Update`) goes through the per-frame staging blocks, not a worker.
+- Direct3D 12 does not show the extra blocks, which is part of why it holds about 320 MB less.
+
+**The settings measured** are in `docs/platform-portability.md`, "Memory use": nine collected runs and five
+runs without a forced collection, one run each.
+
+**Why a player's run holds more.**
+- The release allocated about 1.1 GB of managed memory over a player's 8 loads. Almost all of it is large arrays.
+- A surface op copies the whole surface before it writes. A fill, a copy, a mosaic copy, a text run and a transition
+  each clone the destination's pixels into a new `RgbaImage`: `(byte[])destination.Pixels.Clone()` in
+  `engine/Ome.Engine/Natives/Graphics.Surfaces.cs`, `TextManager.Layout.cs` and `Graphics.Transitions.cs`.
+  A 1600 x 900 surface is 5.8 MB, so a page that drew twenty times onto it would make about 115 MB of garbage.
+- Arrays that large go to the large-object heap, which only a full collection frees. Every collection in these runs
+  was a full one, started by that heap's budget.
+- `ConserveMemory=9` makes the GC collect sooner. It halved the range and took 220 MB off Vulkan's peak and 400 MB off
+  Direct3D 12's. It ran twice as many full collections; what that costs in pauses was not measured.
+- A hard limit made it worse: the GC gave the room back more slowly.
+
+**What is reasonably reducible, in the order it would pay:**
+
+| # | What | Saves (here) | Effort | Evidence |
+|---|---|---|---|---|
+| 1 | Write into a surface in place, and copy it only when the renderer still holds the frame that showed it: once a frame at most, not once an op | Most of a player's excess: the peak by 200 to 400 MB | Medium: the frame snapshot and the renderer must never see a surface change under them | The allocation rate and the GC's counts; the saving is inferred |
+| 2 | `System.GC.ConserveMemory=9` in the release | Peak −220 MB (Vulkan), −400 MB (Direct3D 12) | Small: one setting. Whether NativeAOT reads it from the build, not only from the environment, is to be checked | Measured, one run each. Pauses not measured |
+| 3 | Create the GPU renderer's textures without data and fill them through an update, or keep a texture for each size, so no transfer worker's buffer grows | About 130 MB on Vulkan with 16 threads, less with fewer | Medium: `ImageTexture` has no form without data, so it means `RenderingDevice` textures (`Texture2DRD`) on Forward+ and Mobile, and the present path on Compatibility | Inferred from Godot's source and the software renderer's figure |
+| 4 | Fonts: one `FontFile` for each file and face, shared by every chain; no managed copy of the bytes once Godot has them; the diagnostic font (`msgothic.ttc` for the status, locator and FPS overlays in `godot/Main.cs`) loaded when one is first shown | About 45 of the 75 MB of font bytes | Small to medium: text must draw the same, checked against the text gates | Measured in the heap walk |
+| 5 | The decoded image cache's budget: 256 MiB, of which this route used 128 MB | Up to what a route fills, at the cost of decoding again | Small, but the right figure needs more routes | Not measured |
+| 6 | The driver: Direct3D 12 holds about 320 MB less than Vulkan here. Mobile saves about 30 MB on Vulkan and nothing on Direct3D 12 | The player's choice (§12, question 6). OpenGL weighs what Direct3D 12 does but is not in the launcher's switch | None | Measured, NVIDIA only |
+
+Together, 1 to 4 would take about 200 to 400 MB off a player's peak and about 175 MB off the steady figure on Vulkan.
+
+**What the port cannot reduce:**
+- the driver's floor of mapped memory, about 280 to 320 MB on every API;
+- Godot's own heap apart from the fonts, about 90 MB;
+- the drivers' and system's share of the process heap, about 118 MB;
+- an overlay's injected block (51 MB here), which a player without one does not have. Native's figures may include
+  the same overlay; that was not checked.
 
 ## 3. How the runtimes are laid out
 
