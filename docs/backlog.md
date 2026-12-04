@@ -387,7 +387,8 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   entry may expand past 1 MiB at over 200:1 (`PackageLimits`; loader spec §11). They were set before any real package
   existed, to admit a full voice or CG replacement and stop a decompression bomb, and the spec says to revisit them
   once real packages exist. Done when a package of that size has been built and loaded, with its link time and memory
-  noted, and the limits are kept or changed on that evidence.
+  noted, and the limits are kept or changed on that evidence. The memory check's `memory` drive step (Platform and
+  project) would read the memory.
 - **A dev mod that stops the title's idle opening movie.** Kamidori's title leaves for `OP.BIN` once its idle
   count `L[0x29]` passes 100 while sound channel `0xb` is silent (`TITLE@0xd7`..`0xf1`). Callback slot `0xa`
   (`label_254`), the slot `dispatch-joy-callbacks` runs when no action is held, adds one every other 50 ms mouse
@@ -471,7 +472,7 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   count hook reads `GC.GetAllocatedBytesForCurrentThread` and stops a call past an allowance, as the budget does, with
   the string functions that build a long string checking the length they would make. Done when a bound is built and
   measured against the base mods' largest delivery and a runaway handler, or the owner accepts the gap and spec §15's
-  successor says so.
+  successor says so. The memory check (Platform and project) would measure the base mods' Lua state over long runs.
 - **The link cache does not follow the text linker's scan of every script.** An entry records the base scripts its
   link read through `ModLinkBase.ReadScript` and is a miss when one changes (data patches plan §12.6), but the text
   linker scans `ModLinkBase.InstalledScripts`, every script of the install, to say which catalog entries reach no text
@@ -736,6 +737,16 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
 ## Platform and project
 
+- **The memory check (pre-1.0; the user added it to the list on 2026-12-04).** Nothing has measured the port's memory
+  over a long session or against native AGE on the same route. A probe of 2026-12-04 loaded the same save ten times in
+  天結いラビリンスマイスター on both targets. Native held flat at about 177 MB private, inside the 2 GiB that a 32-bit AGE
+  can never pass. The port's Debug run held 1.4 to 1.8 GB and rose about 22 MB a load, with no collection forced. The
+  plan, the suspects read from the code and the questions for the user are in
+  `superpowers/specs/2026-12-04-memory-check-notes.md`. Done when:
+  - the user has answered its §12;
+  - the `memory` drive step and the soak runner are built;
+  - a release and every route of its §7 have been measured on both targets, with the results recorded;
+  - every growth found is fixed with a deterministic test, or accepted here.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
