@@ -1,0 +1,36 @@
+# 魔導巧殻's FIELD effect models against native AGE 4.43B (docs/superpowers/specs/2026-12-03-koukaku-models-design.md
+# §5): example.koukaku-model-effects makes the debug menu's システム test (DEBUG.BIN) load EF001.X to EF010.X, FIELD's
+# effects, into its 5 x 5 grid of models, with a polygon at z 0 drawn before the models (handle 19) and one drawn after
+# them (handle 50). model-time poses every model at one time of its animation on both targets, so the shots compare
+# pixel for pixel. DEBUG's test loops in a frame wait (the port's waiting=transition), which the port's settle never
+# counts as idle, so the steps wait a second after each model-time instead.
+# The port runs the two mods; native AGE runs a scratch install with their exported TITLE.BIN and DEBUG.BIN:
+#   OME-Tool omp export --output-dir build/games/koukaku/models-export --mod oms/examples/mods/example.koukaku-debug-menu --mod oms/examples/mods/example.koukaku-model-effects --profile <profile>
+#   py -3.11 -X utf8 tools/native_scratch.py --game koukaku --name models --overlay build/games/koukaku/models-export/TITLE.BIN --overlay build/games/koukaku/models-export/DEBUG.BIN
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native start --exe build/games/koukaku/native-scratch-models/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port start --mod oms/examples/mods/example.koukaku-debug-menu --mod oms/examples/mods/example.koukaku-model-effects
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port run tools/drive/scenarios/koukaku-models-effects.steps
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port stop
+
+wait-state script=TITLE timeout=120
+settle timeout=20
+click title.quit                        # the debug menu
+wait 2
+settle timeout=20
+expect script=BUNKI
+click 640 615                           # システム
+wait-state script=DEBUG timeout=30
+wait 3
+model-time 0.1
+wait 1
+shot koukaku-effects-0.1
+model-time 0.25
+wait 1
+shot koukaku-effects-0.25
+model-time 0.5
+wait 1
+shot koukaku-effects-0.5
+model-time 1.5
+wait 1
+shot koukaku-effects-1.5
+model-time off

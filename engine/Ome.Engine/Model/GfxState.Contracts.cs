@@ -114,9 +114,18 @@ public readonly record struct PolygonTextureState(int Slot, long ResourceId, lon
 }
 
 /// <summary>A polygon object in a snapshot (AGE 4.38D): its triangles, with the polygon's colour already in each
-/// vertex, and its two texture stages.</summary>
+/// vertex, and its two texture stages. <paramref name="Depths"/> holds each vertex's z, which the renderers never read:
+/// AGE 4.43B's models test against the depth the polygons before them write
+/// (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §3.3).</summary>
 public readonly record struct PolygonRenderState(
-    Ome.Engine.Devices.FramePolygonGeometry Geometry, PolygonTextureState Texture0, PolygonTextureState Texture1);
+    Ome.Engine.Devices.FramePolygonGeometry Geometry, PolygonTextureState Texture0, PolygonTextureState Texture1,
+    float[]? Depths = null);
+
+/// <summary>An AGE 4.43B model in a snapshot (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §3.3): the
+/// mesh slot it draws, its world matrix (the identity until a transform op has run), its blend and its colour
+/// (0xAARRGGBB, op 0x332's). The frame lowering poses and draws the slot's model.</summary>
+public readonly record struct MeshModelRenderState(int Slot, System.Numerics.Matrix4x4 World,
+                                                   Ome.Engine.Devices.FramePolygonBlend Blend, uint Argb);
 
 /// <summary>One mesh of a Live2D model in a snapshot: its triangles in screen pixels and the picture op 0x345 loaded
 /// for the mesh's texture number (its packed resource id; -1 for none). AGE 4.60B's vertices carry the mesh's opacity
@@ -183,8 +192,9 @@ public sealed record D2DDrawingRenderState(D2DDrawingContent Content, System.Num
 /// <paramref name="MultiplyTint"/> selects the latter compositor path.</summary>
 /// <remarks>An entry with <paramref name="Polygon"/> set is a polygon object in its place of the walk, not a quad: only
 /// its handle, its time-varying flag and the polygon mean anything, and the rest reads as an object that draws
-/// nothing. So is one with <paramref name="Live2D"/> set, a Live2D record and its model, and one with
-/// <paramref name="Drawing"/> set, a Direct2D drawing (AGE 4.82J). <paramref name="CopiesIntoAlphaTarget"/> marks an object in colour mode 2, which native draws ONE/ZERO
+/// nothing. So is one with <paramref name="Live2D"/> set, a Live2D record and its model, one with
+/// <paramref name="Drawing"/> set, a Direct2D drawing (AGE 4.82J), and one with <paramref name="Mesh"/> set, a model
+/// (AGE 4.43B). <paramref name="CopiesIntoAlphaTarget"/> marks an object in colour mode 2, which native draws ONE/ZERO
 /// while a kind-1 surface is the render target and with its blend elsewhere.</remarks>
 public readonly record struct RenderObject(long Handle, long SurfaceResId, long ColorKey,
                                            int SrcX, int SrcY, int W, int H, double DstX, double DstY,
@@ -203,7 +213,8 @@ public readonly record struct RenderObject(long Handle, long SurfaceResId, long 
                                            PolygonRenderState? Polygon = null,
                                            bool CopiesIntoAlphaTarget = false,
                                            Live2DRenderState? Live2D = null,
-                                           D2DDrawingRenderState? Drawing = null);
+                                           D2DDrawingRenderState? Drawing = null,
+                                           MeshModelRenderState? Mesh = null);
 
 /// <summary>The retained handle interval selected by an op-0x222 backbuffer publication.</summary>
 public readonly record struct GfxHandleRange(long First, long Count)

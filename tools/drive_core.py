@@ -340,6 +340,7 @@ class Profile:
     engine: dict[str, int] | None = None        # ctx_global, frame_stride, frame_count [, frame field offsets]
     keep_polling: dict[str, int] | None = None  # setter, activate_return [, gate]
     rand: dict[str, int] | None = None          # op60_rand_return
+    models: dict[str, int] | None = None        # advance (the model slots' clock)
     builds: tuple[NativeBuild, ...] = ()        # the AGE.EXE builds the [native.*] values are given for
     refused_classes: tuple[ClassRefusal, ...] = ()   # COM classes AGE may not create
 
@@ -368,6 +369,7 @@ NATIVE_HOOK_TABLES = {
     "engine": ("ctx_global", "frame_stride", "frame_count") + ENGINE_FIELD_KEYS,
     "keep_polling": ("setter", "activate_return", POLLING_GATE_KEY),
     "rand": ("op60_rand_return",),
+    "models": ("advance",),
 }
 
 
@@ -401,6 +403,7 @@ def parse_profile(text: str) -> Profile:
     rand = _native_table(native, "rand", ("op60_rand_return",))
     if rand is not None and engine is None:
         raise DriveError("[native.rand] needs [native.engine] (it names the call site from the running frame)")
+    models = _native_table(native, "models", ("advance",))
     refused = []
     for entry in native.get("refuse_class", []):
         unknown = set(entry) - {"clsid", "name", "reason"}
@@ -417,7 +420,7 @@ def parse_profile(text: str) -> Profile:
     if len(set(hashes)) != len(hashes):
         raise DriveError("two [native.build] tables give the same sha256")
     return Profile(points, advance, sandbox.get("settings_file", ""), settings, quiet, tuple(dialogs), engine,
-                   keep_polling, rand, builds, tuple(refused))
+                   keep_polling, rand, models, builds, tuple(refused))
 
 
 def _native_build(name: str, entry: dict[str, Any], native: dict[str, Any]) -> NativeBuild:
@@ -535,7 +538,7 @@ def key_chord(name: str) -> tuple[bool, int]:
 
 # Capabilities both targets offer (native: drive_native.CAPABILITIES; port: PortCapabilities in godot/Main.Drive.cs).
 # Committed scenarios may use these and nothing target-only.
-SHARED_CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options")
+SHARED_CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models")
 
 # AGERC.DLL's menu-bar commands (menu 110; docs/engine-re.md "Native menu bar"), by the names `menu` steps take.
 MENU_COMMANDS = {
@@ -639,6 +642,19 @@ def rand_seed(text: str) -> int | None:
     return seed
 
 
+def model_time(text: str) -> float | None:
+    """A model-time step's time: seconds from 0 to 86400, or None for `off`."""
+    if text.lower() == "off":
+        return None
+    try:
+        seconds = float(text)
+    except ValueError:
+        raise DriveError(f"model-time takes seconds or off, got {text!r}") from None
+    if not 0 <= seconds <= 86400:
+        raise DriveError("model-time takes seconds from 0 to 86400")
+    return seconds
+
+
 def menu_command(name: str) -> int:
     """A `menu` step's command: a name from MENU_COMMANDS or a numeric WM_COMMAND id."""
     key = name.lower()
@@ -690,6 +706,9 @@ STEPS = {
     "rand-seed": _spec(1, 1, "", "rand-seed SEED|off            draw op 0x60 from SEED's per-call-site streams, alike on "
                        "both targets, and each Lua mod's math.random from its own (port) (off: the game's own draws); "
                        "reports the draws per site and per mod since the last rand-seed", "rand"),
+    "model-time": _spec(1, 1, "", "model-time SECONDS|off        pose every 3D model at SECONDS of its animation, its "
+                        "clock held there, alike on both targets (AGE 4.43B's models; off: each slot's clock runs "
+                        "again from there)", "models"),
     "dialogs": _spec(0, 0, "text", "dialogs [text=TEXT]           list the game's open dialogs (native message boxes; "
                      "both: the 終了 dialog); with text=, fail unless one's title or text holds TEXT", "dialogs"),
     "answer": _spec(1, 1, "", "answer BUTTON                 press a button of an open dialog (radio buttons too)",
@@ -862,6 +881,8 @@ def _validate(step: Step) -> None:
             raise DriveError("speed factor must be between 0.05 and 8")
     elif step.name == "rand-seed":
         rand_seed(step.args[0])
+    elif step.name == "model-time":
+        model_time(step.args[0])
     elif step.name in ("expect", "wait-state"):
         condition_of(step)
         if "every" in step.options and "click" not in step.options:
@@ -1192,6 +1213,8 @@ class Executor:
             self.client.call("speed", factor=float(step.args[0]))
         elif step.name == "rand-seed":
             return self.client.call("rand-seed", seed=rand_seed(step.args[0]))
+        elif step.name == "model-time":
+            return self.client.call("model-time", seconds=model_time(step.args[0]))
         elif step.name == "dialogs":
             result = self.client.call("dialogs")
             wanted = options.get("text")
@@ -1278,7 +1301,7 @@ def describe_event(event: dict[str, Any]) -> str:
 def describe(result: dict[str, Any]) -> str:
     mark = "ok  " if result.get("ok") else "FAIL"
     details = []
-    for key in ("error", "path", "location", "settled", "pokes", "seconds", "answered", "exit_code",
+    for key in ("error", "path", "location", "settled", "pokes", "seconds", "time", "previous_time", "poses", "answered", "exit_code",
                 "cursor_moved_to", "label", "checked", "seed", "previous_seed", "draws", "option", "value",
                 "section", "language", "previous", "armed", "renderer", "transition", "items", "transformed",
                 "polygons",

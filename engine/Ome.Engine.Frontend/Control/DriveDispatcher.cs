@@ -62,6 +62,9 @@ public interface IDriveBackend
     /// <summary>Draw op 0x60 from <paramref name="seed"/>'s per-site streams, or from the game's own generator when
     /// null; returns what op 0x60 drew since the previous call (capability "rand").</summary>
     JsonObject RandSeed(uint? seed) => throw new DriveProtocolException("'rand-seed' has no implementation here");
+    /// <summary>Pose every 3D model at <paramref name="seconds"/> of its animation and hold its clock there, or let the
+    /// clocks run again from there when null; returns the pin it replaced (capability "models").</summary>
+    JsonObject ModelTime(double? seconds) => throw new DriveProtocolException("'model-time' has no implementation here");
     /// <summary>The last position the game itself moved the cursor to since the previous call, if any.</summary>
     (int X, int Y)? TakeCursorWarp();
     /// <summary>Where the driven cursor is now, in native canvas pixels (the last pointer, click or warp).</summary>
@@ -224,6 +227,19 @@ public sealed class DriveDispatcher
                     _ => throw new DriveProtocolException("rand-seed takes a seed from 0 to 0xffffffff, or null"),
                 };
                 return Immediate(request, reply, () => _backend.RandSeed(seed));
+            }
+            case "model-time":
+            {
+                RequireCapability("models");
+                JsonElement value = request.Element("seconds");
+                double? seconds = value.ValueKind switch
+                {
+                    JsonValueKind.Null => null,
+                    JsonValueKind.Number when value.TryGetDouble(out double number) && number is >= 0 and <= 86400
+                        => number,
+                    _ => throw new DriveProtocolException("model-time takes seconds from 0 to 86400, or null"),
+                };
+                return Immediate(request, reply, () => _backend.ModelTime(seconds));
             }
             case "close":
                 return Immediate(request, reply, () => null);

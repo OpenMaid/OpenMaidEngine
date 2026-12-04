@@ -1100,7 +1100,7 @@ data. An ADV glyph record is 24 bytes, not 20.
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| The models: a map of 143-dword records keyed by the objects' handles (`gfx_model_get_or_create@0x499b70`, `gfx_model_record_init@0x48cd50`), each a mesh slot of op `0x329` with a colour, a blend mode and world matrices; drawn by the frame walk, which traces `DrawModel エラー：描画元メッシュモデルが作成されていません． Mesh=%d` for a model whose slot is empty | ops `0x20c` and `0x222` (`gfx_render_frame` `0x49ab00`=`0x4a1c80`, `gfx_present_object_range` `0x49adf0`=`0x4a2060`, the new bit and `+0xb5b0`); the erases `gfx_object_erase` (`0x4942a0`=`0x49a6d0`) and `gfx_object_erase_range` (`0x494440`=`0x49a8a0`) and `retained_gfx_objects_clear` (`0x494100`=`0x49a530`, ops `0x1f6` and `0x9`), which take a handle's model with its object; op `0x242`, which also writes the model's `+0x1f8` (`gfx_object_set_animation_control_and_model@0x49c5e0`); op `0x244`, which also clears `+0x18` of each model with flag 2 (`gfx_clear_fade_state_by_flag@0x49c630`); the 143-dword constants of `0x2cf` | real, and half ported at step 7: the model map is in the graphics native, with the opcodes that write it (below, "The models"). The frame item is not built, so the port does not draw the models (`backlog.md`, "The models are not drawn (AGE 4.43B)") |
+| The models: a map of 143-dword records keyed by the objects' handles (`gfx_model_get_or_create@0x499b70`, `gfx_model_record_init@0x48cd50`), each a mesh slot of op `0x329` with a colour, a blend mode and world matrices; drawn by the frame walk, which traces `DrawModel エラー：描画元メッシュモデルが作成されていません． Mesh=%d` for a model whose slot is empty | ops `0x20c` and `0x222` (`gfx_render_frame` `0x49ab00`=`0x4a1c80`, `gfx_present_object_range` `0x49adf0`=`0x4a2060`, the new bit and `+0xb5b0`); the erases `gfx_object_erase` (`0x4942a0`=`0x49a6d0`) and `gfx_object_erase_range` (`0x494440`=`0x49a8a0`) and `retained_gfx_objects_clear` (`0x494100`=`0x49a530`, ops `0x1f6` and `0x9`), which take a handle's model with its object; op `0x242`, which also writes the model's `+0x1f8` (`gfx_object_set_animation_control_and_model@0x49c5e0`); op `0x244`, which also clears `+0x18` of each model with flag 2 (`gfx_clear_fade_state_by_flag@0x49c630`); the 143-dword constants of `0x2cf` | real: the model map is in the graphics native since step 7, with the opcodes that write it, and the frame lowering draws the models since 2026-12-03 (below, "The models" and "The draw"). Op `0x242`'s `+0x1f8` and the one-shots op `0x244` restarts are not modelled (`backlog.md`, "The models' one-shots (AGE 4.43B)") |
 | The projection: 4.38D builds `PerspectiveFovLH`(π/4, aspect, 1, 1000) at device setup; 4.43B builds it from manager `+0xd9e4`, `+0xd9e8` and `+0xd9ec` (`gfx_build_projection@0x48a4f0`, degrees times π/180), which the manager's constructor (`0x499e60`) sets to 45, 1 and 1000 and op `0x33d` sets | `0x2cf`, `request-screen-mode`, through `gfx_setup_3d_transforms_and_lights` (`0x486260`=`0x490cf0`) and its helper `0x485200`=`0x488e00` (the float constants), and `d3dx_matrix_perspective_fov_lh` against `0x48a4f0` | real: `Scene3DState.Projection`, the constructor's 45, 1 and 1000 until op `0x33d` sets it (below, "The models"). 45° is π/4 exactly, so 4.38D's projection is the same matrix |
 | The text effects of the new opcodes `0x74`, `0x2ee`, `0x260`, `0x261` and `0x25c` to `0x25f` (below): with the text manager's `+0x39664` bit 0, a glyph's source rectangle grows by four paddings and its destination moves back by the left and top ones; a glyph fades in when `+0x560` and `+0x39678` are both above 0; a layout can show an image under each row its glyphs reach, in the live text, the retained redraw and History | ops `0x6e`, `0x196`, `0x7d`, `0x20a`, `0x71`, `0x82`, `0x1d1` and their helpers: `adv_text_publish_next_glyph` (`0x4541b0`=`0x459440`), `adv_text_publish_layout` (`0x453990`=`0x4583e0`), the glyph layout `0x466000`=`0x468bf0` and `0x465500`=`0x468060`, `0x453c70`=`0x4588f0`, `adv_text_layout_reset` (`0x45a130`=`0x45c1d0`, which also clears the window's `+0x84` and sets `+0x11c`), `text_redraw_retained_group` (`0x460cd0`=`0x463310`), `text_history_render_records` (`0x461ea0`=`0x4646d0`), `0x45d590`=`0x45f6b0`, `0x45e670`=`0x460980`, `0x463630`=`0x466100`, `0x45b3a0`=`0x45d450`; the per-line images' setter `gfx_object_set_blend_and_color@0x49bba0`, which the report paired with `engine_free_wrapper@0x5154b3` | real. The text native, with the opcodes. A record's sixth dword, and what a window without records reads (its origin, `+0x1c`), are read when the publisher is ported. Step 6, since `SYSTEM4` sets the line images and nearly every scene the paddings |
 | `RubyShiftMode` 2 (the trailer's `RUBYSHIFTMODE`; 4.43B caches `message:RubyShiftMode` at text manager `+0x355e8`): the publisher raises a ruby record by the top padding (`+0x39670`), and the drawer draws its ink as much above the cell the record keeps (`0x4630c1`; the redraw at `0x46406c` and History at `0x464f9c` the same) | `adv_text_publish_next_glyph` above, and `adv_text_draw_ruby_over_row` (`0x460760`=`0x462d70`, 24-byte records, the window's `+0x11c`) | real: `RubyRule.ShiftModesRaisedByTopPadding`, set in the build, with `RubyLayoutRules.InkRaise`. Modes 0 and 1 are 4.33G's |
@@ -1111,7 +1111,7 @@ data. An ADV glyph record is 24 bytes, not 20.
 | The context grew by `0x38` bytes before the save data | the numbered save and load ops `0xab`, `0x190`, `0x19f`, `0x1a1` (constants 56 lower); `save_data_deserialize_and_begin_restore` (`0x40fe90`=`0x40ffe0`, the same code reordered); `script_frame_restore_saved_layout` (`0x40f480`=`0x40f600`) under ops `0x2` and `0xae`; `script_frame_load_resource` (`0x40ea70`=`0x40ebf0`, the frame's fields in another order) | noise for the opcodes. The save format itself is step 7's: `save-info` on a native save, and the port's against native's |
 | The save folder | the helper `0x40b900`=`0x40ba70` under the save ops (the Windows version check, `GetVersionEx` and `SHGetFolderPath`-shaped calls) | not modelled: the port keeps saves in its profile's folder |
 | Moved manager fields | op `0x258` (`gfx_set_surface_persistence_flags`, `0x417540`=`0x417860`, the surface fields `0x10` further); op `0x1a5`'s `@%s` (the vertical font prefix, now behind a pointer; `text_set_font_face` `0x42ec40`=`0x430470`); op `0x9`'s own handler (the same code) | noise |
-| Code the port replaces whole | op `0x329`'s loader (`gfx_mesh_slot_load` `0x48b5d0`=`0x490960`, `mesh_load_from_x_memory` `0x472630`=`0x475fe0`: a 16-byte mesh object, `D3DXLoadMeshFromXInMemory` with options `0x220`); the glyph cache's reset `0x414e50` under `text_manager_initialize` (`0x460100`=`0x4626e0`, which also clears its new fields); the C runtime's allocator and the frees 4.43B adds (`0x4337d0`=`0x435010`, `text_history_deserialize` `0x45a630`=`0x45c700`, the polygon buffers in `retained_gfx_objects_clear`); the viewport setter the report paired with `display_scene_effects_step_60hz` (`0x44f6f0`=`0x487b00`) | not modelled: the port's `.X` reader, glyph renderer and scene state (each owner's `Scene`) replace them. The text manager's new fields start at 0 in the port's scene as in native's |
+| Code the port replaces whole | op `0x329`'s loader (`gfx_mesh_slot_load` `0x48b5d0`=`0x490960`; 4.38D's `mesh_load_from_x_memory@0x472630` makes a 16-byte mesh object with `D3DXLoadMeshFromXInMemory`, options `0x220`, and 4.43B's `mesh_slot_load_hierarchy_from_x@0x475fe0` loads the frame hierarchy and an animation controller with `D3DXLoadMeshHierarchyFromXInMemory`, below, "The draw"); the glyph cache's reset `0x414e50` under `text_manager_initialize` (`0x460100`=`0x4626e0`, which also clears its new fields); the C runtime's allocator and the frees 4.43B adds (`0x4337d0`=`0x435010`, `text_history_deserialize` `0x45a630`=`0x45c700`, the polygon buffers in `retained_gfx_objects_clear`); the viewport setter the report paired with `display_scene_effects_step_60hz` (`0x44f6f0`=`0x487b00`) | not modelled: the port's `.X` reader, glyph renderer and scene state (each owner's `Scene`) replace them. The text manager's new fields start at 0 in the port's scene as in native's |
 | The camera's look-at | op `0x32c` (`gfx_set_view_look_at` `0x486440`=`0x48a050`), which passes the matrices to the scene effect at once when manager `+0xc600` is set; 4.38D passes them at the next device setup | real (corrected at step 7; step 4 read it as the same in practice): the rain and the leaves draw with the device's camera, but the snow projects with the view and projection the display was last handed (`display_scene_effects_set_transforms@0x450a80`, `+0x418`, `+0x458`). `+0xc600` is the display, which `gfx_create_device_objects` makes, so it is set in any running game. `GfxRules.CameraHandsEffectsTheView` in `EngineBuilds.Age443B`. 魔導巧殻 makes no snow |
 | The volume curve | the helper `0x49c8e0`=`0x4a3c70` under ops `0x72`, `0x82`, `0xb4`, `0xc4`, `0xc6`, `0xfa`: 4.43B clamps a level below −10000 mB to −10000 | the same in practice: the port already clamps those levels to silence ("Native volume curve") |
 
@@ -1222,10 +1222,62 @@ the view and the world to the display's effects (`display_scene_effects_set_tran
 `+0x418`, `+0x458` and `+0x498`) whenever the display exists (`+0xc600`); 4.43B's camera (op `0x32c`) does the same.
 FIELD sets 45, 1 and 2000.
 
+**The draw (2026-12-03).** Read in `/koukaku/4.43B` and measured with Frida on native AGE; the design built on it,
+with the per-file table and each measurement, is `docs/superpowers/specs/2026-12-03-koukaku-models-design.md` §2.
+
+- **The slot.** Op `0x329` loads the file with `D3DXLoadMeshHierarchyFromXInMemory`
+  (`mesh_slot_load_hierarchy_from_x@0x475fe0`; 4.38D loads a plain mesh): the slot object keeps the frame root and an
+  `ID3DXAnimationController`. The allocator (`mesh_alloc_create_mesh_container@0x4760f0`) keeps the mesh as D3DX loads
+  it (attribute-sorted: each material's faces and vertices grouped, `DrawSubset(i)` drawing material `i`), computes
+  area-weighted normals for a mesh without them, sets each material's ambient to its diffuse, and loads each
+  material's texture through `mesh_texture_load_agf@0x475540`, its `.BMP` name read as `.AGF`, as `X8R8G8B8`. The frames
+  are the file's nesting (several top-level frames get an unnamed root, in file order).
+- **The walk.** `gfx_render_frame@0x4a1c80` (op `0x20c` and the frames the engine draws) merges the objects', the
+  polygons' and the models' maps by handle; at one handle the model comes first, then the polygon, then the object. A
+  model draws when its flags `& 0x10001` are 1. Op `0x222`'s range present (`gfx_present_object_range@0x4a2060`)
+  walks only the objects and the polygons, and so does the transition pre-pass both walks run first: no transition
+  surface holds a model.
+- **A model's draw** (`gfx_model_draw_at_handle@0x49e0e0`). A model whose slot is empty is skipped silently, nothing
+  advanced (the `DrawModel エラー` trace is in `gfx_model_draw_mesh`, which the walk never reaches then). Otherwise
+  `gfx_model_compose_world@0x48cf50` composes the world (T(−pivot), the axis rotations, the scaling, the rotation, the
+  translation, T(pivot)); `mesh_slot_advance_time@0x489e30` advances the slot's controller by the tick's delta in ms
+  (`+0xd9e0`, read unsigned), so a slot that n models share runs n times as fast; and `gfx_model_draw_mesh@0x48ea20`
+  draws it. Its blend: mode 1 `SRCALPHA`, `ONE`; 3 the same with `BLENDOP_REVSUBTRACT`; 2 `ONE`, `ZERO` (in a frame walk);
+  any other `SRCALPHA`, `INVSRCALPHA`. Every material colour is multiplied by op `0x332`'s colour, alpha included
+  (`mesh_material_apply_draw_colors@0x475290`).
+- **The frames.** `mesh_frames_update_combined@0x475930` makes each frame's combined matrix its own times its parent's,
+  the root's parent the world; `mesh_frames_draw_containers@0x475f40` draws a frame's containers, then its next
+  sibling's subtree, then its first child's, and passes the container list's head each time, so a frame of n meshes
+  draws its first n times. `mesh_container_draw@0x4759c0` draws each material in order with its texture or none.
+- **The device** at the draw: a D16 depth surface, tested `LESSEQUAL` and written; culling `CCW`; fixed-function
+  lighting with op `0x32d`'s ambient and the directional lights (light 0 off in DEBUG and FIELD), colours from the
+  material, no specular, normals not renormalized; sampler 0 `WRAP`, `LINEAR`, `LINEAR`, no mip; no fog, alpha test or
+  multisampling. The model draw sets no texture-stage state, and inherits a polygon's; in 魔導巧殻 every stage state
+  gives the same pixels (texels and materials opaque). Sprites neither test nor write depth; polygons test and write
+  it; op `0x252`'s bit 0, which 魔導巧殻's SYSTEM4 sets, clears it with the colour before each frame render.
+- **The animation** (D3DX's controller, measured): track 0 plays the file's one set (with two, the file's last) at
+  speed 1, looping: the local time is fmod(position, period), the period the largest key time over the ticks per
+  second (4800 without `AnimTicksPerSecond`). Scale and translation keys interpolate linearly and rotations by nlerp,
+  with no shortest-path flip; a frame's matrix is scaling · rotation · translation, a channel an animation lacks being
+  the identity. The key reader (`d3dx_xfile_read_animation_key@0x4b0d03`) stores a rotation key's `(w, x, y, z)` as it
+  is and decomposes a matrix key as `XMMatrixDecompose` does, degenerate rows included, then negates a quaternion whose
+  dot with the one before is negative.
+
 **Port.** `GfxState.Models.cs` keeps the record's mesh slot, colour, blend mode, `+0x8` floats and matrices, and the
 erases, the clear and the load treat it as native does. It leaves out what only the seven unused ops read: the
 one-shots and op `0x242`'s `+0x1f8`. So op `0x242` makes no model, and op `0x244` restarts only the objects' fades
-(`GfxState.RestartArmedColorFades`). The models are not drawn (`backlog.md`, "The models are not drawn (AGE 4.43B)").
+(`GfxState.RestartArmedColorFades`; `backlog.md`, "The models' one-shots (AGE 4.43B)"). The slot keeps the file's
+hierarchy, its clock and its textures (`Sys4/XModel.cs`). The frame walk and a frame render into a target draw the
+models (`Natives/Graphics.MeshModels.cs`): each one, its slot advanced and posed, is drawn into an image of its own by
+the port's rasterizer (`Model/MeshRasterizer.cs`: D16 depth shared with the walk's polygons, the top-left rule,
+perspective-correct colour and texture), which the frame carries as a texture item with the model's blend, so both
+renderers draw it as any texture. The range present and the screen transitions draw none, as native. The drive step
+`model-time` holds every slot's clock on both targets. Checked against native on 2026-12-03 with it
+(`tools/drive/scenarios/koukaku-models-debug.steps` and `koukaku-models-effects.steps`, the second with
+`example.koukaku-model-effects`, which puts FIELD's effects EF001 to EF010 and two polygons at z 0 into DEBUG's grid):
+of 921,600 pixels a shot, 0 to 8 differ by more than 2 levels, each on a triangle's edge, where one rasterizer covers a pixel centre the other
+misses by a fraction of a sub-pixel step. The GPU renderer against the reference renderer: none over 3
+(`port/koukaku-debug-reference-diff.steps`).
 `Scene3DState.Projection` is the device's projection, which the rain and the leaves draw with; `EffectProjection` and
 `EffectView` are what the display was handed, which the snow projects with. Op `0x33d` hands them on in every build
 (no other build has it), and the camera does where `GfxRules.CameraHandsEffectsTheView` says so (4.43B).
@@ -1250,7 +1302,7 @@ effect's vertical offset under a cell once in effect mode 3, as the timed publis
 (`adv_text_publish_next_glyph_vertical@0x4588f0`) runs only for a window whose `+0x70` is 1, which only op `0x1d9`
 sets and no game runs, so the port does not have it. Still to compare with native at step 7: the models and the
 projection, History's rows with the paddings and its ruby, and the saves. Step 7 compared them (below); the models
-are kept but not drawn ("The models").
+were kept but not drawn until 2026-12-03 ("The models", "The draw").
 
 **Checked against native AGE (step 7, 2026-11-26).**
 

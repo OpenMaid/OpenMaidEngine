@@ -1,11 +1,13 @@
 using System.Numerics;
+using Ome.Engine.Devices;
 
 namespace Ome.Engine.Model;
 
 // AGE 4.43B's models (ops 0x330 to 0x33e): a third map beside the retained objects' and the polygons', keyed by the
 // same handles (manager +0x43c), each record a mesh slot of op 0x329 with a colour, a blend mode and world matrices
-// (docs/engine-re.md, "The models"). The port keeps what the ops 魔導巧殻's scripts run write; it does not draw them
-// (docs/backlog.md, "The models are not drawn (AGE 4.43B)").
+// (docs/engine-re.md, "The models"). The port keeps what the ops 魔導巧殻's scripts run write, and the frame walk takes
+// each made model whose slot holds one (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §3.3); the graphics
+// native poses and draws it (Graphics.MeshModels.cs).
 public sealed partial class GfxState
 {
     /// <summary>A model record (native's 143 dwords; gfx_model_record_init@0x48cd50 gives the defaults). AGE 4.60B's
@@ -256,7 +258,7 @@ public sealed partial class GfxState
     }
 
     /// <summary>Op 0x330 (gfx_model_set_mesh@0x49cfa0): the model draws the mesh in <paramref name="meshSlot"/>, which
-    /// native does not check; the frame walk traces an error for a slot holding no mesh.</summary>
+    /// native does not check; the frame walk skips a model whose slot holds none, silently (spec §2.4).</summary>
     public void SetModelMesh(long handle, int meshSlot)
     {
         GfxModel model = GetOrCreateModel(handle);
@@ -330,5 +332,84 @@ public sealed partial class GfxState
         model.TransformSet = true;
         model.AxisRotation *= rotation;
         MarkRetainedMutation();
+    }
+
+    // ---- the walk (spec §3.3) ----
+
+    // Engine state, as the mesh slots are: op 0x9's reset and a load keep both.
+    private readonly Dictionary<int, bool> _meshSlotModels = new();
+    private readonly List<long> _modelOrder = new();
+
+    /// <summary>The graphics native's word on mesh slot <paramref name="slot"/>: whether it holds a model, and whether
+    /// that model's animation runs. A model whose slot holds none is skipped in the walk, as native skips it.</summary>
+    public void SetMeshSlotModel(int slot, bool holdsModel, bool animated)
+    {
+        if (holdsModel) _meshSlotModels[slot] = animated;
+        else if (!_meshSlotModels.Remove(slot)) return;
+        MarkRetainedMutation();
+    }
+
+    /// <summary>Every mesh slot released (op 0x32b).</summary>
+    public void ClearMeshSlotModels()
+    {
+        if (_meshSlotModels.Count == 0) return;
+        _meshSlotModels.Clear();
+        MarkRetainedMutation();
+    }
+
+    /// <summary>The drive step <c>model-time</c>'s pin (spec §3.6): while it is set, every slot the walk draws is posed at
+    /// this many seconds instead of advancing, and no model moves on its own. Null lets the clocks run.</summary>
+    public double? ModelTimePin { get; private set; }
+
+    /// <summary>Pin every model's time at <paramref name="seconds"/>, or let the clocks run again with null.</summary>
+    public void PinModelTime(double? seconds)
+    {
+        if (ModelTimePin == seconds) return;
+        ModelTimePin = seconds;
+        MarkRetainedMutation();
+    }
+
+    // The model map's handles in ascending order, for a snapshot's walk; the list is reused.
+    private List<long> OrderedModelHandles()
+    {
+        _modelOrder.Clear();
+        if (_scene.Models.Count == 0) return _modelOrder;
+        _modelOrder.AddRange(_scene.Models.Keys);
+        _modelOrder.Sort();
+        return _modelOrder;
+    }
+
+    // A model in its turn of the walk (gfx_model_draw_at_handle@0x49e0e0): a made model whose slot holds a model composes
+    // its world, which it uses once a transform op has set it, and is drawn with its blend and colour.
+    private void SnapshotMeshModel(long handle, long nowMs, List<RenderObject> list)
+    {
+        GfxModel record = _scene.Models[handle];
+        if (!record.Made || !_meshSlotModels.TryGetValue(record.MeshSlot, out bool animated)) return;
+        bool tweening = record.Tweening;
+        Matrix4x4 world = record.ComposeWorldMatrix(nowMs);
+        if (!record.TransformSet) world = Matrix4x4.Identity;
+        FramePolygonBlend blend = record.BlendMode switch
+        {
+            1 => FramePolygonBlend.Additive,
+            2 => FramePolygonBlend.Replace,
+            3 => FramePolygonBlend.Subtractive,
+            _ => FramePolygonBlend.Alpha,
+        };
+        // To code that knows no models this is an object that draws nothing, as a polygon is.
+        list.Add(new RenderObject(handle, 0, -1, 0, 0, 0, 0, 0, 0, default, default, 255, 0xffffff, 0,
+                                  BlendKind.Opaque, false,
+                                  TimeVarying: tweening || animated && ModelTimePin == null,
+                                  Mesh: new MeshModelRenderState(record.MeshSlot, world, blend, record.Argb)));
+    }
+
+    /// <summary>True while a made model's animation runs on its clock (no pin): each frame then differs.</summary>
+    private bool MeshModelsAnimating()
+    {
+        if (_meshSlotModels.Count == 0) return false;
+        foreach (GfxModel record in _scene.Models.Values)
+            if (record.Made && _meshSlotModels.TryGetValue(record.MeshSlot, out bool animated)
+                && (record.Tweening || animated && ModelTimePin == null))
+                return true;
+        return false;
     }
 }

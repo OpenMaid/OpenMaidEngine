@@ -44,7 +44,7 @@ from drive_core import DriveError  # noqa: E402
 
 AGENT = core.DATA / "native-agent.js"
 ENGINE_CTX_TOML = paths.VM_MAP / "engine-ctx.toml"
-CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "detach")
+CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models", "detach")
 QUIET_EVENTS = {"folder", "request", "activated", "foreground"}       # logged, but not sent to clients
 
 
@@ -96,6 +96,7 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
         "engine": engine,
         "keep_polling": keep_polling,
         "rand": profile.rand,
+        "models": profile.models,
         "refuse_classes": [refusal.clsid for refusal in profile.refused_classes],
         "background": background,
     }
@@ -952,6 +953,16 @@ class Daemon:
         for resid, offset, draws in sorted(drawn["sites"], key=lambda site: (self.script_name(site[0]), site[1])):
             sites[f"{self.script_name(resid)}@{offset:#x}"] = draws
         return {"seed": seed, "previous_seed": drawn["seed"], "draws": drawn["draws"], "sites": sites}
+
+    def op_model_time(self, request: dict[str, Any]) -> dict[str, Any]:
+        seconds = request.get("seconds")
+        if seconds is not None and (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
+                                    or not 0 <= seconds <= 86400):
+            raise DriveError("model-time takes seconds from 0 to 86400, or null")
+        if self.profile.models is None:
+            raise DriveError("this profile has no [native.models] section, so the models' clock cannot be held")
+        held = self.api.modeltime(None if seconds is None else float(seconds))
+        return {"time": seconds, "previous_time": held["seconds"], "poses": held["poses"]}
 
     def script_name(self, resid: int) -> str:
         name = self.names.get(str(resid))

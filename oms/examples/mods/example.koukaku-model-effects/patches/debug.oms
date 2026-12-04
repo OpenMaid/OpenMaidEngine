@@ -1,0 +1,54 @@
+oms 1
+// 魔導巧殻's 3D models against native AGE (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §5). The debug
+// menu's システム test (DEBUG.BIN; example.koukaku-debug-menu opens the menu) loads EF999.X into slot 20 + i for each of
+// its 25 models (DEBUG@0x265). This mod loads FIELD's effects there instead, EF001.X to EF010.X in turn (resources
+// 0x3c17 to 0x3c20; ANINIT's kind-3 entries): textured models of several frames, keyed by matrices. Two polygons at z 0
+// test depth with the models. The one at handle 19 is drawn before every model and hides the models behind it; the
+// one at handle 50 is drawn after them and only covers them.
+patch "DEBUG.BIN" fingerprint "sha256:afbd2a06e1dd08399a476edfa2db97697f9c11038e890d3784dc2dae4c699a8e"
+
+local int effect
+local float xs[4]
+local float ys[4]
+local float zs[4]
+local int alphas[4]
+local int colors[4]
+local float us[4]
+local float vs[4]
+
+replace site 0x265 {
+    effect = 0x3c17 + L[0xe] % 10
+    load_mesh(effect, L[0x10])
+}
+
+// A quad as a triangle strip: top left, top right, bottom left, bottom right; z 0, the vertices opaque blue-grey.
+inline quad(handle: const, left: const, top: const, right: const, bottom: const) {
+    xs[0] = left
+    xs[1] = right
+    xs[2] = left
+    xs[3] = right
+    ys[0] = top
+    ys[1] = top
+    ys[2] = bottom
+    ys[3] = bottom
+    zs[0] = 0
+    zs[1] = 0
+    zs[2] = 0
+    zs[3] = 0
+    alphas[0] = 0xff
+    alphas[1] = 0xff
+    alphas[2] = 0xff
+    alphas[3] = 0xff
+    colors[0] = 0x2040a0
+    colors[1] = 0x2040a0
+    colors[2] = 0x2040a0
+    colors[3] = 0x2040a0
+    create_polygon(handle, xs, ys, zs, alphas, colors, us, vs, 4, 0)
+}
+
+before site 0x356 {
+    quad(19, 560, 260, 640, 450)
+    set_polygon_color(19, 0, 0xff, 0xffffff)
+    quad(50, 640, 260, 720, 450)
+    set_polygon_color(50, 0, 0x80, 0xffffff)
+}

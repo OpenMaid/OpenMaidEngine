@@ -94,7 +94,7 @@ public sealed partial class Graphics
             int slot = State.CurrentRenderTargetSlot;
             var snapshot = State.SnapshotVisibleObjects(_clock.NowMs);
             // A surface the publication cannot draw into (one never created) keeps the objects alone.
-            if (!PublishObjectRangeToSurface(0, long.MaxValue, snapshot))
+            if (!PublishObjectRangeToSurface(0, long.MaxValue, snapshot, drawModels: true))
                 _renderTargetSnapshots[slot] = new RenderTargetCapture(
                     snapshot, _surfaceImages.GetValueOrDefault(slot), !_surfaceImages.ContainsKey(slot));
             _timeline?.Event("render-target-snapshot", new()
@@ -164,7 +164,10 @@ public sealed partial class Graphics
     }
 
     // Draws the range into the selected render target and keeps what it drew; false when there is none to draw into.
-    private bool PublishObjectRangeToSurface(long firstHandle, long count, IReadOnlyList<RenderObject>? sampled = null)
+    // With drawModels (op 0x20c's frame render) AGE 4.43B's models are drawn into it too, and its objects then stand for
+    // its pixels only while they hold no model, since a screen transition's walk draws none (models design §3.4).
+    private bool PublishObjectRangeToSurface(long firstHandle, long count, IReadOnlyList<RenderObject>? sampled = null,
+                                             bool drawModels = false)
     {
         int targetSlot = State.CurrentRenderTargetSlot;
         if (targetSlot < 0 || !_slotDims.TryGetValue(targetSlot, out var dimensions)
@@ -181,14 +184,15 @@ public sealed partial class Graphics
         // Native's frame render and range present draw the 3D effects into the render target too, then step them
         // (display_scene_effects_step_60hz@0x44f6f0), as a frame on the screen does.
         int rendered = DrawObjectRange(destination, visible, firstHandle, count, sceneEffects: true,
-                                       copyTarget: _alphaRenderTargets.Contains(targetSlot));
+                                       copyTarget: _alphaRenderTargets.Contains(targetSlot), drawModels: drawModels);
         StepSceneEffects(_clock.NowMs);
 
         _surfaceImages[targetSlot] = KeepOpaque(targetSlot, destination);
         IReadOnlyList<RenderObject> retained = visible
             .Where(item => item.Handle >= firstHandle && item.Handle - firstHandle < count)
             .ToArray();
-        bool ontoBlank = current == null || IsBlank(current);
+        bool ontoBlank = (current == null || IsBlank(current))
+                         && !(drawModels && retained.Any(item => item.Mesh != null));
         _renderTargetSnapshots[targetSlot] = new RenderTargetCapture(retained, _surfaceImages[targetSlot], ontoBlank);
         _timeline?.Event("render-target-publish", new()
         {

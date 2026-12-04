@@ -1583,6 +1583,7 @@ profile's points. Points are named coordinates from `[points]` in the profile, o
 | `speed FACTOR` | port: run the frame clock 0.05–8 times as fast |
 | `lua [mod=ID] [timeout=S] CODE` | port: run the Lua chunk `CODE` (the rest of the line, `#` included) on the engine thread and report what it returns as text, values separated by tabs (Lua scripting spec §13). It runs at the next instruction boundary or inside the wait the game sits in, so it also runs at a text wait; there `maid.vm.frame`, `maid.vm.frames()` and the waiting frame's locals read as the `state` step shows them. Without `mod=` it runs in the console's own environment, which has `maid.vm` and lasts for the session (a return to title or a load ends it), so a chunk can use what an earlier one defined. With `mod=ID` it runs in that mod's environment, with its globals. With no Lua mod enabled the step creates the runtime and a session for the console alone on its first use. A chunk cannot call a script. An error fails the step with the error and its traceback. `timeout` (default 30 s) bounds the wait for the chunk to run. The result reads `result` and `elapsed_ms`. Native AGE has no Lua |
 | `rand-seed SEED\|off` | draw op `0x60` from SEED's streams (0 to `0xffffffff`, decimal or hex), one per call site and the same on both targets, until the next `rand-seed`; `off` returns to the game's own draws. Every stream restarts at each `rand-seed`. In the port each Lua mod's `math.random` draws from a stream of its own too, from the seed and the mod's id (Lua scripting spec §5.6; `docs/modding/lua.md`, "Random numbers"), which a load does not restart. The result reports what the period that just ended drew: `previous_seed`, `draws` and `sites`, the count per `SCRIPT@0xOFFSET`, and `mods`, each Lua mod's draws, when one drew (`draws` counts op `0x60` only). Seed both targets at the same point, for example after loading one save, then compare the counts as well as the screens. The streams are defined in `docs/engine-re.md`, "Op 0x60 randomness". Native needs the profile's `[native.rand]` |
+| `model-time SECONDS\|off` | pose every 3D model at SECONDS of its animation (0 to 86400) and hold its clock there, on both targets, until the next `model-time`; `off` lets each clock run again from there. Native: the agent sets each slot's animation controller to the time at `mesh_slot_advance_time`, the frame's advance (the profile's `[native.models] advance`), and the advance's delta to 0; the result's `poses` counts the advances it held since the last `model-time`. Port: the lowering poses each slot at the time and no model counts as moving, so a frame with models can settle. The result's `previous_time` is the time it replaces. For AGE 4.43B's models (`engine-re.md`, "The models"); a profile without `[native.models]` fails the step natively |
 | `dialogs [text=TEXT]` / `answer BUTTON` | list the open dialogs / press a button, radio buttons included (native: AGE's message boxes, AGERC's dialogs and the 画像の保存場所 folder picker; port: the 終了 and script-error dialogs, the question about a save that needs a mod, the folder picker and the options panel). With `text=`, `dialogs` fails unless an open dialog's title or text holds TEXT (quote a text with spaces). The port's question about a save that needs a mod (`docs/modding/lua.md`, "A save that needs your mod") lists itself in Japanese whatever the port's language: title 必要なMODが有効になっていません, as `text` each mod's name, id and version with its reason, and the buttons 読み込む(&L) and 読み込まない(&N), which `answer` takes with or without the mnemonic, or as shown. AGERC's dialogs list every static text and button of the dialog and its pages, hidden pages included, the topmost dialog first; `answer` presses the first match from the topmost dialog down, and a check box toggles. The port's options panel lists itself in Japanese whatever its language: title 設定, as `text` the section shown, then the section's check boxes, 情報's ｸﾘｯﾌﾟﾎﾞｰﾄﾞにｺﾋﾟｰ, the six sections (seven where the build has the ｵｰﾄﾒｯｾｰｼﾞ page), 決定 and ｷｬﾝｾﾙ. `answer` takes a Japanese or shown label, mnemonics ignored (`効果音(&S)` matches 効果音): a check box toggles (a read-only section's refuses), a section shows, and 決定 (or `OK`) and ｷｬﾝｾﾙ (or `Cancel`) end the panel. Steps split like a shell, so quote a label with spaces (`answer 'Return to title(&T)'`). Natively the press is a posted `BM_CLICK`, which AGE's thread takes only when it next reads its queue, as it would a user's click, so `answer` returns once AGE has taken it (10 s at most). 設定's first open in a process holds AGE's thread for about 2 s with its VRAM query (`engine-re.md`, "Native menu bar", 設定). The folder picker is the shell's, so its title and buttons follow the Windows UI language. `SHARED_CAPABILITIES` in `drive_core.py` lists what committed scenarios may use |
 | `close-request` | ask to close as the close button and ESC do (an unforced `WM_CLOSE`): AGE opens its 終了 dialog. While the window is minimized, AGE quits at once without the dialog (run-state `0x1000000`), so the session ends. While a dialog disables the window (設定, 終了, a message box), the step clicks the close button as Windows sends that click, `WM_SETCURSOR(HTERROR, WM_LBUTTONDOWN)` (native's result reads `disabled: true`): unless a script cursor is installed, the Default Beep sounds and the dialog flashes (`engine-re.md`, "A click on the disabled window") |
 | `window minimize\|restore` | minimize or restore the game window, as its title-bar and taskbar buttons do; the result reads `minimized`. Native posts `WM_SYSCOMMAND` `SC_MINIMIZE`/`SC_RESTORE` and waits for `IsIconic` to match; the port sets Godot's window mode, restoring the screen mode the game was in, and its result also reads `windowed`. After a restore, both put the window back at the bottom of the z-order unless the session started with `--foreground`. Natively the restore does not activate the window ("What the native hooks do inside AGE") |
@@ -1836,7 +1837,9 @@ blocks; it needs
 `<game>-reference-diff.steps` through `reference_diff_gate.py`. `arterial-reference-diff.steps`
 compares them on the polygon items of 創刻のアテリアル's logo, and must start with the port, since the logo runs on
 the clock. `arterial-debug-reference-diff.steps` compares them on every polygon path, through the debug menu and
-`example.arterial-polygon-blends`, and bounds each comparison with `max-over`. The data patches scenarios
+`example.arterial-polygon-blends`, and bounds each comparison with `max-over`. `koukaku-debug-reference-diff.steps`
+compares them on 魔導巧殻's 3D models, through the debug menu and `example.koukaku-model-effects`, each model
+pinned by `model-time` and then running. The data patches scenarios
 (`himegari-stage-enemies*.steps`, `kamidori-stage-enemies*.steps`, `himegari-unit-stats*.steps` and
 `kamidori-unit-stats.steps`) drive the data-file examples of `oms/examples/mods/`, whose README says what each shows;
 on Kamidori they include the stage list's preview (`-list`) and two saves on 蒼月の南湖畔 (`-lake`). Each header gives
@@ -1882,7 +1885,7 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
 
 **Profiles.** `tools/drive/<game>.toml` holds the facts for both targets: `[advance]`, `[points]`, `[sandbox]`
 (`settings_file`, `[sandbox.settings]`, `[sandbox.quiet]`), and native-only `[native.engine]`,
-`[native.keep_polling]`, `[native.rand]`, `[native.build."NAME"]`, `[[native.dialog]]` and
+`[native.keep_polling]`, `[native.rand]`, `[native.models]`, `[native.build."NAME"]`, `[[native.dialog]]` and
 `[[native.refuse_class]]`. Unknown sections are refused, and so are unknown keys in `[native.engine]` and
 `[native.keep_polling]`. A profile without
 `[native.engine]` still drives native AGE; it just has no `state`.
@@ -1891,10 +1894,13 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
   Himegari's engine. A profile for another engine revision names them in the table instead.
 - `[native.keep_polling]` needs `setter` and `activate_return`. Its optional `gate`, the polling gate's ctx offset,
   likewise replaces `engine-ctx.toml`'s `input_polling_enabled`.
+- `[native.models]` needs `advance`, the model clock's advance (`mesh_slot_advance_time`, a thiscall with the slot in
+  ECX, its animation controller at `+4`, and the delta in ms on the stack), which `model-time` hooks. 魔導巧殻's is
+  4.43B's `0x489e30`.
 - `tools/drive/kamidori.toml` gives all of them for SYS4433 (`engine-re.md`, "Driving native AGE"), so the driver
   never reads `engine-ctx.toml` for Kamidori.
 - `[native.build."NAME"]` names one AGE.EXE build by the SHA-256 of the file (`sha256`) and gives the keys of
-  `[native.engine]`, `[native.keep_polling]` or `[native.rand]` whose values differ in that build, as inline tables
+  `[native.engine]`, `[native.keep_polling]`, `[native.rand]` or `[native.models]` whose values differ in that build, as inline tables
   (`rand = { op60_rand_return = 0x42772f }`); the other keys keep the tables' values. The driver hashes the AGE.EXE it
   spawns, or the image of the process it attaches to, and uses that build's values; the `spawned` or `attached`
   event in `serve.log` names the build. A profile that declares builds refuses an AGE.EXE that is none of them. Kamidori declares 4.33G (the
@@ -1979,6 +1985,9 @@ target's sandbox can seed the other's.
 - Op `0x60`, after the first `rand-seed`: a Frida probe on the instruction after the handler's `rand()` call
   (`[native.rand] op60_rand_return`) replaces the draw with the seeded stream's value. The agent checks the bytes
   there first, since AGE.EXE is unpacked only at run time.
+- The models' clock, after the first `model-time`: a hook on `[native.models] advance` sets the slot's
+  `ID3DXAnimationController` to the time (`SetTrackPosition(0, SECONDS)`, vtable `+0x54`) and the delta to 0 before
+  each advance, so D3DX poses at that time; `off` removes the hook. The agent checks the function's first bytes first.
 
 So your own mouse, keyboard and gamepad cannot disturb a run, and AGE cannot move your cursor. Clicks set the polled
 button *and* post the button messages, because the movie skip and `CLICKONUP` use the message latch. Keys likewise

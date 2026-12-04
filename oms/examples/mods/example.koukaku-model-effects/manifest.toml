@@ -1,0 +1,9 @@
+omp = 1
+id = "example.koukaku-model-effects"
+name = "魔導巧殻 model effects"
+version = "1.0.0"
+description = "Makes the debug menu's システム test show FIELD's effect models, EF001.X to EF010.X, with two polygons in depth."
+
+[game]
+profile = "koukaku"
+target = "native"

@@ -45,6 +45,8 @@ public sealed partial class GfxState
         // The triangles last lowered and what they were lowered for: replaced, never changed, so that a frame
         // description that holds them stays valid (FramePolygonGeometry).
         internal FramePolygonGeometry? Geometry;
+        // Each lowered vertex's z, for AGE 4.43B's models' depth test (PolygonRenderState.Depths).
+        internal float[] GeometryDepths = [];
         internal uint GeometryColor;
         internal int GeometryBlendMode;
         internal int GeometryCullMode;
@@ -275,6 +277,7 @@ public sealed partial class GfxState
         PolygonVertex[] source = polygon.Vertices;
         int triangles = polygon.List ? source.Length / 3 : System.Math.Max(0, source.Length - 2);
         var vertices = new List<FramePolygonVertex>(triangles * 3);
+        var depths = new List<float>(triangles * 3);
         for (int triangle = 0; triangle < triangles; triangle++)
         {
             PolygonVertex a, b, c;
@@ -284,7 +287,7 @@ public sealed partial class GfxState
             if (!polygon.Fan && !polygon.List && (triangle & 1) == 1) cross = -cross;
             // On a screen whose y runs down, a positive cross product is a clockwise winding.
             if (Culled(cross, cullMode)) continue;
-            ClipToDepthRange([a, b, c], vertices, Lower);
+            ClipToDepthRange([a, b, c], vertices, depths, Lower);
         }
         FramePolygonBlend blend = polygon.BlendMode switch
         {
@@ -294,6 +297,7 @@ public sealed partial class GfxState
             _ => FramePolygonBlend.Alpha,
         };
         polygon.Geometry = new FramePolygonGeometry(vertices.ToArray(), blend);
+        polygon.GeometryDepths = depths.ToArray();
         polygon.GeometryColor = polygon.ShownColor;
         polygon.GeometryBlendMode = polygon.BlendMode;
         polygon.GeometryCullMode = cullMode;
@@ -330,21 +334,28 @@ public sealed partial class GfxState
     }
 
     // The part of a triangle at depths 0 to 1, as triangles fanned from its first corner: none when it lies wholly
-    // outside, the triangle itself when wholly inside. A corner the cut makes takes each attribute in proportion.
-    private static void ClipToDepthRange(PolygonVertex[] corners, List<FramePolygonVertex> output,
+    // outside, the triangle itself when wholly inside. A corner the cut makes takes each attribute in proportion. Each
+    // corner's z goes to depths.
+    private static void ClipToDepthRange(PolygonVertex[] corners, List<FramePolygonVertex> output, List<float> depths,
                                          Func<PolygonVertex, FramePolygonVertex> lower)
     {
         if (corners.All(corner => corner.Z is >= 0f and <= 1f))
         {
-            foreach (PolygonVertex corner in corners) output.Add(lower(corner));
+            foreach (PolygonVertex corner in corners) Add(corner);
             return;
         }
         List<PolygonVertex> kept = Cut(Cut([.. corners], z => z), z => 1f - z);
         for (int index = 1; index + 1 < kept.Count; index++)
         {
-            output.Add(lower(kept[0]));
-            output.Add(lower(kept[index]));
-            output.Add(lower(kept[index + 1]));
+            Add(kept[0]);
+            Add(kept[index]);
+            Add(kept[index + 1]);
+        }
+
+        void Add(PolygonVertex corner)
+        {
+            output.Add(lower(corner));
+            depths.Add(corner.Z);
         }
 
         // Keeps the side where inside(z) >= 0 (Sutherland and Hodgman).
@@ -383,7 +394,7 @@ public sealed partial class GfxState
         if (!polygon.Made) return;
         SamplePolygonFade(polygon, nowMs);
         var state = new PolygonRenderState(LowerPolygon(polygon, CullMode), Texture(polygon.TextureSlot0),
-                                           Texture(polygon.TextureSlot1));
+                                           Texture(polygon.TextureSlot1), polygon.GeometryDepths);
         // To code that knows no polygons this is an object that draws nothing: no surface, and opaque.
         list.Add(new RenderObject(handle, 0, -1, 0, 0, 0, 0, 0, 0, default, default, 255, 0xffffff, 0,
                                   BlendKind.Opaque, false, TimeVarying: polygon.FadeEnabled, Polygon: state));

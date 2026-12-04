@@ -609,7 +609,7 @@ public sealed partial class GfxState
                  (o.RotationEnabled && o.RotationPeriodMs > 0) ||
                  (o.TranslationCycleEnabled && o.TranslationCyclePeriodMs > 0))) ||
             _scene.Polygons.Values.Any(polygon => polygon.Made && polygon.FadeEnabled) ||
-            Live2DAnimating() || DrawingsAnimating())
+            Live2DAnimating() || DrawingsAnimating() || MeshModelsAnimating())
             reasons |= GfxPresentationReason.ContinuousChannel;
 
         foreach (var o in _scene.Objects.Values)
@@ -685,7 +685,11 @@ public sealed partial class GfxState
         // walks (0x4b06d0) merge the Live2D map too, and a Live2D record comes before a polygon of its handle. AGE
         // 4.82J's (gfx_render_frame_objects@0x4ceae0) merge its drawing map, a drawing before a polygon of its handle;
         // 4.85Q's (gfx_render_frame_walk@0x4eade0) takes a drawing first only while its handle is below the Live2D
-        // record's, so a Live2D record comes before a drawing of its handle (cubism3 design §3.5).
+        // record's, so a Live2D record comes before a drawing of its handle (cubism3 design §3.5). AGE 4.43B's
+        // (gfx_render_frame@0x4a1c80) merge its model map, a model before a polygon or object of its handle; that map and
+        // the Live2D map never both hold records in one build, and the model would come first.
+        List<long> models = OrderedModelHandles();
+        int nextModel = 0;
         List<long> polygons = _scene.OrderedPolygonHandles;
         int nextPolygon = 0;
         List<long> live2D = OrderedLive2DHandles();
@@ -893,11 +897,19 @@ public sealed partial class GfxState
         }
         SnapshotUpTo(long.MaxValue);
 
-        // The drawings, polygons and Live2D records whose handles are at most handle, in the walk's order.
+        // The models, drawings, polygons and Live2D records whose handles are at most handle, in the walk's order.
         void SnapshotUpTo(long handle)
         {
             while (true)
             {
+                if (nextModel < models.Count && models[nextModel] <= handle
+                    && (nextPolygon >= polygons.Count || models[nextModel] <= polygons[nextPolygon])
+                    && (nextLive2D >= live2D.Count || models[nextModel] <= live2D[nextLive2D])
+                    && (nextDrawing >= drawings.Count || models[nextModel] <= drawings[nextDrawing]))
+                {
+                    SnapshotMeshModel(models[nextModel++], nowMs, list);
+                    continue;
+                }
                 if (nextDrawing < drawings.Count && drawings[nextDrawing] <= handle
                     && (nextPolygon >= polygons.Count || drawings[nextDrawing] <= polygons[nextPolygon])
                     && (nextLive2D >= live2D.Count || drawings[nextDrawing] < live2D[nextLive2D]))
