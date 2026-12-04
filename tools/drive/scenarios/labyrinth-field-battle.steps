@@ -1,0 +1,356 @@
+# 天結いラビリンスマイスター's core loop: a new game through the prologue (SN0000, SC0000 and scene 4000) to the event
+# battle 901 (新胴部第一層南区域: reach the marked cell in 20 turns), walked by アヴァロ, whose 探索 opens the hidden passage
+# at column 7, to the cell (8,8): scene 6500 (目的地到達) and STAGE CLEAR. Then SC0000's and scene 4000's pages to the
+# event battle 902, where アヴァロ fights the first enemy that comes within reach (SELACT, BTL and COMMITBTL: neither
+# falls, and アヴァロ gets 1 experience), and the turn after it his status page (STATUS) shows EXP 1/100.
+# Written 2026-12-04 from the lockstep run of the core loop sweep (docs/tools-reference.md, "Lockstep"), where both
+# targets drew every page at the same VM position and every field screen alike but for the move rings' pulse.
+# The port-only labyrinth-base-events-play checks the base mod's events on the same run.
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port start --sandbox scn
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port run tools/drive/scenarios/labyrinth-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth native|port stop
+# The camera centres the acting unit at (800, 450) and a cell is 120 pixels at the field's default zoom, so a move to
+# the cell (dx, dy) away is a click at (800 + 120 dx, 450 + 120 dy). A tutorial window pages with 進む (1030, 740) and
+# closes with 終了 (1130, 740) on its last page only; each window below is clicked exactly its page count, since a click
+# past it would land on the field.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+click start.begin
+wait-state top=SN0000@0xe7a timeout=120   # the prologue's first page
+# SN0000's, SC0000's and scene 4000's 286 pages to the first battle's objectives (AIM)
+wait-state script=AIM timeout=1500 click=adv.next every=2
+wait 2
+shot labyrinth-field-battle-901
+click 800 450                              # the objectives close; the stage start's tutorial
+wait 2
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+wait 1
+shot labyrinth-field-battle-field
+
+# turn 1: アヴァロ to (2,3), the corridor; the raid tutorial
+click 800 690
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 2: to (2,5), the next room
+click 800 690
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 3: to (2,7)
+click 800 690
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 4: through the door to (4,7)
+click 1040 450
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 5: up to (4,6)
+click 800 330
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 6: to (5,4)
+click 920 210
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 7: up to (5,3)
+click 800 330
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 8: to (6,1)
+click 920 210
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 9: through the door to (7,1)
+click 920 450
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 10: to (7,3), above the hidden passage
+click 800 690
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 11: into the passage, (7,4); 探索 shows it
+click 800 570
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 12: to (7,6)
+click 800 690
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 13: to (7,7)
+click 800 570
+wait 3
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+
+# turn 14: the marked cell (8,8): scene 6500's pages and STAGE CLEAR
+click 920 570
+wait-state script=SC6500 timeout=30
+wait-state script=STAGECLEAR timeout=120 click=adv.next every=2
+wait 2
+shot labyrinth-field-battle-clear
+click 800 450
+# SC0000's and scene 4000's pages to the second battle's objectives
+wait-state script=AIM timeout=900 click=adv.next every=2
+wait 2
+click 800 450
+wait 2
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+click 1030 740
+wait 0.7
+click 1130 740
+wait 0.9
+wait 1
+shot labyrinth-field-battle-902
+# turn 1: アヴァロ into the corridor, (3,5); Fia and the third unit wait, then the enemies' phase
+click 1040 450
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+wait 6
+# turn 2: an enemy has come to (4,6), within reach (its red ring): the fight
+click 920 570
+wait-state script=SELACT timeout=20
+wait 1
+shot labyrinth-field-battle-selact
+click 795 795                              # 開始
+wait-state script=BTL timeout=20
+wait 60
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+click 800 450                              # Fia: her ring, then 待機
+wait 1
+click 667 452
+wait 3
+wait 10
+# turn 3: アヴァロ's status page (right click on him): EXP 1/100
+rclick 800 450
+wait-state script=STATUS timeout=20
+wait 1
+shot labyrinth-field-battle-status

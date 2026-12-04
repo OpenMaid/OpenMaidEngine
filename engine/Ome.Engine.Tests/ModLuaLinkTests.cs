@@ -3109,8 +3109,9 @@ public sealed class ModLuaLinkTests : IDisposable
     public void TenmeisExamplesNameTheItemRaiseTheEnemyAndLogTheEvents()
     {
         // The two base mod examples together, as tools/drive/scenarios/port/tenmei-base-events.steps runs them:
-        // example.tenmei-map-edits names item 101 at the boot and gives map 1's slot 11 three levels at SETMAPDATA, and
-        // example.tenmei-event-log logs each event and gives one of item 101 at each tenmei.data.ready.
+        // example.tenmei-map-edits names item 101 at the boot, gives map 1's slot 11 three levels at SETMAPDATA and gives
+        // class 11, クラウス's, ヘルミィナ's sprite sheets at SETCP, and example.tenmei-event-log logs each event and gives
+        // one of item 101 at each tenmei.data.ready.
         var (linkBase, scripts) = InstallBase(Tenmei);
         string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
         ModPackage edits = ModPackage.Open(Path.Combine(examples, "example.tenmei-map-edits"));
@@ -3133,6 +3134,12 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(3, session.Globals[LayoutAddress(Tenmei, "unit_setup_level_bonuses") + 11]);
         Assert.Equal(0, session.Globals.GetValueOrDefault(LayoutAddress(Tenmei, "unit_setup_level_bonuses") + 12));
         Assert.Equal("tenmei.map.loaded map=1 variant=1 stage=1", log[2]);
+        session.Globals[LayoutAddress(Tenmei, "current_class_id")] = 11;
+        RunTenmeiScene(linked, scripts, session, "SETCP.BIN", 200_000, log);
+        int pictures = LayoutAddress(Tenmei, "class_look_pictures");
+        Assert.Equal([7189, 7190, 7191], [session.Globals[pictures], session.Globals[pictures + 1], session.Globals[pictures + 2]]);
+        Assert.Equal(50, session.Globals[LayoutAddress(Tenmei, "class_look_scale")]);   // CPINIT's own, unchanged
+        Assert.StartsWith("tenmei.class_look.loaded class=11", log[3], StringComparison.Ordinal);
 
         // A second boot, as a load's, gives one more to the count the session holds.
         List<string> second = [];

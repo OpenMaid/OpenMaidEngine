@@ -1638,6 +1638,13 @@ the title (4.60B has 4.48I's 設定 pages). Both pass on
 both targets, and the second leaves identical `SYS4REG.INI` files (2026-11-29).
 `fuukan-opening.steps` plays 封緘のグラセスタ's opening through GAMESTART's settings and ゲーム開始 to the fourth page of
 SN0000, the prologue's narration, the game's P2 gate. Native AGE passes it (2026-11-30).
+The core loop scenarios play a new game into the field and through a battle, from the core loop sweep's lockstep
+runs, where both targets drew every page at the same VM position (2026-12-04): `fuukan-field-battle.steps`
+(封緘のグラセスタ, the field tutorial, 東ウストーヌ渓谷 and the battle at 谷底の川 won with 操作モード 自動, back to the field),
+`labyrinth-field-battle.steps` (天結いラビリンスマイスター, event battle 901 won in 14 turns and a fight in 902) and
+`tenmei-field-battle.steps` (天冥のコンキスタ, the first stage won in five turns, RESULT and the camp). Each passes on both
+targets from a new sandbox (`--sandbox scn`); the field idles at different positions by design, so they wait for a
+fight by time or by the next script, never by an idle position. Their headers give the route and its clicks.
 `ladea-antifont-redraw.steps` and `ladea-antifont-history.steps` switch `message:UseAntiFont` off and on again,
 on SC0000's page 3 and with History open. 4.45D draws the text already shown again each time (`engine-re.md`, "The
 settings redraw"). The port's page shots equal native's in the text window, and its History shots equal native's
@@ -1874,7 +1881,11 @@ page and loads it, where the boot's events come again with the helper's gift (20
 checks 天冥のコンキスタ's two base mod examples at the title, the boot's events, an item's new name and the helper's
 gift, then plays a new game into the first stage, where the map's event comes with the map part applied (2026-11-30).
 `labyrinth-base-events.steps` checks 天結いラビリンスマイスター's two base mod examples at the title: the boot's events, an
-item's new name and the helper's gift (2026-12-01).
+item's new name and the helper's gift (2026-12-01). `fuukan-base-events-play.steps`,
+`labyrinth-base-events-play.steps` and `tenmei-base-events-play.steps` run after their game's core loop scenario
+(`<game>-field-battle.steps`) on a port started with the same two examples, and check the events in play in the
+console: the floor, stage or map events, the battle's and the award's, and on 天冥のコンキスタ the stage won and the
+class look part on screen (2026-12-04).
 
 **Geometry pairs** live in `tools/drive/scenarios/geometry/`: localization gate 12 (spec §18.1), whose results are in
 `docs/localization-import-test.md`. `<game>-translated-native.steps` runs native AGE on an install translated in

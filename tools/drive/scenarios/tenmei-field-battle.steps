@@ -1,0 +1,201 @@
+# 天冥のコンキスタ's core loop: a new game (the card two to the left, as tenmei-opening.steps starts it) through SN0000
+# and scene 2000's pages to the first stage, 序説　闇の力を操りし者 (map 1: reach the goal, 目的地, and wait there), its
+# sortie screen (ORGANIZE) and the field's tutorial, then the stage won in five turns: クラウス and ヘルミィナ defeat the
+# three プテテット (FIELD's fights: PREACT, 戦闘開始, the action and ADDEXP's awards; scene 3550 and the capture tutorial
+# after the first enemy phase), ヘルミィナ waits on the goal at (4, 10), RESULT shows STAGE CLEAR, and scene 3000's pages
+# lead to the camp (CAMP, インターミッション) and its tutorial.
+# Written 2026-12-04 from the lockstep run of the core loop sweep (docs/tools-reference.md, "Lockstep"), where both
+# targets drew every page at the same VM position and every turn alike (ヘルミィナ's HP 17, 15, 10, 8 on both).
+# The port-only tenmei-base-events-play checks the base mod's events on the same run.
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port start --sandbox scn
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port run tools/drive/scenarios/tenmei-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game tenmei native|port stop
+# The camera centres the acting unit near (800, 440). Clicking an enemy whose cell shows ATTACK moves the unit beside it
+# and opens PREACT; one out of reach is only selected. Moving to an empty cell opens the unit's ring (SELACT: 待機
+# (800, 318), its actions at (1100, 410) and (1100, 460)). A tutorial window pages with 進む (1214, 788) and closes with
+# 終了 (1336, 730), shown on its last page only, so each window below is clicked exactly its page count: a click left
+# over would land on the field. The field idles at different positions by design (native FIELD@0xb1c, the port
+# FIELD@0x1197e or 0xb1f), so the fights and the enemies' phase are waited for by time.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 10
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+move 300 800
+click start.previous
+wait 1
+click start.previous
+wait 1
+click start.begin
+wait-state top=SN0000@0xe19 timeout=120   # the prologue's first page
+wait 2
+# SN0000's and scene 2000's pages to the first stage's sortie screen and its tutorial
+wait-state script=TUTORIAL timeout=900 click=adv.next every=2
+wait 2
+shot tenmei-field-battle-sortie
+# the sortie tutorial's five pages
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+wait 1
+click 224 824                              # 戦闘開始 (BATTLE START)
+# scene 3500's pages to the field and its tutorial
+wait-state script=TUTORIAL timeout=300 click=adv.next every=2
+wait 2
+# the field tutorial's four pages
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+wait 1
+shot tenmei-field-battle-field
+
+# turn 1: クラウス attacks the first プテテット, ヘルミィナ attacks it too
+click 530 636
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 12
+click 430 562
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+# the enemies' phase, then scene 3550's pages and the capture tutorial's four pages
+wait-state script=SC3550 timeout=60
+wait-state script=TUTORIAL timeout=120 click=adv.next every=2
+wait 2
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+wait 1
+
+# turn 2: クラウス moves beside the first プテテット and casts 闇弾 (reach 1 to 2) at it; ヘルミィナ attacks the second
+click 530 482
+wait-state script=SELACT timeout=20
+wait 1
+click 1100 460                             # 闇弾
+wait 1.5
+click 800 520
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 12
+click 530 452
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 24                                    # the fight and the enemies' phase
+
+# turn 3: クラウス defeats one; ヘルミィナ attacks another
+click 800 510
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 12
+click 710 512
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 24
+
+# turn 4: クラウス defeats the last; ヘルミィナ flies beside the goal and waits
+click 890 602
+wait-state script=PREACT timeout=20
+wait 1
+click 800 596                              # 戦闘開始
+wait 12
+click 350 600
+wait-state script=SELACT timeout=20
+wait 1
+click 800 318                              # 待機
+wait 14
+
+# turn 5: クラウス waits; ヘルミィナ steps onto the goal (4, 10) and waits: STAGE CLEAR
+click 800 440
+wait-state script=SELACT timeout=20
+wait 1
+click 800 318                              # 待機
+wait 4
+click 700 490
+wait-state script=SELACT timeout=20
+wait 1
+click 800 318                              # 待機
+wait-state script=RESULT timeout=30
+wait 4
+shot tenmei-field-battle-won
+click 700 830                              # NEXT
+# scene 3000's pages to the camp and its tutorial's six pages
+wait-state script=SC3000 timeout=30
+wait-state script=TUTORIAL timeout=300 click=adv.next every=2
+wait 2
+shot tenmei-field-battle-camp
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+click 1214 788
+wait 0.7
+click 1336 730
+wait 0.9
+wait 2
+expect script=CAMP
+shot tenmei-field-battle-intermission

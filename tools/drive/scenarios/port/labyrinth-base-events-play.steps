@@ -1,0 +1,26 @@
+# Port only (scenarios/port/): 天結いラビリンスマイスター's base mod in play, after the shared labyrinth-field-battle.steps
+# has run a new game through the prologue, event battle 901 won and a fight in 902. The same two example mods as
+# labyrinth-base-events.steps: example.labyrinth-event-log lists every event of labyrinth-base and gives one of item
+# 201 at labyrinth.data.ready, and example.labyrinth-shop-edits names item 201.
+#
+# The run raises labyrinth.stage.loaded and labyrinth.stage.ready for stage 901 as SETSTAGE builds it,
+# labyrinth.stage.round at each round's start from the second (turns 2 to 14), labyrinth.stage.close with result 1
+# when アヴァロ reaches (8, 8) on turn 14, the same three for stage 902, and labyrinth.experience.award when the fight on
+# 902's turn 2 gives アヴァロ (character 1, level 5) his 1 experience in COMMITBTL (mode 5). It does not raise
+# labyrinth.town.loaded or labyrinth.shop.loaded: stage 902's victory is every room occupied (flag 6502), a whole
+# stage of play before the town (TOWN, MART). ModLuaLinkTests runs those two headless. Written 2026-12-04 from the
+# core loop sweep's run.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth port start --mod oms/examples/mods/example.labyrinth-shop-edits --mod oms/examples/mods/example.labyrinth-event-log
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth port run tools/drive/scenarios/labyrinth-field-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth port run tools/drive/scenarios/port/labyrinth-base-events-play.steps
+#   py -3.11 -X utf8 tools/drive.py --game labyrinth port stop
+
+expect script=STATUS
+lua mod=example.labyrinth-event-log local log = table.concat(seen, "; ") local want = "labyrinth.data.layered; labyrinth.data.ready item201=1; labyrinth.stage.loaded stage=901; labyrinth.stage.ready stage=901" for t = 2, 14 do want = want .. "; labyrinth.stage.round stage=901 turn=" .. t end want = want .. "; labyrinth.stage.close stage=901 result=1 turn=14; labyrinth.stage.loaded stage=902; labyrinth.stage.ready stage=902; labyrinth.stage.round stage=902 turn=2; labyrinth.experience.award member=0 slot=1 unit=1 character=1 level=5 experience=0 amount=1 mode=5; labyrinth.stage.round stage=902 turn=3" assert(log == want, log) return log
+# character_exp and character_levels, character 1: the award
+lua local n = maid.vm.g[0x81c44 + 1] assert(n == 1, tostring(n)) return n
+lua local n = maid.vm.g[0x81be0 + 1] assert(n == 5, tostring(n)) return n
+# item_names, item 201: the boot part still holds
+lua local s = maid.vm.gs[0x18781 + 201] assert(s == "[MOD] 水色の木の実", s) return s
+shot labyrinth-base-events-play

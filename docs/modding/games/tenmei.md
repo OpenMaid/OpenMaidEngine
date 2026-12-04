@@ -197,10 +197,10 @@ item[101].name = "[MOD] 治癒の水・小"
 - A fragment's write to a table is not saved, and it lasts until the game builds the tables again, at its next start
   at the latest. A data file's edit is made again at each boot and each map and class look written, while its mod is
   enabled.
-- **Run headless:** [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/), both its parts,
-  and a map's and a class look's part, by `ModLuaLinkTests`, on the install's INIT2, SETMAPDATA and SETCP. In the port,
-  the boot part is checked at the title and the map part in the first stage (below); no class look part has been seen
-  in play yet, and none on native AGE (data files are port-only).
+- **Run headless:** [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/), all three of its
+  parts, and a map's and a class look's part, by `ModLuaLinkTests`, on the install's INIT2, SETMAPDATA and SETCP. In
+  the port, the boot part is checked at the title, and the map part and the class look part in the first stage, where
+  クラウス is drawn with ヘルミィナ's sheets through the stage (below); none on native AGE (data files are port-only).
 
 ## Patch points and events
 
@@ -252,8 +252,11 @@ helper headless, on the install's INIT2, SETMAPDATA, SETCP and ADDITEM. In the p
 [tenmei-base-events](../../../tools/drive/scenarios/port/tenmei-base-events.steps) scenario checks the boot's events,
 the item's new name and the helper's gift at the title, then plays a new game into the first stage: there
 `tenmei.map.loaded` comes for map 1 with the map part applied, and `tenmei.class_look.loaded` for each unit placed
-(2026-11-30). No run has won a stage or awarded experience yet, so `tenmei.stage.won` and `tenmei.experience.award`
-have not been raised in the port.
+(2026-11-30). After the shared [tenmei-field-battle](../../../tools/drive/scenarios/tenmei-field-battle.steps) run,
+from a new game through the first stage won in five turns to the camp, the
+[tenmei-base-events-play](../../../tools/drive/scenarios/port/tenmei-base-events-play.steps) scenario checks the
+events in play: `tenmei.experience.award` for each of the stage's seven awards, `tenmei.stage.won` for stage 1 on turn
+5, and クラウス's battle slot holding the class look part's sheets (2026-12-04).
 
 ## Catalogs, scenes and saves
 
@@ -268,5 +271,5 @@ have not been raised in the port.
 | Path | What it shows |
 |---|---|
 | [example.tenmei-prologue-line](../../../oms/examples/mods/example.tenmei-prologue-line/) | a line inserted before the first stage's opening page |
-| [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/) | a data file with a boot part (an item's name) and a map's part (an enemy's level bonus) |
+| [example.tenmei-map-edits](../../../oms/examples/mods/example.tenmei-map-edits/) | a data file with a boot part (an item's name), a map's part (an enemy's level bonus) and a class look part (クラウス drawn with ヘルミィナ's sprite sheets) |
 | [example.tenmei-event-log](../../../oms/examples/mods/example.tenmei-event-log/) | a Lua mod that logs every event of `tenmei-base` and gives an item through its helper |

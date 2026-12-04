@@ -392,6 +392,8 @@ The boundary has two layers:
    returns one top-down tightly packed RGBA8 frame; sequential audio decode returns one interleaved stereo float32
    PCM block. Both carry timestamps normalized to a common media origin. Video conversion occurs in an
    FFmpeg-owned aligned frame; only exact visible row bytes are copied into the caller's tightly packed buffer.
+   It converts with the colour matrix and range the stream declares, as Media Foundation does, and BT.601 when it
+   declares none (`docs/engine-re.md`, "The movies are H.264 and Windows Media").
    `libswresample` converts the source channel/sample layout to the Godot generator contract.
    Return statuses distinguish frame, EOF, invalid arguments, undersized output, and decoder failure; the open
    call returns a bounded UTF-8 diagnostic and an opened handle retains its last decode error. Close accepts a

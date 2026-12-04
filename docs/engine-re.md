@@ -2752,7 +2752,16 @@ scripts run one reads its row first.
   bytes (`MovieContainers`), and its FFmpeg library's build has the `mov` and `asf` demuxers, the `h264` and `aac`
   decoders and parsers, and the `wmv2` and `wmav2` decoders from its revision 2
   (`native/ome_movie_ffmpeg/ffmpeg-source.json`). The movies are 1600 by 900, 904 (LOGO) or 912 (OP, ED), and 400 by
-  400 (AURA); ALTAR0's, ALTAR1's, AURA's and FEATHER's audio tracks are silent. A taller movie keeps its size in the
+  400 (AURA); ALTAR0's, ALTAR1's, AURA's and FEATHER's audio tracks are silent. Their H.264 streams declare their
+  colour matrix in the VUI, all with limited range: ALTAR0, ALTAR1, FEATHER, ED and the second append's ED BT.709
+  (matrix 1), AURA BT.601 (matrix 6), and the third append's ED none (天結いラビリンスマイスター's 201: 37 BT.709, 77
+  BT.601, and 87 none, all 640 by 480 or smaller but its ED, 1600 by 900). Media Foundation converts with the declared
+  matrix; the port's library does since 2026-12-04 (`apply_source_colour` in `ome_movie.c`), and BT.601 for a stream
+  that declares none, as MPEG-1 and WMV2 never do. Before, it took BT.601 for every stream, which the core loop sweep
+  saw at the camp (CAMP plays ALTAR0 as its background): the magic circle's purple came out darker than native's,
+  green 66 against 78 over the circle, and 77 after the fix (`MovieOpcodeTests`, ALTAR0's first frame). What Media
+  Foundation takes for the two 1600 by 900 endings that declare none is unchecked; the DXVA convention is BT.709 for
+  HD, which the port does not follow without a native check. A taller movie keeps its size in the
   1600 by 900 surface its script plays it into (LOGO, OP and ED: `create-texture 0x2a 0x640 0x384`, then a draw of
   1600 by 900 from its corner), so the screen shows its top 900 rows, on native as in the port: LOGO.WMV's mark has
   the same bounds in both, (642, 299) to (958, 602), and its centroid within 0.2 pixels, where a squeeze to 900 rows

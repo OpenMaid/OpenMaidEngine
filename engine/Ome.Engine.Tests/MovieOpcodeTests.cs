@@ -1202,6 +1202,36 @@ public class MovieOpcodeTests
         }
     }
 
+    // The camp's movie, ALTAR0.MP4, declares BT.709 with limited range in its H.264 VUI (matrix 1), and Media
+    // Foundation converts it so; the shim once took BT.601 whatever the stream said, which left the magic circle's
+    // purple darker than native's on the core loop sweep (2026-12-04: green 66 against native's 78 on the camp's
+    // screen). Two of the first frame's circle pixels, as BT.709 gives them; BT.601 gave (119, 59, 215) and
+    // (105, 37, 185).
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tenmei")]
+    public void FfmpegShimConvertsTenmeisAltarMovieWithTheMatrixItDeclares()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        ConfigureFfmpegNativeProbe();
+        (ResourceMap resources, PackedAssetEntry[] movies) = TenmeiMovies();
+        PackedAssetEntry altar = Assert.Single(movies, movie => movie.Asset.Name == "ALTAR0.MP4");
+
+        using var session = new FfmpegMovieSession(resources.ReadMovie(altar.Asset));
+        Assert.True(session.TryDecodeNextVideoFrame(out FfmpegVideoFrame frame));
+        Assert.Equal(0, frame.PresentationTimeMs);
+        AssertPixelNear(frame.Image, 600, 740, 122, 75, 220);
+        AssertPixelNear(frame.Image, 1000, 740, 109, 52, 191);
+    }
+
+    private static void AssertPixelNear(RgbaImage image, int x, int y, int red, int green, int blue)
+    {
+        int at = (y * image.Width + x) * 4;
+        (int r, int g, int b) = (image.Pixels[at], image.Pixels[at + 1], image.Pixels[at + 2]);
+        Assert.True(Math.Abs(r - red) <= 2 && Math.Abs(g - green) <= 2 && Math.Abs(b - blue) <= 2,
+            $"({x}, {y}) is ({r}, {g}, {b}), expected ({red}, {green}, {blue})");
+    }
+
     private static (ResourceMap Resources, PackedAssetEntry[] Movies) TenmeiMovies()
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
