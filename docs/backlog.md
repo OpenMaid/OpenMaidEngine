@@ -749,10 +749,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     answers are in `superpowers/specs/2026-12-04-memory-check-notes.md`.
   - Done when:
     - every route of the notes' §7 has been measured on both targets, with the long run at `speed 8`, and recorded;
-    - every growth found is fixed with a deterministic test, or accepted here;
-    - the user has decided whether Direct3D 12 becomes Windows' default (the launcher's `graphics_api`), which saved
-      about 330 MB on this NVIDIA card. Whether Vulkan's extra 32 MB blocks are the driver's or Godot's allocator's is
-      not read.
+    - every growth found is fixed with a deterministic test, or accepted here.
+  - **Direct3D 12 stays a choice, not the default** (the user, 2026-12-04). It saved about 330 MB on this NVIDIA card;
+    a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`. Whether Vulkan's extra
+    32 MB blocks are the driver's or Godot's allocator's is not read.
   - The footprint's other levers are in the notes' §2.2. The biggest is the decoded images and surfaces held on the GC
     heap, whose garbage only a full collection frees.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate

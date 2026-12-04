@@ -44,8 +44,8 @@ user expects the port to have one too.
   scripts make (§6).
 - **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
   scenarios and EventSource in a release (§9).
-- **What is left:** the other routes of §7, each on both targets; the long runs at `speed 8`; and the user's choice on
-  Direct3D 12 as Windows' default. The numeric soak stays a manual check (§12).
+- **What is left:** the other routes of §7, each on both targets, and the long runs at `speed 8`. Direct3D 12 stays
+  a player's choice, not Windows' default (§12, question 6). The numeric soak stays a manual check (§12).
 
 ## 2. What was measured
 
@@ -132,8 +132,9 @@ The trace sink's fixes were published into the same folder afterwards, then the 
   peak 1.76 GB. Most of it is large-object garbage (the decoded images and the surfaces), which only a full collection
   frees.
 - **Vulkan's path holds about 330 MB more than Direct3D 12's** on this NVIDIA card (`platform-portability.md`, "Memory
-  use"). The launcher's `graphics_api = "d3d12"` already selects Direct3D 12, as a way past an overlay's crash. Making
-  it the default on Windows is a decision for the user.
+  use"). A player already picks it: the launcher's Advanced switch "Start with Direct3D 12" (`graphics_api =
+  "d3d12"` in `profile.toml`), or Godot's `--rendering-driver d3d12` before the `--`. It was there as a way past an
+  overlay's crash; its help now names memory as a reason too. The user kept Vulkan as the default (§12, question 6).
 - **Godot's static memory monitor reads 0 in the release.** The editor binary reported 131 MB.
 
 **Diagnostics in a release (§12, question 4).**
@@ -146,7 +147,8 @@ The trace sink's fixes were published into the same folder afterwards, then the 
   A `--memory-log` flag was not built: the `memory` step reads a release in process already.
 
 **Levers for the footprint, measured or not, in the order they would pay:**
-1. **Direct3D 12 on Windows:** about 330 MB here (measured). On AMD and Intel it is not measured.
+1. **Direct3D 12 on Windows:** about 330 MB here (measured), the player's choice rather than the default (§12,
+   question 6). On AMD and Intel it is not measured.
 2. **The decoded images and surfaces off the GC heap.** Freeing pixels when an image leaves the cache (native memory or
    pooled arrays) would end most of the uncollected overhead, up to about 400 MB at the peak (inferred).
 3. **`GCConserveMemory`:** about 100 MB less in one run of eight loads (not established).
@@ -434,6 +436,11 @@ Asked on 2026-12-04; the user answered the same day and left the rest of the pla
 5. **The text history.** If native turns out not to cap its history, should the port cap it anyway, where native
    would only grow?
    - **Answer:** the agent's call. Native bounds it per ADV block and the port matches; it is small. No cap (§6).
+6. **Direct3D 12 as Windows' default** (asked after §2.2's runs). Direct3D 12 held about 330 MB less than Vulkan on
+   this NVIDIA card; should it become the default on Windows?
+   - **Answer:** no. Keep the default, and let a player pick the driver that works for them: the launcher's Advanced
+     switch and Godot's `--rendering-driver`, which both existed already. The switch's help text now gives memory as
+     a reason to try it, beside an overlay's crash.
 
 ## 13. Related backlog items
 

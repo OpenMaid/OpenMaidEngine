@@ -300,7 +300,7 @@
   "advanced.failure-stop": "Do not start",
   "advanced.failure-skip": "Start without it",
   "advanced.d3d12": "Start with Direct3D 12",
-  "advanced.d3d12-help": "Windows. For a crash at startup that an overlay tool causes.",
+  "advanced.d3d12-help": "Windows. Try it if the game crashes at startup, which some overlay tools cause, or uses a lot of memory.",
   "advanced.diagnostics": "Diagnostics",
   "advanced.logs": "Logs and reports",
   "advanced.open-diagnostics": "Open the diagnostics folder",

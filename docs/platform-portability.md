@@ -832,8 +832,11 @@ Each port reading followed a full compacting collection; native has no collector
 | Handles; GDI objects | 811 to 819; 30 | 803 to 815; 37 | 666; 34 | 933 to 955; 40 |
 | Times native's private bytes | 1 | 4.8 to 5.3 | 3.5 to 3.8 | 4.8 to 5.3 |
 
-- The Direct3D 12 column ran four cycles, without warm-up, which is why it has no slope. The launcher's `graphics_api = "d3d12"` selects that driver
-  (`superpowers/specs/2026-11-15-launcher-design.md`, §8.5). Godot's default on Windows is Vulkan.
+- The Direct3D 12 column ran four cycles, without warm-up, which is why it has no slope. A player selects that
+  driver with the launcher's Advanced switch "Start with Direct3D 12" (`graphics_api = "d3d12"`,
+  `superpowers/specs/2026-11-15-launcher-design.md`, §8.5) or Godot's `--rendering-driver d3d12` before the `--`.
+  Godot's default on Windows is Vulkan, and it stays the default: the user chose the player's pick over a new default
+  (2026-12-04).
 - An earlier native run of the same route, the notes' probe, held 177 MB. The cause of the difference is unknown.
 - **Without a forced collection the GC keeps more,** as a player's run does. The release with the trace sink's fixes, the
   same setup and eight loads read without collecting: 1,420 to 1,637 MB private, 470 to 612 MB committed by the GC, and
