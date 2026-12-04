@@ -152,7 +152,9 @@ public sealed partial class Graphics
             perf?.RecordObject(v.TimeVarying);
             if (v.Mesh is { } meshModel)
             {
+                started = perf != null ? PerformanceFrameLog.Timestamp() : 0;
                 bool drew = models.Model(v.Handle, meshModel, items);
+                if (perf != null && models.Draws) perf.RecordModel(drew, PerformanceFrameLog.Timestamp() - started);
                 if (!drew) perf?.RecordSkippedLayer();
                 if (decisions != null)
                     decisions[v.Handle] = $"z{z} MODEL slot={meshModel.Slot} blend={meshModel.Blend} " +

@@ -1,11 +1,12 @@
 # 魔導巧殻's models — design
 
 **Status: written 2026-12-03 under the task "Draw 魔導巧殻's 3D models in the port", reviewed by an agent the same day,
-and revised for its findings (§8); built the same day on `feature/koukaku-models`, its §9.** Draws AGE 4.43B's models:
-the `.X` meshes that ops `0x330` to `0x33e` put at an object's handle. Before it the port kept them as state and drew
-none (`docs/engine-re.md`, "The models"); what it leaves out is in `docs/backlog.md`, "The models' one-shots (AGE
-4.43B)". Everything in §2 was read in `/koukaku/4.43B/range_00400000.bin` or measured
-on native AGE with Frida the same day, as each fact says. Each function named carries its reading in the Ghidra image.
+and revised for its findings (§8); built the same day on `feature/koukaku-models`, its §9. Accepted by the user on
+2026-12-03 as built, once FIELD's frame cost and the polygons' share of the depth buffer were written down (§10).**
+Draws AGE 4.43B's models: the `.X` meshes that ops `0x330` to `0x33e` put at an object's handle. Before it the port kept
+them as state and drew none (`docs/engine-re.md`, "The models"); what it leaves out is in `docs/backlog.md`, "The
+models' one-shots (AGE 4.43B)". Everything in §2 was read in `/koukaku/4.43B/range_00400000.bin` or measured on native
+AGE with Frida the same day, as each fact says. Each function named carries its reading in the Ghidra image.
 
 ## 1. Purpose
 
@@ -547,9 +548,9 @@ Built in the four milestones of §6, committed on `feature/koukaku-models`.
 
   Every differing pixel lies on a triangle's edge: one rasterizer covers the pixel's centre and the other does not, by
   less than a sub-pixel step (up to 89 levels there). Colour, lighting, texture, blend, the pose and the depth with the
-  polygons match elsewhere to the level. FIELD itself was not driven: the debug menu's 戦闘 ends at once with no
-  field, and a route to an effect in a real battle was not built. Its models are `EF001` to `EF010` under the camera and projection the
-  test mod's shots use.
+  polygons match elsewhere to the level. FIELD itself was not compared with native. Its models are `EF001` to `EF010`
+  under the camera and projection the test mod's shots use. A battle in FIELD was later driven on the port alone, for
+  its cost (§10).
 - **The renderers.** `port/koukaku-debug-reference-diff.steps`: the GPU renderer against the reference renderer, two
   pinned frames and one running, at most 2 levels apart.
 - **The cost.** An optimized build at DEBUG with the effects mod, 25 models moving: the frame turn (`pulse_ms`) 1.3 ms
@@ -559,11 +560,93 @@ Built in the four milestones of §6, committed on `feature/koukaku-models`.
   - **Where the pixels are made.** The engine thread rasterizes each model into an image, which both renderers draw as
     a texture. The GPU renderer draws everything it is given and declines nothing, but a model's pixels come from the
     engine's rasterizer, not the GPU's. Native's depth buffer has to be shared by the models and the polygons drawn
-    before them, and the frame description has no depth, so the model is drawn where its depth is known. The question
-    whether this meets merge `c12f0b23`'s rule was put to the session that asked for the work and is open.
+    before them, and the frame description has no depth, so the model is drawn where its depth is known. The user
+    accepted this way against merge `c12f0b23`'s rule (§10).
   - **`settle` at DEBUG.** DEBUG's test waits in a frame wait (the port's `waiting=transition`), which the port's
     `settle` never counts as idle, so the scenarios wait a second after each `model-time`. A pinned model counts as
     still (`MeshModelTests`), so `settle` can finish where the game waits for input.
   - **The skipped-light event.** A point or spot light the lighting skips is reported once a run as
     `leaf-light-skipped`, the event the leaves already used, for a model as for a leaf.
 
+## 10. The user's decision and FIELD's cost (2026-12-03)
+
+**The decision.** The user chose the build's way on 2026-12-03, relayed by the session that asked for the work: the
+engine thread draws the models into images, and both renderers draw those images as texture items ("Yes, go with A").
+Two conditions came with it. FIELD's frame cost was to be measured and written here before the design was called
+accepted. The handling of the polygons that share the depth buffer was to be stated. Both follow.
+
+**Why it meets merge `c12f0b23`'s rule.**
+
+- **What the rule is for.** The rule says the GPU renderer draws everything, with no silent CPU fallback. It exists so
+  that a change to one renderer cannot leave the other behind.
+- **Why one rasterizer serves it better.** One rasterizer on the engine side feeds both renderers the same items. The
+  alternative, depth-tested polygon items in each renderer, would implement the drawing twice.
+- **Why it is not a fallback.** The image is engine data, as a Direct2D drawing's is (§3.4), not a renderer falling
+  back.
+
+The build draws one image a model, not one a run of models, for §3.4's reasons. The cost below is that build's.
+
+### 10.1 The polygons and the shared depth buffer
+
+**The scope.** The engine rasterizes only the models.
+
+- **No polygon goes into a model's image.** It stays a polygon item, and each renderer draws it as before.
+- **The depth of the polygons before a model.** A model needs a polygon's depth only when the walk drew that polygon
+  before it. The corners' z travels in the walk's state, `PolygonRenderState.Depths`, which only the lowering reads. It
+  is written into the engine's D16 buffer just before the model is drawn (§3.4).
+- **The polygon items do not change.** The frame description's polygon items carry no depth, and the renderers draw
+  them as they did before this work.
+- **What is left out.** A polygon drawn after a model is not tested against the model's depth (§4).
+
+**No 魔導巧殻 frame differs for it.** The evidence is the disassembly of all 453 scripts, counted on 2026-12-03.
+
+- **Every polygon has z 0.**
+  - **The z cells.** The scripts make polygons at 1,563 sites. Each takes its z from `GF[0x158c1]` to `GF[0x158c4]`,
+    and the only writes to those cells set 0.0: four in INIT2 and four in CALLBACK_LOAD.
+  - **No polygon op moves a corner.** The only other polygon ops the scripts use are the colour, its fade and
+    `point-in-polygon`.
+- **A polygon after a model is drawn whole on native too.** Native tests its z of 0 `LESSEQUAL` against a depth from
+  0 to 1, so it always passes. The port draws such a polygon whole, the same.
+- **A polygon before a model does interact.** At z 0 it hides the model wherever it covers it.
+  - **Where.** ARMAMENT (polygon 38000, model 38200) and MARCH (800, 900) draw in that order (§2.1).
+  - **How it is checked.** The depth write handles it, `MeshModelTests` covers it, and the test mod's polygon 19 was
+    checked against native (§9).
+- **In FIELD every polygon follows the models.** Its polygons have handles of 35000 and above, after every model (§2.1),
+  so no FIELD polygon writes depth before a model.
+
+### 10.2 FIELD's frame cost
+
+**The route.** An optimized build (`drive.py port start --optimize`) ran windowed at speed 1, with `--perf-log`.
+
+- **The battle.** The debug menu's 戦闘 (`example.koukaku-debug-menu`) ran with a scratch mod of two operand edits at
+  `DEBUGMAP@0x244`. In place of `mov G[0xc07b] 0`, the edited instruction sets `battle_id` `G[0xc077]` to 1. FIELD then
+  takes battle 1's setup from DUINIT: 東の都センタクス, on map 2.
+- **On the way.** The debug corps lack some pictures. Their boxes were answered with 無視.
+- **The fight.** Every unit was set to A進軍. The battle ran about 60 seconds, to 戦闘勝利.
+
+**The two new columns.** `--perf-log` gained them for this measurement (`docs/tools-reference.md`):
+
+- `model_ms`: the engine thread's time in the models' turns. That covers the clock, the depth write, the pose, the
+  rasterizing and the image.
+- `models_drawn`: how many models drew a pixel.
+
+**The measurement.** 3,795 frames drew models, 5 to 29 of them a frame, 18 at the median. The frame delta was 10 ms.
+
+| Measure | Median | 95th percentile | 99th percentile | Max |
+|---|---|---|---|---|
+| `model_ms`, the models' turns | 0.53 ms | 1.27 ms | 1.69 ms | 13.4 ms |
+| `pulse_ms`, the whole frame turn | 0.81 ms | 1.61 ms | 2.09 ms | 14.8 ms |
+| the same turn in FIELD's 873 redrawn frames with no model | 0.24 ms | 0.43 ms | | 0.74 ms |
+| textures uploaded a frame, on the front end | 21 (0.14 ms) | 32 (0.28 ms) | | 33 (0.84 ms) |
+
+- **By count.** The models' time grows with how many there are:
+  - 10 to 14 models: 0.33 ms at the median, 0.96 ms at the 95th percentile;
+  - 25 to 29 models: 0.90 ms at the median, 1.63 ms at the 95th percentile.
+- **Memory.** About 12.6 KB was allocated a frame at the median. In the model frames there were 13 gen-0 collections and
+  3 gen-1, and none of gen 2.
+- **One burst.** Only 14 frames took over 4 ms, all in one burst of about 0.2 s, frames 28226 to 28248, with 10 models
+  each. Its cause was not identified: those frames were not shot, and the log does not record what the models covered.
+  It is drawing work, though, because textures decode when the mesh loads, not in the walk.
+
+**What it means.** A frame turn with FIELD's models stays near a millisecond, against a 10 ms frame. The one-image-a-run
+merge that §3.4 holds in reserve is not needed at this cost.

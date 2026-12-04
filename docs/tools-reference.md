@@ -1255,7 +1255,10 @@ without enabling a high-volume trace. The
 `render_backend` column is `0` for a frame the reference renderer drew (a run with `--render-backend software`)
 and `1` for one the GPU renderer drew;
 `gpu_draw_items`, `gpu_texture_uploads`, and `gpu_texture_upload_ms` distinguish cheap retained-item updates
-from new/static or changed/dynamic texture publication. Existing layer/transform/pixel workload columns are
+from new/static or changed/dynamic texture publication. `model_ms` is the engine thread's time in the frame walk's turns
+for AGE 4.43B's models (the clock, the polygons' depth, the pose, the rasterizing and the image), and `models_drawn`
+counts the models that drew a pixel; both stay 0 in a game without models (FIELD's figures: the models design,
+`superpowers/specs/2026-12-03-koukaku-models-design.md` §10). Existing layer/transform/pixel workload columns are
 populated for either backend, while `raster_ms`, `set_data_ms`, and `texture_update_ms` remain zero on a native
 GPU presentation. GPU rendering is the normal backend; select the software renderer for every frame
 with `--render-backend software` or the local launcher's `-SoftwareRenderer` switch. An explicit
