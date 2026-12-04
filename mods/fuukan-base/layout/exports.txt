@@ -285,6 +285,7 @@ extras_room_active
 fellow_screen_character_id
 field_active
 field_bgm_column
+field_clash_radius
 field_current_map
 field_current_place
 field_destination_facing
@@ -460,6 +461,18 @@ map_raw_picture_scales
 map_raw_pictures
 map_scripts
 map_states
+map_symbol_count
+map_symbol_facings
+map_symbol_flags
+map_symbol_hints
+map_symbol_kinds
+map_symbol_mobs
+map_symbol_routes
+map_symbol_start_x
+map_symbol_start_y
+map_symbol_target_x
+map_symbol_target_y
+map_symbol_waits
 map_tile_pictures
 map_tile_upper_pictures
 map_tile_x

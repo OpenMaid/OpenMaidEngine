@@ -1515,6 +1515,7 @@ driving needs the Godot .NET console binary and `dotnet`.
 | `drive_native.py` | The native target: the Frida daemon that serves the protocol for AGE. **`start` spawns AGE suspended** under Frida and loads `tools/drive/native-agent.js` before AGE runs, then leaves a detached daemon holding the session. AGE runs in a kill-on-close job owned by that daemon, so AGE never keeps running without the hooks. | *(through `drive.py native`)* | the `native_scratch.py` copy (default exe) + `vm-map/engine-ctx.toml` + `build/games/<game>/callscript-names.json` + every `*.AAI` beside the exe (append-record names, so frames in an exported mod catalog read `$2$SCENE`, not `#0x2000001`) |
 | `drive_port.py` | The port target: builds `godot/OME.csproj`, prepares the sandbox, and launches the port with `--control` (the port serves the protocol itself; see "Port control channel" below). | *(through `drive.py port`)* | `godot/` |
 | `reference_diff_gate.py` | `validate.py`'s full-level gate `reference-diff`: starts the port on a fresh sandbox (`drive.py port start`, without a build unless `--build`), runs the game's `tools/drive/scenarios/port/<game>-reference-diff.steps` and stops the port whatever the scenario did. A port session already running fails it before anything starts, and is left as it is. It needs a display: the port runs in a window at the bottom of the z-order. | `reference_diff_gate.py [--game ID] [--game-root DIR] [--godot PATH] [--build]` | the scenario → `build/games/<game>/drive/port/` (shots, the port's log) |
+| `drive_lockstep.py` | The P4 sweep's tool: sends the same steps to native AGE and the port at once (one thread a target, over the two sessions `drive.py start` made) and compares them: both VM stacks, whether the positions match, and the pixels whose largest channel difference is over 8. `run` pages through text in lockstep until a menu, the field, a position that does not match or a screen that differs; `scout` clicks one target through text, printing each change of the stack, to find a route; `shift` finds a drifted camera's offset; `sync` copies native's save slot into the port's sandbox to resynchronise a drifted walk (below, "Lockstep"). | `drive_lockstep.py [--game ID] do STEP…` · `… cmp NAME [--ignore X0,Y0,X1,Y1]` · `… act NAME STEP…` · `… run N --tag T [--ignore …] [--stop-diff P] [--through SCRIPT,…]` · `… scout N [--target port] [--through …] [--shots TAG]` · `… shift NAME X0 Y0 X1 Y1` · `… sync SLOT --native-sandbox A --port-sandbox B` | both sessions → `build/games/<game>/drive/lockstep/NAME-native.png`, `-port.png`, `-diff.png` |
 | `drive_mcp.py` | MCP server (stdio) for agents: `drive_start`, `drive_steps`, `drive_screenshot`, `drive_state`, `drive_stop`, each taking `target`. A thin client over `drive.py` (below, "MCP server"). Needs the optional `mcp` package, 2.x. | `drive_mcp.py [--game ID]` (an agent launches it) | as `drive.py` |
 | `test_drive_mcp.py` | The MCP tools called in-process through the SDK against the fake protocol server: listing, step results with the final screenshot as an image, failures, `.steps` files, `close`, state, refusals. Fails without `mcp`; run by hand (not in `validate.py`, since no layer requires `mcp`). | `test_drive_mcp.py` | — |
 | `test_drive_core.py` | Platform-independent tests: step parsing, refusals and capabilities, locations, conditions and native frame decoding, the settle rule, INI updates, save roots, backups, the restore refusal for a live folder in the install, session identity across pid reuse (on Windows also creation-time-checked termination of a child process), port sandboxes and a start on a player profile root (`--data-root`), the Himegari profile, the SYS4INI settings trailer, the client and executor against a fake server, the `option`, `language` and `pictures` steps and the native driver's 設定 control table (every option's trackbar positions round-trip), and every committed scenario, the port-only ones against the port's capabilities. | `test_drive_core.py` | — |
@@ -1995,6 +1996,27 @@ target's sandbox can seed the other's.
 So your own mouse, keyboard and gamepad cannot disturb a run, and AGE cannot move your cursor. Clicks set the polled
 button *and* post the button messages, because the movie skip and `CLICKONUP` use the message latch. Keys likewise
 post `WM_KEYDOWN`/`WM_KEYUP`.
+
+**Lockstep.** `drive_lockstep.py` drives a P4 sweep: start both targets on sandboxes of one name (`drive.py --game G
+native start --sandbox p4`, `drive.py --game G port start --sandbox p4 --optimize`), seed both alike (`do "rand-seed
+13"`), then alternate `run` through text with `act` steps on menus and the field. Its rules:
+- A position matches when the top frames are in one script and the port is 0 to 3 words past native's (`same`,
+  `near`), or both are in one script and the port waits on a menu (`menu`); anything else is `DIFF`. An idle loop
+  reads wherever each target was when asked, so a `menu` match on a screen is no proof that both wait at one place.
+- The position is the main chain: frames up to the first empty record. Native AGE runs preloaded draw scripts in high
+  records (4.72's SYSTEM4 puts four in records 28 to 31), so a read that lands while one draws is cut there, and the
+  report names the draw script after the chain, `(drawing: …)`.
+- `run` settles both before each comparison. It waits out a port wait in a transition, a movie or a sleep (10 s at a
+  time, 3 min at most), and a page that differs is compared once more 10 s later before it stops, since native's
+  `settle` can end on a frame the port has not reached. It clicks through a menu wait only when its top script is
+  named in `--through` (a message box such as `MES`), and stops at any other menu or at the field.
+- `--ignore X0,Y0,X1,Y1` leaves a box out of the count (an animated wait icon, a wisp, the units' idle frames).
+- A walk on a field that moves while the button is held drifts by a frame's step between the targets. Resync by
+  saving the same slot on native, `sync SLOT --native-sandbox p4 --port-sandbox p4`, and loading it on both; a copied
+  slot leaves the port's shared-profile row for it as it was (the save list's title and place come from `SAVE.DAT`).
+- `scout` runs on one target (the port by default, where `waiting=` tells a text wait from a menu): it clicks through
+  text and `--through` menus and stops at the first other menu, printing each change of the stack and, with
+  `--shots`, shooting each new top script. Natively it clicks every 3 s while nothing changes.
 
 ### MCP server
 

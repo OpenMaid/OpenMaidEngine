@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-fuukan.toml by tools/globals_build.py --build -->
 # Global Variable Reference — fuukan (generated)
 
-10734 globals (890 curated, 9844 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
+10736 globals (903 curated, 9833 auto shape-inferred). Source of truth: `vm-map/globals-fuukan.toml`.
 
 ## Tables
 
@@ -1294,6 +1294,17 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x57adc` | map_wall_states | low | investigation | Per map and wall: bit 16 mirrors wall k of the map's geometry (FIELD@0x67b..0x6b5). Saved. |
 | `0x701e0` | field_mob_rows | high | investigation | The rows of the mobs on the current map (FIELD@0xab2). Saved. |
 | `0x70244` | field_mob_columns | high | investigation | Their columns (FIELD@0xabe). Saved. |
+| `0x778b9` | map_symbol_hints | high | investigation | Per symbol slot: the current point of its route, 0 at set-up (FIELD@0xa18), cell 7 of _CalcSymParams, written back each frame (FIELD@0x44b2, @0x4528). Saved. |
+| `0x778c3` | map_symbol_flags | high | investigation | Per symbol slot: bit 0 on the field, bit 1 chasing, bits 16 and 20 FIELD's; set to 1 at set-up (FIELD@0xa24), cell 8 of _CalcSymParams, written back each frame (FIELD@0x4534). A map script sets bit 20 and clears bit 0 to keep a slot off (MP703@0xd2a), and set-up then only clears bit 20 (FIELD@0x9a1..0x9bd); bit 16 is set as the slot's mob starts a battle (FIELD@0x32ae). Cleared on entering another map (FIELD@0x5d5). Saved. |
+| `0x778cd` | map_symbol_kinds | high | investigation | Per symbol slot: its field_symbol id, from the map's route symbols (FIELD@0x81f) or its mob's (FIELD@0x90b); 0 leaves the slot unset (FIELD@0x9d1). Passed whole to AGERC.DLL's _SetSymScout (FIELD@0x2ee4). Saved. |
+| `0x778d7` | map_symbol_routes | high | investigation | Per symbol slot: the hint route it walks, the map's route symbol index, 0 for a mob (FIELD@0x807, @0x8e8). Passed whole to AGERC.DLL's _SetSymHnt (FIELD@0x2ed7). Saved. |
+| `0x778e1` | map_symbol_facings | high | investigation | Per symbol slot: its facing, 0 to 7, 0 at set-up (FIELD@0xa0c), cell 11 of _CalcSymParams, written back each frame (FIELD@0x4582); DRAWSNEAK runs when it matches the leader's (FIELD@0x363d). Saved. |
+| `0x778eb` | map_symbol_target_x | high | investigation | Per symbol slot: the x it heads for, in field coordinates, cell 12 of _CalcSymParams, written back each frame (FIELD@0x44f2, @0x458e). Saved. |
+| `0x778f5` | map_symbol_target_y | high | investigation | Per symbol slot: the y it heads for, cell 13 of _CalcSymParams (FIELD@0x44fe, @0x459a). Saved. |
+| `0x778ff` | map_symbol_waits | high | investigation | Per symbol slot: its wait in milliseconds, cell 14 of _CalcSymParams (FIELD@0x450a, @0x45a6). Saved. |
+| `0x77909` | map_symbol_mobs | high | investigation | Per symbol slot: the mob it stands for, 0 for a route symbol, which walks its route (FIELD@0x813, @0x8f4); a battle from a slot above 0 marks it (FIELD@0x3292). Passed whole to AGERC.DLL's _SetSymBase (FIELD@0x2ef1). Saved. |
+| `0x77913` | map_symbol_start_x | high | investigation | Per symbol slot: its start x in field coordinates, the map's origin plus its route's first point (FIELD@0x83d) or its mob's position (FIELD@0x937); set-up puts the slot's float x there (FIELD@0x9e6). Passed whole to AGERC.DLL's _SetSymStX (FIELD@0x2efe). Saved. |
+| `0x7791d` | map_symbol_start_y | high | investigation | Per symbol slot: its start y, as map_symbol_start_x, 20 above a mob's position (FIELD@0x85d, @0x96c, @0x9f9). Passed whole to AGERC.DLL's _SetSymStY (FIELD@0x2f0b). Saved. |
 | `0x77928` | mob_present | high | investigation | Bit 0: the appearance is shown; CHECKMOB clears and recomputes it (CHECKMOB@0x0..0x178). Saved. |
 | `0x8ffc8` | mob_dismissed | med | investigation | Bit 0 hides the appearance (CHECKMOB@0x14e..0x167; DRAWFIELD@0x12c). Saved. |
 | `0xa8669` | maze_layout | high | investigation | The generated maze of the current place (SETMAZE@0x242..0x58c), read back when SETMAZE rebuilds the walls (SETMAZE@0x768..0x922, @0xe58). Saved. |
@@ -1432,6 +1443,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x1d2479` | leader_sprites_r | med | investigation | COINIT chain CPR###??.AGF by sprite set, on slot 0x66 (FIELD@0x3849..0x3857). Not saved: the chain rebuilds it each time its walker runs. |
 | `0x1d2493` | leader_jump_sprites | med | investigation | COINIT chain CPJ###??.AGF by sprite set (DRAWJUMP@0x19b). Not saved: the chain rebuilds it each time its walker runs. |
 | `0x1d24ad` | leader_pictures | med | investigation | A picture per leader: + 1 CPS001AA (INIT2@0x287), + 7 $1$CPS007AA ($1$AUTORUN@0x11a); DRAWSNEAK draws the one of party_leader (DRAWSNEAK@0x23, @0x31). Not saved; INIT2 and $1$AUTORUN write it on every boot and load. |
+| `0x1d2518` | field_clash_radius | high | investigation | The radius _CalcSymParams's wall checks use (cell 5), 20 from INIT2 (INIT2@0x82); DRAWWALK and FIELD add 450 to it for the walk's own checks (DRAWWALK@0x3b2, FIELD@0x5814). Not saved; INIT2 sets it on every boot and load. |
 | `0x21db36` | land_step_sounds | high | investigation | LAINIT: the footstep sound looped on the land, 0x5478 when 0 (FIELD@0x388f..0x38b1; DRAWWALK). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x21dbfe` | land_sprite_sets | high | investigation | LAINIT 1, 2, 4, 5, 8, 9, 14: the column of the leader's sprite arrays (COINIT) on the land (FIELD@0x3823..0x3881, CHANGELEADER@0x52). Not saved; INIT2 rebuilds it on every boot and load. |
 | `0x21dcc6` | land_draw_flags | low | investigation | LAINIT: bit 0 changes the leader's draw colour (FIELD@0x70a9..0x70cc; DRAWCH@0x1d2); not decoded. Not saved; INIT2 rebuilds it on every boot and load. |
@@ -1952,17 +1964,6 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0x778aa` | — | low | auto-shape | array |
 | `0x778af` | — | low | auto-shape | array |
 | `0x778b4` | — | low | auto-shape | array |
-| `0x778b9` | — | low | auto-shape | array |
-| `0x778c3` | — | low | auto-shape | array |
-| `0x778cd` | — | low | auto-shape | array |
-| `0x778d7` | — | low | auto-shape | array |
-| `0x778e1` | — | low | auto-shape | array |
-| `0x778eb` | — | low | auto-shape | array |
-| `0x778f5` | — | low | auto-shape | array |
-| `0x778ff` | — | low | auto-shape | array |
-| `0x77909` | — | low | auto-shape | array |
-| `0x77913` | — | low | auto-shape | array |
-| `0x7791d` | — | low | auto-shape | array |
 | `0xbd2b7` | — | low | auto-shape | array |
 | `0xbd322` | — | low | auto-shape | array |
 | `0xbd642` | — | low | auto-shape | array |
@@ -2146,6 +2147,7 @@ A studio shop, by studio_shop_in_play (the clerk slot STUDIO picks by town_compa
 | `0xd15b` | field_previous_land_kind | med | investigation | The land kind before (DRAWCH@0x3e; INIT2@0x496). Saved. |
 | `0xd171` | field_encounter_column | high | investigation | The column of map_encounter_groups (FIELD@0x32cb); reset when FIELD starts (FIELD@0x181). Saved. |
 | `0xd172` | field_bgm_column | high | investigation | The column of map_bgm and place_bgm (FIELD@0xc3e); MP### scripts switch it (MP211@0x1d9e); reset when FIELD starts (FIELD@0x186). Saved. |
+| `0x77927` | map_symbol_count | high | investigation | How many of the ten symbol slots the current map uses: FIELD sets 0 on entering a map (FIELD@0x5da) and adds one per symbol it sets up, the map's route symbols then its mobs, at most 10 (FIELD@0x7eb..0x97a); every frame steps slots below it (FIELD@0x4472; docs/engine-re.md, AGE 4.72's AGERC map). Saved. |
 | `0xa89b2` | maze_entrance | high | investigation | The exit the leader entered by (SETMAZE@0x36..0xab). Saved. |
 | `0xa9963` | field_current_place | high | investigation | The current place (FLINIT2 id), from field_destination_place on entry (FIELD@0x21b); FLINIT's and MZINIT's selector. Saved. |
 | `0xa9964` | field_previous_place | high | investigation | The previous place; SETMAZE generates a new maze only when it differs from the current one (SETMAZE@0x28, @0x242). Saved. |

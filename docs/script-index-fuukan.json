@@ -715,9 +715,10 @@
       "instructions": 169,
       "globals": {
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [6, 118, 36]
+      "unnamed": [4, 116, 36]
     },
     "$1$MP902.BIN": {
       "id": 16778060,
@@ -7784,6 +7785,12 @@
         "map_origin_x": [0, 0, 2],
         "map_origin_y": [0, 0, 2],
         "map_place_ids": [0, 0, 5],
+        "map_symbol_facings": [0, 2, 0],
+        "map_symbol_flags": [0, 2, 0],
+        "map_symbol_hints": [0, 2, 0],
+        "map_symbol_kinds": [2, 0, 0],
+        "map_symbol_start_x": [2, 0, 0],
+        "map_symbol_start_y": [2, 0, 0],
         "object_fade_times": [0, 0, 8],
         "object_next_kinds": [0, 0, 44],
         "object_pictures": [0, 0, 16],
@@ -7797,7 +7804,7 @@
         "system_mode": [16, 7, 0],
         "system_next_mode": [0, 7, 0]
       },
-      "unnamed": [262, 121, 16],
+      "unnamed": [256, 115, 16],
       "waits": {
         "crossfade-surfaces": 4
       }
@@ -13335,6 +13342,7 @@
         "MPEV769.BIN"
       ],
       "globals": {
+        "field_clash_radius": [1, 0, 0],
         "field_destination_facing": [1, 0, 0],
         "field_facing": [1, 1, 0],
         "field_land_kind": [3, 1, 0],
@@ -13346,7 +13354,7 @@
         "land_sprite_sets": [0, 0, 3],
         "leader_sprites_w": [0, 0, 1]
       },
-      "unnamed": [27, 8, 0]
+      "unnamed": [26, 8, 0]
     },
     "DRAWCHAPTER.BIN": {
       "id": 22916,
@@ -13707,6 +13715,10 @@
         "field_y": [4, 0, 0],
         "map_origin_x": [0, 0, 10],
         "map_origin_y": [0, 0, 14],
+        "map_symbol_count": [2, 0, 0],
+        "map_symbol_facings": [0, 0, 1],
+        "map_symbol_flags": [0, 0, 3],
+        "map_symbol_kinds": [0, 0, 1],
         "map_tile_pictures": [0, 0, 1],
         "map_tile_upper_pictures": [0, 0, 1],
         "map_tile_x": [0, 0, 1],
@@ -13735,7 +13747,7 @@
         "quad_alphas": [0, 0, 1],
         "quad_colours": [0, 0, 1]
       },
-      "unnamed": [92, 19, 130]
+      "unnamed": [90, 19, 125]
     },
     "DRAWFLY.BIN": {
       "id": 11489,
@@ -14015,13 +14027,14 @@
         "FIELD.BIN"
       ],
       "globals": {
+        "field_clash_radius": [8, 0, 0],
         "field_facing": [8, 0, 0],
         "field_land_kind": [1, 0, 0],
         "field_previous_land_kind": [0, 1, 0],
         "leader_pictures": [0, 0, 2],
         "party_leader": [2, 0, 0]
       },
-      "unnamed": [24, 0, 0],
+      "unnamed": [16, 0, 0],
       "waits": {
         "mark-frame-yield": 2
       }
@@ -14361,6 +14374,7 @@
         "MPEV805.BIN"
       ],
       "globals": {
+        "field_clash_radius": [2, 0, 0],
         "field_destination_x": [2, 0, 0],
         "field_destination_y": [2, 0, 0],
         "field_facing": [2, 8, 0],
@@ -14376,7 +14390,7 @@
         "maze_frame_rate": [2, 0, 0],
         "system_mode": [2, 0, 0]
       },
-      "unnamed": [52, 14, 0],
+      "unnamed": [50, 14, 0],
       "waits": {
         "run-timed-callback-sequence": 1
       }
@@ -15097,6 +15111,7 @@
         "fellow_screen_character_id": [0, 1, 0],
         "field_active": [10, 2, 0],
         "field_bgm_column": [5, 2, 0],
+        "field_clash_radius": [5, 0, 0],
         "field_current_map": [105, 1, 0],
         "field_current_place": [43, 1, 0],
         "field_destination_facing": [1, 13, 0],
@@ -15170,6 +15185,18 @@
         "map_origin_y": [0, 0, 17],
         "map_scripts": [0, 0, 2],
         "map_states": [0, 0, 2],
+        "map_symbol_count": [17, 3, 0],
+        "map_symbol_facings": [0, 0, 4],
+        "map_symbol_flags": [0, 0, 11],
+        "map_symbol_hints": [0, 0, 3],
+        "map_symbol_kinds": [0, 0, 5],
+        "map_symbol_mobs": [0, 0, 6],
+        "map_symbol_routes": [0, 0, 6],
+        "map_symbol_start_x": [0, 0, 4],
+        "map_symbol_start_y": [0, 0, 4],
+        "map_symbol_target_x": [0, 0, 2],
+        "map_symbol_target_y": [0, 0, 2],
+        "map_symbol_waits": [0, 0, 2],
         "map_wall_states": [0, 0, 3],
         "maze_entrance": [2, 0, 0],
         "maze_exit_x": [0, 0, 1],
@@ -15235,7 +15262,7 @@
         "voice_setting_by_character": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [269, 264, 301],
+      "unnamed": [247, 261, 252],
       "waits": {
         "mark-frame-yield": 8,
         "sleep": 1
@@ -17202,6 +17229,7 @@
         "event_cg_save_pictures": [0, 0, 1],
         "evinit_chain_script_ids": [0, 1, 2],
         "field_active": [1, 0, 0],
+        "field_clash_radius": [0, 1, 0],
         "field_destination_facing": [0, 1, 0],
         "field_facing": [1, 0, 0],
         "field_land_kind": [1, 0, 0],
@@ -17249,7 +17277,7 @@
         "voice_setting_colors": [0, 0, 2],
         "voice_volumes": [0, 0, 1]
       },
-      "unnamed": [45, 37, 1],
+      "unnamed": [45, 36, 1],
       "patch_points": {
         "fuukan.boot.data_layered": "0x2ce",
         "fuukan.boot.data_ready": "0x5a4"
@@ -17783,6 +17811,12 @@
         "map_origin_x": [0, 0, 3],
         "map_origin_y": [0, 0, 3],
         "map_place_ids": [0, 0, 1],
+        "map_symbol_count": [1, 0, 0],
+        "map_symbol_facings": [0, 0, 1],
+        "map_symbol_flags": [0, 0, 2],
+        "map_symbol_hints": [0, 0, 1],
+        "map_symbol_start_x": [0, 0, 2],
+        "map_symbol_start_y": [0, 0, 2],
         "maze_exit_open": [0, 0, 1],
         "object_effect_columns": [0, 0, 3],
         "object_effect_frames": [0, 0, 3],
@@ -17802,7 +17836,7 @@
         "system_mode": [4, 2, 0],
         "system_next_mode": [0, 2, 0]
       },
-      "unnamed": [50, 28, 14],
+      "unnamed": [49, 28, 6],
       "waits": {
         "mark-frame-yield": 2
       }
@@ -18347,12 +18381,18 @@
         "field_current_map": [9, 0, 0],
         "field_mode": [2, 0, 0],
         "field_symbol_pictures": [0, 0, 1],
+        "map_symbol_facings": [0, 1, 0],
+        "map_symbol_flags": [2, 3, 0],
+        "map_symbol_hints": [0, 1, 0],
+        "map_symbol_kinds": [1, 0, 0],
+        "map_symbol_start_x": [1, 0, 0],
+        "map_symbol_start_y": [1, 0, 0],
         "map_wall_states": [0, 0, 7],
         "money_gp": [1, 0, 0],
         "scene_over_screen": [1, 0, 0],
         "scene_played_flags": [16, 2, 0]
       },
-      "unnamed": [19, 751, 70]
+      "unnamed": [14, 746, 70]
     },
     "MP012.BIN": {
       "id": 17538,
@@ -18507,10 +18547,11 @@
         "field_current_map": [12, 0, 0],
         "field_mode": [1, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "map_wall_states": [0, 0, 2],
         "scene_played_flags": [5, 2, 0]
       },
-      "unnamed": [9, 843, 92]
+      "unnamed": [7, 841, 92]
     },
     "MP066.BIN": {
       "id": 17684,
@@ -18541,10 +18582,11 @@
       "globals": {
         "field_current_map": [19, 0, 0],
         "field_mode": [6, 0, 0],
+        "map_symbol_flags": [12, 12, 0],
         "map_wall_states": [0, 0, 7],
         "scene_played_flags": [7, 0, 0]
       },
-      "unnamed": [38, 694, 126]
+      "unnamed": [26, 682, 126]
     },
     "MP081.BIN": {
       "id": 17744,
@@ -18553,10 +18595,11 @@
       "globals": {
         "field_current_map": [20, 0, 0],
         "field_mode": [10, 0, 0],
+        "map_symbol_flags": [20, 20, 0],
         "map_wall_states": [0, 0, 6],
         "scene_played_flags": [3, 0, 0]
       },
-      "unnamed": [57, 1459, 156]
+      "unnamed": [37, 1439, 156]
     },
     "MP086.BIN": {
       "id": 17765,
@@ -18593,9 +18636,10 @@
       "fingerprint": "sha256:642a1b9e31f092a4e253a6b804b46e1f3ec8b83ebd2159516f11b060708995d9",
       "instructions": 123,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 94, 16]
+      "unnamed": [5, 92, 16]
     },
     "MP098.BIN": {
       "id": 17836,
@@ -18702,9 +18746,10 @@
       "instructions": 128,
       "globals": {
         "field_mode": [3, 0, 0],
+        "map_symbol_flags": [6, 6, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [16, 77, 22]
+      "unnamed": [10, 71, 22]
     },
     "MP132.BIN": {
       "id": 17959,
@@ -18713,12 +18758,13 @@
       "globals": {
         "field_current_map": [40, 0, 0],
         "field_mode": [8, 0, 0],
+        "map_symbol_flags": [16, 16, 0],
         "map_wall_states": [0, 0, 16],
         "mob_dismissed": [1, 1, 0],
         "mob_present": [1, 1, 0],
         "scene_played_flags": [5, 0, 0]
       },
-      "unnamed": [60, 531, 120]
+      "unnamed": [44, 515, 120]
     },
     "MP133.BIN": {
       "id": 17973,
@@ -18726,9 +18772,10 @@
       "instructions": 327,
       "globals": {
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [11, 255, 50]
+      "unnamed": [7, 251, 50]
     },
     "MP134.BIN": {
       "id": 17985,
@@ -18743,12 +18790,13 @@
       "globals": {
         "field_current_map": [2, 0, 0],
         "field_mode": [5, 0, 0],
+        "map_symbol_flags": [10, 10, 0],
         "map_wall_states": [0, 0, 2],
         "mob_dismissed": [1, 1, 0],
         "mob_present": [1, 1, 0],
         "scene_played_flags": [4, 0, 0]
       },
-      "unnamed": [31, 782, 76]
+      "unnamed": [21, 772, 76]
     },
     "MP141.BIN": {
       "id": 18014,
@@ -18774,11 +18822,12 @@
         "field_current_place": [2, 0, 0],
         "field_mode": [5, 0, 0],
         "map_bgm": [0, 0, 2],
+        "map_symbol_flags": [8, 8, 0],
         "map_wall_states": [0, 0, 5],
         "place_bgm": [0, 0, 2],
         "scene_played_flags": [8, 0, 0]
       },
-      "unnamed": [31, 458, 56]
+      "unnamed": [23, 450, 56]
     },
     "MP143.BIN": {
       "id": 18055,
@@ -18786,9 +18835,10 @@
       "instructions": 570,
       "globals": {
         "field_mode": [7, 0, 0],
+        "map_symbol_flags": [14, 14, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [36, 451, 62]
+      "unnamed": [22, 437, 62]
     },
     "MP144.BIN": {
       "id": 18075,
@@ -18986,9 +19036,10 @@
       "globals": {
         "field_current_map": [10, 0, 0],
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [4, 0, 0]
       },
-      "unnamed": [8, 270, 88]
+      "unnamed": [6, 268, 88]
     },
     "MP204.BIN": {
       "id": 18248,
@@ -19005,9 +19056,10 @@
       "instructions": 400,
       "globals": {
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [6, 289, 96]
+      "unnamed": [4, 287, 96]
     },
     "MP211.BIN": {
       "id": 18270,
@@ -19027,12 +19079,13 @@
         "floor_object_types": [0, 0, 2],
         "gem_gate_states": [1, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [8, 8, 0],
         "map_wall_states": [0, 0, 4],
         "outfit_check_result": [1, 2, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [9, 2, 0]
       },
-      "unnamed": [40, 1388, 74]
+      "unnamed": [32, 1380, 74]
     },
     "MP212.BIN": {
       "id": 18281,
@@ -19052,12 +19105,13 @@
         "floor_object_types": [0, 0, 2],
         "gem_gate_states": [1, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [16, 16, 0],
         "map_wall_states": [0, 0, 4],
         "outfit_check_result": [1, 2, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [5, 3, 0]
       },
-      "unnamed": [60, 1538, 86]
+      "unnamed": [44, 1522, 86]
     },
     "MP213.BIN": {
       "id": 18292,
@@ -19074,13 +19128,14 @@
         "field_mode": [8, 0, 0],
         "gem_gate_states": [1, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [12, 12, 0],
         "map_wall_states": [0, 0, 2],
         "mob_dismissed": [1, 1, 0],
         "mob_present": [1, 1, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [7, 2, 0]
       },
-      "unnamed": [46, 957, 92]
+      "unnamed": [34, 945, 92]
     },
     "MP214.BIN": {
       "id": 18311,
@@ -19096,11 +19151,12 @@
         "field_encounter_column": [0, 2, 0],
         "field_mode": [5, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [6, 6, 0],
         "map_wall_states": [0, 0, 4],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [5, 0, 0]
       },
-      "unnamed": [30, 826, 80]
+      "unnamed": [24, 820, 80]
     },
     "MP215.BIN": {
       "id": 18329,
@@ -19185,12 +19241,13 @@
         "floor_object_types": [0, 0, 2],
         "gem_gate_states": [1, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [2, 2, 0],
         "map_wall_states": [0, 0, 1],
         "outfit_check_result": [1, 2, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [4, 3, 0]
       },
-      "unnamed": [22, 677, 68]
+      "unnamed": [20, 675, 68]
     },
     "MP219.BIN": {
       "id": 18405,
@@ -19650,9 +19707,10 @@
       "globals": {
         "field_mode": [1, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [2, 3, 0]
       },
-      "unnamed": [6, 130, 46]
+      "unnamed": [4, 128, 46]
     },
     "MP267.BIN": {
       "id": 18868,
@@ -19694,6 +19752,7 @@
         "gem_found": [1, 0, 0],
         "gem_gate_states": [2, 1, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [2, 2, 0],
         "map_wall_states": [0, 0, 4],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
@@ -19705,7 +19764,7 @@
         "scene_played_flags": [3, 3, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [83, 755, 103],
+      "unnamed": [81, 753, 103],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -19777,9 +19836,10 @@
       "instructions": 199,
       "globals": {
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [2, 0, 0]
       },
-      "unnamed": [6, 124, 60]
+      "unnamed": [4, 122, 60]
     },
     "MP274.BIN": {
       "id": 18952,
@@ -19805,10 +19865,11 @@
       "globals": {
         "field_current_map": [5, 0, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "map_wall_states": [0, 0, 1],
         "scene_played_flags": [5, 0, 0]
       },
-      "unnamed": [12, 571, 118]
+      "unnamed": [8, 567, 118]
     },
     "MP277.BIN": {
       "id": 18999,
@@ -19839,10 +19900,11 @@
       "globals": {
         "field_current_map": [11, 0, 0],
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "map_wall_states": [0, 0, 8],
         "scene_played_flags": [4, 0, 0]
       },
-      "unnamed": [14, 502, 129]
+      "unnamed": [12, 500, 129]
     },
     "MP280.BIN": {
       "id": 19049,
@@ -19930,9 +19992,10 @@
         "field_minimap_pieces": [0, 0, 2],
         "field_mode": [3, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [6, 6, 0],
         "scene_played_flags": [1, 2, 0]
       },
-      "unnamed": [18, 291, 26]
+      "unnamed": [12, 285, 26]
     },
     "MP287.BIN": {
       "id": 19146,
@@ -20013,6 +20076,7 @@
         "gem_found": [1, 0, 0],
         "gem_gate_states": [2, 1, 0],
         "gems_in_hand": [1, 0, 0],
+        "map_symbol_flags": [14, 14, 0],
         "map_wall_states": [0, 0, 7],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
@@ -20022,7 +20086,7 @@
         "scene_played_flags": [13, 3, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [107, 956, 105],
+      "unnamed": [93, 942, 105],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -20046,6 +20110,7 @@
         "floor_object_types": [0, 0, 1],
         "gem_found": [1, 0, 0],
         "gem_gate_states": [1, 1, 0],
+        "map_symbol_flags": [8, 8, 0],
         "map_wall_states": [0, 0, 1],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
@@ -20055,7 +20120,7 @@
         "scene_played_flags": [13, 1, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [84, 1022, 90],
+      "unnamed": [76, 1014, 90],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -20067,9 +20132,10 @@
       "globals": {
         "field_encounter_column": [0, 2, 0],
         "field_mode": [6, 0, 0],
+        "map_symbol_flags": [12, 12, 0],
         "scene_played_flags": [1, 0, 0]
       },
-      "unnamed": [31, 98, 50]
+      "unnamed": [19, 86, 50]
     },
     "MP315.BIN": {
       "id": 19246,
@@ -20079,10 +20145,11 @@
         "field_current_map": [7, 0, 0],
         "field_encounter_column": [0, 2, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "map_wall_states": [0, 0, 2],
         "scene_played_flags": [4, 0, 0]
       },
-      "unnamed": [13, 508, 39]
+      "unnamed": [9, 504, 39]
     },
     "MP316.BIN": {
       "id": 19265,
@@ -20125,6 +20192,7 @@
         "gem_found": [1, 0, 0],
         "gem_gate_states": [2, 1, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [6, 6, 0],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
         "object_pictures": [0, 0, 4],
@@ -20135,7 +20203,7 @@
         "scene_played_flags": [1, 3, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [93, 677, 48],
+      "unnamed": [87, 671, 48],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -20216,9 +20284,10 @@
         "field_current_place": [4, 0, 0],
         "field_minimap_pieces": [0, 0, 4],
         "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [1, 0, 0]
       },
-      "unnamed": [16, 250, 40]
+      "unnamed": [14, 248, 40]
     },
     "MP326.BIN": {
       "id": 19381,
@@ -20553,6 +20622,7 @@
         "gem_found": [1, 0, 0],
         "gem_gate_states": [2, 1, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [4, 4, 0],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
         "object_pictures": [0, 0, 4],
@@ -20562,7 +20632,7 @@
         "scene_played_flags": [1, 3, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [132, 574, 56],
+      "unnamed": [128, 570, 56],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -20670,9 +20740,10 @@
         "field_current_place": [2, 0, 0],
         "field_minimap_pieces": [0, 0, 2],
         "field_mode": [4, 0, 0],
+        "map_symbol_flags": [8, 8, 0],
         "scene_played_flags": [3, 1, 0]
       },
-      "unnamed": [24, 281, 40]
+      "unnamed": [16, 273, 40]
     },
     "MP384.BIN": {
       "id": 19852,
@@ -20706,9 +20777,10 @@
         "field_minimap_pieces": [0, 0, 2],
         "field_mode": [2, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "scene_played_flags": [3, 1, 0]
       },
-      "unnamed": [13, 168, 24]
+      "unnamed": [9, 164, 24]
     },
     "MP388.BIN": {
       "id": 19883,
@@ -20718,9 +20790,10 @@
         "field_current_map": [4, 0, 0],
         "field_mode": [1, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0],
         "scene_played_flags": [2, 3, 0]
       },
-      "unnamed": [7, 235, 48]
+      "unnamed": [5, 233, 48]
     },
     "MP389.BIN": {
       "id": 19900,
@@ -20775,9 +20848,10 @@
         "field_current_map": [4, 0, 0],
         "field_mode": [4, 0, 0],
         "gem_gate_states": [1, 0, 0],
+        "map_symbol_flags": [8, 8, 0],
         "scene_played_flags": [1, 3, 0]
       },
-      "unnamed": [26, 705, 28]
+      "unnamed": [18, 697, 28]
     },
     "MP395.BIN": {
       "id": 19956,
@@ -20807,9 +20881,10 @@
       "instructions": 274,
       "globals": {
         "field_mode": [2, 0, 0],
-        "gem_gate_states": [2, 0, 0]
+        "gem_gate_states": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0]
       },
-      "unnamed": [11, 180, 72]
+      "unnamed": [7, 176, 72]
     },
     "MP440.BIN": {
       "id": 19999,
@@ -20853,10 +20928,11 @@
         "field_current_place": [4, 0, 0],
         "field_mode": [4, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [4, 4, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [4, 0, 0]
       },
-      "unnamed": [21, 172, 44]
+      "unnamed": [17, 168, 44]
     },
     "MP453.BIN": {
       "id": 20038,
@@ -20944,10 +21020,11 @@
         "field_current_place": [4, 0, 0],
         "field_mode": [3, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [2, 2, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [1, 0, 0]
       },
-      "unnamed": [16, 62, 24]
+      "unnamed": [14, 60, 24]
     },
     "MP477.BIN": {
       "id": 20139,
@@ -21038,10 +21115,11 @@
         "field_current_place": [4, 0, 0],
         "field_mode": [3, 0, 0],
         "map_bgm": [0, 0, 4],
+        "map_symbol_flags": [2, 2, 0],
         "place_bgm": [0, 0, 4],
         "scene_played_flags": [1, 0, 0]
       },
-      "unnamed": [16, 80, 40]
+      "unnamed": [14, 78, 40]
     },
     "MP496.BIN": {
       "id": 20253,
@@ -21343,11 +21421,17 @@
         "field_current_map": [19, 0, 0],
         "field_mode": [5, 0, 0],
         "field_symbol_pictures": [0, 0, 2],
+        "map_symbol_facings": [0, 2, 0],
+        "map_symbol_flags": [6, 8, 0],
+        "map_symbol_hints": [0, 2, 0],
+        "map_symbol_kinds": [2, 0, 0],
+        "map_symbol_start_x": [2, 0, 0],
+        "map_symbol_start_y": [2, 0, 0],
         "map_wall_states": [0, 0, 7],
         "scene_over_screen": [1, 0, 0],
         "scene_played_flags": [7, 1, 0]
       },
-      "unnamed": [38, 538, 96]
+      "unnamed": [26, 526, 96]
     },
     "MP704.BIN": {
       "id": 20765,
@@ -21399,6 +21483,7 @@
         "floor_object_types": [0, 0, 3],
         "gem_found": [2, 0, 0],
         "gem_gate_states": [3, 1, 0],
+        "map_symbol_flags": [8, 8, 0],
         "object_fade_times": [0, 0, 2],
         "object_next_kinds": [0, 0, 11],
         "object_pictures": [0, 0, 4],
@@ -21408,7 +21493,7 @@
         "scene_played_flags": [3, 5, 0],
         "system_mode": [1, 0, 0]
       },
-      "unnamed": [95, 291, 124],
+      "unnamed": [87, 283, 124],
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -21429,10 +21514,11 @@
       "globals": {
         "field_current_map": [4, 0, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "map_wall_states": [0, 0, 2],
         "scene_played_flags": [4, 1, 0]
       },
-      "unnamed": [14, 262, 142]
+      "unnamed": [10, 258, 142]
     },
     "MP714.BIN": {
       "id": 20836,
@@ -21441,10 +21527,11 @@
       "globals": {
         "field_current_map": [2, 0, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "map_wall_states": [0, 0, 1],
         "scene_played_flags": [5, 3, 0]
       },
-      "unnamed": [13, 273, 119]
+      "unnamed": [9, 269, 119]
     },
     "MP715.BIN": {
       "id": 20847,
@@ -21453,10 +21540,11 @@
       "globals": {
         "field_current_map": [4, 0, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "map_wall_states": [0, 0, 2],
         "scene_played_flags": [4, 1, 0]
       },
-      "unnamed": [14, 112, 52]
+      "unnamed": [10, 108, 52]
     },
     "MP716.BIN": {
       "id": 20858,
@@ -21465,9 +21553,10 @@
       "globals": {
         "field_current_map": [2, 0, 0],
         "field_mode": [2, 0, 0],
+        "map_symbol_flags": [4, 4, 0],
         "scene_played_flags": [5, 2, 0]
       },
-      "unnamed": [12, 135, 52]
+      "unnamed": [8, 131, 52]
     },
     "MP721.BIN": {
       "id": 20871,
@@ -21804,10 +21893,11 @@
         "field_current_place": [1, 0, 0],
         "field_minimap_pieces": [0, 0, 1],
         "field_mode": [3, 0, 0],
+        "map_symbol_flags": [6, 6, 0],
         "map_wall_states": [0, 0, 2],
         "scene_played_flags": [1, 0, 0]
       },
-      "unnamed": [22, 445, 54]
+      "unnamed": [16, 439, 54]
     },
     "MP793.BIN": {
       "id": 21236,
@@ -21829,6 +21919,7 @@
         "field_mode": [8, 0, 0],
         "field_x": [4, 0, 0],
         "field_y": [4, 0, 0],
+        "map_symbol_flags": [16, 16, 0],
         "message_window_alpha": [1, 0, 0],
         "message_window_alpha_cg": [1, 0, 0],
         "message_window_colour": [1, 0, 0],
@@ -21843,7 +21934,7 @@
         "system_mode": [7, 4, 0],
         "system_next_mode": [0, 4, 0]
       },
-      "unnamed": [71, 417, 53]
+      "unnamed": [55, 401, 53]
     },
     "MP794.BIN": {
       "id": 21252,
@@ -21920,54 +22011,60 @@
       "fingerprint": "sha256:ccd08bcfa4d528819b59368cb351136c1793b9d4b73bb04439c66d4153f9e3ca",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MP808.BIN": {
       "id": 21371,
       "fingerprint": "sha256:ce6733a13c8f6ef539779862289a2522c3e51637506d764fee26f2079a1d56e3",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MP809.BIN": {
       "id": 21375,
       "fingerprint": "sha256:d1a93e775111ce8d2a5dfd731518f5eb3da6ce91b015d7565bbd37e1f4654fa6",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MP810.BIN": {
       "id": 21379,
       "fingerprint": "sha256:61d513f68546f2e845400f012b79ab2eb36ec743a5dde0d5eada24553a2eb320",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MP811.BIN": {
       "id": 21383,
       "fingerprint": "sha256:dd6e6c9b33fce6340d7899dc53d861c272c61c8fc80a91391f9eb51795a60b44",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MP812.BIN": {
       "id": 21387,
       "fingerprint": "sha256:643d06df9870e13db03daa8b8865cb87b43151b4a36279d38f61bcbefeebe890",
       "instructions": 295,
       "globals": {
-        "field_mode": [1, 0, 0]
+        "field_mode": [1, 0, 0],
+        "map_symbol_flags": [2, 2, 0]
       },
-      "unnamed": [7, 248, 34]
+      "unnamed": [5, 246, 34]
     },
     "MPEV011.BIN": {
       "id": 17521,
@@ -21994,6 +22091,7 @@
         "map_origin_x": [0, 0, 7],
         "map_origin_y": [0, 0, 7],
         "map_place_ids": [0, 0, 4],
+        "map_symbol_flags": [2, 2, 0],
         "quad_alphas": [0, 0, 1],
         "quad_colours": [0, 0, 1],
         "scene_over_screen": [4, 3, 0],
@@ -22005,7 +22103,7 @@
         "system_mode": [10, 8, 0],
         "system_next_mode": [0, 8, 0]
       },
-      "unnamed": [70, 75, 23],
+      "unnamed": [68, 73, 23],
       "waits": {
         "mark-frame-yield": 1
       }
@@ -22886,6 +22984,12 @@
         "field_x": [14, 0, 0],
         "field_y": [14, 0, 0],
         "map_place_ids": [0, 0, 13],
+        "map_symbol_facings": [0, 8, 0],
+        "map_symbol_flags": [32, 40, 0],
+        "map_symbol_hints": [0, 8, 0],
+        "map_symbol_kinds": [8, 0, 0],
+        "map_symbol_start_x": [8, 0, 0],
+        "map_symbol_start_y": [8, 0, 0],
         "map_wall_states": [0, 0, 20],
         "scene_over_screen": [1, 1, 0],
         "scene_over_screen_flags": [0, 0, 1],
@@ -22895,7 +22999,7 @@
         "system_mode": [26, 14, 0],
         "system_next_mode": [0, 14, 0]
       },
-      "unnamed": [157, 179, 48]
+      "unnamed": [101, 123, 48]
     },
     "MPEV133.BIN": {
       "id": 17974,
@@ -23532,6 +23636,7 @@
         "map_origin_x": [0, 0, 18],
         "map_origin_y": [0, 0, 18],
         "map_place_ids": [0, 0, 5],
+        "map_symbol_flags": [2, 2, 0],
         "quad_alphas": [0, 0, 2],
         "quad_colours": [0, 0, 2],
         "scene_over_screen": [1, 1, 0],
@@ -23542,7 +23647,7 @@
         "system_mode": [10, 6, 0],
         "system_next_mode": [0, 6, 0]
       },
-      "unnamed": [28, 51, 12],
+      "unnamed": [26, 49, 12],
       "waits": {
         "mark-frame-yield": 2
       }
@@ -24986,6 +25091,12 @@
         "map_origin_x": [0, 0, 8],
         "map_origin_y": [0, 0, 8],
         "map_place_ids": [0, 0, 3],
+        "map_symbol_facings": [0, 5, 0],
+        "map_symbol_flags": [5, 5, 0],
+        "map_symbol_hints": [0, 5, 0],
+        "map_symbol_kinds": [5, 0, 0],
+        "map_symbol_start_x": [5, 0, 0],
+        "map_symbol_start_y": [5, 0, 0],
         "map_wall_states": [0, 0, 28],
         "object_fade_times": [0, 0, 4],
         "object_next_kinds": [0, 0, 10],
@@ -25002,7 +25113,7 @@
         "system_mode": [18, 12, 0],
         "system_next_mode": [0, 12, 0]
       },
-      "unnamed": [254, 234, 138],
+      "unnamed": [234, 219, 138],
       "waits": {
         "crossfade-surfaces": 2,
         "mark-frame-yield": 30
@@ -25141,6 +25252,7 @@
         "map_origin_x": [0, 0, 6],
         "map_origin_y": [0, 0, 6],
         "map_place_ids": [0, 0, 2],
+        "map_symbol_flags": [2, 2, 0],
         "object_fade_times": [0, 0, 4],
         "object_next_kinds": [0, 0, 22],
         "object_pictures": [0, 0, 8],
@@ -25153,7 +25265,7 @@
         "system_mode": [6, 2, 0],
         "system_next_mode": [0, 2, 0]
       },
-      "unnamed": [130, 69, 17],
+      "unnamed": [128, 67, 17],
       "waits": {
         "crossfade-surfaces": 2,
         "mark-frame-yield": 1
@@ -28039,6 +28151,12 @@
         "map_origin_x": [0, 0, 7],
         "map_origin_y": [0, 0, 7],
         "map_place_ids": [0, 0, 2],
+        "map_symbol_facings": [0, 4, 0],
+        "map_symbol_flags": [0, 4, 0],
+        "map_symbol_hints": [0, 4, 0],
+        "map_symbol_kinds": [4, 0, 0],
+        "map_symbol_start_x": [4, 0, 0],
+        "map_symbol_start_y": [4, 0, 0],
         "object_fade_times": [0, 0, 8],
         "object_next_kinds": [0, 0, 44],
         "object_pictures": [0, 0, 16],
@@ -28054,7 +28172,7 @@
         "system_mode": [8, 3, 0],
         "system_next_mode": [0, 3, 0]
       },
-      "unnamed": [262, 151, 26],
+      "unnamed": [250, 139, 26],
       "waits": {
         "crossfade-surfaces": 4,
         "mark-frame-yield": 5
@@ -29860,6 +29978,7 @@
         "map_origin_x": [0, 0, 7],
         "map_origin_y": [0, 0, 7],
         "map_place_ids": [0, 0, 3],
+        "map_symbol_flags": [2, 2, 0],
         "outfit_check_result": [2, 2, 0],
         "quad_alphas": [0, 0, 4],
         "quad_colours": [0, 0, 4],
@@ -29873,7 +29992,7 @@
         "system_next_mode": [0, 10, 0],
         "tutorial_id": [0, 2, 0]
       },
-      "unnamed": [67, 98, 28],
+      "unnamed": [65, 96, 28],
       "waits": {
         "mark-frame-yield": 4
       }
@@ -31919,6 +32038,9 @@
         "item_names": [0, 0, 2],
         "map_origin_x": [0, 0, 2],
         "map_origin_y": [0, 0, 2],
+        "map_symbol_count": [1, 0, 0],
+        "map_symbol_flags": [0, 0, 4],
+        "map_symbol_mobs": [0, 0, 1],
         "money_gp": [3, 3, 0],
         "object_effect_columns": [0, 0, 21],
         "object_effect_frames": [0, 0, 21],
@@ -31935,7 +32057,7 @@
         "system_mode": [6, 0, 0],
         "tutorial_id": [0, 1, 0]
       },
-      "unnamed": [358, 117, 27],
+      "unnamed": [357, 117, 22],
       "waits": {
         "mark-frame-yield": 8
       }
@@ -48859,13 +48981,15 @@
         "map_model_modes": [0, 0, 4],
         "map_model_values": [0, 0, 4],
         "map_models": [0, 0, 6],
+        "map_symbol_flags": [0, 0, 1],
+        "map_symbol_kinds": [0, 0, 2],
         "map_tile_pictures": [0, 0, 2],
         "map_tile_upper_pictures": [0, 0, 2],
         "mob_pictures": [0, 0, 2],
         "mob_speech_lines": [0, 0, 4],
         "party_leader": [2, 1, 0]
       },
-      "unnamed": [11, 7, 26]
+      "unnamed": [11, 7, 23]
     },
     "SETMATLIST.BIN": {
       "id": 21612,

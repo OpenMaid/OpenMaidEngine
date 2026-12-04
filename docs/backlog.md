@@ -1066,17 +1066,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     positions (`engine-re.md`, "Checked against native AGE (step 6, 2026-11-30)").
   - **Step 7 is done (2026-11-30):** 4.72's shell, settings and saves are checked against native and the profile
     writes (`engine-re.md`, "The shell, the settings and the saves"), and its `AGERC.DLL` map is ported
-    (`engine-re.md`, "AGE 4.72's AGERC map"). What is left:
-    - **封緘のグラセスタ's field symbols.** `_CalcSymParams` and its setters are ported from the code and tested on cases
-      worked out from it, and `FIELD.BIN`'s 36 bindings and set-up calls run, but no driven run has reached a
-      labyrinth on either target. Unchecked there: whether the DLL's rand (its own UCRT state, seed 1, per thread)
-      runs on one thread from start to exit, as the port's single state assumes (a Frida read of the VM thread's
-      `ptd+0x18` at two field entries, or a look-around kind's facings in a lockstep run, settles it); whether any map
-      has a land index of 200 or more or more than 200 walls, which read across the shared block of land limits and
-      wall-through kinds (the `LAINIT` and wall tables tell); and whether anything changes MXCSR on the VM thread
-      from round-to-nearest. FIELD's radius (`0x1d2518`) and its symbol tables (`0x778b9` to `0x77927`) have no names
-      in `vm-map/globals-fuukan.toml`. Done when a run with `rand-seed` reaches a labyrinth on both targets and the
-      symbols' cells agree over a minute of frames, or each difference is fixed or named.
+    (`engine-re.md`, "AGE 4.72's AGERC map"). Its field symbols were checked against native on the core loop sweep's
+    run of 2026-12-04 (`engine-re.md`, the same section's "Checked against native"), and FIELD's symbol slots and radius
+    are named (`map_symbol_*`, `field_clash_radius`).
   - **Step 9's export is done (2026-11-30):** `vm-map/entities-fuukan.toml` publishes 16 kinds (units, items, skills,
     cards, card combinations, formations, quests, places, arena matches and prizes, 魔王石, trade facts, the glossary,
     the character book, the rules book and the objectives) and the relations `given_in` (ADDINV), `added_in`
@@ -1111,10 +1103,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     with no point, and why, are in the points file's header. In the port, `port/fuukan-base-events.steps` checks the
     boot's events and the item's name at the title, then saves a new game and loads it, where the helper's gift raises
     `fuukan.experience.award`. What it leaves open:
-    - **The events not yet raised in play:** `fuukan.floor.loaded`, `fuukan.encounter.loaded`, `fuukan.party.loaded`
-      and `fuukan.shop.loaded`, and `fuukan.experience.award` from a battle's RESULT, with the shop's edited stock on
-      screen. No driven run has reached a labyrinth, a battle or the studio (step 7's field symbols item). Done when a
-      port run raises each and the studio's shop 1 shows three of ブラウザガ改.
+    - **The events not yet raised in play:** `fuukan.encounter.loaded` and `fuukan.shop.loaded`, with the shop's
+      edited stock on screen. `port/fuukan-base-events-play.steps` raises `fuukan.floor.loaded`,
+      `fuukan.party.loaded` and `fuukan.experience.award` from RESULT on the core loop's run (2026-12-04), whose one
+      battle is SC4000's, not a field symbol's: map 703's symbol walks the far bank of the river. Done when a port run
+      raises both, from a symbol's battle and the studio, and the studio's shop 1 shows three of ブラウザガ改.
     - **The on-demand tables without a part:** EVINIT's event CGs, CSINIT's standing pictures, PAINIT's battle packs,
       FSINIT's guest sorties, DUINIT's fixed battles, BTANINIT's battle effects, LOINIT's first battle logic, MZINIT's
       maze cells and COINIT's leader sprites have no event at their walks, so `fuukan.tables` refuses them, as it does
@@ -1124,8 +1117,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       read cells the registry does not name (G[0x85d93c], G[0x11bf3d]; G[0x85d939] and G[0x85d93b] are `item_in_work`
       and `item_count_in_work` since step 9's export), so the helper is `give_experience`. Done when those cells are
       named and a `give_item` through ADDINV is tested, or the guide says why not.
-  - **Step 8, the sweep (P4), has not started.** Done when the story is driven to its ending on both targets, with
-    each difference fixed or listed.
+  - **Step 8, the sweep (P4), started 2026-12-04** with the core loop: a new game through the prologue, the field
+    tutorial and 東ウストーヌ渓谷 to the battle at 谷底の川, won and back on the field, at the same VM positions on both
+    targets (`tools/drive/scenarios/fuukan-field-battle.steps`). Done when the story is driven to its ending on both
+    targets, with each difference fixed or listed.
 - **Onboard 天結いキャッスルマイスター (amayui, AGE 4.60B, catalog `S4IC450`, scripts `SYS4450`).** The user, 2026-11-29:
   "Let's onboard amayui and get it to P3/M3". The id is `amayui`, the install `games/amayui/` (`PROJECT-STRUCTURE.md`).
   It is the newest build taken in; the nearest supported one is 珊海王の円環's 4.48I. Work is on `feature/amayui`. It
