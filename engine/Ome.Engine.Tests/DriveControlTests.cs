@@ -97,6 +97,18 @@ public class DriveControlTests
                 return new JsonObject { ["result"] = "256" };
             };
         }
+        /// <summary>Each memory request's collect flag, and how many polls it takes to have its figures (null: never).
+        /// </summary>
+        public List<bool> MemoryRequests { get; } = [];
+        public int? MemoryPolls = 3;
+        public Func<JsonObject?> Memory(bool collect)
+        {
+            MemoryRequests.Add(collect);
+            int polls = 0;
+            return () => MemoryPolls is { } due && ++polls >= due
+                ? new JsonObject { ["collected"] = collect, ["managed"] = new JsonObject { ["live"] = 1024 } }
+                : null;
+        }
         public List<(string? Path, int Tolerance)> Diffs { get; } = [];
         public JsonObject ReferenceDiff(string? path, int tolerance)
         {
@@ -465,6 +477,29 @@ public class DriveControlTests
         var without = new FakeBackend { Capabilities = Array.Empty<string>() };
         Assert.Contains("'lua' is not supported",
             (string?)Run(new DriveDispatcher(without), without, """{"id":4,"op":"lua","code":"return 1"}""")["error"]);
+    }
+
+    [Fact]
+    public void MemoryIsAskedOnceAndPolledUntilItsFiguresAreReady()
+    {
+        // The memory step (memory check notes §9): the backend collects first when asked and answers a few frames later.
+        var backend = new FakeBackend { Capabilities = new[] { "memory" } };
+        var dispatcher = new DriveDispatcher(backend);
+        var read = Run(dispatcher, backend, """{"id":1,"op":"memory","collect":true}""");
+        Assert.True((bool)read["ok"]!);
+        Assert.True((bool)read["result"]!["collected"]!);
+        Assert.Equal(1024, (int)read["result"]!["managed"]!["live"]!);
+        Assert.NotNull(read["result"]!["elapsed_ms"]);
+        Assert.False((bool)Run(dispatcher, backend, """{"id":2,"op":"memory"}""")["result"]!["collected"]!);
+        Assert.Equal([true, false], backend.MemoryRequests);
+
+        backend.MemoryPolls = null;
+        Assert.Contains("no figures after 100 ms",
+            (string?)Run(dispatcher, backend, """{"id":3,"op":"memory","timeout_ms":100}""")["error"]);
+
+        var without = new FakeBackend { Capabilities = Array.Empty<string>() };
+        Assert.Contains("'memory' is not supported",
+            (string?)Run(new DriveDispatcher(without), without, """{"id":4,"op":"memory"}""")["error"]);
     }
 
     [Fact]

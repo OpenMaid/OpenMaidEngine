@@ -1,6 +1,7 @@
 """Plain tests for the game driver's platform-independent logic: steps, conditions, profiles, sandboxes, the
 protocol client and the step executor against a fake server (no game, Godot, Frida, Pillow or Windows needed)."""
 import json
+import os
 import re
 import socket
 import struct
@@ -122,6 +123,18 @@ def test_step_files():
             print("   ", error)
             runs = False
         check(runs, f"port/{path.name} parses and needs only port capabilities")
+    # The memory soak's scenarios (scenarios/memory/, tools/memory_soak.py) run on both targets.
+    memory_scenarios = sorted((HERE / "drive" / "scenarios" / "memory").glob("*.steps"))
+    check(bool(memory_scenarios), "memory soak scenario files exist")
+    for path in memory_scenarios:
+        try:
+            parsed = core.parse_steps(path.read_text(encoding="utf-8").splitlines())
+            core.check_capabilities(parsed, core.SHARED_CAPABILITIES, "shared subset")
+            shared = True
+        except core.DriveError as error:
+            print("   ", error)
+            shared = False
+        check(shared, f"memory/{path.name} parses and needs no target-only capability")
     # Geometry pairs (scenarios/geometry/, localization gate 12): each runs on its own install, so the two files differ
     # in offsets but must shoot the same pages under the same names for text_geometry_compare.py.
     geometry = HERE / "drive" / "scenarios" / "geometry"
@@ -853,6 +866,34 @@ def test_lua_step():
     check("result=256" in core.describe(results[0]), "describe shows what the chunk returned")
 
 
+def test_memory_step():
+    check(core.parse_step("memory").args == () and core.parse_step("memory collect").args == ("collect",),
+          "memory takes nothing or collect")
+    check(raises(core.parse_step, "memory compact", contains="nothing or collect"), "memory refuses another word")
+    check(core.step_capabilities(core.parse_step("memory collect")) == {"memory"}, "memory needs its capability")
+    check("memory" in native.CAPABILITIES, "native AGE has the memory step")
+
+    server = FakeServer(lambda request: {"ok": True, "result": {"collected": True, "managed": {"live": 3 << 20,
+                                                                                                  "committed": 5 << 20}}
+                                         if request.get("op") == "memory" else {}})
+    with tempfile.TemporaryDirectory() as directory:
+        with core.Client(server.port, "secret") as client:
+            client.hello["game_pid"] = os.getpid()      # the driver reads the process its hello names: this one
+            executor = core.Executor(client, core.Profile(points={}), Path(directory))
+            results = []
+            ok = executor.run(core.parse_steps(["memory collect"]), results.append)
+    sent = server.requests[1]
+    check(ok and sent["op"] == "memory" and sent["collect"] is True and sent["timeout_ms"] == 60000,
+          "memory sends collect and its timeout")
+    process = results[0].get("process") or {}
+    check(process.get("working_set", 0) > 0 and process.get("private", 0) > 0 and "virtual" in process,
+          "the driver reads the process from outside")
+    text = core.describe(results[0])
+    check("process=private=" in text and "managed_live=3.0MB" in text and "gc_committed=5.0MB" in text,
+          "describe shows the process and the managed heap")
+    check(core.process_memory(2**31 - 1) is None, "a process that cannot be read gives none")
+
+
 def test_settings_trailer():
     pairs = [("USEAPPDATAFOLDER", "1"), ("SAVEPATH", "Eushully\\姫\\SAVE")]
     strings = b"".join(key.encode("ascii") + b"\0" + value.encode("cp932") + b"\0" for key, value in pairs)
@@ -982,6 +1023,7 @@ def main():
     test_pictures_step()
     test_reference_diff_step()
     test_lua_step()
+    test_memory_step()
     test_settings_trailer()
     print("FAILURES:", len(FAILS))
     return 1 if FAILS else 0

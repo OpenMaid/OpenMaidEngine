@@ -65,6 +65,11 @@ public interface IDriveBackend
     /// <summary>Pose every 3D model at <paramref name="seconds"/> of its animation and hold its clock there, or let the
     /// clocks run again from there when null; returns the pin it replaced (capability "models").</summary>
     JsonObject ModelTime(double? seconds) => throw new DriveProtocolException("'model-time' has no implementation here");
+    /// <summary>The memory step (memory check notes §9; capability "memory"): with <paramref name="collect"/>, a full
+    /// compacting collection first. The returned poll gives the in-process figures once it has them (after a few
+    /// frames, so the front end's queued frees have run), and null until then. The driver adds the process's own
+    /// figures, which it reads from outside alike on both targets.</summary>
+    Func<JsonObject?> Memory(bool collect) => throw new DriveProtocolException("'memory' has no implementation here");
     /// <summary>The last position the game itself moved the cursor to since the previous call, if any.</summary>
     (int X, int Y)? TakeCursorWarp();
     /// <summary>Where the driven cursor is now, in native canvas pixels (the last pointer, click or warp).</summary>
@@ -303,6 +308,12 @@ public sealed class DriveDispatcher
                 if (tolerance is < 0 or > 255) throw new DriveProtocolException("tolerance is 0..255 per channel");
                 return Immediate(request, reply, () => _backend.ReferenceDiff(path, tolerance));
             }
+            case "memory":
+            {
+                RequireCapability("memory");
+                return new MemoryOperation(request, reply, _backend, nowMs, request.Bool("collect"),
+                    request.Int("timeout_ms", DefaultWaitTimeoutMs));
+            }
             case "lua":
             {
                 RequireCapability("lua");
@@ -535,6 +546,27 @@ public sealed class DriveDispatcher
             if (nowMs - startMs >= timeoutMs)
                 throw new DriveProtocolException($"lua: the chunk had not run after {timeoutMs} ms (the engine thread "
                                                  + "reached no instruction boundary or wait)");
+            return null;
+        }
+    }
+
+    /// <summary>The memory step: the backend collects at the first poll and answers once its figures are read.</summary>
+    private sealed class MemoryOperation(DriveRequest request, Action<string> reply, IDriveBackend backend, long startMs,
+                                         bool collect, int timeoutMs) : Operation(request, reply)
+    {
+        private Func<JsonObject?>? _poll;
+
+        public override JsonNode? Poll(long nowMs)
+        {
+            _poll ??= backend.Memory(collect);
+            if (_poll() is { } result)
+            {
+                Done = true;
+                result["elapsed_ms"] = nowMs - startMs;
+                return result;
+            }
+            if (nowMs - startMs >= timeoutMs)
+                throw new DriveProtocolException($"memory: no figures after {timeoutMs} ms");
             return null;
         }
     }

@@ -1233,12 +1233,10 @@ public partial class Main : Godot.Control
     // Reports (from the main thread) the call-scripts the VM executed as nested subroutines this run.
     private void ReportSubroutines()
     {
-        var ids = new List<long>();
-        while (_trace.CallScripts.TryDequeue(out var id)) ids.Add(id);
-        if (ids.Count == 0) { GD.Print("[subroutines] none dispatched on this path"); return; }
-        var distinct = new List<string>();
-        foreach (var id in ids) { var h = "0x" + id.ToString("x"); if (!distinct.Contains(h)) distinct.Add(h); }
-        GD.Print($"[subroutines] {ids.Count} call-scripts executed as nested frames ({distinct.Count} distinct: {string.Join(", ", distinct)})");
+        var (count, ids) = _trace.CallScripts;
+        if (count == 0) { GD.Print("[subroutines] none dispatched on this path"); return; }
+        var distinct = ids.Select(id => "0x" + id.ToString("x"));
+        GD.Print($"[subroutines] {count} call-scripts executed as nested frames ({ids.Length} distinct: {string.Join(", ", distinct)})");
     }
 
     private string DefaultPageMapPath(string scene)

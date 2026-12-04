@@ -34,9 +34,12 @@
   <!-- The release form (tools/publish_engine.py, which passes -p:PublishAot=true): one NativeAOT library, OME.dll or
        OME.so, that Godot loads from its data folder when the folder holds no .NET runtime (docs/platform-portability.md,
        "Fewer files in a package"). Godot's script lookup reads GodotSharp's and this assembly's metadata, so the
-       trimmer keeps both whole. -->
+       trimmer keeps both whole. EventSource support keeps EventPipe and the diagnostic server in the library, so
+       dotnet-counters attaches to a release; it costs 1.3 MB of a 52 MB library (memory check notes §2.2, 2026-12-04).
+       -->
   <PropertyGroup Condition="'$(PublishAot)' == 'true'">
     <NativeLib>Shared</NativeLib>
+    <EventSourceSupport>true</EventSourceSupport>
   </PropertyGroup>
   <ItemGroup Condition="'$(PublishAot)' == 'true'">
     <TrimmerRootAssembly Include="GodotSharp" />

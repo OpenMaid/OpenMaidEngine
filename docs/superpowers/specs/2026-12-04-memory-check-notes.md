@@ -1,9 +1,14 @@
 # The memory check: notes
 
 **Date:** 2026-12-04
-**Status:** notes and a plan, not a design. Nothing is accepted or built. One probe ran (§2), from a scratch script
-that is not committed. The user added the memory check to the pre-1.0 list on 2026-12-04 and asked for a plan first;
-the harness and any fix wait for their answers to §12.
+**Status:** notes and a plan, not a design. The user added the memory check to the pre-1.0 list on 2026-12-04 and
+asked for a plan first. One probe ran (§2.1), from a scratch script that is not committed. The user answered §12 the same
+day and left the plan to the agent. Since then, on `feature/memory-check`:
+- the `memory` drive step, the soak runner and labyrinth's scenarios are built (§9);
+- a release built locally has been measured on labyrinth's load cycle against native and the Debug run (§2.2);
+- the two growths it found are fixed (§6).
+
+The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
 Paths are relative to `age-reimpl/`.
 **The question:** how much memory does the port use next to native AGE on the same route, and does anything in it grow
@@ -18,23 +23,33 @@ user expects the port to have one too.
 
 - **Native AGE has a hard bound, and it is small.** Every installed `AGE.EXE` (all 13 games, and Kamidori's translated
   `age.exe`) is a 32-bit image without the large-address-aware flag: AGE can never address more than 2 GiB. On
-  天結いラビリンスマイスター's save and load it held flat at about 177 MB private across ten loads.
-- **The port, in a development run, used about ten times that.** On the same route it held 1.4 to 1.8 GB private, and
-  peaked at 1.9 GB. Private bytes rose about 22 MB a load over ten loads. No collection was forced, so this does not
-  yet show a leak. The managed heap's live size at its low points rose too, from 323 to 348 MB, and only a forced
-  collection can confirm or rule that out (§2).
-- **A development run overstates a release.** It runs Godot's editor binary and the Debug build under CoreCLR's JIT.
-  A release runs Godot's release template and one NativeAOT library. The release form must be measured before any
-  bound against native is set (§8).
-- **Most of the port's managed heap is one cache by design:** the decoded image cache's 256 MiB budget, in large-object
-  arrays (§6).
-- **The code has few unbounded collections that grow with play time,** and many bounded only by the content seen (§6).
-  The measured growth needs a forced collection and longer runs to tell the two apart (§5).
-- **The plan:** a `memory` drive step on both targets, a soak runner built from the probe, cycle scenarios for six
-  games, and deterministic tests for each suspect that is fixed (§9). The numeric soak stays a manual check before
-  releases until its noise is known (§10).
+  天結いラビリンスマイスター's save and load it held flat at 177 to 247 MB private over two runs under the driver, and
+  peaked at 320 MB.
+- **A release on the same route holds 1.19 GB private on Vulkan and 0.86 GB on Direct3D 12,** read after a forced
+  collection and flat over 20 loads. Its peaks were 1.45 and 1.18 GB.
+  - That is five times native on Vulkan and under four on Direct3D 12.
+  - Both are inside the user's bound: under 2 GiB, and well under ten times native (§8, §12).
+  - The figures are in `docs/platform-portability.md`, "Memory use"; how they were made is in §2.2.
+- **A player's run keeps more,** because the GC is not forced: 1.42 to 1.64 GB on Vulkan, peaking at 1.76 GB. That is
+  still under 2 GiB, but closer to it than anything else here.
+  - The excess is large-object garbage: decoded images and surfaces that only a full collection frees.
+  - Moving those pixels off the GC heap, and Direct3D 12, are the two big levers (§2.2).
+- **Nothing on that route leaked but two counts in the trace sink. Both are fixed,** with tests (§6):
+  - the call-script queue grew with every dispatch;
+  - the script stack kept the frames each load unwound, which also gave the page locator a wrong call stack after a
+    load.
+- **The Debug probe's 22 MB a load was the GC not collecting,** not a leak. A Debug run weighs what a release does
+  once both are collected.
+- **Most of the managed heap is pixels by design:** the decoded image cache (a 256 MiB budget) and the surfaces the
+  scripts make (§6).
+- **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
+  scenarios and EventSource in a release (§9).
+- **What is left:** the other routes of §7, each on both targets; the long runs at `speed 8`; and the user's choice on
+  Direct3D 12 as Windows' default. The numeric soak stays a manual check (§12).
 
-## 2. The probe (2026-12-04)
+## 2. What was measured
+
+### 2.1 The probe (2026-12-04)
 
 **What ran.** 天結いラビリンスマイスター (AGE 4.85Q, 1600 x 900) on both targets, one after the other, with `rand-seed 13`:
 - the setup: `labyrinth-save-load.steps` from the title to SN0000's page 5, saving on page 4 to slot 1;
@@ -80,6 +95,63 @@ Steady private bytes were 9.5 times native's (1,673 against 177 MB, the means ov
 
 The script and its output were left in the session group's shared notes folder (`memprobe/`), not in the repository.
 
+### 2.2 The release, native and the Debug run, with the soak runner (later on 2026-12-04)
+
+The figures are kept in `docs/platform-portability.md`, "Memory use"; this is how they were made, and what they mean.
+
+**The release, built locally.** `tools/build-windows-x64.sh` cross-builds on Linux, and this machine has no Windows
+export template, so the package was put together by hand into `build/export/memory-check/windows-x64/`, a disposable
+folder:
+1. `tools/publish_engine.py --runtime win-x64` built the NativeAOT library from the working tree (52 MB).
+2. Godot 4.7's console binary exported the pack alone, with `--headless --path godot --export-pack "Windows x86_64"
+   <folder>/OME.pck`, which needs no template.
+3. The release template, `OME.exe`, and `av_libglesv2.dll` came from an installed release of 2026-11-21, whose
+   `BUILD-INFO.json` names the same Godot 4.7.stable.mono template. They were copied; the install was not changed.
+4. `data_OME_windows_x86_64/` holds the publish and `build/native/win-x64`'s FFmpeg. That FFmpeg was built here with
+   MSVC, so its DLLs are larger than a release's.
+5. `drive.py port start --package` ran it, and its hello reported NativeAOT.
+
+The trace sink's fixes were published into the same folder afterwards, then the EventSource build (below).
+
+**What ran.**
+- 天結いラビリンスマイスター, `tools/drive/scenarios/memory/labyrinth-setup.steps` once, then `labyrinth-cycle.steps`
+  23 times (load slot 1 on page 4, step to page 5), with `memory collect` after each.
+- The summary leaves out the first three cycles.
+- Native and the release ran at the same time. The Debug run (Godot's editor binary, the JIT optimizer off), the
+  Direct3D 12 run (`--godot-arg=--rendering-driver --godot-arg=d3d12`) and the runs without a forced collection
+  (`--no-collect`) came after.
+
+**What it showed.**
+- **No growth in memory on that route.** Private bytes, the managed heap, Godot's objects and nodes, and handles and
+  GDI objects were flat once the warm-up was over. The first summary gave private bytes a least-squares slope of
+  +0.12 MB a load, all of it from one low reading at cycle 4. That is why the runner now reports the median slope.
+- **Two counts grew with every load:** the trace sink's call-script queue (+131) and its script stack (+5). Both are
+  fixed (§6). With the fixes, the Debug run and the release read 153 call-script ids and a stack of 3 after every load.
+- **A Debug run and a release weigh the same once collected:** 1,190 and 1,192 MB.
+- **Without forced collections the GC keeps 470 to 610 MB committed,** against 235 MB live. That made the release's
+  peak 1.76 GB. Most of it is large-object garbage (the decoded images and the surfaces), which only a full collection
+  frees.
+- **Vulkan's path holds about 330 MB more than Direct3D 12's** on this NVIDIA card (`platform-portability.md`, "Memory
+  use"). The launcher's `graphics_api = "d3d12"` already selects Direct3D 12, as a way past an overlay's crash. Making
+  it the default on Windows is a decision for the user.
+- **Godot's static memory monitor reads 0 in the release.** The editor binary reported 131 MB.
+
+**Diagnostics in a release (§12, question 4).**
+- The same publish with `EventSourceSupport=true` made a library of 53.34 MB, against 51.99 MB without it: 1.3 MB, or
+  2.6 %.
+- With it, `dotnet-counters collect` attached to the release and read `System.Runtime`'s counters: the GC heap by
+  generation, the committed memory, the working set and the collections. `dotnet-gcdump` attached too, but a
+  NativeAOT dump holds no type names, so it gives only totals.
+- The user had said yes if it is not a heavy add, so `godot/OME.csproj` sets `EventSourceSupport` in the release form.
+  A `--memory-log` flag was not built: the `memory` step reads a release in process already.
+
+**Levers for the footprint, measured or not, in the order they would pay:**
+1. **Direct3D 12 on Windows:** about 330 MB here (measured). On AMD and Intel it is not measured.
+2. **The decoded images and surfaces off the GC heap.** Freeing pixels when an image leaves the cache (native memory or
+   pooled arrays) would end most of the uncollected overhead, up to about 400 MB at the peak (inferred).
+3. **`GCConserveMemory`:** about 100 MB less in one run of eight loads (not established).
+4. **The decoded image cache's budget,** 256 MiB, of which this route used 122 MB.
+
 ## 3. How the runtimes are laid out
 
 **Native AGE.** One 32-bit process without the large-address-aware flag (read from each install's PE header,
@@ -97,13 +169,14 @@ editor binary loads (`tools/drive_port.py`, `build_command`); `--optimize` turns
 **The port, in a release.** The whole C# side, Godot's bindings included, is one NativeAOT library (`OME.dll`,
 `OME.so`) that Godot's release template loads through `godotsharp_game_main_init` (`platform-portability.md`, "Fewer
 files in a package"; `tools/build-windows-x64.sh` exports with `--export-release`). There is one GC here too, not two.
-- **No diagnostic server.** The library built on 2026-11-24 (`build/engine-publish/win-x64/OME.dll`) holds no
-  `dotnet-diagnostic` pipe name and no EventPipe code, and no project file sets `EventSourceSupport`. So
-  `dotnet-counters`, `dotnet-trace` and `dotnet-gcdump` cannot attach to a release. Reading memory from inside the
-  process works in both runtimes: `GC.GetGCMemoryInfo`, `GC.GetTotalMemory`, `Environment.WorkingSet`.
-- **No static memory figure, probably.** Godot's documentation says `Performance`'s static memory monitor is not
-  available in release builds, which are what a release exports. Its object, node, orphan-node and render-memory
-  monitors are. To confirm on a release.
+- **No diagnostic server, until 2026-12-04.** The library built on 2026-11-24 (`build/engine-publish/win-x64/OME.dll`)
+  holds no `dotnet-diagnostic` pipe name and no EventPipe code, and no project file set `EventSourceSupport`. So
+  `dotnet-counters`, `dotnet-trace` and `dotnet-gcdump` could not attach to a release. Since 2026-12-04, on
+  `feature/memory-check`, the release form sets it and `dotnet-counters` attaches (§2.2). Reading memory from inside
+  the process works in both runtimes: `GC.GetGCMemoryInfo`, `GC.GetTotalMemory`, `Environment.WorkingSet`.
+- **No static memory figure.** Godot's documentation says `Performance`'s static memory monitor is not available in
+  release builds, which are what a release exports, and a release read 0 for it on 2026-12-04 (§2.2). Its object,
+  node, orphan-node and render-memory monitors read as in a development run.
 
 **Native memory outside both heaps.** Godot (its renderer, the driver's memory; on a discrete GPU the textures are in
 video memory), the FFmpeg shim (`native/ome_movie_ffmpeg/`), GDI fonts and DCs (`engine/Ome.Engine.Text.Windows/`,
@@ -163,14 +236,26 @@ read again by hand). Three kinds:
 - **The trace sink's call-script queue** (`engine/Ome.Engine.Frontend/GodotTraceSink.cs`, `CallScripts`; checked).
   Every run makes the sink (`godot/Main.cs`, `new GodotTraceSink`), every call-script dispatch adds an entry, and only
   `ReportSubroutines` at the end of a run drains it. It is small per entry, but it never stops growing.
+  **Confirmed and fixed (2026-12-04):** the release's soak counted 131 more entries a load (§2.2). The sink now keeps
+  the count and each id once, which the game's scripts bound (`GodotTraceSinkTests`,
+  `CallScriptsKeepTheCountAndEachIdOnce`).
 - **The trace sink's script stack** (`_scripts`, same file). It is popped on `FrameExit`. A full load unwinds frames
   by `NumberedRestoreRequestedException`, which `RunFrame` does not catch before it emits `FrameExit`
   (`engine/Ome.Engine.Vm/VirtualMachine.cs`, `RunFrame`). The inference is that each load leaves names behind, which
-  would also make the locator's call stack wrong after a load. To confirm with the `memory` step.
+  would also make the locator's call stack wrong after a load. **Confirmed and fixed (2026-12-04):** the release's
+  soak counted five more names a load, the depth the load unwound (§2.2). A frame's depth on `FrameEnter` counts the
+  frames under it, so the sink now drops any name deeper than the new frame's place before it pushes. A halt by an
+  exception still leaves its stack for the failure's report (`GodotTraceSinkTests`,
+  `FramesALoadUnwoundWithoutExitsLeaveTheStackAtTheNextEnter`).
 - **The text history** (`engine/Ome.Engine/Model/AdvTextHistory.cs`, `_records`, `_entries`, `_lookupSpans`;
   checked). It has no cap. Op `0x85` or a load clears it, and op `0x9` keeps it. Native's history is also held in
   vectors (`engine-re.md`, the history rows), and whether native caps it has not been read. If it does not, the port
-  matches native here, and only the cost per record can differ.
+  matches native here, and only the cost per record can differ. **Measured (2026-12-04):** `engine-re.md` (the
+  History rows) records that op `0x85` clears both vectors at two sites in each of 143 ordinary ADV scripts, bounding
+  the history to the current ADV block, and the port does the same. On labyrinth's page 5 it held 77 records and 39
+  entries, the same after every load. A port record is a `sealed record` of about 250 bytes plus its text, against
+  native's 0x48 bytes and its string, so even a long block is some hundreds of KB. The user left the cap to the agent
+  (§12): no cap.
 - **A Lua session's views** (`engine/Ome.Scripting.Lua/LuaViews.cs`, `_views`): one per wrapped object, kept until the
   session ends at a scene reset. They grow within one long scene.
 - **A mod's `maid.state`**: bounded only when a save captures it. That is the backlog's "Nothing bounds a Lua mod's
@@ -240,10 +325,19 @@ of the agents' own; the scenarios are committed.
   proposal: run the first harness runs, take the spread of the live size over 20 cycles, and set the band at three
   times it. Fail when the slope over 200 cycles times 200 passes the band.
 - **Private bytes have no trend at `speed 8` over 200 cycles,** within the same kind of band, measured the same way.
+- **The first noise, measured on labyrinth (2026-12-04, §2.2):**
+  - Over 20 collected loads the release's private bytes stayed within 8 MB, one buffer caught by one reading, and the
+    Debug run's within 0.1 MB.
+  - The median slopes were +0.007 and -0.004 MB a load; native's private bytes varied by 22 MB.
+  - Every integer count held, once the trace sink was fixed, except handles: a few either way on both targets, and
+    falling more often than rising.
 
-**The bound against native.** For the same route at the same points:
-- **First measure a release**, built locally with `tools/build-windows-x64.sh`. The development run's 9.5 times
-  includes Godot's editor binary and the Debug build, and no bound should be set from it.
+**The bound against native.** For the same route at the same points. The user set it on 2026-12-04 (§12): an
+unmodded game's peak private bytes stay under 2 GiB, and its steady private bytes stay well under ten times native's;
+a modded game has no bound. The proposals below came before the answer.
+- **First measure a release.** It was built locally another way (§2.2): `tools/build-windows-x64.sh` cross-builds
+  on Linux. The development run's 9.5 times includes Godot's editor binary and the Debug build, and no bound should
+  be set from it.
 - **Proposed hard ceiling:** the port's peak private bytes stay under 2 GiB on every route. Native can never use
   more address space than that, so a player who runs native has never needed more. The development run peaked at
   1.9 GB, so this is not slack.
@@ -266,7 +360,8 @@ of the agents' own; the scenarios are committed.
 
 ## 9. Tooling, and where it lives
 
-Small pieces, in this order:
+Small pieces, in this order. Items 1 to 3 are built on `feature/memory-check` (2026-12-04), as described below except
+where a note says otherwise. The native agent's op `0x24a` counters (in item 1), and items 4 to 6, are not built.
 
 1. **A `memory [collect]` drive step on both targets** (capability `memory`). The step is defined in
    `tools/drive_core.py`, and documented in `docs/tools-reference.md` under "Game driver".
@@ -275,7 +370,8 @@ Small pieces, in this order:
      - It collects as §5 says and waits two frames.
      - It reads the process, the GC and Godot's monitors on the front end.
      - It reads the engine's counts on the engine thread. They come from one report method per owner: `Graphics`,
-       `TextManager`, `Scripting`, the script provider and the trace sink.
+       `TextManager`, `Scripting`, the script provider and the trace sink. (Built: the process is read by the driver
+       instead, from outside, from the pid in the session's hello, so both targets read it the same way.)
      - `GpuRetainedRenderer` reports its two caches itself.
    - **Native:** `tools/drive_native.py` reads the process as the probe did. The agent (`tools/drive/native-agent.js`)
      reads op `0x24a`'s counters where the build's addresses are known, which a new key in each drive profile
@@ -298,6 +394,9 @@ Small pieces, in this order:
 
 ## 10. Order of work
 
+Steps 1 and 3 are done, and step 2 is done but for the 200-cycle run (2026-12-04, §2.2). Step 5 is done for what
+labyrinth's route found.
+
 1. The `memory` step on the port, then on native.
 2. The soak runner and labyrinth's load cycle, run 20 and 200 times on the port and 20 on native, with a forced
    collection, to set the noise bands of §8.
@@ -306,26 +405,35 @@ Small pieces, in this order:
 5. Attribute and fix each growth, each fix with its deterministic test; or record it as accepted in the backlog.
 6. The results, the bands and the bound written down (§11), and the gate question settled.
 
-## 11. Where the results would go
+## 11. Where the results go
 
-The figures of each run (per route, per target, per release) would live in `docs/platform-portability.md`, in a new
-section "Memory use". That is where the package's sizes and start times are kept now. A design spec would replace
-these notes if the user accepts the plan.
+The figures of each run (per route, per target, per release) live in `docs/platform-portability.md`, section "Memory
+use", since 2026-12-04. That is where the package's sizes and start times are kept too. A design spec would replace
+these notes if the work grows into one.
 
-## 12. Questions for the user
+## 12. Questions for the user, and the answers
+
+Asked on 2026-12-04; the user answered the same day and left the rest of the plan to the agent.
 
 1. **The bound against native.** A hard ceiling (peak private bytes under native's 2 GiB on every route), a ratio
    (steady private bytes within four times native's), both, or a figure of your own, decided after the release is
    measured?
+   - **Answer:** ideally no more than 2 GiB for an unmodded game, and not something like 10 to 20 times native's
+     memory. A modded game has no promise ("the gloves are kinda off"). §8 takes these as the bound.
 2. **Gate or manual.** Deterministic tests in CI for each fix, plus a manual soak before releases (the
    recommendation), or a soak gate at the workspace level too?
+   - **Answer:** no CI check until we know what we are dealing with. The fixes' tests are ordinary engine tests; no
+     soak or memory figure is a gate.
 3. **`dotnet-gcdump`.** May I install it (Microsoft's .NET global tool, from NuGet) for heap snapshots in development
    runs? Without it, growth is attributed from the engine's own counts alone.
+   - **Answer:** yes, if it helps. Installed on 2026-12-04 (10.0.750501); what it showed is in §2.2.
 4. **Diagnostics in a release.** Should a release carry a way for a player to report memory? One way is a
    `--memory-log` flag writing §4's in-process figures. The other is EventPipe compiled into the NativeAOT library, so
    `dotnet-counters` attaches; it costs library size, which would be measured first.
+   - **Answer:** only if it is not a heavy add. The cost and the decision are in §2.2.
 5. **The text history.** If native turns out not to cap its history, should the port cap it anyway, where native
    would only grow?
+   - **Answer:** the agent's call. Native bounds it per ADV block and the port matches; it is small. No cap (§6).
 
 ## 13. Related backlog items
 

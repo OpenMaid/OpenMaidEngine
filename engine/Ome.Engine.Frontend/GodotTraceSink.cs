@@ -1,12 +1,10 @@
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using Ome.Engine.Diagnostics;
 
-// Frontend-side trace consumer. Runs on the VM background thread, so it just queues the dispatched
-// call-script ids; the main thread drains them (Godot drops GD.Print from background threads). This
-// replaced a host callback that reported each dispatch: subroutine visibility is now an
-// engine fact delivered over the trace seam.
+// Frontend-side trace consumer. Runs on the VM background thread, so it only notes the dispatched call-script ids; the
+// main thread reports them when the run ends (Godot drops GD.Print from background threads). This replaced a host
+// callback that reported each dispatch: subroutine visibility is now an engine fact delivered over the trace seam.
 //
 // A step is the event of every instruction, so recording one takes no lock and allocates nothing: the engine thread,
 // the only thread that emits, writes it into a ring and counts it, and a reader on another thread copies what it needs
@@ -32,7 +30,21 @@ public sealed class GodotTraceSink : ITraceSink
     { _locator = locator; _timeline = timeline; }
     // The page locator needs the exact script/offset even when the heavier timeline log is disabled.
     public bool TracingSteps => true;
-    public readonly ConcurrentQueue<long> CallScripts = new();
+    // The call-scripts dispatched this run: how many, and each id once in the order first seen. The ids are bounded by
+    // the game's scripts; a queue of every dispatch grew for as long as the session ran (memory check notes §6).
+    private readonly object _callScriptLock = new();
+    private readonly HashSet<long> _callScriptSeen = new();
+    private readonly List<long> _callScriptIds = new();
+    private long _callScriptCount;
+
+    /// <summary>The call-scripts dispatched this run: how many, and each id once, in the order first seen.</summary>
+    public (long Count, long[] Ids) CallScripts
+    {
+        get { lock (_callScriptLock) return (_callScriptCount, _callScriptIds.ToArray()); }
+    }
+
+    /// <summary>The scripts on the sink's own frame stack, for the memory step (memory check notes §6).</summary>
+    public int ScriptStackDepth { get { lock (_snapshotLock) return _scripts.Count; } }
     public void Emit(in TraceEvent e)
     {
         if (e.Kind == TraceEventKind.Step)
@@ -42,7 +54,11 @@ public sealed class GodotTraceSink : ITraceSink
         }
         if (e.Kind == TraceEventKind.CallScript)
         {
-            CallScripts.Enqueue(e.Id);
+            lock (_callScriptLock)
+            {
+                _callScriptCount++;
+                if (_callScriptSeen.Add(e.Id)) _callScriptIds.Add(e.Id);
+            }
             _timeline?.Event("call-script", new()
             {
                 ["id"] = $"0x{e.Id:x}", ["resolved_name"] = e.Name,
@@ -53,6 +69,11 @@ public sealed class GodotTraceSink : ITraceSink
             string[] callStack;
             lock (_snapshotLock)
             {
+                // A frame's depth counts the frames under it and itself (the root's is 1). A frame the VM left by an
+                // exception sent no exit: a load's restore unwinds the frames it replaces, and a halt every frame. So
+                // a name deeper than the new frame's place is one of those, gone; without this each load left its
+                // frames on the stack, which grew and gave the page locator a wrong call stack.
+                while (e.Depth >= 1 && _scripts.Count >= e.Depth) _scripts.Pop();
                 _scripts.Push(e.Name);
                 _script = e.Name;
                 callStack = CurrentCallStackLocked();

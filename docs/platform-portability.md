@@ -809,6 +809,47 @@ tools.
 Linux library. A Linux package is built with `tools/build-linux-x64.sh` on Linux or WSL, after
 `publish_engine.py --runtime linux-x64` there.
 
+## Memory use (measured 2026-12-04)
+
+How much memory the port uses next to native AGE on the same route, and whether it grows. The method, the tools, the
+suspects and each run's account are in the memory check notes
+(`superpowers/specs/2026-12-04-memory-check-notes.md`); this section keeps the figures, one table per route. The
+user's bound (notes §12): an unmodded game's peak private bytes under 2 GiB, and its steady private bytes well under ten
+times native's. A modded game has no bound.
+
+**天結いラビリンスマイスター, load a save and step one page** (`tools/drive/scenarios/memory/labyrinth-*.steps`,
+`tools/memory_soak.py`). The setup ran, then 23 cycles, each followed by a reading; the figures below cover cycles 4 to 23.
+Each port reading followed a full compacting collection; native has no collector. The machine was Windows 10 with an RTX
+4080 SUPER. Native ran under the driver, so its figures include Frida's agent.
+
+| | Native AGE | Release, Vulkan | Release, Direct3D 12 | Debug run, Vulkan |
+|---|---|---|---|---|
+| Private bytes, steady | 225 to 247 MB | 1,184 to 1,192 MB | 862 MB | 1,190 MB |
+| Slope (median, per load) | -0.05 MB | +0.007 MB | — | -0.004 MB |
+| Working set | 165 to 169 MB | 800 to 808 MB | 633 MB | 859 MB |
+| Peak private bytes | 317 MB | 1,452 MB | 1,178 MB | 1,471 MB |
+| Managed heap, live (large objects) | — | 235 MB (211 MB) | 235 MB | 227 MB (203 MB) |
+| Handles; GDI objects | 811 to 819; 30 | 803 to 815; 37 | 666; 34 | 933 to 955; 40 |
+| Times native's private bytes | 1 | 4.8 to 5.3 | 3.5 to 3.8 | 4.8 to 5.3 |
+
+- The Direct3D 12 column ran four cycles, without warm-up, which is why it has no slope. The launcher's `graphics_api = "d3d12"` selects that driver
+  (`superpowers/specs/2026-11-15-launcher-design.md`, §8.5). Godot's default on Windows is Vulkan.
+- An earlier native run of the same route, the notes' probe, held 177 MB. The cause of the difference is unknown.
+- **Without a forced collection the GC keeps more,** as a player's run does. The release with the trace sink's fixes, the
+  same setup and eight loads read without collecting: 1,420 to 1,637 MB private, 470 to 612 MB committed by the GC, and
+  a peak of 1,757 MB. One collection at the end brought it back to 1,197 MB. With `DOTNET_GCConserveMemory=5` the same
+  run read 1,307 to 1,544 MB, with a peak of 1,661 MB. That is one run each, so the difference is not yet established.
+- **A Debug run is no heavier than a release once collected.** The probe's 1.4 to 1.8 GB (the notes' §2) was the GC
+  not collecting, not the editor binary or the Debug build.
+- **Which driver is in use matters most.** At the same point, Vulkan's path had thirteen 32 MB private blocks (416 MB)
+  that Direct3D 12's had two of. A `VirtualQueryEx` walk read 1,153 MB of private commit on Vulkan, in 242
+  allocations, and 826 MB on Direct3D 12, in 133. Whether those blocks belong to the NVIDIA driver or to Godot's
+  allocator has not been read.
+- **What the managed heap holds:** pixels. On the large-object heap, a heap dump of the Debug run found seven arrays of
+  2000 x 2000 RGBA and seventeen of 1600 x 900 RGBA. Together they are the decoded image cache (122 MB, 23 images) and
+  the surfaces and render targets the scripts made (64 MB, which op `0x24a` counts as texture memory). Native keeps the
+  same pixels in Direct3D textures.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

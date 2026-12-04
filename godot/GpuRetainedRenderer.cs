@@ -113,6 +113,10 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         new(TextureBudgetBytes, (_, cached) => cached.Texture.Dispose());
     private readonly ByteBudgetCache<(long Tint, int Strength, BlendKind Blend), ShaderMaterial> _lerpMaterials =
         new(MaterialBudget, (_, material) => material.Dispose());
+
+    /// <summary>The two texture caches' use, for the memory step (memory check notes §4).</summary>
+    public (long Bytes, int Entries, long MaskBytes, int MaskEntries, int Materials) CacheUse
+        => (_textures.Bytes, _textures.Count, _maskTextures.Bytes, _maskTextures.Count, _lerpMaterials.Count);
     private readonly CanvasItemMaterial _alphaMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Mix };
     // A surface's blend shapes and levels of detail, none: Godot's binding makes a new array and dictionary for each
     // call that leaves them out, and their finalizers keep them past the youngest collection.

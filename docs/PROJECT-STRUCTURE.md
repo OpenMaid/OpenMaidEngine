@@ -251,6 +251,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   ├── live2d_check.py                     the Live2D check against a running native AGE 4.60B: its
     │   │                                       parameters and mesh points against Ome.Cli live2d-pose's
     │   ├── drive_mcp.py (+ test_drive_mcp.py)  MCP server: the driver's operations as five agent tools
+    │   ├── memory_soak.py (+ test_memory_soak.py)  the memory check's soak: a setup and N cycles on a
+    │   │                                       started target, `memory collect` after each, slopes
     │   ├── reference_diff_gate.py              validate.py full's `reference-diff` gate: the port through
     │   │                                       scenarios/port/<game>-reference-diff.steps, start to stop
     │   ├── drive/                              the driver's data: <game>.toml (points, sandbox settings,
@@ -258,7 +260,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   │                                       per AGE.EXE build), native-agent.js (Frida agent),
     │   │                                       scenarios/*.steps (replayable runs on both targets),
     │   │                                       scenarios/port/*.steps (port-only runs), scenarios/geometry/
-    │   │                                       (native-vs-port pairs of localization gate 12)
+    │   │                                       (native-vs-port pairs of localization gate 12),
+    │   │                                       scenarios/memory/ (the memory soak's setup and cycle
+    │   │                                       per game, both targets)
     │   ├── validate_opcode_table*.py           decode-coverage validators
     │   ├── movie-corpus-gate/                  C# full-corpus FFmpeg decode/lifecycle acceptance tool
     │   └── probe_*.py                          format reverse-engineering probes (historical)

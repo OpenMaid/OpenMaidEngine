@@ -196,6 +196,10 @@ public sealed partial class Graphics
         return (renderTargets, others);
     }
 
+    /// <summary>The decoded image cache's use, for the memory step (memory check notes §4): the bytes it holds, its
+    /// entries (a failed decode is an entry of 0 bytes) and its budget.</summary>
+    public (long Bytes, int Entries, long BudgetBytes) DecodedImageCacheUse => (_images.Bytes, _images.Count, _images.BudgetBytes);
+
     /// <summary>Op 0x20b: a clipped alpha/RGB fill of a surface.</summary>
     public void FillSurfaceRect(SurfaceRectFill fill)
     {

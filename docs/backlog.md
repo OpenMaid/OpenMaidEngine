@@ -737,16 +737,24 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
 ## Platform and project
 
-- **The memory check (pre-1.0; the user added it to the list on 2026-12-04).** Nothing has measured the port's memory
-  over a long session or against native AGE on the same route. A probe of 2026-12-04 loaded the same save ten times in
-  天結いラビリンスマイスター on both targets. Native held flat at about 177 MB private, inside the 2 GiB that a 32-bit AGE
-  can never pass. The port's Debug run held 1.4 to 1.8 GB and rose about 22 MB a load, with no collection forced. The
-  plan, the suspects read from the code and the questions for the user are in
-  `superpowers/specs/2026-12-04-memory-check-notes.md`. Done when:
-  - the user has answered its §12;
-  - the `memory` drive step and the soak runner are built;
-  - a release and every route of its §7 have been measured on both targets, with the results recorded;
-  - every growth found is fixed with a deterministic test, or accepted here.
+- **The memory check (pre-1.0; the user added it to the list on 2026-12-04).** The user's bound (2026-12-04): an
+  unmodded game under 2 GiB, and well under ten times native's memory.
+  - **Measured (2026-12-04).** A release built locally was measured on 天結いラビリンスマイスター's save and load.
+    After a forced collection it was flat over 20 loads, at 1.19 GB private on Vulkan and 0.86 GB on Direct3D 12,
+    against native's 177 to 247 MB.
+  - **A player's run keeps more,** since the GC is not forced: up to 1.76 GB on Vulkan.
+  - **Fixed on `feature/memory-check`, with tests:** the only growth, two counts in the trace sink. That branch also
+    built the `memory` drive step and the soak runner, and turned on EventSource in a release.
+  - The figures are in `platform-portability.md`, "Memory use". The plan, the method, the suspects and the user's
+    answers are in `superpowers/specs/2026-12-04-memory-check-notes.md`.
+  - Done when:
+    - every route of the notes' §7 has been measured on both targets, with the long run at `speed 8`, and recorded;
+    - every growth found is fixed with a deterministic test, or accepted here;
+    - the user has decided whether Direct3D 12 becomes Windows' default (the launcher's `graphics_api`), which saved
+      about 330 MB on this NVIDIA card. Whether Vulkan's extra 32 MB blocks are the driver's or Godot's allocator's is
+      not read.
+  - The footprint's other levers are in the notes' §2.2. The biggest is the decoded images and surfaces held on the GC
+    heap, whose garbage only a full collection frees.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,

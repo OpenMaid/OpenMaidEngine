@@ -44,7 +44,7 @@ from drive_core import DriveError  # noqa: E402
 
 AGENT = core.DATA / "native-agent.js"
 ENGINE_CTX_TOML = paths.VM_MAP / "engine-ctx.toml"
-CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models", "detach")
+CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models", "detach", "memory")
 QUIET_EVENTS = {"folder", "request", "activated", "foreground"}       # logged, but not sent to clients
 
 
@@ -396,8 +396,8 @@ class Win32(core.Windows):
             self.user32.ReleaseDC(hwnd, source)
         return Image.frombuffer("RGBX", (width, height), pixels, "raw", "BGRX", 0, 1).convert("RGB")
 
-    def kill_on_close_job(self, pid: int) -> int:
-        """Put pid in a job that the OS kills when this process's handle closes (any exit, including a crash)."""
+    def job_limits_type(self) -> Any:
+        """JOBOBJECT_EXTENDED_LIMIT_INFORMATION, which the kill-on-close job is made with and its peak is read from."""
         ctypes, wintypes = self.ctypes, self.wintypes
 
         class BASIC(ctypes.Structure):
@@ -412,6 +412,11 @@ class Win32(core.Windows):
                         ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
                         ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
 
+        return EXTENDED
+
+    def kill_on_close_job(self, pid: int) -> int:
+        """Put pid in a job that the OS kills when this process's handle closes (any exit, including a crash)."""
+        ctypes, EXTENDED = self.ctypes, self.job_limits_type()
         job = self.kernel32.CreateJobObjectW(None, None)
         if not job:
             raise DriveError(f"CreateJobObject failed ({ctypes.get_last_error()})")
@@ -428,6 +433,18 @@ class Win32(core.Windows):
         finally:
             self.kernel32.CloseHandle(process)
         return job
+
+    def job_peak(self, job: int) -> int | None:
+        """The peak commit of the job's process (PeakProcessMemoryUsed), for the memory step, or None when the job
+        cannot be queried. For AGE's one-process job it is the process's own peak commit; the daemon can still read it
+        after AGE has exited."""
+        ctypes, EXTENDED = self.ctypes, self.job_limits_type()
+        self.kernel32.QueryInformationJobObject.argtypes = [self.wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                                            self.wintypes.DWORD, ctypes.c_void_p]
+        info = EXTENDED()
+        if not self.kernel32.QueryInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info), None):
+            return None
+        return int(info.PeakProcessMemoryUsed)
 
 
 _WIN32: Win32 | None = None
@@ -953,6 +970,11 @@ class Daemon:
         for resid, offset, draws in sorted(drawn["sites"], key=lambda site: (self.script_name(site[0]), site[1])):
             sites[f"{self.script_name(resid)}@{offset:#x}"] = draws
         return {"seed": seed, "previous_seed": drawn["seed"], "draws": drawn["draws"], "sites": sites}
+
+    def op_memory(self, request: dict[str, Any]) -> dict[str, Any]:
+        """The memory step (memory check notes §9). AGE has no collector, so ``collect`` changes nothing; the driver reads
+        the process itself. The daemon adds the peak its kill-on-close job kept (none when it attached)."""
+        return {"collected": False, "job_peak_private": win32().job_peak(self.job) if self.job else None}
 
     def op_model_time(self, request: dict[str, Any]) -> dict[str, Any]:
         seconds = request.get("seconds")
