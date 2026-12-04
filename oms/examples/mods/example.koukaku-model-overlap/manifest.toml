@@ -1,0 +1,9 @@
+omp = 1
+id = "example.koukaku-model-overlap"
+name = "魔導巧殻 overlapping models"
+version = "1.0.0"
+description = "Makes the debug menu's システム test lay its 25 models of EF001.X 25 units apart, so they overlap in depth as FIELD's effects do."
+
+[game]
+profile = "koukaku"
+target = "native"

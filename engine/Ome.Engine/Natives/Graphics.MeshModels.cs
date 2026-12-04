@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Ome.Engine.Devices;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
@@ -62,6 +63,7 @@ public sealed partial class Graphics
     // One model's turn (gfx_model_draw_at_handle): an empty slot is skipped silently, nothing advanced; otherwise the
     // slot's clock moves by the frame's delta (mesh_slot_advance_time@0x489e30), or takes the drive step's pin, and the
     // model is posed and drawn.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool LowerMeshModel(long handle, MeshModelRenderState model, List<FrameItem> items)
     {
         if (!_scene3D.Meshes.TryGetValue(model.Slot, out Scene3DMesh mesh) || mesh.Hierarchy is not { } slot)
@@ -117,6 +119,7 @@ public sealed partial class Graphics
     // model's colour (mesh_material_apply_draw_colors@0x475290), draws its triangles with its texture. Direct3D lights
     // each vertex (§2.5): the emissive, the ambient (the diffuse) times op 0x32d's colour, and the diffuse times each
     // directional light, with the normal through the inverse transpose of the world, not renormalized.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void DrawMeshContainer(XModelMesh mesh, Matrix4x4 world, Matrix4x4 viewProjection, Vector3 ambient,
                                    Vector4 color, Scene3DHierarchy slot)
     {

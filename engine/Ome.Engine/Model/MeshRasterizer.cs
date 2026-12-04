@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Ome.Engine.Devices;
 
 namespace Ome.Engine.Model;
@@ -25,6 +26,11 @@ public readonly record struct MeshCorner(Vector4 Clip, Vector4 Color, Vector2 Te
 /// </remarks>
 public sealed class MeshRasterizer
 {
+    // The per-triangle and per-pixel methods, and the lowering's per-model and per-vertex ones, are compiled
+    // optimized at once (AggressiveOptimization): under tiered compilation their first, unoptimized code made FIELD's
+    // first model frames cost 5 to 13 ms each for about 0.2 s
+    // (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §10.2).
+
     /// <summary>A cleared depth texel: D16's farthest.</summary>
     public const ushort FarDepth = 0xffff;
 
@@ -71,6 +77,7 @@ public sealed class MeshRasterizer
     /// screen; a covered pixel takes it where it passes the LESSEQUAL test. The triangles are those the polygon draws,
     /// already culled and clipped to 0 ≤ z ≤ 1, so either winding is drawn.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void WriteDepth(ReadOnlySpan<FramePolygonVertex> vertices, ReadOnlySpan<float> depths)
     {
         Span<Corner> corners = stackalloc Corner[3];
@@ -100,6 +107,7 @@ public sealed class MeshRasterizer
     /// rasterized. With <paramref name="texture"/> a fragment's colour is the texel's times the corner colour's, its
     /// alpha the texel's times theirs; without, the corner colour's.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Draw(in MeshCorner a, in MeshCorner b, in MeshCorner c, RgbaImage? texture, int cullMode)
     {
         _clipped.Clear();
@@ -138,6 +146,7 @@ public sealed class MeshRasterizer
     /// <summary>The model's image: the box of the pixels it drew, from (<paramref name="left"/>,
     /// <paramref name="top"/>), straight RGBA; null when it drew none. The rasterizer's own pixels are cleared for the
     /// next.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public RgbaImage? EndImage(out int left, out int top)
     {
         left = _left;
@@ -183,6 +192,7 @@ public sealed class MeshRasterizer
 
     // The part of the polygon in _clipped where inside(corner) ≥ 0 (Sutherland and Hodgman), each new corner's
     // attributes in proportion, as clip space interpolates linearly.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void ClipAgainst(Func<MeshCorner, float> inside)
     {
         _scratch.Clear();
@@ -205,6 +215,7 @@ public sealed class MeshRasterizer
     // One triangle's pixels. On a screen whose y runs down, a positive area is a clockwise winding; the cull mode keeps
     // or drops each winding, and a kept counter-clockwise triangle is turned round so its edge functions are positive
     // inside.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Fill(Span<Corner> corners, int cullMode, RgbaImage? texture, bool colour)
     {
         long area = Area(corners[0], corners[1], corners[2]);
@@ -263,6 +274,7 @@ public sealed class MeshRasterizer
     }
 
     // One fragment into the image by the blend.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Gather(int pixel, Vector4 shade)
     {
         int at = pixel * 4;
@@ -292,6 +304,7 @@ public sealed class MeshRasterizer
     }
 
     // The texel colour at a texture coordinate: bilinear, wrapped, texel centres at half-integers, 0 to 1.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Vector4 Sample(RgbaImage texture, Vector2 uv)
     {
         int width = texture.Width, height = texture.Height;

@@ -113,6 +113,10 @@ ran the same scenarios on native AGE.
   models and one drawn after them (`docs/engine-re.md`, "The models"). It targets `native`.
   `tools/drive/scenarios/koukaku-models-effects.steps` compares it with native AGE under `model-time`, and
   `tools/drive/scenarios/port/koukaku-debug-reference-diff.steps` compares the port's two renderers on it.
+- `example.koukaku-model-overlap` makes the same test load `EF001.X`, FIELD's corps effect, into all 25 models and lay
+  them 25 units apart instead of 200, so each is drawn against the depth the ones before it wrote, as a corps's ten
+  effects are in FIELD. It targets `native`. `tools/drive/scenarios/koukaku-models-overlap.steps` compares it with
+  native AGE under `model-time`.
 
 - `example.ladea-prologue-line` is 天秤のLa DEA。's first mod (`docs/modding/games/ladea.md`): a line before the first
   page of its opening scene (site 0xed5, the instruction that turns the tick presentation off), through `ladea.adv`.

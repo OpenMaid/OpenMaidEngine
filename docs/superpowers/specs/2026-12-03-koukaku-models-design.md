@@ -545,12 +545,13 @@ Built in the four milestones of §6, committed on `feature/koukaku-models`.
   |---|---|---|
   | `koukaku-models-debug.steps` (DEBUG's 25 models of `EF999.X`) | 0, 0.2, 0.45 | 0, 7, 3 |
   | `koukaku-models-effects.steps` (`EF001` to `EF010` and two polygons, through `example.koukaku-model-effects`) | 0.1, 0.25, 0.5, 1.5 | 4, 5, 8, 7 |
+  | `koukaku-models-overlap.steps` (25 of `EF001` over one another, through `example.koukaku-model-overlap`; §11) | 0.05, 0.1, 0.2 | 11, 11, 5 |
 
   Every differing pixel lies on a triangle's edge: one rasterizer covers the pixel's centre and the other does not, by
   less than a sub-pixel step (up to 89 levels there). Colour, lighting, texture, blend, the pose and the depth with the
-  polygons match elsewhere to the level. FIELD itself was not compared with native. Its models are `EF001` to `EF010`
-  under the camera and projection the test mod's shots use. A battle in FIELD was later driven on the port alone, for
-  its cost (§10).
+  polygons match elsewhere to the level. FIELD's models are `EF001` to `EF010` under the camera and projection the
+  test mod's shots use. A battle in FIELD was later driven on the port alone for its cost (§10), then on both targets
+  (§11).
 - **The renderers.** `port/koukaku-debug-reference-diff.steps`: the GPU renderer against the reference renderer, two
   pinned frames and one running, at most 2 levels apart.
 - **The cost.** An optimized build at DEBUG with the effects mod, 25 models moving: the frame turn (`pulse_ms`) 1.3 ms
@@ -645,8 +646,53 @@ The build draws one image a model, not one a run of models, for §3.4's reasons.
 - **Memory.** About 12.6 KB was allocated a frame at the median. In the model frames there were 13 gen-0 collections and
   3 gen-1, and none of gen 2.
 - **One burst.** Only 14 frames took over 4 ms, all in one burst of about 0.2 s, frames 28226 to 28248, with 10 models
-  each. Its cause was not identified: those frames were not shot, and the log does not record what the models covered.
-  It is drawing work, though, because textures decode when the mesh loads, not in the walk.
+  each. They were the run's first frames with models. The same ten models cost 5 to 8 ms a frame (13.4 ms the first),
+  then 0.42 ms from frame 28248, with nothing else changed; textures decode when the mesh loads, not in the walk.
+  That is .NET's tiered compilation: a method runs unoptimized code first, and is compiled optimized only after enough
+  calls.
+- **The burst fixed.** The rasterizer's per-pixel and per-triangle methods, and the lowering's per-model and per-vertex
+  ones, are now compiled optimized at once (`MethodImplOptions.AggressiveOptimization`). Measured again on the same
+  route, over a battle's first 20 seconds:
+  - The first 25 frames with models cost 1.53 ms on average, against 3.92 ms. The 5 to 8 ms frames are gone; the first
+    frame alone still takes 11.9 ms, likely the methods' compilation.
+  - Over the same 1,189 frames after those, the median is 0.95 ms against 0.89 ms, within the two runs' spread: at 10
+    models 0.50 ms against 0.57, at 20 models 1.02 ms against 0.95. The optimized code gives up .NET's profile-guided
+    recompilation, and the measurement shows no cost from that.
+  - The overlap check of §11 gives the same pixel counts with it.
 
 **What it means.** A frame turn with FIELD's models stays near a millisecond, against a 10 ms frame. The one-image-a-run
 merge that §3.4 holds in reserve is not needed at this cost.
+
+## 11. FIELD against native (2026-12-03)
+
+Once the design was accepted, the user asked for a real FIELD battle on both targets, the shots compared and what
+differs fixed or explained.
+
+**The route.** Battle 1, as in §10.2, on both targets. Native AGE ran a scratch install with the exported `TITLE.BIN`
+of `example.koukaku-debug-menu` and the scratch mod's `DEBUGMAP.BIN`. Both reached the order screen and were set to
+A進軍. A script then clicked 戦闘開始 on both at once, answered the picture boxes on both, and shot both at the same
+times after the click, each target's model clock pinned by `model-time`.
+
+**What compares, and what does not.** The battle runs on the clock, not in steps, so the two runs drift. Units, sprites
+and their animation frames sit a few pixels or frames apart, and every shot differs in 8,500 to 23,000 pixels by more
+than 24 levels. A FIELD shot cannot be compared pixel for pixel. What the shots do show:
+
+- **At 0.3 s, corps 1's models draw nothing, on both targets.** Corps 1's ten effects are `EF001.X`. Its scale falls to
+  0.0001 from 0.267 s to the end of its loop at 0.367 s, in native's own D3DX (measured for §2). The port drew none of
+  their triangles there. The bright glow beside the leader's corps in native's shots at that time is not a model: the
+  port draws one there too, in another frame of its animation.
+- **At 0.1 s, the same models in the same places.** 6 and 8 seconds after the click, the port drew corps 1's ten
+  cylinders around x 93 to 245, y 407 to 540. Native's shots show the same cylinders there, a few pixels apart as the
+  units are.
+- **The picture boxes.** The debug corps' missing pictures raise the same SETUN, ORGANIZE and DRAWSTATUS boxes on
+  both targets. That is native's behaviour, not the port's.
+
+**What FIELD adds, checked in DEBUG.** FIELD draws a corps's ten effects within about 100 pixels. Each is tested
+against the depth the ones before it wrote: in the battle, the port's draw rejected up to 1,359 of one model's 2,190
+covered pixels. DEBUG's 25 models stand 200 units apart, so the checks of §9 never had that. A new example mod,
+`example.koukaku-model-overlap`, loads `EF001.X` into all 25 and lays them 25 units apart around the centre. Each
+model still turns by its place, as in FIELD. `koukaku-models-overlap.steps` compares it with native at 0.05, 0.1 and
+0.2 s: 11, 11 and 5 pixels more than 2 levels apart, of 921,600, as few as §9's.
+
+**Nothing to fix in the models.** The comparison found no difference that the models make. It surfaced one cost, the
+burst of §10.2, which is fixed.

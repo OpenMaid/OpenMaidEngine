@@ -249,7 +249,10 @@ that opens the same menu on native AGE.
 - システム's models are compared with native AGE, each pinned at one time of its animation by the driver's
   `model-time`: [koukaku-models-debug](../../../tools/drive/scenarios/koukaku-models-debug.steps) as the game has it, and
   [koukaku-models-effects](../../../tools/drive/scenarios/koukaku-models-effects.steps) with
-  [example.koukaku-model-effects](../../../oms/examples/mods/example.koukaku-model-effects/), which loads FIELD's effects.
+  [example.koukaku-model-effects](../../../oms/examples/mods/example.koukaku-model-effects/), which loads FIELD's
+  effects, and [koukaku-models-overlap](../../../tools/drive/scenarios/koukaku-models-overlap.steps) with
+  [example.koukaku-model-overlap](../../../oms/examples/mods/example.koukaku-model-overlap/), which draws 25 of
+  FIELD's corps effect over one another.
 
 ## Catalogs, scenes and saves
 
@@ -267,4 +270,5 @@ that opens the same menu on native AGE.
 | [example.koukaku-event-log](../../../oms/examples/mods/example.koukaku-event-log/) | a Lua mod that logs every event of `koukaku-base` with its fields, and gives one 転移の石 at each `koukaku.data.ready` through `give_item` |
 | [example.koukaku-battlefield-land](../../../oms/examples/mods/example.koukaku-battlefield-land/) | a data file with a battlefield map's part: map 98's cell at row 1, column 1 becomes 沼地 for its own 地面, at `koukaku.battlefield.loaded` |
 | [example.koukaku-model-effects](../../../oms/examples/mods/example.koukaku-model-effects/) | a script mod that makes the debug menu's システム test load FIELD's effect models, `EF001.X` to `EF010.X`, with two polygons at z 0 beside them; the [koukaku-models-effects](../../../tools/drive/scenarios/koukaku-models-effects.steps) scenario compares it with native AGE |
+| [example.koukaku-model-overlap](../../../oms/examples/mods/example.koukaku-model-overlap/) | a script mod that makes the debug menu's システム test draw its 25 models as `EF001.X`, FIELD's corps effect, 25 units apart, so each is drawn against the depth of the ones before it; the [koukaku-models-overlap](../../../tools/drive/scenarios/koukaku-models-overlap.steps) scenario compares it with native AGE |
 | [example.koukaku-debug-menu](../../../oms/examples/mods/example.koukaku-debug-menu/) | a script mod that opens the title's debug menu from Quit; the [koukaku-debug-events](../../../tools/drive/scenarios/port/koukaku-debug-events.steps) scenario plays 全体マップ with the two mods above, and the [koukaku-battle-award](../../../tools/drive/scenarios/port/koukaku-battle-award.steps) scenario 戦闘 with the event log |

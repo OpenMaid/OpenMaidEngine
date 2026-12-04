@@ -1,0 +1,33 @@
+# 魔導巧殻's 3D models drawn over one another, against native AGE 4.43B
+# (docs/superpowers/specs/2026-12-03-koukaku-models-design.md §9): example.koukaku-model-overlap makes the debug menu's
+# システム test (DEBUG.BIN) draw its 25 models of EF001.X 25 units apart, so each is tested against the depth the ones
+# before it wrote, as FIELD's effects are. model-time poses every model at one time of its animation on both targets
+# (EF001.X has collapsed from 0.267 s to its loop's end, 0.367 s), so the shots compare pixel for pixel. Measured
+# 2026-12-03: 11, 11 and 5 pixels more than 2 levels apart, of 921,600.
+# The port runs the two mods; native AGE runs a scratch install with their exported TITLE.BIN and DEBUG.BIN:
+#   OME-Tool omp export --output-dir build/games/koukaku/overlap-export --mod oms/examples/mods/example.koukaku-debug-menu --mod oms/examples/mods/example.koukaku-model-overlap --profile <profile>
+#   py -3.11 -X utf8 tools/native_scratch.py --game koukaku --name overlap --overlay build/games/koukaku/overlap-export/TITLE.BIN --overlay build/games/koukaku/overlap-export/DEBUG.BIN
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native start --exe build/games/koukaku/native-scratch-overlap/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game koukaku port start --mod oms/examples/mods/example.koukaku-debug-menu --mod oms/examples/mods/example.koukaku-model-overlap
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port run tools/drive/scenarios/koukaku-models-overlap.steps
+#   py -3.11 -X utf8 tools/drive.py --game koukaku native|port stop
+
+wait-state script=TITLE timeout=120
+settle timeout=20
+click title.quit                        # the debug menu
+wait 2
+settle timeout=20
+expect script=BUNKI
+click 640 615                           # システム
+wait-state script=DEBUG timeout=30
+wait 3
+model-time 0.05
+wait 1
+shot koukaku-overlap-0.05
+model-time 0.1
+wait 1
+shot koukaku-overlap-0.1
+model-time 0.2
+wait 1
+shot koukaku-overlap-0.2
+model-time off
