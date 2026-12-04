@@ -503,7 +503,8 @@ macOS x64 and macOS arm64. Builds use shared libraries, `$ORIGIN`/`@loader_path`
 targets, recorded source hashes and configure arguments, and no committed original-game data. Packaging
 automation is part of completing the backend, including the corresponding-source/configuration offer.
 
-The current movie ABI is version 3. Its position-seek entry point resets both independent demux/decoder
+The current movie ABI is version 4 (version 4 added the whole-file sound decoder for AGE 4.72's xWMA). Its
+position-seek entry point resets both independent demux/decoder
 pipelines before managed keyframe/audio preroll, so opcode `0x241` has the same bounded, synchronized behavior
 on every future native target rather than relying on a Windows-only DirectShow cursor.
 

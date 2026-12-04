@@ -50,35 +50,37 @@
     <Copy SourceFiles="$(ProjectDepsFilePath)" DestinationFiles="$(OmeDependencyList)" />
   </Target>
   <!-- The FFmpeg bundle beside a build, for runs from the build output. A release's NativeAOT publish leaves it out: the
-       release build scripts stage it in the data folder themselves (tools/build-*-x64.sh). -->
+       release build scripts stage it in the data folder themselves (tools/build-*-x64.sh). IfDifferent, not
+       PreserveNewest: the pinned SDK's libraries keep its archive's 1980 timestamps, so a newer-only copy never replaced
+       an older bundle already in the output. -->
   <ItemGroup Condition="'$(OmeNativeRid)' == 'win-x64' and '$(PublishAot)' != 'true'
                         and Exists('$(OmeNativeDirectory)\ome_movie_ffmpeg.dll')">
     <None Include="$(OmeNativeDirectory)\*.dll"
           Link="%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
     <None Include="$(OmeNativeDirectory)\FFmpeg-LICENSE.txt"
           Link="FFmpeg-LICENSE.txt"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
     <None Include="$(OmeNativeDirectory)\FFmpeg-SOURCE.txt"
           Link="FFmpeg-SOURCE.txt"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
   </ItemGroup>
   <ItemGroup Condition="'$(OmeNativeRid)' == 'linux-x64' and '$(PublishAot)' != 'true'
                         and Exists('$(OmeNativeDirectory)\libome_movie_ffmpeg.so')">
     <None Include="$(OmeNativeDirectory)\*.so*"
           Link="%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
     <None Include="$(OmeNativeDirectory)\FFmpeg-LICENSE.txt"
           Link="FFmpeg-LICENSE.txt"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
     <None Include="$(OmeNativeDirectory)\FFmpeg-SOURCE.txt"
           Link="FFmpeg-SOURCE.txt"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToOutputDirectory="IfDifferent"
+          CopyToPublishDirectory="IfDifferent" />
   </ItemGroup>
 </Project>

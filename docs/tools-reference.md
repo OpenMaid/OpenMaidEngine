@@ -409,11 +409,14 @@ The managed isolated probes load from `OME_FFMPEG_NATIVE_DIR` when set, then app
 `runtimes/<rid>/native` locations. Build the target shim before running the `FfmpegShim*` tests; no original-game
 movie is copied into the repository or native output. A target-aware `dotnet build godot/OME.csproj`
 stages the matching shim, five shared-library dependencies, and `FFmpeg-LICENSE.txt` beside `OME.dll`
-when the corresponding `build/native/win-x64/` or `build/native/linux-x64/` bundle exists.
+when the corresponding `build/native/win-x64/` or `build/native/linux-x64/` bundle exists. It copies each file
+whenever it differs from the one in the output (`IfDifferent`), not only when it is newer: the pinned SDK's libraries
+keep the archive's 1980 timestamps, so a newer-only copy left an older bundle in place.
 
-The current native movie ABI is version 3. In addition to sequential video/audio decode, it exposes a
+The current native movie ABI is version 4. In addition to sequential video/audio decode, it exposes a
 synchronous position seek for both independent demuxers; exact video-frame selection and audio trimming are
-performed by the managed decoder's preroll before normal paced delivery.
+performed by the managed decoder's preroll before normal paced delivery. Version 4 adds `ome_sound_decode`, which
+decodes a whole sound file (AGE 4.72's xWMA voices and BGM tracks) to 16-bit PCM.
 
 The corpus gate intentionally bypasses presentation waits: it validates video/audio decode compatibility and
 lifecycle, not wall-clock playback pacing or audible output. `--expected-count` makes additions, omissions, or profile changes explicit;
