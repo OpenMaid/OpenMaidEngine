@@ -1,4 +1,5 @@
 using Ome.Engine.Diagnostics;
+using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 
 public class PerformanceFrameLogTests
@@ -132,13 +133,44 @@ public class PerformanceFrameLogTests
 
             string[] lines = File.ReadAllLines(path);
             string[] header = lines[0].Split(',');
-            Assert.Equal(new[] { "turn_missed", "gc_collections", "gc_pause_ms", "gc_events" }, header[^4..]);
+            Assert.Equal(new[] { "turn_missed", "gc_collections", "gc_pause_ms", "gc_events", "load_collection" },
+                         header[^5..]);
             string[] second = lines[2].Split(',');
             Assert.Equal(header.Length, second.Length);
-            Assert.Equal("0", second[^4]);
-            Assert.True(long.Parse(second[^3]) >= 1);
-            Assert.Contains(":gen2:blocking", second[^1]);
-            Assert.DoesNotContain(',', second[^1]);
+            Assert.Equal("0", second[^5]);
+            Assert.True(long.Parse(second[^4]) >= 1);
+            Assert.Contains(":gen2:blocking", second[^2]);
+            Assert.Equal("", second[^1]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void NamesTheCollectionsAtALoadInTheNextRow()
+    {
+        // The engine thread records a collection at a load outside a frame turn; the next row names it, and the row
+        // after has none.
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            $"ome-perf-{Guid.NewGuid():N}.csv");
+        const long Mb = 1024 * 1024;
+        try
+        {
+            using (var log = new PerformanceFrameLog(path))
+            {
+                log.BeginFrame(1, 0, 1.0 / 60.0, "SC0000.BIN", 0, 0);
+                Task.Run(() => log.RecordLoadCollection(
+                    new LoadCollectionRecord(312.44, 41.06, 900 * Mb, 420 * Mb, 450 * Mb))).Wait();
+                log.EndFrame();
+                log.BeginFrame(2, 16, 1.0 / 60.0, "SC0000.BIN", 0, 0);
+                log.EndFrame();
+            }
+
+            string[] lines = File.ReadAllLines(path);
+            Assert.Equal("312.4:41.1:900>420:450", lines[1].Split(',')[^1]);
+            Assert.Equal("", lines[2].Split(',')[^1]);
         }
         finally
         {

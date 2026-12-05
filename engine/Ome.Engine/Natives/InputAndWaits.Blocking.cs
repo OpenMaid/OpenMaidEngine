@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Threading;
+using Ome.Engine.Hosting;
 
 namespace Ome.Engine.Natives;
 
@@ -12,41 +14,78 @@ namespace Ome.Engine.Natives;
 // and answers its frame turns, so the front end that holds it never waits on it. Every wait wakes on the frame signal,
 // which is what the front end sets for each of them. InputAndWaitsTests fails on a blocking call anywhere else in the
 // native; a zero timeout only polls and is allowed.
+//
+// The waits are also where a load ends (memory check notes §2.6): each starts by asking the collection at a load whether
+// the stretch since the engine thread last left a wait was one, before the wait's first frame turn presents.
 public sealed partial class InputAndWaits
 {
+    /// <summary>The collection at a load (memory check notes §2.6), or null for none: the headless runs and the tests
+    /// leave it out. Set before the engine thread starts.</summary>
+    public LoadCollection? LoadCollection { get; set; }
+
+    private long _leftWaitAt = Stopwatch.GetTimestamp();   // the engine thread's: when it last left a wait
+
     /// <summary>Block until <paramref name="handle"/> is set or <paramref name="timeoutMs"/> passes, then run the
     /// tick. A frame turn answered first returns at once, so the wait looks at its state before it blocks.</summary>
     private bool WaitAndTick(WaitHandle handle, int timeoutMs)
     {
-        if (ServeFrameTurn()) return handle.WaitOne(0);
-        bool signalled = Block(handle, timeoutMs);
-        PumpMessages();
-        _tick.Service(ParkedOnEffectWait);
-        ServeFrameTurn();
-        return signalled;
+        CollectAfterALoad();
+        try
+        {
+            if (ServeFrameTurn()) return handle.WaitOne(0);
+            bool signalled = Block(handle, timeoutMs);
+            PumpMessages();
+            _tick.Service(ParkedOnEffectWait);
+            ServeFrameTurn();
+            return signalled;
+        }
+        finally
+        {
+            _leftWaitAt = Stopwatch.GetTimestamp();
+        }
     }
 
     /// <summary>Block until one of <paramref name="handles"/> (the frame signal among them) is set or
     /// <paramref name="timeoutMs"/> passes, then run the tick.</summary>
     private int WaitAnyAndTick(WaitHandle[] handles, int timeoutMs = Timeout.Infinite)
     {
-        if (ServeFrameTurn()) return WaitHandle.WaitTimeout;
-        int index = WaitHandle.WaitAny(handles, timeoutMs);
-        PumpMessages();
-        _tick.Service(ParkedOnEffectWait);
-        ServeFrameTurn();
-        return index;
+        CollectAfterALoad();
+        try
+        {
+            if (ServeFrameTurn()) return WaitHandle.WaitTimeout;
+            int index = WaitHandle.WaitAny(handles, timeoutMs);
+            PumpMessages();
+            _tick.Service(ParkedOnEffectWait);
+            ServeFrameTurn();
+            return index;
+        }
+        finally
+        {
+            _leftWaitAt = Stopwatch.GetTimestamp();
+        }
     }
 
     /// <summary>A modal wait: block without running the tick.</summary>
     private bool WaitModal(WaitHandle handle, int timeoutMs)
     {
-        if (ServeFrameTurn()) return handle.WaitOne(0);
-        bool signalled = Block(handle, timeoutMs);
-        PumpMessages();
-        ServeFrameTurn();
-        return signalled;
+        CollectAfterALoad();
+        try
+        {
+            if (ServeFrameTurn()) return handle.WaitOne(0);
+            bool signalled = Block(handle, timeoutMs);
+            PumpMessages();
+            ServeFrameTurn();
+            return signalled;
+        }
+        finally
+        {
+            _leftWaitAt = Stopwatch.GetTimestamp();
+        }
     }
+
+    // A wait after a stretch of at least LoadCollection.LoadStretch without one: the collection runs here, before the
+    // wait's frame turn presents what the load drew.
+    private void CollectAfterALoad() => LoadCollection?.AtWait(_leftWaitAt);
 
     // Native run-state 0x400: op 0x21c's effect wait parks the interpreter (WaitForForegroundTransition holds its
     // graphics state for exactly that park). The tick runs the delayed starts under a statement block during it.

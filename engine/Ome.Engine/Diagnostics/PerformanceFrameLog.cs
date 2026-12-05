@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 
 namespace Ome.Engine.Diagnostics;
@@ -26,6 +28,8 @@ public sealed class PerformanceFrameLog : IDisposable
     private readonly long[] _lastKindIndex = new long[CollectionKinds.Length];
     private long _lastCollectionIndex;
     private TimeSpan _lastPause;
+    // The collections at a load since the last row (memory check notes §2.6), queued by the engine thread.
+    private readonly ConcurrentQueue<string> _loadCollections = new();
 
     public long FrameCount { get; private set; }
     public long RecompositeCount { get; private set; }
@@ -57,7 +61,7 @@ public sealed class PerformanceFrameLog : IDisposable
             "general_affine_layers,affine_layers,singular_layers,dynamic_layers,opaque_layers,alpha_layers," +
             "additive_layers,source_pixels,candidate_pixels,full_screen_layers,script,offset,opcode," +
             "present_script,present_offset,present_opcode," +
-            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes,model_ms,models_drawn,turn_missed,gc_collections,gc_pause_ms,gc_events");
+            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes,model_ms,models_drawn,turn_missed,gc_collections,gc_pause_ms,gc_events,load_collection");
     }
 
     public static long Timestamp() => Stopwatch.GetTimestamp();
@@ -129,6 +133,15 @@ public sealed class PerformanceFrameLog : IDisposable
     /// <summary>The engine thread did not start the frame turn before the front end's deadline: this frame shows no new
     /// drawing, and the turn's frame, if any, is drawn late.</summary>
     public void RecordTurnMissed() => _current.TurnMissed = true;
+
+    /// <summary>A collection at a load ended (memory check notes §2.6). Any thread: the engine thread calls it outside a
+    /// frame turn, and the next row names it as <c>STRETCH_MS:COLLECT_MS:HEAP_MB&gt;HEAP_MB:COMMITTED_MB</c>.</summary>
+    public void RecordLoadCollection(LoadCollectionRecord record)
+    {
+        const double Mb = 1024.0 * 1024.0;
+        _loadCollections.Enqueue(string.Create(CultureInfo.InvariantCulture,
+            $"{record.StretchMs:0.0}:{record.CollectMs:0.0}:{record.HeapBeforeBytes / Mb:0}>{record.HeapAfterBytes / Mb:0}:{record.CommittedAfterBytes / Mb:0}"));
+    }
     public void RecordMovies(long ticks) => _current.MovieTicks += ticks;
     public void RecordShouldRecomposite(long ticks) => _current.ShouldTicks += ticks;
     public void RecordPresentationReasons(int reasons)
@@ -244,6 +257,12 @@ public sealed class PerformanceFrameLog : IDisposable
         _current.Gen1 = GC.CollectionCount(1) - _current.Gen1Start;
         _current.Gen2 = GC.CollectionCount(2) - _current.Gen2Start;
         ReadCollections(_current);
+        if (!_loadCollections.IsEmpty)
+        {
+            var collections = new System.Collections.Generic.List<string>(1);
+            while (_loadCollections.TryDequeue(out string? collection)) collections.Add(collection);
+            _current.LoadCollection = string.Join(";", collections);
+        }
         Write(_current);
         FrameCount++;
         if (_current.Recomposited) RecompositeCount++;
@@ -368,7 +387,8 @@ public sealed class PerformanceFrameLog : IDisposable
         AppendTicks(b, f.GpuSpriteUpdateTicks); Append(b, f.GpuSpriteUpdateAllocatedBytes);
         AppendTicks(b, f.ModelTicks); Append(b, f.ModelsDrawn);
         Append(b, f.TurnMissed ? 1 : 0);
-        Append(b, f.GcCollections); Append(b, f.GcPauseMs); b.Append(f.GcEvents);
+        Append(b, f.GcCollections); Append(b, f.GcPauseMs); b.Append(f.GcEvents).Append(',');
+        b.Append(f.LoadCollection);
         _writer.WriteLine(b.ToString());
     }
 
@@ -431,5 +451,6 @@ public sealed class PerformanceFrameLog : IDisposable
         public long GcCollections;
         public double GcPauseMs;
         public string GcEvents = "";
+        public string LoadCollection = "";
     }
 }

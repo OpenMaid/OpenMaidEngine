@@ -401,6 +401,7 @@ public partial class Main : Godot.Control
         string textBackend = "auto";                     // --text-backend auto|gdi|portable
         string? histFile = null;                         // --trace-histogram <file>: op/call-site execution counts of the REAL run
         string? pageMapPath = null;                      // --page-map <jsonl>: override default build/games/<game>/page-map-SCxxxx.jsonl
+        bool loadCollection = true;                      // --no-load-collection: no collection at a load (memory check notes §2.6)
         for (int i = 0; i < userArgs.Length; i++)
         {
             if (userArgs[i] == "--scene" && i + 1 < userArgs.Length) scene = userArgs[i + 1];
@@ -436,6 +437,7 @@ public partial class Main : Godot.Control
                 textBackend = userArgs[i + 1].ToLowerInvariant();
             if (userArgs[i] == "--trace-histogram" && i + 1 < userArgs.Length) histFile = userArgs[i + 1];
             if (userArgs[i] == "--page-map" && i + 1 < userArgs.Length) pageMapPath = userArgs[i + 1];
+            if (userArgs[i] == "--no-load-collection") loadCollection = false;
             if (userArgs[i] == "--seed" && i + 1 < userArgs.Length)
             {
                 var kv = userArgs[i + 1].Split('=');
@@ -735,6 +737,11 @@ public partial class Main : Godot.Control
             WheelAdvanceBits = engineBuild.Rules.Input.WheelAdvanceBits,
             EffectSkipBits = engineBuild.Rules.Input.EffectSkipBits,
             WheelKeyDownAction = _catalog.StartupSettings.WheelKeyDownAction,
+            // A full, compacting collection where a load already froze the picture (memory check notes §2.6). _perf is
+            // read when one runs, on the engine thread; it is set below, before that thread starts.
+            LoadCollection = loadCollection && !_selftest
+                ? new LoadCollection(record => _perf?.RecordLoadCollection(record))
+                : null,
         };
         // The Auto delays come from SYS4REG.INI's [message] (the save native writes them back at shutdown).
         if (_saves.Settings is { } messageSettings) skipAndAuto.ReadSettings(messageSettings);
