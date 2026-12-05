@@ -262,7 +262,8 @@ that opens the same menu on native AGE.
   inside FIELD (`SETMAPDATA@0xd8`). 迷宮マップ１ does so on both targets; 迷宮マップ３ goes to the same block.
 - The four entries that start play set `debug_play_active`: the town then skips the SCJUMP chain (`TOWN@0xc6`), and no
   scene or tutorial marks itself seen.
-- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` picks nothing.
+- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 
 ## Catalogs, scenes and saves
 

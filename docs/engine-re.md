@@ -6415,6 +6415,41 @@ interpreter and `gfx_render_frame` repeatedly samples visible finite one-shot ch
 commands until dirty presentation state clears; `0x224` then clears the command queue. `0x20c` is a single
 explicit publication on the skip branch.
 
+**What op `0x224` ends (2026-12-05).** The queue is the transition map at the graphics manager's `+0x418`, keyed by
+command handle, which ops `0x223`, `0x24d` (the movie mask), `0x24f`, `0x250` and `0x251` fill and op `0x225` erases
+from.
+`retained_gfx_surface_command_composite@0x47fbc0` walks every entry on every frame, finished or not: it renders the
+entry's ranges into its target surface (render targets `0x24` and `0x25` for the alpha kind) and marks the range
+objects `0x10000`, which the main pass skips (`(flags & 0x10001) == 1`) and `gfx_render_frame` clears again
+(`0x482182`). So a finished transition keeps redrawing its target from the live ranges until op `0x224`
+(`gfx_op_0x224_clear_command_queue@0x417550` → `gfx_command_queue_clear@0x47cb10`) empties the map; from then on
+the target keeps its last frame and the range objects return to the main pass. The port keeps a transition's
+entry and composites its ranges live at the object that shows its target (the object bound to an alpha
+transition's target slot, a blur's or a pattern's command object), and its `0x224` does nothing. It drops a blur or
+pattern entry when its command object is erased and an alpha or movie-mask entry when its target slot is released.
+So the two differ only while an object that shows a target stays up past `0x224`.
+
+**No retail script shows a target past `0x224` (census, 2026-12-05).** Every queue site of ops `0x223`, `0x24d`,
+`0x24f`, `0x250` and `0x251` in the 13 supported games was read, with every `0x224` site:
+
+- *The ADV template.* Its scene scripts (`SC`, `SP`, `SG`, `SN`, `EX`, `HOSOKU` and the `DEBUGADV` copies) queue every
+  crossfade, pattern and blur with a layer's handle + 2 as the object that shows the target, the layer's handle
+  + 1 and handle as the ranges (the game's ADV handle array: Himegari `G 0x62455`, Kamidori `G 0xfd43b`,
+  Arterial `G 0x3fbad`, and so on). Each of its `0x224` sites, 3,014 in all, is followed by a loop over the
+  layers (0 to 7, 9, 11 or 16, covering every layer the effects use) that erases each layer's handle + 1 and
+  handle + 2 and releases their surfaces, with no frame turn between (`0x123df` in Himegari's `SC0000`).
+- *Movie masks.* Arterial's 56 and 魔導巧殻's 18 scene movie masks show their target at the mask's source + 1
+  (`43900`, `0xcea4`) and set a flag bit; the template's code after `0x224` erases the source and its display
+  under that bit in the same burst (Arterial's `SC0000@0xcca1`).
+- *Outside the ADV template* (FIELD, BTL, AIM, STAGECLEAR, RESULT, MENU, TOWN and the like, 48 sites): no script
+  runs `0x224`, and each erases the object that shows its target, or the range holding it, right after the
+  transition's `0x21c`, before it calls another script (Arterial's `ATTACK@0x15554` blur shows its target at
+  31000, which the erase of `30000`–`31999` at `0x1586f` takes).
+- *The exception.* Himegari's `DEBUG.BIN` runs `0x224` after two movie-mask tests (`0x153`, `0x1c5`), erases
+  their sources and leaves their displays (`0xb`, `0x15`) up, where native keeps the frozen frame. Only TITLE's
+  developer menu calls it (`TITLE@0x6cc`), after the op `0x1` exit at `TITLE@0x393`, so no retail run reaches it.
+  Arterial's `SETAGENT@0x15d` runs `0x224` after a colour fade and queues nothing.
+
 At the opening AE001D passage, native `0x125a6` rendered the preceding state, then both object binds plus
 mode-1 `0x203` and target `0x202` writes (`0xd5a/0xd63/0xd73/0xd8a`) completed in about 5 ms with **no render
 between them**. Their first composition was the following repeated `gfx_render_frame` loop at `0x21c`.
@@ -12717,8 +12752,58 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
     which parks the interpreter at run-state `0x400`, so native's tick starts the movie and renders as it would
     outside a block. The port does not withhold movie starts and lets presentation through while it parks, so it
     matches. Op `0x236`, whose `0x2000` modal service a block would withhold, is in no block in either game.
-  - **Not modelled.** The unused `0xd8` timer. Script launches run synchronously in the port.
-- **`0x21b`.** The value is stored, and op `0x247` reads it back. The port has no draw-mode-1 tick render gate.
+  - **Every supported game (2026-12-05).** The stub sweep repeated the scan over the 13 games' scripts. Blocks are
+    balanced in every script. Sleeps sit inside a block in Himegari (1,205), Verita (259), 戦女神ZERO (282), 天冥のコンキスタ
+    (191) and 天結いラビリンスマイスター (166), and the run-time rule above covers them. Movie starts sit inside a block
+    only in 創刻のアテリアル: 95 op `0x236` sites (TALENT, TALENTEFFECT, SHOWGIFT and their kin). At 88 of them nothing
+    waits before the block closes, so native starts the movie at the close and the port at its next frame turn, with
+    no frame between; the other 7 park at op `0x21c`, where native starts it as outside a block. The port, which
+    does not withhold movie starts, matches in practice. Op `0x20f`, the modal movie (run-state `0x2000`), is in no
+    block in any game.
+  - **Not modelled.** Script launches run synchronously in the port; op `0xd8`'s interrupt (封緘のグラセスタ's one
+    site) is serviced at an instruction boundary outside a block.
+- **`0x21b`.** The value is stored, and op `0x247` reads it back. The port has no draw-mode-1 tick render gate, and
+  it samples its frame clock at every frame turn where native samples it at four places (the outer tick while
+  `0x21b` is set or run-state `0x2400` is active, op `0x20c` outside a block, the outermost op `0x1f4` and op
+  `0x23c`). The gap is the backlog's "The frame clock is sampled at every frame turn, and op `0x21b` gates no render".
+  - **Native (2026-12-05).** The outer loop tests the flag at the top of every pass, and with nothing waiting it runs
+    one op a pass. So while the flag is set, AGE may draw a dirty scene between any two ops outside a block. While it
+    is clear, only these reach the screen: an explicit present (op `0x20c`), op `0x21c`'s park, a modal movie and the
+    legacy screen transitions, whose `screen_transition_tick@0x43a7a0` blits and presents its own frames each tick
+    under draw mode 1. Verita's 4.24N tests the flag at `0x41242e`, as /v2 does. The flag starts clear:
+    `scene_context_init_reset@0x40b3b0` clears it when the engine is built and at op `0x9`, so a boot runs with it
+    clear until a script sets it.
+  - **Kamidori's page turn.** The pages clear the flag after each text wait and set it again just before op `0x1f5`
+    closes the page's block (`SC2000@0xaf8` and `0xb1d`). In between, the page resets its text layouts and calls
+    `label_6cf0` outside the block, then opens the block, and nothing in that stretch waits (the census below).
+    Compared with `drive.py` (2026-12-05) on SC0000's third page (`SC0000@0xd88`), with one click and then a shot
+    about every 110 ms on both targets:
+    - both show the same screens in the same order: the old page, the next page's text partly revealed, then the full
+      page with its wait icon;
+    - no screen comes between them on either target;
+    - the settled frames are pixel-identical: seven wait-icon frames hash alike on both.
+
+    A stray frame shorter than the shot interval would not show.
+  - **Census (2026-12-05).** A walk starts from each `0x21b 0` site and from each game's boot script entry, and goes
+    on to the next nonzero `0x21b`. It follows jumps, value-switch cases, local calls and the input and timer
+    callbacks registered on the way, but not call-script. In all 13 games it finds stretches where the flag is clear
+    and the script waits outside a block:
+    - **Sleeps**, in the menus and screens the scripts draw themselves (BUNKI, HIDEWIN, HISTORY, MENU, SHOP,
+      GAMEOVER, CHARMEDIT, ALCHEMY and their kin). There are 4 such stretches in Kamidori, 魔導巧殻 and
+      天秤のLa DEA。, 19 in Himegari, and 28 in 戦女神ZERO and 封緘のグラセスタ.
+    - **Text waits.** One is Kamidori's page "没。" (`SC2100@0x2725`, the cut event ▼G2105). The others are HISTORY's
+      own text, in Kamidori and in every game from 魔導巧殻 on, 3 to 9 stretches each.
+    - **Op `0xd5`'s timed sequence**, in HISTORY's callbacks: 5 to 8 stretches in every game but 創刻のアテリアル,
+      天冥のコンキスタ and 天結いラビリンスマイスター.
+    - **A quick load** (op `0x1a1`) from the scenes' save menu, in 創刻のアテリアル and the games on later engines
+      (166 to 334 stretches). Whether a load restores the flag is not checked.
+    - **Waits that draw as on the port:** op `0x21c`'s park (2 to 303 stretches), the legacy screen transitions
+      (Himegari 3, Kamidori 2, Verita 6, 戦女神ZERO 62) and the message boxes of ops `0x144` and `0x1b4`.
+
+    During a sleep, a text wait or a timed sequence with the flag clear, native leaves the screen as the script last
+    presented it, and its frame clock stops; the port draws the scene at each frame turn. Whether a player sees a
+    difference depends on what changed since the script's last present, which the walk does not tell. The walk
+    takes every path, feasible or not, and was a one-off scratch script, not kept as a tool.
 
 ### VM value, array and call semantics relevant to compilation (2026-10-06)
 
@@ -13107,6 +13192,10 @@ The tables, by what native does:
 - **Op `0x64`** (`op_0x64_copy_inline_int_array@0x426b00`) tests neither its body offset nor its count: an offset
   outside the script's body, or a count past its end, halts. A count of 0 or less copies nothing.
 - **Op `0x60`**: a bound of zero writes 0 and throws 「RANDOMの最大値が0になっています．」 with flags `0x10005`.
+- **Op `0x141`** (`op_0x141_set_message_window_alpha@0x421f60`) writes `message:MesWinAlpha` only for a value
+  below 17, unsigned; any other value traces the getter's argument error, 「GetMesWinAの引数が不正です．」 (`0x571b34`),
+  and writes nothing. The port skipped no value until the stub sweep (2026-12-05); it now skips with that trace
+  (`MenuServicesTests`). The settings scripts that reach it (eight games, 3 to 5 sites each) keep the value in 0 to 16.
 - **Sound channels.** The sound manager has 13 channels (sound effects 0 to 9, BGM 11, voice 12); the sound
   effects' resource table has ten.
   - Op `0xb4` (`sfx_channel_load@0x482500`): the decoder refuses 13 and up (`sound_decode_channel`'s `dsReadSound`

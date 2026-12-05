@@ -104,8 +104,9 @@ now, statically, from methods 1–3. A *complete* map needs Frida for the tail. 
 label the ~dozen hottest globals first (biggest readability payoff), grow the rest on demand.
 
 **Partial map — BUILT (v1, refreshed 2026-07-22).** `tools/global_map.py` → `build/games/<game>/global-var-map.json`
-(all evidence) + `build/games/<game>/global-var-map.md` (labelled subset). It ingests `build/games/<game>/data/*.json`
-(name/desc/field bases), scans the 481-script corpus for each global's **access shape**
+(all evidence) + `build/games/<game>/global-var-map.md` (labelled subset). It ingests the `*INIT` extractions in
+`build/games/<game>/data/` saved under their own names (name/desc/field bases; since 2026-12-05 an experiment saved
+under another name is passed over, `tools-reference.md`), scans the 481-script corpus for each global's **access shape**
 (2D-table base + stride, 1D-array base, row-index, scalar), and ranks "current entity" index
 pointers by purity. **Current result: 4,960 of 41,611 distinct globals labelled** —
 

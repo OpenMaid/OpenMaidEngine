@@ -261,7 +261,8 @@ public sealed partial class VirtualMachine
     /// 0xd5 sets until its last entry. Any trigger moves the frame to the abort pc (op 0xd5's operand, recorded at
     /// cursor 0) and clears 0x40; with no abort pc (-1: 16 of Himegari's 17 sequences, 14 of Kamidori's 15) the trigger
     /// is dropped. The cursor stays. The port polls at each op 0xd5 step, before and after the wait for the next entry
-    /// (the literal entry intervals in both games' scripts are 33 ms at most).</summary>
+    /// (op 0xd4's literal entry intervals are 33 ms at most in every supported game's scripts, all 13 checked
+    /// 2026-12-05).</summary>
     private bool TryAbortTimedCallbackSequence(out int target)
     {
         target = -1;

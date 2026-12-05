@@ -238,9 +238,8 @@ title through its common exit, as Game Start does, so the mode takes effect. It 
   [bg0-debug-events](../../../tools/drive/scenarios/port/bg0-debug-events.steps) scenario plays 迷宮マップ（ＰＧ１用）
   with the map part and the event log, and the [bg0-battle-award](../../../tools/drive/scenarios/port/bg0-battle-award.steps) scenario plays 戦闘 with the event log to
   RESULT's awards.
-- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` picks nothing, and the title
-  goes on with the scene id the shared profile kept ([the backlog](../../backlog.md), "Sweep for ops that are still
-  stubbed").
+- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept ([the backlog](../../backlog.md), "AGERC's developer scene picker").
 
 ## Catalogs, scenes and saves
 

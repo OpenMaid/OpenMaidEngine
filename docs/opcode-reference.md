@@ -1273,6 +1273,36 @@ AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its s
 
 ## compute
 
+### 0x50 `add` (add, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = a + b, wrapping at 32 bits.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x50`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x50_add@0x426500 fetches b, then a, and writes their 32-bit sum. The port's OpAdd computes the same (I32).
+
+### 0x51 `sub` (sub, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = a - b, wrapping at 32 bits.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x51`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x51_sub@0x426540 writes the 32-bit difference. The port's OpSub computes the same.
+
+### 0x52 `mul` (mul, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = a * b, wrapping at 32 bits.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x52`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x52_mul@0x426580 writes the low 32 bits of the product. The port's OpMul computes the same.
+
 ### 0x53 `div` (div, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -1292,6 +1322,116 @@ AGE 4.85Q. The channel: kind 0 the sound effect n, 1 the BGM (n read, only its s
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x54`; scope=Himegari SYS4422. Ghidra /v2: op_0x54_handler@0x426600 reads operands 2 and 3, CDQ+IDIV, and writes EDX to operand 1, so -1 mod 18 = -1. Kamidori SETTOOLBOX@0x61 sizes the last item page as ((count-1) mod 18)+1; a floored remainder (17) made every empty inventory category show 18 zero-id entries. 2026-09-28.
+
+### 0x55 `mov` (mov, argc 2)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(value) - write the value into the destination cell; the operand accessors convert between int and float cells.
+- **operand access:** `1` write · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x55`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x55_mov@0x426640 calls vm_operand_write(1, vm_operand_fetch(2)). The port's OpMov does the same, string cells through its string path.
+
+### 0x56 `and` (and, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = a & b.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x56`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x56_and@0x426670 writes the bitwise and. The port's OpAnd computes the same.
+
+### 0x57 `or` (or, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = a | b.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x57`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x57_or@0x4266b0 writes the bitwise or. The port's OpOr computes the same.
+
+### 0x58 `sar` (sar, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(value)(count) - out = value >> (count & 31), arithmetic.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x58`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x58_sar@0x4266f0 shifts the signed value right by the count masked to 31. The port's OpSar computes the same.
+
+### 0x59 `shl` (shl, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(value)(count) - out = value << (count & 31).
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x59`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x59_shl@0x426740 shifts left by the count masked to 31. The port's OpShl computes the same.
+
+### 0x5a `eq` (eq, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a == b, else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5a`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5a_eq@0x426790 compares the signed 32-bit values. The port's OpEq computes the same.
+
+### 0x5b `ne` (ne, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a != b, else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5b`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5b_ne@0x4267e0 compares the signed 32-bit values. The port's OpNe computes the same.
+
+### 0x5c `lt` (lt, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a < b (signed), else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5c`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5c_lt@0x426830 compares the signed 32-bit values. The port's OpLt computes the same.
+
+### 0x5d `lte` (lte, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a <= b (signed), else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5d`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5d_lte@0x426880 compares the signed 32-bit values. The port's OpLte computes the same.
+
+### 0x5e `gr` (gr, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a > b (signed), else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5e`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5e_gr@0x4268d0 compares the signed 32-bit values. The port's OpGr computes the same.
+
+### 0x5f `gre` (gre, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(a)(b) - out = 1 when a >= b (signed), else 0.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x5f`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x5f_gre@0x426920 compares the signed 32-bit values. The port's OpGre computes the same.
 
 ### 0x60 `random-modulo` (u0041A270, argc 2)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -1495,6 +1635,16 @@ On success native writes the removed value. On empty, the release handler still 
 
 Port: VirtualMachine.OpQueueCount over ScriptMemory.QueueCount. Ids as ops 0x132 to 0x134: id 10, which native's test lets through onto stack slot 0, halts the run; ids above 10 are traced as TotalQの引数が不正です． and write nothing. 神のラプソディ's one site, FIELD@0x71e6, counts queue 0 after its enqueue-int and before its try-dequeue-int loop.
 
+### 0x13f `check-bit` (check-bit, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(value)(bit) - out = 1 when bit `bit` of value is set, else 0; a bit outside 0..31 traces 「GetBitの引数が不正です．」 and leaves out unwritten.
+- **operand access:** `1` write · `2` read · `3` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x13f`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x13f_handler@0x429940: an unsigned bit below 32 writes (value & 1 << bit) != 0; any other bit formats 「GetBitの引数が不正です．」 (0x571f84) for vm_trace_script_error@0x403800 and writes nothing. SYS4433's op_0x13f_check_bit@0x42a760 is the same logic. The port's handler does the same (2026-11-16 bounds survey; compared again 2026-12-05).
+
 ### 0x14b `load-agerc-module` (load-agerc-module, argc 1)
 - **observed by:** amayui (SYS4450), bg0 (SYS4415), fuukan (SYS4472), labyrinth (SYS4485), ladea (SYS4445), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4424`, `SYS4445`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -1542,6 +1692,16 @@ Port: VirtualMachine.OpQueueCount over ScriptMemory.QueueCount. Ids as ops 0x132
 
 Port: VirtualMachine.OpAbsoluteValue, which takes the float form where the ABI's operand contract says read-float (SYS4443).
 
+### 0x192 `set-string` (set-string, argc 2)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (out)(src) - copy the source string into the destination string cell.
+- **operand access:** `1` write-string · `2` read-string
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x192`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x192_set_string@0x42b910 calls vm_operand_write_string(1, read_std_string(2)). The port binds it to OpMov's string path, which does the same.
+
 ### 0x193 `concat` (concat, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -1549,8 +1709,8 @@ Port: VirtualMachine.OpAbsoluteValue, which takes the float form where the ABI's
 - **summary:** Concatenate operand 2 followed by operand 3 and replace the destination string. Sources are resolved before the write, so destination/source aliasing is supported.
 - **operand access:** `1` write-string · `2` read-string · `3` read-string
 - **control (port handler):** waits never; leaves falls
-- **grounding:** source=inference, confidence=high
-- **evidence:** method=inference; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x193`; scope=Himegari SYS4422. Kelebek identifies param1 = param2.concat(param3). Corpus ordering confirms direction and aliasing: ADDEXP builds level/result messages with both literal-prefix concat(dst, literal, dst) and append concat(dst, dst, literal); BTL has eight calls.
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x193`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x193_concat@0x42b9b0 reads right, then left, and writes left + right (std::string append), so the destination may alias either. The port's OpConcat does the same.
 
 ### 0x194 `string-equals` (string-equals, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -1615,8 +1775,8 @@ Native applies strlen to the NUL-terminated engine byte string and shifts the by
 - **summary:** Convert the source signed 32-bit integer to its invariant decimal string and replace the destination string.
 - **operand access:** `1` write-string · `2` read
 - **control (port handler):** waits never; leaves falls
-- **grounding:** source=inference, confidence=high
-- **evidence:** method=inference; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c8`; scope=Himegari SYS4422. Kelebek identifies integer-to-string conversion. All five corpus sites are in ADDEXP and feed concat immediately: level numbers, signed deployment-cost deltas, and movement deltas. Source types are global/local integer and the destination is a local string.
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x1c8`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x1c8_to_string@0x42bad0 formats the int fetch with sprintf("%d") (0x571fcc) into a 256-byte buffer and writes it as a string. The port's OpToString does the same.
 
 ### 0x1cd `sqrt` (u0041A560, argc 2)
 - **observed by:** arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -1942,6 +2102,15 @@ Port: VirtualMachine.OpPointInEllipse. The regions are GDI's, pixel for pixel: G
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1`; scope=Himegari SYS4422. Ghidra /v2: op_0x1_throw_exit_request@0x4162e0 constructs a four-byte payload with value 1 and calls __CxxThrowException_8 with ThrowInfo 0x5a9710. Its CatchableTypeArray resolves to RTTI TypeDescriptor 0x5b13e8, `.?AVCommand_Exit_Exception@@`. The outer engine_main_tick_with_exception_policy@0x411840 has MSVC FuncInfo 0x5a9750; its typed catch entry maps Command_Exit_Exception to catch_CommandExitException_set_exit_result@0x412648, which forces result 1 and returns continuation 0x412961 for loop teardown/return. The dispatcher advances frame_pc only after a handler returns, and this catch never advances it. A separate generic error-dialog result-4 path at 0x412928 explicitly advances the PC, proving fall-through is opt-in and does not apply here. Corpus has exactly two sites: TITLE@0x393 after the fifth menu action's sound/sleep, and SYSTEM4@0x5b9 after printing 'invalid execution mode'. TITLE bytecode following 0x1 builds a developer debug menu and is unreachable in the retail native path. The frontend full-exit/return-to-title prompt remains a separate unimplemented boundary.
 
+### 0x2 `exit` (exit, argc 0)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** () - leave the current frame: return to the caller's frame, or end the script; the engine's queued-script return sentinel (-10) resumes the suspended caller and dispatches the next queued script.
+- **control (port handler):** waits never; leaves ends
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x2`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x2_exit_or_return_frame@0x417940 unwinds the current script context. Return sentinel -10 is the queued-script path: restore the suspended caller, dispatch the next queued packed id if there is one, otherwise resume after the launching op. A return that drops cur_ctx_index below save_frame_boundary_index clears that numbered-save resume mark to -1. The port's handler returns the frame (StepResult.FrameReturn); its run loop resumes the caller or the launch queue, and it keeps op 0x1ad's mark as a reference to the marked frame, which no longer counts once that frame unwinds (VirtualMachine.SaveResumeFrameDepth).
+
 ### 0x3 `call-script` (call-script, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -2046,6 +2215,16 @@ Implemented as a whole-stack root-reload boundary in the persistent VM. A reques
 
 The yield state is engine-wide: coroutine_runstate (+0x6dbc8), coroutine_resume_off (+0x6dbcc) and coroutine_yield_owner_script_id (+0x5f6bc), the script that op 0x199 (or an engine-armed yield) saved it from. When the running frame's script is not that owner, the handler throws flags 0x10007 "Depth が不正です <running> != <owner>" before changing anything, so 再試行 raises it again. It records no instruction length before either throw, so 無視 skips by the previous handler's length. The port keeps the yield on the VM and skips the 0x7c itself on 無視 (engine-re.md, "The other guards"). The restored run state is coroutine_runstate & ~0x2000000, so a yield still entered (bit 0x4000000: handler A ended here without a second op 0x199) leaves the frame in the hidden-window wait: engine_main_tick_with_exception_policy@0x411ec8 polls input_poll_triggered_action_mask each tick and, on the first trigger, enters handler B with a fresh yield (run state | 0x2000000, resume = the frame pc, owner = the running script). A yield entered from a text wait (adv_input_service_poll's action-5 entry) restores the wait's 0x80000000 and returns to the parked wait. Port: VirtualMachine.WaitInHiddenWindow (2026-11-05; engine-re.md, "ADV hide window: the engine's hidden-window wait"). The input state it resets is the hotspot hit: ctx+0xc6f8 (registry +0x74b0) and ctx+0x13bdc (op-0x95 choice table) become -1 and their pending enters (ctx+0xc6f0, ctx+0x13bd4) 0, while the hovered record stays. The wait's next poll then runs the hovered record's leave, and a click hits nothing until a WM_MOUSEMOVE at a new point re-tests: after a Space hide-and-restore under a resting pointer, the control loses its tooltip and a click on it advances the page (native-driven 2026-11-05). Port: HotspotRegistry.InvalidateHit (engine-re.md, "The hit and the hovered record").
 
+### 0x8c `jmp` (jmp, argc 1)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (target) - jump to the code offset target; -1 falls through.
+- **operand access:** `1` read (transfer target)
+- **control (port handler):** waits never; leaves jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x8c`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x8c_jmp@0x41fa10: a target of -1 falls through, else pc = codebase + target * 4. The target goes through vm_operand_fetch, so a variable would jump to its value; every target in the 13 supported games' scripts is an immediate (catalog census, 2026-12-05), which the port's OpJmp reads raw.
+
 ### 0x8f `call` (call, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -2056,6 +2235,16 @@ The yield state is engine-wide: coroutine_runstate (+0x6dbc8), coroutine_resume_
 - **grounding:** source=investigation, confidence=high
 - **depended on by:** 0x5
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x8f`; scope=Himegari SYS4422. native-RE (Ghidra): handler FUN_0041fba0 (= ctx[0x26c93+0x8f]) sets [frame PC @+0x53d2c] = [frame codebase @+0x53d28] + operand*4 and pushes ((pc-base)>>2)+3 onto the per-frame return stack ([ctx+0x552e8]/[ctx+0x55248]). Target is a code OFFSET within the current script (matches header table T3 tag 0x8F = local call targets), confirming it is a local JSR, not a script load.
+
+### 0xa0 `jcc` (jcc, argc 3)
+- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
+- **semantic status:** investigated
+- **summary:** (cond)(true_target)(false_target) - jump to true_target when cond is nonzero, else to false_target; a target of -1 falls through.
+- **operand access:** `1` read · `2` read (transfer target) · `3` read (transfer target)
+- **control (port handler):** waits never; leaves jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xa0`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0xa0_jcc@0x41ffc0 takes operand 2 for a nonzero condition and operand 3 for zero; -1 falls through, else pc = codebase + target * 4. The targets go through vm_operand_fetch; every target in the 13 supported games' scripts is an immediate (catalog census, 2026-12-05), which the port's OpJcc reads raw.
 
 ### 0xa1 `begin-value-switch` (begin-value-switch, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2229,6 +2418,8 @@ Implemented as process-lifecycle state owned by the persistent VM: it begins at 
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=med
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x140`; scope=Himegari SYS4422. Ghidra: handler 0x4299c0 (dispatch ctx[0x9b74c]=0x4299c0; created+typed EngineCtx*+annotated; Kelebek u0041F9C0 = VA-drift). Records the generic 9-dword instruction length; op2→local_204, op3→local_104, op4→local_208; g_pfnAgercHostCallback(8, ctx[0x54fe8], &local_210) → FUN_00425fb0(1,ret). A read-only probe resolves the callback to AGERC.DLL+0x1050; imported /support/AGERC.DLL identifies agerc_dispatch_host_command@0x100025f0 and its command-8 dialog-resource branch. FUN_00405740 calls the same dispatcher with command 3 and branches on return 1/2 for transition progress. Command 8 is agerc_label_dialog_proc@0x10002270, a modal developer picker: name 'LABEL' lists the script's labels (prefix filter from the second string) and returns the chosen label's PC, Cancel returns 0; any other name lists service entries by 3-character suffix and '?' pattern (TITLE's 'BIN','SC????.BIN' script picker). The loop runs only when the scene-entry gate is set, which Kamidori TITLE does in developer-menu case 0. Confidence stays medium: the IAGEService resolvers (+0x5c, +0x90) are not decoded.
+
+Outside the ADV labelled-yield pattern native opens AGERC's dialog 8: in entry mode (any name but LABEL) its edit box starts at the name of entry operand 4, OK answers the index of the entry named in the box (agerc_label_dialog_proc ends the dialog only for a result of 0 or more), and Cancel answers 0. The titles' debug scene pickers reach it (戦女神ZERO TITLE@0x685 and 0x741, Verita TITLE@0x6e3 and 0x86b), and only a mod that opens a debug menu reaches those. Port status (2026-12-05): the port has no picker, so it stops the run there with a compatibility halt whose diagnostic names the picker (unsupported feature: AGERC's developer scene picker, or label picker for name LABEL) and leaves operand 1 as it was; going on would play the scene id the shared profile kept, and Cancel's 0 would play script 0 as a scene (VirtualMachine.ControlFlow.cs RefuseDeveloperPicker, CoroutineHostModelTests). The picker itself waits until after 1.0: the backlog's "AGERC's developer scene picker".
 
 ### 0x143 `run-mounted-append-autoruns` (u00415FB0, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2694,13 +2885,14 @@ SYS4422 stores the five-dword definition at EngineCtx+0x55180+style_index*0x14. 
 - **observed by:** arterial (SYS4438), bg0 (SYS4415), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`
 - **semantic status:** investigated
-- **summary:** (value) - write the configured `message:MesWinAlpha` value read by opcode 0x131. Himegari's CONFIG menu bounds the value to 0..16; larger values make the inverse-width opacity bar shorter.
+- **summary:** (value) - write the configured `message:MesWinAlpha` value read by opcode 0x131, when it is 0..16; any other value traces 「GetMesWinAの引数が不正です．」 and writes nothing. Himegari's CONFIG menu bounds the value to 0..16; larger values make the inverse-width opacity bar shorter.
 - **operand access:** `1` read
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x141`; scope=Himegari SYS4422. CONFIG.BIN is a complete paired getter/setter proof: reset-defaults writes 4; the two message-window-opacity controls read op 0x131, increment/decrement within 0..16, then pass the result to op 0x141; the redraw path reads op 0x131 again and computes bar width (16-value)*80/16. The shared ADV/history paths independently consume the same getter as (16-value)<<4 alpha.
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x141`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x141_set_message_window_alpha@0x421f60 writes the setting through IAGEService +0xc only for an unsigned value below 17; any other value formats the getter's argument error, 「GetMesWinAの引数が不正です．」 (0x571b34), for vm_trace_script_error and writes nothing. The port wrote any value until the stub sweep.
 
-Port status (2026-11-03): setter of the persisted message:MesWinAlpha; see op 0x131.
+Port status (2026-12-05): setter of the persisted message:MesWinAlpha (see op 0x131); a value outside 0..16 is skipped with native's trace (VirtualMachine.RuntimeSettings.cs, MenuServicesTests). The settings scripts of eight games reach it, 3 to 5 sites each.
 
 ### 0x1ae `write-numbered-save-thumbnail` (write-numbered-save-thumbnail, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2883,8 +3075,8 @@ The worker clips the paired source and destination rectangles against both surfa
 - **summary:** 0x208 (slot)(out_w)(out_h) — writes the loaded texture's width/height into two output globals; keystone for bytecode-computed sprite/bg geometry (SC0000 label_12649)
 - **operand access:** `1` read · `2` write · `3` write
 - **control (port handler):** waits never; leaves falls
-- **grounding:** source=inference, confidence=med
-- **evidence:** method=inference; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x208`; scope=Himegari SYS4422. SC0000 label_12649: set-texture(resId,slot) then 0x208(slot)->w,h feeds w/2 horizontal-center + foot-anchor subtraction into draw-texture dst; stubbing yields 0x0 sizes / off-center draws
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x208`; scope=SYS4422 handler, compared with the port's handler in the stub sweep. op_0x208_get_texture_size@0x42a050 calls gfx_surface_get_size and writes both outputs, 0 x 0 for a slot it refuses (above 999 unsigned, so -1 too, with its trace). The port's OpGetTextureSize does the same.
 
 ### 0x20b `fill-surface-rect` (fill-surface-rect, argc 7)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2994,7 +3186,7 @@ Both handlers index gfx manager+0x700+slot*0x14 with no bounds check. Scripts re
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** 0x218 (handle)(out_a)(out_b)(out_c) — handler gfx_op_0x218_query_geom3 @0x42a130 GETS a stored 3-vector from object `handle` (FUN_0047f360) into out_a/b/c; its generic instruction length is 9 dwords. In label_12649 it reads the object's anchor vector back into G[0x6249b/c/d] — a stubbed DRIVER of the render drift (stale anchor → bad centering). See docs/engine-re.md gfx op-contract table.
+- **summary:** 0x218 (handle)(out_a)(out_b)(out_c) — handler gfx_op_0x218_query_geom3 @0x42a130 GETS a stored 3-vector from object `handle` (FUN_0047f360) into out_a/b/c; its generic instruction length is 9 dwords. In label_12649 it reads the object's anchor vector back into G[0x6249b/c/d]. See docs/engine-re.md gfx op-contract table.
 - **operand access:** `1` read · `2` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485) · `3` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485) · `4` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485)
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
@@ -3014,7 +3206,7 @@ Both handlers index gfx manager+0x700+slot*0x14 with no bounds check. Scripts re
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** 0x21a (handle)(out_a)(out_b)(out_c) — handler gfx_op_0x21a_query_geom3 @0x42a1b0 GETS a stored 3-vector from object `handle` (FUN_0047f2e0) into out_a/b/c; its generic instruction length is 9 dwords. In label_12649 it reads the object's position vector into G[0x62498/9/a] — a stubbed DRIVER of the render drift. See docs/engine-re.md gfx op-contract table.
+- **summary:** 0x21a (handle)(out_a)(out_b)(out_c) — handler gfx_op_0x21a_query_geom3 @0x42a1b0 GETS a stored 3-vector from object `handle` (FUN_0047f2e0) into out_a/b/c; its generic instruction length is 9 dwords. In label_12649 it reads the object's position vector into G[0x62498/9/a]. See docs/engine-re.md gfx op-contract table.
 - **operand access:** `1` read · `2` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485) · `3` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485) · `4` write (SYS4415) / write (SYS4422) / write (SYS4424) / write-float (SYS4433) / write-float (SYS4438) / write-float (SYS4443) / write-float (SYS4445) / write-float (SYS4446) / write-float (SYS4448) / write-float (SYS4450) / write-float (SYS4472) / write-float (SYS4482) / write-float (SYS4485)
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
@@ -3029,9 +3221,9 @@ Both handlers index gfx manager+0x700+slot*0x14 with no bounds check. Scripts re
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=med
 - **depended on by:** 0x247
-- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x21b`; scope=Himegari SYS4422. Ghidra /v2: op_0x21b_set_tick_presentation@0x4232d0 stores (fetch(1) != 0) at ctx+0x99294; engine_main_tick_with_exception_policy (0x411c61) requires it or run-state 0x2400 before moving frame_timer_current and calling gfx_render_frame under gfx_draw_mode 1; op_0x247_handler@0x42a5a0 writes it back to operand 1. Corpus: value 1 in every ADV line-template voice-reset block (26,856 Himegari sites), 0 at 150 sites. The historical name line-id? was a guess; the exact visible consequence of value 0 is not yet traced. Reset (2026-11-13): scene_context_init_reset@0x40b3b0 sets ctx+0x99294 to 0 (SYS4433 scene_context_init_reset_sys4433@0x40c2b0: ctx+0x9d73c).
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x21b`; scope=Himegari SYS4422. Ghidra /v2: op_0x21b_set_tick_presentation@0x4232d0 stores (fetch(1) != 0) at ctx+0x99294; engine_main_tick_with_exception_policy (0x411c61) requires it or run-state 0x2400 before moving frame_timer_current and calling gfx_render_frame under gfx_draw_mode 1; op_0x247_handler@0x42a5a0 writes it back to operand 1. Corpus: value 1 in every ADV line-template voice-reset block (26,856 Himegari sites), 0 at 150 sites. The historical name line-id? was a guess; the exact visible consequence of value 0 is not yet traced. Reset (2026-11-13): scene_context_init_reset@0x40b3b0 sets ctx+0x99294 to 0 (SYS4433 scene_context_init_reset_sys4433@0x40c2b0: ctx+0x9d73c); it runs at engine start and at op 0x9, so the flag starts clear. Per pass (2026-12-05): the tick tests the flag at every pass of the loop, which dispatches one op a pass at run state 0, so while it is set native may draw between any two ops outside a block; Verita 4.24N tests ctx+0x992f8 at 0x41242e. While it is clear only op 0x20c, op 0x222, op 0x21c's park (0x400), a modal movie (0x2000) and legacy screen transitions reach the screen. Census (2026-12-05, a one-off scratch walk of all 13 games' scripts taking every path): every game has stretches with the flag clear that wait outside a statement block, 20 (Kamidori) to 520 (珊海王の円環), in menu sleeps, HISTORY, op 0xd5 sequences, op 0x21c parks and quick loads; a drive.py comparison at Kamidori's first page turn matched native at 110 ms a shot (docs/engine-re.md, Statement blocks, 0x21b).
 
-Port status (2026-11-03): VirtualMachine stores tick_presentation_enabled for op 0x247. The port has no draw mode 1 tick render gate, so the value changes nothing visible.
+Port status (2026-12-05): VirtualMachine stores tick_presentation_enabled for op 0x247 and gates nothing. Native samples the frame clock (manager+0xb550) only at the outer tick while 0x21b is set or run-state 0x2400 is active, at op 0x20c outside a block, at the outermost op 0x1f4 and at op 0x23c; the port samples wall time at every frame turn and draws only there. Every game uses it (926 Verita sites to 87,900 Kamidori ones). Kamidori's pages turn it off after each text wait and on again just before op 0x1f5 closes the page's block (SC2000@0xaf8, 0xb1d); the stretch between calls label_6cf0 outside the block but waits for nothing there, and a page turn matches native. The stretches that do wait outside a block with the flag clear (census above) have not been compared frame by frame, and the change needs its own design: the backlog's "The frame clock is sampled at every frame turn, and op 0x21b gates no render".
 
 ### 0x21d `clone-gfx-object` (clone-gfx-object, argc 2)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -3113,10 +3305,14 @@ In every handler table since 4.33G; 珊海王の円環 is the first game whose s
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** Clear the native gfx command queue rooted at ctx+0x418. Host-implicit because the port composites retained state directly.
+- **summary:** () - empty the graphics manager's transition map (+0x418, keyed by command handle), which ops 0x223, 0x24d, 0x24f, 0x250 and 0x251 fill and op 0x225 erases from: each target surface then keeps its last frame and the range objects go back to the main pass. The port's handler does nothing; its transitions composite their ranges live at the object that shows the target for as long as their entries last, which no retail script leaves up past 0x224.
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high, noop_headless=True
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x224`; scope=Himegari SYS4422. Ghidra handler 0x417550 -> gfx_command_queue_clear 0x47cb10, which destroys queued nodes and restores the sentinel links/count.
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x224`; scope=SYS4422 handler, the composite and the frame, read in the stub sweep. gfx_op_0x224_clear_command_queue@0x417550 calls gfx_command_queue_clear@0x47cb10 on the graphics manager's +0x418 map. retained_gfx_surface_command_composite@0x47fbc0 walks that map every frame without erasing, renders each entry's ranges into its target and marks the range objects 0x10000, which the main pass skips ((flags & 0x10001) == 1) and gfx_render_frame clears (0x482182).
+- **evidence:** method=catalog-corpus; confidence=high; profiles=himegari, kamidori, arterial, verita, bg0, koukaku, ladea, rhapsody, sankai, amayui, fuukan, tenmei, labyrinth; revisions=unspecified; artifact=`decoded script corpus of the 13 supported games`; site=`vm-map/opcodes.toml opcode 0x224`; scope=every queue site of ops 0x223, 0x24d, 0x24f, 0x250 and 0x251 and every 0x224 site. All 3,014 template 0x224 sites erase every ADV layer's handle + 1 and handle + 2 (the objects that show each crossfade, pattern and blur target) with no frame turn between; the 74 scene movie masks (Arterial, Madou Koukaku) are erased under their flag bit in the same burst; the 48 effects outside the template erase their display after their 0x21c and run no 0x224. The one script that leaves a target up past 0x224 is Himegari DEBUG.BIN (0x153, 0x1c5), reached only from TITLE's developer menu after op 0x1 at TITLE@0x393.
+
+Native composites every entry on every frame, finished or not (retained_gfx_surface_command_composite@0x47fbc0), so before 0x224 a finished transition still redraws its target from the live ranges. The port drops a blur or pattern entry when its command object is erased and an alpha or movie-mask entry when its target slot is released, so the two differ only while an object that shows a target stays up past 0x224. A census of the 13 supported games (2026-12-05) found none in retail play: each game's ADV template follows each of its 3,014 0x224 sites with a loop that erases every layer's handle + 1 and handle + 2 in the same burst, Arterial's and Madou Koukaku's scene movie masks are erased under their flag bit there too, and the 48 effects outside the template erase their display right after their 0x21c and never run 0x224. Only Himegari's developer-menu DEBUG.BIN keeps two movie-mask displays up past it. See docs/engine-re.md, "What op 0x224 ends".
 
 ### 0x225 `erase-transition-commands` (u00421780, argc 2)
 - **observed by:** arterial (SYS4438)
@@ -4493,8 +4689,6 @@ op 0x90 (u0041BEB0, argc 7): `0x90 x y w h tgt_a tgt_b tgt_c`. Kelebek left it "
     input-bit ids 0, 8, and 7 to these records for keyboard/pad activation.
 - Every one of the 301 scripts has EXACTLY 8 sites (5 A + 3 B); zero scene-specific use.
 - Registration returns normally to pc+1; later callbacks temporarily redirect execution.
-- Headless (no cursor/input) can ignore registration; the 12 EMPTY sweep scenes
-  are gated by state + this input-wait chrome, NOT by unmodelled 0x90. Model live in A2.
 - The handler also clears the registry's current hit (ctx+0xc6f8 = -1) and pending enter
   (ctx+0xc6f0 = 0), and the worker clears the arm flag +0x74a4, so the next op 0x94 hit-tests
   GetCursorPos (input_hotspot_arm_cursor_tracking@0x404230). Otherwise only a WM_MOUSEMOVE at a
@@ -5186,7 +5380,7 @@ Port: VirtualMachine.OpSetPadMode sets InputBindings.PadMode. With bit 0 the act
 - **depended on by:** 0x1f5
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1f4`; scope=Himegari SYS4422. Ghidra-free static RE of /v2 (tools/operand_access.py image walk): handler 0x417390 sets ctx+0x5f2fc and moves frame_timer_current (ctx+0x51b64) to its predecessor slot before storing timeGetTime, or increments ctx+0x5f300 when already active. engine_main_tick_with_exception_policy@0x411840 skips sfx service 0x4827e0, voice_tick_delayed_playback@0x4884d0, movie_start_pending_after_sync_delay@0x4633b0 over ctx+0x52bd4[0..999], and the forced-redraw check at ctx+0x51b6c while ctx+0x5f2fc is set unless run_state_flags bit 0x400 is set (sites 0x411a42, 0x411b05, 0x411cb3). script_launch_queue_dispatch_next@0x40f6e0 returns immediately while it is set. Corpus: balanced in all 481 Himegari base scripts, nesting at most two, and no jmp/jcc/switch/coroutine/timer edge crosses a block boundary (0 of ~160k); blocks wrap ADV line-template expansions. Headless no-op is safe only because no corpus path queues a launch inside a block.
 
-Port status (2026-11-12): the engine tick (Ome.Engine.Natives.EngineTick, engine layering milestone 6) tracks statement_block_active and depth. While the outermost block is open the tick withholds delayed voice (0x2c0) and SFX (0x2bf) starts, and the host, like the native tick, withholds its own presentation until the close, except for explicit present-frame (0x20c) and transition parks (the run-state 0x400 equivalent). Blocks may span waits (ADDEXP, MES.BIN, SC0000's strip buttons); those scripts present explicitly. Not modelled: movie starts, the 0x2000 modal service, the unused 0xd8 timer, and native's delayed starts inside a block during a run-state 0x400 park (docs/backlog.md). See docs/engine-re.md 'Statement blocks'.
+Port status (2026-12-05): the engine tick (Ome.Engine.Natives.EngineTick, engine layering milestone 6) tracks statement_block_active and depth. While the outermost block is open the tick withholds delayed voice (0x2c0) and SFX (0x2bf) starts, the instruction-boundary service withholds callback launches and op 0xd8's interrupt, and the host, like the native tick, withholds its own presentation until the close, except for explicit present-frame (0x20c) and transition parks (the run-state 0x400 equivalent); a sleep inside a block requests no presentation. Blocks may span waits (ADDEXP, MES.BIN, SC0000's strip buttons); those scripts present explicitly. Movie starts are not withheld: across the 13 supported games only 創刻のアテリアル starts movies inside a block (95 op 0x236 sites), 88 with no wait before the close and 7 parked at op 0x21c, so the port matches in practice; op 0x20f (run-state 0x2000) is in no block. Not modelled: native's delayed starts inside a block during a run-state 0x400 park (docs/backlog.md). See docs/engine-re.md 'Statement blocks'.
 
 ### 0x1f5 `stmt-end` (u00416120, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -5202,14 +5396,6 @@ Port status (2026-11-12): the engine tick (Ome.Engine.Natives.EngineTick, engine
 Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements the depth; an unmatched close is ignored, as natively. A root reload clears the block.
 
 ## unknown
-
-### 0x2 `exit` (exit, argc 0)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **control (port handler):** waits never; leaves ends
-- **grounding:** source=kelebek, confidence=med
 
 ### 0x4 `u00417E30` (u00417E30, argc 2)
 - **observed by:** none in recorded corpora
@@ -5435,132 +5621,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x38`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x50 `add` (add, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x51 `sub` (sub, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x52 `mul` (mul, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x55 `mov` (mov, argc 2)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x56 `and` (and, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x57 `or` (or, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x58 `sar` (sar, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x59 `shl` (shl, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5a `eq` (eq, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5b `ne` (ne, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5c `lt` (lt, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5d `lte` (lte, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5e `gr` (gr, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
-### 0x5f `gre` (gre, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
 ### 0x65 `u00414AA0` (u00414AA0, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5665,15 +5725,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x8c `jmp` (jmp, argc 1)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` read (transfer target)
-- **control (port handler):** waits never; leaves jumps
-- **grounding:** source=kelebek, confidence=med
-
 ### 0x8d `u0041BCE0` (u0041BCE0, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5689,15 +5740,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xa0 `jcc` (jcc, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` read · `2` read (transfer target) · `3` read (transfer target)
-- **control (port handler):** waits never; leaves jumps
-- **grounding:** source=kelebek, confidence=med
 
 ### 0xaa `u0041C270` (u0041C270, argc 2)
 - **observed by:** none in recorded corpora
@@ -5899,15 +5941,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x13d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x13f `check-bit` (check-bit, argc 3)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write · `2` read · `3` read
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
-
 ### 0x145 `u00416040` (u00416040, argc 1)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5939,15 +5972,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x190`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x192 `set-string` (set-string, argc 2)
-- **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
-- **semantic status:** catalog-only
-- **summary:** —
-- **operand access:** `1` write-string · `2` read-string
-- **control (port handler):** waits never; leaves falls
-- **grounding:** source=kelebek, confidence=med
 
 ### 0x1c0 `u0041DB70` (u0041DB70, argc 1)
 - **observed by:** none in recorded corpora

@@ -2,7 +2,8 @@
 """Partial global-variable map — label raw global offsets by evidence (static, read-only).
 
 Combines three static signals (see docs/name-resolution.md #2):
-  1. *INIT writers   — build/games/<game>/data/*.json name/desc/field bases ARE labelable global addresses.
+  1. *INIT writers   — the name/desc/field bases of build/games/<game>/data/<TABLE>.json, APPENDnn-<TABLE>.json
+                       and MERGED-<TABLE>.json (extract_init.py, init_image.py --project) ARE labelable addresses.
   2. string anchors  — set-string targets across the corpus = string tables.
   3. access shape    — how each global is used: 2D-table base (+stride), 1D-array base,
                        row-index (=> "current entity" pointer), or scalar.
@@ -14,6 +15,7 @@ from __future__ import annotations
 import json
 import sys
 import collections
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,10 +39,18 @@ INIT_IDENTITY = {
 }
 
 
-def from_init_tables():
-    """Label name/desc/field base addresses from the extracted *INIT JSONs."""
-    labels = {}                              # addr -> (label, table, confidence, kind)
-    for jf in sorted(DATA.glob("*.json")):
+APPEND_STEM = re.compile(r"APPEND\d{2}-(?P<table>.+)")
+
+
+def init_table_files(data_dir: Path) -> list[tuple[Path, dict]]:
+    """The *INIT extractions the labels come from, each with its JSON: the files extract_init.py and init_image.py
+    --project write under their own names (<TABLE>.json, APPENDnn-<TABLE>.json, MERGED-<TABLE>.json) from the table's
+    own script ($N$<TABLE>.BIN for an append). Any other file is passed over: an extraction saved under a name of the
+    author's choosing (OUTNAME) is an experiment, and one whose name and script disagree is a mislabelled one, so
+    neither reaches the generated reference. A table's base extraction is read first, then its merged projection,
+    then its appends, so the base table's columns, not an append's few records, decide each column's density."""
+    files = []
+    for jf in sorted(data_dir.glob("*.json")):
         # init_layout.py --write puts its <TABLE>.layout.json beside them: layouts, with no records to label.
         if jf.name.endswith(".layout.json"):
             continue
@@ -48,7 +58,29 @@ def from_init_tables():
             d = json.loads(jf.read_text(encoding="utf-8"))
         except Exception:
             continue
-        tbl = d.get("table", jf.stem)
+        if not isinstance(d, dict) or not isinstance(d.get("table"), str):
+            continue
+        tbl, stem = d["table"], jf.stem
+        if stem == tbl:
+            rank = 0
+        elif stem == f"MERGED-{tbl}":
+            rank = 1
+        elif (m := APPEND_STEM.fullmatch(stem)) and m["table"] == tbl:
+            rank = 2
+        else:
+            continue
+        source = d.get("source")
+        if rank != 1 and isinstance(source, str) and re.sub(r"^\$\d+\$", "", source).removesuffix(".BIN") != tbl:
+            continue
+        files.append(((tbl, rank, stem), jf, d))
+    return [(jf, d) for _, jf, d in sorted(files, key=lambda f: f[0])]
+
+
+def from_init_tables(data_dir: Path = DATA):
+    """Label name/desc/field base addresses from the extracted *INIT JSONs."""
+    labels = {}                              # addr -> (label, table, confidence, kind)
+    for jf, d in init_table_files(data_dir):
+        tbl = d["table"]
         ent = INIT_IDENTITY.get(tbl, tbl.lower())
         if d.get("name_array_base"):
             a = int(d["name_array_base"], 16)

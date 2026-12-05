@@ -214,6 +214,8 @@ through its common exit, as Game Start does, so the mode takes effect. It target
 | ＳＬＧパート | | `DEBUGSLG`, then the SLG part |
 | ミニゲーム | | `DEBUGEXTRA` |
 
+- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 - Run on both targets: the menu (pixel for pixel alike) and the start of ＡＤＶデバッグ（ＰＧ用）. In the port, the
   [verita-debug-events](../../../tools/drive/scenarios/port/verita-debug-events.steps) scenario plays 迷宮マップ１ and
   ＡＤＶデバッグ（ＰＧ用） with the map part and the event log.

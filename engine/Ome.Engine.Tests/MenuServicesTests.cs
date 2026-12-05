@@ -264,6 +264,23 @@ public class MenuServicesTests
     }
 
     [Fact]
+    public void MessageWindowAlphaOutsideZeroToSixteenIsSkippedWithTheGettersTrace()
+    {
+        // op_0x141_set_message_window_alpha@0x421f60 writes only an unsigned value below 17; any other value traces
+        // the getter's name (GetMesWinA) and leaves the setting as it was.
+        var (vm, host) = Start(Build("MESWINA_RANGE",
+            (0x141, new[] { I(16) }), (0x141, new[] { I(17) }), (0x141, new[] { I(-1) })));
+
+        vm.Run();
+
+        Assert.Equal(16, vm.Text.MessageWindowAlphaSetting);
+        Assert.Equal(2, host.Warnings.Count);
+        Assert.All(host.Warnings, w => Assert.Contains("GetMesWinAの引数が不正です．", w));
+        Assert.Contains("message window alpha 17 is outside 0..16", host.Warnings[0]);
+        Assert.Contains("message window alpha -1 is outside 0..16", host.Warnings[1]);
+    }
+
+    [Fact]
     public void StartupSettingReadsCoexistMesSkip()
     {
         Assert.True(Sys4StartupSettings.FromPairs(new[]

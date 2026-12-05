@@ -149,24 +149,51 @@ it; git history keeps the record.
 
   Done when each is checked frame by frame against native with `drive.py` (the port at a low `speed`; native
   cannot be slowed, so a reveal of a few frames may only be comparable at its ends).
-- **Sweep for ops that are still stubbed.** An op counts as implemented once the handler table binds its name
-  (`VirtualMachine.Implements`), and both games' catalog reports list no unsupported op
-  (`build/games/<game>/catalog-opcode-coverage.json`). So a handler that only stores its operand, or models one
-  path of several, counts the same as a complete one, and nothing lists the gaps. Known cases:
-  - op `0x21b` stores its value, and op `0x247` reads it back, but there is no draw-mode-1 tick render gate
-    (`engine-re.md`, "Statement blocks"); both games use `0x21b`;
-  - op `0x140` outside the ADV labelled-yield pattern emits a `Stub` trace and goes on
-    (`VirtualMachine.ControlFlow.cs`). The titles' debug menus use it as a scene picker (`"BIN"`, `"SC????.BIN"`;
-    戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), where native opens AGERC's
-    dialog 8. The port picks nothing, so the title plays the scene id the shared profile kept: in 戦女神ZERO that
-    scene stopped the VM at its own yield (`coroutine-yield-terminal@0x4a7`, 2026-11-25). Done when the shell
-    offers the picker, or the port refuses the entry plainly;
-  - op `0xd8`'s timer and op `0x1d9` have no handler; neither game's scripts use them.
+- **The frame clock is sampled at every frame turn, and op `0x21b` gates no render.** Native samples the retained
+  manager's frame clock (`manager+0xb550`, the previous sample at `+0xb554`), which every retained animation channel
+  reads, at four places only (/v2):
+  - the outer tick under draw mode 1 (`engine_main_tick_with_exception_policy@0x411840`), while
+    `tick_presentation_enabled` (`ctx+0x99294`, op `0x21b`) is set or the run state holds `0x2400`;
+  - op `0x20c` outside a statement block (`gfx_op_0x20c_present_frame@0x4174a0`);
+  - the outermost op `0x1f4` (`op_0x1f4_statement_block_begin@0x4173a0`);
+  - op `0x23c` (`op_0x23c_sample_frame_time@0x417580`).
 
-  The registry's markers say what the port does since 2026-11-21: `noop_headless` is set only on ops the port's
-  handler leaves without an effect (`0xd9`, `0x1a7`, `0x1a8`, `0x224`), and a catalog-only op's summary says a run
-  stops at it unless `--probe` is given. Done when the sweep has compared each bound handler with its native handler
-  and listed each one that does less. Each listed gap is then fixed or gets its own item here.
+  The tick runs at every pass of the loop, which runs one op a pass. So while the flag is set, native may draw
+  between any two ops outside a block. While it is clear, native draws only at an explicit present, op `0x21c`'s park,
+  a modal movie or a legacy screen transition. The flag starts clear, at engine start and at op `0x9`. The port
+  samples wall time at every frame turn and draws only there (`GfxState.ConsumePresentationReasons`); op `0x21b`
+  only stores its value for op `0x247` (`VirtualMachine.Presentation.cs`).
+
+  The census and drive comparison of 2026-12-05 (`engine-re.md`, "Statement blocks", `0x21b`) settled the cheap
+  route. A Kamidori page turn matches native at 110 ms a shot, and its stretch with the flag clear waits for nothing
+  outside the page's block. But every game has stretches where the flag is clear and the script waits outside a
+  block. Natively the screen stays as the script last presented it there, with its clock stopped:
+  - sleeps in the menus the scripts draw (4 to 28 a game);
+  - HISTORY's text waits and op `0xd5` sequences;
+  - Kamidori's cut page `SC2100@0x2725`;
+  - a quick load from the scenes' save menu, in 創刻のアテリアル and later engines; what a load leaves the flag at is
+    not known.
+
+  No frame has been compared at those waits. This needs its own design:
+  - the per-op render while the flag is set;
+  - the flag's starting value and what a load does to it;
+  - where the clock is sampled;
+  - how the menus' explicit presents (ops `0x20c`, `0x222`) fit the port's frame turns.
+
+  Done when the port samples its frame clock where native does and gates its tick render on `0x21b`, with a test,
+  checked frame by frame against native at a HISTORY view and at a script menu's sleep.
+- **AGERC's developer scene picker.** Outside the ADV labelled-yield pattern, op `0x140` opens AGERC's dialog 8 on
+  native (`agerc_label_dialog_proc@0x10002270`, /support/AGERC.DLL). The titles' debug menus pick a scene with it
+  (`"BIN"`, `"SC????.BIN"`; 戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), and only a
+  mod that opens such a menu reaches it (`modding/games/bg0.md`, "The debug menu"). The dialog works like this:
+  - its edit box starts at the name of the entry that operand 4 names;
+  - OK answers the index of the entry named in the box;
+  - Cancel answers 0.
+
+  Since 2026-12-05 the port refuses it with a compatibility halt whose diagnostic names the picker
+  (`VirtualMachine.ControlFlow.cs`, `RefuseDeveloperPicker`; `CoroutineHostModelTests`). Before that, the port went on
+  and played the scene id the shared profile kept. The picker itself waits until after 1.0, as decided in the pre-1.0
+  backlog review of 2026-12-05. Done when the shell offers it.
 - **A voice replayed from History may loop natively.** Op `0x1bd` replays a History voice with playback variant 1,
   which `voice_play_indexed_asset@0x488330` writes into channel 12's sound-buffer state. That is the field
   `sound_buffer_start@0x484270` writes an op `0xb5`/`0xba` start mode to, and `sound_stream_fill_quarter@0x483b70`
