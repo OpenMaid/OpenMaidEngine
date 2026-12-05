@@ -926,6 +926,7 @@ argument unless it starts with `--`, as the run resolver reads it; a missing val
 | `--gfx-log FILE` | the frame-lowering log (below) |
 | `--timeline-log FILE` | the event timeline (below) |
 | `--perf-log FILE` | the performance frame log (below) |
+| `--no-load-collection` | no full collection at a load (below, the performance frame log) |
 | `--trace-histogram FILE` | opcode and call-site counts (the VM's `--trace-histogram` above) |
 | `--page-map FILE` | the page map's path ("Runtime page locator") |
 | `--control` | the port control channel ("Port control channel") |
@@ -1266,7 +1267,12 @@ previous row, not the main thread's span alone: `gc_collections` counts the coll
 to (`GC.GetTotalPauseDuration`), and `gc_events` names each kind's latest collection as
 `INDEX:genG:background|blocking[-compacting]:PAUSE_MS[+PAUSE_MS]`, separated by `;` (a row with more collections than
 events had several of one kind). The memory check's stutter runs read them (`docs/platform-portability.md`, "Memory
-use"). `model_ms` is the engine thread's time in the frame walk's turns
+use"). The last column, `load_collection`, names each collection at a load that ended since the previous row as
+`STRETCH_MS:COLLECT_MS:HEAP_MB>HEAP_MB:COMMITTED_MB`: how long the engine thread ran without a wait, how long the
+collection took on it, the managed heap's size before (live and garbage) and after, and the memory the heap kept
+committed after. The port runs one at the first wait after a stretch of 150 ms or more without one, at most once in 5 s
+(the memory check notes, `superpowers/specs/2026-12-04-memory-check-notes.md` §2.6); `--no-load-collection` turns it
+off, and so does `--selftest`. `model_ms` is the engine thread's time in the frame walk's turns
 for AGE 4.43B's models (the clock, the polygons' depth, the pose, the rasterizing and the image), and `models_drawn`
 counts the models that drew a pixel; both stay 0 in a game without models (FIELD's figures: the models design,
 `superpowers/specs/2026-12-03-koukaku-models-design.md` §10). Existing layer/transform/pixel workload columns are
