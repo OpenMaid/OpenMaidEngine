@@ -23,6 +23,11 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
   Vulkan is two thirds of the port's memory outside the GC at an ADV page, Vulkan charges textures in steps of up to
   256 MiB, which are the 32 MB blocks and §2.7's step, and another front end is not worth pursuing now. Nothing was
   built.
+- The large pixel arrays are pooled, on `feature/pixel-buffers` (§2.9; from this branch, not merged): a movie's
+  frames, a surface's created, blanked and copied images, a mask movie's frame and capture. On the release a battle
+  cycle allocates 378 MB against 627, the heap before a battle load's collection is 684 MB against 924, and the
+  route peaks at 2.14 to 2.15 GB against 2.38. That is still past 2 GiB. The runs had no BGM fix (`c99391a7`), and
+  the BGM files read whole were most of what still piled up.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -648,6 +653,125 @@ contracts (807 lines), `Ome.Engine.Frontend` (5,027), `Ome.Engine` (54,772) and 
   reopen it.
 
 **Next, not built:** measure a budget for the two GPU caches under the Vulkan step, on the port.
+
+### 2.9 The pixel array pool (2026-12-05)
+
+The user asked for the pixel buffers to stop being allocated only to be collected later (2026-12-05, after §2.6's
+third option). §2.7 then ranked their owners on the battle route: movie frames 236 MB a cycle, surfaces created or
+blanked 26 MB (19 MB of it large arrays), the copy a write makes after a hand-out 7 MB. All three are pooled now, on
+`feature/pixel-buffers` (from this branch; not merged). The figures are in
+`docs/platform-portability.md`, "Memory use", "The pixel array pool".
+
+**What was built.**
+- **Identity first** (`e10a96fd`). The two renderers told a changed surface by its pixel array. They now tell it by
+  the `RgbaImage` object, held weakly (`FrameImageSource`): an image never changes once a frame has it, and only
+  arrays are used again, each under a new image.
+- **The pool** (`PixelArrayPool`, `68f00bc5`). Engine-owned, not `ArrayPool<byte>.Shared`: a rent gets an array of
+  exactly the length it asks for, the one given back last, or a new one. Lengths under 85,000 bytes are ordinary
+  allocations. It holds at most 72 MiB, and the arrays given back longest ago go first. It counts rents, hits,
+  returns and drops, which the `memory` step reports (`engine.pixel_arrays`). In a Debug build a returned array is
+  filled with `0xcd` and a rent throws if that fill was written over; a second return throws in every build.
+- **The rule for giving one back** (`OwnedPixels`). An image is owned while only its one holder in the engine (a
+  surface's slot, a movie playback's newest frame) and the frame descriptions it was lowered into can reach it. No
+  array goes back inside an op: one let go waits for the next lowering, and one a description holds waits for the
+  lowering after next. Anything else that is given the image keeps it for good, and its array is the collector's
+  as before: a transition, a caller of the graphics native's public members, a resolver called outside a lowering.
+  A missed return only loses the reuse; images are held weakly, so one dropped without a word is the collector's.
+- **Why the lowering after next is safe.** `Graphics.LowerFrame` alternates two descriptions. The engine thread
+  lowers only inside a frame turn and only when the front end has taken the last frame (`InputAndWaits.Turns.cs`).
+  The front end takes a frame at the end of its turn and draws it at once, on its own thread, and both renderers
+  copy the pixels they keep inside that draw. So lowering k + 2 can begin only after the front end took frame k + 1,
+  and from then on it never reads frame k. Read from the code, and held by tests on the engine side; the renderers'
+  side is covered by the runtime gates, where a read of a returned array would show the fill in a Debug build's
+  picture.
+- **The owners.**
+  - Surfaces (`68f00bc5`): a created or blanked surface, the copy a write makes once a frame was handed the image, a
+    render target's publication, the text natives' blank surfaces. A replaced or released image is let go in one
+    place (`SetSurfaceImage`). The writable-in-place rule of §2.4 is unchanged.
+  - Movie frames (`f422e392`): a decoder says whether a taken frame is the taker's alone
+    (`IMovieDecoder.HandsOverFrames`). The FFmpeg decoder does, and rents each frame's array; the decode writes
+    every row, so the array is not cleared. The playback's newest frame is let go when a newer one replaces it. A
+    frame the decoder showed and no one took goes back from the decode thread.
+  - A mask movie's frame goes back as soon as its green channel is read, and its capture is the surface's own
+    (`d4da0dd3`). The Cubism 3 lowering's coverage image lives for one frame.
+- **The collection at a load empties the pool first,** so it still gives the memory back. The pool fills again from
+  the images let go after.
+
+**What is not pooled, and why.**
+- Decoded images (AGF, PNG, BMP, DDS): the decoded-image cache holds them under its own budget and hands them to
+  frames, captures and other caches with no single holder to say when the last reader is done. They are decoded
+  once on this route.
+- A model's image (`MeshRasterizer`), a Direct2D drawing's image, the reference renderer's colour-keyed copies, a
+  thumbnail's capture: none showed in §2.7's ranking, and their sizes vary with what is drawn.
+- A transition's image and anything a caller of the graphics native was given: kept by design, above.
+- File bytes are not pixels: a BGM file read whole at each start (169 MB a battle cycle) and the save (32 MB) are
+  now most of a cycle's large arrays. §2.7's first point stands.
+
+**How it was measured.** As §2.6: the same route, a player's run of the soak and four battle cycles, three runs a
+cell, the cells taken in turn, on the release: `d27b3a73`'s package (`windows-x64-loadgc`) against a copy of it with
+this branch's `OME.dll` (`tools/publish_engine.py --runtime win-x64`). The Debug run's cells were not run: it agreed
+with the release on memory in every earlier measurement. The runs and the scripts are scratch files, not committed.
+Three short compiles by another agent, about 8 s each, overlapped the runs: late in the first run without the pool,
+and in the first seconds of the pool's second run and of the third run without. They do not touch the memory
+figures; the one hitch that falls in such a window is marked below.
+
+**What it changed.**
+- **A battle cycle allocates 378 MB, against 627** (cycles 2 to 4; the first 510 against 758), and a soak load 98
+  against 115. Over the run 4,264 MB against 6,317. Most of the rest of that difference is the start's two movies,
+  by §2.7's count of their frames, not measured apart here.
+- **The heap before a battle load's collection is 667 to 734 MB, against 905 to 979.** It still grows by about 245
+  MB between two of a battle's loads, from 424 MB.
+- **The route's peak is 2,137 to 2,154 MB, against 2,377 to 2,381,** in the first battle cycle as before. It is
+  still past 2 GiB. The soak's peak did not move (1.41 to 1.50 GB against 1.42 to 1.56): the loads' collections
+  already held it.
+- **Fewer collections.** 4.3 gen2 collections in the background a run against 13.3, and 36 of every generation
+  against 44. The gen0 and gen1 collections did not change: 18 a run in both.
+- **A load's collection is shorter in the battles:** 36 to 43 ms against 48 to 55, the first 59 to 64 against 76 to
+  79. Over all loads 24 ms at the median against 25.
+- **Frame times and the loads' freezes did not move:** 10 ms at the median and 14 at the 99th percentile in both,
+  45 frames over 20 ms a run in both, a soak load 571 ms against 576, a field load 486 against 490.
+- **The pool itself:** 2,946 rents a run, of which 2,776 got an array given back. A battle cycle rents about 595
+  and 570 of them hit. It held 12 MB at the run's end.
+
+**What it costs.**
+- **13 to 20 MB more at a battle cycle's end** (1,707 to 1,710 MB against 1,687 to 1,697), and 3 to 11 MB more
+  heap after a load's collection. The pool's 12 MB is part of it. The likely rest, not checked: the arrays a load
+  let go wait for the next lowering when the collection runs, so emptying the pool does not reach them.
+- **Hitches outside a load: 9 in three runs against 3.** None is the pool's own collection, and two of the three
+  kinds are in both cells:
+  - the first save's collection in every run of both (frames of 30 to 40 ms on the still save screen, §2.6);
+  - the start's collection at LOGO's first frames ran in all three runs with the pool (frames of 38 to 47 ms) and
+    in none without. Its stretch read 159, 183 and 161 ms against the 150 ms it must pass. The 183 is the run whose
+    start a compile overlapped, so that hitch may be the compile's; the third run without the pool had a compile
+    there too and no collection. The pool's runs reached LOGO's first frame at 199 to 224 ms, the others at 177 to
+    191. §2.6's runs of the same "before" build had this collection. Whether the pool or the separately published
+    `OME.dll` makes the start slower was not looked into.
+  - three frames of 21 to 22 ms in the field, at a gen1 collection of 12 ms that runs once a battle cycle in both
+    cells (11.3 to 12.6 ms before, 11.8 to 13.5 with the pool, nine a cell). Before, none of its frames passed
+    20 ms.
+
+**How the picture was checked.** The engine tests run with a checked pool. Himegari's and labyrinth's runtime
+gates pass (`validate.py --level full`), Himegari's GPU renderer against the reference renderer among them;
+labyrinth has no such scenario. So labyrinth's Debug run was shot at 16 points of the route's start and one battle
+cycle, before and after, and the same build a second time. The title is identical in all three. Every other shot
+differs between the two runs of one build as much as it does before and after, in the same places: a page's
+panning background, the save's thumbnail and time, the map's markers, the units after a fight. No shot shows the
+fill, and no run logged an error.
+
+**Next, not built.**
+1. Measure again with the BGM fix beside it (`c99391a7`, built on this branch since and in none of these runs). If
+   the 169 MB a cycle goes, the pile before a battle's load would be about 75 MB and the peak near 1.98 GB. That is
+   inferred from the attribution, and the peak fell by as much as the heap did here; it has to be measured.
+2. Forget the waiting arrays no description holds when a load's collection runs, so it starts from what is live:
+   about 10 MB.
+3. Pool a model's image or a Direct2D drawing's only if a route shows them.
+
+**Pixels in native memory?** Not as a next step. With the pool, the pixel arrays that become garbage on this route
+are a few MB a cycle; what is left on the heap is live: the decoded images (128 MB) and the surfaces (about 78 MB).
+Native memory would take those off the GC's heap and make a load's collection shorter, but it would not lower the
+process's memory. `RgbaImage.Pixels` is a `byte[]` at several hundred sites, Godot's `Image` takes a managed array
+(so an upload would copy), and a read after a free would be memory corruption where it is now a wrong picture
+that a Debug build shows. Inferred from the figures above; nothing was measured for it.
 
 ## 3. How the runtimes are laid out
 

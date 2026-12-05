@@ -1207,6 +1207,52 @@ makes (above).
   and locally, and CI runs Godot headless, which draws nothing. Mobile, Direct3D 12 and OpenGL have these memory
   figures and start-up checks, and no pixel comparison.
 
+**The pixel array pool** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.9). On
+`feature/pixel-buffers` the engine keeps the large pixel arrays it is done with and uses them again: a movie's
+frames, a surface's created, blanked and copied images, a mask movie's frame and capture. The same route as the
+collection at a load above, three player's runs a cell on the release, the cells taken in turn: `d27b3a73`'s package
+against a copy of it with the branch's `OME.dll`. The Debug run was not measured this time.
+
+| | Before (`d27b3a73`) | The pool |
+|---|---|---|
+| Peak private MB | 2,377; 2,381; 2,379 | 2,153; 2,137; 2,154 |
+| Peak in the soak MB | 1,490; 1,560; 1,423 | 1,406; 1,488; 1,504 |
+| Private at a battle cycle's end, highest MB | 1,695; 1,697; 1,687 | 1,708; 1,710; 1,707 |
+| Managed allocation a battle cycle, cycles 2 to 4 MB | 627; 626; 626 | 378; 378; 379 |
+| Managed allocation a soak load, loads 3 to 8 MB | 115; 115; 115 | 98; 98; 98 |
+| Managed allocation over the run MB | 6,317; 6,315; 6,317 | 4,264; 4,264; 4,263 |
+| Heap before a battle load's collection, mean (range) MB | 924 (905 to 979) | 684 (667 to 734) |
+| Heap before a soak load's collection, mean (range) MB | 375 (374 to 377) | 362 (361 to 364) |
+| Heap after a load's collection, median / highest MB | 260 / 414 | 263 / 425 |
+| Collections at a load a run | 14.0 | 15.0 |
+| Their time, median / longest ms | 25 / 79 | 24 / 64 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 |
+| gen2s in the background a run | 13.3 | 4.3 |
+| Collections of every generation a run | 44 | 36 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 45 | 45 |
+| Frames over 33 ms a run | 37 | 37 |
+| A soak load's freeze, mean ms | 576 | 571 |
+| A field load's freeze, median ms | 490 | 486 |
+| Hitches a collection made outside a load, three runs | 3 | 9 |
+| The pool over a run: rents / of them an array given back | - | 2,946 / 2,776 |
+| The pool holds at the run's end MB | - | 12 |
+
+What the table says:
+- **A battle cycle allocates 378 MB, against 627,** and the heap before a battle load's collection is 667 to 734 MB,
+  against 905 to 979. The movies' frames were 236 MB of a cycle (the attribution above).
+- **The peak fell by about 235 MB, to 2,137 to 2,154 MB,** and is still past 2 GiB. A BGM file read whole at each
+  start, 169 MB a cycle, is most of what still piles up between a battle's loads.
+- **The gen2 collections in the background fell from 13.3 to 4.3 a run.** Frame times and the loads' freezes did not
+  move.
+- **It holds 13 to 20 MB more at a battle cycle's end,** 12 MB of it in the pool.
+- **The hitches outside a load are not the pool's.** Three in each cell are the first save's (30 to 40 ms). With the
+  pool the start's collection at LOGO's first frames ran in all three runs (38 to 47 ms) and in none without: its
+  stretch read 159, 183 and 161 ms against a threshold of 150, and another agent's compile overlapped the start of
+  the 183 ms run. Three more are frames of 21 to 22 ms at a 12 ms gen1
+  collection in the field that runs once a battle cycle in both cells; without the pool none of its frames passed
+  20 ms.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

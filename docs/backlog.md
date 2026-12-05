@@ -797,7 +797,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       file bytes, and a stream nothing holds is disposed at once. Engine tests cover the native and the stores; the
       Godot device's part is built and has not run. Done when the same route is measured with it (a battle cycle's
       and a story-page load's allocation, the PCM blocks in Godot's heap) and the notes have its section.
-    - Next, not built (the user decides): reuse the movies' frame buffers by size. The 256 MB is named below.
+    - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
+  - **The pixel array pool is built and measured** (2026-12-05, the notes' §2.9; on `feature/pixel-buffers`, from
+    `feature/memory-check`, not merged). The engine keeps the large pixel arrays it is done with and uses them
+    again: a movie's frames, a surface's created, blanked and copied images, a mask movie's frame and capture. It
+    is the reuse of the movies' frame buffers named above.
+    - On the release a battle cycle allocates 378 MB against 627, the heap before a battle load's collection is
+      684 MB against 924, and the route peaks at 2,137 to 2,154 MB against 2,377 to 2,381. The gen2 collections in
+      the background fell from 13 to 4 a run. Frame times and the loads' freezes did not move.
+    - It is still past 2 GiB. These runs had no BGM fix, and most of what still piled up was the BGM files read
+      whole.
+    - No picture changed: Himegari's and labyrinth's runtime gates pass, and labyrinth's shots before and after
+      differ only where two runs of one build do.
+    - Not pooled: decoded images, a model's image, a Direct2D drawing's image, a transition's image.
+    - Done when the user decides whether it is merged, and the route is measured again with the BGM fix beside it.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
