@@ -2,7 +2,9 @@
 
 **Status: written 2026-12-05 under the pre-1.0 backlog review's task for the backlog item "The frame clock is sampled at
 every frame turn, and op `0x21b` gates no render". Two agent reviews the same day, of the first draft and of its
-revision; this version answers both (§11). Not accepted; nothing is built. Branch `feature/frame-clock`.**
+revision; this version answers both (§11). Accepted by the user on 2026-12-05, with the burst barrier kept and the
+build held until after 1.0 (§10). Nothing is built; the backlog item stays open until it is. Branch
+`feature/frame-clock`.**
 
 Native AGE samples its frame clock at four places and lets its own tick draw only while op `0x21b`'s flag is set. The
 port samples the clock at every frame turn and draws at every turn that has a reason to. This design makes the port's
@@ -691,6 +693,13 @@ Each such change names the native fact behind it.
    mid-burst while the flag is set, as native may?
 2. **The fix's weight.** §4 found no visible gap in retail play. Build it before 1.0 for fidelity and for mods, or keep
    the design and leave the item in the backlog until a case shows?
+
+**The user's answers, 2026-12-05,** relayed by the session "Pre-1.0 backlog review". The user accepted the design.
+1. **Keep the barrier.** The port presents only at a wait. It does not present mid-burst while the flag is set, since a
+   mid-burst frame can show a half-finished state and nothing visible differs. §5.6 stands as written. If milestone 0's
+   probe finds native presenting mid-burst where a player can see it, the question comes back to the user.
+2. **Build it after 1.0.** The design is kept, and the item stays in the backlog until then. The change reaches the
+   frame loop of all 13 games for no visible gain.
 
 ## 11. Review
 
