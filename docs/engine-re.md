@@ -6416,16 +6416,39 @@ commands until dirty presentation state clears; `0x224` then clears the command 
 explicit publication on the skip branch.
 
 **What op `0x224` ends (2026-12-05).** The queue is the transition map at the graphics manager's `+0x418`, keyed by
-command handle, which ops `0x223`, `0x24f`, `0x250` and `0x251` fill and op `0x225` erases from.
+command handle, which ops `0x223`, `0x24d` (the movie mask), `0x24f`, `0x250` and `0x251` fill and op `0x225` erases
+from.
 `retained_gfx_surface_command_composite@0x47fbc0` walks every entry on every frame, finished or not: it renders the
 entry's ranges into its target surface (render targets `0x24` and `0x25` for the alpha kind) and marks the range
 objects `0x10000`, which the main pass skips (`(flags & 0x10001) == 1`) and `gfx_render_frame` clears again
 (`0x482182`). So a finished transition keeps redrawing its target from the live ranges until op `0x224`
 (`gfx_op_0x224_clear_command_queue@0x417550` → `gfx_command_queue_clear@0x47cb10`) empties the map; from then on
 the target keeps its last frame and the range objects return to the main pass. The port keeps a transition's
-entry and composites its ranges live at the presenter, and its `0x224` does nothing, so the two agree until a
-script changes a range object after the boundary without a new transition (backlog, "Op `0x224` leaves the queued
-transitions running").
+entry and composites its ranges live at the object that shows its target (the object bound to an alpha
+transition's target slot, a blur's or a pattern's command object), and its `0x224` does nothing. It drops a blur or
+pattern entry when its command object is erased and an alpha or movie-mask entry when its target slot is released.
+So the two differ only while an object that shows a target stays up past `0x224`.
+
+**No retail script shows a target past `0x224` (census, 2026-12-05).** Every queue site of ops `0x223`, `0x24d`,
+`0x24f`, `0x250` and `0x251` in the 13 supported games was read, with every `0x224` site:
+
+- *The ADV template.* Its scene scripts (`SC`, `SP`, `SG`, `SN`, `EX`, `HOSOKU` and the `DEBUGADV` copies) queue every
+  crossfade, pattern and blur with a layer's handle + 2 as the object that shows the target, the layer's handle
+  + 1 and handle as the ranges (the game's ADV handle array: Himegari `G 0x62455`, Kamidori `G 0xfd43b`,
+  Arterial `G 0x3fbad`, and so on). Each of its `0x224` sites, 3,014 in all, is followed by a loop over the
+  layers (0 to 7, 9, 11 or 16, covering every layer the effects use) that erases each layer's handle + 1 and
+  handle + 2 and releases their surfaces, with no frame turn between (`0x123df` in Himegari's `SC0000`).
+- *Movie masks.* Arterial's 56 and 魔導巧殻's 18 scene movie masks show their target at the mask's source + 1
+  (`43900`, `0xcea4`) and set a flag bit; the template's code after `0x224` erases the source and its display
+  under that bit in the same burst (Arterial's `SC0000@0xcca1`).
+- *Outside the ADV template* (FIELD, BTL, AIM, STAGECLEAR, RESULT, MENU, TOWN and the like, 48 sites): no script
+  runs `0x224`, and each erases the object that shows its target, or the range holding it, right after the
+  transition's `0x21c`, before it calls another script (Arterial's `ATTACK@0x15554` blur shows its target at
+  31000, which the erase of `30000`–`31999` at `0x1586f` takes).
+- *The exception.* Himegari's `DEBUG.BIN` runs `0x224` after two movie-mask tests (`0x153`, `0x1c5`), erases
+  their sources and leaves their displays (`0xb`, `0x15`) up, where native keeps the frozen frame. Only TITLE's
+  developer menu calls it (`TITLE@0x6cc`), after the op `0x1` exit at `TITLE@0x393`, so no retail run reaches it.
+  Arterial's `SETAGENT@0x15d` runs `0x224` after a colour fade and queues nothing.
 
 At the opening AE001D passage, native `0x125a6` rendered the preceding state, then both object binds plus
 mode-1 `0x203` and target `0x202` writes (`0xd5a/0xd63/0xd73/0xd8a`) completed in about 5 ms with **no render

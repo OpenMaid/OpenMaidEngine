@@ -163,20 +163,6 @@ it; git history keeps the record.
   beside native's. Done when the port samples its frame clock where native does and gates its tick render on
   `0x21b`, with a test; or when a census finds no stretch with `0x21b` off outside a statement block that waits, and a
   `drive.py` comparison at a page turn matches native.
-- **Op `0x224` leaves the queued transitions running.** Native keeps the surface alpha (`0x223`), patterned (`0x24f`)
-  and blur range (`0x250`, `0x251`) transitions in one map at the graphics manager's `+0x418`, and
-  `retained_gfx_surface_command_composite@0x47fbc0` (/v2) composites every entry into its target surface on every
-  frame, finished or not, marking the range objects `0x10000` so the main pass skips them (`gfx_render_frame` clears
-  the mark at `0x482182`). Op `0x224` (`gfx_command_queue_clear@0x47cb10`) empties the map, so from then on a target
-  surface keeps its last frame and the range objects go back to the main pass. The port has no target pixels: it
-  composites a transition's ranges live at its presenter for as long as the entry lasts, and its op `0x224` does
-  nothing (the registry marks it `noop_headless`). Himegari's ADV template runs `0x224` at the end of its transition
-  section (`label_1235a`, after `0x21c` or `0x243`/`0x20c`), and every game has about one site a scene script (142 to
-  334 a game). The two agree while the ranges stay as they were; they differ once a script changes a range object
-  after the boundary without a new transition, where native keeps showing the old frame. No census has looked for
-  such a script, and no frame has been compared. Done when the port freezes each transition's target at op `0x224` (a
-  snapshot of its ranges as last drawn) with a test, or a census of the scripts finds no range object changed between
-  a `0x224` and the next transition into that target.
 - **Op `0x140` outside the ADV labelled-yield pattern** emits a `Stub` trace and goes on without writing operand 1
   (`VirtualMachine.ControlFlow.cs`). The titles' debug menus use it as a scene picker (`"BIN"`, `"SC????.BIN"`;
   戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), where native opens AGERC's dialog 8

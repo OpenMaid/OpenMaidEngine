@@ -291,7 +291,9 @@ public sealed partial class VirtualMachine
         _waits.WaitForForegroundTransition(Gfx); return StepResult.Next;
     }
 
-    // 0x224: retained compositor does not use this native queue
+    // 0x224: native empties its transition map here, and each target keeps its last frame. The port drops an entry
+    // when the object that shows its target is erased or its slot released, which every retail script does at or
+    // before its 0x224 (docs/engine-re.md, "What op 0x224 ends"), so there is nothing left for it to freeze.
     private StepResult OpClearGfxCommandQueue(Instruction ins, int pc)
     {
         return StepResult.Next;
