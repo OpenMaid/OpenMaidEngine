@@ -36,7 +36,8 @@ public sealed class Sys4RegIniStore
     public const string AutoMessagePitch1Key = "AutoMessagePitch1";
     public const string AutoMessageOptionKey = "AutoMessageOption";
     // message:AdvanceMesOnWheel (registered default 0): 1 makes a wheel-down advance an ADV text wait and finish a text
-    // reveal (adv_input_service_poll@0x411230, the reveal service at 0x406fa0). Neither game's scripts change it.
+    // reveal (adv_input_service_poll@0x411230, the reveal service at 0x406fa0). Ops 0x2cc and 0x2cd read and write it
+    // (AGE 4.48I's games and later have them in their settings scripts).
     public const string AdvanceMesOnWheelKey = "AdvanceMesOnWheel";
     // message:ReadTextSkip (registered default 0): 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ, which SharedProfile.ReadMessageSkipEnabled holds
     // while the game runs. Menu 0x9c6f (adv_toggle_read_skip_and_refresh@0x406cd0) writes !current, op 0x1ca writes

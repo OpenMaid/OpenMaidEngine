@@ -6415,6 +6415,18 @@ interpreter and `gfx_render_frame` repeatedly samples visible finite one-shot ch
 commands until dirty presentation state clears; `0x224` then clears the command queue. `0x20c` is a single
 explicit publication on the skip branch.
 
+**What op `0x224` ends (2026-12-05).** The queue is the transition map at the graphics manager's `+0x418`, keyed by
+command handle, which ops `0x223`, `0x24f`, `0x250` and `0x251` fill and op `0x225` erases from.
+`retained_gfx_surface_command_composite@0x47fbc0` walks every entry on every frame, finished or not: it renders the
+entry's ranges into its target surface (render targets `0x24` and `0x25` for the alpha kind) and marks the range
+objects `0x10000`, which the main pass skips (`(flags & 0x10001) == 1`) and `gfx_render_frame` clears again
+(`0x482182`). So a finished transition keeps redrawing its target from the live ranges until op `0x224`
+(`gfx_op_0x224_clear_command_queue@0x417550` → `gfx_command_queue_clear@0x47cb10`) empties the map; from then on
+the target keeps its last frame and the range objects return to the main pass. The port keeps a transition's
+entry and composites its ranges live at the presenter, and its `0x224` does nothing, so the two agree until a
+script changes a range object after the boundary without a new transition (backlog, "Op `0x224` leaves the queued
+transitions running").
+
 At the opening AE001D passage, native `0x125a6` rendered the preceding state, then both object binds plus
 mode-1 `0x203` and target `0x202` writes (`0xd5a/0xd63/0xd73/0xd8a`) completed in about 5 ms with **no render
 between them**. Their first composition was the following repeated `gfx_render_frame` loop at `0x21c`.
@@ -12717,8 +12729,22 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
     which parks the interpreter at run-state `0x400`, so native's tick starts the movie and renders as it would
     outside a block. The port does not withhold movie starts and lets presentation through while it parks, so it
     matches. Op `0x236`, whose `0x2000` modal service a block would withhold, is in no block in either game.
-  - **Not modelled.** The unused `0xd8` timer. Script launches run synchronously in the port.
-- **`0x21b`.** The value is stored, and op `0x247` reads it back. The port has no draw-mode-1 tick render gate.
+  - **Every supported game (2026-12-05).** The stub sweep repeated the scan over the 13 games' scripts. Blocks are
+    balanced in every script. Sleeps sit inside a block in Himegari (1,205), Verita (259), 戦女神ZERO (282), 天冥のコンキスタ
+    (191) and 天結いラビリンスマイスター (166), and the run-time rule above covers them. Movie starts sit inside a block
+    only in 創刻のアテリアル: 95 op `0x236` sites (TALENT, TALENTEFFECT, SHOWGIFT and their kin). At 88 of them nothing
+    waits before the block closes, so native starts the movie at the close and the port at its next frame turn, with
+    no frame between; the other 7 park at op `0x21c`, where native starts it as outside a block. The port, which
+    does not withhold movie starts, matches in practice. Op `0x20f`, the modal movie (run-state `0x2000`), is in no
+    block in any game.
+  - **Not modelled.** Script launches run synchronously in the port; op `0xd8`'s interrupt (封緘のグラセスタ's one
+    site) is serviced at an instruction boundary outside a block.
+- **`0x21b`.** The value is stored, and op `0x247` reads it back. The port has no draw-mode-1 tick render gate, and
+  it samples its frame clock at every frame turn where native samples it at four places (the outer tick while
+  `0x21b` is set or run-state `0x2400` is active, op `0x20c` outside a block, the outermost op `0x1f4` and op
+  `0x23c`). Kamidori's pages turn `0x21b` off after each text wait and on again just before op `0x1f5` closes the
+  page's block (`SC2000@0xaf8` and `0xb1d`), inside the block the port already withholds. The gap is the backlog's
+  "The frame clock is sampled at every frame turn, and op `0x21b` gates no render".
 
 ### VM value, array and call semantics relevant to compilation (2026-10-06)
 
@@ -13107,6 +13133,10 @@ The tables, by what native does:
 - **Op `0x64`** (`op_0x64_copy_inline_int_array@0x426b00`) tests neither its body offset nor its count: an offset
   outside the script's body, or a count past its end, halts. A count of 0 or less copies nothing.
 - **Op `0x60`**: a bound of zero writes 0 and throws 「RANDOMの最大値が0になっています．」 with flags `0x10005`.
+- **Op `0x141`** (`op_0x141_set_message_window_alpha@0x421f60`) writes `message:MesWinAlpha` only for a value
+  below 17, unsigned; any other value traces the getter's argument error, 「GetMesWinAの引数が不正です．」 (`0x571b34`),
+  and writes nothing. The port skipped no value until the stub sweep (2026-12-05); it now skips with that trace
+  (`MenuServicesTests`). The settings scripts that reach it (eight games, 3 to 5 sites each) keep the value in 0 to 16.
 - **Sound channels.** The sound manager has 13 channels (sound effects 0 to 9, BGM 11, voice 12); the sound
   effects' resource table has ten.
   - Op `0xb4` (`sfx_channel_load@0x482500`): the decoder refuses 13 and up (`sound_decode_channel`'s `dsReadSound`

@@ -239,8 +239,8 @@ title through its common exit, as Game Start does, so the mode takes effect. It 
   with the map part and the event log, and the [bg0-battle-award](../../../tools/drive/scenarios/port/bg0-battle-award.steps) scenario plays 戦闘 with the event log to
   RESULT's awards.
 - The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` picks nothing, and the title
-  goes on with the scene id the shared profile kept ([the backlog](../../backlog.md), "Sweep for ops that are still
-  stubbed").
+  goes on with the scene id the shared profile kept ([the backlog](../../backlog.md), "Op `0x140` outside the ADV
+  labelled-yield pattern").
 
 ## Catalogs, scenes and saves
 

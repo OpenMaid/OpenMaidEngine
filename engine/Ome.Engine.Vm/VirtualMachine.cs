@@ -390,7 +390,8 @@ public sealed partial class VirtualMachine
     /// callback, the run state is 0x4000000 alone and the delta accumulates.</item>
     /// <item>Otherwise the delta accumulates for op 0x10d (HISTORY scrolls with it).</item>
     /// </list>
-    /// set:ReDrawTextOnKey (CALLBACK_TEXT.BIN) is not modelled: both games set REDRAWTEXTONKEY=0.</summary>
+    /// set:ReDrawTextOnKey (CALLBACK_TEXT.BIN) is not modelled: every supported game's SYS4INI.BIN sets
+    /// REDRAWTEXTONKEY=0 (all 13 checked 2026-12-05).</summary>
     public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
     {
         if (delta == 0) return MouseWheelOutcome.Dropped;

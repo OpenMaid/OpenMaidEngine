@@ -44,11 +44,18 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x141: paired message:MesWinAlpha configuration setter
+    // 0x141: paired message:MesWinAlpha configuration setter. op_0x141_set_message_window_alpha@0x421f60 writes the
+    // setting only for an unsigned value below 17; any other value traces the getter's name and writes nothing.
     private StepResult OpSetMessageWindowAlpha(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _text.SetMessageWindowAlphaSetting((int)Read(a[0]));
+        long value = I32(Read(a[0]));
+        if (value is < 0 or > 16)
+        {
+            ReportSkipped(ins, "message window alpha", value, "0..16", BadArgumentTrace("GetMesWinA"));
+            return StepResult.Next;
+        }
+        _text.SetMessageWindowAlphaSetting((int)value);
         return StepResult.Next;
     }
 

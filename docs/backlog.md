@@ -149,24 +149,42 @@ it; git history keeps the record.
 
   Done when each is checked frame by frame against native with `drive.py` (the port at a low `speed`; native
   cannot be slowed, so a reveal of a few frames may only be comparable at its ends).
-- **Sweep for ops that are still stubbed.** An op counts as implemented once the handler table binds its name
-  (`VirtualMachine.Implements`), and both games' catalog reports list no unsupported op
-  (`build/games/<game>/catalog-opcode-coverage.json`). So a handler that only stores its operand, or models one
-  path of several, counts the same as a complete one, and nothing lists the gaps. Known cases:
-  - op `0x21b` stores its value, and op `0x247` reads it back, but there is no draw-mode-1 tick render gate
-    (`engine-re.md`, "Statement blocks"); both games use `0x21b`;
-  - op `0x140` outside the ADV labelled-yield pattern emits a `Stub` trace and goes on
-    (`VirtualMachine.ControlFlow.cs`). The titles' debug menus use it as a scene picker (`"BIN"`, `"SC????.BIN"`;
-    戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), where native opens AGERC's
-    dialog 8. The port picks nothing, so the title plays the scene id the shared profile kept: in 戦女神ZERO that
-    scene stopped the VM at its own yield (`coroutine-yield-terminal@0x4a7`, 2026-11-25). Done when the shell
-    offers the picker, or the port refuses the entry plainly;
-  - op `0xd8`'s timer and op `0x1d9` have no handler; neither game's scripts use them.
-
-  The registry's markers say what the port does since 2026-11-21: `noop_headless` is set only on ops the port's
-  handler leaves without an effect (`0xd9`, `0x1a7`, `0x1a8`, `0x224`), and a catalog-only op's summary says a run
-  stops at it unless `--probe` is given. Done when the sweep has compared each bound handler with its native handler
-  and listed each one that does less. Each listed gap is then fixed or gets its own item here.
+- **The frame clock is sampled at every frame turn, and op `0x21b` gates no render.** Native samples the retained
+  manager's frame clock (`manager+0xb550`, the previous sample at `+0xb554`), which every retained animation channel
+  reads, at four places only (/v2): the outer tick under draw mode 1 (`engine_main_tick_with_exception_policy@0x411840`),
+  which also renders only while `tick_presentation_enabled` (`ctx+0x99294`, op `0x21b`) is set or the run state
+  holds `0x2400`; op `0x20c` outside a statement block (`gfx_op_0x20c_present_frame@0x4174a0`); the outermost op
+  `0x1f4` (`op_0x1f4_statement_block_begin@0x4173a0`); and op `0x23c` (`op_0x23c_sample_frame_time@0x417580`). The
+  port samples wall time at every frame turn (`GfxState.ConsumePresentationReasons`), and op `0x21b` only stores its
+  value for op `0x247` (`VirtualMachine.Presentation.cs`). Every game uses `0x21b`, from 926 sites in Verita to 87,900
+  in Kamidori. Kamidori's pages turn it off after each text wait and on again just before op `0x1f5` closes the
+  page's block (`SC2000@0xaf8` and `0xb1d`), where the port's block withholding already holds the render back
+  (`engine-re.md`, "Statement blocks"), so what is left there is when the clock is sampled. No frame has been put
+  beside native's. Done when the port samples its frame clock where native does and gates its tick render on
+  `0x21b`, with a test; or when a census finds no stretch with `0x21b` off outside a statement block that waits, and a
+  `drive.py` comparison at a page turn matches native.
+- **Op `0x224` leaves the queued transitions running.** Native keeps the surface alpha (`0x223`), patterned (`0x24f`)
+  and blur range (`0x250`, `0x251`) transitions in one map at the graphics manager's `+0x418`, and
+  `retained_gfx_surface_command_composite@0x47fbc0` (/v2) composites every entry into its target surface on every
+  frame, finished or not, marking the range objects `0x10000` so the main pass skips them (`gfx_render_frame` clears
+  the mark at `0x482182`). Op `0x224` (`gfx_command_queue_clear@0x47cb10`) empties the map, so from then on a target
+  surface keeps its last frame and the range objects go back to the main pass. The port has no target pixels: it
+  composites a transition's ranges live at its presenter for as long as the entry lasts, and its op `0x224` does
+  nothing (the registry marks it `noop_headless`). Himegari's ADV template runs `0x224` at the end of its transition
+  section (`label_1235a`, after `0x21c` or `0x243`/`0x20c`), and every game has about one site a scene script (142 to
+  334 a game). The two agree while the ranges stay as they were; they differ once a script changes a range object
+  after the boundary without a new transition, where native keeps showing the old frame. No census has looked for
+  such a script, and no frame has been compared. Done when the port freezes each transition's target at op `0x224` (a
+  snapshot of its ranges as last drawn) with a test, or a census of the scripts finds no range object changed between
+  a `0x224` and the next transition into that target.
+- **Op `0x140` outside the ADV labelled-yield pattern** emits a `Stub` trace and goes on without writing operand 1
+  (`VirtualMachine.ControlFlow.cs`). The titles' debug menus use it as a scene picker (`"BIN"`, `"SC????.BIN"`;
+  戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), where native opens AGERC's dialog 8
+  (`agerc_label_dialog_proc@0x10002270`, /support/AGERC.DLL): its edit box starts at the name of entry operand 4,
+  OK answers the index of the entry named in the box, and Cancel answers 0. The port picks nothing, so the title
+  plays the scene id the shared profile kept: in 戦女神ZERO that scene stopped the VM at its own yield
+  (`coroutine-yield-terminal@0x4a7`, 2026-11-25). Done when the shell offers the picker, or the port refuses the
+  entry plainly.
 - **A voice replayed from History may loop natively.** Op `0x1bd` replays a History voice with playback variant 1,
   which `voice_play_indexed_asset@0x488330` writes into channel 12's sound-buffer state. That is the field
   `sound_buffer_start@0x484270` writes an op `0xb5`/`0xba` start mode to, and `sound_stream_fill_quarter@0x483b70`
