@@ -90,6 +90,25 @@ public sealed partial class Audio
     private void LoadChannel(int channel, AudioBus bus, AudioClip clip)
     {
         _device.Load(channel, bus, clip);
+        ApplyEffectAtLoad(channel);
+    }
+
+    // A load whose sound the device keeps under a number, and a load of a sound it keeps (Audio.Bgm.cs): each is a load
+    // as any other, a new voice, whatever the sound comes from.
+    private void LoadChannelAndKeep(int channel, AudioBus bus, AudioClip clip, int sound)
+    {
+        _device.LoadAndKeep(channel, bus, clip, sound);
+        ApplyEffectAtLoad(channel);
+    }
+
+    private void LoadChannelWithKept(int channel, AudioBus bus, int sound)
+    {
+        _device.LoadKept(channel, bus, sound);
+        ApplyEffectAtLoad(channel);
+    }
+
+    private void ApplyEffectAtLoad(int channel)
+    {
         if (!_effectAtNextLoad[channel]) return;
         _effectAtNextLoad[channel] = false;
         if (_effects[channel] is not { } effect) return;

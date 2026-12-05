@@ -16,23 +16,76 @@ internal sealed class RecordingAudioDevice : IAudioDevice
     private readonly Queue<AudioChannelEnded> _ended = new();
     private readonly Dictionary<int, string> _loaded = new();
     private readonly Dictionary<int, int> _playing = new();
+    private readonly SortedDictionary<int, string> _kept = new();
 
     /// <summary>Every command as text: <c>load 11 Music bgm:24</c>, <c>play 11 bgm:24 loop 0.0dB</c>,
     /// <c>stop 12</c>, <c>unload 11</c>, <c>volume 11 -10.0dB</c>, <c>bus-volume Music -3.0dB</c>,
-    /// <c>bus-mute Music True</c>, <c>effect 34 echo 0.50 0.50 500</c>.</summary>
+    /// <c>bus-mute Music True</c>, <c>effect 34 echo 0.50 0.50 500</c>, <c>forget bgm:24</c>. A load reads the same
+    /// whether it brought a clip to decode or named a kept sound, as the channel hears the same: <see cref="Decoded"/>
+    /// tells them apart.</summary>
     public List<string> Commands { get; } = [];
 
     /// <summary>Every play: the channel, the clip it held (null for none), loop, volume.</summary>
     public List<(int Channel, string? Clip, bool Loop, float VolumeDb)> Plays { get; } = [];
 
+    /// <summary>The clips the device was handed, which a device decodes, in order: every <see cref="Load"/>'s and
+    /// every <see cref="LoadAndKeep"/>'s. A <see cref="LoadKept"/> hands it none.</summary>
+    public List<string> Decoded { get; } = [];
+
+    /// <summary>The sounds the device keeps now, in the order of their numbers.</summary>
+    public List<string> Kept
+    {
+        get
+        {
+            lock (_lock) return _kept.Values.ToList();
+        }
+    }
+
     public void Load(int channel, AudioBus bus, AudioClip clip)
     {
         lock (_lock)
         {
-            _loaded[channel] = clip.Name;
-            _playing.Remove(channel);
-            Commands.Add($"load {channel} {bus} {clip.Name}");
+            Decoded.Add(clip.Name);
+            PutOn(channel, bus, clip.Name);
         }
+    }
+
+    public void LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound)
+    {
+        lock (_lock)
+        {
+            if (sound <= 0 || !_kept.TryAdd(sound, clip.Name))
+                throw new InvalidOperationException($"sound {sound} is no free number above 0");
+            Decoded.Add(clip.Name);
+            PutOn(channel, bus, clip.Name);
+        }
+    }
+
+    public void LoadKept(int channel, AudioBus bus, int sound)
+    {
+        lock (_lock)
+        {
+            if (!_kept.TryGetValue(sound, out string? name))
+                throw new InvalidOperationException($"sound {sound} is not kept");
+            PutOn(channel, bus, name);
+        }
+    }
+
+    public void Forget(int sound)
+    {
+        lock (_lock)
+        {
+            if (!_kept.Remove(sound, out string? name))
+                throw new InvalidOperationException($"sound {sound} is not kept");
+            Commands.Add($"forget {name}");
+        }
+    }
+
+    private void PutOn(int channel, AudioBus bus, string name)
+    {
+        _loaded[channel] = name;
+        _playing.Remove(channel);
+        Commands.Add($"load {channel} {bus} {name}");
     }
 
     public void SetEffect(int channel, AudioEffect effect)
@@ -154,10 +207,13 @@ internal sealed class RecordingAudioDevice : IAudioDevice
 }
 
 /// <summary>Every sound exists, named for its kind and id (<c>bgm:24</c>, <c>voice:10</c>, <c>sfx:40</c>), except the
-/// ids listed as missing.</summary>
+/// ids listed as missing. A BGM file is found without being read, as a game's is, and has a version, which
+/// <see cref="Replace"/> changes.</summary>
 internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
 {
-    public AudioClip? Bgm(long trackId) => Clip("bgm", trackId, AudioEncoding.OggVorbis);
+    private readonly Dictionary<string, int> _replacements = new();
+
+    public AudioSource? Bgm(long trackId) => Source("bgm", trackId, AudioEncoding.OggVorbis);
     public AudioClip? Voice(long voiceId) => Clip("voice", voiceId, AudioEncoding.OggVorbis);
     public AudioClip? SoundEffect(long resourceId) => Clip("sfx", resourceId, AudioEncoding.Wave);
 
@@ -165,8 +221,32 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
     public IReadOnlyList<int> BgmTrackFiles { get; init; } = [];
 
     /// <summary>A BGM file by its resource id, <c>file:id</c>: an xWMA file from id 1000 on, else a PCM wave.</summary>
-    public AudioClip? BgmFile(long resourceId)
-        => Clip("file", resourceId, resourceId >= 1000 ? AudioEncoding.Wma : AudioEncoding.Wave);
+    public AudioSource? BgmFile(long resourceId)
+        => Source("file", resourceId, resourceId >= 1000 ? AudioEncoding.Wma : AudioEncoding.Wave);
+
+    /// <summary>The BGM files read, in order: each read is a whole file's.</summary>
+    public List<string> BgmReads { get; } = [];
+
+    /// <summary>The BGM files that are found and cannot be read.</summary>
+    public HashSet<string> Unreadable { get; } = [];
+
+    /// <summary>Whether a BGM file has no version, as one from a store that cannot tell its files apart.</summary>
+    public bool Unversioned { get; init; }
+
+    /// <summary>Another file serves the BGM file <paramref name="name"/> from now on: a loose file changed, or
+    /// another language's file took its place.</summary>
+    public void Replace(string name) => _replacements[name] = _replacements.GetValueOrDefault(name) + 1;
+
+    private AudioSource? Source(string kind, long id, AudioEncoding encoding)
+    {
+        if (missing.Contains(id)) return null;
+        string name = $"{kind}:{id}";
+        return new AudioSource(Unversioned ? null : $"{name}#{_replacements.GetValueOrDefault(name)}", () =>
+        {
+            BgmReads.Add(name);
+            return Unreadable.Contains(name) ? null : new AudioClip(name, [], encoding);
+        });
+    }
 
     private AudioClip? Clip(string kind, long id, AudioEncoding encoding)
         => missing.Contains(id) ? null : new AudioClip($"{kind}:{id}", [], encoding);

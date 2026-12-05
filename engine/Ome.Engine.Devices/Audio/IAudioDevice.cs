@@ -38,12 +38,29 @@ public readonly record struct AudioChannelEnded(int Channel, int PlayId);
 /// not depend on when. The device reports by queuing <see cref="AudioChannelEnded"/> events, which the caller takes
 /// with <see cref="TryTakeEnded"/>. The device holds no state the caller reads back: levels, fades and whether a
 /// channel plays are the caller's.</para>
+/// <para>A kept sound is what the device made of a clip (its decoded sound), under a number the caller chose: the
+/// caller keeps the list of them, and the device decodes each once. A sound a channel drops is freed at once unless it
+/// is kept; a kept one is freed when the caller forgets it, or, if a channel holds it then, when that channel drops
+/// it.</para>
 /// </summary>
 public interface IAudioDevice
 {
     /// <summary>Put <paramref name="clip"/> on a channel that plays through <paramref name="bus"/>, stopping and
     /// replacing what the channel held, its effect too.</summary>
     void Load(int channel, AudioBus bus, AudioClip clip);
+
+    /// <summary>As <see cref="Load"/>, and keep the sound made of the clip as <paramref name="sound"/> (above 0, and
+    /// no number kept now) for <see cref="LoadKept"/>, until <see cref="Forget"/>.</summary>
+    void LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound);
+
+    /// <summary>As <see cref="Load"/>, with the sound kept as <paramref name="sound"/>, as it was when it was made:
+    /// nothing is read or decoded. A number that is not kept, or one whose clip could not be decoded, leaves the
+    /// channel with nothing to play.</summary>
+    void LoadKept(int channel, AudioBus bus, int sound);
+
+    /// <summary>Keep <paramref name="sound"/> no longer. A channel that holds it goes on with it, playing or not, until
+    /// its next <see cref="Load"/> or <see cref="Unload"/>.</summary>
+    void Forget(int sound);
 
     /// <summary>Put an effect on the clip the channel holds, until its next <see cref="Load"/> or
     /// <see cref="Unload"/>. A device that has no such effect plays the channel without it.</summary>
@@ -64,7 +81,7 @@ public interface IAudioDevice
     /// <summary>Stop the channel and keep its clip. A stopped play is not reported as ended.</summary>
     void Stop(int channel);
 
-    /// <summary>Stop the channel and drop its clip.</summary>
+    /// <summary>Stop the channel and drop its clip. A kept sound stays kept.</summary>
     void Unload(int channel);
 
     /// <summary>Hold a playing channel where it is, or let a held one go on from there. A channel that does not play

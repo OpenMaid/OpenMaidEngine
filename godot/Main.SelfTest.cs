@@ -96,6 +96,24 @@ public partial class Main
         bool audioVolumeOk = System.Math.Abs(_audioChannels[selfTestChannel].VolumeDb - NativeAudioVolume.ToDecibels(5000)) < 0.001f;
         StopAudioChannel(selfTestChannel, unload: true);
         bool bgmStopReleaseOk = _audioChannels[selfTestChannel].Stream == null && !_audioChannels[selfTestChannel].Playing;
+        // A kept sound (IAudioDevice.LoadAndKeep): its stream outlives the channel's unload and goes on the channel
+        // again as it is; forgotten, it stays while the channel holds it, is freed when the channel drops it, and its
+        // number then loads nothing.
+        const int selfTestSound = 1;
+        LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, clip, selfTestSound);
+        AudioStream? keptStream = _audioChannels[selfTestChannel].Stream;
+        StopAudioChannel(selfTestChannel, unload: true);
+        bool keptSoundOk = keptStream != null && GodotObject.IsInstanceValid(keptStream)
+                           && _audioChannels[selfTestChannel].Stream == null;
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);
+        keptSoundOk &= ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream);
+        ForgetAudioSound(selfTestSound);
+        keptSoundOk &= GodotObject.IsInstanceValid(keptStream)
+                       && ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream);
+        StopAudioChannel(selfTestChannel, unload: true);
+        keptSoundOk &= !GodotObject.IsInstanceValid(keptStream);
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);
+        keptSoundOk &= _audioChannels[selfTestChannel].Stream == null;
         while (_audioEnded.TryDequeue(out _)) { }
         PlayAudioChannel(selfTestChannel, loop: false, volumeDb: 0, playId: 3);
         bool emptyPlayEndsOk = _audioEnded.TryDequeue(out AudioChannelEnded ended)
@@ -360,7 +378,7 @@ public partial class Main
         ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
               && firstRiffBoundaryOk
               && bgmOneShotModeOk && bgmLoopModeOk && audioVolumeOk
-              && bgmStopReleaseOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
+              && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
               && immediateSurfaceTextOk
               && liveRetainedTextOk
               && historyRetainedTextOk
@@ -386,6 +404,7 @@ public partial class Main
                       $"first-riff-boundary={firstRiffBoundaryOk}; " +
                       $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
                       $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
+                      $"audio-kept-sound={keptSoundOk}; " +
                       $"audio-empty-play-ends={emptyPlayEndsOk}; " +
                       $"text-effect-modes={textEffectModesOk}; font-calibration={fontCalibrationOk}; " +
                       $"immediate-surface-text={immediateSurfaceTextOk}({immediateSurfaceTextMode}); " +

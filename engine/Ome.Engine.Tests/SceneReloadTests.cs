@@ -85,9 +85,13 @@ public class SceneReloadTests
             // retained track, pause flag and start mode are the scene's: the reset zeroes them. A buffer op 0xc1 held
             // stays held, as the reset zeroes the flag without telling the backend.
             "_playing", "_playIds", "_lastPlayId", "_soundEffectNames", "_soundEffectResourceIds", "_voicePlaybackVariants",
-            "_voiceLoaded", "_voiceChannelLevels", "_voiceChannelMuted", "_bgmLoaded", "_bgmChannelClip",
+            "_voiceLoaded", "_voiceChannelLevels", "_voiceChannelMuted", "_bgmLoaded",
             "_bgmChannelLoaded", "_bgmChannelHeld", "_bgmLevel", "_bgmChannelLevel", "_fade", "_duckActive",
             "_duckReleaseArmed", "_duckRestoreLevel",
+            // The BGM sounds the device keeps decoded: channel 11's, which native's channel keeps until a decode
+            // replaces it (the reset calls no backend), and the track's before it, which is the port's own and no
+            // scene's: the same file gives the same sound in any scene.
+            "_keptBgm", "_lastKeptSound",
             // Whether anything is timed: the reset works it out again (UpdateTimedWork).
             "_timedWork",
             // AGE 4.60B's sound lists are the PCM's (ctx+0xaaa14), which no reset touches.

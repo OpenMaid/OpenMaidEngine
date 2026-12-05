@@ -792,8 +792,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       its C# wrapper's finalizer.
     - Native on the same route: 204 to 211 MB at a battle cycle's end and a peak of 353 MB. The release is 8.0 to
       8.4 times that at a cycle's end.
-    - Next, not built (the user decides): keep a BGM track's bytes and stream for its next start, and free a
-      replaced stream at once; reuse the movies' frame buffers by size. The 256 MB is named below.
+    - **The BGM fix is built and not yet measured** (2026-12-05; the user approved it that day). A start of a track
+      whose decoded sound the device still keeps reads and decodes nothing, the device keeps two BGM sounds and no
+      file bytes, and a stream nothing holds is disposed at once. Engine tests cover the native and the stores; the
+      Godot device's part is built and has not run. Done when the same route is measured with it (a battle cycle's
+      and a story-page load's allocation, the PCM blocks in Godot's heap) and the notes have its section.
+    - Next, not built (the user decides): reuse the movies' frame buffers by size. The 256 MB is named below.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.

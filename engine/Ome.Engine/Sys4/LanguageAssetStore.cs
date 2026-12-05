@@ -91,4 +91,10 @@ public sealed class LanguageAssetStore : IAssetStore
         => Serve(entry) is { } path
             ? (File.ReadAllBytes(path), path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             : _inner.ReadImage(entry);
+
+    /// <summary>The language file that serves the entry now, or the store's below: a switch of language gives another
+    /// version to every entry it serves from another file. It reads nothing, so <see cref="Served"/> is not raised.
+    /// </summary>
+    public string? Version(AssetEntry entry)
+        => Resolve(entry) is { } path ? AssetFileVersion.Of(path) : _inner.Version(entry);
 }

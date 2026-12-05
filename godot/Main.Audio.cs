@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using Godot;
 using Ome.Engine.Devices;
@@ -14,6 +15,10 @@ using Ome.Engine.Persistence;
 /// <para>The contract of spec §6.2. Each command is deferred to the main thread, in the order sent, as the host's
 /// audio calls were before. Once a frame, before the engine thread is woken, a channel whose play ran out is reported
 /// ended.</para>
+/// <para>A stream is a Godot resource that Godot frees when nothing refers to it, and this code's reference lasts
+/// until the stream is disposed: left to the garbage collector, a BGM track's whole decoded sound waited in Godot's
+/// heap for a finalizer (memory check notes §2.7). So a stream is disposed here as soon as no channel holds it and the
+/// native keeps it no longer; a play that is still fading out in Godot's mixer holds it until it ends.</para>
 /// </summary>
 public partial class Main : IAudioDevice
 {
@@ -21,7 +26,20 @@ public partial class Main : IAudioDevice
     private readonly AudioStreamPlayer[] _audioChannels = new AudioStreamPlayer[AudioChannelCount];
     private readonly int[] _audioChannelPlayIds = new int[AudioChannelCount];   // main thread: the play each runs, 0 none
     private readonly string[] _audioChannelBuses = new string[AudioChannelCount];   // main thread: the bus of its load
+    // Main thread: the stream each channel's load gave its player, which the channel's next load or unload drops.
+    private readonly AudioStream?[] _audioChannelStreams = new AudioStream?[AudioChannelCount];
+    // Main thread: the sounds the native has the device keep (IAudioDevice.LoadAndKeep), by its number.
+    private readonly Dictionary<int, KeptAudioSound> _keptAudioSounds = new();
     private readonly ConcurrentQueue<AudioChannelEnded> _audioEnded = new();
+
+    /// <summary>A kept sound: the stream made of its clip (null for a clip that did not decode), and a wave's loop
+    /// points as the decode left them, which a play over a range changes on the stream (ApplyPlayRange).</summary>
+    private sealed class KeptAudioSound(AudioStream? stream)
+    {
+        public AudioStream? Stream { get; } = stream;
+        public int LoopBegin { get; } = (stream as AudioStreamWav)?.LoopBegin ?? 0;
+        public int LoopEnd { get; } = (stream as AudioStreamWav)?.LoopEnd ?? 0;
+    }
     private AudioMixerSettings _audioMixerSettings = null!;
     /// <summary>SYS4REG.INI, the save and settings native's (null without one: a self-test, read-only persistence).
     /// </summary>
@@ -39,6 +57,14 @@ public partial class Main : IAudioDevice
 
     void IAudioDevice.Load(int channel, AudioBus bus, AudioClip clip)
         => Callable.From(() => LoadAudioChannel(channel, bus, clip)).CallDeferred();
+
+    void IAudioDevice.LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound)
+        => Callable.From(() => LoadAndKeepAudioChannel(channel, bus, clip, sound)).CallDeferred();
+
+    void IAudioDevice.LoadKept(int channel, AudioBus bus, int sound)
+        => Callable.From(() => LoadKeptAudioChannel(channel, bus, sound)).CallDeferred();
+
+    void IAudioDevice.Forget(int sound) => Callable.From(() => ForgetAudioSound(sound)).CallDeferred();
 
     void IAudioDevice.SetEffect(int channel, Ome.Engine.Devices.AudioEffect effect)
         => Callable.From(() => SetAudioChannelEffect(channel, effect)).CallDeferred();
@@ -75,11 +101,72 @@ public partial class Main : IAudioDevice
     // metadata.
     private void LoadAudioChannel(int channel, AudioBus bus, AudioClip clip)
     {
+        if (AudioChannel(channel) == null) return;
+        PutOnAudioChannel(channel, bus, DecodeAudioClip(clip));
+    }
+
+    // The clip is decoded once, here, and the native's later loads of the sound name it by its number.
+    private void LoadAndKeepAudioChannel(int channel, AudioBus bus, AudioClip clip, int sound)
+    {
+        ForgetAudioSound(sound);   // the native gives a number to one sound; a number given twice keeps the later one
+        var kept = new KeptAudioSound(DecodeAudioClip(clip));
+        _keptAudioSounds[sound] = kept;
+        PutOnAudioChannel(channel, bus, kept.Stream);
+    }
+
+    // The kept stream as its decode left it: a play over a range moved a wave's loop points, and a fresh decode would
+    // have the file's. A number that is not kept puts nothing on the channel, whose play then ends at once.
+    private void LoadKeptAudioChannel(int channel, AudioBus bus, int sound)
+    {
+        _keptAudioSounds.TryGetValue(sound, out KeptAudioSound? kept);
+        if (kept?.Stream is AudioStreamWav wav)
+        {
+            wav.LoopBegin = kept.LoopBegin;
+            wav.LoopEnd = kept.LoopEnd;
+        }
+        PutOnAudioChannel(channel, bus, kept?.Stream);
+    }
+
+    // The native keeps the sound no longer: its stream goes now, or when the channel that holds it drops it.
+    private void ForgetAudioSound(int sound)
+    {
+        if (_keptAudioSounds.Remove(sound, out KeptAudioSound? kept)) FreeUnusedAudioStream(kept.Stream);
+    }
+
+    private void PutOnAudioChannel(int channel, AudioBus bus, AudioStream? stream)
+    {
         if (AudioChannel(channel) is not { } player) return;
         _audioChannelPlayIds[channel] = 0;
         player.Stop();
-        player.Stream = null;
+        DropAudioChannelStream(channel);
         player.Bus = _audioChannelBuses[channel] = AudioBusName(bus);
+        player.Stream = stream;
+        _audioChannelStreams[channel] = stream;
+    }
+
+    // The channel lets go of its stream, which is freed unless something else still has it.
+    private void DropAudioChannelStream(int channel)
+    {
+        AudioStream? dropped = _audioChannelStreams[channel];
+        _audioChannelStreams[channel] = null;
+        _audioChannels[channel].Stream = null;
+        FreeUnusedAudioStream(dropped);
+    }
+
+    // Dispose a stream that no channel holds and that is no kept sound's, so that Godot frees its data once its last
+    // play has left the mixer, instead of when the garbage collector finds the wrapper.
+    private void FreeUnusedAudioStream(AudioStream? stream)
+    {
+        if (stream == null) return;
+        foreach (AudioStream? held in _audioChannelStreams)
+            if (ReferenceEquals(held, stream)) return;
+        foreach (KeptAudioSound kept in _keptAudioSounds.Values)
+            if (ReferenceEquals(kept.Stream, stream)) return;
+        stream.Dispose();
+    }
+
+    private static AudioStream? DecodeAudioClip(AudioClip clip)
+    {
         AudioStream? stream = clip.Encoding switch
         {
             AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
@@ -87,7 +174,7 @@ public partial class Main : IAudioDevice
             _ => AudioStreamWav.LoadFromBuffer(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
         };
         if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
-        player.Stream = stream;
+        return stream;
     }
 
     // Godot reads no WMA: the project's FFmpeg library decodes the file whole to 16-bit PCM (AGE 4.72's xWMA voices and
@@ -168,7 +255,7 @@ public partial class Main : IAudioDevice
         player.Stop();
         player.StreamPaused = false;
         if (!unload) return;
-        player.Stream = null;
+        DropAudioChannelStream(channel);
         if (_audioChannelBuses[channel] is { } bus) player.Bus = bus;
     }
 

@@ -9,6 +9,39 @@ public interface IAssetStore
     /// <summary>An image record's bytes, and whether they are a PNG that a language package supplied for it
     /// (localization spec §12; <see cref="LanguageAssetStore"/>). Every other image goes to the AGF decoder.</summary>
     (byte[] Bytes, bool Png) ReadImage(AssetEntry entry) => (ReadAll(entry), false);
+
+    /// <summary>
+    /// What tells the bytes a read of <paramref name="entry"/> would return now from every other read's: the file
+    /// that serves it (a loose file, a language file or an archive), the range read of it, and that file's size and
+    /// time of last write. Two reads with one version read the same bytes, so what was made of the first can stand for
+    /// the second; a file written again at its size within its time's resolution is not told apart. Null where the
+    /// store cannot tell (no file serves the entry, or the store is not over files): nothing made of such a read may
+    /// stand for a later one. It opens nothing, so it marks nothing opened.
+    /// </summary>
+    string? Version(AssetEntry entry) => null;
+}
+
+/// <summary>A file's part as an <see cref="IAssetStore.Version"/>.</summary>
+internal static class AssetFileVersion
+{
+    /// <summary>The file's path, the range (a size of -1 for the whole file), its size and its time of last write;
+    /// null for a file that is not there or cannot be asked.</summary>
+    public static string? Of(string path, long offset = 0, long size = -1)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            return file.Exists
+                ? string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                                $"{file.FullName}|{offset}|{size}|{file.Length}|{file.LastWriteTimeUtc.Ticks}")
+                : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
+                                          or NotSupportedException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>Reports only successful catalog opens, matching AGE's profile unlock marker timing.</summary>
@@ -46,6 +79,8 @@ public sealed class CatalogTrackingAssetStore : IAssetStore
         _opened(entry);
         return image;
     }
+
+    public string? Version(AssetEntry entry) => _inner.Version(entry);
 }
 
 /// <summary>Where a store finds an entry's bytes: a loose file in one of its roots, or a range of an archive.</summary>
@@ -118,6 +153,25 @@ public sealed class Sys4AssetStore : IAssetStore
             if (IsDirectChild(root, candidate)) return new AssetLocation(candidate, true);
         }
         return new AssetLocation(ArchivePath(entry), false, entry.Offset, entry.Size);
+    }
+
+    /// <summary>The loose file or the archive range <see cref="Locate"/> names, with the file's size and time. A loose
+    /// file that is there and cannot be opened is still the one named, while <see cref="Open"/> reads the archive in
+    /// its place: its version changes when the file does.</summary>
+    public string? Version(AssetEntry entry)
+    {
+        if (entry.IsPlaceholder) return null;
+        AssetLocation location;
+        try
+        {
+            location = Locate(entry);
+        }
+        // A name the store refuses: the read says so.
+        catch (Exception error) when (error is InvalidDataException or IOException or ArgumentException)
+        {
+            return null;
+        }
+        return AssetFileVersion.Of(location.Path, location.Offset, location.Size);
     }
 
     private string ArchivePath(AssetEntry entry)
