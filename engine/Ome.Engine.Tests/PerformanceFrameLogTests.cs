@@ -115,6 +115,37 @@ public class PerformanceFrameLogTests
     }
 
     [Fact]
+    public void NamesTheCollectionsSinceTheLastRow()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            $"ome-perf-{Guid.NewGuid():N}.csv");
+        try
+        {
+            using (var log = new PerformanceFrameLog(path))
+            {
+                log.BeginFrame(1, 0, 1.0 / 60.0, "SC0000.BIN", 0, 0);
+                log.EndFrame();
+                GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+                log.BeginFrame(2, 16, 1.0 / 60.0, "SC0000.BIN", 0, 0);
+                log.EndFrame();
+            }
+
+            string[] lines = File.ReadAllLines(path);
+            string[] header = lines[0].Split(',');
+            Assert.Equal(new[] { "gc_collections", "gc_pause_ms", "gc_events" }, header[^3..]);
+            string[] second = lines[2].Split(',');
+            Assert.Equal(header.Length, second.Length);
+            Assert.True(long.Parse(second[^3]) >= 1);
+            Assert.Contains(":gen2:blocking", second[^1]);
+            Assert.DoesNotContain(',', second[^1]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void RasterClassificationSeparatesTranslationScaleAndGeneralAffine()
     {
         Assert.True(PerformanceFrameLog.IsTranslation(new Affine2D(1, 0, 0, 1, 0.25, -0.5)));

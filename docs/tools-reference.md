@@ -1258,7 +1258,12 @@ without enabling a high-volume trace. The
 `render_backend` column is `0` for a frame the reference renderer drew (a run with `--render-backend software`)
 and `1` for one the GPU renderer drew;
 `gpu_draw_items`, `gpu_texture_uploads`, and `gpu_texture_upload_ms` distinguish cheap retained-item updates
-from new/static or changed/dynamic texture publication. `model_ms` is the engine thread's time in the frame walk's turns
+from new/static or changed/dynamic texture publication. The last three columns cover every thread since the previous
+row, not the main thread's span alone: `gc_collections` counts the collections, `gc_pause_ms` is the pause they added up
+to (`GC.GetTotalPauseDuration`), and `gc_events` names each kind's latest collection as
+`INDEX:genG:background|blocking[-compacting]:PAUSE_MS[+PAUSE_MS]`, separated by `;` (a row with more collections than
+events had several of one kind). The memory check's stutter runs read them (`docs/platform-portability.md`, "Memory
+use"). `model_ms` is the engine thread's time in the frame walk's turns
 for AGE 4.43B's models (the clock, the polygons' depth, the pose, the rasterizing and the image), and `models_drawn`
 counts the models that drew a pixel; both stay 0 in a game without models (FIELD's figures: the models design,
 `superpowers/specs/2026-12-03-koukaku-models-design.md` §10). Existing layer/transform/pixel workload columns are
