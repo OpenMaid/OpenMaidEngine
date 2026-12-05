@@ -18,6 +18,8 @@ internal sealed class FakeMovieDecoder : IMovieDecoder
     public string? Failure { get; set; }
     public bool Disposed { get; private set; }
     public RgbaImage? Frame { get; set; }
+    /// <summary>The frames a test gives are the engine's alone once taken (IMovieDecoder.HandsOverFrames).</summary>
+    public bool HandsOverFrames { get; init; }
     public MovieAudioInfo? AudioInfo { get; init; }
     public bool AudioDecodingCompleted { get; set; } = true;
     public readonly Queue<MovieAudioChunk> AudioChunks = new();
@@ -165,10 +167,12 @@ internal sealed class MovieRig
 
     /// <param name="decoder">The decoder each open makes; by default one with a 1000 ms stop time.</param>
     /// <param name="dependMovieSound">SYS4INI DEPENDMOVIESOUND.</param>
-    public MovieRig(Func<string, FakeMovieDecoder>? decoder = null, int dependMovieSound = 0)
+    /// <param name="pixelArrays">The graphics native's pool of pixel arrays; its own by default.</param>
+    public MovieRig(Func<string, FakeMovieDecoder>? decoder = null, int dependMovieSound = 0,
+                    PixelArrayPool? pixelArrays = null)
     {
         Decoders = new FakeMovieDecoderFactory(decoder ?? (_ => new FakeMovieDecoder { StopTimeMs = 1000 }));
-        Graphics = new Graphics(null, new FrameClock(), new Sys4LogicalCanvas(800, 600));
+        Graphics = new Graphics(null, new FrameClock(), new Sys4LogicalCanvas(800, 600), pixelArrays: pixelArrays);
         Movies = new Movies(Graphics, Assets, Decoders, Sound, dependMovieSound, Time, print: Log.Add);
         Movies.WakeWaitsWith(() => Wakes++);
         // The binding exists before the decoder opens (Movies.StartMovie), so the newest one is this open's.

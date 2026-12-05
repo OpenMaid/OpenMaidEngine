@@ -695,7 +695,8 @@ public partial class Main : Godot.Control
             PixelShaderLevel = Graphics.PixelShaderLevelFor(SettingsStore?.LoadInt("display", "PixelShader", -1) ?? -1),
             TextureBits = SettingsStore?.LoadInt("display", "TextureBit", 32) ?? 32,
         };
-        _movies = new Movies(_graphics, new ResourceMovieAssets(resources), new FfmpegMovieDecoderFactory(),
+        _movies = new Movies(_graphics, new ResourceMovieAssets(resources),
+                             new FfmpegMovieDecoderFactory(_graphics.PixelArrays),   // its frames' arrays are pooled
                              new GodotAudioStreamDevice(this, _audioOutputLatencySeconds),
                              _catalog.StartupSettings.DependMovieSound, timeline: _timeline,
                              print: message => GD.Print(message), streamVolumeDb: _audio.MovieStreamVolumeDb);

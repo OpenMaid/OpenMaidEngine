@@ -91,6 +91,7 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
     private readonly int _maximumQueuedAudioFrames;
     private readonly long _initialPositionMs;
     private readonly long? _presentationDurationMs;
+    private readonly PixelArrayPool? _pixelArrays;
     private RgbaImage? _latestFrame;
     private volatile bool _completed;
     private volatile bool _videoTimelineCompleted;
@@ -119,14 +120,24 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
     public MovieAudioInfo? AudioInfo { get; }
     public bool AudioDecodingCompleted => _audioDecodingCompleted;
 
+    /// <summary>A taken frame is the taker's alone when the source makes each frame anew: this keeps the newest frame
+    /// only until it is taken.</summary>
+    public bool HandsOverFrames => _source.HandsOverFrames;
+
+    /// <param name="pixelArrays">The engine's pool of large pixel arrays: the frames' arrays come from it, and a
+    /// frame no one took goes back to it.</param>
     public FfmpegMovieDecoder(
-        MoviePayload movie, long initialPositionMs = 0, long? presentationDurationMs = null)
-        : this(new FfmpegMovieSession(movie), null, initialPositionMs, presentationDurationMs) { }
+        MoviePayload movie, long initialPositionMs = 0, long? presentationDurationMs = null,
+        PixelArrayPool? pixelArrays = null)
+        : this(new FfmpegMovieSession(movie, pixelArrays), null, initialPositionMs, presentationDurationMs,
+               pixelArrays) { }
 
     internal FfmpegMovieDecoder(IFfmpegFrameSource source, IMoviePacingClock? clock,
-                                long initialPositionMs = 0, long? presentationDurationMs = null)
+                                long initialPositionMs = 0, long? presentationDurationMs = null,
+                                PixelArrayPool? pixelArrays = null)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
+        _pixelArrays = pixelArrays;
         _initialPositionMs = Math.Clamp(
             initialPositionMs,
             0,
@@ -203,6 +214,20 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
             _firstFramePresented.Set();
         }
         return true;
+    }
+
+    // The decode thread: the frame to take next. The one it replaces was taken by no one, so only this thread ever
+    // held it, and a source that makes each frame anew has its array back for a later frame.
+    private void ShowFrame(RgbaImage image)
+    {
+        RgbaImage? missed;
+        lock (_frameLock)
+        {
+            missed = _latestFrame;
+            _latestFrame = image;
+        }
+        if (missed != null && !ReferenceEquals(missed, image) && _source.HandsOverFrames)
+            _pixelArrays?.Return(missed.Pixels);
     }
 
     public bool TryTakeAudioChunk(out MovieAudioChunk chunk)
@@ -286,7 +311,7 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
                 {
                     firstTimestamp = frame.PresentationTimeMs;
                     Interlocked.Exchange(ref _firstFramePresentationTimeMs, firstTimestamp);
-                    lock (_frameLock) _latestFrame = frame.Image;
+                    ShowFrame(frame.Image);
                     lastTimestamp = frame.PresentationTimeMs;
                     decodedFrames++;
                     int signalled = WaitHandle.WaitAny([_cancel, _firstFramePresented]);
@@ -297,7 +322,7 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
                                           PresentationDeadline(frame.PresentationTimeMs, firstTimestamp)),
                                       _cancel))
                     return;
-                lock (_frameLock) _latestFrame = frame.Image;
+                ShowFrame(frame.Image);
                 lastTimestamp = frame.PresentationTimeMs;
                 decodedFrames++;
             }
@@ -493,9 +518,12 @@ internal sealed class FfmpegMovieDecoder : IMovieDecoder
     }
 }
 
-internal sealed class FfmpegMovieDecoderFactory : IMovieDecoderFactory
+/// <param name="pixelArrays">The engine's pool of large pixel arrays (<c>Graphics.PixelArrays</c>), which the
+/// decoders' frames come from; none allocates each frame.</param>
+internal sealed class FfmpegMovieDecoderFactory(PixelArrayPool? pixelArrays = null) : IMovieDecoderFactory
 {
     public IMovieDecoder Open(
         string name, byte[] bytes, long initialPositionMs = 0, long? presentationDurationMs = null)
-        => new FfmpegMovieDecoder(new MoviePayload(name, bytes), initialPositionMs, presentationDurationMs);
+        => new FfmpegMovieDecoder(new MoviePayload(name, bytes), initialPositionMs, presentationDurationMs,
+                                  pixelArrays);
 }

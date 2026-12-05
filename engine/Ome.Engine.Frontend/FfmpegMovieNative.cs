@@ -22,6 +22,9 @@ internal sealed record FfmpegAudioChunk(float[] InterleavedStereo, int FrameCoun
 internal interface IFfmpegFrameSource : IDisposable
 {
     FfmpegMovieInfo Info { get; }
+    /// <summary>Whether each frame is a new image in a new pixel array that the source keeps no hold on
+    /// (<see cref="Ome.Engine.Devices.IMovieDecoder.HandsOverFrames"/>).</summary>
+    bool HandsOverFrames => false;
     void Seek(long positionMs)
     {
         if (positionMs != 0)
@@ -40,11 +43,17 @@ internal sealed class FfmpegMovieSession : IFfmpegFrameSource
 {
     private FfmpegMovieHandle _handle;
     private readonly object _decodeLock = new();
+    private readonly PixelArrayPool? _pixelArrays;
     public FfmpegMovieInfo Info { get; }
 
-    public FfmpegMovieSession(MoviePayload movie)
+    /// <summary>Each frame is decoded into an array of its own, which this never touches again.</summary>
+    public bool HandsOverFrames => true;
+
+    /// <param name="pixelArrays">Where the frames' pixel arrays come from; none allocates each.</param>
+    public FfmpegMovieSession(MoviePayload movie, PixelArrayPool? pixelArrays = null)
     {
         ArgumentNullException.ThrowIfNull(movie);
+        _pixelArrays = pixelArrays;
         if (FfmpegMovieNative.AbiVersion() != FfmpegMovieNative.SupportedAbiVersion)
             throw new InvalidOperationException("unsupported ome_movie_ffmpeg ABI version");
 
@@ -93,7 +102,10 @@ internal sealed class FfmpegMovieSession : IFfmpegFrameSource
     public bool TryDecodeNextVideoFrame(out FfmpegVideoFrame frame)
     {
         ObjectDisposedException.ThrowIf(_handle.IsClosed, this);
-        byte[] pixels = new byte[checked(Info.Width * Info.Height * 4)];
+        // A decoded frame fills every byte (ome_movie_decode_video copies width * 4 bytes for each of its rows), so
+        // the array need not be cleared.
+        int length = checked(Info.Width * Info.Height * 4);
+        byte[] pixels = _pixelArrays?.Rent(length, cleared: false) ?? new byte[length];
         int result;
         long ptsMs;
         string? error = null;
@@ -104,6 +116,8 @@ internal sealed class FfmpegMovieSession : IFfmpegFrameSource
             if (result != FfmpegMovieNative.EndOfFile && result != FfmpegMovieNative.Frame)
                 error = FfmpegMovieNative.LastError(_handle);
         }
+        // No frame came: the array was this call's alone.
+        if (result != FfmpegMovieNative.Frame) _pixelArrays?.Return(pixels);
         if (result == FfmpegMovieNative.EndOfFile)
         {
             frame = default!;

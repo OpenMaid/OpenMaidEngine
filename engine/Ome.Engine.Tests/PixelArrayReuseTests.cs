@@ -6,7 +6,7 @@ using Ome.Engine.Sys4;
 using Xunit;
 
 /// <summary>
-/// The graphics native uses a large pixel array again only once nothing can read the image it was under
+/// The graphics and movie natives use a large pixel array again only once nothing can read the image it was under
 /// (memory check notes §2.9): an image handed to a frame, a capture or a transition never changes under its holder.
 /// The pool is a checked one here, so an array that went back shows its poison to anything that still reads it.
 /// </summary>
@@ -208,5 +208,101 @@ public class PixelArrayReuseTests
 
         Assert.Equal(1, pool.Use.Returns);
         Assert.Equal([0x11, 0x22, 0x33, 255], Pixel(destination, 5, 5));
+    }
+
+    // ---- movie frames ----
+
+    private static RgbaImage MovieFrame(byte value)
+    {
+        var pixels = new byte[W * H * 4];
+        Array.Fill(pixels, value);
+        return new RgbaImage(W, H, pixels);
+    }
+
+    [Fact]
+    public void AMovieFrameItsDecoderHandedOverIsUsedAgainOnceNoFrameShowsIt()
+    {
+        var decoder = new FakeMovieDecoder { StopTimeMs = 1000, HandsOverFrames = true };
+        var rig = new MovieRig(_ => decoder, pixelArrays: new PixelArrayPool(@checked: true));
+        PixelArrayPool pool = rig.Graphics.PixelArrays;
+        var clock = new FrameClock();
+        rig.Graphics.CreateSurface(9, W, H);
+        rig.Graphics.DrawTexture(0x10, 9, 0, 0, W, H, 0, 0);
+        rig.Movies.PlayToSurface("BTL", 0x2be3, 9, 2, 0);
+        RgbaImage one = MovieFrame(1), two = MovieFrame(2), three = MovieFrame(3);
+
+        decoder.Frame = one;
+        rig.ServiceFrame();
+        RgbaImage shown = Assert.Single(rig.Graphics.LowerFrame(clock.NowMs).Items).Pixels!;   // lowering 1
+        Assert.Same(one, shown);
+        long returnsBefore = pool.Use.Returns;
+
+        decoder.Frame = two;
+        rig.ServiceFrame();                        // the playback's newest frame is the second; the first is let go
+        rig.Graphics.LowerFrame(clock.NowMs);      // lowering 2: the first frame's description may still be drawn
+        Assert.Equal(returnsBefore, pool.Use.Returns);
+        Assert.All(one.Pixels, value => Assert.Equal(1, value));
+
+        decoder.Frame = three;
+        rig.ServiceFrame();
+        rig.Graphics.LowerFrame(clock.NowMs);      // lowering 3 uses the first description again
+        Assert.Equal(returnsBefore + 1, pool.Use.Returns);
+        Assert.All(two.Pixels, value => Assert.Equal(2, value));   // the second frame is still its own
+    }
+
+    [Fact]
+    public void AMovieFrameItsDecoderKeepsIsNeverUsedAgain()
+    {
+        var decoder = new FakeMovieDecoder { StopTimeMs = 1000 };   // keeps its frames, as far as the engine knows
+        var rig = new MovieRig(_ => decoder, pixelArrays: new PixelArrayPool(@checked: true));
+        PixelArrayPool pool = rig.Graphics.PixelArrays;
+        var clock = new FrameClock();
+        rig.Graphics.CreateSurface(9, W, H);
+        rig.Graphics.DrawTexture(0x10, 9, 0, 0, W, H, 0, 0);
+        rig.Movies.PlayToSurface("BTL", 0x2be3, 9, 2, 0);
+        long returnsBefore = pool.Use.Returns;
+        RgbaImage one = MovieFrame(1);
+
+        decoder.Frame = one;
+        rig.ServiceFrame();
+        rig.Graphics.LowerFrame(clock.NowMs);
+        decoder.Frame = MovieFrame(2);
+        rig.ServiceFrame();
+        for (int lowering = 0; lowering < 4; lowering++) rig.Graphics.LowerFrame(clock.NowMs);
+
+        Assert.Equal(returnsBefore, pool.Use.Returns);
+        Assert.All(one.Pixels, value => Assert.Equal(1, value));
+    }
+
+    [Fact]
+    public void AMoviesLastFrameStaysItsSurfacesPictureAfterTheMovieEnds()
+    {
+        // Flags 2: the surface keeps what the movie drew last. The frame passes from the playback to the surface, and
+        // its array goes back only when the surface lets it go and no frame shows it.
+        var decoder = new FakeMovieDecoder { StopTimeMs = 1000, HandsOverFrames = true };
+        var rig = new MovieRig(_ => decoder, pixelArrays: new PixelArrayPool(@checked: true));
+        PixelArrayPool pool = rig.Graphics.PixelArrays;
+        var clock = new FrameClock();
+        rig.Graphics.CreateSurface(9, W, H);
+        rig.Graphics.DrawTexture(0x10, 9, 0, 0, W, H, 0, 0);
+        rig.Movies.PlayToSurface("BTL", 0x2be3, 9, 2, 0);
+        RgbaImage last = MovieFrame(7);
+        decoder.Frame = last;
+        rig.ServiceFrame();
+        decoder.IsCompleted = true;
+        rig.ServiceFrame();
+        Assert.False(rig.Movies.IsSurfaceActive(9));
+        long returnsBefore = pool.Use.Returns;
+
+        for (int lowering = 0; lowering < 4; lowering++)
+            Assert.Same(last, Assert.Single(rig.Graphics.LowerFrame(clock.NowMs).Items).Pixels);
+        Assert.Equal(returnsBefore, pool.Use.Returns);
+        Assert.All(last.Pixels, value => Assert.Equal(7, value));
+
+        rig.Graphics.ReleaseSurface(9);
+        rig.Graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(returnsBefore, pool.Use.Returns);   // the frame before this one showed it
+        rig.Graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(returnsBefore + 1, pool.Use.Returns);
     }
 }

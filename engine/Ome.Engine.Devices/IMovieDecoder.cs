@@ -15,6 +15,11 @@ public interface IMovieDecoder : IDisposable
     string? Failure { get; }
     long? FirstFramePresentationTimeMs => null;
     bool TryTakeFrame(out RgbaImage frame);
+    /// <summary>Whether a frame <see cref="TryTakeFrame"/> gives is the taker's alone: the decoder made the image and
+    /// its pixel array for that frame, keeps no hold on either and never reads or writes them again. The engine then
+    /// uses the array again once nothing shows the frame (<see cref="PixelArrayPool"/>). A decoder that keeps its
+    /// frames, or gives one twice, leaves this false.</summary>
+    bool HandsOverFrames => false;
     MovieAudioInfo? AudioInfo => null;
     bool AudioDecodingCompleted => true;
     bool TryTakeAudioChunk(out MovieAudioChunk chunk)

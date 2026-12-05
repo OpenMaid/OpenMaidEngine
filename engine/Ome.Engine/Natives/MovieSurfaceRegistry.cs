@@ -17,8 +17,9 @@ public readonly record struct MovieSurfaceRelease(MovieSurfaceReleaseKind Kind,
 /// <summary>The movie native's bindings of playbacks to surfaces (<see cref="Movies"/>). A resource may be played more
 /// than once at a time, so completion and frames belong to a playback, never to the shared asset id. Engine thread
 /// only: it binds and releases, publishes the frames the front end's frame service took, and resolves them in the
-/// lowering.</summary>
-internal sealed class MovieSurfaceRegistry
+/// lowering. A playback's newest frame is its alone: when a newer one replaces it or the binding goes, it is let go,
+/// and a frame the graphics native owns then gives its pixel array back (<see cref="OwnedPixels"/>).</summary>
+internal sealed class MovieSurfaceRegistry(OwnedPixels? pixels = null)
 {
     private readonly Dictionary<int, MovieSurfaceBinding> _bySurface = new();
     private readonly Dictionary<long, MovieSurfaceBinding> _byPlayback = new();
@@ -51,8 +52,10 @@ internal sealed class MovieSurfaceRegistry
     public bool PublishFrame(long playbackId, RgbaImage image, string name, int assetId)
     {
         if (!_byPlayback.ContainsKey(playbackId)) return false;
+        if (_frames.TryGetValue(playbackId, out var prior) && !ReferenceEquals(prior.Image, image))
+            pixels?.LetGo(prior.Image);
         _frames[playbackId] = new MovieSurfaceFrame(image, name, assetId);
-        _contentsBeforeFirstFrame.Remove(playbackId);
+        if (_contentsBeforeFirstFrame.Remove(playbackId, out var before)) pixels?.LetGo(before.Image);
         return true;
     }
 
@@ -70,8 +73,8 @@ internal sealed class MovieSurfaceRegistry
     {
         lastShown = null;
         if (!_byPlayback.TryGetValue(playbackId, out binding)) return false;
-        if (_frames.TryGetValue(playbackId, out var frame)
-            || _contentsBeforeFirstFrame.TryGetValue(playbackId, out frame))
+        // The image is the caller's from here, so it is taken out before the binding lets go of what it holds.
+        if (_frames.Remove(playbackId, out var frame) || _contentsBeforeFirstFrame.Remove(playbackId, out frame))
             lastShown = frame.Image;
         RemoveBinding(binding);
         return true;
@@ -207,8 +210,8 @@ internal sealed class MovieSurfaceRegistry
     {
         _bySurface.Remove(binding.SurfaceSlot);
         _byPlayback.Remove(binding.PlaybackId);
-        _frames.Remove(binding.PlaybackId);
-        _contentsBeforeFirstFrame.Remove(binding.PlaybackId);
+        if (_frames.Remove(binding.PlaybackId, out var frame)) pixels?.LetGo(frame.Image);
+        if (_contentsBeforeFirstFrame.Remove(binding.PlaybackId, out var before)) pixels?.LetGo(before.Image);
         _completed.Remove(binding.PlaybackId);
     }
 }
