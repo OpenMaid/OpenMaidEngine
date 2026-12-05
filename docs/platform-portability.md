@@ -809,7 +809,7 @@ tools.
 Linux library. A Linux package is built with `tools/build-linux-x64.sh` on Linux or WSL, after
 `publish_engine.py --runtime linux-x64` there.
 
-## Memory use (measured 2026-12-04)
+## Memory use (measured 2026-12-04 and 2026-12-05)
 
 How much memory the port uses next to native AGE on the same route, and whether it grows. The method, the tools, the
 suspects and each run's account are in the memory check notes
@@ -894,6 +894,57 @@ Without a forced collection, 8 loads in about 82 s, as a player's run:
 | Vulkan, `DOTNET_GCHeapHardLimit` 640 MB | 1,342 to 1,697 | 1,756 | 396 to 552 | 5 |
 | Direct3D 12 | 1,067 to 1,432 | 1,551 | 436 to 705 | 5 |
 | Direct3D 12, `DOTNET_GCConserveMemory=9` | 971 to 1,049 | 1,152 | 331 to 418 | 14 |
+
+**After the reductions the user approved** (measured 2026-12-05; what each is, and what was dropped, in the notes'
+§2.4). The same route and machine, Vulkan. Each column is a run from a fresh start, read two ways:
+- collected: 10 loads, each read after `memory collect`, the first 2 left out;
+- a player's run: 8 loads read without a forced collection.
+
+Before is `ccfa9415`. After adds a surface copied at most once between hand-outs (`d56d115b`) and fonts held once
+(`156b5de0`). Where a cell lists several figures, each is a run.
+
+| | Release, before | Release, after | Debug run, before | Debug run, after |
+|---|---|---|---|---|
+| Collected: private MB | 1,177 | 1,154 | 1,194 | 1,173 |
+| Collected: peak MB | 1,474 | 1,546 | 1,454 | 1,633 |
+| Collected: managed live MB | 235 | 223 | 227 | 214 |
+| Managed allocation per load MB | 161.5 | 110.3 | 161.7 | 110.4 |
+| Godot's own heap MB (a Debug build's counter) | — | — | 131.3 | 122.9 |
+| Player: private MB, median | 1,525; 1,536; 1,533 | 1,681; 1,842; 1,545 | 1,569 | 1,828 |
+| Player: peak MB | 1,728; 1,799; 1,693 | 1,805; 2,139; 2,034 | 1,739 | 2,182 |
+| Player: GC committed, highest MB | 603; 677; 627 | 725; 958; 568 | 645 | 952 |
+| Player: full collections | 6; 6; 6 | 3; 2; 2 | 6 | 2 |
+| Write-combined MB (allocations) | 449 to 451 (14) | 448 to 451 (14) | 447 to 451 (14) | 448 to 451 (14) |
+
+- **Allocation fell by a third, and a player's peak rose.** With a third less garbage, the GC ran a full collection
+  half as often and let its heap grow larger in between: up to 958 MB committed, and one run peaked at 2,139 MB, past
+  the user's 2 GiB (the Debug run's at 2,182 MB). A collected run's peak, reached before its first collection, rose
+  too. Collected, nothing grew, and the steady figure fell by 21 to 23 MB: the fonts (below).
+- **With `DOTNET_GCConserveMemory=9` set** (the notes' reduction 2, not built), a player's run of the same release:
+
+| | Release, before | Release, after |
+|---|---|---|
+| Private MB, median | 1,334 | 1,340; 1,343 |
+| Peak MB | 1,475 | 1,444; 1,444 |
+| GC committed, highest MB | 409 | 395; 400 |
+| Full collections | 17 | 12; 13 |
+
+  The same memory as before, with about a quarter fewer full collections. So the copy at most once pays only beside
+  that setting; alone it costs a player's peak.
+- **Textures made empty and filled by an update, dropped.** On the Debug run with the surface change, collected: 1,257
+  MB private and a 1,741 MB peak, against 1,194 and 1,454 before. Write-combined memory rose from 451 MB in 14
+  allocations to 513 MB in 15, and Godot's video memory from 201 to 221 MB. The 32 MB blocks stayed at 12, so they
+  are not the transfer workers' buffers. The change was not kept.
+- **The fonts.** On this route, which opens no dialog, they saved about 21 MB:
+  - 8.4 MB of Godot's heap, the overlays' font, now loaded when an overlay shows;
+  - 13 MB of the managed heap, the glyph rasterizer's copy of `YuGothR.ttc`.
+
+  The dialogs' fonts save more once a dialog opens. In himegari's Debug run, opening the 終了 dialog over the title
+  added 39.4 MB to Godot's heap before and 10.8 MB after, so the heap held 119.7 MB before and 82.4 MB after.
+  - Ten `FontFile`s given one file's bytes as a Variant took 0.5 MB, against 136.8 MB as ten `byte[]` (`YuGothR.ttc`,
+    13.7 MB; Godot's own counter, in a scratch project).
+  - Text drew the same, pixel for pixel, before and after: himegari's menu bar, its 終了 dialog and the locator
+    overlay, and tenmei's Direct2D text at the camp.
 
 ## Cross-platform validation gates
 

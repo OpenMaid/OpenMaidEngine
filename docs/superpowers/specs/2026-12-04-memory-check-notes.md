@@ -7,7 +7,9 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
 - the `memory` drive step, the soak runner and labyrinth's scenarios are built (§9);
 - a release built locally has been measured on labyrinth's load cycle against native and the Debug run (§2.2);
 - the two growths it found are fixed (§6);
-- where that release's memory goes has been traced, and what would reduce it measured or estimated (§2.3).
+- where that release's memory goes has been traced, and what would reduce it measured or estimated (§2.3);
+- the three reductions the user approved were built and measured (§2.4). The surface change and the fonts are kept. The
+  texture change was dropped: it did not move the memory it aimed at.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -196,7 +198,8 @@ it is larger again, because those pixels become garbage faster than the GC retur
 - Vulkan with the GPU renderer maps about 130 MB more than Vulkan with the software renderer. That is 12 blocks of
   32 MB against 8. It follows the GPU renderer's textures.
 - Most likely it is Godot's transfer workers' staging buffers. This is inferred from Godot 4.7's source and these
-  figures, not shown by a change:
+  figures, not shown by a change. **A change has since shown it is not** (§2.4): with no texture made with data, the
+  blocks stayed at 12. What follows is the inference as it stood:
   - Godot's `RenderingDevice` uploads a texture created with data through a transfer worker.
     `GpuRetainedRenderer` creates its textures that way: `ImageTexture.CreateFromImage` (`godot/GpuRetainedRenderer.cs`).
   - Each worker keeps a staging buffer as large as the largest upload it made, rounded up to a power of two: 8 MB for a
@@ -234,6 +237,11 @@ runs without a forced collection, one run each.
 | 6 | The driver: Direct3D 12 holds about 320 MB less than Vulkan here. Mobile saves about 30 MB on Vulkan and nothing on Direct3D 12 | The player's choice (§12, question 6). OpenGL weighs what Direct3D 12 does but is not in the launcher's switch | None | Measured, NVIDIA only |
 
 Together, 1 to 4 would take about 200 to 400 MB off a player's peak and about 175 MB off the steady figure on Vulkan.
+§2.4 measured 1, 3 and 4 once built, and these estimates did not hold:
+- 1 raised a player's peak unless `ConserveMemory=9` is set;
+- 3 did not move the blocks;
+- 4 saved about 21 MB on this route, which opens no dialog, and 37 MB more of Godot's heap once a dialog is open
+  (himegari's 終了 dialog).
 
 **What the port cannot reduce:**
 - the driver's floor of mapped memory, about 280 to 320 MB on every API;
@@ -241,6 +249,64 @@ Together, 1 to 4 would take about 200 to 400 MB off a player's peak and about 17
 - the drivers' and system's share of the process heap, about 118 MB;
 - an overlay's injected block (51 MB here), which a player without one does not have. Native's figures may include
   the same overlay; that was not checked.
+
+### 2.4 The reductions built (2026-12-05)
+
+The user approved reductions 1, 3 and 4 of §2.3 on 2026-12-04 ("Yes, build 1, 3, 4"). Reduction 2,
+`ConserveMemory=9`, waits until its pause cost is measured. They were built on `feature/memory-check`, one commit
+each, and labyrinth's route was measured before and after, on a release and the Debug run. The figures are in
+`docs/platform-portability.md`, "Memory use".
+
+**How it was measured.** A scratch runner, not committed, ran the soak runner twice from a fresh start for each build:
+- collected: the setup, then 10 loads, each read after `memory collect`, the first 2 left out;
+- a player's run: the setup, then 8 loads read without one.
+
+After each run it walked the address space. The release after was put together as §2.2 says, into
+`build/export/memory-check/windows-x64-after/`. The Debug run before ran from a worktree at `ccfa9415`. A player's run
+varies from run to run, so it ran three times on each release.
+
+**1, a surface copied at most once between hand-outs** (`d56d115b`). A write changes in place only pixels that a write
+made and that nothing has been given since. Every frame, capture, transition, movie and load hands the image out,
+and the next write copies it once. So no image a frame or capture holds ever changes, on either thread.
+- Managed allocation per load fell from 162 to 110 MB.
+- A player's peak rose. The GC ran a full collection half as often (2 or 3 in eight loads, against 6) and let its
+  heap grow larger in between: up to 958 MB committed, and peaks of 1.81, 2.14 and 2.03 GB against 1.73, 1.80 and
+  1.69. §2.3's estimate, a peak 200 to 400 MB lower, was wrong. Fewer allocations meant fewer collections, not a
+  smaller heap.
+- Collected, nothing grew, and the steady figure did not rise. A collected run's peak, reached before its first
+  collection, rose: 1.55 against 1.47 GB on the release, 1.63 against 1.45 on the Debug run.
+- With `DOTNET_GCConserveMemory=9` set, a player's run held what it held before: peak 1.44 GB against 1.48, with about
+  a quarter fewer full collections (12 and 13 against 17). The change pays only beside that setting.
+
+**3, textures made empty and filled by an update: dropped.** `GpuRetainedRenderer` was changed to make its textures
+as `RenderingDevice` textures without data and fill them with `texture_update` (`Texture2DRD`; `ImageTexture` on
+Compatibility).
+- It drew without errors.
+- On the Debug run, the 32 MB blocks stayed at 12.
+- Write-combined memory rose from 451 MB in 14 allocations to 513 MB in 15, Godot's video memory from 201 to 221 MB,
+  and private bytes from 1,194 to 1,257 MB.
+
+So the blocks are not the transfer workers' buffers, as §2.3 had inferred, and the updates grew the frame's staging
+blocks instead. The change was not kept. What the 32 MB blocks hold is still unknown; they follow the GPU renderer
+and Vulkan.
+
+**4, fonts held once** (`156b5de0`). `godot/SharedFontBytes.cs` holds a file's bytes once in Godot and gives them to
+each `FontFile` as a Variant, which Godot shares; a `byte[]` set from C# is copied each time.
+- In a scratch project, ten fonts on `YuGothR.ttc` took 0.5 MB that way, against 136.8 MB from a `byte[]`.
+- The engine shell's dialogs and menus (`godot/Win32Dialog.cs`) now keep:
+  - one portable `SystemFont` for each weight;
+  - one `FontFile` for each face as it is drawn, so the caption and menu fonts share theirs;
+  - one copy of each file;
+  - none of the faces they try and do not take.
+- The glyph rasterizer keeps no managed copy, and its chains share each file's bytes.
+- The overlays' font is loaded the first time an overlay shows.
+- On labyrinth's route, which opens no dialog, it saved about 21 MB, in two parts:
+  - 8.4 MB of Godot's heap, the overlays' font (Godot's own counter, a Debug build);
+  - 13 MB of the managed heap, the rasterizer's copy of `YuGothR.ttc`.
+- Opening himegari's 終了 dialog added 39.4 MB to Godot's heap before and 10.8 MB after.
+- Text drew the same, pixel for pixel: himegari's menu bar, 終了 dialog and locator overlay, and tenmei's Direct2D text
+  at the camp. Each was captured before and after with `PrintWindow`, and the driver captured the camp's canvas.
+- Not captured: the message box's font and the bold menu font (the window menu's Close), which go the same way.
 
 ## 3. How the runtimes are laid out
 
