@@ -12647,7 +12647,8 @@ still run when run-state bit `0x400` is set (parked on an animation/surface tran
 - the tick's own `gfx_render_frame`, including the forced-redraw path at `ctx+0x51b6c` (`0x411cb3`)
 - the run-state `0x1000` timer (`0x411e9d`). Op `0xd8` arms it, and on expiry it sets `0x800` and enqueues script
   `-ctx[0x5f718]` with `script_launch_queue_enqueue@0x40f820`. Op `0xd8` is unused in Himegari.
-- the run-state `0x2000` modal service at `ctx+0x52bd0`, i.e. the scene movie of op `0x236` (`0x412027`)
+- the run-state `0x2000` modal service at `ctx+0x52bd0`, i.e. op `0x20f`'s modal movie (`0x412027`; an earlier note
+  named op `0x236`, the non-modal scene movie, which sets no run state)
 
 The block does not touch sleep (`0xc8`), input waits or the explicit present. `gfx_op_0x20c_present_frame@0x4174a0`
 skips only its frame-timer baseline update while a block is open, then renders as usual.
@@ -12751,7 +12752,7 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
     `0x1ab`, both `play-movie-mask-transition`), and Kamidori has none. Each is followed directly by op `0x21c`,
     which parks the interpreter at run-state `0x400`, so native's tick starts the movie and renders as it would
     outside a block. The port does not withhold movie starts and lets presentation through while it parks, so it
-    matches. Op `0x236`, whose `0x2000` modal service a block would withhold, is in no block in either game.
+    matches. Op `0x20f`, whose `0x2000` modal service a block would withhold, is in no block in either game.
   - **Every supported game (2026-12-05).** The stub sweep repeated the scan over the 13 games' scripts. Blocks are
     balanced in every script. Sleeps sit inside a block in Himegari (1,205), Verita (259), 戦女神ZERO (282), 天冥のコンキスタ
     (191) and 天結いラビリンスマイスター (166), and the run-time rule above covers them. Movie starts sit inside a block
@@ -12796,7 +12797,10 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
     - **Op `0xd5`'s timed sequence**, in HISTORY's callbacks: 5 to 8 stretches in every game but 創刻のアテリアル,
       天冥のコンキスタ and 天結いラビリンスマイスター.
     - **A quick load** (op `0x1a1`) from the scenes' save menu, in 創刻のアテリアル and the games on later engines
-      (166 to 334 stretches). Whether a load restores the flag is not checked.
+      (166 to 334 stretches). A load leaves the flag as it was. Only four sites touch `ctx+0x99294`: the reset
+      (`0x40b49c`), the tick (`0x411c61`), op `0x21b` (`0x4232fc`) and op `0x247` (`0x42a5bc`). Neither the save
+      (`context_state_serialize@0x40d320`) nor the load (`save_data_deserialize_and_begin_restore@0x40fd10`) is
+      among them.
     - **Waits that draw as on the port:** op `0x21c`'s park (2 to 303 stretches), the legacy screen transitions
       (Himegari 3, Kamidori 2, Verita 6, 戦女神ZERO 62) and the message boxes of ops `0x144` and `0x1b4`.
 
@@ -12804,6 +12808,44 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
     presented it, and its frame clock stops; the port draws the scene at each frame turn. Whether a player sees a
     difference depends on what changed since the script's last present, which the walk does not tell. The walk
     takes every path, feasible or not, and was a one-off scratch script, not kept as a tool.
+  - **Frame by frame against native (2026-12-05).** Shots about 110 ms apart on both targets, with the mouse still and
+    then after a move or a wheel turn. The places:
+    - HISTORY in Kamidori, Himegari and 魔導巧殻;
+    - HIDEWIN in Kamidori and 魔導巧殻;
+    - Himegari's BUNKI choice, AIM's stage-start overlay and FIELD's map after the stage's first event.
+
+    Nowhere does a player see a difference. HISTORY, HIDEWIN and BUNKI hold still on both targets. At AIM and FIELD,
+    FIELD's units animate on both, at different phases. The figures are in
+    `docs/superpowers/specs/2026-12-05-frame-clock-design.md`, §4.
+    - **Native's cadence there.** A read-only Frida probe read the flag, the run state, the block and the sampled pair
+      every 50 ms. At AIM (`AIM@0xa8`) and at FIELD's map (`FIELD@0x1029`), the flag was 0, the run state 0, no block
+      was open and `gfx_dirty_a` stayed 1, while the pair moved every 50 or 51 ms. Both scripts register a 50 ms mouse
+      callback (`mouse_callback 0x32`, `AIM@0x177` and `FIELD@0x13db`) that ends in `present-frame` (`AIM@0xb1`,
+      `FIELD@0xb383`). So native draws these screens at 20 Hz, all through op `0x20c`.
+    - **The scripts present for themselves.** HISTORY presents through op `0x222` when it changes, HIDEWIN from its
+      mouse callback, 魔導巧殻's MENU from a 16 ms mouse callback (`MENU@0x380`, `present-frame` at `0x1fd`). The only
+      text wait with the flag clear outside HISTORY is the cut page above.
+    - **WM_PAINT draws nothing new.** `age_main_window_proc@0x486320`'s WM_PAINT calls
+      `display_restore_after_minimize_and_present@0x45f8f0` and `wm_paint_redraw_screen@0x4860e0`. Under D3D both
+      only present the back buffer again, so the driver's `PrintWindow` capture shows native's last rendered frame and
+      cannot make it render. The other callers of `gfx_render_frame` are op `0x20c`, the tick (`0x411cdd`, and
+      `0x412463` when a click under `set:EffectSkipOnClick` forces op `0x21c`'s park to end), the legacy screen
+      transitions (`screen_transition_tick`, `pattern_surface_transition_tick`, `FUN_00440530`) and a surface capture
+      (`FUN_0043fbf0`). A natural end of the park clears `0x400` at `0x4123f2` with no render of its own: its last
+      frame is the tick's last render under `0x400`.
+    - **After a menu load.** Native Himegari, through the committed `himegari-save-load.steps`, with the same probe:
+      with the menu open (`CHMENU@0x58c`, then `SAVE@0x47a`) the flag read 0; after the load it read 1, with run
+      state `0xc0000000`, no block, the pair 2 to 7 ms apart and the wait icon animating. The save was made inside
+      MENU's save screen, so the restored frames unwind through MENU's exit, whose `0x21b 1` (`MENU@0x302`) sets the
+      flag again. `MENU@0x31` clears it only when `system_flow_request` is 1 or 5 and a bit of `G[0x665d3]` is clear.
+    - **The reset keeps the clock.** `scene_context_init_reset` writes neither `frame_timer_current` (`+0x51b64`) nor
+      `frame_timer_previous` (`+0x51b68`), so op `0x9` keeps the last sample.
+    - **The wait indicator and movies.** The ADV wait indicator steps on its own timer, `adv_wait_indicator_timer`
+      (`ctx+0x5f64c`), under run state `0x40000000`, not on the sampled pair. The tick takes a surface movie's
+      new-frame flag at every pass (`0x405120`, called at `0x411b31`), whether the pass renders or not. Op `0x231`'s
+      cell check runs inside a render (`gfx_object_anim_interpolate@0x473ed0`, from `gfx_object_composite`), after
+      `gfx_render_frame` and `gfx_present_object_range@0x482230` clear `+0xb558`/`+0xb560`, so the dirty flag it
+      raises is for the next pass.
 
 ### VM value, array and call semantics relevant to compilation (2026-10-06)
 

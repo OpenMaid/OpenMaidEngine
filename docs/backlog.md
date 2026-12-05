@@ -171,14 +171,13 @@ it; git history keeps the record.
   - sleeps in the menus the scripts draw (4 to 28 a game);
   - HISTORY's text waits and op `0xd5` sequences;
   - Kamidori's cut page `SC2100@0x2725`;
-  - a quick load from the scenes' save menu, in 創刻のアテリアル and later engines; what a load leaves the flag at is
-    not known.
+  - a quick load from the scenes' save menu, in 創刻のアテリアル and later engines. A save does not hold the flag, and
+    a load leaves it as it was.
 
-  No frame has been compared at those waits. This needs its own design:
-  - the per-op render while the flag is set;
-  - the flag's starting value and what a load does to it;
-  - where the clock is sampled;
-  - how the menus' explicit presents (ops `0x20c`, `0x222`) fit the port's frame turns.
+  The design is `docs/superpowers/specs/2026-12-05-frame-clock-design.md`: written 2026-12-05, not accepted, nothing
+  built. Its §4 compares frame by frame against native at HISTORY, HIDEWIN, BUNKI, AIM and FIELD's map in Himegari,
+  Kamidori and 魔導巧殻. No player-visible difference was found: the scripts that clear the flag present through their
+  own callbacks, or hold a still screen. Its §10 asks the user whether to build it before 1.0.
 
   Done when the port samples its frame clock where native does and gates its tick render on `0x21b`, with a test,
   checked frame by frame against native at a HISTORY view and at a script menu's sleep.
