@@ -1162,6 +1162,51 @@ Frida's agent), against the release:
 - An earlier native run of the soak alone read 225 to 227 MB at the page and a peak of 307 MB.
 - The release's figures are this section's runs and the table of the collection at a load above.
 
+**Godot's baseline per driver** (measured 2026-12-05; how it was read, and what it means, in the notes' §2.8). A
+scratch Godot project in GDScript, with none of the port's code, on the Godot 4.7 mono binary the Debug run uses, in a
+1600 x 900 window on the same machine. Private bytes in MiB, read from outside. A texture is 1600 x 900 RGBA, made from
+data and shown as a sprite: 5.5 MiB of pixels. Every figure holds the 51 MiB block an injected overlay most likely
+makes (above).
+
+| Scene | Vulkan, Forward+ | Vulkan, Mobile | Direct3D 12, Forward+ | Direct3D 12, Mobile | OpenGL, Compatibility |
+|---|---|---|---|---|---|
+| Empty | 612 | 587 | 351 | 297 | 310 |
+| 11 textures (60 MiB of pixels) | 725 | | 426 | | 398 |
+| 22 textures (121 MiB) | 840 | 781 | 484 | | 414 |
+| 44 textures (242 MiB) | 1,095 | 1,022 | 616 | | 546 |
+| 84 textures (461 MiB) | 1,357 | | 870 | | 801 |
+| 22 textures, a sub-viewport, `YuGothR.ttc` on a label | 868 | 793 | 520 | 495 | 468 |
+| 36 textures, a sub-viewport, the font | 1,136 | 1,053 | 587 | | 555 |
+
+- The port's memory outside the GC is 933 MB at the ADV page and 1,226 MB in the field after a fight (the battle
+  state's table above). An empty Godot window on Vulkan is two thirds of the first, and the scene of 22 textures, a
+  sub-viewport and the font nine tenths of it.
+- **Vulkan charges texture memory in steps.** Write-combined memory on Forward+, by the number of full-screen textures:
+
+| Textures | Godot's video memory MiB | Write-combined MiB (allocations) | Above the empty scene | Private MiB |
+|---|---|---|---|---|
+| none | 13 | 224 (7) | | 612 |
+| 4 to 12 | to 102 | 320 (10) | +96 | 712 |
+| 14 to 32 | 114 to 227 | 448 (14) | +224 | 840 |
+| 34 to 70 | 239 to 464 | 704 (22) | +480 | 1,097 |
+| 84 to 90 | 552 to 589 | 961 (30) | +736 | 1,356 |
+
+  - Only the total decides the step: fifteen 2048 x 1024 textures, eighty-eight 800 x 450 ones and 352 small ones
+    all read 448, and so did textures made twelve frames apart. Freeing all 44 gave back only the last step.
+  - These are the 32 MB write-combined blocks of the tables above: the port's ADV page has 447 to 451 MB in 14
+    allocations, and its field after the first fight 707 MB in 22.
+- **Direct3D 12 charges 1.0 to 1.25 MiB for a MiB of pixels,** in 64 MiB heaps, and gave everything back when the
+  textures were freed. **OpenGL charges about 1 MiB,** one allocation a texture, and gave little back.
+- **No project setting lowered the empty Vulkan scene** (610 to 616 against 612): the root viewport's `disable_3d`, a
+  frame queue of 1, a 64 KB staging block, smaller cluster and 2D batching buffers, rendering on its own thread,
+  dummy physics servers, the dummy audio driver, a worker pool of 4, no implicit Vulkan layers. Smaller atlases read
+  680 and the pipeline cache off 643. Mobile saves 25 MiB empty and 60 to 85 with textures.
+- **The rendering method and the driver are Godot's defaults, never set:** `godot/project.godot` names neither, and
+  its history never did. So a run is Forward+ on Vulkan, then Direct3D 12, then OpenGL 3, then ANGLE, as the start's
+  `[renderer]` line reports. Every pixel check so far ran that way on this machine: `reference-diff` runs windowed
+  and locally, and CI runs Godot headless, which draws nothing. Mobile, Direct3D 12 and OpenGL have these memory
+  figures and start-up checks, and no pixel comparison.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

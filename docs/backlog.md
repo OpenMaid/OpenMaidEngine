@@ -793,14 +793,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - Native on the same route: 204 to 211 MB at a battle cycle's end and a peak of 353 MB. The release is 8.0 to
       8.4 times that at a cycle's end.
     - Next, not built (the user decides): keep a BGM track's bytes and stream for its next start, and free a
-      replaced stream at once; reuse the movies' frame buffers by size; then find what the fight's first second
-      uploads before touching the 256 MB.
+      replaced stream at once; reuse the movies' frame buffers by size. The 256 MB is named below.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
-  - **What Vulkan's 32 MB blocks hold is unknown.** They follow the GPU renderer: 12 or 13 against 8 for the software
-    renderer, about 130 MB. They are not the transfer workers' buffers (the notes' §2.4).
-    - Done when they are named, or accepted as the driver's.
+  - **Vulkan's 32 MB blocks are texture memory, charged in steps** (2026-12-05, the notes' §2.8; scratch Godot
+    projects, the port not run). An empty Godot window holds 612 MiB on Vulkan, 351 on Direct3D 12 and 310 on OpenGL.
+    On Vulkan the textures' total is charged at 96, 224, 480 or 736 MiB over that, and the first fight's 256 MB is
+    the step from 224 to 480. No project setting lowers it, and another front end is not worth pursuing now.
+    - Next, not built: a budget for the GPU renderer's texture and mask caches that keeps a fight on the 224 MiB
+      step (about 160 to 170 MiB together, 256 MiB each now), measured on the port for what a fight's frames need
+      at once and what uploading again costs.
+    - Mobile, Direct3D 12 and OpenGL have never been compared pixel for pixel: `reference-diff` has only run on
+      Godot's defaults, Forward+ on Vulkan, which `project.godot` never set.
   - **The decoded image cache's budget** (256 MiB; 128 MB used on this route) is left until more routes are measured.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.

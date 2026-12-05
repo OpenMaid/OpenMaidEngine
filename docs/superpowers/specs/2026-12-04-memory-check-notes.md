@@ -19,6 +19,10 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
 - The battle cycle's allocations were attributed, and the battle state's extra memory named (§2.7): movie frames and
   whole BGM files are two thirds of a cycle's 628 MB, and the extra 290 MB is mostly one 256 MB step of the
   driver's mapped memory at the first fight. Native on the same route holds 204 to 211 MB. Nothing was built.
+- Godot's own baseline was measured per driver, and the front end's seam read (§2.8): an empty Godot window on
+  Vulkan is two thirds of the port's memory outside the GC at an ADV page, Vulkan charges textures in steps of up to
+  256 MiB, which are the 32 MB blocks and §2.7's step, and another front end is not worth pursuing now. Nothing was
+  built.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -592,7 +596,58 @@ change first:
 
 With 1 and 2 a battle cycle would allocate about 220 MB instead of 628, under a third of it large arrays. §2.6's
 options (a lower `ConserveMemory` level, a background collection between loads) act on the same garbage after it is
-made; these act before.
+made; these act before. §2.8 has since named point 4's block: the allocator's next step as the textures' total
+grows, not one upload.
+
+### 2.8 Godot's baseline per driver, and the front end (2026-12-05)
+
+The user asked whether the memory outside the managed heap is reasonable, and whether another front end is worth
+exploring. A bounded study answered by measurement; no other front end was prototyped. The figures are in
+`docs/platform-portability.md`, "Memory use", "Godot's baseline per driver".
+
+**How it was measured.** A scratch Godot project in GDScript, outside the repository and not committed (the session
+group's shared notes folder, `memprobe/frontend/`, with its `RESULT.md` and runs), on the Godot 4.7 mono binary the
+Debug run uses, in a 1600 x 900 window. Each run lasted a few seconds and was read from outside: private bytes, the
+working set and a walk of the address space. Its scenes: empty; full-screen RGBA textures made from data and shown as
+sprites; a sub-viewport; a label in `YuGothR.ttc`; and those together. Each ran on Vulkan (Forward+ and Mobile),
+Direct3D 12 and OpenGL. The port, the driver and native AGE were not run. It is one machine and one NVIDIA card, and
+the editor binary, not an export template.
+
+**What it showed.**
+- **Most of the port's memory outside the GC is Godot on Vulkan.** An empty Godot window on Vulkan Forward+ holds
+  612 MiB, two thirds of the port's 933 MB at the ADV page (§2.7); on Direct3D 12 it holds 351 and on OpenGL 310. A
+  scene of 22 textures, a sub-viewport and the font, with none of the port's code, holds 868.
+- **Vulkan charges texture memory in steps:** 96, 224, 480 and 736 MiB over the empty scene, as the textures' total
+  passes about 12, 32 and 70 full-screen textures. Only the total decides the step, and freeing everything gives
+  back only the last one. Direct3D 12 and OpenGL charge about 1 MiB for a MiB of pixels.
+- **The steps are the 32 MB blocks** §2.3 and §2.4 could not name. They follow the textures' total on Vulkan, which
+  is why they followed the GPU renderer, and why §2.4's texture change could not move them.
+- **They are §2.7's 256 MB at the first fight.** The study and §2.7's walk ran apart. The study gave 22
+  write-combined allocations for a fight's textures, and the walk found 707 MB in 22. Godot's video memory goes from
+  224 MiB in the field to 283 after a fight, and the step lies between 227 and 239.
+  - The cause is inferred from general knowledge of the Vulkan Memory Allocator library, not read in Godot's
+    source: its blocks grow 32, 64, 128 and then 256 MiB, and each is committed whole.
+- **No project setting lowers it.** Eleven were tried on the empty scene; a scan of the binary found no setting for
+  the allocator's block size.
+- **The lever inside Godot on Vulkan is the textures' total.** The GPU renderer's texture cache and its mask cache
+  have 256 MiB each (`godot/GpuRetainedRenderer.cs`, `TextureBudgetBytes`). A fight held 213 MB in the first. A
+  budget of about 160 to 170 MiB for both together would keep a fight on the 224 MiB step, 256 MiB lower. With both
+  caches full the step is 736. Not measured on the port: what a fight's frames need at once, and what uploading
+  again costs.
+- **Forward+ and Vulkan were never chosen:** they are Godot's defaults, and only that pair has been compared pixel
+  for pixel (`platform-portability.md`, the same block).
+
+**Another front end.** The seam holds: only `godot/` references Godot, 11,147 lines of C#. Under it stay the device
+contracts (807 lines), `Ome.Engine.Frontend` (5,027), `Ome.Engine` (54,772) and `Ome.Engine.Vm` (11,038).
+- A swap would also rebuild what Godot does behind `godot/`: the 2D renderer and its shaders, text shaping and
+  glyphs, audio decoding and mixing, the menu bar, the dialogs and the options panel, and the packaging.
+- A thin front end of our own (SDL3 with a small renderer, FNA, MonoGame) would have a floor of about 50 to 150 MiB
+  by general knowledge, not measured here: 150 to 250 MiB under Godot on Direct3D 12 or OpenGL, and nothing off the
+  managed heap.
+- So it is not worth pursuing now. Godot's floor on its cheapest drivers, about 300 MiB, is the figure that would
+  reopen it.
+
+**Next, not built:** measure a budget for the two GPU caches under the Vulkan step, on the port.
 
 ## 3. How the runtimes are laid out
 
