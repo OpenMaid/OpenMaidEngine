@@ -220,11 +220,11 @@ public partial class Main
             }
         }
         if (edited.Language != opened.Language) ApplyShellLanguage(edited.Language);
-        if (edited.FpsCounter != opened.FpsCounter) _fpsHud.Visible = edited.FpsCounter;
+        if (edited.FpsCounter != opened.FpsCounter) ShowOverlay(_fpsHud, edited.FpsCounter);
         if (edited.LocatorHud != opened.LocatorHud)
         {
             _locatorHudVisible = edited.LocatorHud;
-            _locatorHud.Visible = _locatorHudVisible;
+            ShowOverlay(_locatorHud, _locatorHudVisible);
             if (_locatorHudVisible) _locatorHud.Text = _locator.CurrentDisplay;
         }
         if (edited.WindowWidth != opened.WindowWidth || edited.WindowHeight != opened.WindowHeight)

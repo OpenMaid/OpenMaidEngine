@@ -243,18 +243,46 @@ public static class Win32DialogStyle
     private static Win32Font Make(string face, int size, bool bitmapStrike, int ascent, int height, bool lcd,
         int weight, params (string Face, int Size)[] linked)
     {
-        var portable = new SystemFont { FontNames = PortableJapanese, FontWeight = weight };
-        if (LoadSystemFace(face, weight) is not { } font) return new Win32Font(portable, size, 0, 0);
-        Configure(font, bitmapStrike, lcd);
-        font.Fallbacks = new Godot.Collections.Array<Font> { portable };
+        if (FaceAsDrawn(face, weight, bitmapStrike, lcd, primary: true) is not { } font)
+            return new Win32Font(Portable(weight), size, 0, 0);
         foreach ((string name, int linkedSize) in linked)
-            if (LoadSystemFace(name, weight) is { } link)
-                return new Win32Font(font, size, ascent, height, Configure(link, false, lcd), linkedSize)
+            if (FaceAsDrawn(name, weight, false, lcd, primary: false) is { } link)
+                return new Win32Font(font, size, ascent, height, link, linkedSize)
                 {
                     GdiFace = face,
                     GdiWeight = weight,
                 };
         return new Win32Font(font, size, ascent, height) { GdiFace = face, GdiWeight = weight };
+    }
+
+    // The fonts share what draws alike (memory check notes §2.3): one portable chain for each weight, since a
+    // SystemFont loads its whole file when made (Yu Gothic UI's is 13 MB); one FontFile for each face as a font draws
+    // it, so the caption and menu fonts draw from the same ones; and one copy of each file's bytes for all of them.
+    // A primary face holds the portable chain as its fallback, which a linked face must not, since Win32Font asks the
+    // linked face which characters it has.
+    private static readonly Dictionary<int, SystemFont> Portables = new();
+    private static readonly Dictionary<(string Family, int Weight, bool BitmapStrike, bool Lcd, bool Primary), FontFile?>
+        FacesAsDrawn = new();
+    private static readonly Dictionary<string, SharedFontBytes> FileBytes = new(StringComparer.OrdinalIgnoreCase);
+
+    private static SystemFont Portable(int weight)
+    {
+        if (!Portables.TryGetValue(weight, out SystemFont? portable))
+            Portables[weight] = portable = new SystemFont { FontNames = PortableJapanese, FontWeight = weight };
+        return portable;
+    }
+
+    private static FontFile? FaceAsDrawn(string family, int weight, bool bitmapStrike, bool lcd, bool primary)
+    {
+        var key = (family, weight, bitmapStrike, lcd, primary);
+        if (FacesAsDrawn.TryGetValue(key, out FontFile? known)) return known;
+        FontFile? font = LoadSystemFace(family, weight);
+        if (font != null)
+        {
+            Configure(font, bitmapStrike, lcd);
+            if (primary) font.Fallbacks = new Godot.Collections.Array<Font> { Portable(weight) };
+        }
+        return FacesAsDrawn[key] = font;
     }
 
     private static FontFile Configure(FontFile font, bool bitmapStrike, bool lcd = false)
@@ -269,20 +297,26 @@ public static class Win32DialogStyle
 
     /// <summary>The installed face named <paramref name="family"/>, or null. Many Windows fonts are collections
     /// (msgothic.ttc holds MS Gothic, MS PGothic and MS UI Gothic), and SystemFont loads a collection's first
-    /// face, so the face is picked by name here. The index must be set before the data is.</summary>
+    /// face, so the face is picked by name here. The index must be set before the data is. Every font of a file shares
+    /// its bytes (<see cref="SharedFontBytes"/>), and the faces tried and not taken are let go at once.</summary>
     private static FontFile? LoadSystemFace(string family, int weight = Regular)
     {
         string path = OS.GetSystemFontPath(family, weight);
         if (string.IsNullOrEmpty(path)) return null;
-        byte[] data = Godot.FileAccess.GetFileAsBytes(path);
-        if (data.Length == 0) return null;
-        long faces = new FontFile { Data = data }.GetFaceCount();
+        if (!FileBytes.TryGetValue(path, out SharedFontBytes? data))
+        {
+            byte[] read = Godot.FileAccess.GetFileAsBytes(path);
+            if (read.Length == 0) return null;
+            FileBytes[path] = data = SharedFontBytes.From(read);
+        }
+        long faces = data.FaceCount();
         for (int i = 0; i < faces; i++)
         {
             var font = new FontFile();
             font.SetFaceIndex(0, i);
-            font.Data = data;
+            data.SetOn(font);
             if (string.Equals(font.FontName, family, StringComparison.OrdinalIgnoreCase)) return font;
+            font.Dispose();
         }
         return null;
     }

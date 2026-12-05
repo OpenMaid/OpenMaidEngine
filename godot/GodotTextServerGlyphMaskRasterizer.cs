@@ -38,7 +38,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
     /// made by <see cref="MakeFile"/> at <see cref="Weight"/>; <see cref="Unfound"/> keeps the characters the system had
     /// no font for.</summary>
     private sealed record ResolvedFont(Font Root, List<ChainMember> Members, int Weight,
-                                       Func<byte[], int, FontFile> MakeFile)
+                                       Func<SharedFontBytes, int, FontFile> MakeFile)
     {
         public HashSet<int> Unfound { get; } = [];
     }
@@ -50,11 +50,12 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
     private readonly TextServer _textServer;
     private readonly Func<InstalledFontIndex> _installedFonts;
     private readonly BoundedLruCache<FontKey, ResolvedFont> _fonts;
-    private readonly Dictionary<string, byte[]?> _fontData = new(StringComparer.OrdinalIgnoreCase);
+    // Each font file's bytes, held once in Godot for every chain's fonts and none in the managed heap (SharedFontBytes).
+    private readonly Dictionary<string, SharedFontBytes?> _fontData = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, OpenTypeFace?> _bundledFaces = new(StringComparer.OrdinalIgnoreCase);
     private Func<string, IReadOnlyList<string>?>? _languageFonts;
     // The font files a game ships in its catalog, by the face each provides (IGameFontRasterizer).
-    private readonly Dictionary<string, (byte[] Data, OpenTypeFace? Face)> _gameFonts =
+    private readonly Dictionary<string, (SharedFontBytes Data, OpenTypeFace? Face)> _gameFonts =
         new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
 
@@ -94,7 +95,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
             ObjectDisposedException.ThrowIf(_disposed, this);
             _languageFonts = fontsFor;
             _fonts.Clear();
-            _fontData.Clear();
+            ClearFontData();
             _bundledFaces.Clear();
         }
     }
@@ -120,7 +121,9 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            _gameFonts[faceName] = (fontFile, face);
+            if (_gameFonts.TryGetValue(faceName, out (SharedFontBytes Data, OpenTypeFace? Face) replaced))
+                replaced.Data.Dispose();
+            _gameFonts[faceName] = (SharedFontBytes.From(fontFile), face);
             _fonts.Clear();
         }
     }
@@ -297,7 +300,17 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
             if (_disposed) return;
             _disposed = true;
             _fonts.Clear();
+            ClearFontData();
+            foreach ((SharedFontBytes data, _) in _gameFonts.Values) data.Dispose();
+            _gameFonts.Clear();
         }
+    }
+
+    // The chains made from these bytes keep their own hold on them.
+    private void ClearFontData()
+    {
+        foreach (SharedFontBytes? data in _fontData.Values) data?.Dispose();
+        _fontData.Clear();
     }
 
     /// <summary>The coverage cut to its inked rows and columns, the origin moved with it; a glyph with no ink keeps
@@ -386,25 +399,24 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         families.AddRange(_policy.ResolveFamilies(request.FontFace));
         string[] names = families.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        FontFile FileFont(byte[] data, int faceIndex)
+        FontFile FileFont(SharedFontBytes data, int faceIndex)
         {
-            var file = new FontFile
-            {
-                Data = data,
-                Antialiasing = antialiasing,
-                Hinting = hinting,
-                SubpixelPositioning = subpixel,
-                MultichannelSignedDistanceField = raster.MultichannelSignedDistanceField,
-                // GDI's antialiased glyphs are the outlines, never a face's embedded bitmaps (ＭＳ ゴシック has
-                // thinner, smaller ones up to 22 pixels).
-                DisableEmbeddedBitmaps = true,
-            };
+            // The data first, then the settings and the face, as they always went.
+            var file = new FontFile();
+            data.SetOn(file);
+            file.Antialiasing = antialiasing;
+            file.Hinting = hinting;
+            file.SubpixelPositioning = subpixel;
+            file.MultichannelSignedDistanceField = raster.MultichannelSignedDistanceField;
+            // GDI's antialiased glyphs are the outlines, never a face's embedded bitmaps (ＭＳ ゴシック has thinner,
+            // smaller ones up to 22 pixels).
+            file.DisableEmbeddedBitmaps = true;
             if (faceIndex != 0) file.SetFaceIndex(0, faceIndex);
             return file;
         }
 
         var members = new List<ChainMember>();
-        if (_gameFonts.TryGetValue(request.FontFace, out (byte[] Data, OpenTypeFace? Face) game))
+        if (_gameFonts.TryGetValue(request.FontFace, out (SharedFontBytes Data, OpenTypeFace? Face) game))
         {
             FontFile file = FileFont(game.Data, 0);
             members.Add(new ChainMember(file, OwnRids(file), game.Face, game.Face?.WeightClass ?? 400));
@@ -478,7 +490,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         if (FontData(path) is { } data)
             try
             {
-                face = OpenTypeFace.ReadData(data, path)[0];
+                face = OpenTypeFace.ReadData(data.ToArray(), path)[0];
             }
             catch (Exception error) when (error is InvalidDataException or ArgumentException or OverflowException)
             {
@@ -487,14 +499,15 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         return _bundledFaces[path] = face;
     }
 
-    /// <summary>A font file's bytes, read once; null (with a warning) when it cannot be read.</summary>
-    private byte[]? FontData(string path)
+    /// <summary>A font file's bytes, read once and held in Godot; null (with a warning) when it cannot be read.
+    /// </summary>
+    private SharedFontBytes? FontData(string path)
     {
-        if (_fontData.TryGetValue(path, out byte[]? known)) return known;
-        byte[]? data = null;
+        if (_fontData.TryGetValue(path, out SharedFontBytes? known)) return known;
+        SharedFontBytes? data = null;
         try
         {
-            data = File.ReadAllBytes(path);
+            data = SharedFontBytes.From(File.ReadAllBytes(path));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
