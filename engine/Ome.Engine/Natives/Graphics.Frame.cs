@@ -677,7 +677,8 @@ public sealed partial class Graphics
             if (mesh.Mask is { } mask)
             {
                 // A channel is drawn once a lowering for each of its coverages, which a renderer may keep: a new image
-                // each frame, since a held frame may be drawn again.
+                // each frame, since a held frame may be drawn again. Its array is this frame's alone and goes back to
+                // the pool when the frame's description is used again.
                 coverages ??= new();
                 if (!coverages.TryGetValue((mask.Channel, mask.Inverted), out RgbaImage? coverage))
                 {
@@ -744,13 +745,14 @@ public sealed partial class Graphics
     {
         const int size = Live2DMaskChannel.Size;
         byte[] texels = _live2DMaskTexels;
-        var pixels = new byte[size * size * 4];
+        RgbaImage coverage = _pixels.NewForFrame(size, size);
+        byte[] pixels = coverage.Pixels;   // every byte is written below
         for (int i = 0; i < pixels.Length; i += 4)
         {
             pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
             pixels[i + 3] = inverted ? texels[i] : (byte)(255 - texels[i]);
         }
-        return new RgbaImage(size, size, pixels);
+        return coverage;
     }
 
     private static Affine2D ObjectMatrix(in RenderObject item)

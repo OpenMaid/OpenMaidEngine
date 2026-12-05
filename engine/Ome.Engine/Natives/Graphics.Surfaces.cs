@@ -643,6 +643,15 @@ public sealed partial class Graphics
         if (updateSize) _slotDims[slot] = (image.Width, image.Height);
     }
 
+    /// <summary><see cref="PublishSurfacePixels"/> for an image made for the surface that its maker keeps no hold on
+    /// (a movie mask's capture with a frame's alpha): the surface owns it (OwnedPixels). No write changes it in
+    /// place.</summary>
+    internal void PublishOwnedSurfacePixels(int slot, RgbaImage image, bool updateSize = true)
+    {
+        PublishSurfacePixels(slot, image, updateSize);
+        _pixels.Own(image);
+    }
+
     /// <summary>Publish pixels a write made (<see cref="WritableSurfacePixels"/>, <see cref="BlankSurfacePixels"/> or
     /// a new image the caller keeps no hold on), which later writes may change in place until they are handed
     /// out.</summary>

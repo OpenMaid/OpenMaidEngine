@@ -305,4 +305,41 @@ public class PixelArrayReuseTests
         rig.Graphics.LowerFrame(clock.NowMs);
         Assert.Equal(returnsBefore + 1, pool.Use.Returns);
     }
+
+    [Fact]
+    public void AMaskMoviesFrameGoesBackOnceItsGreenIsReadAndItsCaptureIsTheSurfacesOwn()
+    {
+        var decoder = new FakeMovieDecoder { StopTimeMs = 1000, HandsOverFrames = true };
+        var rig = new MovieRig(_ => decoder, pixelArrays: new PixelArrayPool(@checked: true));
+        PixelArrayPool pool = rig.Graphics.PixelArrays;
+        var clock = new FrameClock();
+        rig.Graphics.CreateSurface(45, W, H);
+        rig.Graphics.DrawTexture(0x10, 45, 0, 0, W, H, 0, 0);
+        var request = new MovieMaskTransitionRequest(11, 45, 10, 1, 0, 0, W, H, 0, 0x325e, 0, 1000);
+        rig.Movies.PlayMaskTransition("SC0000", request);
+        long returnsBefore = pool.Use.Returns;
+
+        RgbaImage frame = MovieFrame(0x80);
+        byte[] array = frame.Pixels;
+        decoder.Frame = frame;
+        rig.ServiceFrame();
+
+        // The frame's green became the capture's alpha, and nothing holds the frame: its array went back at once, and
+        // the capture with that alpha, the surface's new image, was made in it.
+        Assert.Equal(returnsBefore + 1, pool.Use.Returns);
+        Assert.Same(array, rig.Graphics.ReadSurfacePixels(45)!.Pixels);
+        RgbaImage masked = Assert.Single(rig.Graphics.LowerFrame(clock.NowMs).Items).Pixels!;
+        Assert.Same(array, masked.Pixels);
+        byte[] maskedPixels = masked.Pixels.ToArray();
+
+        // The next frame's capture replaces it; the one a frame showed stays whole until that frame's description is
+        // used again.
+        decoder.Frame = MovieFrame(0x40);
+        rig.ServiceFrame();
+        rig.Graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(maskedPixels, masked.Pixels);
+        long returnsNow = pool.Use.Returns;
+        rig.Graphics.LowerFrame(clock.NowMs);
+        Assert.Equal(returnsNow + 1, pool.Use.Returns);
+    }
 }
