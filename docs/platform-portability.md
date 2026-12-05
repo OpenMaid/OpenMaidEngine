@@ -1024,6 +1024,64 @@ What the tables say:
   left nothing in Windows' application log and no error report, and its own log was overwritten by the next start.
   Its rerun and the other 24 runs finished. The cause is unknown.
 
+**The collection at a load** (measured 2026-12-05; how it works and what it means in the notes' §2.6). The port runs
+a full, compacting collection (`GCCollectionMode.Aggressive`) at the first wait after the engine thread has run 150 ms
+or more without one, at most once in 5 s (`70563738`). The same route as the stutter check above, three player's runs a
+cell, the cells of one build: the surface change alone (`--no-load-collection`), the collection at a load, the surface
+change with `ConserveMemory=9`, and both. The last cell was added after the first runs. The memory figures are read
+at each cycle's end and the process's peak; "outside a load" leaves out the frames a load already froze.
+
+The release:
+
+| | Surface change alone | The collection at a load | `ConserveMemory=9` | Both |
+|---|---|---|---|---|
+| Peak private MB | 2,778; 2,677; 2,446 | 2,369; 2,369; 2,369 | 1,929; 1,979; 2,008 | 1,922; 1,954; 1,946 |
+| Peak in the soak MB | 1,923; 2,167; 1,729 | 1,407; 1,536; 1,497 | 1,479; 1,451; 1,487 | 1,387; 1,406; 1,390 |
+| Private at a battle cycle's end, highest MB | 2,621; 2,507; 2,291 | 1,704; 1,702; 1,699 | 1,773; 1,823; 1,853 | 1,688; 1,691; 1,691 |
+| Collections at a load a run | - | 14.7 | - | 15.0 |
+| Their time, median / longest ms | - | 28 / 89 | - | 19 / 35 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 | 2.7 | 3.3 |
+| gen2s in the background a run | 20 | 12 | 72 | 65 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 40 | 43 | 40 | 50 |
+| Frames over 33 ms a run | 35 | 36 | 35 | 38 |
+| A soak load's freeze, mean ms | 560 | 565 | 558 | 559 |
+| A field load's freeze, median ms | 493 | 471 | 498 | 489 |
+| Hitches a collection made outside a load, three runs | 1 | 5 | 5 | 11 |
+
+The Debug run:
+
+| | Surface change alone | The collection at a load | `ConserveMemory=9` | Both |
+|---|---|---|---|---|
+| Peak private MB | 3,264; 2,441; 2,823 | 2,387; 2,337; 2,343 | 2,008; 2,029; 2,012 | 1,943; 1,946; 1,940 |
+| Peak in the soak MB | 1,849; 1,687; 1,775 | 1,657; 1,741; 1,462 | 1,489; 1,437; 1,455 | 1,407; 1,407; 1,418 |
+| Private at a battle cycle's end, highest MB | 3,024; 2,285; 2,667 | 1,715; 1,708; 1,705 | 1,851; 1,872; 1,855 | 1,704; 1,702; 1,701 |
+| Collections at a load a run | - | 15.3 | - | 15.3 |
+| Their time, median / longest ms | - | 26 / 73 | - | 22 / 40 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 | 2.3 | 0 |
+| gen2s in the background a run | 18 | 10 | 70 | 63 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 51 | 54 | 58 | 61 |
+| Frames over 33 ms a run | 39 | 41 | 42 | 45 |
+| A soak load's freeze, mean ms | 610 | 618 | 604 | 611 |
+| A field load's freeze, median ms | 486 | 471 | 480 | 474 |
+| Hitches a collection made outside a load, three runs | 2 | 7 | 3 | 5 |
+
+What the tables say:
+- **The collection costs a load nothing a player sees.** It took 19 to 89 ms on the engine thread, but a soak load
+  froze only 1 to 8 ms longer than without it: 565 against 560 ms on the release, 618 against 610 ms on the Debug
+  run. It runs while the main thread is still busy with the load.
+- **It holds the soak, not the battles.** The soak peaked at 1.41 to 1.54 GB on the release, against 1.73 to 2.17 GB
+  with the surface change alone and near `ConserveMemory=9`'s 1.45 to 1.49 GB. The battle segment peaked at 2.34 to
+  2.39 GB in every run of both builds: the runtime ran no gen2 collection between two of its loads, and the battle's
+  large arrays took the heap from 347 to 978 MB before the next load's collection.
+- **With `ConserveMemory=9` too, the peak held at 1.92 to 1.96 GB,** the lowest of all. On the release the setting
+  still made 7 frames of 22 to 29 ms in three runs, six in the battles and one on a page. On the Debug run, beside the collection, it ran none
+  of its own compacting collections and made none; why the two builds differ was not looked into.
+- **The collection's own frames outside a load** fell where nothing moves: at LOGO's first frames (23 to 39 ms), on
+  the still save screen of a run's first save (25 to 50 ms), and once at the title on the Debug run (26 ms). It made
+  none during play.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

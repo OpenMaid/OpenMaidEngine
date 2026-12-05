@@ -13,6 +13,9 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
 - `ConserveMemory=9` was measured for stutter against the surface change, on a longer route with a battle (§2.5). It
   holds the peak at 2.0 GB, where without it the route reaches 2.4 to 3.4 GB, at the cost of a short hitch every few
   minutes.
+- The user kept the surface change and asked for a compacting collection inside a load's freeze. It is built and was
+  measured the same way (§2.6). It costs a load nothing seen and holds the soak, but not the battles: the route
+  still peaks at 2.37 GB. With `ConserveMemory=9` too it peaks at 1.92 to 1.96 GB. What to try next is in §2.6.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -63,7 +66,8 @@ user expects the port to have one too.
   scenarios and EventSource in a release (§9).
 - **What is left:**
   - the other routes of §7, each on both targets, and the long runs at `speed 8`;
-  - the reductions of §2.3, as the user chooses.
+  - the reductions of §2.3, as the user chooses;
+  - how the battles' peak is held: the collection at a load holds the soak but not the battles (§2.6).
   - Direct3D 12 stays a player's choice, not Windows' default (§12, question 6). The numeric soak stays a manual check
     (§12).
 
@@ -376,6 +380,97 @@ worried them, since a gen2 collection that compacts blocks the game. The figures
    measured.
 5. **Less garbage.** A load allocates 110 MB, mostly large arrays. Pooling the largest (the surfaces' copies, the
    load's buffers) would fragment the large object heap less. This is the root cause and the most work.
+
+### 2.6 The collection at a load (2026-12-05)
+
+The user approved §2.5's recommendation the same day, relayed by the session "Pre-1.0 backlog review": keep the
+surface change, and build a compacting collection inside a load's freeze to hold the peak, measured the same way
+against the surface change alone and against `ConserveMemory=9`. If it did not hold the peak, the next step was to be
+named and not built. The figures are in `docs/platform-portability.md`, "Memory use", "The collection at a load".
+
+**What was built** (`70563738`, `665472e9`).
+- **Where a load ends.** A load is the engine thread running the interpreter for a long stretch without reaching a
+  wait: a save's restore and the restored scene's images, the field's rebuild. The waits all go through
+  `InputAndWaits.Blocking.cs`, so each wait first asks `Hosting/LoadCollection.cs` whether the stretch since the
+  engine thread last left a wait was 150 ms or more. If it was, the collection runs there, before the wait's frame
+  turn presents what the load drew. That needs no game's names: the engine stays game-agnostic.
+- **Once a load.** A load that waits partway, a presentation between its parts, collects once: another stretch
+  collects only 5 s after the last collection ended.
+- **The mode.** `GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true)`. A
+  scratch program (4,000 arrays of 200 KB, every other one kept, beside small objects) showed that only Aggressive
+  both compacts the large-object heap and gives the freed memory back:
+  - a forced compacting collection left 383 MB of holes in the large-object heap, and 934 MB committed;
+  - forced with `GCLargeObjectHeapCompactionMode.CompactOnce` compacted it but kept 1,271 MB committed;
+  - Aggressive left no holes and 427 MB committed, in 212 ms for 385 MB of large arrays moved.
+- **Who runs it.** The Godot front end turns it on, unless `--no-load-collection` or `--selftest`; headless runs and
+  the tests leave it out. `--perf-log`'s last column, `load_collection`, names each one (`docs/tools-reference.md`).
+
+**How it was measured.** As §2.5: the same route, a player's run of the soak and four battles, three runs a cell,
+on a release first (the r1on release's executable and pack with the branch's `OME.dll`, in
+`build/export/memory-check/windows-x64-loadgc/`), then on the Debug run. One build: the collection on, then
+`--no-load-collection` for the surface change alone, and that with `ConserveMemory=9`. A fourth cell, both, was added
+once the first run showed the battle peak (no build: an environment variable).
+
+**Which loads it caught.** About 15 a run:
+- each save load: 8 in the soak, at the restored page (SN0000) after CALLBACK_LOAD, and 5 in the battle segment, in
+  FIELD;
+- the first save of each run, whose stretch of 484 ms wrote the save while the save screen stood still;
+- the start, at LOGO's first frames (the stretch from the engine's start).
+
+It did not catch a battle's start (75 ms on screen) or its end: the field's rebuild after a battle froze the picture
+for 230 to 270 ms, but in stretches under 150 ms with waits between them.
+
+**What it costs.** 19 to 89 ms on the engine thread, median 28; 19 to 35 ms beside `ConserveMemory=9`, whose heap is
+smaller. It lengthened a load's freeze by a few milliseconds at most. A soak load froze for 565 ± 4 ms with it and
+560 ± 4 ms without on the release (means of 22 and 23 loads), 559 against 558 ms beside `ConserveMemory=9`, and 618 ±
+3 against 610 ± 2 ms on the Debug run: 1 to 8 ms, about 1 %. A field load's median was 471 against 493 ms. So most of
+the collection overlaps the load's own work on the main thread. Outside a freeze it made a frame twice a run, both
+where nothing moves: the start's at LOGO's first frames (36 to 39 ms), and the first save's (30 to 43 ms) on the still
+save screen. During play it made none.
+
+**The peak: held in the soak, not in the battles.**
+- **The soak** peaked at 1.41 to 1.54 GB, against 1.73 to 2.17 GB with the surface change alone and 1.45 to 1.49 GB
+  with `ConserveMemory=9`. Each load gave the heap back to its live 259 MB.
+- **The battle segment** peaked at 2,369 MB in all three runs, in the first battle cycle: below the surface change
+  alone (2,446 to 2,778 MB) but past 2 GiB, where `ConserveMemory=9` held 1,929 to 2,008 MB. Between two of its loads
+  (a turn end, a fight, the field's rebuild, the field menu and the save screen, about 45 s) the runtime ran no gen2
+  collection, only three or four gen0 and gen1. The battle's large arrays piled up: the heap went from 347 MB after
+  one load's collection to 978 MB before the next (905 MB in the later cycles), and each collection brought it back
+  to 414 MB.
+- **Both together** held the lowest: 1,922 to 1,954 MB, the soak 1.39 to 1.41 GB. But `ConserveMemory=9` still
+  compacts 3.3 times a run, mostly in the battles: 7 frames of 22 to 29 ms in three runs, six in BTL and one on a
+  page, against 3 of 26 to 39 ms in BTL with the setting alone. The loads' collections do not spare it those.
+
+**The Debug run agreed on the memory.** Three runs a cell again: the collection at a load peaked at 2,337 to 2,387
+MB, the surface change alone at 2,441 to 3,264 MB, `ConserveMemory=9` at 2,008 to 2,029 MB and both at 1,940 to 1,946
+MB. The collections took 26 ms at the median and 73 at most, about 15 a run. Their frames outside a load were again
+the start's and the first save's (29 to 50 ms), and once the title's (26 ms), whose load ran 166 ms on the Debug run. One
+difference: beside the collection, `ConserveMemory=9` ran none of its own blocking, compacting collections on the
+Debug run (2.3 a run without the collection), so both together made no frame in the battles there. The release, the
+build a player runs, did: 3.3 a run. Why the two builds differ was not looked into.
+
+**What a player would notice.**
+- **The collection at a load:** nothing during play. Loads freeze 1 to 8 ms longer, which nothing shows. A frame of
+  25 to 50 ms on the still save screen of a run's first save, and one at LOGO's first frames, where nothing moves.
+- **With `ConserveMemory=9` too:** the same, and on the release one to three frames of 22 to 29 ms in each battle
+  segment.
+
+**Next, not built** (the user decides):
+1. **A lower `ConserveMemory` level beside the collection** (§2.5's option 4). No build: an environment variable,
+   measured like this. The loads' collections reset the fragmentation the setting reacts to, so a level that
+   compacts later may hold the battles with fewer compactions in them. Measure 5 and 7.
+2. **A background gen2 between loads** (not in §2.5). At a wait, when the heap has grown by about 200 MB since the
+   last collection, ask for a background collection (`GC.Collect(2, GCCollectionMode.Forced, blocking: false)`). It
+   frees the battle's dead arrays for reuse without compacting. The runtime's own background gen2s stopped the game
+   for under 10 ms at a time, both their pauses together, and made no hitch in any run of §2.5 or this one. A small build in `LoadCollection.cs`.
+3. **Fewer large arrays** (§2.5's option 5): the battle cycle allocates about 600 MB of them that die before the next
+   load. Pooling them is the root cause, and the most work.
+4. Catching the battle's end, by counting a load's stretches together, would split the battle cycle in two, but
+   bound nothing inside the fight.
+
+Recommended: 1 first, since it costs only runs; then 2 if 1 still hitches in the battles or does not hold them.
+Until one of them holds, the collection at a load with `ConserveMemory=9` is the configuration that keeps the bound,
+with a margin of about 100 MB.
 
 ## 3. How the runtimes are laid out
 

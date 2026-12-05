@@ -767,11 +767,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       visible hitch a run, of 22 to 49 ms: 12 in six runs without the surface change, 7 with it.
     - On this route the surface change did not raise the peak, and it halved the gen0 and gen1 collections. The
       raised peak in the notes' §2.4 was on the soak alone.
-    - Recommended: keep the surface change, and try a compacting collection inside a load's freeze before taking
-      `ConserveMemory=9` (the notes' §2.5 lists the options). Nothing is built.
-    - Done when the user decides how the peak is held, the choice is built (the setting from the build, checked to be
-      read under NativeAOT, or the collection at loads) and measured the same way, and the surface change is kept or
-      reverted. The surface change is on `feature/memory-check` and not merged.
+    - The user kept the surface change and asked for a compacting collection inside a load's freeze (2026-12-05).
+  - **The collection at a load is built and measured** (2026-12-05, the notes' §2.6; `70563738`, `665472e9`): a full,
+    compacting collection at the first wait after the engine thread ran 150 ms without one, at most once in 5 s.
+    - It added nothing measurable to a load's freeze and made no hitch during play. It held the soak at 1.41 to 1.54
+      GB.
+    - It does not hold the battles. A battle cycle runs about 45 s without a load, the runtime ran no gen2 collection
+      in it, and the route still peaked at 2,369 MB in every release run.
+    - With `ConserveMemory=9` too, the route peaked at 1.92 to 1.96 GB, the lowest of all. But the setting still made
+      one to three frames of 22 to 29 ms in each battle segment.
+    - Next, not built: a lower `ConserveMemory` level beside the collection (5 and 7; runs only), then a background
+      gen2 collection between loads once the heap has grown by about 200 MB (the notes' §2.6).
+    - Done when the user decides how the battles' peak is held, the choice is built and measured the same way, and
+      the collection is kept or reverted. The surface change and the collection are on `feature/memory-check`, not
+      merged.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
