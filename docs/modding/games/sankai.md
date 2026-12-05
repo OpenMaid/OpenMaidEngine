@@ -266,7 +266,8 @@ sets the mode (`system_mode`) and leaves the title through its common exit, as G
 - Run in the port: 戦闘１ and 全体マップ, in the
   [sankai-debug-battle](../../../tools/drive/scenarios/port/sankai-debug-battle.steps) scenario. The other entries
   have not been run, and no entry has been run on native AGE.
-- The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` picks nothing.
+- The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 
 ## Catalogs, scenes and saves
 

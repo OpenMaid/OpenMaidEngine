@@ -240,6 +240,8 @@ gives a `TITLE.BIN` that opens the same menu on native AGE.
 | ＡＤＶデバッグ２, ３ | | the scenes `DEBUGADV2`, `DEBUGADV3` |
 | システム | 440 478 | `DEBUG.BIN`: a polygon test, waiting for a click, then the rain, the snow and the leaves for ten seconds, then the title |
 
+- The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 - The battles open on BTLINFO; its battle start is at (826, 242) and Auto Battle at (68, 548). The scenario
   above wins one by setting the battle's turn-limit mode (`G[0x46910a]`) to 1, where passing the limit
   (`G[0x46910c]`) is a win, and the limit to 1.

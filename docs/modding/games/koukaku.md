@@ -245,7 +245,8 @@ that opens the same menu on native AGE.
 - 戦闘's map 999 is not one of MPINIT's, so the battle has no field: it ends at once in 戦闘敗北, and each commander
   gets 2 experience. Both targets first stop at READFIELD with 「画像ファイル SYSTEM4.BIN の読み込みに失敗しました」: the
   map's picture is 0, a record that is no picture. After 無視 both take the same route to the same RESULT screen.
-- The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` picks nothing.
+- The scene picker needs AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 - システム's models are compared with native AGE, each pinned at one time of its animation by the driver's
   `model-time`: [koukaku-models-debug](../../../tools/drive/scenarios/koukaku-models-debug.steps) as the game has it, and
   [koukaku-models-effects](../../../tools/drive/scenarios/koukaku-models-effects.steps) with

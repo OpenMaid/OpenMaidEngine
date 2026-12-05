@@ -211,13 +211,8 @@ public sealed partial class VirtualMachine
     // 0x140: bounded host model for LABEL/J only
     private StepResult OpCoroutineLabelYield(Instruction ins, int pc)
     {
-        int op = ins.Opcode;
         var a = ins.Args;
-        if (!IsAdvLabeledYield(_cur.Script, ins))
-        {
-            if (_sink.TracingSteps) _sink.Emit(TraceEvent.Stub(op, pc));
-            return StepResult.Next;
-        }
+        if (!IsAdvLabeledYield(_cur.Script, ins)) return RefuseDeveloperPicker(ins, pc);
         if (!TryGetAdvYieldTerminal(pc, a[0], out long terminal, out string? problem))
         {
             HaltReason ??= problem ?? $"coroutine-yield-pattern@0x{ins.Offset:x}";
@@ -231,5 +226,32 @@ public sealed partial class VirtualMachine
         // the scene loop head and exits the bounded loop.
         Write(a[0], visits == 0 ? -1 : terminal);
         return StepResult.Next;
+    }
+
+    /// <summary>
+    /// Op 0x140 outside the ADV labelled yield: native opens AGERC's dialog 8, a developer picker. With any name but
+    /// "LABEL" it lists the catalog's entries (the titles' debug menus pick a scene with "BIN", "SC????.BIN"), and OK
+    /// answers the index of the entry named in its box, which starts at operand 4's entry. The port offers no picker,
+    /// so it stops the run as it does for an opcode it lacks: a compatibility halt whose diagnostic names the picker.
+    /// Going on would play whatever operand 1 already held, the scene id the shared profile kept, as if a developer
+    /// had picked it; answering Cancel's 0 would play script 0 as a scene. Operand 1 is left as it was.
+    /// </summary>
+    private StepResult RefuseDeveloperPicker(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        string? StringOperand(int index)
+            => index < a.Count && a[index].Type == T_STR ? _cur.Script.GetString((int)a[index].Value) : null;
+        string? name = StringOperand(1), filter = StringOperand(2);
+        string feature = name == "LABEL"
+            ? $"AGERC's developer label picker (dialog 8, label mode, filter \"{filter}\")"
+            : $"AGERC's developer scene picker (dialog 8, entry mode, \"{name}\" \"{filter}\")";
+        var diagnostic = UnsupportedOpcodeDiagnostic.For(_o.ProfileId, _t, _cur.Script, ins,
+            _t.TryGetDefinition(ins.Opcode, out OpcodeDefinition definition) ? definition
+                : throw new InvalidOperationException("op 0x140 runs only from the opcode table")) with
+        { Feature = feature };
+        _sink.Emit(TraceEvent.UnsupportedOpcode(diagnostic, pc));
+        CompatibilityFailure = diagnostic;
+        HaltReason = diagnostic.ToString();
+        return StepResult.Halt;
     }
 }

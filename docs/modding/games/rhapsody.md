@@ -256,7 +256,8 @@ native AGE.
 - Run on both targets: the menu and ＭＡＰデバッグ１. In the port, ＭＡＰデバッグ２ too (it raises
   `rhapsody.stage.loaded` with stage 998 and map 0), and the [rhapsody-debug-stage](../../../tools/drive/scenarios/port/rhapsody-debug-stage.steps)
   scenario plays a stage from 全体マップ with the event log and a stage's data part.
-- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` picks nothing.
+- The scene pickers need AGERC's dialog, which the port does not have: there op `0x140` stops the run with a
+  compatibility halt that names the picker, rather than play the scene id the shared profile kept.
 
 ## Catalogs, scenes and saves
 

@@ -132,29 +132,66 @@ public class CoroutineHostModelTests
         Assert.Equal("coroutine-yield-terminal@0x20: terminal 0x7 is not the scene loop head 0x11", stale.HaltReason);
     }
 
+    /// <summary>A title's debug menu picks a scene with op 0x140 "BIN", "SC????.BIN" (戦女神ZERO TITLE@0x685, Verita
+    /// TITLE@0x6e3), where native opens AGERC's developer scene picker. The port has none: it stops with a
+    /// compatibility halt naming the picker before the menu goes on to play the scene id the shared profile kept.</summary>
     [Fact]
-    public void NonAdvLabeledServiceIsLeftStubbedAndDoesNotTouchTheSceneEntryGate()
+    public void DeveloperScenePickerStopsWithACompatibilityHaltInsteadOfPlayingTheKeptScene()
     {
+        const int sceneId = 0x454, played = 0x500;
         var script = new Script
         {
-            Name = "NON-ADV-140",
+            Name = "TITLE",
             Header = new ScriptHeader(0, 0, 0, 0, 0, 0),
             Instructions = new[]
             {
-                Ins(0, 0x140, new(T_GINT, 0x699), new(T_STR, 0x2000), new(T_STR, 0x2001), new(T_GINT, 0x699)),
-                Ins(9, Op("exit")),
+                Ins(0, 0x140, new(T_GINT, sceneId), new(T_STR, 0x2000), new(T_STR, 0x2001), new(T_GINT, sceneId)),
+                Ins(9, Op("mov"), new(T_GINT, played), new(T_IMM, 1)),     // the menu goes on to the kept scene
+                Ins(14, Op("exit")),
             },
-            IndexByOffset = new Dictionary<int, int> { [0] = 0, [9] = 1 },
+            IndexByOffset = new Dictionary<int, int> { [0] = 0, [9] = 1, [14] = 2 },
             Strings = new Dictionary<int, string> { [0x2000] = "BIN", [0x2001] = "SC????.BIN" },
         };
         var sink = new RecordingTraceSink { TracingSteps = true };
         var vm = new VirtualMachine(script, Table, new HeadlessWaits(), sink: sink);
-        vm.SeedGlobal(0x699, 123);
+        vm.SeedGlobal(sceneId, 123);                                       // what load-shared-profile-int kept
         vm.Run();
 
-        Assert.Equal(123, vm.Globals[0x699]);
+        UnsupportedOpcodeDiagnostic failure = Assert.IsType<UnsupportedOpcodeDiagnostic>(vm.CompatibilityFailure);
+        Assert.Equal((0x140, "TITLE", 0), (failure.Opcode, failure.ScriptName, failure.Offset));
+        Assert.Equal("AGERC's developer scene picker (dialog 8, entry mode, \"BIN\" \"SC????.BIN\")", failure.Feature);
+        Assert.Equal(failure.ToString(), vm.HaltReason);
+        Assert.StartsWith("unsupported feature: AGERC's developer scene picker", vm.HaltReason);
+        Assert.Contains(sink.Events, e => e.Kind == TraceEventKind.UnsupportedOpcode
+                                          && e.CompatibilityDiagnostic == failure);
+        Assert.Equal(123, vm.Globals[sceneId]);                            // no answer written
+        Assert.False(vm.Globals.ContainsKey(played));                     // nothing after it ran
         Assert.False(vm.Globals.ContainsKey(SceneEntryGate));
-        Assert.Contains(sink.Events, e => e.Kind == TraceEventKind.Stub && e.Opcode == 0x140);
+    }
+
+    /// <summary>A "LABEL" picker outside the ADV labelled-yield pattern (its filter is not "J") is the label mode of the
+    /// same dialog, refused the same way.</summary>
+    [Fact]
+    public void DeveloperLabelPickerOutsideTheAdvPatternIsRefusedTheSameWay()
+    {
+        var script = new Script
+        {
+            Name = "SC9999",
+            Header = new ScriptHeader(0, 0, 0, 0, 0, 0),
+            Instructions = new[]
+            {
+                Ins(0, 0x140, new(T_GINT, 0x6be), new(T_STR, 0x2000), new(T_STR, 0x2001), new(T_GINT, 0x6be)),
+                Ins(9, Op("exit")),
+            },
+            IndexByOffset = new Dictionary<int, int> { [0] = 0, [9] = 1 },
+            Strings = new Dictionary<int, string> { [0x2000] = "LABEL", [0x2001] = "" },
+        };
+        var vm = new VirtualMachine(script, Table, new HeadlessWaits());
+        vm.Run();
+
+        Assert.Equal("AGERC's developer label picker (dialog 8, label mode, filter \"\")",
+            vm.CompatibilityFailure?.Feature);
+        Assert.False(vm.Globals.ContainsKey(0x6be));
     }
 
     [Fact]

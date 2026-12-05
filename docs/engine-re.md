@@ -12765,9 +12765,45 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
 - **`0x21b`.** The value is stored, and op `0x247` reads it back. The port has no draw-mode-1 tick render gate, and
   it samples its frame clock at every frame turn where native samples it at four places (the outer tick while
   `0x21b` is set or run-state `0x2400` is active, op `0x20c` outside a block, the outermost op `0x1f4` and op
-  `0x23c`). Kamidori's pages turn `0x21b` off after each text wait and on again just before op `0x1f5` closes the
-  page's block (`SC2000@0xaf8` and `0xb1d`), inside the block the port already withholds. The gap is the backlog's
-  "The frame clock is sampled at every frame turn, and op `0x21b` gates no render".
+  `0x23c`). The gap is the backlog's "The frame clock is sampled at every frame turn, and op `0x21b` gates no render".
+  - **Native (2026-12-05).** The outer loop tests the flag at the top of every pass, and with nothing waiting it runs
+    one op a pass. So while the flag is set, AGE may draw a dirty scene between any two ops outside a block. While it
+    is clear, only these reach the screen: an explicit present (op `0x20c`), op `0x21c`'s park, a modal movie and the
+    legacy screen transitions, whose `screen_transition_tick@0x43a7a0` blits and presents its own frames each tick
+    under draw mode 1. Verita's 4.24N tests the flag at `0x41242e`, as /v2 does. The flag starts clear:
+    `scene_context_init_reset@0x40b3b0` clears it when the engine is built and at op `0x9`, so a boot runs with it
+    clear until a script sets it.
+  - **Kamidori's page turn.** The pages clear the flag after each text wait and set it again just before op `0x1f5`
+    closes the page's block (`SC2000@0xaf8` and `0xb1d`). In between, the page resets its text layouts and calls
+    `label_6cf0` outside the block, then opens the block, and nothing in that stretch waits (the census below).
+    Compared with `drive.py` (2026-12-05) on SC0000's third page (`SC0000@0xd88`), with one click and then a shot
+    about every 110 ms on both targets:
+    - both show the same screens in the same order: the old page, the next page's text partly revealed, then the full
+      page with its wait icon;
+    - no screen comes between them on either target;
+    - the settled frames are pixel-identical: seven wait-icon frames hash alike on both.
+
+    A stray frame shorter than the shot interval would not show.
+  - **Census (2026-12-05).** A walk starts from each `0x21b 0` site and from each game's boot script entry, and goes
+    on to the next nonzero `0x21b`. It follows jumps, value-switch cases, local calls and the input and timer
+    callbacks registered on the way, but not call-script. In all 13 games it finds stretches where the flag is clear
+    and the script waits outside a block:
+    - **Sleeps**, in the menus and screens the scripts draw themselves (BUNKI, HIDEWIN, HISTORY, MENU, SHOP,
+      GAMEOVER, CHARMEDIT, ALCHEMY and their kin). There are 4 such stretches in Kamidori, 魔導巧殻 and
+      天秤のLa DEA。, 19 in Himegari, and 28 in 戦女神ZERO and 封緘のグラセスタ.
+    - **Text waits.** One is Kamidori's page "没。" (`SC2100@0x2725`, the cut event ▼G2105). The others are HISTORY's
+      own text, in Kamidori and in every game from 魔導巧殻 on, 3 to 9 stretches each.
+    - **Op `0xd5`'s timed sequence**, in HISTORY's callbacks: 5 to 8 stretches in every game but 創刻のアテリアル,
+      天冥のコンキスタ and 天結いラビリンスマイスター.
+    - **A quick load** (op `0x1a1`) from the scenes' save menu, in 創刻のアテリアル and the games on later engines
+      (166 to 334 stretches). Whether a load restores the flag is not checked.
+    - **Waits that draw as on the port:** op `0x21c`'s park (2 to 303 stretches), the legacy screen transitions
+      (Himegari 3, Kamidori 2, Verita 6, 戦女神ZERO 62) and the message boxes of ops `0x144` and `0x1b4`.
+
+    During a sleep, a text wait or a timed sequence with the flag clear, native leaves the screen as the script last
+    presented it, and its frame clock stops; the port draws the scene at each frame turn. Whether a player sees a
+    difference depends on what changed since the script's last present, which the walk does not tell. The walk
+    takes every path, feasible or not, and was a one-off scratch script, not kept as a tool.
 
 ### VM value, array and call semantics relevant to compilation (2026-10-06)
 
