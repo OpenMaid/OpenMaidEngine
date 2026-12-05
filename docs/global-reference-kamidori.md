@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-kamidori.toml by tools/globals_build.py --build -->
 # Global Variable Reference — kamidori (generated)
 
-8304 globals (643 curated, 7661 auto shape-inferred). Source of truth: `vm-map/globals-kamidori.toml`.
+8299 globals (643 curated, 7656 auto shape-inferred). Source of truth: `vm-map/globals-kamidori.toml`.
 
 ## Tables
 
@@ -8925,11 +8925,6 @@ A stage, by current_stage_id. STINIT's stages are 1 to 968 and the appends' reac
 | `0x2a3237` | — | med | auto-shape | record-table[stride 27] |
 | `0x2a9b8a` | — | low | auto-shape | index/counter? |
 | `0x2d2843` | — | med | auto-shape | current-entity-index? |
-| `0x2d2849` | — | med | auto-shape | item-field |
-| `0x31a92b` | — | low | auto-shape | iminit-field? |
-| `0x31a932` | — | low | auto-shape | iminit-field? |
-| `0x31dd6f` | — | med | auto-shape | iminit-field |
-| `0x31ddbc` | — | med | auto-shape | iminit-field |
 | `0x3b2bad` | — | med | auto-shape | current-entity-index? |
 | `0x3b2bae` | — | low | auto-shape | index/counter? |
 | `0x3b3386` | — | med | auto-shape | record-table[stride 1000] |

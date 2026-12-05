@@ -70,6 +70,7 @@ CORE_TESTS = (
     "test_revision_diff.py",
     "test_decomp_pair_diff.py",
     "test_sys4load.py",
+    "test_global_map.py",
     "frida/test_dump_engine.py",
     "frida/test_map_imports.py",
 )
