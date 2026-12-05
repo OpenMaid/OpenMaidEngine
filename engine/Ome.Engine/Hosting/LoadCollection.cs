@@ -63,13 +63,16 @@ public sealed class LoadCollection
 
     /// <summary>The engine thread at the start of a wait, before it presents; <paramref name="busySince"/> is when it
     /// last left a wait, in <see cref="Stopwatch"/> ticks. True when the stretch was a load and this collected.</summary>
-    public bool AtWait(long busySince)
+    /// <param name="release">Run just before a collection, and only then: the engine lets go of what it keeps only to
+    /// use again (the pool of pixel arrays), so the collection frees it too.</param>
+    public bool AtWait(long busySince, Action? release = null)
     {
         long start = _timestamp();
         long stretch = start - busySince;
         if (stretch < _stretchTicks) return false;
         if (_collected && start - _lastCollectionEnd < _intervalTicks) return false;
         long heapBefore = GC.GetTotalMemory(forceFullCollection: false);
+        release?.Invoke();
         _collect();
         long end = _timestamp();
         _collected = true;

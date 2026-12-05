@@ -139,8 +139,10 @@ public sealed class FrameScreenTransition
 /// sampled progress; a blur draws its samples), except the whole-screen transition, which needs the flattened target.
 /// </summary>
 /// <remarks>Its producer reuses one description: it is valid until the producer lowers the next frame, and a renderer
-/// draws it before asking for the next. The pixels it refers to never change: surfaces are replaced, not written
-/// in place.</remarks>
+/// draws it before asking for the next. An image it refers to never changes while the description is valid: a surface
+/// that was handed to a frame is replaced, not written in place. After that the array under an image the engine
+/// alone held may hold a later image (<see cref="PixelArrayPool"/>), so a renderer copies the pixels it keeps past
+/// its draw and tells an image by itself (<see cref="FrameImageSource"/>), never by its array.</remarks>
 public sealed class FrameDescription
 {
     /// <summary>The colour under everything when the frame starts clean (0xRRGGBB; 0 = black).</summary>

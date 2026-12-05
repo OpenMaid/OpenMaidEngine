@@ -176,12 +176,8 @@ public sealed partial class TextManager
                 $"ADV layout {run.Layout.Slot} has invalid dimensions " +
                 $"{run.Layout.Width}x{run.Layout.Height}.");
 
-        RgbaImage? existing = _graphics.SurfacePixels(binding.SourceSurfaceSlot);
-        RgbaImage destination = existing
-            ?? new RgbaImage(
-                run.Layout.Width,
-                run.Layout.Height,
-                new byte[checked(run.Layout.Width * run.Layout.Height * 4)]);
+        RgbaImage? existing = _graphics.ReadSurfacePixels(binding.SourceSurfaceSlot);
+        RgbaImage destination = existing ?? _graphics.Pixels.New(run.Layout.Width, run.Layout.Height);
         if (destination.Width != run.Layout.Width
             || destination.Height != run.Layout.Height)
             throw new InvalidOperationException(
@@ -440,15 +436,13 @@ public sealed partial class TextManager
         foreach (ITextListener listener in _listeners)
             listener.VerticalStringDrawn(surfaceSlot, x, y, text, style, presented);
         if (_sourceText == null) return;
-        RgbaImage? existing = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? existing = _graphics.ReadSurfacePixels(surfaceSlot);
         RgbaImage? destination = existing;
         if (destination == null
             && _graphics.TryGetSurfaceSize(surfaceSlot, out var dimensions)
             && dimensions.W > 0
             && dimensions.H > 0)
-            destination = new RgbaImage(
-                dimensions.W, dimensions.H,
-                new byte[checked(dimensions.W * dimensions.H * 4)]);
+            destination = _graphics.Pixels.New(dimensions.W, dimensions.H);
         if (destination == null || destination.Width <= 0 || destination.Height <= 0) return;
         TextPipeline pipeline = presented != null ? _presentedText!.Value : ActiveText;
         RgbaImage updated = existing != null ? _graphics.WritableSurfacePixels(surfaceSlot, existing) : destination;
@@ -477,15 +471,13 @@ public sealed partial class TextManager
         int surfaceSlot, int x, int y, string text, AdvTextStyle style, TextPipeline pipeline,
         Ome.Engine.Localization.PresentedText? presented)
     {
-        RgbaImage? existing = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? existing = _graphics.ReadSurfacePixels(surfaceSlot);
         RgbaImage? destination = existing;
         if (destination == null
             && _graphics.TryGetSurfaceSize(surfaceSlot, out var dimensions)
             && dimensions.W > 0
             && dimensions.H > 0)
-            destination = new RgbaImage(
-                dimensions.W, dimensions.H,
-                new byte[checked(dimensions.W * dimensions.H * 4)]);
+            destination = _graphics.Pixels.New(dimensions.W, dimensions.H);
         if (destination == null || destination.Width <= 0 || destination.Height <= 0)
             throw new InvalidOperationException(
                 $"Surface {surfaceSlot} has no rasterizable pixel allocation.");

@@ -210,11 +210,11 @@ public sealed partial class Graphics
     public void FillSurfaceRect(SurfaceRectFill fill)
     {
         State.MarkSurfaceContentWritten(fill.SurfaceSlot);
-        RgbaImage? destination = SurfacePixels(fill.SurfaceSlot);
+        RgbaImage? destination = ReadSurfacePixels(fill.SurfaceSlot);
         RgbaImage? updated = destination != null ? WritableSurfacePixels(fill.SurfaceSlot, destination) : null;
         if (updated == null && _slotDims.TryGetValue(fill.SurfaceSlot, out var dimensions)
             && dimensions.W >= 0 && dimensions.H >= 0)
-            updated = new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]);
+            updated = _pixels.New(dimensions.W, dimensions.H);
         // FillRect writes nothing when it returns false.
         if (updated != null && RgbaSurfaceOps.FillRect(updated, fill.X, fill.Y, fill.Width, fill.Height,
                                                        unchecked((byte)fill.Alpha), fill.Rgb))
@@ -256,8 +256,8 @@ public sealed partial class Graphics
 
     // Whether both of a copy's surfaces are there: native traces a missing one and copies nothing.
     private bool CopyResolves(SurfaceRectCopy copy)
-        => SurfacePixels(copy.SourceSurface) != null
-           && (SurfacePixels(copy.DestinationSurface) != null
+        => ReadSurfacePixels(copy.SourceSurface) != null
+           && (ReadSurfacePixels(copy.DestinationSurface) != null
                || _slotDims.TryGetValue(copy.DestinationSurface, out var dimensions)
                   && dimensions.W >= 0 && dimensions.H >= 0);
 
@@ -265,14 +265,13 @@ public sealed partial class Graphics
     public void CopySurfaceRect(SurfaceRectCopy copy)
     {
         State.MarkSurfaceContentWritten(copy.DestinationSurface);
-        RgbaImage? source = SurfacePixels(copy.SourceSurface);
-        RgbaImage? destination = SurfacePixels(copy.DestinationSurface);
+        RgbaImage? source = ReadSurfacePixels(copy.SourceSurface);
+        RgbaImage? destination = ReadSurfacePixels(copy.DestinationSurface);
         bool blank = false;
-        if (destination == null && _slotDims.TryGetValue(copy.DestinationSurface, out var dimensions)
+        if (source != null && destination == null && _slotDims.TryGetValue(copy.DestinationSurface, out var dimensions)
             && dimensions.W >= 0 && dimensions.H >= 0)
         {
-            destination = new RgbaImage(dimensions.W, dimensions.H,
-                new byte[checked(dimensions.W * dimensions.H * 4)]);
+            destination = _pixels.New(dimensions.W, dimensions.H);
             blank = true;
         }
         if (source == null || destination == null)
@@ -336,16 +335,11 @@ public sealed partial class Graphics
             dot = -dot;   // one column, and the rows of -dot's blocks
         }
 
-        RgbaImage? source = SurfacePixels(copy.SourceSurface);
-        RgbaImage? destination = SurfacePixels(copy.DestinationSurface);
-        bool blank = false;
-        if (destination == null && _slotDims.TryGetValue(copy.DestinationSurface, out var dimensions)
-            && dimensions.W >= 0 && dimensions.H >= 0)
-        {
-            destination = new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]);
-            blank = true;
-        }
-        if (source == null || destination == null)
+        RgbaImage? source = ReadSurfacePixels(copy.SourceSurface);
+        RgbaImage? destination = ReadSurfacePixels(copy.DestinationSurface);
+        bool blank = destination == null && _slotDims.TryGetValue(copy.DestinationSurface, out var dimensions)
+                     && dimensions.W >= 0 && dimensions.H >= 0;
+        if (source == null || destination == null && !blank)
         {
             System.Console.Error.WriteLine(
                 $"surface mosaic unresolved source={copy.SourceSurface} destination={copy.DestinationSurface}");
@@ -356,11 +350,17 @@ public sealed partial class Graphics
         if (lastX >= source.Width || lastY >= source.Height)
             return new(SurfaceMosaicOutcome.ReadsPastSource,
                        $"pixel ({lastX},{lastY}) of surface {copy.SourceSurface}, which is {source.Width}x{source.Height}");
+        // A blank destination is made only now that the mosaic is certain to store it.
+        if (blank)
+        {
+            (int W, int H) size = _slotDims[copy.DestinationSurface];
+            destination = _pixels.New(size.W, size.H);
+        }
 
         // MosaicRefusal turns away a mosaic within one surface; one image in two slots would still read its own writes.
-        RgbaImage updated = blank ? destination
-            : ReferenceEquals(source, destination) ? CopyOf(destination)
-            : WritableSurfacePixels(copy.DestinationSurface, destination);
+        RgbaImage updated = blank ? destination!
+            : ReferenceEquals(source, destination) ? CopyOf(destination!)
+            : WritableSurfacePixels(copy.DestinationSurface, destination!);
         bool opaque = SurfaceKind(copy.SourceSurface) != 0;   // native forces the alpha of a kind other than 0
         byte[] from = source.Pixels, to = updated.Pixels;
         for (int y = 0; y < height; y++)
@@ -427,17 +427,16 @@ public sealed partial class Graphics
         else
         {
             // In place only while no one has been handed the image (WritableSurfacePixels): the GPU texture cache sees
-            // a changed dynamic surface by its pixel array's identity, and the front end may be drawing a frame that
-            // holds the published one.
+            // a changed dynamic surface by its image's identity, and the front end may be drawing a frame that holds
+            // the published one.
             _surfaceCopySources.Remove(surfaceSlot);
             if (_surfaceImages.TryGetValue(surfaceSlot, out var image))
                 StoreWrittenSurfacePixels(surfaceSlot, KeepOpaque(surfaceSlot, BlankSurfacePixels(surfaceSlot,
                     image.Width, image.Height)));
             else if (_slotDims.TryGetValue(surfaceSlot, out var dimensions)
                      && dimensions.W > 0 && dimensions.H > 0)
-                StoreWrittenSurfacePixels(surfaceSlot, KeepOpaque(surfaceSlot, new RgbaImage(
-                    dimensions.W, dimensions.H,
-                    new byte[checked(dimensions.W * dimensions.H * 4)])));
+                StoreWrittenSurfacePixels(surfaceSlot,
+                                          KeepOpaque(surfaceSlot, _pixels.New(dimensions.W, dimensions.H)));
         }
         _timeline?.Event("render-target-clear", new() { ["surface"] = surfaceSlot });
     }
@@ -474,22 +473,45 @@ public sealed partial class Graphics
             System.Array.Clear(current.Pixels);
             return current;
         }
-        return new RgbaImage(width, height, new byte[checked(width * height * 4)]);
+        return _pixels.New(width, height);
     }
 
-    private static RgbaImage CopyOf(RgbaImage image)
-        => new(image.Width, image.Height, (byte[])image.Pixels.Clone());
+    // A copy for a write: the surface's own from here on, its array from the pool (OwnedPixels).
+    private RgbaImage CopyOf(RgbaImage image) => _pixels.CopyOf(image);
 
-    // A write's result becomes the surface's pixels, writable until handed out.
+    // A write's result becomes the surface's pixels, writable until handed out. The image is one a write made
+    // (WritableSurfacePixels, BlankSurfacePixels, CopyOf) or a new one from the pool (OwnedPixels.New): each was owned
+    // where it was made, and stays so unless something that may keep it was given it since (OwnedPixels.Keep), which
+    // storing it again here does not undo.
     private void StoreWrittenSurfacePixels(int slot, RgbaImage image)
     {
-        _surfaceImages[slot] = image;
+        SetSurfaceImage(slot, image);
         _writableSurfaceImages[slot] = image;
     }
 
-    // The slot's pixels are about to be kept by something else (a frame, a capture, a transition), or replaced by
-    // pixels no write made: no write changes them in place from here on.
+    // The slot's image, set or taken away (null) in this one place, so that the image it had is let go here: when the
+    // surface owned it, its array goes back to the pool once the frames that hold it are no longer drawn (OwnedPixels).
+    // The caller may still read the old image until its op returns.
+    private void SetSurfaceImage(int slot, RgbaImage? image)
+    {
+        if (_surfaceImages.TryGetValue(slot, out RgbaImage? old) && !ReferenceEquals(old, image)) _pixels.LetGo(old);
+        if (image != null) _surfaceImages[slot] = image;
+        else _surfaceImages.Remove(slot);
+    }
+
+    // The slot's pixels are about to be seen by something else (a frame, a capture, a transition), or replaced by
+    // pixels no write made: no write changes them in place from here on. Who may keep the image's pixels says so
+    // itself (OwnedPixels.Keep); a frame and a capture, which holds the image for its identity alone, do not.
     private void HandOutSurfacePixels(int slot) => _writableSurfaceImages.Remove(slot);
+
+    // The image a resolver gives out. The frame being lowered holds it until its description is used again; a range
+    // drawn into an image (DrawObjectRange) has read it by the time the draw returns; any other caller may keep it.
+    private void NoteResolved(RgbaImage image)
+    {
+        if (_rangeDraws > 0) return;
+        if (_loweringFrame) _pixels.InFrame(image);
+        else _pixels.Keep(image);
+    }
 
     private void CreateSurfacePixels(int slot, int width, int height)
     {
@@ -499,8 +521,7 @@ public sealed partial class Graphics
         _opaqueRenderTargets.Remove(slot);
         int safeWidth = System.Math.Max(0, width);
         int safeHeight = System.Math.Max(0, height);
-        StoreWrittenSurfacePixels(slot, new RgbaImage(safeWidth, safeHeight,
-            new byte[checked(safeWidth * safeHeight * 4)]));
+        StoreWrittenSurfacePixels(slot, _pixels.New(safeWidth, safeHeight));
         _surfaceColorKeys.Remove(slot);
         _slotDims[slot] = (safeWidth, safeHeight);
         if (TraceOps) _print($"[op] create-texture slot={slot} {width}x{height}");
@@ -509,7 +530,7 @@ public sealed partial class Graphics
     // The catalog image is decoded synchronously on the VM thread, so a size queried at once sees its real size.
     private void LoadSurfacePixels(long resourceId, int slot, long colorKey)
     {
-        _surfaceImages.Remove(slot);
+        SetSurfaceImage(slot, null);
         HandOutSurfacePixels(slot);
         _surfaceCopySources.Remove(slot);
         _alphaRenderTargets.Remove(slot);
@@ -529,7 +550,7 @@ public sealed partial class Graphics
         _renderTargetSnapshots.Remove(slot);
         // Native deletes the slot's movie object first, finished or not.
         foreach (ISurfaceListener listener in _listeners) listener.SurfaceReleasing(slot);
-        _surfaceImages.Remove(slot);
+        SetSurfaceImage(slot, null);
         HandOutSurfacePixels(slot);
         _surfaceCopySources.Remove(slot);
         _surfaceColorKeys.Remove(slot);
@@ -549,7 +570,7 @@ public sealed partial class Graphics
         for (int slot = firstSlot; slot < end; slot++)
         {
             if (IsReleaseGuarded(slot)) continue;
-            _surfaceImages.Remove(slot);
+            SetSurfaceImage(slot, null);
             HandOutSurfacePixels(slot);
             _surfaceCopySources.Remove(slot);
             _surfaceColorKeys.Remove(slot);
@@ -566,7 +587,7 @@ public sealed partial class Graphics
     /// <summary>A stable copy of a surface's pixels, or null when it has none (op 0x1ae's thumbnail).</summary>
     public RgbaImage? CaptureSurfacePixels(int slot)
     {
-        RgbaImage? image = SurfacePixels(slot);
+        RgbaImage? image = ReadSurfacePixels(slot);
         return image == null
             ? null
             : new RgbaImage(image.Width, image.Height, (byte[])image.Pixels.Clone());
@@ -589,25 +610,35 @@ public sealed partial class Graphics
     }
 
     /// <summary>A surface's current pixels: its own, or its resource's with the colour key applied; null when it has
-    /// neither.</summary>
+    /// neither. The caller may hold the image for as long as it likes: its array is never used for another image. (A
+    /// write may still change it in place until a frame, a capture or a transition is handed it:
+    /// <see cref="WritableSurfacePixels"/>.)</summary>
     public RgbaImage? SurfacePixels(int slot)
+    {
+        RgbaImage? image = ReadSurfacePixels(slot);
+        if (image != null) _pixels.Keep(image);
+        return image;
+    }
+
+    /// <summary><see cref="SurfacePixels"/> for the engine's own ops, which read the image before they return and keep
+    /// no hold on it: the surface may let its array go afterwards (OwnedPixels).</summary>
+    internal RgbaImage? ReadSurfacePixels(int slot)
     {
         if (_surfaceImages.TryGetValue(slot, out var mutable)) return mutable;
         long resourceId;
         if (!_surfaceResources.TryGetValue(slot, out resourceId)) return null;
-        var resolved = ResolveResIdTexture(resourceId);
+        var resolved = ResolveResId(resourceId);
         if (resolved == null) return null;
         long colorKey;
         colorKey = _surfaceColorKeys.GetValueOrDefault(slot, -1);
         return RgbaSurfaceOps.WithColorKey(resolved.Value.Image, colorKey);
     }
 
-    /// <summary>Publish new pixels for a surface (a movie's frame, a movie mask's capture), which the caller may keep.
-    /// The surface keeps its resource and colour key; <paramref name="updateSize"/> also records the image's size as
-    /// the surface's.</summary>
+    /// <summary>Publish new pixels for a surface, which the caller may keep. The surface keeps its resource and colour
+    /// key; <paramref name="updateSize"/> also records the image's size as the surface's.</summary>
     public void PublishSurfacePixels(int slot, RgbaImage image, bool updateSize = true)
     {
-        _surfaceImages[slot] = image;
+        SetSurfaceImage(slot, image);
         HandOutSurfacePixels(slot);
         if (updateSize) _slotDims[slot] = (image.Width, image.Height);
     }
@@ -621,11 +652,14 @@ public sealed partial class Graphics
         if (updateSize) _slotDims[slot] = (image.Width, image.Height);
     }
 
-    /// <summary>Take a surface's own pixels away (a movie starting on it keeps them until its first sample).</summary>
+    /// <summary>Take a surface's own pixels away (a movie starting on it keeps them until its first sample). The
+    /// caller keeps the image.</summary>
     public RgbaImage? TakeSurfacePixels(int slot)
     {
         HandOutSurfacePixels(slot);
-        return _surfaceImages.Remove(slot, out RgbaImage? image) ? image : null;
+        if (!_surfaceImages.Remove(slot, out RgbaImage? image)) return null;
+        _pixels.Keep(image);
+        return image;
     }
 
     /// <summary>The surface draws without a colour key (a movie bound to it).</summary>
@@ -646,8 +680,16 @@ public sealed partial class Graphics
     // ---- texture resolution ----
 
     /// <summary>Resolve a resource through universal packed addressing and decode it from the loose-first asset
-    /// store; a movie resource resolves to its playing frame, or to nothing.</summary>
+    /// store; a movie resource resolves to its playing frame, or to nothing. A caller other than the lowering may keep
+    /// the image.</summary>
     public SurfaceTexture? ResolveResIdTexture(long resId)
+    {
+        SurfaceTexture? texture = ResolveResId(resId);
+        if (texture is { IsDynamic: true } movie) NoteResolved(movie.Image);
+        return texture;
+    }
+
+    private SurfaceTexture? ResolveResId(long resId)
     {
         if (_movies.TryResolveResource(resId, out var movie) && movie != null)
             return new SurfaceTexture(movie.Image, movie.Name, movie.AssetId, true);
@@ -662,21 +704,26 @@ public sealed partial class Graphics
     }
 
     /// <summary>What a surface shows: a movie mask's capture, a movie's frame, its own pixels, or its resource.
-    /// A movie bound without a frame shows nothing.</summary>
+    /// A movie bound without a frame shows nothing. A caller other than the lowering may keep the image.</summary>
     public SurfaceTexture? ResolveSurfaceTexture(int surfaceSlot, long fallbackResourceId)
     {
         if (_movies.IsMaskedSurface(surfaceSlot))
             if (_surfaceImages.TryGetValue(surfaceSlot, out var masked))
             {
                 HandOutSurfacePixels(surfaceSlot);
+                NoteResolved(masked);
                 return new SurfaceTexture(masked, $"<movie-mask:{surfaceSlot}>", int.MinValue + surfaceSlot, true);
             }
         if (_movies.TryResolveSurface(surfaceSlot, out var movie) && movie != null)
+        {
+            NoteResolved(movie.Image);
             return new SurfaceTexture(movie.Image, movie.Name, movie.AssetId, true);
+        }
         if (_movies.IsBound(surfaceSlot)) return null;
         if (_surfaceImages.TryGetValue(surfaceSlot, out var surface))
         {
-            HandOutSurfacePixels(surfaceSlot);   // a frame, a capture or a transition keeps it
+            HandOutSurfacePixels(surfaceSlot);   // a frame, a capture or a transition sees it
+            NoteResolved(surface);
             return new SurfaceTexture(surface, $"<surface:{surfaceSlot}>", int.MinValue + surfaceSlot, true);
         }
         return fallbackResourceId != 0 ? ResolveResIdTexture(fallbackResourceId) : null;

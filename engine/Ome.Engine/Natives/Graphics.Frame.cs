@@ -31,6 +31,26 @@ public sealed partial class Graphics
     public FrameDescription LowerFrame(long nowMs, PerformanceFrameLog? perf = null,
                                        Dictionary<long, string>? decisions = null)
     {
+        // The description used again here was the last reader of the pixel arrays that go back to the pool now, and
+        // the images resolved from here on are this description's (OwnedPixels, NoteResolved).
+        _pixels.BeginLowering();
+        _loweringFrame = true;
+        try
+        {
+            return LowerFrameDescription(nowMs, perf, decisions);
+        }
+        finally
+        {
+            _loweringFrame = false;
+        }
+    }
+
+    private bool _loweringFrame;   // LowerFrame is resolving images into its description
+    private int _rangeDraws;       // DrawObjectRange is drawing: what it resolves is read before it returns
+
+    private FrameDescription LowerFrameDescription(long nowMs, PerformanceFrameLog? perf,
+                                                   Dictionary<long, string>? decisions)
+    {
         // The images this frame resolves stay in the decoded-image cache past its budget; it trims at the end.
         _images.BeginFrame();
         int buffer = _nextFrame;
@@ -592,11 +612,20 @@ public sealed partial class Graphics
         if (destination.Width <= 0 || destination.Height <= 0
             || destination.Pixels.Length != checked(destination.Width * destination.Height * 4))
             return 0;
-        var items = new List<FrameItem>();
-        int lowered = LowerPublishedRange(visible, firstHandle, count, destination.Width, destination.Height, items,
-                                          sceneEffects, copyTarget, drawModels);
-        ReferenceRenderer.DrawItems(destination, items);
-        return lowered;
+        // The items live for this draw alone, so an image resolved for them is read before it returns.
+        _rangeDraws++;
+        try
+        {
+            var items = new List<FrameItem>();
+            int lowered = LowerPublishedRange(visible, firstHandle, count, destination.Width, destination.Height,
+                                              items, sceneEffects, copyTarget, drawModels);
+            ReferenceRenderer.DrawItems(destination, items);
+            return lowered;
+        }
+        finally
+        {
+            _rangeDraws--;
+        }
     }
 
     // ---- shared ----

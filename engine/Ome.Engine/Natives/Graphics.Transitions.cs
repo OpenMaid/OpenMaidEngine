@@ -161,7 +161,8 @@ public sealed partial class Graphics
         var dimensions = _slotDims.GetValueOrDefault(targetSlot, (W: _screenWidth, H: _screenHeight));
         int width = System.Math.Max(0, dimensions.W);
         int height = System.Math.Max(0, dimensions.H);
-        var captured = new RgbaImage(width, height, new byte[checked(width * height * 4)]);
+        // The caller's from here on: its array comes from the pool and is the collector's after.
+        var captured = new RgbaImage(width, height, _pixels.Pool.Rent(checked(width * height * 4)));
         DrawObjectRange(captured, State.SnapshotVisibleObjects(_clock.NowMs), firstHandle, System.Math.Max(0, count));
         return captured;
     }
@@ -178,12 +179,11 @@ public sealed partial class Graphics
             return false;
 
         // Always a copy, never the writable pixels (WritableSurfacePixels): the objects drawn may show this surface itself,
-        // and the capture below keeps the result.
+        // and the capture below tells a later write by the result's identity. The surface owns the copy (OwnedPixels).
         RgbaImage destination;
         destination = _surfaceImages.TryGetValue(targetSlot, out var current)
-            ? new RgbaImage(current.Width, current.Height, (byte[])current.Pixels.Clone())
-            : new RgbaImage(dimensions.W, dimensions.H,
-                new byte[checked(dimensions.W * dimensions.H * 4)]);
+            ? _pixels.CopyOf(current)
+            : _pixels.New(dimensions.W, dimensions.H);
 
         IReadOnlyList<RenderObject> visible = sampled ?? State.SnapshotVisibleObjects(_clock.NowMs);
         // Native's frame render and range present draw the 3D effects into the render target too, then step them
@@ -192,7 +192,7 @@ public sealed partial class Graphics
                                        copyTarget: _alphaRenderTargets.Contains(targetSlot), drawModels: drawModels);
         StepSceneEffects(_clock.NowMs);
 
-        _surfaceImages[targetSlot] = KeepOpaque(targetSlot, destination);
+        SetSurfaceImage(targetSlot, KeepOpaque(targetSlot, destination));
         HandOutSurfacePixels(targetSlot);   // the capture tells a later write by the image's identity
         IReadOnlyList<RenderObject> retained = visible
             .Where(item => item.Handle >= firstHandle && item.Handle - firstHandle < count)
@@ -238,8 +238,9 @@ public sealed partial class Graphics
             return new ScreenTransitionFrame(capture.Objects);
         // A movie's frame or the surface's own pixels; else its picture, with its colour key applied.
         SurfaceTexture? texture = ResolveSurfaceTexture(slot, 0);
-        RgbaImage? image = texture?.Image ?? SurfacePixels(slot);
-        HandOutSurfacePixels(slot);   // the transition keeps the image
+        RgbaImage? image = texture?.Image ?? ReadSurfacePixels(slot);
+        HandOutSurfacePixels(slot);   // the transition keeps the image, for as long as it runs
+        if (image != null) _pixels.Keep(image);
         if (image is { Width: > 0, Height: > 0 })
             return new ScreenTransitionFrame(System.Array.Empty<RenderObject>(), new FrameItem(
                 FrameItemKind.Texture, image, texture?.AssetId ?? int.MinValue + slot, true, slot, -1, 0, 0,

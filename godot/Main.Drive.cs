@@ -408,8 +408,18 @@ public partial class Main
             var (renderTargets, others) = _graphics.TextureMemory();
             var (models, motions) = _graphics.Live2DLoaded;
             var (byId, byName) = _scripts?.ParsedScripts ?? (0, 0);
+            var (pool, waiting) = _graphics.PixelArrayUse;
             return new System.Text.Json.Nodes.JsonObject
             {
+                // The pool of large pixel arrays (memory check notes §2.9): the rents and how many it had an array
+                // for, the arrays given back and how many of those it let go, what it holds, and the arrays let go
+                // that wait for a lowering.
+                ["pixel_arrays"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["rents"] = pool.Rents, ["hits"] = pool.Hits, ["returns"] = pool.Returns,
+                    ["dropped"] = pool.Dropped, ["arrays"] = pool.Arrays, ["bytes"] = pool.Bytes,
+                    ["capacity"] = pool.CapacityBytes, ["waiting"] = waiting,
+                },
                 ["decoded_images"] = new System.Text.Json.Nodes.JsonObject
                 {
                     ["bytes"] = imageBytes, ["entries"] = imageEntries, ["budget"] = imageBudget,

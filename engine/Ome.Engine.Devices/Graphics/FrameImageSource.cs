@@ -9,8 +9,8 @@ namespace Ome.Engine.Devices;
 /// <remarks>
 /// <para>The identity is the <see cref="RgbaImage"/> object, never its <see cref="RgbaImage.Pixels"/> array. An image a
 /// frame, a capture or a transition holds does not change, and new contents are a new image; the array under it says
-/// nothing, since the engine may use a large pixel array again for a later image once nothing can read the earlier
-/// one.</para>
+/// nothing, since the engine uses a large pixel array again for a later image once nothing can read the earlier one
+/// (<see cref="PixelArrayPool"/>).</para>
 /// <para>The image is held weakly, so a renderer's cache does not keep one the engine has let go. One that was
 /// collected is no image a frame can name, so <see cref="Is"/> is false for every image then.</para>
 /// </remarks>

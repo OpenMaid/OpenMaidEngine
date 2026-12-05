@@ -123,6 +123,9 @@ public class SceneReloadTests
             "_drawingFonts",
             // The front end's frames and the presentation request (the reset makes one).
             "_frames", "_frameObjects", "_frameScreenTransitions", "_nextFrame", "_presentRequested", "_terminalSample",
+            // Whether a frame is being lowered and how many ranges are being drawn into an image, which say who a
+            // resolved image goes to (OwnedPixels): set and cleared within the call.
+            "_loweringFrame", "_rangeDraws",
             // Op 0x252's flags: native's graphics manager zeroes the field when it is built, and only the opcode
             // writes it afterwards (AGE 4.38D; vm-map/opcodes.toml, set-present-clear).
             "_presentClear",
@@ -194,6 +197,8 @@ public class SceneReloadTests
             // The collection at a load (memory check notes §2.6), set once at composition, and when the engine thread
             // last left a wait, which a reload's own stretch counts on from.
             "LoadCollection", "_leftWaitAt",
+            // What that collection calls first, the pixel array pool's release: made once, at its first use.
+            "_releasePixelArrays",
         ],
         [typeof(SavesAndSettings)] =
         [

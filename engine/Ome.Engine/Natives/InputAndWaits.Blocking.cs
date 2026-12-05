@@ -85,7 +85,12 @@ public sealed partial class InputAndWaits
 
     // A wait after a stretch of at least LoadCollection.LoadStretch without one: the collection runs here, before the
     // wait's frame turn presents what the load drew.
-    private void CollectAfterALoad() => LoadCollection?.AtWait(_leftWaitAt);
+    // The pool of pixel arrays is emptied first: its arrays are kept only to be used again, and the collection is there
+    // to start the next stretch of play from what is live (it fills again from the images let go after).
+    private void CollectAfterALoad() =>
+        LoadCollection?.AtWait(_leftWaitAt, _releasePixelArrays ??= _graphics.PixelArrays.Clear);
+
+    private Action? _releasePixelArrays;
 
     // Native run-state 0x400: op 0x21c's effect wait parks the interpreter (WaitForForegroundTransition holds its
     // graphics state for exactly that park). The tick runs the delayed starts under a statement block during it.
