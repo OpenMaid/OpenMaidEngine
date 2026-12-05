@@ -102,10 +102,11 @@ public class SceneReloadTests
         [typeof(EngineTick)] = [],
         [typeof(Graphics)] =
         [
-            // The surfaces stay, with their pixels, keys, resources, the pictures copied into them, kinds and a render
-            // target's snapshot (op 0x9 releases them only under set:AutoFreeTex).
-            "_images", "_surfaceImages", "_surfaceColorKeys", "_surfaceResources", "_surfaceCopySources", "_slotDims",
-            "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
+            // The surfaces stay, with their pixels (and which of them a write may change in place), keys, resources, the
+            // pictures copied into them, kinds and a render target's snapshot (op 0x9 releases them only under
+            // set:AutoFreeTex).
+            "_images", "_surfaceImages", "_writableSurfaceImages", "_surfaceColorKeys", "_surfaceResources",
+            "_surfaceCopySources", "_slotDims", "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run; and AGE 4.85Q's
             // Cubism 3 models and motions alike.
             "_live2DModels", "_live2DMotions", "_live2DCubism3Models", "_live2DCubism3Motions",

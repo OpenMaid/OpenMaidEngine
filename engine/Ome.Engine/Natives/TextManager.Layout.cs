@@ -176,7 +176,8 @@ public sealed partial class TextManager
                 $"ADV layout {run.Layout.Slot} has invalid dimensions " +
                 $"{run.Layout.Width}x{run.Layout.Height}.");
 
-        RgbaImage destination = _graphics.SurfacePixels(binding.SourceSurfaceSlot)
+        RgbaImage? existing = _graphics.SurfacePixels(binding.SourceSurfaceSlot);
+        RgbaImage destination = existing
             ?? new RgbaImage(
                 run.Layout.Width,
                 run.Layout.Height,
@@ -188,8 +189,9 @@ public sealed partial class TextManager
                 $"{destination.Width}x{destination.Height}; expected " +
                 $"{run.Layout.Width}x{run.Layout.Height}.");
 
-        var updated = new RgbaImage(
-            destination.Width, destination.Height, (byte[])destination.Pixels.Clone());
+        RgbaImage updated = existing != null
+            ? _graphics.WritableSurfacePixels(binding.SourceSurfaceSlot, existing)
+            : destination;
         // A presented run always draws with the Unicode rasterizer, even if the language changed meanwhile. It is laid out
         // as its source text would be (localization spec §7): the same style, aspect mode and rules.
         TextPipeline text = run.Presented != null ? _presentedText!.Value : ActiveText;
@@ -374,7 +376,7 @@ public sealed partial class TextManager
             NarrowedToFitPercent = placement is { NarrowedToFit: true } ? placement.WidthPercent : 0,
         };
 
-        _graphics.PublishSurfacePixels(binding.SourceSurfaceSlot, updated);
+        _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
         gfx.CreateSurface(binding.SourceSurfaceSlot);
     }
 
@@ -438,7 +440,8 @@ public sealed partial class TextManager
         foreach (ITextListener listener in _listeners)
             listener.VerticalStringDrawn(surfaceSlot, x, y, text, style, presented);
         if (_sourceText == null) return;
-        RgbaImage? destination = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? existing = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? destination = existing;
         if (destination == null
             && _graphics.TryGetSurfaceSize(surfaceSlot, out var dimensions)
             && dimensions.W > 0
@@ -448,11 +451,10 @@ public sealed partial class TextManager
                 new byte[checked(dimensions.W * dimensions.H * 4)]);
         if (destination == null || destination.Width <= 0 || destination.Height <= 0) return;
         TextPipeline pipeline = presented != null ? _presentedText!.Value : ActiveText;
-        var updated = new RgbaImage(
-            destination.Width, destination.Height, (byte[])destination.Pixels.Clone());
+        RgbaImage updated = existing != null ? _graphics.WritableSurfacePixels(surfaceSlot, existing) : destination;
         pipeline.Pixels.RenderVertical(updated, x, y, presented?.Text ?? text, style, _textAntialias,
                                        pipeline.Realization, _blankExtentMode);
-        _graphics.PublishSurfacePixels(surfaceSlot, updated, updateSize: false);
+        _graphics.PublishWrittenSurfacePixels(surfaceSlot, updated, updateSize: false);
         _graphics.RequestPresentation();
         _timeline?.Event("draw-vertical-string", new()
         {
@@ -475,7 +477,8 @@ public sealed partial class TextManager
         int surfaceSlot, int x, int y, string text, AdvTextStyle style, TextPipeline pipeline,
         Ome.Engine.Localization.PresentedText? presented)
     {
-        RgbaImage? destination = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? existing = _graphics.SurfacePixels(surfaceSlot);
+        RgbaImage? destination = existing;
         if (destination == null
             && _graphics.TryGetSurfaceSize(surfaceSlot, out var dimensions)
             && dimensions.W > 0
@@ -487,8 +490,7 @@ public sealed partial class TextManager
             throw new InvalidOperationException(
                 $"Surface {surfaceSlot} has no rasterizable pixel allocation.");
 
-        var updated = new RgbaImage(
-            destination.Width, destination.Height, (byte[])destination.Pixels.Clone());
+        RgbaImage updated = existing != null ? _graphics.WritableSurfacePixels(surfaceSlot, existing) : destination;
         string? placed = null;
         if (presented == null)
             pipeline.Pixels.Render(updated, x, y, text, style, _textAntialias, pipeline.Realization, _blankExtentMode);
@@ -527,7 +529,7 @@ public sealed partial class TextManager
                 placed = $"source {placedAgainst.Left}..{placedAgainst.Right}, width {percent}%, shifts {string.Join(",", shifts)}";
         }
 
-        _graphics.PublishSurfacePixels(surfaceSlot, updated, updateSize: false);
+        _graphics.PublishWrittenSurfacePixels(surfaceSlot, updated, updateSize: false);
         _graphics.RequestPresentation();
         return placed;
     }
@@ -595,9 +597,9 @@ public sealed partial class TextManager
             && dimensions.W > 0
             && dimensions.H > 0)
         {
-            _graphics.PublishSurfacePixels(
+            _graphics.PublishWrittenSurfacePixels(
                 binding.SourceSurfaceSlot,
-                new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]),
+                _graphics.BlankSurfacePixels(binding.SourceSurfaceSlot, dimensions.W, dimensions.H),
                 updateSize: false);
         }
         _graphics.RequestPresentation();
@@ -762,7 +764,7 @@ public sealed partial class TextManager
             : (batch.Layout.Width, batch.Layout.Height);
         if (width <= 0 || height <= 0) return;
 
-        var updated = new RgbaImage(width, height, new byte[checked(width * height * 4)]);
+        RgbaImage updated = _graphics.BlankSurfacePixels(binding.SourceSurfaceSlot, width, height);
         TextPipeline text = batch.Presented != null ? _presentedText!.Value : ActiveText;
         List<int>? penRights = batch.Presented == null ? new List<int>(batch.Records.Count) : null;
         IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> cells = batch.Presented is { } presented
@@ -789,7 +791,7 @@ public sealed partial class TextManager
             RebuildRetainedWaitIndicator(binding.LayoutSlot);
         }
 
-        _graphics.PublishSurfacePixels(binding.SourceSurfaceSlot, updated);
+        _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
         gfx.CreateSurface(binding.SourceSurfaceSlot);
         gfx.EraseRange(binding.FirstObjectHandle, binding.ObjectCapacity);
         if (bind && presentation != null)
@@ -943,7 +945,7 @@ public sealed partial class TextManager
 
         var liveIndexes = new List<int>();
         IReadOnlyList<AdvTextRedrawRecord> records = LiveRedrawRecords(live, liveIndexes);
-        var updated = new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]);
+        RgbaImage updated = _graphics.BlankSurfacePixels(binding.SourceSurfaceSlot, dimensions.W, dimensions.H);
         _scene.RetainedTextLayouts.TryGetValue(slot, out RetainedAdvTextLayoutPresentation? presentation);
         // gfx_object_query_bound_source_slot: native binds nothing unless the first object shows the layout's surface.
         int published = presentation != null && binding.FirstObjectHandle >= 0 && binding.ObjectCapacity > 0
@@ -959,7 +961,7 @@ public sealed partial class TextManager
                 Presented = presented,
             };
             RedrawPresented(updated, binding, batch, presented, presentedText.Value);
-            _graphics.PublishSurfacePixels(binding.SourceSurfaceSlot, updated);
+            _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
             gfx.CreateSurface(binding.SourceSurfaceSlot);
             if (published > 0 && presentation != null)
             {
@@ -1008,7 +1010,7 @@ public sealed partial class TextManager
                 }
                 drawn += characters;
             }
-            _graphics.PublishSurfacePixels(binding.SourceSurfaceSlot, updated);
+            _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
             gfx.CreateSurface(binding.SourceSurfaceSlot);
             if (published > 0)
             {
@@ -1146,9 +1148,7 @@ public sealed partial class TextManager
             || dimensions.W <= 0
             || dimensions.H <= 0)
             return;
-        _graphics.PublishSurfacePixels(
-            surfaceSlot,
-            new RgbaImage(dimensions.W, dimensions.H, new byte[checked(dimensions.W * dimensions.H * 4)]),
-            updateSize: false);
+        _graphics.PublishWrittenSurfacePixels(
+            surfaceSlot, _graphics.BlankSurfacePixels(surfaceSlot, dimensions.W, dimensions.H), updateSize: false);
     }
 }

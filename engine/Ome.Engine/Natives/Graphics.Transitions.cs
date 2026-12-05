@@ -95,8 +95,11 @@ public sealed partial class Graphics
             var snapshot = State.SnapshotVisibleObjects(_clock.NowMs);
             // A surface the publication cannot draw into (one never created) keeps the objects alone.
             if (!PublishObjectRangeToSurface(0, long.MaxValue, snapshot, drawModels: true))
+            {
+                HandOutSurfacePixels(slot);   // the capture tells a later write by the image's identity
                 _renderTargetSnapshots[slot] = new RenderTargetCapture(
                     snapshot, _surfaceImages.GetValueOrDefault(slot), !_surfaceImages.ContainsKey(slot));
+            }
             _timeline?.Event("render-target-snapshot", new()
             {
                 ["surface"] = slot, ["objects"] = snapshot.Count,
@@ -174,6 +177,8 @@ public sealed partial class Graphics
             || dimensions.W <= 0 || dimensions.H <= 0)
             return false;
 
+        // Always a copy, never the writable pixels (WritableSurfacePixels): the objects drawn may show this surface itself,
+        // and the capture below keeps the result.
         RgbaImage destination;
         destination = _surfaceImages.TryGetValue(targetSlot, out var current)
             ? new RgbaImage(current.Width, current.Height, (byte[])current.Pixels.Clone())
@@ -188,6 +193,7 @@ public sealed partial class Graphics
         StepSceneEffects(_clock.NowMs);
 
         _surfaceImages[targetSlot] = KeepOpaque(targetSlot, destination);
+        HandOutSurfacePixels(targetSlot);   // the capture tells a later write by the image's identity
         IReadOnlyList<RenderObject> retained = visible
             .Where(item => item.Handle >= firstHandle && item.Handle - firstHandle < count)
             .ToArray();
@@ -233,6 +239,7 @@ public sealed partial class Graphics
         // A movie's frame or the surface's own pixels; else its picture, with its colour key applied.
         SurfaceTexture? texture = ResolveSurfaceTexture(slot, 0);
         RgbaImage? image = texture?.Image ?? SurfacePixels(slot);
+        HandOutSurfacePixels(slot);   // the transition keeps the image
         if (image is { Width: > 0, Height: > 0 })
             return new ScreenTransitionFrame(System.Array.Empty<RenderObject>(), new FrameItem(
                 FrameItemKind.Texture, image, texture?.AssetId ?? int.MinValue + slot, true, slot, -1, 0, 0,
