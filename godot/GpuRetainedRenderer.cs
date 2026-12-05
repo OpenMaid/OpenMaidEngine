@@ -31,12 +31,14 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         public required ImageTexture Texture;
         public required int Width;
         public required int Height;
-        // The pixels the upload came from, held weakly so the cache does not keep an image the graphics native has
+        // The image the upload came from, held weakly so the cache does not keep an image the graphics native has
         // let go. A static asset's decoded image is one instance until the native drops it (past its budget, or a
-        // language switch), so another instance under the same key is that file decoded again, or the newer one.
-        public required WeakReference<byte[]> SourcePixels;
+        // language switch), so another instance under the same key is that file decoded again, or the newer one. The
+        // image is the identity, not its pixel array: the engine uses a large array again for a later image
+        // (FrameImageSource).
+        public required FrameImageSource Source;
 
-        public bool IsFrom(byte[] pixels) => SourcePixels.TryGetTarget(out byte[]? source) && ReferenceEquals(source, pixels);
+        public bool IsFrom(RgbaImage image) => Source.Is(image);
     }
 
     /// <summary>The bytes of uploaded textures kept between frames. Past it, those no frame has drawn lately go: a
@@ -620,12 +622,12 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         return polygon.ShaderMaterial;
     }
 
-    // A mask's image under its own key, uploaded again when its pixels are another array.
+    // A mask's image under its own key, uploaded again when it is another image.
     private Texture2D ResolveMaskTexture(FramePolygonMask mask)
     {
         RgbaImage source = mask.Coverage;
         bool found = _maskTextures.TryGet(mask.Key, out CachedTexture? cached);
-        if (found && cached!.IsFrom(source.Pixels)) return cached.Texture;
+        if (found && cached!.IsFrom(source)) return cached.Texture;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, source.Pixels);
         if (found && cached!.Width == source.Width && cached.Height == source.Height)
@@ -639,12 +641,12 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
                 Texture = ImageTexture.CreateFromImage(image),
                 Width = source.Width,
                 Height = source.Height,
-                SourcePixels = new WeakReference<byte[]>(source.Pixels),
+                Source = new FrameImageSource(source),
             };
             old?.Dispose();
             _maskTextures.Set(mask.Key, cached, TextureBytes(source));
         }
-        cached.SourcePixels = new WeakReference<byte[]>(source.Pixels);
+        cached.Source = new FrameImageSource(source);
         _textureUploadTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
         _textureUploads++;
         return cached.Texture;
@@ -727,7 +729,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     {
         // One movie resource may play concurrently on multiple surfaces. Static assets share one upload;
         // dynamic surfaces use their surface/playback identity so one frame cannot overwrite another. Either uploads
-        // again when its pixels are another array: a dynamic surface's next sample, or a static asset decoded again
+        // again when it is another image: a dynamic surface's next sample, or a static asset decoded again
         // after a language switch (so a frame lowered before the switch cannot leave the old file cached).
         var key = (assetId, colorKey, dynamic ? dynamicKey : 0);
         if (!_textures.TryGet(key, out var cached))
@@ -743,11 +745,11 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
                 Texture = texture,
                 Width = source.Width,
                 Height = source.Height,
-                SourcePixels = new WeakReference<byte[]>(source.Pixels),
+                Source = new FrameImageSource(source),
             };
             _textures.Set(key, cached, TextureBytes(source));
         }
-        else if (!cached.IsFrom(source.Pixels) || cached.Width != source.Width || cached.Height != source.Height)
+        else if (!cached.IsFrom(source) || cached.Width != source.Width || cached.Height != source.Height)
         {
             byte[] pixels = PreparePixels(source.Pixels, colorKey);
             using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, pixels);
@@ -766,7 +768,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
             }
             _textureUploadTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
             _textureUploads++;
-            cached.SourcePixels = new WeakReference<byte[]>(source.Pixels);
+            cached.Source = new FrameImageSource(source);
         }
         return cached.Texture;
     }

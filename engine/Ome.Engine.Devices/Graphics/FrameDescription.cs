@@ -26,7 +26,9 @@ public enum FrameItemKind { Texture, Fill, Polygon }
 /// <see cref="SecondTexture"/>. It uses no matrix, source rectangle or tint.</para>
 /// <para>A texture's identity says what a renderer may cache: a static image is one <see cref="AssetId"/>; a dynamic
 /// surface (<see cref="Dynamic"/>, a script-drawn surface or a movie) is <see cref="DynamicKey"/>, and its pixels change
-/// by replacement, so a new <see cref="RgbaImage.Pixels"/> array means new contents.</para>
+/// by replacement, so another <see cref="RgbaImage"/> means new contents. The image is the identity, never its
+/// <see cref="RgbaImage.Pixels"/> array, which the engine uses again for a later image (<see cref="FrameImageSource"/>).
+/// </para>
 /// <para>The reference renderer (<c>Ome.Engine.Hosting.ReferenceRenderer</c>) defines each field's meaning.</para>
 /// </remarks>
 public readonly record struct FrameItem(
