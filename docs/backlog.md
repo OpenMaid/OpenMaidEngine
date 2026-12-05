@@ -759,15 +759,22 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - a surface is copied at most once between hand-outs (`d56d115b`);
     - each font file is held once, and the overlays' font is loaded when one first shows (`156b5de0`);
     - the texture change was dropped: the 32 MB blocks did not move, and write-combined memory rose by 62 MB.
-  - **The surface change alone raises a player's peak.** Allocation fell by a third, so the GC collected half as
-    often and let its heap grow: peaks of 1.81 to 2.14 GB against 1.69 to 1.80. With `DOTNET_GCConserveMemory=9` the
-    peak was what it was before (1.44 against 1.48 GB), with a quarter fewer full collections.
-    - Done when the user decides: keep it beside `ConserveMemory`, or revert it if that setting is not taken. It is on
-      `feature/memory-check` and not merged.
-  - **`System.GC.ConserveMemory=9`** took 220 MB off Vulkan's peak and 400 MB off Direct3D 12's, with twice the full
-    collections.
-    - Done when the release sets it from the build (checked to be read under NativeAOT), its pauses are measured, and
-      it is kept or dropped on that.
+  - **The surface change and `ConserveMemory=9` were measured for stutter** (2026-12-05, the notes' §2.5): a 2×2 on a
+    longer route, labyrinth's loads and then a battle, three player's runs a cell on the release and the Debug run.
+    - Without the setting, this route peaks at 2.4 to 3.4 GB with or without the surface change, past the 2 GiB
+      bound. The GC hardly shows: three runs of twelve had one or two frames of 21 to 25 ms from it.
+    - With it, every run holds 2.0 GB, but its gen2 collections that block and compact (6 to 48 ms) made about one
+      visible hitch a run, of 22 to 49 ms: 12 in six runs without the surface change, 7 with it.
+    - On this route the surface change did not raise the peak, and it halved the gen0 and gen1 collections. The
+      raised peak in the notes' §2.4 was on the soak alone.
+    - Recommended: keep the surface change, and try a compacting collection inside a load's freeze before taking
+      `ConserveMemory=9` (the notes' §2.5 lists the options). Nothing is built.
+    - Done when the user decides how the peak is held, the choice is built (the setting from the build, checked to be
+      read under NativeAOT, or the collection at loads) and measured the same way, and the surface change is kept or
+      reverted. The surface change is on `feature/memory-check` and not merged.
+  - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
+    `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
+    - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
   - **What Vulkan's 32 MB blocks hold is unknown.** They follow the GPU renderer: 12 or 13 against 8 for the software
     renderer, about 130 MB. They are not the transfer workers' buffers (the notes' §2.4).
     - Done when they are named, or accepted as the driver's.

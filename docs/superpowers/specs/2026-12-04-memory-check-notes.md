@@ -10,6 +10,9 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
 - where that release's memory goes has been traced, and what would reduce it measured or estimated (§2.3);
 - the three reductions the user approved were built and measured (§2.4). The surface change and the fonts are kept. The
   texture change was dropped: it did not move the memory it aimed at.
+- `ConserveMemory=9` was measured for stutter against the surface change, on a longer route with a battle (§2.5). It
+  holds the peak at 2.0 GB, where without it the route reaches 2.4 to 3.4 GB, at the cost of a short hitch every few
+  minutes.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -307,6 +310,72 @@ each `FontFile` as a Variant, which Godot shares; a `byte[]` set from C# is copi
 - Text drew the same, pixel for pixel: himegari's menu bar, 終了 dialog and locator overlay, and tenmei's Direct2D text
   at the camp. Each was captured before and after with `PrintWindow`, and the driver captured the camp's canvas.
 - Not captured: the message box's font and the bold menu font (the window menu's Close), which go the same way.
+
+### 2.5 `ConserveMemory=9` and stutter (2026-12-05)
+
+The user asked for the setting's pauses to be measured before deciding on the surface change: more full collections
+worried them, since a gen2 collection that compacts blocks the game. The figures are in `docs/platform-portability.md`,
+"Memory use", "`ConserveMemory=9` and stutter".
+
+**How it was measured.**
+- `--perf-log` gained the columns it needed (`197edd6d`, `71b2f65b`):
+  - every collection since the last row, on any thread, with its generation, kind and pause;
+  - `turn_missed`, a frame turn the engine thread did not start within 4 ms.
+- A scratch runner, not committed, ran the 2×2 as a player's runs: three per cell on a release built as §2.2 says,
+  then three on the Debug run, the cells taken in turn. A run is one process: the soak's setup and 8 loads, then
+  stage 902 of the labyrinth sweep's save, with 4 cycles of a turn end, a fight and a load. The route has page turns,
+  the menus and the load screen, the LOGO and title movies, the field, and a battle's animation and movies.
+- The window was on this machine's 100 Hz display, so a frame is due every 10 ms; at 60 Hz there is more slack.
+
+**Two things the frame log taught.**
+- **Godot smooths `delta_ms`.** With vsync on, `application/run/delta_smoothing` reported a 49 ms stall as 10.4 ms.
+  The frame's time is the difference of `now_ms`, the real-time frame clock read at each frame's start.
+- **A pause costs a frame only when it overlaps the game's own work.** A collection stops every managed thread, but
+  Godot's main thread spends most of a frame in its own native code, and its managed work is 1 to 2 ms. A pause that
+  ends before the next frame starts costs nothing. The engine thread is stopped too: if it is still stopped 4 ms into
+  the next frame turn, the turn is missed and that frame shows nothing new. So the gen0 and gen1 collections, which
+  block for up to 17 ms, rarely showed. Only a pause near or past a whole frame did.
+
+**What a player would notice.**
+- **Loads.** Every load freezes the picture for 0.5 to 0.8 s, in every cell. That is the port's largest hitch by far,
+  and a collection inside one is not seen.
+- **Without the setting, nearly nothing from the GC.** In twelve runs, three had one or two frames of 21 to 25 ms
+  from a gen0 or gen1 collection: one repeated frame.
+- **With it, a short hitch every few minutes.** Half of its compacting gen2 collections, of 6 to 48 ms, became a frame
+  of 22 to 49 ms or a missed turn: in the field, in a battle's animation, on the load screen, on pages and in the
+  LOGO movie. Without the surface change there were 12 such hitches in six runs of about 9 minutes, and with it 7.
+- **The peak.** Without the setting, this route peaked at 2.4 to 3.4 GB in both variants, past the user's 2 GiB. The
+  battle segment let the GC grow its heap to 1.0 to 1.5 GB. With it, every run held 2.0 GB.
+- The longer route changes §2.4's reading of the surface change. On the soak alone it raised a player's peak. Here it
+  did not (2.79 against 2.87 GB on average, the runs overlapping), and it halved the gen0 and gen1 collections. With
+  the setting, it cut the compacting gen2s from 4.7 to 1.0 a run on the release.
+- **One crash.** A release start with both died 6 s in, during the LOGO movie. It left no error report and no entry
+  in Windows' log, and the next start overwrote its log. Its rerun and 24 other runs finished. The runner keeps each
+  run's log since.
+
+**Recommendation.**
+- Keep the surface change: less garbage, half the ephemeral collections, and fewer compactions under any setting
+  that compacts.
+- Something must hold the peak, since without a setting this route passes 2 GiB in both variants.
+- `ConserveMemory=9` holds it at 2.0 GB, but at the cost of one or two visible hitches in nine minutes. Try a
+  compacting collection inside a load first (option 1 below), measured the same way. Take `ConserveMemory=9` if that
+  does not hold the peak or the user accepts the hitches.
+
+**What else could hold the peak with the surface change kept** (none built; the user decides):
+1. **Collect where the game already stops.** A blocking, compacting full collection
+   (`GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true)`, which also gives memory back) when a load, a scene jump or a battle's
+   start or end has finished. It would sit inside a freeze of 0.5 s, where a pause of 30 to 50 ms is not seen. It bounds
+   the heap from one such point to the next, not across a long stretch without one.
+2. **`GCSettings.LatencyMode = SustainedLowLatency` between those points**, beside 1. The GC then avoids blocking
+   gen2 collections during play, unless memory runs low, and the point's own collection compacts. Alone it would raise
+   the peak.
+3. **A cap on the managed heap** (`GCHeapHardLimit` or `GCHeapHardLimitPercent`), as a backstop. Live data here is
+   about 220 to 460 MB and the heap grew to 1.5 GB, so a cap of about 1 GiB would bound it. Near the cap, the GC
+   compacts with blocking collections too, and a cap set too low ends in an out-of-memory error.
+4. **A lower `ConserveMemory` level** compacts only at more fragmentation: fewer hitches and a looser hold. Not
+   measured.
+5. **Less garbage.** A load allocates 110 MB, mostly large arrays. Pooling the largest (the surfaces' copies, the
+   load's buffers) would fragment the large object heap less. This is the root cause and the most work.
 
 ## 3. How the runtimes are laid out
 

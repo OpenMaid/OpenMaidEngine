@@ -1243,7 +1243,9 @@ use the last `input-wait` event in `timeline.jsonl` as the authoritative manual 
 **Godot performance frame log:** `--perf-log <csv>` enables a buffered, diagnostic-only capture of the real
 Godot path. Each row carries VM `script`/`offset`/`opcode` at frame entry and again at the actual presentation
 boundary (`present_*`), Godot `delta_ms`, measured main-loop
-time, pulse/movie/UI time, and a compositor breakdown: recomposition, clear, retained snapshot, texture
+time (Godot smooths its delta under vsync, `application/run/delta_smoothing`, so a 49 ms stall read 10.4 ms there; the
+time between two frames is the difference of their `now_ms`, the real-time frame clock read at the frame's start, in
+whole milliseconds), pulse/movie/UI time, and a compositor breakdown: recomposition, clear, retained snapshot, texture
 resolution/decode, color-key/source preparation, raster, `Image.SetData`, and `ImageTexture.Update`. Workload columns report transition
 state, retained object visits, time-varying object visits, drawn/fill/transition/skipped layers, integer/
 affine/singular raster paths, dynamic/opaque/alpha/additive layers, source pixels, clipped affine bounding-

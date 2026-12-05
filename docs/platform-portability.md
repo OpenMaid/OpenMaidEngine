@@ -929,8 +929,9 @@ Before is `ccfa9415`. After adds a surface copied at most once between hand-outs
 | GC committed, highest MB | 409 | 395; 400 |
 | Full collections | 17 | 12; 13 |
 
-  The same memory as before, with about a quarter fewer full collections. So the copy at most once pays only beside
-  that setting; alone it costs a player's peak.
+  The same memory as before, with about a quarter fewer full collections. So on this route the copy at most once pays
+  only beside that setting; alone it costs a player's peak. On a longer route with a battle it did not raise the peak
+  (the stutter check below).
 - **Textures made empty and filled by an update, dropped.** On the Debug run with the surface change, collected: 1,257
   MB private and a 1,741 MB peak, against 1,194 and 1,454 before. Write-combined memory rose from 451 MB in 14
   allocations to 513 MB in 15, and Godot's video memory from 201 to 221 MB. The 32 MB blocks stayed at 12, so they
@@ -945,6 +946,83 @@ Before is `ccfa9415`. After adds a surface copied at most once between hand-outs
     13.7 MB; Godot's own counter, in a scratch project).
   - Text drew the same, pixel for pixel, before and after: himegari's menu bar, its 終了 dialog and the locator
     overlay, and tenmei's Direct2D text at the camp.
+
+**`ConserveMemory=9` and stutter** (measured 2026-12-05; how it was read and what it means in the notes' §2.5). A 2×2:
+the surface change (`d56d115b`) off or on, and `DOTNET_GCConserveMemory=9` off or on. Each cell ran three player's runs
+(no forced collection) on the release, then three on the Debug run. A run is one process from a fresh start, seeded
+with the labyrinth sweep's save:
+- the soak's setup and 8 loads, saving in slot 2;
+- stage 902 loaded from slot 1, then 4 cycles of a turn end, a fight (BTL, with its animation and movies) and a load.
+
+That is about 32,800 frames a run. The window was on a 100 Hz display, so a frame is due every 10 ms. `--perf-log`
+recorded each frame and each collection (`docs/tools-reference.md`, its GC and `turn_missed` columns). A frame's time
+is the difference of `now_ms`, since Godot smooths `delta_ms`. A hitch a collection made is a frame over 20 ms of which
+the pause covers at least half, or a frame turn the engine thread missed during a pause of 4 ms or more. Where a cell
+lists several figures, each is a run.
+
+The release:
+
+| | Surface change off | Off, `ConserveMemory=9` | Surface change on | On, `ConserveMemory=9` |
+|---|---|---|---|---|
+| Peak private MB | 3,073; 3,079; 2,448 | 1,989; 2,013; 2,005 | 2,849; 3,148; 2,365 | 2,030; 2,001; 2,011 |
+| GC committed, highest MB | 1,527; 1,534; 959 | 537; 553; 574 | 1,412; 1,523; 789 | 621; 519; 554 |
+| gen0 and gen1 collections a run | 50 | 56 | 22 | 22 |
+| gen2 collections in the background a run | 26 | 78 | 19 | 73 |
+| gen2 collections that block and compact a run | 0 | 4.7 | 0 | 1.0 |
+| Longest pause ms | 14.2 (gen1) | 41.7 (gen2) | 17.3 (gen1) | 27.5 (gen2) |
+| Pauses a run, total ms | 196 | 312 | 178 | 203 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 42 | 54 | 46 | 48 |
+| Frames over 33 ms a run | 35 | 41 | 36 | 36 |
+| Worst frame ms (each a load) | 491; 514; 493 | 492; 524; 469 | 505; 492; 824 | 485; 525; 494 |
+| Hitches a collection made, three runs | 1 | 6 | 2 | 4 |
+
+The Debug run:
+
+| | Surface change off | Off, `ConserveMemory=9` | Surface change on | On, `ConserveMemory=9` |
+|---|---|---|---|---|
+| Peak private MB | 3,356; 2,858; 2,955 | 2,024; 1,975; 2,047 | 3,022; 2,738; 3,036 | 2,035; 2,008; 2,001 |
+| GC committed, highest MB | 1,441; 1,322; 1,372 | 520; 521; 538 | 1,301; 1,034; 1,300 | 532; 512; 504 |
+| gen0 and gen1 collections a run | 51 | 49 | 23 | 22 |
+| gen2 collections in the background a run | 21 | 73 | 16 | 70 |
+| gen2 collections that block and compact a run | 0 | 4.3 | 0 | 1.7 |
+| Longest pause ms | 14.9 (gen1) | 42.0 (gen2) | 13.7 (gen1) | 48.3 (gen2) |
+| Pauses a run, total ms | 199 | 289 | 171 | 224 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 52 | 53 | 58 | 57 |
+| Frames over 33 ms a run | 39 | 41 | 40 | 40 |
+| Hitches a collection made, three runs | 1 | 6 | 0 | 3 |
+
+The hitches, each with the collection behind it and the frames it made:
+- Without the setting, 4 in twelve runs: a gen0 or gen1 of 9 to 13 ms, each one frame of 21, 21, 22 or 25 ms.
+- `ConserveMemory=9` without the surface change: 12 in six runs. Ten were gen2 collections that blocked and compacted,
+  of 17 to 42 ms: frames of 24 to 49 ms, or a missed turn and a frame of 20 to 33 ms. They fell in the field (47, 48
+  ms), on the load screen (49 ms), on pages (24, 31, 35 ms) and in battle (34 and 33 ms; 20 and 23 ms with missed
+  turns). Two were gen0 or gen1 collections that made missed turns.
+- `ConserveMemory=9` with the surface change: 7 in six runs. Six were gen2 collections that blocked and compacted, of
+  12 to 32 ms: frames of 22 to 37 ms. Three fell in the LOGO movie at the start, one on a page (29 ms) and two in
+  battle (32 and 33 ms). One gen1 of 4.6 ms made a missed turn in battle.
+
+What the tables say:
+- **Loads freeze the picture for 0.5 to 0.8 s in every cell.** They make almost all the frames over 20 ms, and every
+  frame over 100 ms. A collection inside a load is not seen, so p99 and those counts barely differ between the cells.
+- **Without the setting, a player would hardly see the GC.** Its gen0 and gen1 collections block for up to 17 ms, but
+  the main thread's work is 1 to 2 ms of each 10 ms frame. Most pauses end before the next frame is due. Three of
+  the twelve runs had one or two frames of 21 to 25 ms: one repeated frame at 100 Hz, one late frame at 60 Hz. The
+  background gen2s stopped the game for 7 ms at most and made no hitch.
+- **With it, a player would see a short hitch every few minutes.** It makes gen2 collections that block and compact,
+  of 6 to 48 ms. Of the 35 measured, 16 became a frame of 22 to 49 ms or a missed turn, two or three frames lost at 60
+  Hz; 3 fell inside a load, and 16 ended before the next frame was due. The hitches fell in the field, during a
+  battle's animation, on the load screen, on pages and in the LOGO movie.
+- **The surface change cuts them.** It allocates less, so the heap fragments less: 1.0 and 1.7 of those collections a
+  run against 4.7 and 4.3, and 7 hitches in six runs against 12. It halves the gen0 and gen1 collections too.
+- **The peak.** Without the setting, this route peaked at 2.4 to 3.4 GB, with or without the surface change. The GC
+  let its heap grow to 1.0 to 1.5 GB in the battle segment. With it, every run peaked at 2.0 GB, right at the user's
+  2 GiB bound. On this longer route the surface change did not raise the peak: 2.79 against 2.87 GB on the release
+  on average, the runs overlapping.
+- **One start crashed.** A release run with the surface change and the setting died 6 s in, during the LOGO movie. It
+  left nothing in Windows' application log and no error report, and its own log was overwritten by the next start.
+  Its rerun and the other 24 runs finished. The cause is unknown.
 
 ## Cross-platform validation gates
 
