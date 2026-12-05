@@ -171,17 +171,19 @@ it; git history keeps the record.
   - sleeps in the menus the scripts draw (4 to 28 a game);
   - HISTORY's text waits and op `0xd5` sequences;
   - Kamidori's cut page `SC2100@0x2725`;
-  - a quick load from the scenes' save menu, in 創刻のアテリアル and later engines; what a load leaves the flag at is
-    not known.
+  - a quick load from the scenes' save menu, in 創刻のアテリアル and later engines. A save does not hold the flag, and
+    a load leaves it as it was.
 
-  No frame has been compared at those waits. This needs its own design:
-  - the per-op render while the flag is set;
-  - the flag's starting value and what a load does to it;
-  - where the clock is sampled;
-  - how the menus' explicit presents (ops `0x20c`, `0x222`) fit the port's frame turns.
+  The design is `docs/superpowers/specs/2026-12-05-frame-clock-design.md`: written 2026-12-05 and accepted by the user
+  the same day; nothing built. Its §4 compares frame by frame against native at HISTORY, HIDEWIN, BUNKI, AIM and
+  FIELD's map in Himegari, Kamidori and 魔導巧殻. No player-visible difference was found: the scripts that clear the
+  flag present through their own callbacks, or hold a still screen. The user's answers are in its §10. The port keeps
+  presenting only at a wait. The build waits until after 1.0, because it reaches the frame loop of all 13 games for
+  no visible gain.
 
-  Done when the port samples its frame clock where native does and gates its tick render on `0x21b`, with a test,
-  checked frame by frame against native at a HISTORY view and at a script menu's sleep.
+  Done when the design's milestones 0 to 6 are built after 1.0: the port samples its frame clock where native does and
+  gates its tick render on `0x21b`, with the tests of its §8.1, checked frame by frame against native with its §8.2
+  scenarios.
 - **AGERC's developer scene picker.** Outside the ADV labelled-yield pattern, op `0x140` opens AGERC's dialog 8 on
   native (`agerc_label_dialog_proc@0x10002270`, /support/AGERC.DLL). The titles' debug menus pick a scene with it
   (`"BIN"`, `"SC????.BIN"`; 戦女神ZERO's `TITLE@0x685` and `0x741`, Verita's `TITLE@0x6e3` and `0x86b`), and only a
