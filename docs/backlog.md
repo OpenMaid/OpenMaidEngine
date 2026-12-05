@@ -781,6 +781,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - Done when the user decides how the battles' peak is held, the choice is built and measured the same way, and
       the collection is kept or reverted. The surface change and the collection are on `feature/memory-check`, not
       merged.
+  - **The battle cycle is attributed** (2026-12-05, the notes' §2.7; nothing built). A cycle allocates 628 MB, 469 MB
+    of it large arrays that die before the next load:
+    - movie video frames 236 MB (a new array per decoded frame), a BGM file read whole at each start of a track
+      169 MB (the same 52 MB file three times a cycle), Live2D meshes 82 MB of small objects. The copy after a
+      hand-out is 7 MB.
+    - The battle state holds 290 MB more than the ADV page outside the GC's heap. 256 MB of it is graphics memory
+      the driver maps in one step, 1.2 s into the first fight, and keeps.
+    - Each BGM start also leaves a block of PCM in Godot's heap (35 MB for the field's track) that is freed only at
+      its C# wrapper's finalizer.
+    - Native on the same route: 204 to 211 MB at a battle cycle's end and a peak of 353 MB. The release is 8.0 to
+      8.4 times that at a cycle's end.
+    - Next, not built (the user decides): keep a BGM track's bytes and stream for its next start, and free a
+      replaced stream at once; reuse the movies' frame buffers by size; then find what the fight's first second
+      uploads before touching the 256 MB.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.

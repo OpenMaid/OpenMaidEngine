@@ -16,6 +16,9 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
 - The user kept the surface change and asked for a compacting collection inside a load's freeze. It is built and was
   measured the same way (§2.6). It costs a load nothing seen and holds the soak, but not the battles: the route
   still peaks at 2.37 GB. With `ConserveMemory=9` too it peaks at 1.92 to 1.96 GB. What to try next is in §2.6.
+- The battle cycle's allocations were attributed, and the battle state's extra memory named (§2.7): movie frames and
+  whole BGM files are two thirds of a cycle's 628 MB, and the extra 290 MB is mostly one 256 MB step of the
+  driver's mapped memory at the first fight. Native on the same route holds 204 to 211 MB. Nothing was built.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -62,12 +65,18 @@ user expects the port to have one too.
   once both are collected.
 - **Most of the managed heap is pixels by design:** the decoded image cache (a 256 MiB budget) and the surfaces the
   scripts make (§6).
+- **In a battle the port holds more, and so does the gap** (§2.7): 1.68 to 1.70 GB at a battle cycle's end against
+  native's 204 to 211 MB, eight times, and a peak of 2.37 GB against 353 MB.
+  - A battle cycle allocates 628 MB: movie frames 37%, the BGM's file read whole at each start 27%, Live2D meshes
+    13%.
+  - The battle state's extra memory is the driver's: 256 MB mapped at once in the first fight, and kept.
 - **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
   scenarios and EventSource in a release (§9).
 - **What is left:**
   - the other routes of §7, each on both targets, and the long runs at `speed 8`;
   - the reductions of §2.3, as the user chooses;
-  - how the battles' peak is held: the collection at a load holds the soak but not the battles (§2.6).
+  - how the battles' peak is held: the collection at a load holds the soak but not the battles (§2.6). Who makes
+    the battles' garbage is known (§2.7): the BGM's file read at each start and the movies' frames come first.
   - Direct3D 12 stays a player's choice, not Windows' default (§12, question 6). The numeric soak stays a manual check
     (§12).
 
@@ -471,6 +480,119 @@ build a player runs, did: 3.3 a run. Why the two builds differ was not looked in
 Recommended: 1 first, since it costs only runs; then 2 if 1 still hitches in the battles or does not hold them.
 Until one of them holds, the collection at a load with `ConserveMemory=9` is the configuration that keeps the bound,
 with a margin of about 100 MB.
+
+### 2.7 The battle attribution (2026-12-05)
+
+The user asked who allocates the battle cycle's managed memory and what the battle state's extra memory is, before
+anything is pooled. Nothing was built, and no source changed. The route is §2.5's: the soak, then the battle cycles.
+The figures are in `docs/platform-portability.md`, "Memory use".
+
+**How the managed side was read.** The Debug run (CoreCLR) at `d27b3a73`, the collection at a load on, with
+`dotnet-trace` attached for the whole route (`Microsoft-Windows-DotNETRuntime:0x1:5`: the GC's allocation ticks,
+with stacks).
+- The runtime raises a tick about every 100 KB allocated, for small and for large objects apart. An array of 100 KB
+  or more gets a tick of its own, so the large arrays are counted, not sampled.
+- A scratch C# program on the TraceEvent library that ships inside the `dotnet-trace` tool wrote the ticks and their
+  stacks out; scripts ranked them by the first frame of the port's own code, per cycle.
+- The trace's bytes matched the `memory` step's `total_allocated` within 1%: 633, 635 and 631 MB against 628 for
+  battle cycles 2 to 4. One run: the allocations repeat from cycle to cycle, so this is not a spread.
+- The release runs the same C#, so the same call sites allocate the same arrays there.
+
+**Who allocates a battle cycle's 628 MB.** The trace counted 633 MB: 469 MB in 650 large arrays (85,000 bytes and
+over) and 164 MB in small objects. The mean of cycles 2 to 4, in MiB as everywhere here:
+
+| Owner | MB a cycle | Share | Large or small |
+|---|---|---|---|
+| Movie video frames: a new `byte[width*height*4]` per decoded frame (`FfmpegMovieSession.TryDecodeNextVideoFrame`, the decode thread) | 236 | 37% | large: 558 arrays of three sizes |
+| A BGM file read whole at each start of a track (`ResourceAudioAssets.Read` under `Audio.StartBgm`) | 169 | 27% | large: 52.3 MB three times, 12.2 MB once |
+| Live2D meshes lowered and uploaded each frame (`GfxState.LowerLive2DCubism3Meshes`, `GpuRetainedRenderer.BuildMesh`) | 82 | 13% | small |
+| The save's load | 32 | 5% | large 27 |
+| Surfaces created or blanked (`Graphics.CreateSurfacePixels`, `BlankSurfacePixels`) | 26 | 4% | large 19 |
+| Movie audio chunks | 18 | 3% | small |
+| `--perf-log`'s own strings (the measurement) | 17 | 3% | small |
+| Surfaces copied after a hand-out (`Graphics.CopyOf`, §2.4's reduction 1) | 7 | 1% | large |
+| Everything else (the VM, the frame snapshot, other audio and asset reads, text) | 46 | 7% | mostly small |
+
+- **The movies.** A fight plays MVE002 (256 × 256, looping about 12 s: 360 frames), MVB021 (640 × 360, five plays:
+  110 frames) and MVB107 and MVB204 (384 × 384: 88 frames), at about 30 frames a second. 360 × 0.25 MB, 110 × 0.88 MB
+  and 88 × 0.56 MB come to 236 MB, the trace's figure. The decoder keeps one frame at a time, so each array is
+  garbage within a few frames.
+- **The BGM.** Each start of a track reads its file into one array; nothing keeps it for the next start. The field's
+  track is 52.3 MB and a cycle starts it three times: once when the fight ends, and twice at the load
+  (`StartOrRelease`, then `Audio.RestoreSaved`). A soak load reads a 28.4 MB track twice, half of its 117 MB.
+- **Pixels are 263 MB of the 469 MB of large arrays,** nearly all of it movie frames. The other 206 MB is file
+  bytes: the BGM, the save, other audio. The copy after a hand-out is 7 MB, and transition captures did not show.
+- **Nothing in the list accumulates.** The heap is 406 MB after every load's collection (414 on the release).
+- The first battle cycle adds image decodes (68 MB, then cached) and the script memory's dictionaries growing
+  (27 MB). The soak's setup allocates 1.4 GB in 45 s: LOGO's and the opening's frames 909 MB, and 200 MB of
+  `LinkedListNode<int>` in `LzssEncoder.AddPositions` at the first save.
+
+**How the rest was read.** The release (`windows-x64-loadgc`, Vulkan), started as a player's, with three stops in one
+run: the ADV page at the soak's end, the field at a battle cycle's end, and 6 s into the next fight. At each stop
+the heaps were walked from inside (`HeapWalk`, Frida attached for the walk only) and the address space from outside
+(`VirtualQueryEx`), and every private allocation given to an owner by what it is. A second run sampled the address
+space every 0.25 s.
+- §2.3's allocation tracer (every `NtAllocateVirtualMemory` hooked, with its stack) failed twice on this build: its
+  dump hung the process, and a second start died. So these owners are named by protection, heap and size, not by
+  the allocating stack.
+- The release's Godot does not count its static memory (the monitor reads 0); Godot's heap is the heap walk's.
+
+**What the battle state's extra memory is.** Private commit less the GC's: 933 MB at the ADV page, 1,226 MB at the
+cycle's end, 293 MB more.
+- **256 MB of it is eight more 32 MB blocks of graphics memory mapped write-combined:** 14 allocations (450 MB) at
+  the ADV page, 22 (707 MB) in the battle state. They are the driver's memory, the kind §2.3 found.
+  - All eight appear at once, 1.2 s after BTL starts in the first fight. None before it, none in later fights, and
+    they stay through every load.
+  - Godot's texture memory rose by 75 MB over the same stretch (57 more textures), so most of the 256 MB is not
+    textures the port holds.
+  - One step of 256 MB, after one of 128 MB at the title, fits Godot's Vulkan memory allocator giving a pool its
+    next block, whose size doubles up to 256 MB. That is inferred from the sizes; Godot's source was not read for
+    it. If so, the fight's first second needed more mapped memory than the pool had free, by any amount.
+- **Godot's heap is 31 MB more,** 35 MB of it free space the heap kept: in use it rose by 11 MB.
+- The process heap and everything else rose by 5 MB.
+- **During a fight this memory does not rise.** What rises is the GC's heap: 349 MB in the field, about 850 MB at
+  the fight's end.
+
+**The BGM is in Godot's heap too.** Each start hands the file to Godot, which keeps it as 16-bit PCM in one block:
+34.9 MB for the field's 52.3 MB track (two thirds, so the file is 24-bit), 19.0 MB for the ADV page's 28.4 MB track.
+- A stream the next start replaces is freed only when its C# wrapper is finalized. The heap walk found two blocks
+  of the field's track at the cycle's end and three of the page's at the ADV page: one playing, the rest dead.
+- It explains a reading of §2.6's Debug runs. Without the collection at a load, Godot's static memory rose about
+  43 MB a soak load (126, 169, 213 MB, then 147 MB once a collection ran): two starts a load leave two 19.0 MB
+  blocks, 38 MB, until a collection runs their finalizers. The blocks are measured; that they are that rise is
+  inferred.
+- Twice a cycle, when the field's track starts (the fight's end, the load), the heaps rise by 85 to 125 MB for a
+  moment: the file's copy on its way into Godot and the new block beside the old one.
+
+**What the peak is made of.** The sampler's highest, 2,167 MB at the fight's end: the GC 848, write-combined 704,
+the heaps and the rest 616. The process's own peak, 2,367 MB, falls at the load, which is shorter than the sampling
+interval: there the heap passes 900 MB before its collection (§2.6).
+
+**Native on the same route** (one run under the driver, the same steps and the sweep's save):
+- 229 to 242 MB at the ADV page, 194 MB in the field, and 204 to 211 MB at a battle cycle's end. Its peak was 322 MB
+  in the soak and 353 MB over the route.
+- So the release is 8.0 to 8.4 times native at a cycle's end (1,682 to 1,704 MB) and 6.7 times at the peak. At the
+  ADV page it is 5.1 to 5.4 times. The user's bound is well under ten times (§12); eight is under it, not well
+  under. The peak is past the bound's 2 GiB, as §2.6 found.
+- Native's battle state is lighter than its ADV page. The port's is 440 MB heavier.
+- Native grew 2.4 MB and 48 handles a battle cycle over four cycles. Too few to say whether it goes on.
+
+**What it points at, not built** (the user decides). Each is a way to make less garbage or hold less, the smallest
+change first:
+1. **The BGM.** Keep a track's bytes and its Godot stream for its next start (the last two tracks cover a battle
+   cycle), so that a start of a track already held reads and converts nothing, and free a replaced stream at once
+   instead of at its finalizer. That is up to 169 MB a battle cycle and 57 MB a soak load of large arrays, the 85
+   to 125 MB the heaps jump at each start, and the dead blocks in Godot's heap. Small, in the audio native and the
+   front end's audio device.
+2. **The movie frames.** Three sizes cover a fight's 558 frames and one frame is live at a time, so a few buffers
+   per size would take 236 MB a cycle. A buffer may be reused only once no frame still shows it.
+3. **The Live2D vertex arrays** (82 MB a cycle, small objects): they cost gen0 collections, not the peak.
+4. **The 256 MB block.** Find what the fight's first second uploads, in Godot's source and with a count of the
+   blocks, before changing anything: it may be one large upload, or many in one frame.
+
+With 1 and 2 a battle cycle would allocate about 220 MB instead of 628, under a third of it large arrays. §2.6's
+options (a lower `ConserveMemory` level, a background collection between loads) act on the same garbage after it is
+made; these act before.
 
 ## 3. How the runtimes are laid out
 

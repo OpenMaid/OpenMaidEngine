@@ -1082,6 +1082,86 @@ What the tables say:
   the still save screen of a run's first save (25 to 50 ms), and once at the title on the Debug run (26 ms). It made
   none during play.
 
+**The battle cycle's allocations and the battle state** (measured 2026-12-05; how each was read, and what it points
+at, in the notes' §2.7). The same route as the stutter check above: the soak, then battle cycles. Nothing was built.
+MB is MiB here, as in the tables above.
+
+Who allocates a battle cycle's managed memory. The Debug run with the collection at a load, one run traced with
+`dotnet-trace` (the GC's allocation ticks with stacks), the mean of cycles 2 to 4. The trace counted 633 MB a cycle
+against 628 MB by `total_allocated`: 469 MB in 650 large arrays (85,000 bytes and over) and 164 MB in small objects.
+
+| Owner (the call site) | MB a cycle | Share | In large arrays | Large arrays, bytes × count |
+|---|---|---|---|---|
+| Movie video frames (`FfmpegMovieSession.TryDecodeNextVideoFrame`) | 236.3 | 37.3% | 236.3 | 262,176 × 360; 921,632 × 110; 589,856 × 88 |
+| A BGM file read whole (`ResourceAudioAssets.Read` under `Audio.StartBgm`) | 169.3 | 26.7% | 169.2 | 54,867,256 × 3; 12,811,472 × 1 |
+| Live2D meshes lowered and uploaded (`GfxState.LowerLive2DCubism3Meshes` about 65, `GpuRetainedRenderer.BuildMesh` 8 to 10, `ResourceMap.ResolveLive2DFile` 5 to 6) | 82.3 | 13.0% | 0 | |
+| The save's load (the file, its decode, the records) | 32.0 | 5.1% | 26.9 | 7,765,560; 6,216,240; 6,216,232; 3,882,800 and ten smaller |
+| Surfaces created or blanked (`Graphics.CreateSurfacePixels`, `BlankSurfacePixels`) | 25.7 | 4.1% | 19.4 | 5,760,032 × 1; 921,632 × 5; 752,032 × 5; 589,856 × 5 and eight smaller |
+| Movie audio chunks | 17.8 | 2.8% | 0 | |
+| `--perf-log`'s own strings (the measurement; absent in play) | 16.7 | 2.6% | 0 | |
+| The VM and the opcode handlers | 12.8 | 2.0% | 2.1 | |
+| The frame snapshot and object state | 10.1 | 1.6% | 0 | |
+| Other audio, read and decode | 9.3 | 1.5% | 5.8 | |
+| Asset reads, other | 8.9 | 1.4% | 0 | |
+| Surfaces copied after a hand-out (`Graphics.CopyOf`) | 7.2 | 1.1% | 7.2 | 921,632 × 5; 589,856 × 5 |
+| Movie files read, text, other port code | 4.8 | 0.8% | 2.2 | |
+
+- The fight's movies: MVE002 (256 × 256, looping about 12 s, 360 frames), MVB021 (640 × 360, five plays, 110
+  frames), MVB107 and MVB204 (384 × 384, 88 frames), about 30 frames a second: 90.0 + 96.7 + 49.5 = 236.2 MB.
+- The BGM: the field's track (52.3 MB) is read when the fight ends and twice at the load; the fight's (12.2 MB) once.
+- The first battle cycle allocated 760 MB: the same, image decodes 68.5 MB (then cached) and the script memory's
+  dictionaries growing 26.6 MB.
+- A soak load allocated 117 MB: a 28.4 MB BGM file read twice 56.9, the save's load 22.7, surfaces created or
+  blanked 17.4, other audio 7.6.
+- The soak's setup allocated 1,449 MB in 45 s: movie frames 909 MB (LOGO at 1600 × 904, the opening at 800 × 450),
+  and 200 MB of `LinkedListNode<int>` in `LzssEncoder.AddPositions` at the first save.
+
+Where the battle state's memory is. The release (`windows-x64-loadgc`, Vulkan), one run with three stops; at each,
+the heaps walked from inside and the address space from outside. Private commit by owner, MB (allocations):
+
+| Owner | The ADV page (the soak's end) | The field (a battle cycle's end) | 6 s into the next fight | The field less the page |
+|---|---|---|---|---|
+| The GC's reservation | 271.4 | 416.0 | 626.5 | +144.6 |
+| Graphics memory mapped write-combined | 450.5 (14) | 707.2 (22) | 707.2 (22) | +256.7 |
+| Godot's heap (in use; free) | 198.7 (185.8; 9.7) | 229.9 (196.5; 44.9) | 195.1 (173.6; 15.6) | +31.2 |
+| The process heap | 169.5 | 172.5 | 172.5 | +3.0 |
+| 32 MB blocks that are not write-combined | 64.0 (2) | 64.0 (2) | 64.0 (2) | 0 |
+| The rest | 49.9 | 52.0 | 53.8 | +2.1 |
+| The walk's total | 1,204.0 | 1,641.5 | 1,819.0 | +437.5 |
+| Private bytes by the `memory` step | 1,248 | 1,687 | 1,829 | +439 |
+| Godot's texture memory; the renderer's GPU textures (entries) | 179; 142 (40) | 254; 213 (97) | 254; 213 (97) | +75; +71 (57) |
+| Decoded images (entries); surfaces | 122 (23); 64 | 201 (70); 78 | 201 (70); 100 | |
+
+- Not the GC's: 933 MB at the page, 1,226 MB in the field. Of the 293 MB between them, 256 MB is eight more 32 MB
+  write-combined blocks.
+- A second run sampled the address space every 0.25 s. All eight blocks appeared in one sample, 1.2 s after BTL
+  started in the first fight (448 to 704 MB), and none later. The only other step was at the title: 318 to 446 MB,
+  four blocks at once.
+- The BGM in Godot's heap: one block of 16-bit PCM a start, 34.9 MB for the field's track and 19.0 MB for the
+  page's. The field's stop held two of the field's, the page's stop three of the page's: one playing, the rest
+  dead until their finalizers run.
+- A battle cycle by the sampler (cycle 1), private commit = write-combined + the GC + the rest: the field 1,307 = 448 + 349
+  + 510; 1.2 s into BTL 1,741 = 704 + 506 + 531; the fight's end, as the field's BGM starts, 2,167 = 704 + 848 +
+  616 (the sampler's highest); the field's menu 2,053 = 704 + 857 + 492; after the load's collection 1,632 = 704 +
+  414 + 514. The process's own peak was 2,367 MB, at the load.
+- RivaTuner's `RTSSHooks64.dll` and `RTSSVkLayer64.dll` were loaded, as in the runs above.
+
+Native AGE on the same route (one run under the driver, the same steps, the sweep's save; its figures include
+Frida's agent), against the release:
+
+| | Native AGE | The release |
+|---|---|---|
+| Private at the ADV page, after each soak load | 229 to 242 MB | 1,231 to 1,248 MB |
+| Private in the field, after loading the battle's save | 194 MB | 1,354 MB |
+| Private at a battle cycle's end (four cycles) | 204, 207, 211, 211 MB | 1,682 to 1,704 MB |
+| Peak private in the soak | 322 MB | 1,407 to 1,536 MB |
+| Peak private over the route | 353 MB | 2,367 to 2,369 MB |
+| Times native: the page; a cycle's end; the peak | 1 | 5.1 to 5.4; 8.0 to 8.4; 6.7 |
+| Handles at each battle cycle's end | 882, 927, 974, 1,027 | |
+
+- An earlier native run of the soak alone read 225 to 227 MB at the page and a peak of 307 MB.
+- The release's figures are this section's runs and the table of the collection at a load above.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:
