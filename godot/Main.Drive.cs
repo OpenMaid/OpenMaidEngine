@@ -447,6 +447,20 @@ public partial class Main
         }
         engine["trace_call_script_ids"] = _trace.CallScripts.Ids.Length;
         engine["trace_script_stack"] = _trace.ScriptStackDepth;
+        // The BGM sounds kept decoded (memory check notes §2.10): what the starts of tracks read since the process
+        // began and what the audio native keeps, and the sounds the device keeps with the bytes their streams hold.
+        if (_audio is { } audio)
+        {
+            var sounds = _waits.Invoke(() => audio.BgmSoundUse);
+            var (deviceSounds, deviceBytes) = KeptAudioSoundUse;
+            engine["bgm_sounds"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["starts"] = sounds.Starts, ["reads"] = sounds.Reads, ["read_bytes"] = sounds.ReadBytes,
+                ["rereads"] = sounds.Rereads, ["forgotten"] = sounds.Forgotten, ["kept"] = sounds.Kept,
+                ["kept_file_bytes"] = sounds.KeptFileBytes,
+                ["device_sounds"] = deviceSounds, ["device_bytes"] = deviceBytes,
+            };
+        }
         return new System.Text.Json.Nodes.JsonObject
         {
             ["collected"] = collected,

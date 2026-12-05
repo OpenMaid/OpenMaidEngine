@@ -98,18 +98,20 @@ public partial class Main
         bool bgmStopReleaseOk = _audioChannels[selfTestChannel].Stream == null && !_audioChannels[selfTestChannel].Playing;
         // A kept sound (IAudioDevice.LoadAndKeep): its stream outlives the channel's unload and goes on the channel
         // again as it is; forgotten, it stays while the channel holds it, is freed when the channel drops it, and its
-        // number then loads nothing.
+        // number then loads nothing. The device counts it, with the bytes its stream holds, while it is kept.
         const int selfTestSound = 1;
         LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, clip, selfTestSound);
         AudioStream? keptStream = _audioChannels[selfTestChannel].Stream;
         StopAudioChannel(selfTestChannel, unload: true);
         bool keptSoundOk = keptStream != null && GodotObject.IsInstanceValid(keptStream)
-                           && _audioChannels[selfTestChannel].Stream == null;
+                           && _audioChannels[selfTestChannel].Stream == null
+                           && KeptAudioSoundUse is (1, > 0);
         LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);
         keptSoundOk &= ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream);
         ForgetAudioSound(selfTestSound);
         keptSoundOk &= GodotObject.IsInstanceValid(keptStream)
-                       && ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream);
+                       && ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream)
+                       && KeptAudioSoundUse == (0, 0);
         StopAudioChannel(selfTestChannel, unload: true);
         keptSoundOk &= !GodotObject.IsInstanceValid(keptStream);
         LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);

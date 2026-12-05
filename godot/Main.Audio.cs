@@ -32,11 +32,13 @@ public partial class Main : IAudioDevice
     private readonly Dictionary<int, KeptAudioSound> _keptAudioSounds = new();
     private readonly ConcurrentQueue<AudioChannelEnded> _audioEnded = new();
 
-    /// <summary>A kept sound: the stream made of its clip (null for a clip that did not decode), and a wave's loop
-    /// points as the decode left them, which a play over a range changes on the stream (ApplyPlayRange).</summary>
-    private sealed class KeptAudioSound(AudioStream? stream)
+    /// <summary>A kept sound: the stream made of its clip (null for a clip that did not decode), the bytes it holds
+    /// (AudioStreamBytes), and a wave's loop points as the decode left them, which a play over a range changes on the
+    /// stream (ApplyPlayRange).</summary>
+    private sealed class KeptAudioSound(AudioStream? stream, long bytes)
     {
         public AudioStream? Stream { get; } = stream;
+        public long Bytes { get; } = bytes;
         public int LoopBegin { get; } = (stream as AudioStreamWav)?.LoopBegin ?? 0;
         public int LoopEnd { get; } = (stream as AudioStreamWav)?.LoopEnd ?? 0;
     }
@@ -109,7 +111,8 @@ public partial class Main : IAudioDevice
     private void LoadAndKeepAudioChannel(int channel, AudioBus bus, AudioClip clip, int sound)
     {
         ForgetAudioSound(sound);   // the native gives a number to one sound; a number given twice keeps the later one
-        var kept = new KeptAudioSound(DecodeAudioClip(clip));
+        AudioStream? stream = DecodeAudioClip(clip);
+        var kept = new KeptAudioSound(stream, AudioStreamBytes(stream, clip));
         _keptAudioSounds[sound] = kept;
         PutOnAudioChannel(channel, bus, kept.Stream);
     }
@@ -175,6 +178,29 @@ public partial class Main : IAudioDevice
         };
         if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
         return stream;
+    }
+
+    // The bytes a decoded stream holds: a wave's samples as Godot keeps them, PCM of 8 or 16 bits whatever the file
+    // had, and otherwise the file's own bytes, which a Vorbis stream keeps as its packets.
+    private static long AudioStreamBytes(AudioStream? stream, AudioClip clip) => stream switch
+    {
+        null => 0,
+        AudioStreamWav { Format: AudioStreamWav.FormatEnum.Format8Bits or AudioStreamWav.FormatEnum.Format16Bits } wav
+            => (long)Math.Round(wav.GetLength() * wav.MixRate) * (wav.Stereo ? 2 : 1)
+               * (wav.Format == AudioStreamWav.FormatEnum.Format16Bits ? 2 : 1),
+        _ => clip.Bytes.Length,
+    };
+
+    /// <summary>The sounds the device keeps and the bytes their streams hold (diagnostics: the memory step). Main
+    /// thread.</summary>
+    private (int Sounds, long Bytes) KeptAudioSoundUse
+    {
+        get
+        {
+            long bytes = 0;
+            foreach (KeptAudioSound kept in _keptAudioSounds.Values) bytes += kept.Bytes;
+            return (_keptAudioSounds.Count, bytes);
+        }
     }
 
     // Godot reads no WMA: the project's FFmpeg library decodes the file whole to 16-bit PCM (AGE 4.72's xWMA voices and

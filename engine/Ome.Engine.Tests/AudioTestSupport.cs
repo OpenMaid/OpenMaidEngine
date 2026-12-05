@@ -233,6 +233,9 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
     /// <summary>Whether a BGM file has no version, as one from a store that cannot tell its files apart.</summary>
     public bool Unversioned { get; init; }
 
+    /// <summary>How many bytes a BGM file has.</summary>
+    public int BgmFileBytes { get; init; }
+
     /// <summary>Another file serves the BGM file <paramref name="name"/> from now on: a loose file changed, or
     /// another language's file took its place.</summary>
     public void Replace(string name) => _replacements[name] = _replacements.GetValueOrDefault(name) + 1;
@@ -244,7 +247,7 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
         return new AudioSource(Unversioned ? null : $"{name}#{_replacements.GetValueOrDefault(name)}", () =>
         {
             BgmReads.Add(name);
-            return Unreadable.Contains(name) ? null : new AudioClip(name, [], encoding);
+            return Unreadable.Contains(name) ? null : new AudioClip(name, new byte[BgmFileBytes], encoding);
         });
     }
 

@@ -206,6 +206,7 @@ public sealed partial class Audio
         public AudioEncoding Encoding { get; } = clip.Encoding;
         public string? Version { get; } = version;
         public int Sound { get; } = sound;
+        public long FileBytes { get; } = clip.Bytes.Length;
         /// <summary>The file's bytes, until the load that hands them to the device. Nothing keeps them after it.</summary>
         public AudioClip? Unsent { get; set; } = clip;
     }
@@ -214,6 +215,14 @@ public sealed partial class Audio
     // without a version. They are the process's, as native's channel buffer is: a scene reset tells the backend nothing.
     private readonly List<BgmSound> _keptBgm = new();
     private int _lastKeptSound;
+    private readonly BgmSoundCounts _bgmSoundCounts = new();
+
+    // What the starts did since the process began (BgmSoundUse), and the files read, to tell a file read again.
+    private sealed class BgmSoundCounts
+    {
+        public long Starts, Reads, ReadBytes, Rereads, Forgotten;
+        public readonly HashSet<string> FilesRead = new(StringComparer.OrdinalIgnoreCase);
+    }
 
     // The track last decoded on channel 11, which ops 0xb5 and 0xba play again, also after a BGM stop.
     private BgmSound? BgmChannelSound => _keptBgm.Count > 0 ? _keptBgm[0] : null;
@@ -226,8 +235,17 @@ public sealed partial class Audio
         if (BgmSource(trackId) is not { } source) return null;
         if (source.Version is { } version)
             foreach (BgmSound kept in _keptBgm)
-                if (kept.Version == version) return kept;
-        return source.Read() is { } clip ? new BgmSound(clip, source.Version, ++_lastKeptSound) : null;
+                if (kept.Version == version)
+                {
+                    _bgmSoundCounts.Starts++;
+                    return kept;
+                }
+        if (source.Read() is not { } clip) return null;
+        _bgmSoundCounts.Starts++;
+        _bgmSoundCounts.Reads++;
+        _bgmSoundCounts.ReadBytes += clip.Bytes.Length;
+        if (!_bgmSoundCounts.FilesRead.Add(clip.Name)) _bgmSoundCounts.Rereads++;
+        return new BgmSound(clip, source.Version, ++_lastKeptSound);
     }
 
     // Channel 11 takes a sound, as every start's load does (LoadChannel): the device decodes a file it does not keep,
@@ -254,6 +272,7 @@ public sealed partial class Audio
     {
         _device.Forget(_keptBgm[index].Sound);
         _keptBgm.RemoveAt(index);
+        _bgmSoundCounts.Forgotten++;
     }
 
     /// <summary>Forgets the BGM sounds kept for a later start, so that each track's file is read again when it next
@@ -269,6 +288,19 @@ public sealed partial class Audio
     /// <summary>The BGM sounds the device keeps decoded, channel 11's first, by file name (diagnostics and tests).
     /// </summary>
     public IReadOnlyList<string> KeptBgmSoundNames => _keptBgm.Select(sound => sound.Name).ToArray();
+
+    /// <summary>What the starts of BGM tracks did since the process began, and what is kept now (diagnostics: the
+    /// memory step). <paramref name="Starts"/> counts the starts that had a sound, <paramref name="Reads"/> those of
+    /// them that read the file whole, with the bytes read, and <paramref name="Rereads"/> the reads of a file read
+    /// before: a start that found no kept sound for a track that had one. <paramref name="Forgotten"/> counts the
+    /// sounds the device was told to forget; <paramref name="Kept"/> sounds are kept now, of files of
+    /// <paramref name="KeptFileBytes"/>.</summary>
+    public readonly record struct BgmSoundFacts(
+        long Starts, long Reads, long ReadBytes, long Rereads, long Forgotten, int Kept, long KeptFileBytes);
+
+    public BgmSoundFacts BgmSoundUse => new(
+        _bgmSoundCounts.Starts, _bgmSoundCounts.Reads, _bgmSoundCounts.ReadBytes, _bgmSoundCounts.Rereads,
+        _bgmSoundCounts.Forgotten, _keptBgm.Count, _keptBgm.Sum(sound => sound.FileBytes));
 
     /// <summary>
     /// bgm_fade_arm's two restarts (4.24J 0x464830, 4.38D 0x4764d0, 4.43B 0x47a0d0, alike), before it arms a fade: with

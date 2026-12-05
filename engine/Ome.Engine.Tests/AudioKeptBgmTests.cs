@@ -105,6 +105,33 @@ public sealed class AudioKeptBgmTests : IDisposable
     }
 
     [Fact]
+    public void TheNativeCountsWhatItsStartsReadAndWhatItKeeps()
+    {
+        // Two tracks take turns and read nothing; a third pushes the first out, whose next start reads it again.
+        var assets = new TestAudioAssets(9) { BgmFileBytes = 100 };
+        var (rig, _) = Rig(assets);
+        rig.Audio.PlayBgm(5);
+        rig.Audio.PlayBgm(6);
+        rig.Audio.PlayBgm(5);
+        rig.Audio.RestartBgm(5, 1);
+        Assert.Equal(new Audio.BgmSoundFacts(Starts: 4, Reads: 2, ReadBytes: 200, Rereads: 0, Forgotten: 0, Kept: 2,
+                                             KeptFileBytes: 200), rig.Audio.BgmSoundUse);
+
+        rig.Audio.PlayBgm(7);                           // forgets 6's
+        rig.Audio.PlayBgm(6);                           // read again, and forgets 5's
+        rig.Audio.PlayBgm(9);                           // no file: no start
+        assets.Unreadable.Add("bgm:8");
+        rig.Audio.PlayBgm(8);                           // found and not read: no start
+        Assert.Equal(new Audio.BgmSoundFacts(Starts: 6, Reads: 4, ReadBytes: 400, Rereads: 1, Forgotten: 2, Kept: 2,
+                                             KeptFileBytes: 200), rig.Audio.BgmSoundUse);
+
+        rig.Audio.ResetScene();                         // the counts are the process's
+        rig.Audio.ForgetKeptSounds();
+        Assert.Equal(new Audio.BgmSoundFacts(Starts: 6, Reads: 4, ReadBytes: 400, Rereads: 1, Forgotten: 3, Kept: 1,
+                                             KeptFileBytes: 100), rig.Audio.BgmSoundUse);
+    }
+
+    [Fact]
     public void TheDeviceNeverKeepsMoreSoundsThanTheBound()
     {
         var (rig, _) = Rig();

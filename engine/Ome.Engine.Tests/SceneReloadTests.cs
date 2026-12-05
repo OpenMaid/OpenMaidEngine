@@ -90,8 +90,9 @@ public class SceneReloadTests
             "_duckReleaseArmed", "_duckRestoreLevel",
             // The BGM sounds the device keeps decoded: channel 11's, which native's channel keeps until a decode
             // replaces it (the reset calls no backend), and the track's before it, which is the port's own and no
-            // scene's: the same file gives the same sound in any scene.
-            "_keptBgm", "_lastKeptSound",
+            // scene's: the same file gives the same sound in any scene. The counts of what the starts did are the
+            // process's (diagnostics).
+            "_keptBgm", "_lastKeptSound", "_bgmSoundCounts",
             // Whether anything is timed: the reset works it out again (UpdateTimedWork).
             "_timedWork",
             // AGE 4.60B's sound lists are the PCM's (ctx+0xaaa14), which no reset touches.
