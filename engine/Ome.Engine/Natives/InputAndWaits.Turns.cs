@@ -116,6 +116,7 @@ public sealed partial class InputAndWaits
                 long remaining = deadline - Stopwatch.GetTimestamp();
                 if (remaining <= 0)
                 {
+                    perf?.RecordTurnMissed();
                     _turnAbandoned = true;
                     _turnPerf = null;
                     _turnDecisions = null;

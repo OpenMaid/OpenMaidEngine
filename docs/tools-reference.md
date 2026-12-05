@@ -1258,8 +1258,9 @@ without enabling a high-volume trace. The
 `render_backend` column is `0` for a frame the reference renderer drew (a run with `--render-backend software`)
 and `1` for one the GPU renderer drew;
 `gpu_draw_items`, `gpu_texture_uploads`, and `gpu_texture_upload_ms` distinguish cheap retained-item updates
-from new/static or changed/dynamic texture publication. The last three columns cover every thread since the previous
-row, not the main thread's span alone: `gc_collections` counts the collections, `gc_pause_ms` is the pause they added up
+from new/static or changed/dynamic texture publication. `turn_missed` is 1 when the engine thread did not start the
+frame turn within its 4 ms: that frame shows no new drawing. The last three columns cover every thread since the
+previous row, not the main thread's span alone: `gc_collections` counts the collections, `gc_pause_ms` is the pause they added up
 to (`GC.GetTotalPauseDuration`), and `gc_events` names each kind's latest collection as
 `INDEX:genG:background|blocking[-compacting]:PAUSE_MS[+PAUSE_MS]`, separated by `;` (a row with more collections than
 events had several of one kind). The memory check's stutter runs read them (`docs/platform-portability.md`, "Memory

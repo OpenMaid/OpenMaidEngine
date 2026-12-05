@@ -132,9 +132,10 @@ public class PerformanceFrameLogTests
 
             string[] lines = File.ReadAllLines(path);
             string[] header = lines[0].Split(',');
-            Assert.Equal(new[] { "gc_collections", "gc_pause_ms", "gc_events" }, header[^3..]);
+            Assert.Equal(new[] { "turn_missed", "gc_collections", "gc_pause_ms", "gc_events" }, header[^4..]);
             string[] second = lines[2].Split(',');
             Assert.Equal(header.Length, second.Length);
+            Assert.Equal("0", second[^4]);
             Assert.True(long.Parse(second[^3]) >= 1);
             Assert.Contains(":gen2:blocking", second[^1]);
             Assert.DoesNotContain(',', second[^1]);

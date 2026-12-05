@@ -57,7 +57,7 @@ public sealed class PerformanceFrameLog : IDisposable
             "general_affine_layers,affine_layers,singular_layers,dynamic_layers,opaque_layers,alpha_layers," +
             "additive_layers,source_pixels,candidate_pixels,full_screen_layers,script,offset,opcode," +
             "present_script,present_offset,present_opcode," +
-            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes,model_ms,models_drawn,gc_collections,gc_pause_ms,gc_events");
+            "gpu_blur_scan_ms,gpu_blur_scan_allocated_bytes,gpu_transform_ms,gpu_transform_allocated_bytes,gpu_object_lookup_ms,gpu_object_lookup_allocated_bytes,gpu_texture_lookup_ms,gpu_texture_lookup_allocated_bytes,gpu_sprite_update_ms,gpu_sprite_update_allocated_bytes,model_ms,models_drawn,turn_missed,gc_collections,gc_pause_ms,gc_events");
     }
 
     public static long Timestamp() => Stopwatch.GetTimestamp();
@@ -126,6 +126,9 @@ public sealed class PerformanceFrameLog : IDisposable
     }
 
     public void RecordPulse(long ticks) => _current.PulseTicks += ticks;
+    /// <summary>The engine thread did not start the frame turn before the front end's deadline: this frame shows no new
+    /// drawing, and the turn's frame, if any, is drawn late.</summary>
+    public void RecordTurnMissed() => _current.TurnMissed = true;
     public void RecordMovies(long ticks) => _current.MovieTicks += ticks;
     public void RecordShouldRecomposite(long ticks) => _current.ShouldTicks += ticks;
     public void RecordPresentationReasons(int reasons)
@@ -364,6 +367,7 @@ public sealed class PerformanceFrameLog : IDisposable
         AppendTicks(b, f.GpuTextureLookupTicks); Append(b, f.GpuTextureLookupAllocatedBytes);
         AppendTicks(b, f.GpuSpriteUpdateTicks); Append(b, f.GpuSpriteUpdateAllocatedBytes);
         AppendTicks(b, f.ModelTicks); Append(b, f.ModelsDrawn);
+        Append(b, f.TurnMissed ? 1 : 0);
         Append(b, f.GcCollections); Append(b, f.GcPauseMs); b.Append(f.GcEvents);
         _writer.WriteLine(b.ToString());
     }
@@ -423,6 +427,7 @@ public sealed class PerformanceFrameLog : IDisposable
         public long GpuSpriteUpdateTicks, GpuSpriteUpdateAllocatedBytes;
         public long ModelsDrawn, ModelTicks;
         public long GpuDrawItems, GpuTextureUploads, GpuTextureUploadTicks;
+        public bool TurnMissed;
         public long GcCollections;
         public double GcPauseMs;
         public string GcEvents = "";
