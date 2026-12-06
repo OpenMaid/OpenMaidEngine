@@ -1286,6 +1286,7 @@ cycle's end. The Debug run was not measured.
 | A freeze in the field after a fight, median ms (how many in three runs) | 240 (14) | 239 (15) | 78 (5) |
 | A freeze at a fight's start, median ms (how many in three runs) | 78 (13) | 74 (13) | 74 (5) |
 | Hitches a collection made outside a load, three runs | 3 | 9 | 36, of which 28 are the soak's and the battle cycles' loads' own collections |
+| The same by the corrected rule (the GPU texture cache's budget, below) | 0 | 3 | 3 |
 | BGM starts a battle cycle / a soak load | | | 4 / 2 |
 | BGM files read a battle cycle / a soak load | 4 / 2 (the attribution above) | | 0 / 0 |
 | BGM files read over the run; of them, read before | | | 4; 0 |
@@ -1336,6 +1337,109 @@ What the tables say:
     of 26 to 34 ms); the start's collection at LOGO's first frames in two runs of three (frames of 37 and 71 ms; the
     pool's runs had it in three of three, its fourth run not); two frames of 23 ms at the field's 12 ms gen1
     collection, as with the pool; and, new, one frame of 25 ms at a gen1 collection of 16.4 ms in a fight.
+  - By the corrected rule, which takes a load's own collection from the perf log's `load_collection` column, the
+    three cells have 0, 3 and 3: the fix added none. The cells under both rules are in the next block.
+
+**The GPU texture cache's budget** (measured 2026-12-05; what it is, and what the figures mean, in the notes'
+§2.11). The GPU renderer keeps the textures a frame does not use up to a budget, 256 MiB until `d62f60ba` and
+128 MiB since, and the Live2D masks' cache has 16 MiB of its own. The same route, runner and release as the BGM
+fix above. Sizes here are MiB of 1,048,576 bytes, the unit the tables above call MB.
+
+What one frame uses of the texture cache, and what the cache holds, from one run with the budget at 256 MiB (the
+`memory` step's `engine.gpu_textures`). Nothing was trimmed in it:
+
+| Where | The most one frame used, MiB | The cache holds, MiB (textures) |
+|---|---|---|
+| The title and the start screen | 72.8 | |
+| A soak load, at the page | 64.8 | 141.6 (40) |
+| The field | 44.6 | 155.8 (58) on arriving |
+| The action menu | 55.2 | |
+| A fight | 69.9 | 212.5 to 212.8 (97 to 98), from the first fight on |
+| A battle cycle's load | 56.8 | |
+
+Vulkan's step in that run, with the process's write-combined commit walked from outside every second: 450 MiB in
+14 allocations up to the first fight's start, where Godot's video memory was 244.0 MiB and the cache 174.7; 706
+MiB in 22 allocations 1.05 s later, with Godot's video memory at 270.8 and the cache at 200.7. Private bytes went
+from 1,369 to 1,689 MiB between the two.
+
+By budget. The control is the BGM fix's three runs. The four middle columns are one run each of a build that
+reads the budget from an environment variable (a patch over `1319178b`, not committed), with the walk every
+second. The last is three runs of the budget as committed, with one walk at each segment's end. The control's
+package ran once more before those three: a peak of 1,818 MiB, 1,584 at a battle cycle's end, 451 MiB in 14
+allocations at the soak's end and 707 in 22 at the battle's.
+
+| | The control, 256 MiB | 256 | 160 | 128 | 96 | 128 as committed |
+|---|---|---|---|---|---|---|
+| Runs | 3 | 1 | 1 | 1 | 1 | 3 |
+| Write-combined commit at the soak's end, MiB (allocations) | | 449 (14) | 451 (14) | 450 (14) | 451 (14) | 449 (14); 450 (14); 449 (14) |
+| Write-combined commit at the battle's end | | 705 (22) | 707 (22) | 450 (14) | 451 (14) | 450 (14); 450 (14); 449 (14) |
+| Peak private | 1,843; 1,800; 1,802 | 1,801 | 1,802 | 1,545 | 1,546 | 1,562; 1,572; 1,546 |
+| Private at a battle cycle's end, highest | 1,578; 1,573; 1,575 | 1,576 | 1,578 | 1,318 | 1,320 | 1,319; 1,320; 1,322 |
+| Private at the soak's end | 1,171; 1,162; 1,175 | 1,154 | 1,156 | 1,165 | 1,154 | 1,167; 1,155; 1,159 |
+| Godot's video memory at the soak's end / a battle cycle's end | 208 / 283 | 208 / 283 | 208 / 224 | 189 / 200 | 167 / 169 | 189 / 200 to 201 |
+| The cache there, MiB (textures) | 142 (40) / 213 (97) | 142 (40) / 213 (97) | 142 (40) / 159 (84) | 125 (37) / 126 (69) | 93 (29) / 96 (46) | 125 (37) / 126 (69 to 70) |
+| The most the cache held, soak / battle | | 142 / 213 | 142 / 184 | 140 / 152 | 106 / 114 | 135 to 140 / 152 |
+| The most one frame used, soak / battle | | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 |
+| Textures trimmed over the run (MiB) | | 0 | 13 (53) | 31 (94) | 206 (405) | 31; 31; 30 (94; 94; 88) |
+| Trimmed a battle cycle, cycles 2 to 4 (MiB) | | 0 | 0 | 0 | 48 (86) | 0 |
+| Textures made a battle cycle, cycles 2 to 4 (MiB) | | 23 (0.1) | 22 (0.1) | 21 (0.1) | 67 (86) | 21 to 23 (0.1 to 0.2) |
+| Of them, a static asset's made a second time | | 0 | 0 | 0 | 26 | 0 |
+| Textures updated in place a battle cycle (MiB) | | 619 (245) | 620 (245) | 617 (244) | 609 (239) | 619 to 620 (245) |
+| Textures made a soak load, loads 3 to 8 | | 0 | 0 | 0 | 0 | 0 |
+| Images decoded a battle cycle / a soak load | | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 13 | 10 / 13 to 14 |
+| Frames over 20 ms / over 33 ms a run | 38; 44; 37 / 19; 23; 21 | 55 / 27 | 38 / 20 | 41 / 25 | 35 / 21 | 33; 29; 25 / 17; 17; 19 |
+| Of them outside loads | 17; 23; 16 / 7; 11; 8 | 32 / 15 | 14 / 8 | 20 / 13 | 11 / 8 | 11; 7; 7 / 5; 4; 6 |
+| Texture uploads over the run / their time ms | 3,096; 3,104; 3,101 / 246; 230; 230 | 3,098 / 224 | 3,099 / 233 | 3,089 / 217 | 3,208 / 249 | 3,104; 3,099; 3,098 / 220; 230; 219 |
+| The frame that makes the first fight's 8 textures: its upload time ms | 28.9; 14.1; 14.8 | 9.1 | 15.3 | 5.0 | 5.3 | 3.0; 3.5; 5.2 |
+| A soak load's freeze, median (range) ms | 295 (266 to 326) | 302 (295 to 306) | 276 (271 to 281) | 272 (270 to 298) | 277 (270 to 300) | 272 (267 to 277) |
+| A freeze at a fight's start, median ms (how many) | 74 (5) | 79 (2) | 74 (1) | 83 (2) | 74 (1) | 68 (3) |
+| Hitches a collection made outside a load, corrected rule | 3 (0; 2; 1) | 0 | 0 | 0 | 0 | 0 (0; 0; 0) |
+
+The hitches under both rules, three runs a cell. The first rule knows a load by a frame over 100 ms within two
+frames of the collection, or by the save screen's missed turns. The corrected rule also takes a load's own
+collection from the perf log's `load_collection` column:
+
+| | Before (`d27b3a73`) | The pool | The pool and the BGM fix | And 128 MiB |
+|---|---|---|---|---|
+| Hitches a collection made outside a load, first rule | 3 (1; 1; 1) | 9 (3; 4; 2) | 36 (11; 13; 12) | 31 (11; 12; 8) |
+| The same, corrected rule | 0 | 3 (1; 2; 0) | 3 (0; 2; 1) | 0 |
+| Frames over 20 ms outside loads | 21; 21; 24 | 22; 20; 19 | 17; 23; 16 | 11; 7; 7 |
+| Frames over 33 ms outside loads | 13; 15; 15 | 16; 13; 11 | 7; 11; 8 | 5; 4; 6 |
+
+What the tables say:
+- **No frame of the route uses more than 73 MiB of textures, and a fight's frame 70.** The cache held 213 MiB in
+  a fight because nothing had made it drop what the title, the pages and the field left.
+- **With 128 MiB the first fight no longer takes Vulkan's 256 MiB block:** 449 to 450 MiB write-combined in 14
+  allocations at the battle's end, in four runs of four, against 705 to 707 in 22. The route peaks at 1,546 to
+  1,572 MiB against 1,800 to 1,843, and a battle cycle's end holds 1,319 to 1,322 against 1,573 to 1,578. Against
+  native's 204 to 211 at a battle cycle's end that is 6.3 to 6.5 times. The soak's end did not move.
+- **160 MiB crossed.** The cache passed its budget inside the fight's first frames, to 184 MiB, before the frame's
+  trim. The block came, and stayed when the cache fell back to 159. So on this route the step lies between 175
+  and 184 MiB of cache.
+- **At 128 the trims are few and early:** 2 or 3 textures after the title, 4 on the way to the field, 24 in the
+  first battle cycle, which also makes 2 static assets' textures a second time. From the second battle cycle on
+  nothing is trimmed and no asset's texture is made again. The most the cache held was 152 MiB.
+- **96 MiB stays under the step too and pays every cycle:** 48 textures trimmed and 67 made, 86 MiB, each battle
+  cycle. That is 30 ms more upload time a run, and no frame showed it on this machine.
+- **No image was decoded again at any budget.** The decoded image cache held 201 MiB of its 256 and trimmed
+  nothing, so a texture made again cost an upload only. Managed allocation did not move either.
+- **No cost shows at 128.** The frame times, the long frames, the uploads and the loads' freezes are the
+  control's or under it. The frame that makes the first fight's textures uploads in 3 to 5 ms without the block's
+  arrival, and took 9 to 29 ms with it.
+- **By the corrected rule the hitches are 0, 3, 3 and 0.** The first rule's 3 before were the first save's
+  collection. Its 9 with the pool were those, the start's collection at LOGO in each run, and three gen1
+  collections of about 12 ms in the field, frames of 21 to 22 ms. Its 36 with the BGM fix were 33 loads' own and
+  three more: two of 12 ms in the field, frames of 23 ms, and one of 16.4 ms in a fight, a frame of 25 ms.
+- **One start died,** the first of the 128 MiB package, 6 s in: its log ends at the LOGO movie's stop, with no
+  error, and Windows logged nothing. It is the second such start (the stutter check's above was the first).
+  Fifteen more starts of that package reached the title, where the cache had held 37 to 56 MiB at most and
+  trimmed nothing, so the budget had not acted. The cause is unknown.
+- **The pictures:** 16 shots of the route on the Debug run with the budget match the pool's at 256 MiB, four of
+  them pixel for pixel and the others as far as two runs of one build match (the notes' §2.11). Labyrinth has no
+  gate that compares the GPU renderer with the reference renderer; Himegari's passes.
+- **Not measured:** another game or route, the mask cache (empty on this route), another driver or GPU, the
+  Debug run's memory and frame times.
 
 ## Cross-platform validation gates
 

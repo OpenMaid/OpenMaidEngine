@@ -32,6 +32,11 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
   device still keeps reads and converts nothing. With the pool, a battle cycle allocates 210 MB, the route peaks
   at 1.80 to 1.84 GB, under 2 GiB for the first time without `ConserveMemory=9`, and the loads freeze for less.
   Nothing was listened to.
+- The GPU renderer's texture cache was measured for what a frame needs, and its budget lowered, on the same
+  branch (§2.11): no frame of the route uses more than 73 MiB of textures, and with 128 MiB kept between frames
+  in place of 256 the first fight no longer takes Vulkan's 256 MiB block. The route peaks at 1.55 to 1.57 GB and
+  a battle cycle's end holds 1.32 GB, with no cost seen. The budget is a commit of its own. §2.10's count of
+  hitches is corrected there: the BGM fix added none.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -85,6 +90,9 @@ user expects the port to have one too.
   - The battle state's extra memory is the driver's: 256 MB mapped at once in the first fight, and kept.
   - With the pixel array pool and the BGM fix (§2.9, §2.10; neither merged) the same route peaks at 1.80 to
     1.84 GB and holds 1.57 to 1.58 GB at a battle cycle's end.
+  - With the GPU texture cache's budget at 128 MiB as well (§2.11; not merged) the fight no longer takes that
+    256 MB: the route peaks at 1.55 to 1.57 GB and holds 1.32 GB at a battle cycle's end, 6.3 to 6.5 times
+    native's.
 - **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
   scenarios and EventSource in a release (§9).
 - **What is left:**
@@ -641,7 +649,7 @@ the editor binary, not an export template.
 - **No project setting lowers it.** Eleven were tried on the empty scene; a scan of the binary found no setting for
   the allocator's block size.
 - **The lever inside Godot on Vulkan is the textures' total.** The GPU renderer's texture cache and its mask cache
-  have 256 MiB each (`godot/GpuRetainedRenderer.cs`, `TextureBudgetBytes`). A fight held 213 MB in the first. A
+  had 256 MiB each then (`godot/GpuRetainedRenderer.cs`, `TextureBudgetBytes`). A fight held 213 MB in the first. A
   budget of about 160 to 170 MiB for both together would keep a fight on the 224 MiB step, 256 MiB lower. With both
   caches full the step is 736. Not measured on the port: what a fight's frames need at once, and what uploading
   again costs.
@@ -658,7 +666,7 @@ contracts (807 lines), `Ome.Engine.Frontend` (5,027), `Ome.Engine` (54,772) and 
 - So it is not worth pursuing now. Godot's floor on its cheapest drivers, about 300 MiB, is the figure that would
   reopen it.
 
-**Next, not built:** measure a budget for the two GPU caches under the Vulkan step, on the port.
+**Next, not built:** measure a budget for the two GPU caches under the Vulkan step, on the port. §2.11 did.
 
 ### 2.9 The pixel array pool (2026-12-05)
 
@@ -843,7 +851,8 @@ run was not measured. The runs and the scripts are scratch files, not committed.
   14 to 38 ms a few milliseconds after a soak load's shorter freeze, and a frame of 22 to 31 ms where a battle
   cycle's load froze for 485 ms (52 to 78 ms in the first cycle, whose collection takes 45 to 74 ms). The other
   eight are the pool's kinds and one frame of 25 ms at a gen1 collection in a fight. The scratch rule was left as
-  it is, so that the cells compare; it should tell a load's collection by the `load_collection` column.
+  it is, so that the cells compare; it should tell a load's collection by the `load_collection` column. §2.11
+  did that and counted every cell again: 3 hitches against the pool's 3, so the fix added none.
 
 **The bound of two.** On this route two tracks take turns: the page's and the one that played before it, then
 the field's and the fight's. No start missed a kept sound in three runs: no file was read twice, and two sounds
@@ -869,7 +878,184 @@ the third at every change, which is what every start cost before the fix. That w
 **Next, not built.**
 1. The other routes of §7, with the pool and the fix, and a game with Ogg tracks among them.
 2. §2.9's second and third points stand. §2.8's budget for the GPU renderer's caches is the largest step left on
-   this route: the memory outside the GC's heap did not move here.
+   this route: the memory outside the GC's heap did not move here. §2.11 measures it.
+
+### 2.11 The GPU texture cache's budget (2026-12-05)
+
+§2.8 named the lever: on Vulkan Godot commits texture memory in blocks, the first fight took the route into the
+256 MiB block, and the GPU renderer's texture cache had a budget it never reached. Nobody knew what a fight needs.
+This measures it on the port, on `feature/pixel-buffers`, over the pool and the BGM fix. The figures are in
+`docs/platform-portability.md`, "Memory use", "The GPU texture cache's budget".
+
+**What was built.**
+- **Counts** (`1319178b`). The `memory` step reports, for the GPU renderer's texture cache and its mask cache:
+  the budget, the most the cache held and the most one frame used since the last report, the entries its trims
+  dropped and their bytes, the textures made and those updated in place, and the textures of a static asset made
+  a second time. For the decoded image cache it reports the same peaks and trims, the decodes, and the decodes of
+  an image decoded before (`docs/tools-reference.md`, the `memory` row). Reading them changes nothing but the
+  spans the peaks cover.
+- **The budget** (`d62f60ba`, a commit of its own so that it can be dropped): the texture cache keeps 128 MiB
+  between frames, where it kept 256, and the mask cache 16 MiB of its own, where it had 256 too.
+
+**How it was measured.** §2.9's route and runner, on the release, each package a copy of the BGM fix's with
+`OME.dll` published again:
+1. **One run with the budget as it was,** read phase by phase, with the process's write-combined commit walked
+   from outside every second. Vulkan's texture blocks are that memory: 450 MiB in 14 allocations below the step.
+2. **One run each at 256, 160, 128 and 96 MiB,** of a build that reads the budget from an environment variable.
+   That patch is not committed. The walk ran every second in these too.
+3. **Three runs of 128 MiB as committed,** with no walk but one at each segment's end, against §2.10's three runs
+   as the control. The control's package ran once more just before them and read close to its three runs: a peak
+   of 1,818 MiB, 1,584 at a battle cycle's end, 707 MiB write-combined in 22 allocations. The three runs' package
+   was published from `8104f57b`, the same tree as `d62f60ba`, whose message was written again after them.
+
+Nothing else compiled or ran meanwhile. The Debug run was not measured. The runs and the scripts are scratch
+files, not committed.
+
+**What one frame needs** (step 1, the texture cache; 1 MiB is 1,048,576 bytes here).
+
+| Where | The most one frame used, MiB | The cache holds, MiB (textures) |
+|---|---|---|
+| The title and the start screen | 72.8 | |
+| A soak load, at the page | 64.8 | 141.6 (40) |
+| The field | 44.6 | 155.8 (58) on arriving |
+| The action menu | 55.2 | |
+| A fight | 69.9 | 212.5 to 212.8 (97 to 98), from the first fight on |
+| A battle cycle's load | 56.8 | |
+
+- **No frame uses more than 73 MiB, and a fight's frame 70,** of the 213 the cache held in a fight. Nothing was
+  trimmed at 256 MiB: two thirds of the cache was what earlier scenes had left.
+- **Once warm a battle cycle makes almost nothing.** Cycles 2 to 4 each update 619 textures in place, 245 MiB:
+  570 of them, 239 MiB, are the fights' movie frames. They make 21 to 25 textures of 0.1 to 0.3 MiB in all. A soak
+  load updates 6, 12.9 MiB, and makes none.
+- **The largest creates between two readings:** 26.0 MiB in a fight's first second, 8 textures in one frame;
+  15.6 MiB at the action menu; 14.1 MiB on arriving in the field.
+- **No image was decoded for any of it** after the first time: the decoded image cache holds 201 MiB of its 256
+  at the battle and trims nothing, so a texture made again costs an upload and no decode on this route.
+
+**Where the step is, on the port.** The write-combined commit was 450 MiB in 14 allocations up to the first fight's
+start, with Godot's video memory at 244.0 MiB (its texture memory 215.4, the cache 174.7 in 77 textures). At the
+next walk, 1.05 s later, it was 706 MiB in 22: eight more allocations of 32 MiB. Godot's video memory was 270.8
+and the cache 200.7, and private bytes had gone from 1,369 to 1,689 MiB.
+- §2.8's empty scene put the step between 227 and 239 MiB of Godot's video memory. The port stood at 241 to 244
+  without the block, so the step is a little higher there.
+- At 160 MiB the block came with the cache at 184.2 MiB at most. So on this route the step lies between 174.7 and
+  184.2 MiB of cache. In Godot's video memory that is between 244 and about 254 MiB; the upper figure is inferred
+  from the cache's.
+- **Once taken, the block stays.** In that run the cache fell back to 159 MiB and Godot's video memory to 224,
+  and the 22 allocations stayed to the run's end.
+
+**What each budget did** (the table is in the portability document).
+- **256 MiB:** the control's figures. The counts cost nothing seen.
+- **160 MiB crossed.** The first battle cycle trimmed 13 textures, 53 MiB, but inside the fight's first frames the
+  cache passed its budget by what those frames made, to 184 MiB, and the trim came after. The route peaked at
+  1,802 MiB and held 1,578 at a battle cycle's end, as the control.
+- **128 MiB stays under the step,** in its one run of step 2 and in all three of step 3: 449 to 450 MiB
+  write-combined in 14 allocations at the battle's end, against 707 in 22.
+  - The route peaks at 1,546 to 1,572 MiB against 1,800 to 1,843, and a battle cycle's end holds 1,319 to 1,322
+    against 1,573 to 1,578: 251 to 259 MiB less. The soak's end did not move: 1,155 to 1,167 against 1,162 to
+    1,175.
+  - The trims are few and early. The soak's setup drops 2 or 3 textures, 11 to 17 MiB, after the title and the
+    start screen. The battle's setup drops 4, 23 MiB. The first battle cycle drops 24, 55 MiB, makes 61 to 63,
+    65 MiB, and makes 2 static assets' textures a second time. From the second cycle on nothing is trimmed and
+    no asset's texture is made again: the cache holds 126 MiB in 69 or 70 textures.
+  - The most the cache held was 152.5 MiB, in the first fight: 22 MiB under the lowest place the step can have,
+    174.7.
+- **96 MiB stays under it too, and pays every cycle.** Each battle cycle trims 48 textures, 86 MiB, and makes 67,
+  86 MiB, 26 of them a static asset's again. That was 30 ms more upload time over the run and no frame it could
+  be seen in, on this machine. It buys nothing 128 does not. The next step down would need Godot's textures
+  under about 96 MiB in all (§2.8), and one frame's own are 73 MiB beside the 36 to 46 MiB Godot holds besides
+  the cache: inferred, not tried.
+
+**What 128 MiB costs.** Nothing the figures show, in three runs against three:
+- Frame time is 10 ms at the median and 13 to 14 at the 99th percentile, as before. Frames over 20 ms are 25 to
+  33 a run against 37 to 44, and over 33 ms 17 to 19 against 19 to 23. Outside loads they are 7 to 11 and 4 to 6
+  against 16 to 23 and 7 to 11.
+- The run uploads 3,098 to 3,104 textures in 219 to 230 ms, against 3,096 to 3,104 in 230 to 246.
+- **The block's arrival was itself a slow upload.** The frame that makes the fight's 8 textures spends 3.0 to
+  5.3 ms uploading when no block comes (five runs: these three, and 128 and 96 of step 2) and 9.1 to 28.9 ms when
+  one does (six runs: the control's four, and 256 and 160). It falls inside the freeze at the fight's start either
+  way.
+- The loads' freezes are within the control's range or under it: 272 ms at a soak load against 295, 668 at the
+  first load of the field against 734, 68 at a fight's start against 74.
+- No hitch from a collection outside a load, by the corrected rule below, against 3.
+
+**The hitch rule, corrected.** §2.5's rule called a collection "at a load" when a frame over 100 ms, or the save
+screen's missed turns, lay within two frames of it. §2.10 found it miscounts once a load's freeze is short. The
+scratch rule now also takes a load's own collection from the perf log's `load_collection` column. Every cell under
+both rules, three runs each:
+
+| | Before | The pool | The pool and the BGM fix | And 128 MiB |
+|---|---|---|---|---|
+| Hitches a collection made outside a load, first rule | 3 (1; 1; 1) | 9 (3; 4; 2) | 36 (11; 13; 12) | 31 (11; 12; 8) |
+| The same, corrected rule | 0 | 3 (1; 2; 0) | 3 (0; 2; 1) | 0 |
+| Frames over 20 ms outside loads | 21; 21; 24 | 22; 20; 19 | 17; 23; 16 | 11; 7; 7 |
+| Frames over 33 ms outside loads | 13; 15; 15 | 16; 13; 11 | 7; 11; 8 | 5; 4; 6 |
+
+- **The 3 before** were the first save's collection, one a run: a load's own.
+- **The 9 with the pool** were those three, the start's collection at LOGO's first frames in each run, which is a
+  load's own too, and three that are real: gen1 collections of 11.8 to 12.6 ms in the field, frames of 21 to
+  22 ms.
+- **The 36 with the BGM fix** were 28 collections at the soak's and the battle cycles' loads, 3 at the first save
+  and 2 at LOGO, all loads' own, and three that are real: a gen1 collection of 16.4 ms in a fight, a frame of
+  25 ms, and two of 12.3 and 12.6 ms in the field, frames of 23 ms.
+- **So the BGM fix added no hitch:** 3 against the pool's 3. What §2.10 says a player sees after a load's shorter
+  freeze stands: that frame is the load's collection.
+- The control's fourth run had one, a gen1 collection of 17.9 ms in a fight and a frame of 21 ms. The three runs
+  at 128 MiB had none; with counts this small that is not a difference.
+
+**The decision.** 128 MiB is committed.
+- 160 crosses, and 96 pays every cycle for nothing more.
+- **Two numbers, not one shared budget.** A mask is 256 by 256 texels, a quarter of a MiB, and a frame's own
+  entries stay whatever the budget is. One budget over both caches would need a trim that weighs entries of two
+  kinds against each other, to share memory with a cache whose entries are a quarter of a MiB each. Two numbers
+  bound the total, 144 MiB beyond a frame's own, and each cache still trims by itself.
+- **The mask cache's 16 MiB is reasoned, not measured.** It keeps 64 masks beyond the frame's. This route draws no
+  Live2D mask: the mask cache stayed empty in every run.
+
+**One start died.** The first start of the 128 MiB package went away 6 s in, as the soak's setup clicked through
+the logo: its log ends at the LOGO movie's stop, where the next line is the next movie's start, with no error, and
+Windows logged nothing. It is the second such start: §2.5's died 6 s in too, during the LOGO movie, on the branch
+before the pool, and its log was overwritten.
+- The budget cannot have acted there. Fifteen more starts of the same package reached the title, each exiting 0:
+  the cache had held 37 to 56 MiB at most by then and trimmed nothing.
+- The three measured runs are that package's second to fourth complete starts. The dead start was not run again
+  under its name.
+- **The cause is not known.** What is between the two log lines is the stop of one movie's decoder and the start
+  of the next. The backlog item has both occurrences.
+
+**What is not verified.**
+- **One route of one game, on Vulkan, on one GPU** (a GeForce RTX 4080 SUPER). Other games' frames were not
+  counted. A game whose scenes take turns between sets of textures over 128 MiB together would upload them at
+  every change, as 96 MiB did here. On a slow GPU that could show as a frame; it did not here.
+- **Where the step lies elsewhere.** It depends on what else Godot holds as textures, 36 to 46 MiB beyond the
+  cache here, and so on the canvas's size and the game. Another game may cross with less in the cache, or sit a
+  block lower still.
+- **A frame that makes much over a full cache.** Inside a frame the cache passes its budget by what the frame
+  makes, and the trim comes after the draw. Here that was 24 MiB over. By the step's place a frame that made
+  about 47 MiB onto a full cache would cross: inferred, not run. Trimming before a frame's creates would bound
+  it, and is not built.
+- **The mask cache,** as above.
+- **Other drivers.** Direct3D 12 and OpenGL charge textures about as Godot reports them (§2.8), so there the
+  budget would save what it trims and no more, up to 87 MiB at a battle cycle's end here. Inferred, not run.
+- **The decoded image cache held everything.** A route that passes its 256 MiB would decode an image again for a
+  texture made again. Not measured.
+- **The pictures were checked once, by shots.** §2.9's picture check ran on the Debug run with the budget: 16
+  shots over the route's setup and one battle cycle, against the pool's shots at 256 MiB. The title, the start
+  screen, the field on arriving and the action menu are the same pixel for pixel. The others differ where two
+  runs of one build do: the pages' drifting background, the menu's turning circle, the map's markers, units in
+  motion. Four of those were looked at, and nothing is missing in them. The run's trims were not counted; the
+  release's runs had trimmed about 30 textures by the same point.
+- **No gate compares labyrinth's renderers.** The gate that holds the GPU renderer against the reference renderer
+  passes for Himegari, and labyrinth has no scenario for it. Whether Himegari's scenario ever fills 128 MiB was
+  not counted.
+- The Debug run was not measured.
+
+**Next, not built.**
+1. The other routes of §7, with these counts: what one frame needs in other games, whether a mask cache ever
+   fills, and where each game stands against the step.
+2. A trim before a frame's creates, if a route crosses the step by them.
+3. The decoded image cache's budget, the same kind of bound in the managed heap: 201 MiB of its 256 were in use
+   at the battle.
 
 ## 3. How the runtimes are laid out
 
@@ -1000,9 +1186,10 @@ test, and read the heap.
   each frame. Entries used since the frame began are never trimmed, so a frame can pass the budget. Its arrays are on
   the large-object heap, and the probe's live large-object heap (270 to 320 MB) is mostly this cache. Native keeps its
   textures in Direct3D instead.
-- **The GPU renderer's texture cache and its mask cache:** 256 MiB each (`godot/GpuRetainedRenderer.cs`), with a
-  dispose on eviction. On a discrete GPU they are video memory, on an integrated GPU system memory. Trimming pauses
-  while a frame is held pending, so the pinned set can grow then (inferred).
+- **The GPU renderer's texture cache and its mask cache:** 128 MiB and 16 MiB since §2.11, 256 MiB each before
+  (`godot/GpuRetainedRenderer.cs`), with a dispose on eviction. On a discrete GPU they are video memory, on an
+  integrated GPU system memory. Trimming pauses while a frame is held pending, so the pinned set can grow then
+  (inferred).
 - the reference renderer's pixel cache (64 MiB), the glyph caches (2,048 entries each), the text presenter's cache,
   the font caches (16 GDI fonts, 8 TextServer fonts), the item and polygon pools (their high-water mark), the
   Direct2D drawings' images (64 plus the drawing count, pruned only when one is added, so stale ones outlive a scene).
@@ -1063,7 +1250,7 @@ a modded game has no bound. The proposals below came before the answer.
 - **Proposed ratio:** the port's steady private bytes within four times native's, the Unity figure the user cited.
   If the release misses it, these are the levers to measure first:
   - the decoded image cache's budget, and whether its arrays belong on the managed heap at all;
-  - the GPU renderer's two 256 MiB budgets, on an integrated GPU;
+  - the GPU renderer's two budgets (128 and 16 MiB since §2.11), on an integrated GPU;
   - the GC's `ConserveMemory` setting;
   - what Godot keeps itself.
 

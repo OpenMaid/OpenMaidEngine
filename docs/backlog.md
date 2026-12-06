@@ -803,7 +803,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
         battle cycle's end holds 1,573 to 1,578 MB against 1,707 to 1,710.
       - The loads' long frames are shorter: 291 ms against 571 at a soak load, none over 50 ms against 485 ms at a
         battle cycle's load. A load's collection now shows as a frame of its own, 14 to 38 ms, and 52 to 78 ms at
-        the first battle cycle's load.
+        the first battle cycle's load. It adds no hitch outside a load: 3 in three runs against the pool's 3, by
+        the rule the notes' §2.11 corrected.
       - It costs a fight the field's track kept, 35 MB.
       - Himegari's and labyrinth's gates pass with it. Nothing was listened to.
       - Done when the user has listened on a build that holds it and decides whether it is merged:
@@ -830,9 +831,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       differ only where two runs of one build do.
     - Not pooled: decoded images, a model's image, a Direct2D drawing's image, a transition's image.
     - Done when the user decides whether it is merged.
-  - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
-    `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
-    - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
+  - **Two release starts died 6 s in, at the LOGO movie's end.** Neither left an error report or an entry in
+    Windows' log.
+    - The first was in the stutter check, with the surface change and `ConserveMemory=9`. Its log was
+      overwritten; 24 other runs and its rerun finished.
+    - The second was on 2026-12-05 (the notes' §2.11): the first start of the package with the GPU texture
+      cache's budget at 128 MiB, as the soak's setup clicked through the logo. Its log ends at "movie stopped
+      LOGO.MP4", where a good run's next line is "movie started MVE001.MP4". Fifteen more starts of that package
+      reached the title and three complete runs finished. The budget had not acted by then: the cache held 37
+      to 56 MiB at most and trimmed nothing.
+    - Between the two log lines are the stop of one movie's decoder and the start of the next
+      (`engine/Ome.Engine/Natives/Movies.Playback.cs`, `engine/Ome.Engine.Frontend/FfmpegMovieDecoder.cs`). The
+      cause is not known.
+    - Done when it recurs with a dump or an exit code and is fixed, or the notes' §7 routes run without it.
   - **One release exit ended with an access violation** (2026-12-05, the notes' §2.10): a heap walk run of the
     package with the pool and the BGM fix, stopped in the middle of a fight after Frida had attached three times,
     exited with `0xC0000005` after its clean shutdown line, with no crash report. Six more stops at the same
@@ -842,12 +853,32 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     projects, the port not run). An empty Godot window holds 612 MiB on Vulkan, 351 on Direct3D 12 and 310 on OpenGL.
     On Vulkan the textures' total is charged at 96, 224, 480 or 736 MiB over that, and the first fight's 256 MB is
     the step from 224 to 480. No project setting lowers it, and another front end is not worth pursuing now.
-    - Next, not built: a budget for the GPU renderer's texture and mask caches that keeps a fight on the 224 MiB
-      step (about 160 to 170 MiB together, 256 MiB each now), measured on the port for what a fight's frames need
-      at once and what uploading again costs.
+    - **The GPU texture cache's budget is lowered and measured** (2026-12-05, the notes' §2.11; the counts
+      `1319178b` and the budget `d62f60ba`, a commit of its own, on `feature/pixel-buffers`, not merged). The
+      texture cache keeps 128 MiB between frames in place of 256, and the mask cache 16 MiB of its own in place
+      of 256.
+      - No frame of labyrinth's route uses more than 73 MiB of textures; the cache held 213 in a fight.
+      - With 128 MiB the first fight no longer takes the 256 MiB block. The route peaks at 1,546 to 1,572 MiB
+        against 1,800 to 1,843, and a battle cycle's end holds 1,319 to 1,322 against 1,573 to 1,578.
+      - 160 MiB still crossed. 96 stays under as 128 does and makes 86 MiB of textures again every battle cycle.
+      - No cost shows at 128: after the first battle cycle nothing is trimmed or made again, no image is
+        decoded again, and the frame times and the freezes are the control's.
+      - Himegari's and labyrinth's gates pass with it, the GPU renderer against the reference renderer among
+        Himegari's. Labyrinth has no such gate: 16 shots of its route with the budget match the pool's, as far
+        as two runs of one build match.
+      - Not measured:
+        - another game or route. A game whose scenes take turns between more than 128 MiB of textures would
+          upload them at each change;
+        - the mask cache, empty on this route: its 16 MiB is reasoned;
+        - Direct3D 12 and OpenGL, where it would save what it trims, up to 87 MiB here;
+        - a slow or an integrated GPU, and the Debug run;
+        - a frame that makes about 47 MiB or more over a full cache, which would still cross: the trim comes
+          after the draw.
+      - Done when the user decides whether it is merged, and the notes' §7 routes have run with the counts.
     - Mobile, Direct3D 12 and OpenGL have never been compared pixel for pixel: `reference-diff` has only run on
       Godot's defaults, Forward+ on Vulkan, which `project.godot` never set.
-  - **The decoded image cache's budget** (256 MiB; 128 MB used on this route) is left until more routes are measured.
+  - **The decoded image cache's budget** (256 MiB; 122 MiB used at this route's soak and 201 at its battle, nothing
+    trimmed) is left until more routes are measured.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
