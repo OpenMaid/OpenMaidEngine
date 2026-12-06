@@ -43,7 +43,17 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
 
     /// <summary>The bytes of uploaded textures kept between frames. Past it, those no frame has drawn lately go: a
     /// released surface's, a finished movie's, an asset off the screen, which is uploaded again when next drawn.</summary>
-    public const long TextureBudgetBytes = 256L << 20;
+    /// <remarks>A frame's own textures stay whatever this is, and inside a frame the cache passes it by what the frame
+    /// creates, until the frame's trim. On Vulkan Godot commits texture memory in blocks, the fourth of them 256 MiB
+    /// at once. With 256 MiB kept here the measured route crossed into that block at its first fight and kept it;
+    /// with 128 it does not, and once warm a battle of it makes no texture again (memory check notes §2.11).</remarks>
+    public const long TextureBudgetBytes = 128L << 20;
+
+    /// <summary>The bytes of Live2D mask textures kept between frames. A mask is 256 by 256 texels, a quarter of a
+    /// MiB (Live2DMaskChannel.Size), and a frame's own stay whatever this is: this keeps the masks of 64 channels no
+    /// frame draws at the moment. It is apart from <see cref="TextureBudgetBytes"/>, so the two caches together keep
+    /// no more than the two numbers' sum.</summary>
+    public const long MaskTextureBudgetBytes = 16L << 20;
 
     /// <summary>The tint materials kept between frames (each counts as one): an effect that steps a tint makes one per
     /// step.</summary>
@@ -112,7 +122,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     // AGE 4.85Q's Live2D masks (FramePolygonMask), under their own keys, apart from every asset's: an image made for a
     // frame, uploaded again when the pixels are another array.
     private readonly ByteBudgetCache<long, CachedTexture> _maskTextures =
-        new(TextureBudgetBytes, (_, cached) => cached.Texture.Dispose());
+        new(MaskTextureBudgetBytes, (_, cached) => cached.Texture.Dispose());
     private readonly ByteBudgetCache<(long Tint, int Strength, BlendKind Blend), ShaderMaterial> _lerpMaterials =
         new(MaterialBudget, (_, material) => material.Dispose());
 
