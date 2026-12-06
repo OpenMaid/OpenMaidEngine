@@ -1253,6 +1253,90 @@ What the table says:
   collection in the field that runs once a battle cycle in both cells; without the pool none of its frames passed
   20 ms.
 
+**The BGM fix** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.10). The audio device
+keeps a BGM track's decoded sound, two at most, and a start of a track whose sound is kept reads and decodes no
+file. The same route and runner as the pixel array pool above, three player's runs on the release: a copy of the
+pool's package with `OME.dll` published from `57388504`, which holds the pool and the fix. The first two columns
+are the pool's table. The pool alone was run once more between these runs as a check on drift, and read as its
+three earlier runs did: a peak of 2,154 MB, 379 MB a battle cycle, 98 MB a soak load, 1,707 MB at the last battle
+cycle's end. The Debug run was not measured.
+
+| | Before (`d27b3a73`) | The pool | The pool and the BGM fix |
+|---|---|---|---|
+| Peak private MB | 2,377; 2,381; 2,379 | 2,153; 2,137; 2,154 | 1,843; 1,800; 1,802 |
+| Peak in the soak MB | 1,490; 1,560; 1,423 | 1,406; 1,488; 1,504 | 1,418; 1,387; 1,403 |
+| Private at a battle cycle's end, highest MB | 1,695; 1,697; 1,687 | 1,708; 1,710; 1,707 | 1,578; 1,573; 1,575 |
+| Private at the soak's end MB | 1,247; 1,232; 1,227 | 1,228; 1,247; 1,249 | 1,171; 1,162; 1,175 |
+| Managed allocation a battle cycle, cycles 2 to 4 MB | 627; 626; 626 | 378; 378; 379 | 210; 210; 210 |
+| Managed allocation a soak load, loads 3 to 8 MB | 115; 115; 115 | 98; 98; 98 | 41; 41; 41 |
+| Managed allocation over the run MB | 6,317; 6,315; 6,317 | 4,264; 4,264; 4,263 | 3,097; 3,096; 3,095 |
+| Heap before a battle load's collection, mean (range) MB | 924 (905 to 979) | 684 (667 to 734) | 427 (394 to 525) |
+| Heap before a soak load's collection, mean (range) MB | 375 (374 to 377) | 362 (361 to 364) | 248 (247 to 250) |
+| Heap after a load's collection, median / highest MB | 260 / 414 | 263 / 425 | 208 / 320 |
+| Collections at a load a run | 14.0 | 15.0 | 14.7 |
+| Their time, median / longest ms | 25 / 79 | 24 / 64 | 16 / 74 |
+| gen2s in the background a run | 13.3 | 4.3 | 5.0 |
+| Collections of every generation a run | 44 | 36 | 37 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 45 | 45 | 40 |
+| Frames over 33 ms a run | 37 | 37 | 21 |
+| A soak load's freeze, mean (range) ms | 576 (545 to 615) | 571 (536 to 647) | 291 (266 to 326) |
+| The first load of the field, its freeze ms | 918 to 999 | 910 to 946 | 705 to 756 |
+| A battle cycle's load, its frames over 50 ms, median ms | 486 | 485 | none in cycles 2 to 4; one of 52 to 78 in cycle 1 |
+| A freeze in the field after a fight, median ms (how many in three runs) | 240 (14) | 239 (15) | 78 (5) |
+| A freeze at a fight's start, median ms (how many in three runs) | 78 (13) | 74 (13) | 74 (5) |
+| Hitches a collection made outside a load, three runs | 3 | 9 | 36, of which 28 are the soak's and the battle cycles' loads' own collections |
+| BGM starts a battle cycle / a soak load | | | 4 / 2 |
+| BGM files read a battle cycle / a soak load | 4 / 2 (the attribution above) | | 0 / 0 |
+| BGM files read over the run; of them, read before | | | 4; 0 |
+| The sounds kept at a battle cycle's end: their files; decoded MB | | | 64.5; 47.1 |
+| The sounds kept at the soak's end: their files; decoded MB | | | 38.5; 25.7 |
+
+The BGM's blocks in Godot's heap, by the same three stops and walk as the battle state's table above. The release
+before both changes is that table's run; the pool alone was walked once and the fix's package three times, which
+agree to 0.6 MB (the first is shown):
+
+| Stop | Before | The pool | The pool and the BGM fix |
+|---|---|---|---|
+| The ADV page, after three soak loads | the page's track 19.0 MB × 3 | the page's × 2 | the page's × 1, the track before it 6.7 MB × 1 |
+| The field, a battle cycle's end | the field's track 34.9 MB × 2 | the field's × 2 | the field's × 1, the fight's 12.2 MB × 1 |
+| 6 s into the next fight | the fight's × 1 | the fight's × 1 | the fight's × 1, the field's × 1 |
+| Godot's and the process's heaps in use, at the three stops MB | 348.9; 360.9; 338.1 | 329.9; 360.9; 340.5 | 312.4; 336.7; 371.8 |
+
+What the tables say:
+- **The route's peak is 1,800 to 1,843 MB, against 2,137 to 2,154 with the pool alone and 2,377 to 2,381 before
+  both.** It is under 2 GiB for the first time without `ConserveMemory=9`. It is still reached in the first battle
+  cycle.
+- **A battle cycle allocates 210 MB, against 378,** and a soak load 41 against 98: the 169 MB and the 57 MB the
+  attribution gave the BGM files. No file is read in a battle cycle or a soak load; the run reads four, each once.
+- **The heap before a battle load's collection is 394 to 525 MB, against 667 to 734,** and after a load's collection
+  it is 208 MB at the median against 263. The second is not garbage: the audio native held the playing track's
+  file bytes (52.3 MB in the field, 28.4 MB at the page) and now holds none.
+- **A battle cycle's end holds 1,573 to 1,578 MB, against 1,707 to 1,710,** and the soak's end 1,162 to 1,175
+  against 1,228 to 1,249. Against native's 204 to 211 MB at a battle cycle's end that is 7.5 to 7.7 times.
+- **The dead blocks are gone, and a fight holds one more.** Each stop has one block a kept sound and none
+  waiting for a finalizer. During a fight the field's track stays kept, 34.9 MB that was freed before: against
+  the pool alone the heaps in use are 31 MB higher at that stop, and 18 and 24 MB lower at the other two.
+- **The loads' freezes are shorter,** because the front end no longer converts the track on its own thread at a
+  load or a start: a soak load 291 ms against 571, and a battle cycle's load no frame over 50 ms after the first
+  cycle against 485 ms. A freeze is a run of frames over 50 ms. The engine thread's own work at a battle cycle's
+  load, on the save screen, is 436 ms at the median against 480. The freezes of about 240 ms in the field after
+  every fight and of 52 to 81 ms at every fight's start are gone; five of 59 to 100 ms and five of 58 to 142 ms
+  are left there in three runs.
+- **The hitches outside a load rose from 9 to 36 by the same rule, and 28 of the 36 are the collection at a load
+  of the soak or of a battle cycle.** The rule calls a collection "at a load" when a frame over 100 ms or the save
+  screen's missed turns are within two frames of it. A load's collection used to fall inside the frame that
+  converted the BGM. Now it has a frame of its own, 4 to 10 ms after the load's last long frame at a soak load and
+  right after the save screen at a battle cycle's load:
+  - 16 at soak loads, frames of 21 to 38 ms at a collection of 10.6 to 28.3 ms (the other 8 soak loads' frames
+    were 14 to 20 ms);
+  - 12 at the battle cycles' loads: the first cycle's a frame of 52 to 78 ms at a collection of 45.3 to 73.5 ms,
+    the others frames of 22 to 31 ms at 20.2 to 23.8 ms;
+  - the other eight are the kinds the pool's runs had, and one more: 3 at the first save, as in every cell (frames
+    of 26 to 34 ms); the start's collection at LOGO's first frames in two runs of three (frames of 37 and 71 ms; the
+    pool's runs had it in three of three, its fourth run not); two frames of 23 ms at the field's 12 ms gen1
+    collection, as with the pool; and, new, one frame of 25 ms at a gen1 collection of 16.4 ms in a fight.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

@@ -780,7 +780,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       gen2 collection between loads once the heap has grown by about 200 MB (the notes' §2.6).
     - Done when the user decides how the battles' peak is held, the choice is built and measured the same way, and
       the collection is kept or reverted. The surface change and the collection are on `feature/memory-check`, not
-      merged.
+      merged. With the pixel array pool and the BGM fix below, this route peaks at 1,800 to 1,843 MB without the
+      setting.
   - **The battle cycle is attributed** (2026-12-05, the notes' §2.7; nothing built). A cycle allocates 628 MB, 469 MB
     of it large arrays that die before the next load:
     - movie video frames 236 MB (a new array per decoded frame), a BGM file read whole at each start of a track
@@ -792,11 +793,29 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       its C# wrapper's finalizer.
     - Native on the same route: 204 to 211 MB at a battle cycle's end and a peak of 353 MB. The release is 8.0 to
       8.4 times that at a cycle's end.
-    - **The BGM fix is built and not yet measured** (2026-12-05; the user approved it that day). A start of a track
-      whose decoded sound the device still keeps reads and decodes nothing, the device keeps two BGM sounds and no
-      file bytes, and a stream nothing holds is disposed at once. Engine tests cover the native and the stores; the
-      Godot device's part is built and has not run. Done when the same route is measured with it (a battle cycle's
-      and a story-page load's allocation, the PCM blocks in Godot's heap) and the notes have its section.
+    - **The BGM fix is built and measured** (2026-12-05, the notes' §2.10; `c99391a7` and its counts `57388504`,
+      on `feature/pixel-buffers` under and over the pool, not merged; the user approved it that day). A start of a
+      track whose decoded sound the device still keeps reads and decodes nothing, the device keeps two BGM sounds
+      and no file bytes, and a stream nothing holds is disposed at once.
+      - On the release, with the pool, a battle cycle allocates 210 MB against 378 and a soak load 41 against 98.
+        No start read a file twice on this route.
+      - The route peaks at 1,800 to 1,843 MB against 2,137 to 2,154: under 2 GiB without `ConserveMemory=9`. A
+        battle cycle's end holds 1,573 to 1,578 MB against 1,707 to 1,710.
+      - The loads' long frames are shorter: 291 ms against 571 at a soak load, none over 50 ms against 485 ms at a
+        battle cycle's load. A load's collection now shows as a frame of its own, 14 to 38 ms, and 52 to 78 ms at
+        the first battle cycle's load.
+      - It costs a fight the field's track kept, 35 MB.
+      - Himegari's and labyrinth's gates pass with it. Nothing was listened to.
+      - Done when the user has listened on a build that holds it and decides whether it is merged:
+        - a restart or not: a stage's track plays on through the units' actions in Himegari's dungeon (op `0xbf`
+          names the playing track), and starts from its beginning after a fight and after a load in labyrinth's
+          stage 902;
+        - a loop: a 封緘のグラセスタ track loops at the same place the first time and after another track has
+          played between (AGE 4.72's play range on a kept wave);
+        - a fade: 魔導巧殻's `SC0000@0x50ae` fades its track in from silence, a track faded out to nothing starts
+          at full level from its beginning, and the music dips under a voice and comes back over a second.
+      - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
+        switch on a release, the Debug run.
     - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
   - **The pixel array pool is built and measured** (2026-12-05, the notes' §2.9; on `feature/pixel-buffers`, from
     `feature/memory-check`, not merged). The engine keeps the large pixel arrays it is done with and uses them
@@ -805,15 +824,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - On the release a battle cycle allocates 378 MB against 627, the heap before a battle load's collection is
       684 MB against 924, and the route peaks at 2,137 to 2,154 MB against 2,377 to 2,381. The gen2 collections in
       the background fell from 13 to 4 a run. Frame times and the loads' freezes did not move.
-    - It is still past 2 GiB. These runs had no BGM fix, and most of what still piled up was the BGM files read
-      whole.
+    - Alone it is still past 2 GiB: most of what still piled up was the BGM files read whole. With the BGM fix
+      beside it the route peaks at 1,800 to 1,843 MB (the BGM fix above).
     - No picture changed: Himegari's and labyrinth's runtime gates pass, and labyrinth's shots before and after
       differ only where two runs of one build do.
     - Not pooled: decoded images, a model's image, a Direct2D drawing's image, a transition's image.
-    - Done when the user decides whether it is merged, and the route is measured again with the BGM fix beside it.
+    - Done when the user decides whether it is merged.
   - **One release start crashed** in the stutter check, 6 s in, during the LOGO movie, with the surface change and
     `ConserveMemory=9`. It left no error report and no log; 24 other runs and its rerun finished.
     - Done when it recurs with a log and is fixed, or the notes' §7 routes run without it.
+  - **One release exit ended with an access violation** (2026-12-05, the notes' §2.10): a heap walk run of the
+    package with the pool and the BGM fix, stopped in the middle of a fight after Frida had attached three times,
+    exited with `0xC0000005` after its clean shutdown line, with no crash report. Six more stops at the same
+    place exited 0, four of that package and two of the pool's, with and without Frida.
+    - Done when it recurs with a dump and is fixed, or the notes' §7 routes run without it.
   - **Vulkan's 32 MB blocks are texture memory, charged in steps** (2026-12-05, the notes' §2.8; scratch Godot
     projects, the port not run). An empty Godot window holds 612 MiB on Vulkan, 351 on Direct3D 12 and 310 on OpenGL.
     On Vulkan the textures' total is charged at 96, 224, 480 or 736 MiB over that, and the first fight's 256 MB is

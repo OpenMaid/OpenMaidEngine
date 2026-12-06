@@ -28,6 +28,10 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
   cycle allocates 378 MB against 627, the heap before a battle load's collection is 684 MB against 924, and the
   route peaks at 2.14 to 2.15 GB against 2.38. That is still past 2 GiB. The runs had no BGM fix (`c99391a7`), and
   the BGM files read whole were most of what still piled up.
+- The BGM fix is built and measured, on the same branch (§2.10): a start of a track whose decoded sound the audio
+  device still keeps reads and converts nothing. With the pool, a battle cycle allocates 210 MB, the route peaks
+  at 1.80 to 1.84 GB, under 2 GiB for the first time without `ConserveMemory=9`, and the loads freeze for less.
+  Nothing was listened to.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -79,6 +83,8 @@ user expects the port to have one too.
   - A battle cycle allocates 628 MB: movie frames 37%, the BGM's file read whole at each start 27%, Live2D meshes
     13%.
   - The battle state's extra memory is the driver's: 256 MB mapped at once in the first fight, and kept.
+  - With the pixel array pool and the BGM fix (§2.9, §2.10; neither merged) the same route peaks at 1.80 to
+    1.84 GB and holds 1.57 to 1.58 GB at a battle cycle's end.
 - **Built so far:** the `memory` drive step on both targets, the soak runner `tools/memory_soak.py`, labyrinth's
   scenarios and EventSource in a release (§9).
 - **What is left:**
@@ -772,6 +778,98 @@ Native memory would take those off the GC's heap and make a load's collection sh
 process's memory. `RgbaImage.Pixels` is a `byte[]` at several hundred sites, Godot's `Image` takes a managed array
 (so an upload would copy), and a read after a free would be memory corruption where it is now a wrong picture
 that a Debug build shows. Inferred from the figures above; nothing was measured for it.
+
+### 2.10 The BGM fix measured (2026-12-05)
+
+§2.7 found that a start of a BGM track read its file whole and had it converted, every time: 169 MB of a battle
+cycle's allocations, 57 MB of a soak load's, and a block of PCM in Godot's heap a start, freed only at a finalizer.
+The user approved the fix on 2026-12-05. It is `c99391a7` on `feature/memory-check`, and it was measured on
+`feature/pixel-buffers`, which is the pool of §2.9 on top of it. The figures are in `docs/platform-portability.md`,
+"Memory use", "The BGM fix".
+
+**What was built.**
+- **The audio device keeps a track's decoded sound** (`c99391a7`). The audio native finds a track's file at every
+  start and reads it only when the device does not keep the sound made of that file as it is now
+  (`docs/asset-resolution-re.md`, "A BGM file is found at every start and read only when needed"). The device keeps
+  two sounds: channel 11's and the track's before it (`Audio.KeptBgmSounds`). The native keeps no file bytes, and
+  the Godot device disposes a stream as soon as no channel holds it and it is not kept.
+- **What the device is told did not change:** a load and a play at every start, as before. A start of the playing
+  track by an op that keeps it (op `0xbf`) still starts nothing.
+- **Counts** (`57388504`). The `memory` step reports `engine.bgm_sounds`: the starts, the starts that read the
+  file, the files read before, the sounds forgotten and kept, and what the device keeps. A release's Godot reports
+  no static memory, so nothing showed the fix there before.
+
+**How it was measured.** As §2.9: the same route and runner, three player's runs on the release, of a copy of the
+pool's package with `OME.dll` published from `57388504`. The pool alone was run once more between them, to see
+whether the machine had drifted since its three runs: it had not (the portability document has the figures), so
+those runs stand as the baseline. Four more runs stopped three times, as §2.7's did, and walked the heaps at
+each stop: three of the fix's package and one of the pool's. Nothing else compiled or ran meanwhile. The Debug
+run was not measured. The runs and the scripts are scratch files, not committed.
+
+**What it changed.**
+- **The allocations fell by what §2.7 attributed to the BGM.** A battle cycle allocates 210 MB against 378 (169
+  predicted, 168 measured), a soak load 41 against 98 (57 and 57). A battle cycle starts a track four times and a
+  soak load twice, as before; none of those starts reads a file now. The whole run reads four files, each once.
+- **The route peaks at 1,800 to 1,843 MB, against 2,137 to 2,154.** That is under 2 GiB, by about 200 MB, without
+  `ConserveMemory=9`. §2.9 guessed a peak near 1.98 GB from the 169 MB alone; it fell by twice that, for two more
+  reasons, both read from the figures and the code and not measured apart:
+  - the audio native kept the playing track's file bytes, and at a load a second copy was on its way to the
+    device. The heap after a battle load's collection is 319 MB against 424, and after most soak loads' 206 to
+    208 against 263: twice the field's 52.3 MB file and twice the page's 28.4 MB;
+  - Godot's side of a start, the copy it converts and the PCM block that waited for a finalizer, is the "100 MB
+    or so" §2.7 put on the peak.
+  The peak is still reached in the first battle cycle. Where in it was not sampled this time.
+- **A battle cycle's end holds 1,573 to 1,578 MB, against 1,707 to 1,710,** and the soak's end 1,162 to 1,175
+  against 1,228 to 1,249. Against native that is about 7.5 times at a battle cycle's end, where it was 8.0 to 8.4,
+  and 5.1 to 5.2 times at the peak, where it was 6.7.
+- **Godot's heap has one block a kept sound and no dead one.** At the ADV page it held two or three blocks of the
+  page's track and holds one now, beside the 6.7 MB of the track before it. At a battle cycle's end it held two
+  of the field's and holds one, beside the fight's 12.2 MB.
+- **The loads' long frames are shorter.** The front end converted the file on its own thread at each start, in
+  one long frame at the load's end. Counting the frames over 50 ms, a soak load freezes for 291 ms against 571,
+  and a battle cycle's load for nothing after the first cycle, against 485 ms. The engine thread's own work at
+  that load still holds the save screen, 436 ms at the median against 480. The field froze for about 240 ms
+  after every fight and a fight's start for 52 to 81 ms; neither does now, and five freezes of 59 to 100 ms and
+  five of 58 to 142 ms are left there in three runs, where the pool's runs had three and one beside the fights'.
+  A load's collection is shorter too: 21 ms at a battle cycle's load against 39, 11 against 19 at a soak load.
+
+**What it costs.**
+- **A fight holds the field's track,** 34.9 MB of PCM that was freed during a fight before: against the pool
+  alone the heaps in use were 31 MB higher at the stop in the fight, and 18 and 24 MB lower at the other two
+  stops.
+- **A load's collection now shows as a frame of its own.** By §2.5's rule the hitches a collection made outside a
+  load are 36 in three runs against 9, and 28 of them are the collection at a load. The rule knows a load by a
+  frame over 100 ms next to the collection, and that frame was the BGM's conversion. A player now sees a frame of
+  14 to 38 ms a few milliseconds after a soak load's shorter freeze, and a frame of 22 to 31 ms where a battle
+  cycle's load froze for 485 ms (52 to 78 ms in the first cycle, whose collection takes 45 to 74 ms). The other
+  eight are the pool's kinds and one frame of 25 ms at a gen1 collection in a fight. The scratch rule was left as
+  it is, so that the cells compare; it should tell a load's collection by the `load_collection` column.
+
+**The bound of two.** On this route two tracks take turns: the page's and the one that played before it, then
+the field's and the fight's. No start missed a kept sound in three runs: no file was read twice, and two sounds
+were forgotten a run, each replaced for good by the next pair. A route where three tracks take turns would read
+the third at every change, which is what every start cost before the fix. That was not run.
+
+**What is not verified.**
+- **Nothing was listened to.** The engine tests hold what the device is told, and the route makes the starts it
+  made before. Whether a track restarts, loops and fades as it did is for a listener; the backlog item names where.
+- **One route of one game, on Vulkan, on this machine.** Its tracks are PCM waves, of 16 bits and, by §2.7's
+  reading of the sizes, 24. Not measured: a game with Ogg tracks, whose kept sounds cost two files' bytes; AGE
+  4.72's xWMA tracks, which are decoded whole, so two kept tracks are two whole decodes; a language switch on a
+  release; the Debug run.
+- **A file rewritten at the same size and time is not told apart** from the one a kept sound was made of. Read from
+  the code.
+- **One exit with an access violation is not explained.** The first heap walk run of the fix's package, stopped in
+  the middle of a fight, exited with `0xC0000005` after its log's clean shutdown line; Windows logged no crash
+  report for it. Frida had attached three times for the walks. It did not happen again: the fix's package was
+  stopped at the same place four more times, twice with the walks and twice with no Frida at all, and the pool's
+  package once each way, and all six exited 0, as did the four measured runs. §2.7's same run of the release
+  before both changes exited 0 too.
+
+**Next, not built.**
+1. The other routes of §7, with the pool and the fix, and a game with Ogg tracks among them.
+2. §2.9's second and third points stand. §2.8's budget for the GPU renderer's caches is the largest step left on
+   this route: the memory outside the GC's heap did not move here.
 
 ## 3. How the runtimes are laid out
 
