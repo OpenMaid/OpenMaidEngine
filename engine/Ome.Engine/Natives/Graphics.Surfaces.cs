@@ -202,9 +202,39 @@ public sealed partial class Graphics
         return (renderTargets, others);
     }
 
-    /// <summary>The decoded image cache's use, for the memory step (memory check notes §4): the bytes it holds, its
-    /// entries (a failed decode is an entry of 0 bytes) and its budget.</summary>
-    public (long Bytes, int Entries, long BudgetBytes) DecodedImageCacheUse => (_images.Bytes, _images.Count, _images.BudgetBytes);
+    /// <summary>The decoded image cache's use, for the memory step (memory check notes §4, §2.11): the bytes it holds,
+    /// its entries (a failed decode is an entry of 0 bytes) and its budget; the most it held and the most one frame
+    /// resolved since this was last read; what its trims dropped; and the decodes since the process began, their
+    /// bytes and those of an image decoded before, which the cache had let go.</summary>
+    public readonly record struct DecodedImageFacts(
+        long Bytes, int Entries, long BudgetBytes, long BytesPeak, long FramePeak, long Trimmed, long TrimmedBytes,
+        long Decodes, long DecodeBytes, long Redecodes);
+
+    /// <summary>Reads <see cref="DecodedImageFacts"/> and starts the next span of its two peaks.</summary>
+    public DecodedImageFacts TakeDecodedImageUse()
+    {
+        var (bytesPeak, framePeak) = _images.TakePeaks();
+        return new DecodedImageFacts(_images.Bytes, _images.Count, _images.BudgetBytes, bytesPeak, framePeak,
+                                     _images.Trimmed, _images.TrimmedBytes, _imageDecodes.Decodes,
+                                     _imageDecodes.Bytes, _imageDecodes.Redecodes);
+    }
+
+    // What the decoded image cache's misses cost. A run's decoded ids are at most the catalog's.
+    private sealed class ImageDecodeCounts
+    {
+        public long Decodes;
+        public long Bytes;
+        public long Redecodes;
+        private readonly HashSet<int> _decoded = new();
+
+        public void Count(int packedId, RgbaImage? image)
+        {
+            Decodes++;
+            Bytes += image?.Pixels.LongLength ?? 0;
+            if (!_decoded.Add(packedId)) Redecodes++;
+        }
+    }
+    private readonly ImageDecodeCounts _imageDecodes = new();
 
     /// <summary>Op 0x20b: a clipped alpha/RGB fill of a surface.</summary>
     public void FillSurfaceRect(SurfaceRectFill fill)
@@ -775,6 +805,7 @@ public sealed partial class Graphics
             _print($"AGF decode failed {asset.Name}: {e.Message}");
             image = null;
         }
+        _imageDecodes.Count(asset.PackedId, image);
         _images.Set(asset.PackedId, image, image?.Pixels.LongLength ?? 0);
         _images.Trim();
         return image;

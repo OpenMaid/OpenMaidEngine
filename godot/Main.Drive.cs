@@ -404,7 +404,7 @@ public partial class Main
         };
         System.Text.Json.Nodes.JsonObject engine = _waits.Invoke(() =>
         {
-            var (imageBytes, imageEntries, imageBudget) = _graphics.DecodedImageCacheUse;
+            Graphics.DecodedImageFacts images = _graphics.TakeDecodedImageUse();
             var (renderTargets, others) = _graphics.TextureMemory();
             var (models, motions) = _graphics.Live2DLoaded;
             var (byId, byName) = _scripts?.ParsedScripts ?? (0, 0);
@@ -420,9 +420,16 @@ public partial class Main
                     ["dropped"] = pool.Dropped, ["arrays"] = pool.Arrays, ["bytes"] = pool.Bytes,
                     ["capacity"] = pool.CapacityBytes, ["waiting"] = waiting,
                 },
+                // The decoded image cache, with what its misses cost (memory check notes §2.11): the most it held
+                // and the most one frame resolved since the last report, what its trims dropped, and the decodes since
+                // the process began, those of an image decoded before among them.
                 ["decoded_images"] = new System.Text.Json.Nodes.JsonObject
                 {
-                    ["bytes"] = imageBytes, ["entries"] = imageEntries, ["budget"] = imageBudget,
+                    ["bytes"] = images.Bytes, ["entries"] = images.Entries, ["budget"] = images.BudgetBytes,
+                    ["bytes_peak"] = images.BytesPeak, ["frame_peak"] = images.FramePeak,
+                    ["trimmed"] = images.Trimmed, ["trimmed_bytes"] = images.TrimmedBytes,
+                    ["decodes"] = images.Decodes, ["decode_bytes"] = images.DecodeBytes,
+                    ["redecodes"] = images.Redecodes,
                 },
                 ["texture_memory"] = new System.Text.Json.Nodes.JsonObject
                 {
@@ -438,12 +445,31 @@ public partial class Main
         });
         if (_gpuRenderer is { } gpu)
         {
-            var (bytes, entries, maskBytes, maskEntries, materials) = gpu.CacheUse;
-            engine["gpu_textures"] = new System.Text.Json.Nodes.JsonObject
+            // The GPU renderer's two texture caches (memory check notes §2.11): what each holds and its budget, the
+            // most it held and the most one frame used since the last report, what its trims dropped, and its uploads
+            // since the renderer was made; the mask cache's under mask_.
+            GpuRetainedRenderer.CacheFacts caches = gpu.TakeCacheUse();
+            var textures = new System.Text.Json.Nodes.JsonObject();
+            void Add(string prefix, GpuRetainedRenderer.TextureCacheFacts cache)
             {
-                ["bytes"] = bytes, ["entries"] = entries, ["mask_bytes"] = maskBytes, ["mask_entries"] = maskEntries,
-                ["materials"] = materials,
-            };
+                textures[prefix + "bytes"] = cache.Bytes;
+                textures[prefix + "entries"] = cache.Entries;
+                textures[prefix + "budget"] = cache.BudgetBytes;
+                textures[prefix + "bytes_peak"] = cache.BytesPeak;
+                textures[prefix + "frame_peak"] = cache.FramePeak;
+                textures[prefix + "trimmed"] = cache.Trimmed;
+                textures[prefix + "trimmed_bytes"] = cache.TrimmedBytes;
+                textures[prefix + "creates"] = cache.Creates;
+                textures[prefix + "create_bytes"] = cache.CreateBytes;
+                textures[prefix + "updates"] = cache.Updates;
+                textures[prefix + "update_bytes"] = cache.UpdateBytes;
+            }
+            Add("", caches.Textures);
+            textures["recreates"] = caches.Recreates;
+            Add("mask_", caches.Masks);
+            textures["frame_peak_both"] = caches.FramePeak;
+            textures["materials"] = caches.Materials;
+            engine["gpu_textures"] = textures;
         }
         engine["trace_call_script_ids"] = _trace.CallScripts.Ids.Length;
         engine["trace_script_stack"] = _trace.ScriptStackDepth;

@@ -40,11 +40,22 @@ MB = 1024 * 1024
 COUNT_KEYS = {"handles", "gdi_objects", "user_objects", "pinned_objects", "finalization_pending", "objects",
               "resources", "nodes", "orphan_nodes", "entries", "mask_entries", "materials", "live2d_models",
               "live2d_motions", "history_records", "history_entries", "scripts_by_id", "scripts_by_name",
-              "trace_call_scripts", "trace_call_script_ids", "trace_script_stack", "0", "1", "2"}
+              "trace_call_scripts", "trace_call_script_ids", "trace_script_stack", "0", "1", "2",
+              # the pixel array pool, the kept BGM sounds, and the caches' trims, uploads and decodes
+              "rents", "hits", "returns", "dropped", "arrays", "waiting", "starts", "reads", "rereads", "forgotten",
+              "kept", "device_sounds", "trimmed", "mask_trimmed", "creates", "mask_creates", "updates",
+              "mask_updates", "recreates", "decodes", "redecodes"}
 # Figures that only ever rise, which a slope says nothing about.
 MONOTONIC_KEYS = {"process.peak_working_set", "process.peak_private", "process.peak_virtual",
                   "managed.total_allocated", "managed.collections.0", "managed.collections.1",
-                  "managed.collections.2", "job_peak_private"}
+                  "managed.collections.2", "job_peak_private",
+                  *(f"engine.pixel_arrays.{key}" for key in ("rents", "hits", "returns", "dropped")),
+                  *(f"engine.bgm_sounds.{key}" for key in ("starts", "reads", "read_bytes", "rereads", "forgotten")),
+                  *(f"engine.decoded_images.{key}"
+                    for key in ("trimmed", "trimmed_bytes", "decodes", "decode_bytes", "redecodes")),
+                  *(f"engine.gpu_textures.{mask}{key}" for mask in ("", "mask_")
+                    for key in ("trimmed", "trimmed_bytes", "creates", "create_bytes", "updates", "update_bytes")),
+                  "engine.gpu_textures.recreates"}
 SKIPPED_KEYS = {"elapsed_ms", "seconds"}
 
 

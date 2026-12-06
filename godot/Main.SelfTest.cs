@@ -369,6 +369,7 @@ public partial class Main
             _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
         backbufferPreservationOk &= clearedPolicy == new BackbufferPublicationPolicy(false);
         string gpuTransitions = CheckGpuScreenTransitions();
+        string gpuTextureCounts = CheckGpuTextureCounts();
         // Launcher spec §12: Ome.Cli and the launcher compute Godot's user folder by its rule; it must be Godot's own.
         bool machineFolderOk = string.Equals(
             Ome.Mods.Launch.RootSafety.Normalize(Ome.Mods.Launch.MachineState.DefaultFolder()),
@@ -384,7 +385,8 @@ public partial class Main
               && immediateSurfaceTextOk
               && liveRetainedTextOk
               && historyRetainedTextOk
-              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok";
+              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok"
+              && gpuTextureCounts == "ok";
         if (ok) GD.Print($"SELFTEST OK: threaded host matches headless ({actual.Count} lines, full handling); " +
                          $"debug launcher catalog/UI smoke ({debugEntries.Count} packed scripts); " +
                          $"sleep-min=1ms; native-key-translation=ok; cp932-wav-info=ok; " +
@@ -395,7 +397,7 @@ public partial class Main
                          $"live-adv-text={liveRetainedTextMode}; " +
                          $"history-text={historyRetainedTextMode}; " +
                          $"backbuffer-preservation=ok; " +
-                         $"gpu-screen-transitions=ok; " +
+                         $"gpu-screen-transitions=ok; gpu-texture-counts=ok; " +
                          $"logical-canvas={_screenWidth}x{_screenHeight}; " +
                          $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                          $"machine-folder=ok");
@@ -413,7 +415,7 @@ public partial class Main
                       $"live-adv-text={liveRetainedTextOk}({liveRetainedTextMode}); " +
                       $"history-text={historyRetainedTextOk}({historyRetainedTextMode}); " +
                       $"backbuffer-preservation={backbufferPreservationOk}; " +
-                      $"gpu-screen-transitions={gpuTransitions}; " +
+                      $"gpu-screen-transitions={gpuTransitions}; gpu-texture-counts={gpuTextureCounts}; " +
                       $"logical-canvas={logicalCanvasOk}({_screenWidth}x{_screenHeight}); " +
                       $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                       $"machine-folder={machineFolderOk}");
@@ -455,6 +457,55 @@ public partial class Main
         preserved.Items.Add(Fill(0x112233));
         _gpuRenderer.Draw(preserved);
         Expect("preserved", _gpuRenderer.LastFrameItems, (1, 0));
+        return problems.Count == 0 ? "ok" : string.Join(",", problems);
+    }
+
+    /// <summary>The GPU renderer counts what its texture cache uploads and what one frame uses, which the memory
+    /// step reports (memory check notes §2.11): a texture created apart from one updated in place, a static asset's
+    /// made again after the cache dropped it, and a frame's bytes, each texture once. Returns "ok" or what differed.
+    /// The trims' counts are the cache's own (ByteBudgetCacheTests): filling a budget here would take its bytes.
+    /// </summary>
+    private string CheckGpuTextureCounts()
+    {
+        var identity = new Affine2D(1, 0, 0, 1, 0, 0);
+        const int picture = int.MinValue + 990, surface = int.MinValue + 991;   // ids no catalog has
+        static RgbaImage Image(int width, int height) => new(width, height, new byte[width * height * 4]);
+        FrameItem Item(RgbaImage image, int assetId, bool dynamic)
+            => new(FrameItemKind.Texture, image, assetId, dynamic, dynamic ? assetId : 0, -1, 0, 0, image.Width,
+                   image.Height, identity, 1f, 0xffffff, 0, true, BlendKind.Alpha);
+        GpuRetainedRenderer.CacheFacts Draw(params FrameItem[] items)
+        {
+            var frame = new FrameDescription { Width = _screenWidth, Height = _screenHeight };
+            frame.Items.AddRange(items);
+            _gpuRenderer.Draw(frame);
+            return _gpuRenderer.TakeCacheUse();
+        }
+        var problems = new List<string>();
+        GpuRetainedRenderer.CacheFacts last = _gpuRenderer.TakeCacheUse();
+        void Expect(string name, GpuRetainedRenderer.CacheFacts now, long creates, long createBytes, long updates,
+                    long updateBytes, long recreates, long framePeak)
+        {
+            var got = (now.Textures.Creates - last.Textures.Creates, now.Textures.CreateBytes - last.Textures.CreateBytes,
+                       now.Textures.Updates - last.Textures.Updates, now.Textures.UpdateBytes - last.Textures.UpdateBytes,
+                       now.Recreates - last.Recreates, now.Textures.FramePeak, now.FramePeak);
+            var expected = (creates, createBytes, updates, updateBytes, recreates, framePeak, framePeak);
+            if (got != expected) problems.Add($"{name}={got}, expected {expected}");
+            if (now.Textures.Trimmed != last.Textures.Trimmed || now.Masks != last.Masks)
+                problems.Add($"{name}: a trim or a mask counted");
+            last = now;
+        }
+        RgbaImage still = Image(8, 4), drawn = Image(4, 4);
+        // A picture and a script-drawn surface, both new: two textures created, 128 + 64 bytes, all the frame's.
+        Expect("created", Draw(Item(still, picture, false), Item(drawn, surface, true), Item(still, picture, false)),
+               2, 192, 0, 0, 0, 192);
+        // The picture as it is and the surface drawn again at its size: one update in place.
+        Expect("updated", Draw(Item(still, picture, false), Item(Image(4, 4), surface, true)), 0, 0, 1, 64, 0, 192);
+        // The surface at another size is a texture created: the frame's bytes are the picture's and its 256.
+        Expect("resized", Draw(Item(still, picture, false), Item(Image(8, 8), surface, true)), 1, 256, 0, 0, 0, 384);
+        // The picture dropped and drawn again: created again. The peak's span began inside the frame before.
+        _gpuRenderer.ForgetStaticTextures();
+        Expect("recreated", Draw(Item(still, picture, false)), 1, 128, 0, 0, 1, 384);
+        Expect("alone", Draw(Item(still, picture, false)), 0, 0, 0, 0, 0, 128);
         return problems.Count == 0 ? "ok" : string.Join(",", problems);
     }
 

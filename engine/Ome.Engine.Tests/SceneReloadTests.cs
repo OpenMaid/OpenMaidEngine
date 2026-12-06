@@ -112,6 +112,8 @@ public class SceneReloadTests
             // set:AutoFreeTex).
             "_images", "_surfaceImages", "_writableSurfaceImages", "_surfaceColorKeys", "_surfaceResources",
             "_surfaceCopySources", "_slotDims", "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
+            // What the decoded image cache's misses cost since the process began, for the memory step.
+            "_imageDecodes",
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run; and AGE 4.85Q's
             // Cubism 3 models and motions alike.
             "_live2DModels", "_live2DMotions", "_live2DCubism3Models", "_live2DCubism3Motions",

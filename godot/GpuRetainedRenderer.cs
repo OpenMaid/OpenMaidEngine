@@ -116,9 +116,64 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     private readonly ByteBudgetCache<(long Tint, int Strength, BlendKind Blend), ShaderMaterial> _lerpMaterials =
         new(MaterialBudget, (_, material) => material.Dispose());
 
-    /// <summary>The two texture caches' use, for the memory step (memory check notes §4).</summary>
-    public (long Bytes, int Entries, long MaskBytes, int MaskEntries, int Materials) CacheUse
-        => (_textures.Bytes, _textures.Count, _maskTextures.Bytes, _maskTextures.Count, _lerpMaterials.Count);
+    /// <summary>One texture cache's use, for the memory step (memory check notes §4, §2.11): what it holds and its
+    /// budget; the most it held (it passes its budget inside a frame, until the frame's trim) and the most one frame
+    /// used, both since this was last read; what its trims dropped; and its uploads since the renderer was made, a
+    /// texture created apart from one updated in place.</summary>
+    internal readonly record struct TextureCacheFacts(
+        long Bytes, int Entries, long BudgetBytes, long BytesPeak, long FramePeak, long Trimmed, long TrimmedBytes,
+        long Creates, long CreateBytes, long Updates, long UpdateBytes);
+
+    /// <summary>The caches' use: the textures', with the creates among its own that made a static asset's texture
+    /// again (the cache had dropped it); the masks'; the most one frame used of both together since this was last
+    /// read; and the tint materials kept.</summary>
+    internal readonly record struct CacheFacts(
+        TextureCacheFacts Textures, long Recreates, TextureCacheFacts Masks, long FramePeak, int Materials);
+
+    private sealed class UploadCounts
+    {
+        public long Creates;
+        public long CreateBytes;
+        public long Updates;
+        public long UpdateBytes;
+
+        public void Created(RgbaImage source)
+        {
+            Creates++;
+            CreateBytes += TextureBytes(source);
+        }
+
+        public void Updated(RgbaImage source)
+        {
+            Updates++;
+            UpdateBytes += TextureBytes(source);
+        }
+    }
+    private readonly UploadCounts _textureUploadCounts = new();
+    private readonly UploadCounts _maskUploadCounts = new();
+    // The static assets a texture was made of, to tell one made again. At most the catalog's images and their keys.
+    private readonly HashSet<(int AssetId, long ColorKey)> _staticTexturesMade = new();
+    private long _textureRecreates;
+    private long _frameBytesPeak;
+
+    /// <summary>Reads <see cref="CacheFacts"/> and starts the next span of its peaks.</summary>
+    public CacheFacts TakeCacheUse()
+    {
+        long framePeak = _frameBytesPeak;
+        _frameBytesPeak = _textures.FrameBytes + _maskTextures.FrameBytes;
+        return new CacheFacts(Facts(_textures.Bytes, _textures.Count, _textures.BudgetBytes, _textures.TakePeaks(),
+                                    _textures.Trimmed, _textures.TrimmedBytes, _textureUploadCounts),
+                              _textureRecreates,
+                              Facts(_maskTextures.Bytes, _maskTextures.Count, _maskTextures.BudgetBytes,
+                                    _maskTextures.TakePeaks(), _maskTextures.Trimmed, _maskTextures.TrimmedBytes,
+                                    _maskUploadCounts),
+                              framePeak, _lerpMaterials.Count);
+    }
+
+    private static TextureCacheFacts Facts(long bytes, int entries, long budget, (long Bytes, long FrameBytes) peaks,
+                                           long trimmed, long trimmedBytes, UploadCounts uploads)
+        => new(bytes, entries, budget, peaks.Bytes, peaks.FrameBytes, trimmed, trimmedBytes, uploads.Creates,
+               uploads.CreateBytes, uploads.Updates, uploads.UpdateBytes);
     private readonly CanvasItemMaterial _alphaMaterial = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Mix };
     // A surface's blend shapes and levels of detail, none: Godot's binding makes a new array and dictionary for each
     // call that leaves them out, and their finalizers keep them past the youngest collection.
@@ -188,6 +243,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         _screen.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         _renderPending = _rendersFrames;
         Perf?.RecordGpu(stats.DrawItems, stats.TextureUploads, stats.TextureUploadTicks);
+        _frameBytesPeak = Math.Max(_frameBytesPeak, _textures.FrameBytes + _maskTextures.FrameBytes);
         _textures.Trim();
         _maskTextures.Trim();
         _lerpMaterials.Trim();
@@ -631,9 +687,13 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, source.Pixels);
         if (found && cached!.Width == source.Width && cached.Height == source.Height)
+        {
             cached.Texture.Update(image);
+            _maskUploadCounts.Updated(source);
+        }
         else
         {
+            _maskUploadCounts.Created(source);
             // A node that still shows the old texture keeps its own reference to it.
             ImageTexture? old = found ? cached!.Texture : null;
             cached = new CachedTexture
@@ -740,6 +800,8 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
             var texture = ImageTexture.CreateFromImage(image);
             _textureUploadTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
             _textureUploads++;
+            _textureUploadCounts.Created(source);
+            if (!dynamic && !_staticTexturesMade.Add((assetId, colorKey))) _textureRecreates++;
             cached = new CachedTexture
             {
                 Texture = texture,
@@ -755,9 +817,13 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
             using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, pixels);
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             if (cached.Width == source.Width && cached.Height == source.Height)
+            {
                 cached.Texture.Update(image);
+                _textureUploadCounts.Updated(source);
+            }
             else
             {
+                _textureUploadCounts.Created(source);
                 // A sprite that still shows the old texture keeps its own reference to it.
                 ImageTexture old = cached.Texture;
                 cached.Texture = ImageTexture.CreateFromImage(image);

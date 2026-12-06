@@ -145,6 +145,7 @@ public sealed partial class Graphics
             _print($"Live2D texture decode failed {asset.Name}: {exception.Message}");
             image = null;
         }
+        _imageDecodes.Count(asset.PackedId, image);
         _images.Set(asset.PackedId, image, image?.Pixels.LongLength ?? 0);
         _images.Trim();
         return image;

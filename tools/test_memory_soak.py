@@ -41,6 +41,16 @@ def test_flatten():
     check(soak.is_count("engine.history_entries") and soak.is_count("process.handles")
           and not soak.is_count("managed.live") and not soak.is_count("engine.decoded_images.bytes"),
           "counts are told from sizes by their key")
+    check(soak.is_count("engine.gpu_textures.mask_creates") and soak.is_count("engine.decoded_images.redecodes")
+          and not soak.is_count("engine.gpu_textures.create_bytes")
+          and not soak.is_count("engine.gpu_textures.frame_peak"),
+          "a cache's uploads and decodes are counts, their bytes and a frame's peak sizes")
+    check({"engine.gpu_textures.creates", "engine.gpu_textures.mask_trimmed_bytes", "engine.gpu_textures.recreates",
+           "engine.decoded_images.decode_bytes", "engine.bgm_sounds.reads", "engine.pixel_arrays.rents"}
+          <= soak.MONOTONIC_KEYS
+          and not {"engine.gpu_textures.frame_peak", "engine.gpu_textures.bytes", "engine.pixel_arrays.arrays",
+                   "engine.bgm_sounds.kept"} & soak.MONOTONIC_KEYS,
+          "the running totals of the caches, the pool and the BGM sounds only rise; what they hold does not")
 
 
 def test_slope():
