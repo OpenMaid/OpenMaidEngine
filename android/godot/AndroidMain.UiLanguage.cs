@@ -18,7 +18,7 @@ public partial class AndroidMain
         {
             if (error is not FileNotFoundException) GD.PushWarning($"[android-ui] {error.Message}");
         }
-        AndroidUiText.Select(saved, OS.GetLocaleLanguage());
+        AndroidUiText.Select(saved ?? _host.UiLanguage, OS.GetLocaleLanguage());
         ApplyUiFont();
     }
 

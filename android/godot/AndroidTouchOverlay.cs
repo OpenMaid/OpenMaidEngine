@@ -16,6 +16,7 @@ public partial class AndroidMain
 
     private void CreateTouchOverlay()
     {
+        if (!_host.FloatingControls) return;
         _touchOverlay = new Control { MouseFilter = MouseFilterEnum.Ignore, ZIndex = 5 };
         AddChild(_touchOverlay);
         _touchOverlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

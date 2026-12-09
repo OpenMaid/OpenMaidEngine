@@ -51,7 +51,8 @@ public partial class AndroidMain
             ServiceSilentInputClear();
             _clock.Speed = _runningSpeed;
             _waits?.ApplicationActivated(true);
-            _waits?.SetFrontendModalHold(SafLibraryVisible || _dialog != null);
+            // The hold counts: release only the one the pause took. An open dialog or library keeps its own.
+            _waits?.SetFrontendModalHold(false);
             GetTree().Paused = false;
             PauseAudioPlayers(false);
         }

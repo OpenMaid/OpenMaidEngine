@@ -87,7 +87,8 @@ public partial class AndroidMain
         if (!SafLibraryVisible) return;
         _safImport?.DiscardValidatedArchive();
         _safOverlay!.Hide();
-        _waits?.SetFrontendModalHold(_paused || _dialog != null);
+        // Release the hold ShowSafLibrary took; the hold counts, so a pause or a dialog keeps its own.
+        _waits?.SetFrontendModalHold(false);
         RefreshGuiTouch();
     }
 

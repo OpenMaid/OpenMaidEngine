@@ -19,6 +19,7 @@ public partial class AndroidMain : Control
 
     public override void _Ready()
     {
+        ResolveHost();
         ReadUiLanguage();
         GetTree().QuitOnGoBack = false;
         GetTree().Root.GuiEmbedSubwindows = true;
@@ -51,9 +52,9 @@ public partial class AndroidMain : Control
             }
             string workingDirectory = ProjectSettings.GlobalizePath("user://");
             string? external = OS.HasFeature("android") ? ExternalFilesDirectory() : null;
-            InitializeSafLibrary(external, workingDirectory);
+            if (_host.GameLibrary) InitializeSafLibrary(external, workingDirectory);
             _installDestination = external == null ? null : Path.Combine(external, "games");
-            string configPath = ProjectSettings.GlobalizePath(LaunchConfig);
+            string configPath = _host.LaunchConfigPath ?? ProjectSettings.GlobalizePath(LaunchConfig);
             CancellationToken cancellation = _closing.Token;
             var library = _safLibrary;
             string? chosenRoot = _safSelectedRoot;
@@ -146,7 +147,10 @@ public partial class AndroidMain : Control
             return;
         }
         string destination = _installDestination ?? T("the app-specific external files directory under games", "应用专属外部存储下的 games 目录");
-        string help = _packageChecked
+        string help = _host.LaunchedByApp
+            ? T("Check the game folder in the app that opened this game, then open it again.",
+                "请在打开本游戏的应用中检查游戏目录，然后重新打开。")
+            : _packageChecked
             ? T("Copy the whole installed game folder (the one holding SYS4INI.BIN) into /sdcard/Download/OME/, "
                 + $"or, if Android denies access there, into:\n{destination}",
                 $"请将含 SYS4INI.BIN 的完整游戏目录复制到 /sdcard/Download/OME/。如果系统不允许访问，请放入：\n{destination}")
@@ -232,6 +236,11 @@ public partial class AndroidMain : Control
 
         var actions = new HBoxContainer();
         layout.AddChild(actions);
+        if (_host.LaunchedByApp)
+        {
+            AddPageButton(actions, T("Close", "关闭"), () => Finish(1), AndroidUiStyle.Primary);
+            return;
+        }
         if (_safLibrary != null)
             AddPageButton(actions, T("Game library", "游戏库"), ShowSafLibrary, AndroidUiStyle.Primary);
         AddPageButton(actions, T("Retry scan", "重新扫描"), BeginScan,
