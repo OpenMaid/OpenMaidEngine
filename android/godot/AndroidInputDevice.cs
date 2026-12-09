@@ -20,7 +20,8 @@ public partial class AndroidMain
 
     public override void _Input(InputEvent input)
     {
-        if (_waits == null || _paused || _exiting || _dialog != null || _startupPage != null || SafLibraryVisible) return;
+        if (_waits == null || _paused || _exiting || _dialog != null || _startupPage != null || SafLibraryVisible
+            || _padEditor != null) return;
         ulong now = Time.GetTicksMsec();
         switch (input)
         {
@@ -28,12 +29,13 @@ public partial class AndroidMain
                 RouteTouch(touch.Index, touch.Position, touch.Pressed, touch.IsCanceled(), now);
                 break;
             case InputEventScreenDrag drag:
-                Touch.Drag(drag.Index, ToGamePoint(drag.Position), now);
+                if (!RouteOverlayDrag(drag.Index, drag.Position)) Touch.Drag(drag.Index, ToGamePoint(drag.Position), now);
                 break;
             case InputEventMouseButton { Device: not EmulatedEventDevice } mouse:
                 RouteMouse(mouse, now);
                 break;
             case InputEventMouseMotion { Device: not EmulatedEventDevice } motion:
+                if (motion.ButtonMask.HasFlag(MouseButtonMask.Left) && RouteOverlayDrag(MouseFinger, motion.Position)) break;
                 AndroidPoint? point = ToGamePoint(motion.Position);
                 Touch.Drag(MouseFinger, point, now);
                 if (point is { } hover && !motion.ButtonMask.HasFlag(MouseButtonMask.Left)) SendPointerMove(hover);
@@ -105,7 +107,8 @@ public partial class AndroidMain
         }
         if (down && !ServiceSilentInputClear()) return;
         bool changed = down ? _heldKeys.Add(key) : _heldKeys.Remove(key);
-        if (changed && (key != ControlKey || !_skipHeld)) _waits!.Key(key, down);
+        // A key the virtual pad holds is already down in the engine: the keyboard adds no edge of its own.
+        if (changed && (key != ControlKey || !_skipHeld) && _pad?.HoldsVirtualKey(key) != true) _waits!.Key(key, down);
     }
 
     private void SendPointerMove(AndroidPoint point)
@@ -131,7 +134,7 @@ public partial class AndroidMain
     {
         if (!ServiceSilentInputClear()) return;
         _skipHeld = !_skipHeld;
-        if (!_heldKeys.Contains(ControlKey)) _waits?.Key(ControlKey, _skipHeld);
+        if (!_heldKeys.Contains(ControlKey) && _pad?.HoldsVirtualKey(ControlKey) != true) _waits?.Key(ControlKey, _skipHeld);
     }
 
     private void ServiceInput()
@@ -139,6 +142,7 @@ public partial class AndroidMain
         if (!ServiceSilentInputClear()) return;
         ulong now = Time.GetTicksMsec();
         _touch?.Tick(now);
+        _pad?.Tick(now);
         if (_rightReleaseAt is { } release && release <= now)
         {
             _rightReleaseAt = null;
@@ -157,6 +161,8 @@ public partial class AndroidMain
     {
         _keysToClear.UnionWith(_heldKeys);
         if (_skipHeld) _keysToClear.Add(ControlKey);
+        // Virtual pad keys go up without edges too, so a dialog, the editor or a pause never leaves one held.
+        _keysToClear.UnionWith(TakePadKeysForSilentClear());
         ResetInputState();
         TryClearButtons(3);
     }

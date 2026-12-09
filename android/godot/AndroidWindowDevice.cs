@@ -64,7 +64,8 @@ public partial class AndroidMain : IWindowDevice, ICursorDevice
         if (_gameView == null || _gameViewport == null) return;
         var logical = _gameViewport.Size;
         // Reserve room for the shortcut columns on displays that have little natural pillarboxing.
-        _canvas = AndroidStageLayout.Canvas(Size.X, Size.Y, logical.X, logical.Y);
+        var (safeLeft, safeRight) = SafeInsets();
+        _canvas = AndroidStageLayout.Canvas(Size.X, Size.Y, logical.X, logical.Y, Math.Max(safeLeft, safeRight));
         _gameView.Position = new Vector2((float)_canvas.X, (float)_canvas.Y);
         _gameView.Size = new Vector2((float)_canvas.Width, (float)_canvas.Height);
         LayoutTouchOverlay();

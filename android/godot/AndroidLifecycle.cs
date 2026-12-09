@@ -25,6 +25,7 @@ public partial class AndroidMain
                         if (_safImport?.IsBusy != true) CloseSafLibrary();
                     }
                     else if (_dialog != null) _cancelDialog?.Invoke();
+                    else if (_padEditor != null) CancelPadEditorStep();
                     else OpenExitConfirmation();
                 }
                 break;

@@ -288,7 +288,8 @@ public partial class AndroidMain : Control
 
     private int InterfacePixels(int pixels) => AndroidStageLayout.Pixels(pixels, Size.Y);
 
-    private void RefreshGuiTouch() => Input.EmulateMouseFromTouch = _startupPage != null || _dialog != null || SafLibraryVisible;
+    private void RefreshGuiTouch()
+        => Input.EmulateMouseFromTouch = _startupPage != null || _dialog != null || SafLibraryVisible || _padEditor != null;
 
     private void Finish(int code)
     {

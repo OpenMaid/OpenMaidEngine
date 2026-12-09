@@ -54,6 +54,7 @@ public partial class AndroidMain
         if (!RunLock.TryAcquire(persistence.ProfileRoot, markStart: true, out _runLock, out var refusal))
             throw new IOException(refusal!.Message);
         if (_runLock.Warning is { } warning) GD.PushWarning($"[startup] {warning}");
+        _overlayPrefsDirectory = persistence.ProfileRoot;
 
         var assetOptions = AssetLaunchOptions.Resolve(args, install.Root);
         IAssetStore assetStore = new Sys4AssetStore(catalog, install.Root, assetOptions.LooseRoots.ToArray());
