@@ -856,8 +856,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
           and Godot ends a looping play between loop points left at 0 at once. So did every looping sound
           effect and every looping track that plays with no play range, in any game. Fixed in `1129c148`: a
           wave that loops with no play range loops its whole data, with a self-test check. The release
-          `windows-x64-waveloop` holds it, and the user heard the title's music on it that day. The gates have
-          not run on it.
+          `windows-x64-waveloop` holds it, and the user heard the title's music on it that day. The gates pass
+          with it (`c31d579d`: the core level, and the full level for Himegari and labyrinth).
       - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
         switch on a release, the Debug run.
     - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
