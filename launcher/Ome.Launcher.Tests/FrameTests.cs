@@ -42,7 +42,9 @@ public sealed class FrameTests : IDisposable
         await model.StartAsync();
 
         Assert.Equal(["himegari", "kamidori"], model.Groups.Select(group => group.Game));
-        Assert.Equal(["Kamidori (English)", "神採り (日本語)"], model.Groups[1].Profiles.Select(row => row.Name));
+        string[] kamidoriProfileNames = ["Kamidori (English)", "神採り (日本語)"];
+        Assert.Equal(kamidoriProfileNames.Order(StringComparer.CurrentCulture),
+                     model.Groups[1].Profiles.Select(row => row.Name));
         Assert.All(model.Groups, group => Assert.True(group.Banner is { IsCard: true, IsBanner: true }));
         Assert.All(model.Rows, row => Assert.Equal(ProfileState.Ready, row.State));
         Assert.All(model.Rows, row => Assert.Equal("Compatibility · no mods", row.Sub));
