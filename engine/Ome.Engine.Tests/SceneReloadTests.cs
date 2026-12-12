@@ -197,9 +197,9 @@ public class SceneReloadTests
             "_lastSynchronizedPresentationTimestamp", "_presentationWithheldByStatementBlock", "_burstSuspended",
             // A transition wait's flag, set and cleared within the wait.
             "_foregroundTransitionWaitBypassed",
-            // The collection at a load (memory check notes §2.6), set once at composition, and when the engine thread
-            // last left a wait, which a reload's own stretch counts on from.
-            "LoadCollection", "_leftWaitAt",
+            // The collection at a load (memory check notes §2.6), set once at composition. It keeps when the engine
+            // thread last left a wait, which a reload's own stretch counts on from.
+            "LoadCollection",
             // What that collection calls first, the pixel array pool's release: made once, at its first use.
             "_releasePixelArrays",
         ],
