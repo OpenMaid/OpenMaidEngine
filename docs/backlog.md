@@ -850,6 +850,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
         - Heard by the user so far (2026-12-12, the release built from `731e1938`): Himegari's dungeon and
           labyrinth's stage 902, where the music sounded fine. 封緘のグラセスタ's and 魔導巧殻's are still to
           hear.
+        - 封緘のグラセスタ's title was silent in that listen (the user, 2026-12-12). Not the fix's doing, and
+          the same on develop: the title's track is an xWMA file, which decodes to a wave with no loop points,
+          and Godot ends a looping play between loop points left at 0 at once. So did every looping sound
+          effect and every looping track that plays with no play range, in any game. Fixed in `1129c148`: a
+          wave that loops with no play range loops its whole data, with a self-test check. The release
+          `windows-x64-waveloop` holds it and starts to the title. Not heard yet; the gates have not run on it.
       - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
         switch on a release, the Debug run.
     - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
