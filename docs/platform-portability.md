@@ -1022,7 +1022,9 @@ What the tables say:
   on average, the runs overlapping.
 - **One start crashed.** A release run with the surface change and the setting died 6 s in, during the LOGO movie. It
   left nothing in Windows' application log and no error report, and its own log was overwritten by the next start.
-  Its rerun and the other 24 runs finished. The cause is unknown.
+  Its rerun and the other 24 runs finished. The cause was found on 2026-12-12 and fixed: Godot's wave loader
+  read an options dictionary the collector had freed, in every package at about one start in sixty (the notes'
+  §2.12).
 
 **The collection at a load** (measured 2026-12-05; how it works and what it means in the notes' §2.6). The port runs
 a full, compacting collection (`GCCollectionMode.Aggressive`) at the first wait after the engine thread has run 150 ms
@@ -1434,7 +1436,8 @@ What the tables say:
 - **One start died,** the first of the 128 MiB package, 6 s in: its log ends at the LOGO movie's stop, with no
   error, and Windows logged nothing. It is the second such start (the stutter check's above was the first).
   Fifteen more starts of that package reached the title, where the cache had held 37 to 56 MiB at most and
-  trimmed nothing, so the budget had not acted. The cause is unknown.
+  trimmed nothing, so the budget had not acted. The cause is the wave loader's, found and fixed on 2026-12-12
+  (the notes' §2.12).
 - **The pictures:** 16 shots of the route on the Debug run with the budget match the pool's at 256 MiB, four of
   them pixel for pixel and the others as far as two runs of one build match (the notes' §2.11). Labyrinth has no
   gate that compares the GPU renderer with the reference renderer; Himegari's passes.

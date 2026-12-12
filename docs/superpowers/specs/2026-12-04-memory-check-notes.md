@@ -37,6 +37,10 @@ day and left the plan to the agent. Since then, on `feature/memory-check`:
   in place of 256 the first fight no longer takes Vulkan's 256 MiB block. The route peaks at 1.55 to 1.57 GB and
   a battle cycle's end holds 1.32 GB, with no cost seen. The budget is a commit of its own. §2.10's count of
   hitches is corrected there: the BGM fix added none.
+- The release start that died 6 s in (§2.5, §2.11) was caught and fixed, on the same branch (§2.12). It was an
+  access violation in Godot's wave loader, whose options dictionary Godot's C# binding leaves to the collector
+  during the call. Every package had it, the first included, at about one start in sixty. 300 starts of the
+  fixed build reached the title.
 
 The other routes of §7 are still to run.
 **Checked against:** `develop` at `5a69b378`. Each claim names the file it was read in, or the run it was measured in.
@@ -387,7 +391,7 @@ worried them, since a gen2 collection that compacts blocks the game. The figures
   the setting, it cut the compacting gen2s from 4.7 to 1.0 a run on the release.
 - **One crash.** A release start with both died 6 s in, during the LOGO movie. It left no error report and no entry
   in Windows' log, and the next start overwrote its log. Its rerun and 24 other runs finished. The runner keeps each
-  run's log since.
+  run's log since. §2.12 has the cause, which is neither the change nor the setting.
 
 **Recommendation.**
 - Keep the surface change: less garbage, half the ephemeral collections, and fewer compactions under any setting
@@ -873,7 +877,7 @@ the third at every change, which is what every start cost before the fix. That w
   report for it. Frida had attached three times for the walks. It did not happen again: the fix's package was
   stopped at the same place four more times, twice with the walks and twice with no Frida at all, and the pool's
   package once each way, and all six exited 0, as did the four measured runs. §2.7's same run of the release
-  before both changes exited 0 too.
+  before both changes exited 0 too. §2.12 saw two more such exits in 739 plain starts, with no Frida.
 
 **Next, not built.**
 1. The other routes of §7, with the pool and the fix, and a game with Ogg tracks among them.
@@ -1020,8 +1024,7 @@ before the pool, and its log was overwritten.
   the cache had held 37 to 56 MiB at most by then and trimmed nothing.
 - The three measured runs are that package's second to fourth complete starts. The dead start was not run again
   under its name.
-- **The cause is not known.** What is between the two log lines is the stop of one movie's decoder and the start
-  of the next. The backlog item has both occurrences.
+- The cause was not known then. It was found on 2026-12-12 and is not in the movies: §2.12.
 
 **What is not verified.**
 - **One route of one game, on Vulkan, on one GPU** (a GeForce RTX 4080 SUPER). Other games' frames were not
@@ -1056,6 +1059,88 @@ before the pool, and its log was overwritten.
 2. A trim before a frame's creates, if a route crosses the step by them.
 3. The decoded image cache's budget, the same kind of bound in the managed heap: 201 MiB of its 256 were in use
    at the battle.
+
+### 2.12 The start that died: a wave load's options (2026-12-12)
+
+§2.5 and §2.11 each lost a release start 6 s in, with no error line and nothing in Windows' log. The user approved a
+start loop to catch it. It is caught, it is not from the memory work, and it is fixed on `feature/pixel-buffers`
+(`731e1938`).
+
+**The loop.** A start is the soak setup's first steps: the p4 seed, `rand-seed 13`, the wait for TITLE with a click
+every 3 s, then the stop. 250 starts each of three packages, taken in turn, on Vulkan:
+
+| Package | Starts | Died before the title | Reached the title, then exited `0xC0000005` |
+|---|---|---|---|
+| The stack's tip (`7c039f2d`, §2.11's) | 250 | 5 | 0 |
+| The same with `--no-load-collection` | 250 | 3 | 1 |
+| The first package (§2.2's: no reduction, no collection at a load) | 250 | 3 | 1 |
+
+- Every death's exit code is `0xC0000005`, an access violation. Windows logged none of them.
+- All eleven came as the click skipped the LOGO movie, 6.4 to 6.5 s into the wait. Seven logs end at LOGO's first
+  frame and four at "movie stopped LOGO.MP4".
+- The first package dies too. So the reductions, the pool, the BGM fix, the budget and the collection at a load
+  are not the cause, and neither is a compaction of the large object heap, the lead §2.11's death had left.
+- The two starts of the last column wrote their clean shutdown line and the frame log's, then exited with the
+  same code. They are §2.10's kind of exit: "Not explained" below.
+
+**Catching it.** This machine has no debugger installed. A scratch script attached to each start as its debugger
+(`DebugActiveProcess`, from Python) once the driver's start returned, and passed every exception on unhandled, so
+the port ran as it does alone: a start took its usual 6.3 s and raised no access violation, only two managed
+exceptions. At an access violation the script wrote the record, each thread's stack (`StackWalk64`) and a minidump.
+- `OME.dll` is published without symbols. Linking the publish's own `OME.obj` again with `/MAP` gave an image that
+  is the package's but for its timestamps, and the map names every method.
+- Godot's executable is stripped. A function of it was named by the strings its code points at: the error macros
+  leave the function's name and its source file there.
+- 125 starts of the stack's tip ran under it. Three died, each with the same stack.
+
+**The stack.** The main thread, in a deferred call from Godot's message queue: `Main.LoadAndKeepAudioChannel`,
+`Main.DecodeAudioClip`, `AudioStreamWav.LoadFromBuffer`, Godot's `AudioStreamWAV::load_from_buffer`,
+`Dictionary::get`, the key's type check failing, `vformat`, a string built from a `const char *`, and `strlen`
+reading `0xe00000004` or `0xf00000005`, which is reserved address space.
+- That pointer is the text the dictionary's type check names its container by. The options dictionary's own data
+  was garbage: its key type was not a string's, and its text pointer was two small integers.
+- All three are at the same instruction of the loader.
+- The engine thread was decoding the title's images at each death (`LzssDecoder.Decode` under `OpSetTexture`):
+  that is what allocates, and so collects, at that moment.
+
+**The cause** is in Godot's C# binding, not in the movies.
+- `AudioStreamWav.LoadFromBuffer(byte[], Dictionary options = null)` makes a new `Godot.Collections.Dictionary`
+  when the options are left out, and passes its native value to Godot. Read in the compiled method: it calls
+  `RhpNewFinalizable` and the dictionary's constructor, then the call into Godot, and does not touch the object
+  again.
+- So nothing holds the managed dictionary from there on: through the binding's copy of the file's bytes into a
+  Godot array, and through the load, which reads its options ("edit/loop_mode", "force/max_rate" and others). A
+  collection in that time finds the dictionary unreachable, its finalizer frees the native one, and Godot reads
+  freed memory.
+- The title's first sounds load while the engine thread decodes the title's images, right after the click that
+  skips LOGO. That is why every death was there.
+- The load is a deferred call, run when Godot flushes its message queue at the physics frame or at the process
+  frame. The frame service prints the movie's stop between the two: hence the two shapes of log.
+- A Debug run keeps such a temporary alive to its method's end, which is likely why only releases died. Not tested.
+
+**The fix** (`731e1938`). Every wave load passes one dictionary that lives as long as the process:
+`Main.NoWaveOptions`, through `Main.LoadWave` in `godot/Main.Audio.cs`, the self-test's two loads included.
+- The GPU renderer already passed kept collections to `AddSurfaceFromArrays`, to spare the heap their finalizers.
+- The text rasterizer's two collections given to a font's setter are now held until the setter returns
+  (`GC.KeepAlive`): the same hazard, over a setter's first instructions.
+- Those are the front end's calls that pass a collection. A Godot object passed to a call that outlasts its last
+  managed use has the hazard too, in principle; none was found in a long call.
+
+**Verified.** 300 starts of the fixed build under the same debugger all reached the title and exited 0, and none
+raised an access violation. Before the fix 14 of 875 starts died, 1.6%: 300 clean starts at that rate have a chance
+under 1%.
+
+**Not explained.**
+- **The exit that ends with an access violation.** Two of the 739 starts that reached the title in the first loop,
+  §2.10's one, and the backlog's of 2026-11-06. None of the 422 exits under the debugger did, before or after
+  the fix, so there is no stack; at 2 in 739, that many clean exits are no evidence either way. Each wrote its
+  saves first. The backlog item has it ("A port exit that ends with an access violation").
+- Only labyrinth was looped, on Vulkan, on this machine. The cause does not depend on the game: every game's wave
+  sounds load this way.
+
+**The scripts are scratch,** not in the repository: the start loop, the debugger loop and the function namer, under
+`memprobe/alloc/start-loop/` in the session's scratch folder, with every start's line and each dead start's log,
+captures and minidumps.
 
 ## 3. How the runtimes are laid out
 

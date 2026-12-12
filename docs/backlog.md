@@ -43,12 +43,20 @@ it; git history keeps the record.
     (`[native.keep_polling]`), and a port gate would need the same.
 
   Done when each case is driven natively and the port matches, or the case is shown unreachable in both games.
-- **One unexplained port crash on exit (2026-11-06).** A driven port exited with `0xC0000005` on `drive.py port
-  stop`. That session had switched to fullscreen and shown the top-edge strip. An injected click had then landed in
-  the side bar outside the canvas: the driver passed viewport coordinates as window coordinates, fixed the same day.
-  Seven later sessions exited 0. They covered stops in fullscreen and while windowed, and clicks in the side bars.
-  Windows logged no Application Error event, and the next start overwrote `godot.log`. Done when a crash recurs with
-  its log kept and is fixed, or after a period of driven runs without one.
+- **A port exit that ends with an access violation, rarely.** The process exits with `0xC0000005` after its log's
+  clean shutdown line, and Windows logs no Application Error event. The saves were written before each.
+  - **2026-11-06:** a driven port, on `drive.py port stop`. That session had switched to fullscreen and shown the
+    top-edge strip. An injected click had then landed in the side bar outside the canvas: the driver passed
+    viewport coordinates as window coordinates, fixed the same day. Seven later sessions exited 0, over stops in
+    fullscreen and while windowed and clicks in the side bars. The next start overwrote `godot.log`.
+  - **2026-12-05** (the memory check notes' §2.10): a release stopped in the middle of a fight, after Frida had
+    attached three times for heap walks. Six more stops at the same place exited 0, with and without Frida.
+  - **2026-12-12** (the notes' §2.12): two of 739 release starts of labyrinth that were stopped at the title, with
+    no Frida, of two packages; their logs are kept. None of 422 more exits under a debugger did, so there is no
+    stack. Those 422 are no evidence that it is gone: at 2 in 739, that many clean exits come 30% of the time.
+  - The start that died at the title was a different crash, found and fixed that day (§2.12). Whether its fix
+    touches this one is not known.
+  - Done when one is caught with its stack, as §2.12 caught the other, and fixed.
 - **Aspect mode: the unmodelled parts.** The mode-1 calibration of the primary and single-byte fonts, the in-cell
   placement and the surface-text draws are implemented (`engine-re.md`, "Aspect-mode font calibration", "Aspect-mode
   surface text"). Still missing:
@@ -831,24 +839,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       differ only where two runs of one build do.
     - Not pooled: decoded images, a model's image, a Direct2D drawing's image, a transition's image.
     - Done when the user decides whether it is merged.
-  - **Two release starts died 6 s in, at the LOGO movie's end.** Neither left an error report or an entry in
-    Windows' log.
-    - The first was in the stutter check, with the surface change and `ConserveMemory=9`. Its log was
-      overwritten; 24 other runs and its rerun finished.
-    - The second was on 2026-12-05 (the notes' §2.11): the first start of the package with the GPU texture
-      cache's budget at 128 MiB, as the soak's setup clicked through the logo. Its log ends at "movie stopped
-      LOGO.MP4", where a good run's next line is "movie started MVE001.MP4". Fifteen more starts of that package
-      reached the title and three complete runs finished. The budget had not acted by then: the cache held 37
-      to 56 MiB at most and trimmed nothing.
-    - Between the two log lines are the stop of one movie's decoder and the start of the next
-      (`engine/Ome.Engine/Natives/Movies.Playback.cs`, `engine/Ome.Engine.Frontend/FfmpegMovieDecoder.cs`). The
-      cause is not known.
-    - Done when it recurs with a dump or an exit code and is fixed, or the notes' §7 routes run without it.
-  - **One release exit ended with an access violation** (2026-12-05, the notes' §2.10): a heap walk run of the
-    package with the pool and the BGM fix, stopped in the middle of a fight after Frida had attached three times,
-    exited with `0xC0000005` after its clean shutdown line, with no crash report. Six more stops at the same
-    place exited 0, four of that package and two of the pool's, with and without Frida.
-    - Done when it recurs with a dump and is fixed, or the notes' §7 routes run without it.
   - **Vulkan's 32 MB blocks are texture memory, charged in steps** (2026-12-05, the notes' §2.8; scratch Godot
     projects, the port not run). An empty Godot window holds 612 MiB on Vulkan, 351 on Direct3D 12 and 310 on OpenGL.
     On Vulkan the textures' total is charged at 96, 224, 480 or 736 MiB over that, and the first fight's 256 MB is
