@@ -19,6 +19,8 @@ public sealed class ByteBudgetCache<TKey, TValue> where TKey : notnull
     private readonly Action<TKey, TValue>? _dropped;
     private long _clock;
     private long _frameStart = long.MaxValue;
+    private long _bytesPeak;
+    private long _frameBytesPeak;
 
     /// <param name="budgetBytes">The bytes <see cref="Trim"/> brings the cache back to.</param>
     /// <param name="dropped">Called for each entry the cache drops (trimmed, removed or cleared), to release what it
@@ -40,16 +42,38 @@ public sealed class ByteBudgetCache<TKey, TValue> where TKey : notnull
     /// <summary>The entries <see cref="Trim"/> has dropped since the cache was made.</summary>
     public long Trimmed { get; private set; }
 
+    /// <summary>The bytes of the entries <see cref="Trim"/> has dropped since the cache was made.</summary>
+    public long TrimmedBytes { get; private set; }
+
+    /// <summary>The bytes of the entries used since the last <see cref="BeginFrame"/>: what <see cref="Trim"/> keeps
+    /// whatever the budget is. 0 without a frame.</summary>
+    public long FrameBytes { get; private set; }
+
+    /// <summary>The most <see cref="Bytes"/> and <see cref="FrameBytes"/> have been since the last call (or since the
+    /// cache was made), which starts the next span from what they are now. The first tells how far past its budget
+    /// the cache went between two trims, the second what one frame needed at most.</summary>
+    public (long Bytes, long FrameBytes) TakePeaks()
+    {
+        var peaks = (_bytesPeak, _frameBytesPeak);
+        _bytesPeak = Bytes;
+        _frameBytesPeak = FrameBytes;
+        return peaks;
+    }
+
     /// <summary>Marks the start of a frame: the entries used from now on are the frame's, which <see cref="Trim"/>
     /// keeps.</summary>
-    public void BeginFrame() => _frameStart = _clock + 1;
+    public void BeginFrame()
+    {
+        _frameStart = _clock + 1;
+        FrameBytes = 0;
+    }
 
     /// <summary>The entry under <paramref name="key"/>, which now counts as just used.</summary>
     public bool TryGet(TKey key, out TValue value)
     {
         if (_entries.TryGetValue(key, out Entry? entry))
         {
-            entry.LastUse = ++_clock;
+            Use(entry);
             value = entry.Value;
             return true;
         }
@@ -64,14 +88,31 @@ public sealed class ByteBudgetCache<TKey, TValue> where TKey : notnull
         ArgumentOutOfRangeException.ThrowIfNegative(bytes);
         if (_entries.TryGetValue(key, out Entry? entry))
         {
+            if (entry.LastUse >= _frameStart) FrameBytes -= entry.Bytes;
             Bytes += bytes - entry.Bytes;
             entry.Value = value;
             entry.Bytes = bytes;
-            entry.LastUse = ++_clock;
-            return;
+            // Before the frame's start, so that Use counts the new size as the frame's.
+            entry.LastUse = long.MinValue;
         }
-        _entries[key] = new Entry(value, bytes, ++_clock);
-        Bytes += bytes;
+        else
+        {
+            entry = new Entry(value, bytes, long.MinValue);
+            _entries[key] = entry;
+            Bytes += bytes;
+        }
+        Use(entry);
+        if (Bytes > _bytesPeak) _bytesPeak = Bytes;
+    }
+
+    // The entry counts as just used, and as the frame's if a frame has begun.
+    private void Use(Entry entry)
+    {
+        bool wasTheFrames = entry.LastUse >= _frameStart;
+        entry.LastUse = ++_clock;
+        if (wasTheFrames || entry.LastUse < _frameStart) return;
+        FrameBytes += entry.Bytes;
+        if (FrameBytes > _frameBytesPeak) _frameBytesPeak = FrameBytes;
     }
 
     public void Remove(TKey key)
@@ -102,12 +143,14 @@ public sealed class ByteBudgetCache<TKey, TValue> where TKey : notnull
             _entries.Remove(key);
             Drop(key, entry);
             Trimmed++;
+            TrimmedBytes += entry.Bytes;
         }
     }
 
     private void Drop(TKey key, Entry entry)
     {
         Bytes -= entry.Bytes;
+        if (entry.LastUse >= _frameStart) FrameBytes -= entry.Bytes;
         _dropped?.Invoke(key, entry.Value);
     }
 }

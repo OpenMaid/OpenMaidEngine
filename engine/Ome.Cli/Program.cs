@@ -977,7 +977,7 @@ sealed class AudioTrace(ResourceMap res, int bgmChannel) : IAudioAssets, IAudioD
     private readonly Queue<AudioChannelEnded> _ended = new();
     public List<(string Kind, long Id, string Resolved)> Events { get; } = new();
 
-    public AudioClip? Bgm(long trackId)                 // BGM: direct name, not the manifest
+    public AudioSource? Bgm(long trackId)               // BGM: direct name, not the manifest
     {
         var entry = res.ResolveBgm(trackId);
         Events.Add(("play-bgm", trackId, entry != null ? $"{entry.Archive} {entry.Name}" : $"BGM{trackId:D3}.OGG <missing>"));
@@ -994,6 +994,9 @@ sealed class AudioTrace(ResourceMap res, int bgmChannel) : IAudioAssets, IAudioD
     public AudioClip? SoundEffect(long resourceId) => null;
 
     public void Load(int channel, AudioBus bus, AudioClip clip) { }
+    public void LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound) { }
+    public void LoadKept(int channel, AudioBus bus, int sound) { }
+    public void Forget(int sound) { }
 
     public void Play(int channel, bool loop, float volumeDb, int playId)
     {

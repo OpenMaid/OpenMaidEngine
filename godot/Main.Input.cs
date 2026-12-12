@@ -54,7 +54,7 @@ public partial class Main
         if (e is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.F2)
         {
             _locatorHudVisible = !_locatorHudVisible;
-            _locatorHud.Visible = _locatorHudVisible;
+            ShowOverlay(_locatorHud, _locatorHudVisible);
             if (_locatorHudVisible) _locatorHud.Text = _locator.CurrentDisplay;
             return;
         }
@@ -165,7 +165,7 @@ public partial class Main
         DisplayServer.ClipboardSet(line);
         GD.Print($"[pictures] {line}");
         _locatorHudVisible = true;
-        _locatorHud.Visible = true;
+        ShowOverlay(_locatorHud, true);
         _locatorHud.Text = _locator.CurrentDisplay + " · copied\n"
                            + (answered ? PictureOnScreen.Describe(pictures, perLine: 6) : list);
     }
@@ -180,7 +180,7 @@ public partial class Main
         }
         if (!TryGetTitleDebugFrame(out var frame, out string reason))
         {
-            _status.Text = reason;
+            SetStatus(reason);
             GD.Print($"[debug-launcher] unavailable: {reason}");
             return;
         }

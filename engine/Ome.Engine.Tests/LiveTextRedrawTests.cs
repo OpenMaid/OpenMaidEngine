@@ -131,7 +131,7 @@ public class LiveTextRedrawTests
         Assert.Equal(new[] { "あい", "う" }, records.Select(record => record.Text));
         int surface = vm.TextHistory.GetLayoutObjectBinding(1).SourceSurfaceSlot;
         AdvTextHistoryRect first = records[0].Rect;
-        RgbaImage before = Assert.IsType<RgbaImage>(graphics.SurfacePixels(surface));
+        RgbaImage before = Assert.IsType<RgbaImage>(FrameView(graphics, surface));
         Assert.Equal((0xff, 0x00, 0x00), PixelAt(graphics, surface, first.Left + 4, first.Top + 8));
 
         text.SetTextAntialias(false);
@@ -162,7 +162,7 @@ public class LiveTextRedrawTests
         (VirtualMachine vm, Graphics graphics, TextManager text) = Shown(EngineBuilds.Age445D.Rules.Text);
         int surface = vm.TextHistory.GetLayoutObjectBinding(1).SourceSurfaceSlot;
         vm.Gfx.EraseRange(100, 64);
-        RgbaImage before = Assert.IsType<RgbaImage>(graphics.SurfacePixels(surface));
+        RgbaImage before = Assert.IsType<RgbaImage>(FrameView(graphics, surface));
 
         text.SetTextAntialias(false);
 
@@ -198,7 +198,7 @@ public class LiveTextRedrawTests
             int surface = 0x15;   // layout 1's
             waits.AtWait = () =>
             {
-                before = drawn!.SurfacePixels(surface);
+                before = FrameView(drawn!, surface);
                 Assert.True(shell.SwitchScreenMode(windowed: false, "the test"));
             };
             var shown = Shown(EngineBuilds.Age445D.Rules.Text, then: [(0x72, [I(0)])], waits: waits, shell: shell,
@@ -220,7 +220,7 @@ public class LiveTextRedrawTests
         // 4.24J's text_set_antialias_enabled@0x4137e0 only empties the glyph caches.
         (VirtualMachine vm, Graphics graphics, TextManager text) = Shown(EngineBuilds.Age424J.Rules.Text);
         int surface = vm.TextHistory.GetLayoutObjectBinding(1).SourceSurfaceSlot;
-        RgbaImage before = Assert.IsType<RgbaImage>(graphics.SurfacePixels(surface));
+        RgbaImage before = Assert.IsType<RgbaImage>(FrameView(graphics, surface));
 
         text.SetTextAntialias(false);
 
@@ -236,7 +236,7 @@ public class LiveTextRedrawTests
         (VirtualMachine vm, Graphics graphics, TextManager text) = Shown(rules, reset: true);
         Assert.Empty(vm.TextHistory.GetLiveRecords(1));
         int surface = vm.TextHistory.GetLayoutObjectBinding(1).SourceSurfaceSlot;
-        RgbaImage? before = graphics.SurfacePixels(surface);
+        RgbaImage? before = FrameView(graphics, surface);
 
         text.SetTextAntialias(false);
 
@@ -245,4 +245,8 @@ public class LiveTextRedrawTests
         else Assert.All(Assert.IsType<RgbaImage>(after).Pixels, value => Assert.Equal(0, value));
         Assert.Null(vm.Gfx.TryGet(100));
     }
+
+    // The surface's pixels as a frame takes them: handed out, so a redraw publishes others while a frame may hold these
+    // (Graphics.WritableSurfacePixels), and the same instance means nothing was drawn.
+    private static RgbaImage? FrameView(Graphics graphics, int surface) => graphics.ResolveSurfaceTexture(surface, 0)?.Image;
 }

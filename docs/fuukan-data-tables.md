@@ -777,8 +777,9 @@ Capacity 100 tracks of 4 cells, `G[0x1a1387 + 4 × track + k]`; the layers write
 | `G[0x1a1387]` | 4 | column 1 91000..266000, column 2 300..122000, column 3 80000..166000 | 234 scripts and INIT2: columns 0 and 1 go to op 0x35c, columns 2, 3 and −1 to op 0x35d, before the BGM `G[0x1a1386]` restarts (`INIT2@0x4ca`..`0x54b`, `SC0000@0x132c`..`0x135d`, `ROOM@0x107`..`0x13f`) |
 
 INIT2 takes the playing track (`INIT2@0x4a5`..`0x4a9`); an append's track (a high byte set) reads row
-(track & 0xffffff) + 60 (`INIT2@0x4bc`..`0x4c3`), which is where `$2$` writes. The values look like positions, but
-what 0x35c and 0x35d do is not decoded: `vm-map/opcodes.toml` has them as compatibility stubs.
+(track & 0xffffff) + 60 (`INIT2@0x4bc`..`0x4c3`), which is where `$2$` writes. The values are milliseconds: columns
+0 and 1 are the track's first pass (op `0x35c`) and columns 2 and 3 its loop (op `0x35d`), decoded in
+`vm-map/opcodes.toml`.
 
 ### EUINIT (the extras room's guides)
 

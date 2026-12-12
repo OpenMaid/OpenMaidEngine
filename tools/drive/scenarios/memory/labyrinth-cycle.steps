@@ -1,0 +1,17 @@
+# The memory soak's cycle for 天結いラビリンスマイスター (tools/memory_soak.py): load slot 1 (the
+# prologue's fourth page) and step to page 5, the state the setup left. Runs on both targets.
+rclick adv.next
+wait-state script=MENU timeout=20
+wait 2
+click menu.load
+wait-state script=SAVE timeout=20
+wait 2
+click slot.1
+wait-state script=SBUNKI timeout=20
+wait 1.5
+click confirm.yes
+wait-state top=SN0000@0x1584 timeout=60
+wait 2
+click adv.next
+wait-state top=SN0000@0x17e3 timeout=30
+wait 1

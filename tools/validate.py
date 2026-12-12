@@ -54,6 +54,7 @@ CORE_TESTS = (
     "test_locate_page.py",
     "test_page_map_compare.py",
     "test_drive_core.py",
+    "test_memory_soak.py",
     "test_native_scratch.py",
     "test_text_geometry_compare.py",
     "test_compiler_census.py",

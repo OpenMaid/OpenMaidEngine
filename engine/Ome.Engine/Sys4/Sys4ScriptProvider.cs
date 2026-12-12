@@ -12,6 +12,9 @@ public sealed class Sys4ScriptProvider : IScriptProvider
     private readonly Dictionary<string, Script?> _nameCache = new(StringComparer.OrdinalIgnoreCase);
 
     public Sys4AssetCatalog Catalog { get; }
+    /// <summary>The scripts parsed this run, by id and by name, for the memory step (memory check notes §6): both
+    /// caches keep every script they have parsed.</summary>
+    public (int ById, int ByName) ParsedScripts => (_cache.Count, _nameCache.Count);
     public IReadOnlyList<string> ScriptNames => Catalog.ScriptNames;
     public IReadOnlyList<int> MountedAppendSelectors => Catalog.AppendPacks.Keys.ToArray();
 

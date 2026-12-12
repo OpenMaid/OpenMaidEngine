@@ -33,6 +33,47 @@ public class ReferenceRendererTests
     }
 
     [Fact]
+    public void AnImageIsToldByItselfNotByItsPixelArray()
+    {
+        // The engine uses a large pixel array again for a later image, so the array under an image says nothing about
+        // which image it is: a renderer that told images by their arrays would keep the earlier image's picture.
+        byte[] array = [10, 20, 30, 255];
+        var first = new RgbaImage(1, 1, array);
+        var source = new FrameImageSource(first);
+        Assert.True(source.Is(first));
+
+        array[0] = 40;
+        var second = new RgbaImage(1, 1, array);
+
+        Assert.False(source.Is(second));
+        Assert.False(default(FrameImageSource).Is(first));
+    }
+
+    [Fact]
+    public void AColorKeyedAssetInAnArrayUsedAgainIsPreparedAgain()
+    {
+        // The prepared copy of a colour-keyed asset is kept by the image it came from. A later image under the same
+        // asset id whose array is the earlier one's, used again, draws its own pixels.
+        byte[] array = [10, 20, 30, 255];
+        FrameDescription Keyed(RgbaImage pixels)
+        {
+            FrameDescription frame = OneStaticDraw(pixels);
+            frame.Items[0] = frame.Items[0] with { ColorKey = 0x00ff00, Blend = BlendKind.Alpha };
+            return frame;
+        }
+        var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(1, 1));
+        renderer.Draw(Keyed(new RgbaImage(1, 1, array)));
+        Assert.Equal([10, 20, 30, 255], renderer.Pixels[..4]);
+
+        array[0] = 40;
+        array[1] = 50;
+        array[2] = 60;
+        renderer.Draw(Keyed(new RgbaImage(1, 1, array)));
+
+        Assert.Equal([40, 50, 60, 255], renderer.Pixels[..4]);
+    }
+
+    [Fact]
     public void ASourceRectangleIsClippedToItsImageAsNativeClipsIt()
     {
         // gfx_object_blit_d3d9 (4.15D 0x469fa0): a left or top edge outside the surface moves onto it and the position

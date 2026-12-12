@@ -809,6 +809,641 @@ tools.
 Linux library. A Linux package is built with `tools/build-linux-x64.sh` on Linux or WSL, after
 `publish_engine.py --runtime linux-x64` there.
 
+## Memory use (measured 2026-12-04 and 2026-12-05)
+
+How much memory the port uses next to native AGE on the same route, and whether it grows. The method, the tools, the
+suspects and each run's account are in the memory check notes
+(`superpowers/specs/2026-12-04-memory-check-notes.md`); this section keeps the figures, one table per route. The
+user's bound (notes §12): an unmodded game's peak private bytes under 2 GiB, and its steady private bytes well under ten
+times native's. A modded game has no bound.
+
+**天結いラビリンスマイスター, load a save and step one page** (`tools/drive/scenarios/memory/labyrinth-*.steps`,
+`tools/memory_soak.py`). The setup ran, then 23 cycles, each followed by a reading; the figures below cover cycles 4 to 23.
+Each port reading followed a full compacting collection; native has no collector. The machine was Windows 10 with an RTX
+4080 SUPER. Native ran under the driver, so its figures include Frida's agent.
+
+| | Native AGE | Release, Vulkan | Release, Direct3D 12 | Debug run, Vulkan |
+|---|---|---|---|---|
+| Private bytes, steady | 225 to 247 MB | 1,184 to 1,192 MB | 862 MB | 1,190 MB |
+| Slope (median, per load) | -0.05 MB | +0.007 MB | — | -0.004 MB |
+| Working set | 165 to 169 MB | 800 to 808 MB | 633 MB | 859 MB |
+| Peak private bytes | 317 MB | 1,452 MB | 1,178 MB | 1,471 MB |
+| Managed heap, live (large objects) | — | 235 MB (211 MB) | 235 MB | 227 MB (203 MB) |
+| Handles; GDI objects | 811 to 819; 30 | 803 to 815; 37 | 666; 34 | 933 to 955; 40 |
+| Times native's private bytes | 1 | 4.8 to 5.3 | 3.5 to 3.8 | 4.8 to 5.3 |
+
+- The Direct3D 12 column ran four cycles, without warm-up, which is why it has no slope. A player selects that
+  driver with the launcher's Advanced switch "Start with Direct3D 12" (`graphics_api = "d3d12"`,
+  `superpowers/specs/2026-11-15-launcher-design.md`, §8.5) or Godot's `--rendering-driver d3d12` before the `--`.
+  Godot's default on Windows is Vulkan, and it stays the default: the user chose the player's pick over a new default
+  (2026-12-04).
+- An earlier native run of the same route, the notes' probe, held 177 MB. The cause of the difference is unknown.
+- **Without a forced collection the GC keeps more,** as a player's run does. The release with the trace sink's fixes, the
+  same setup and eight loads read without collecting: 1,420 to 1,637 MB private, 470 to 612 MB committed by the GC, and
+  a peak of 1,757 MB. One collection at the end brought it back to 1,197 MB. With `DOTNET_GCConserveMemory=5` the same
+  run read 1,307 to 1,544 MB, with a peak of 1,661 MB. `ConserveMemory=9` did more (below).
+- **A Debug run is no heavier than a release once collected.** The probe's 1.4 to 1.8 GB (the notes' §2) was the GC
+  not collecting, not the editor binary or the Debug build.
+- **Which driver is in use matters most.** At the same point, Vulkan's path had thirteen 32 MB private blocks (416 MB)
+  that Direct3D 12's had two of. A `VirtualQueryEx` walk read 1,153 MB of private commit on Vulkan, in 242
+  allocations, and 826 MB on Direct3D 12, in 133. The blocks are the NVIDIA driver's memory, mapped write-combined into
+  the process (below).
+- **What the managed heap holds:** pixels. On the large-object heap, a heap dump of the Debug run found seven arrays of
+  2000 x 2000 RGBA and seventeen of 1600 x 900 RGBA. Together they are the decoded image cache (122 MB, 23 images) and
+  the surfaces and render targets the scripts made (64 MB, which op `0x24a` counts as texture memory). Native keeps the
+  same pixels in Direct3D textures.
+
+**Where the release's memory goes** (the same route, Vulkan, after a collection; traced with Frida and a walk of the
+address space and Godot's heaps; what it means, and what would reduce it, is in the notes' §2.3). The traced run held
+1,187 MB private; the walk accounted for 1,154 to 1,163 MB.
+
+| Owner | MB | What it is |
+|---|---|---|
+| The GC heap | 237 to 246 | Pixels about 195: the decoded image cache 128, the surfaces the scripts made 67. Font files' bytes 18 (`YuGothR.ttc` 13, Noto 4.3). Every other managed object about 25 |
+| Graphics memory mapped write-combined | 449 to 451 | 14 allocations, most of them 32 MB, made by the NVIDIA driver (`nvoglv64`). Some are mapped through `Lock2`, the rest by the kernel |
+| Graphics memory mapped cached | about 62 | the same driver |
+| Godot's heap (MinGW's msvcrt `malloc`) | about 165 | 151 MB in use, in 168,000 blocks. Font files about 57: `YuGothR.ttc` 13.0 twice, `meiryo.ttc` 9.1 twice, `msgothic.ttc` 8.6, Noto 4.4. One block of 19 MB. About 90 of Godot's own |
+| The process heap | about 169 | One block of 51.2 MB, allocated during start-up from a DLL load in `user32` beside a file mapping, and never written: an injected overlay's hook most likely (RivaTuner's `RTSSHooks64.dll` was loaded). The rest, about 118, is drivers, system DLLs and the runtime |
+| The rest | about 70 | The GC's bookkeeping (4 MB committed), a 32 MB block from `KERNELBASE` the trace did not name, thread stacks |
+
+**One setting at a time** (the same route and release, one run each). Collected, 4 loads after the warm-up:
+
+| Run | Private MB | Write-combined MB (allocations) |
+|---|---|---|
+| Vulkan, Forward+ (the default) | 1,170 to 1,182 | 451 (14) |
+| Vulkan, Mobile | 1,139 to 1,152 | 403 (13) |
+| Vulkan, staging buffer 32 MB | 1,164 to 1,178 | 450 (14) |
+| Vulkan, worker pool of 4 threads | 1,167 to 1,179 | 449 (14) |
+| Vulkan, the port's software renderer | 1,033 to 1,043 | 319 (10) |
+| Direct3D 12, Forward+ | 851 to 863 | 293 (11) |
+| Direct3D 12, Mobile | 859 to 871 | 292 (11) |
+| Direct3D 12, worker pool of 4 threads | 838 to 855 | 295 (11) |
+| OpenGL, Compatibility | 860 to 869 | 281 (24) |
+
+- The worker pool's cap (`threading/worker_pool/max_threads`) and the staging buffer's size
+  (`rendering_device/staging_buffer/max_size_mb`) were set in an `override.cfg` beside `OME.exe`; neither changed
+  anything.
+- The software renderer is the port's `--render-backend software`.
+
+Without a forced collection, 8 loads in about 82 s, as a player's run:
+
+| Run | Private MB | Peak MB | GC committed MB | Full collections |
+|---|---|---|---|---|
+| Vulkan | 1,409 to 1,614 | 1,711 | 464 to 610 | 6 |
+| Vulkan, `DOTNET_GCConserveMemory=9` | 1,301 to 1,383 | 1,489 | 333 to 436 | 14 |
+| Vulkan, `DOTNET_GCHeapHardLimit` 640 MB | 1,342 to 1,697 | 1,756 | 396 to 552 | 5 |
+| Direct3D 12 | 1,067 to 1,432 | 1,551 | 436 to 705 | 5 |
+| Direct3D 12, `DOTNET_GCConserveMemory=9` | 971 to 1,049 | 1,152 | 331 to 418 | 14 |
+
+**After the reductions the user approved** (measured 2026-12-05; what each is, and what was dropped, in the notes'
+§2.4). The same route and machine, Vulkan. Each column is a run from a fresh start, read two ways:
+- collected: 10 loads, each read after `memory collect`, the first 2 left out;
+- a player's run: 8 loads read without a forced collection.
+
+Before is `ccfa9415`. After adds a surface copied at most once between hand-outs (`d56d115b`) and fonts held once
+(`156b5de0`). Where a cell lists several figures, each is a run.
+
+| | Release, before | Release, after | Debug run, before | Debug run, after |
+|---|---|---|---|---|
+| Collected: private MB | 1,177 | 1,154 | 1,194 | 1,173 |
+| Collected: peak MB | 1,474 | 1,546 | 1,454 | 1,633 |
+| Collected: managed live MB | 235 | 223 | 227 | 214 |
+| Managed allocation per load MB | 161.5 | 110.3 | 161.7 | 110.4 |
+| Godot's own heap MB (a Debug build's counter) | — | — | 131.3 | 122.9 |
+| Player: private MB, median | 1,525; 1,536; 1,533 | 1,681; 1,842; 1,545 | 1,569 | 1,828 |
+| Player: peak MB | 1,728; 1,799; 1,693 | 1,805; 2,139; 2,034 | 1,739 | 2,182 |
+| Player: GC committed, highest MB | 603; 677; 627 | 725; 958; 568 | 645 | 952 |
+| Player: full collections | 6; 6; 6 | 3; 2; 2 | 6 | 2 |
+| Write-combined MB (allocations) | 449 to 451 (14) | 448 to 451 (14) | 447 to 451 (14) | 448 to 451 (14) |
+
+- **Allocation fell by a third, and a player's peak rose.** With a third less garbage, the GC ran a full collection
+  half as often and let its heap grow larger in between: up to 958 MB committed, and one run peaked at 2,139 MB, past
+  the user's 2 GiB (the Debug run's at 2,182 MB). A collected run's peak, reached before its first collection, rose
+  too. Collected, nothing grew, and the steady figure fell by 21 to 23 MB: the fonts (below).
+- **With `DOTNET_GCConserveMemory=9` set** (the notes' reduction 2, not built), a player's run of the same release:
+
+| | Release, before | Release, after |
+|---|---|---|
+| Private MB, median | 1,334 | 1,340; 1,343 |
+| Peak MB | 1,475 | 1,444; 1,444 |
+| GC committed, highest MB | 409 | 395; 400 |
+| Full collections | 17 | 12; 13 |
+
+  The same memory as before, with about a quarter fewer full collections. So on this route the copy at most once pays
+  only beside that setting; alone it costs a player's peak. On a longer route with a battle it did not raise the peak
+  (the stutter check below).
+- **Textures made empty and filled by an update, dropped.** On the Debug run with the surface change, collected: 1,257
+  MB private and a 1,741 MB peak, against 1,194 and 1,454 before. Write-combined memory rose from 451 MB in 14
+  allocations to 513 MB in 15, and Godot's video memory from 201 to 221 MB. The 32 MB blocks stayed at 12, so they
+  are not the transfer workers' buffers. The change was not kept.
+- **The fonts.** On this route, which opens no dialog, they saved about 21 MB:
+  - 8.4 MB of Godot's heap, the overlays' font, now loaded when an overlay shows;
+  - 13 MB of the managed heap, the glyph rasterizer's copy of `YuGothR.ttc`.
+
+  The dialogs' fonts save more once a dialog opens. In himegari's Debug run, opening the 終了 dialog over the title
+  added 39.4 MB to Godot's heap before and 10.8 MB after, so the heap held 119.7 MB before and 82.4 MB after.
+  - Ten `FontFile`s given one file's bytes as a Variant took 0.5 MB, against 136.8 MB as ten `byte[]` (`YuGothR.ttc`,
+    13.7 MB; Godot's own counter, in a scratch project).
+  - Text drew the same, pixel for pixel, before and after: himegari's menu bar, its 終了 dialog and the locator
+    overlay, and tenmei's Direct2D text at the camp.
+
+**`ConserveMemory=9` and stutter** (measured 2026-12-05; how it was read and what it means in the notes' §2.5). A 2×2:
+the surface change (`d56d115b`) off or on, and `DOTNET_GCConserveMemory=9` off or on. Each cell ran three player's runs
+(no forced collection) on the release, then three on the Debug run. A run is one process from a fresh start, seeded
+with the labyrinth sweep's save:
+- the soak's setup and 8 loads, saving in slot 2;
+- stage 902 loaded from slot 1, then 4 cycles of a turn end, a fight (BTL, with its animation and movies) and a load.
+
+That is about 32,800 frames a run. The window was on a 100 Hz display, so a frame is due every 10 ms. `--perf-log`
+recorded each frame and each collection (`docs/tools-reference.md`, its GC and `turn_missed` columns). A frame's time
+is the difference of `now_ms`, since Godot smooths `delta_ms`. A hitch a collection made is a frame over 20 ms of which
+the pause covers at least half, or a frame turn the engine thread missed during a pause of 4 ms or more. Where a cell
+lists several figures, each is a run.
+
+The release:
+
+| | Surface change off | Off, `ConserveMemory=9` | Surface change on | On, `ConserveMemory=9` |
+|---|---|---|---|---|
+| Peak private MB | 3,073; 3,079; 2,448 | 1,989; 2,013; 2,005 | 2,849; 3,148; 2,365 | 2,030; 2,001; 2,011 |
+| GC committed, highest MB | 1,527; 1,534; 959 | 537; 553; 574 | 1,412; 1,523; 789 | 621; 519; 554 |
+| gen0 and gen1 collections a run | 50 | 56 | 22 | 22 |
+| gen2 collections in the background a run | 26 | 78 | 19 | 73 |
+| gen2 collections that block and compact a run | 0 | 4.7 | 0 | 1.0 |
+| Longest pause ms | 14.2 (gen1) | 41.7 (gen2) | 17.3 (gen1) | 27.5 (gen2) |
+| Pauses a run, total ms | 196 | 312 | 178 | 203 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 42 | 54 | 46 | 48 |
+| Frames over 33 ms a run | 35 | 41 | 36 | 36 |
+| Worst frame ms (each a load) | 491; 514; 493 | 492; 524; 469 | 505; 492; 824 | 485; 525; 494 |
+| Hitches a collection made, three runs | 1 | 6 | 2 | 4 |
+
+The Debug run:
+
+| | Surface change off | Off, `ConserveMemory=9` | Surface change on | On, `ConserveMemory=9` |
+|---|---|---|---|---|
+| Peak private MB | 3,356; 2,858; 2,955 | 2,024; 1,975; 2,047 | 3,022; 2,738; 3,036 | 2,035; 2,008; 2,001 |
+| GC committed, highest MB | 1,441; 1,322; 1,372 | 520; 521; 538 | 1,301; 1,034; 1,300 | 532; 512; 504 |
+| gen0 and gen1 collections a run | 51 | 49 | 23 | 22 |
+| gen2 collections in the background a run | 21 | 73 | 16 | 70 |
+| gen2 collections that block and compact a run | 0 | 4.3 | 0 | 1.7 |
+| Longest pause ms | 14.9 (gen1) | 42.0 (gen2) | 13.7 (gen1) | 48.3 (gen2) |
+| Pauses a run, total ms | 199 | 289 | 171 | 224 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 52 | 53 | 58 | 57 |
+| Frames over 33 ms a run | 39 | 41 | 40 | 40 |
+| Hitches a collection made, three runs | 1 | 6 | 0 | 3 |
+
+The hitches, each with the collection behind it and the frames it made:
+- Without the setting, 4 in twelve runs: a gen0 or gen1 of 9 to 13 ms, each one frame of 21, 21, 22 or 25 ms.
+- `ConserveMemory=9` without the surface change: 12 in six runs. Ten were gen2 collections that blocked and compacted,
+  of 17 to 42 ms: frames of 24 to 49 ms, or a missed turn and a frame of 20 to 33 ms. They fell in the field (47, 48
+  ms), on the load screen (49 ms), on pages (24, 31, 35 ms) and in battle (34 and 33 ms; 20 and 23 ms with missed
+  turns). Two were gen0 or gen1 collections that made missed turns.
+- `ConserveMemory=9` with the surface change: 7 in six runs. Six were gen2 collections that blocked and compacted, of
+  12 to 32 ms: frames of 22 to 37 ms. Three fell in the LOGO movie at the start, one on a page (29 ms) and two in
+  battle (32 and 33 ms). One gen1 of 4.6 ms made a missed turn in battle.
+
+What the tables say:
+- **Loads freeze the picture for 0.5 to 0.8 s in every cell.** They make almost all the frames over 20 ms, and every
+  frame over 100 ms. A collection inside a load is not seen, so p99 and those counts barely differ between the cells.
+- **Without the setting, a player would hardly see the GC.** Its gen0 and gen1 collections block for up to 17 ms, but
+  the main thread's work is 1 to 2 ms of each 10 ms frame. Most pauses end before the next frame is due. Three of
+  the twelve runs had one or two frames of 21 to 25 ms: one repeated frame at 100 Hz, one late frame at 60 Hz. The
+  background gen2s stopped the game for 7 ms at most and made no hitch.
+- **With it, a player would see a short hitch every few minutes.** It makes gen2 collections that block and compact,
+  of 6 to 48 ms. Of the 35 measured, 16 became a frame of 22 to 49 ms or a missed turn, two or three frames lost at 60
+  Hz; 3 fell inside a load, and 16 ended before the next frame was due. The hitches fell in the field, during a
+  battle's animation, on the load screen, on pages and in the LOGO movie.
+- **The surface change cuts them.** It allocates less, so the heap fragments less: 1.0 and 1.7 of those collections a
+  run against 4.7 and 4.3, and 7 hitches in six runs against 12. It halves the gen0 and gen1 collections too.
+- **The peak.** Without the setting, this route peaked at 2.4 to 3.4 GB, with or without the surface change. The GC
+  let its heap grow to 1.0 to 1.5 GB in the battle segment. With it, every run peaked at 2.0 GB, right at the user's
+  2 GiB bound. On this longer route the surface change did not raise the peak: 2.79 against 2.87 GB on the release
+  on average, the runs overlapping.
+- **One start crashed.** A release run with the surface change and the setting died 6 s in, during the LOGO movie. It
+  left nothing in Windows' application log and no error report, and its own log was overwritten by the next start.
+  Its rerun and the other 24 runs finished. The cause was found on 2026-12-12 and fixed: Godot's wave loader
+  read an options dictionary the collector had freed, in every package at about one start in sixty (the notes'
+  §2.12).
+
+**The collection at a load** (measured 2026-12-05; how it works and what it means in the notes' §2.6). The port runs
+a full, compacting collection (`GCCollectionMode.Aggressive`) at the first wait after the engine thread has run 150 ms
+or more without one, at most once in 5 s (`70563738`). The same route as the stutter check above, three player's runs a
+cell, the cells of one build: the surface change alone (`--no-load-collection`), the collection at a load, the surface
+change with `ConserveMemory=9`, and both. The last cell was added after the first runs. The memory figures are read
+at each cycle's end and the process's peak; "outside a load" leaves out the frames a load already froze.
+
+The release:
+
+| | Surface change alone | The collection at a load | `ConserveMemory=9` | Both |
+|---|---|---|---|---|
+| Peak private MB | 2,778; 2,677; 2,446 | 2,369; 2,369; 2,369 | 1,929; 1,979; 2,008 | 1,922; 1,954; 1,946 |
+| Peak in the soak MB | 1,923; 2,167; 1,729 | 1,407; 1,536; 1,497 | 1,479; 1,451; 1,487 | 1,387; 1,406; 1,390 |
+| Private at a battle cycle's end, highest MB | 2,621; 2,507; 2,291 | 1,704; 1,702; 1,699 | 1,773; 1,823; 1,853 | 1,688; 1,691; 1,691 |
+| Collections at a load a run | - | 14.7 | - | 15.0 |
+| Their time, median / longest ms | - | 28 / 89 | - | 19 / 35 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 | 2.7 | 3.3 |
+| gen2s in the background a run | 20 | 12 | 72 | 65 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 40 | 43 | 40 | 50 |
+| Frames over 33 ms a run | 35 | 36 | 35 | 38 |
+| A soak load's freeze, mean ms | 560 | 565 | 558 | 559 |
+| A field load's freeze, median ms | 493 | 471 | 498 | 489 |
+| Hitches a collection made outside a load, three runs | 1 | 5 | 5 | 11 |
+
+The Debug run:
+
+| | Surface change alone | The collection at a load | `ConserveMemory=9` | Both |
+|---|---|---|---|---|
+| Peak private MB | 3,264; 2,441; 2,823 | 2,387; 2,337; 2,343 | 2,008; 2,029; 2,012 | 1,943; 1,946; 1,940 |
+| Peak in the soak MB | 1,849; 1,687; 1,775 | 1,657; 1,741; 1,462 | 1,489; 1,437; 1,455 | 1,407; 1,407; 1,418 |
+| Private at a battle cycle's end, highest MB | 3,024; 2,285; 2,667 | 1,715; 1,708; 1,705 | 1,851; 1,872; 1,855 | 1,704; 1,702; 1,701 |
+| Collections at a load a run | - | 15.3 | - | 15.3 |
+| Their time, median / longest ms | - | 26 / 73 | - | 22 / 40 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 | 2.3 | 0 |
+| gen2s in the background a run | 18 | 10 | 70 | 63 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 51 | 54 | 58 | 61 |
+| Frames over 33 ms a run | 39 | 41 | 42 | 45 |
+| A soak load's freeze, mean ms | 610 | 618 | 604 | 611 |
+| A field load's freeze, median ms | 486 | 471 | 480 | 474 |
+| Hitches a collection made outside a load, three runs | 2 | 7 | 3 | 5 |
+
+What the tables say:
+- **The collection costs a load nothing a player sees.** It took 19 to 89 ms on the engine thread, but a soak load
+  froze only 1 to 8 ms longer than without it: 565 against 560 ms on the release, 618 against 610 ms on the Debug
+  run. It runs while the main thread is still busy with the load.
+- **It holds the soak, not the battles.** The soak peaked at 1.41 to 1.54 GB on the release, against 1.73 to 2.17 GB
+  with the surface change alone and near `ConserveMemory=9`'s 1.45 to 1.49 GB. The battle segment peaked at 2.34 to
+  2.39 GB in every run of both builds: the runtime ran no gen2 collection between two of its loads, and the battle's
+  large arrays took the heap from 347 to 978 MB before the next load's collection.
+- **With `ConserveMemory=9` too, the peak held at 1.92 to 1.96 GB,** the lowest of all. On the release the setting
+  still made 7 frames of 22 to 29 ms in three runs, six in the battles and one on a page. On the Debug run, beside the collection, it ran none
+  of its own compacting collections and made none; why the two builds differ was not looked into.
+- **The collection's own frames outside a load** fell where nothing moves: at LOGO's first frames (23 to 39 ms), on
+  the still save screen of a run's first save (25 to 50 ms), and once at the title on the Debug run (26 ms). It made
+  none during play.
+
+**The battle cycle's allocations and the battle state** (measured 2026-12-05; how each was read, and what it points
+at, in the notes' §2.7). The same route as the stutter check above: the soak, then battle cycles. Nothing was built.
+MB is MiB here, as in the tables above.
+
+Who allocates a battle cycle's managed memory. The Debug run with the collection at a load, one run traced with
+`dotnet-trace` (the GC's allocation ticks with stacks), the mean of cycles 2 to 4. The trace counted 633 MB a cycle
+against 628 MB by `total_allocated`: 469 MB in 650 large arrays (85,000 bytes and over) and 164 MB in small objects.
+
+| Owner (the call site) | MB a cycle | Share | In large arrays | Large arrays, bytes × count |
+|---|---|---|---|---|
+| Movie video frames (`FfmpegMovieSession.TryDecodeNextVideoFrame`) | 236.3 | 37.3% | 236.3 | 262,176 × 360; 921,632 × 110; 589,856 × 88 |
+| A BGM file read whole (`ResourceAudioAssets.Read` under `Audio.StartBgm`) | 169.3 | 26.7% | 169.2 | 54,867,256 × 3; 12,811,472 × 1 |
+| Live2D meshes lowered and uploaded (`GfxState.LowerLive2DCubism3Meshes` about 65, `GpuRetainedRenderer.BuildMesh` 8 to 10, `ResourceMap.ResolveLive2DFile` 5 to 6) | 82.3 | 13.0% | 0 | |
+| The save's load (the file, its decode, the records) | 32.0 | 5.1% | 26.9 | 7,765,560; 6,216,240; 6,216,232; 3,882,800 and ten smaller |
+| Surfaces created or blanked (`Graphics.CreateSurfacePixels`, `BlankSurfacePixels`) | 25.7 | 4.1% | 19.4 | 5,760,032 × 1; 921,632 × 5; 752,032 × 5; 589,856 × 5 and eight smaller |
+| Movie audio chunks | 17.8 | 2.8% | 0 | |
+| `--perf-log`'s own strings (the measurement; absent in play) | 16.7 | 2.6% | 0 | |
+| The VM and the opcode handlers | 12.8 | 2.0% | 2.1 | |
+| The frame snapshot and object state | 10.1 | 1.6% | 0 | |
+| Other audio, read and decode | 9.3 | 1.5% | 5.8 | |
+| Asset reads, other | 8.9 | 1.4% | 0 | |
+| Surfaces copied after a hand-out (`Graphics.CopyOf`) | 7.2 | 1.1% | 7.2 | 921,632 × 5; 589,856 × 5 |
+| Movie files read, text, other port code | 4.8 | 0.8% | 2.2 | |
+
+- The fight's movies: MVE002 (256 × 256, looping about 12 s, 360 frames), MVB021 (640 × 360, five plays, 110
+  frames), MVB107 and MVB204 (384 × 384, 88 frames), about 30 frames a second: 90.0 + 96.7 + 49.5 = 236.2 MB.
+- The BGM: the field's track (52.3 MB) is read when the fight ends and twice at the load; the fight's (12.2 MB) once.
+- The first battle cycle allocated 760 MB: the same, image decodes 68.5 MB (then cached) and the script memory's
+  dictionaries growing 26.6 MB.
+- A soak load allocated 117 MB: a 28.4 MB BGM file read twice 56.9, the save's load 22.7, surfaces created or
+  blanked 17.4, other audio 7.6.
+- The soak's setup allocated 1,449 MB in 45 s: movie frames 909 MB (LOGO at 1600 × 904, the opening at 800 × 450),
+  and 200 MB of `LinkedListNode<int>` in `LzssEncoder.AddPositions` at the first save.
+
+Where the battle state's memory is. The release (`windows-x64-loadgc`, Vulkan), one run with three stops; at each,
+the heaps walked from inside and the address space from outside. Private commit by owner, MB (allocations):
+
+| Owner | The ADV page (the soak's end) | The field (a battle cycle's end) | 6 s into the next fight | The field less the page |
+|---|---|---|---|---|
+| The GC's reservation | 271.4 | 416.0 | 626.5 | +144.6 |
+| Graphics memory mapped write-combined | 450.5 (14) | 707.2 (22) | 707.2 (22) | +256.7 |
+| Godot's heap (in use; free) | 198.7 (185.8; 9.7) | 229.9 (196.5; 44.9) | 195.1 (173.6; 15.6) | +31.2 |
+| The process heap | 169.5 | 172.5 | 172.5 | +3.0 |
+| 32 MB blocks that are not write-combined | 64.0 (2) | 64.0 (2) | 64.0 (2) | 0 |
+| The rest | 49.9 | 52.0 | 53.8 | +2.1 |
+| The walk's total | 1,204.0 | 1,641.5 | 1,819.0 | +437.5 |
+| Private bytes by the `memory` step | 1,248 | 1,687 | 1,829 | +439 |
+| Godot's texture memory; the renderer's GPU textures (entries) | 179; 142 (40) | 254; 213 (97) | 254; 213 (97) | +75; +71 (57) |
+| Decoded images (entries); surfaces | 122 (23); 64 | 201 (70); 78 | 201 (70); 100 | |
+
+- Not the GC's: 933 MB at the page, 1,226 MB in the field. Of the 293 MB between them, 256 MB is eight more 32 MB
+  write-combined blocks.
+- A second run sampled the address space every 0.25 s. All eight blocks appeared in one sample, 1.2 s after BTL
+  started in the first fight (448 to 704 MB), and none later. The only other step was at the title: 318 to 446 MB,
+  four blocks at once.
+- The BGM in Godot's heap: one block of 16-bit PCM a start, 34.9 MB for the field's track and 19.0 MB for the
+  page's. The field's stop held two of the field's, the page's stop three of the page's: one playing, the rest
+  dead until their finalizers run.
+- A battle cycle by the sampler (cycle 1), private commit = write-combined + the GC + the rest: the field 1,307 = 448 + 349
+  + 510; 1.2 s into BTL 1,741 = 704 + 506 + 531; the fight's end, as the field's BGM starts, 2,167 = 704 + 848 +
+  616 (the sampler's highest); the field's menu 2,053 = 704 + 857 + 492; after the load's collection 1,632 = 704 +
+  414 + 514. The process's own peak was 2,367 MB, at the load.
+- RivaTuner's `RTSSHooks64.dll` and `RTSSVkLayer64.dll` were loaded, as in the runs above.
+
+Native AGE on the same route (one run under the driver, the same steps, the sweep's save; its figures include
+Frida's agent), against the release:
+
+| | Native AGE | The release |
+|---|---|---|
+| Private at the ADV page, after each soak load | 229 to 242 MB | 1,231 to 1,248 MB |
+| Private in the field, after loading the battle's save | 194 MB | 1,354 MB |
+| Private at a battle cycle's end (four cycles) | 204, 207, 211, 211 MB | 1,682 to 1,704 MB |
+| Peak private in the soak | 322 MB | 1,407 to 1,536 MB |
+| Peak private over the route | 353 MB | 2,367 to 2,369 MB |
+| Times native: the page; a cycle's end; the peak | 1 | 5.1 to 5.4; 8.0 to 8.4; 6.7 |
+| Handles at each battle cycle's end | 882, 927, 974, 1,027 | |
+
+- An earlier native run of the soak alone read 225 to 227 MB at the page and a peak of 307 MB.
+- The release's figures are this section's runs and the table of the collection at a load above.
+
+**Godot's baseline per driver** (measured 2026-12-05; how it was read, and what it means, in the notes' §2.8). A
+scratch Godot project in GDScript, with none of the port's code, on the Godot 4.7 mono binary the Debug run uses, in a
+1600 x 900 window on the same machine. Private bytes in MiB, read from outside. A texture is 1600 x 900 RGBA, made from
+data and shown as a sprite: 5.5 MiB of pixels. Every figure holds the 51 MiB block an injected overlay most likely
+makes (above).
+
+| Scene | Vulkan, Forward+ | Vulkan, Mobile | Direct3D 12, Forward+ | Direct3D 12, Mobile | OpenGL, Compatibility |
+|---|---|---|---|---|---|
+| Empty | 612 | 587 | 351 | 297 | 310 |
+| 11 textures (60 MiB of pixels) | 725 | | 426 | | 398 |
+| 22 textures (121 MiB) | 840 | 781 | 484 | | 414 |
+| 44 textures (242 MiB) | 1,095 | 1,022 | 616 | | 546 |
+| 84 textures (461 MiB) | 1,357 | | 870 | | 801 |
+| 22 textures, a sub-viewport, `YuGothR.ttc` on a label | 868 | 793 | 520 | 495 | 468 |
+| 36 textures, a sub-viewport, the font | 1,136 | 1,053 | 587 | | 555 |
+
+- The port's memory outside the GC is 933 MB at the ADV page and 1,226 MB in the field after a fight (the battle
+  state's table above). An empty Godot window on Vulkan is two thirds of the first, and the scene of 22 textures, a
+  sub-viewport and the font nine tenths of it.
+- **Vulkan charges texture memory in steps.** Write-combined memory on Forward+, by the number of full-screen textures:
+
+| Textures | Godot's video memory MiB | Write-combined MiB (allocations) | Above the empty scene | Private MiB |
+|---|---|---|---|---|
+| none | 13 | 224 (7) | | 612 |
+| 4 to 12 | to 102 | 320 (10) | +96 | 712 |
+| 14 to 32 | 114 to 227 | 448 (14) | +224 | 840 |
+| 34 to 70 | 239 to 464 | 704 (22) | +480 | 1,097 |
+| 84 to 90 | 552 to 589 | 961 (30) | +736 | 1,356 |
+
+  - Only the total decides the step: fifteen 2048 x 1024 textures, eighty-eight 800 x 450 ones and 352 small ones
+    all read 448, and so did textures made twelve frames apart. Freeing all 44 gave back only the last step.
+  - These are the 32 MB write-combined blocks of the tables above: the port's ADV page has 447 to 451 MB in 14
+    allocations, and its field after the first fight 707 MB in 22.
+- **Direct3D 12 charges 1.0 to 1.25 MiB for a MiB of pixels,** in 64 MiB heaps, and gave everything back when the
+  textures were freed. **OpenGL charges about 1 MiB,** one allocation a texture, and gave little back.
+- **No project setting lowered the empty Vulkan scene** (610 to 616 against 612): the root viewport's `disable_3d`, a
+  frame queue of 1, a 64 KB staging block, smaller cluster and 2D batching buffers, rendering on its own thread,
+  dummy physics servers, the dummy audio driver, a worker pool of 4, no implicit Vulkan layers. Smaller atlases read
+  680 and the pipeline cache off 643. Mobile saves 25 MiB empty and 60 to 85 with textures.
+- **The rendering method and the driver are Godot's defaults, never set:** `godot/project.godot` names neither, and
+  its history never did. So a run is Forward+ on Vulkan, then Direct3D 12, then OpenGL 3, then ANGLE, as the start's
+  `[renderer]` line reports. Every pixel check so far ran that way on this machine: `reference-diff` runs windowed
+  and locally, and CI runs Godot headless, which draws nothing. Mobile, Direct3D 12 and OpenGL have these memory
+  figures and start-up checks, and no pixel comparison.
+
+**The pixel array pool** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.9). On
+`feature/pixel-buffers` the engine keeps the large pixel arrays it is done with and uses them again: a movie's
+frames, a surface's created, blanked and copied images, a mask movie's frame and capture. The same route as the
+collection at a load above, three player's runs a cell on the release, the cells taken in turn: `d27b3a73`'s package
+against a copy of it with the branch's `OME.dll`. The Debug run was not measured this time.
+
+| | Before (`d27b3a73`) | The pool |
+|---|---|---|
+| Peak private MB | 2,377; 2,381; 2,379 | 2,153; 2,137; 2,154 |
+| Peak in the soak MB | 1,490; 1,560; 1,423 | 1,406; 1,488; 1,504 |
+| Private at a battle cycle's end, highest MB | 1,695; 1,697; 1,687 | 1,708; 1,710; 1,707 |
+| Managed allocation a battle cycle, cycles 2 to 4 MB | 627; 626; 626 | 378; 378; 379 |
+| Managed allocation a soak load, loads 3 to 8 MB | 115; 115; 115 | 98; 98; 98 |
+| Managed allocation over the run MB | 6,317; 6,315; 6,317 | 4,264; 4,264; 4,263 |
+| Heap before a battle load's collection, mean (range) MB | 924 (905 to 979) | 684 (667 to 734) |
+| Heap before a soak load's collection, mean (range) MB | 375 (374 to 377) | 362 (361 to 364) |
+| Heap after a load's collection, median / highest MB | 260 / 414 | 263 / 425 |
+| Collections at a load a run | 14.0 | 15.0 |
+| Their time, median / longest ms | 25 / 79 | 24 / 64 |
+| The runtime's own gen2s that block and compact, a run | 0 | 0 |
+| gen2s in the background a run | 13.3 | 4.3 |
+| Collections of every generation a run | 44 | 36 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 45 | 45 |
+| Frames over 33 ms a run | 37 | 37 |
+| A soak load's freeze, mean ms | 576 | 571 |
+| A field load's freeze, median ms | 490 | 486 |
+| Hitches a collection made outside a load, three runs | 3 | 9 |
+| The pool over a run: rents / of them an array given back | - | 2,946 / 2,776 |
+| The pool holds at the run's end MB | - | 12 |
+
+What the table says:
+- **A battle cycle allocates 378 MB, against 627,** and the heap before a battle load's collection is 667 to 734 MB,
+  against 905 to 979. The movies' frames were 236 MB of a cycle (the attribution above).
+- **The peak fell by about 235 MB, to 2,137 to 2,154 MB,** and is still past 2 GiB. A BGM file read whole at each
+  start, 169 MB a cycle, is most of what still piles up between a battle's loads.
+- **The gen2 collections in the background fell from 13.3 to 4.3 a run.** Frame times and the loads' freezes did not
+  move.
+- **It holds 13 to 20 MB more at a battle cycle's end,** 12 MB of it in the pool.
+- **The hitches outside a load are not the pool's.** Three in each cell are the first save's (30 to 40 ms). With the
+  pool the start's collection at LOGO's first frames ran in all three runs (38 to 47 ms) and in none without: its
+  stretch read 159, 183 and 161 ms against a threshold of 150, and another agent's compile overlapped the start of
+  the 183 ms run. Three more are frames of 21 to 22 ms at a 12 ms gen1
+  collection in the field that runs once a battle cycle in both cells; without the pool none of its frames passed
+  20 ms.
+
+**The BGM fix** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.10). The audio device
+keeps a BGM track's decoded sound, two at most, and a start of a track whose sound is kept reads and decodes no
+file. The same route and runner as the pixel array pool above, three player's runs on the release: a copy of the
+pool's package with `OME.dll` published from `57388504`, which holds the pool and the fix. The first two columns
+are the pool's table. The pool alone was run once more between these runs as a check on drift, and read as its
+three earlier runs did: a peak of 2,154 MB, 379 MB a battle cycle, 98 MB a soak load, 1,707 MB at the last battle
+cycle's end. The Debug run was not measured.
+
+| | Before (`d27b3a73`) | The pool | The pool and the BGM fix |
+|---|---|---|---|
+| Peak private MB | 2,377; 2,381; 2,379 | 2,153; 2,137; 2,154 | 1,843; 1,800; 1,802 |
+| Peak in the soak MB | 1,490; 1,560; 1,423 | 1,406; 1,488; 1,504 | 1,418; 1,387; 1,403 |
+| Private at a battle cycle's end, highest MB | 1,695; 1,697; 1,687 | 1,708; 1,710; 1,707 | 1,578; 1,573; 1,575 |
+| Private at the soak's end MB | 1,247; 1,232; 1,227 | 1,228; 1,247; 1,249 | 1,171; 1,162; 1,175 |
+| Managed allocation a battle cycle, cycles 2 to 4 MB | 627; 626; 626 | 378; 378; 379 | 210; 210; 210 |
+| Managed allocation a soak load, loads 3 to 8 MB | 115; 115; 115 | 98; 98; 98 | 41; 41; 41 |
+| Managed allocation over the run MB | 6,317; 6,315; 6,317 | 4,264; 4,264; 4,263 | 3,097; 3,096; 3,095 |
+| Heap before a battle load's collection, mean (range) MB | 924 (905 to 979) | 684 (667 to 734) | 427 (394 to 525) |
+| Heap before a soak load's collection, mean (range) MB | 375 (374 to 377) | 362 (361 to 364) | 248 (247 to 250) |
+| Heap after a load's collection, median / highest MB | 260 / 414 | 263 / 425 | 208 / 320 |
+| Collections at a load a run | 14.0 | 15.0 | 14.7 |
+| Their time, median / longest ms | 25 / 79 | 24 / 64 | 16 / 74 |
+| gen2s in the background a run | 13.3 | 4.3 | 5.0 |
+| Collections of every generation a run | 44 | 36 | 37 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 |
+| Frames over 20 ms a run | 45 | 45 | 40 |
+| Frames over 33 ms a run | 37 | 37 | 21 |
+| A soak load's freeze, mean (range) ms | 576 (545 to 615) | 571 (536 to 647) | 291 (266 to 326) |
+| The first load of the field, its freeze ms | 918 to 999 | 910 to 946 | 705 to 756 |
+| A battle cycle's load, its frames over 50 ms, median ms | 486 | 485 | none in cycles 2 to 4; one of 52 to 78 in cycle 1 |
+| A freeze in the field after a fight, median ms (how many in three runs) | 240 (14) | 239 (15) | 78 (5) |
+| A freeze at a fight's start, median ms (how many in three runs) | 78 (13) | 74 (13) | 74 (5) |
+| Hitches a collection made outside a load, three runs | 3 | 9 | 36, of which 28 are the soak's and the battle cycles' loads' own collections |
+| The same by the corrected rule (the GPU texture cache's budget, below) | 0 | 3 | 3 |
+| BGM starts a battle cycle / a soak load | | | 4 / 2 |
+| BGM files read a battle cycle / a soak load | 4 / 2 (the attribution above) | | 0 / 0 |
+| BGM files read over the run; of them, read before | | | 4; 0 |
+| The sounds kept at a battle cycle's end: their files; decoded MB | | | 64.5; 47.1 |
+| The sounds kept at the soak's end: their files; decoded MB | | | 38.5; 25.7 |
+
+The BGM's blocks in Godot's heap, by the same three stops and walk as the battle state's table above. The release
+before both changes is that table's run; the pool alone was walked once and the fix's package three times, which
+agree to 0.6 MB (the first is shown):
+
+| Stop | Before | The pool | The pool and the BGM fix |
+|---|---|---|---|
+| The ADV page, after three soak loads | the page's track 19.0 MB × 3 | the page's × 2 | the page's × 1, the track before it 6.7 MB × 1 |
+| The field, a battle cycle's end | the field's track 34.9 MB × 2 | the field's × 2 | the field's × 1, the fight's 12.2 MB × 1 |
+| 6 s into the next fight | the fight's × 1 | the fight's × 1 | the fight's × 1, the field's × 1 |
+| Godot's and the process's heaps in use, at the three stops MB | 348.9; 360.9; 338.1 | 329.9; 360.9; 340.5 | 312.4; 336.7; 371.8 |
+
+What the tables say:
+- **The route's peak is 1,800 to 1,843 MB, against 2,137 to 2,154 with the pool alone and 2,377 to 2,381 before
+  both.** It is under 2 GiB for the first time without `ConserveMemory=9`. It is still reached in the first battle
+  cycle.
+- **A battle cycle allocates 210 MB, against 378,** and a soak load 41 against 98: the 169 MB and the 57 MB the
+  attribution gave the BGM files. No file is read in a battle cycle or a soak load; the run reads four, each once.
+- **The heap before a battle load's collection is 394 to 525 MB, against 667 to 734,** and after a load's collection
+  it is 208 MB at the median against 263. The second is not garbage: the audio native held the playing track's
+  file bytes (52.3 MB in the field, 28.4 MB at the page) and now holds none.
+- **A battle cycle's end holds 1,573 to 1,578 MB, against 1,707 to 1,710,** and the soak's end 1,162 to 1,175
+  against 1,228 to 1,249. Against native's 204 to 211 MB at a battle cycle's end that is 7.5 to 7.7 times.
+- **The dead blocks are gone, and a fight holds one more.** Each stop has one block a kept sound and none
+  waiting for a finalizer. During a fight the field's track stays kept, 34.9 MB that was freed before: against
+  the pool alone the heaps in use are 31 MB higher at that stop, and 18 and 24 MB lower at the other two.
+- **The loads' freezes are shorter,** because the front end no longer converts the track on its own thread at a
+  load or a start: a soak load 291 ms against 571, and a battle cycle's load no frame over 50 ms after the first
+  cycle against 485 ms. A freeze is a run of frames over 50 ms. The engine thread's own work at a battle cycle's
+  load, on the save screen, is 436 ms at the median against 480. The freezes of about 240 ms in the field after
+  every fight and of 52 to 81 ms at every fight's start are gone; five of 59 to 100 ms and five of 58 to 142 ms
+  are left there in three runs.
+- **The hitches outside a load rose from 9 to 36 by the same rule, and 28 of the 36 are the collection at a load
+  of the soak or of a battle cycle.** The rule calls a collection "at a load" when a frame over 100 ms or the save
+  screen's missed turns are within two frames of it. A load's collection used to fall inside the frame that
+  converted the BGM. Now it has a frame of its own, 4 to 10 ms after the load's last long frame at a soak load and
+  right after the save screen at a battle cycle's load:
+  - 16 at soak loads, frames of 21 to 38 ms at a collection of 10.6 to 28.3 ms (the other 8 soak loads' frames
+    were 14 to 20 ms);
+  - 12 at the battle cycles' loads: the first cycle's a frame of 52 to 78 ms at a collection of 45.3 to 73.5 ms,
+    the others frames of 22 to 31 ms at 20.2 to 23.8 ms;
+  - the other eight are the kinds the pool's runs had, and one more: 3 at the first save, as in every cell (frames
+    of 26 to 34 ms); the start's collection at LOGO's first frames in two runs of three (frames of 37 and 71 ms; the
+    pool's runs had it in three of three, its fourth run not); two frames of 23 ms at the field's 12 ms gen1
+    collection, as with the pool; and, new, one frame of 25 ms at a gen1 collection of 16.4 ms in a fight.
+  - By the corrected rule, which takes a load's own collection from the perf log's `load_collection` column, the
+    three cells have 0, 3 and 3: the fix added none. The cells under both rules are in the next block.
+
+**The GPU texture cache's budget** (measured 2026-12-05; what it is, and what the figures mean, in the notes'
+§2.11). The GPU renderer keeps the textures a frame does not use up to a budget, 256 MiB until `d62f60ba` and
+128 MiB since, and the Live2D masks' cache has 16 MiB of its own. The same route, runner and release as the BGM
+fix above. Sizes here are MiB of 1,048,576 bytes, the unit the tables above call MB.
+
+What one frame uses of the texture cache, and what the cache holds, from one run with the budget at 256 MiB (the
+`memory` step's `engine.gpu_textures`). Nothing was trimmed in it:
+
+| Where | The most one frame used, MiB | The cache holds, MiB (textures) |
+|---|---|---|
+| The title and the start screen | 72.8 | |
+| A soak load, at the page | 64.8 | 141.6 (40) |
+| The field | 44.6 | 155.8 (58) on arriving |
+| The action menu | 55.2 | |
+| A fight | 69.9 | 212.5 to 212.8 (97 to 98), from the first fight on |
+| A battle cycle's load | 56.8 | |
+
+Vulkan's step in that run, with the process's write-combined commit walked from outside every second: 450 MiB in
+14 allocations up to the first fight's start, where Godot's video memory was 244.0 MiB and the cache 174.7; 706
+MiB in 22 allocations 1.05 s later, with Godot's video memory at 270.8 and the cache at 200.7. Private bytes went
+from 1,369 to 1,689 MiB between the two.
+
+By budget. The control is the BGM fix's three runs. The four middle columns are one run each of a build that
+reads the budget from an environment variable (a patch over `1319178b`, not committed), with the walk every
+second. The last is three runs of the budget as committed, with one walk at each segment's end. The control's
+package ran once more before those three: a peak of 1,818 MiB, 1,584 at a battle cycle's end, 451 MiB in 14
+allocations at the soak's end and 707 in 22 at the battle's.
+
+| | The control, 256 MiB | 256 | 160 | 128 | 96 | 128 as committed |
+|---|---|---|---|---|---|---|
+| Runs | 3 | 1 | 1 | 1 | 1 | 3 |
+| Write-combined commit at the soak's end, MiB (allocations) | | 449 (14) | 451 (14) | 450 (14) | 451 (14) | 449 (14); 450 (14); 449 (14) |
+| Write-combined commit at the battle's end | | 705 (22) | 707 (22) | 450 (14) | 451 (14) | 450 (14); 450 (14); 449 (14) |
+| Peak private | 1,843; 1,800; 1,802 | 1,801 | 1,802 | 1,545 | 1,546 | 1,562; 1,572; 1,546 |
+| Private at a battle cycle's end, highest | 1,578; 1,573; 1,575 | 1,576 | 1,578 | 1,318 | 1,320 | 1,319; 1,320; 1,322 |
+| Private at the soak's end | 1,171; 1,162; 1,175 | 1,154 | 1,156 | 1,165 | 1,154 | 1,167; 1,155; 1,159 |
+| Godot's video memory at the soak's end / a battle cycle's end | 208 / 283 | 208 / 283 | 208 / 224 | 189 / 200 | 167 / 169 | 189 / 200 to 201 |
+| The cache there, MiB (textures) | 142 (40) / 213 (97) | 142 (40) / 213 (97) | 142 (40) / 159 (84) | 125 (37) / 126 (69) | 93 (29) / 96 (46) | 125 (37) / 126 (69 to 70) |
+| The most the cache held, soak / battle | | 142 / 213 | 142 / 184 | 140 / 152 | 106 / 114 | 135 to 140 / 152 |
+| The most one frame used, soak / battle | | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 | 72.8 / 69.9 |
+| Textures trimmed over the run (MiB) | | 0 | 13 (53) | 31 (94) | 206 (405) | 31; 31; 30 (94; 94; 88) |
+| Trimmed a battle cycle, cycles 2 to 4 (MiB) | | 0 | 0 | 0 | 48 (86) | 0 |
+| Textures made a battle cycle, cycles 2 to 4 (MiB) | | 23 (0.1) | 22 (0.1) | 21 (0.1) | 67 (86) | 21 to 23 (0.1 to 0.2) |
+| Of them, a static asset's made a second time | | 0 | 0 | 0 | 26 | 0 |
+| Textures updated in place a battle cycle (MiB) | | 619 (245) | 620 (245) | 617 (244) | 609 (239) | 619 to 620 (245) |
+| Textures made a soak load, loads 3 to 8 | | 0 | 0 | 0 | 0 | 0 |
+| Images decoded a battle cycle / a soak load | | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Frame time p50 / p99 ms | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 14 | 10 / 13 | 10 / 13 to 14 |
+| Frames over 20 ms / over 33 ms a run | 38; 44; 37 / 19; 23; 21 | 55 / 27 | 38 / 20 | 41 / 25 | 35 / 21 | 33; 29; 25 / 17; 17; 19 |
+| Of them outside loads | 17; 23; 16 / 7; 11; 8 | 32 / 15 | 14 / 8 | 20 / 13 | 11 / 8 | 11; 7; 7 / 5; 4; 6 |
+| Texture uploads over the run / their time ms | 3,096; 3,104; 3,101 / 246; 230; 230 | 3,098 / 224 | 3,099 / 233 | 3,089 / 217 | 3,208 / 249 | 3,104; 3,099; 3,098 / 220; 230; 219 |
+| The frame that makes the first fight's 8 textures: its upload time ms | 28.9; 14.1; 14.8 | 9.1 | 15.3 | 5.0 | 5.3 | 3.0; 3.5; 5.2 |
+| A soak load's freeze, median (range) ms | 295 (266 to 326) | 302 (295 to 306) | 276 (271 to 281) | 272 (270 to 298) | 277 (270 to 300) | 272 (267 to 277) |
+| A freeze at a fight's start, median ms (how many) | 74 (5) | 79 (2) | 74 (1) | 83 (2) | 74 (1) | 68 (3) |
+| Hitches a collection made outside a load, corrected rule | 3 (0; 2; 1) | 0 | 0 | 0 | 0 | 0 (0; 0; 0) |
+
+The hitches under both rules, three runs a cell. The first rule knows a load by a frame over 100 ms within two
+frames of the collection, or by the save screen's missed turns. The corrected rule also takes a load's own
+collection from the perf log's `load_collection` column:
+
+| | Before (`d27b3a73`) | The pool | The pool and the BGM fix | And 128 MiB |
+|---|---|---|---|---|
+| Hitches a collection made outside a load, first rule | 3 (1; 1; 1) | 9 (3; 4; 2) | 36 (11; 13; 12) | 31 (11; 12; 8) |
+| The same, corrected rule | 0 | 3 (1; 2; 0) | 3 (0; 2; 1) | 0 |
+| Frames over 20 ms outside loads | 21; 21; 24 | 22; 20; 19 | 17; 23; 16 | 11; 7; 7 |
+| Frames over 33 ms outside loads | 13; 15; 15 | 16; 13; 11 | 7; 11; 8 | 5; 4; 6 |
+
+What the tables say:
+- **No frame of the route uses more than 73 MiB of textures, and a fight's frame 70.** The cache held 213 MiB in
+  a fight because nothing had made it drop what the title, the pages and the field left.
+- **With 128 MiB the first fight no longer takes Vulkan's 256 MiB block:** 449 to 450 MiB write-combined in 14
+  allocations at the battle's end, in four runs of four, against 705 to 707 in 22. The route peaks at 1,546 to
+  1,572 MiB against 1,800 to 1,843, and a battle cycle's end holds 1,319 to 1,322 against 1,573 to 1,578. Against
+  native's 204 to 211 at a battle cycle's end that is 6.3 to 6.5 times. The soak's end did not move.
+- **160 MiB crossed.** The cache passed its budget inside the fight's first frames, to 184 MiB, before the frame's
+  trim. The block came, and stayed when the cache fell back to 159. So on this route the step lies between 175
+  and 184 MiB of cache.
+- **At 128 the trims are few and early:** 2 or 3 textures after the title, 4 on the way to the field, 24 in the
+  first battle cycle, which also makes 2 static assets' textures a second time. From the second battle cycle on
+  nothing is trimmed and no asset's texture is made again. The most the cache held was 152 MiB.
+- **96 MiB stays under the step too and pays every cycle:** 48 textures trimmed and 67 made, 86 MiB, each battle
+  cycle. That is 30 ms more upload time a run, and no frame showed it on this machine.
+- **No image was decoded again at any budget.** The decoded image cache held 201 MiB of its 256 and trimmed
+  nothing, so a texture made again cost an upload only. Managed allocation did not move either.
+- **No cost shows at 128.** The frame times, the long frames, the uploads and the loads' freezes are the
+  control's or under it. The frame that makes the first fight's textures uploads in 3 to 5 ms without the block's
+  arrival, and took 9 to 29 ms with it.
+- **By the corrected rule the hitches are 0, 3, 3 and 0.** The first rule's 3 before were the first save's
+  collection. Its 9 with the pool were those, the start's collection at LOGO in each run, and three gen1
+  collections of about 12 ms in the field, frames of 21 to 22 ms. Its 36 with the BGM fix were 33 loads' own and
+  three more: two of 12 ms in the field, frames of 23 ms, and one of 16.4 ms in a fight, a frame of 25 ms.
+- **One start died,** the first of the 128 MiB package, 6 s in: its log ends at the LOGO movie's stop, with no
+  error, and Windows logged nothing. It is the second such start (the stutter check's above was the first).
+  Fifteen more starts of that package reached the title, where the cache had held 37 to 56 MiB at most and
+  trimmed nothing, so the budget had not acted. The cause is the wave loader's, found and fixed on 2026-12-12
+  (the notes' §2.12).
+- **The pictures:** 16 shots of the route on the Debug run with the budget match the pool's at 256 MiB, four of
+  them pixel for pixel and the others as far as two runs of one build match (the notes' §2.11). Labyrinth has no
+  gate that compares the GPU renderer with the reference renderer; Himegari's passes.
+- **Not measured:** another game or route, the mask cache (empty on this route), another driver or GPU, the
+  Debug run's memory and frame times.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

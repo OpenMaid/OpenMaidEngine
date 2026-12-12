@@ -43,12 +43,35 @@ it; git history keeps the record.
     (`[native.keep_polling]`), and a port gate would need the same.
 
   Done when each case is driven natively and the port matches, or the case is shown unreachable in both games.
-- **One unexplained port crash on exit (2026-11-06).** A driven port exited with `0xC0000005` on `drive.py port
-  stop`. That session had switched to fullscreen and shown the top-edge strip. An injected click had then landed in
-  the side bar outside the canvas: the driver passed viewport coordinates as window coordinates, fixed the same day.
-  Seven later sessions exited 0. They covered stops in fullscreen and while windowed, and clicks in the side bars.
-  Windows logged no Application Error event, and the next start overwrote `godot.log`. Done when a crash recurs with
-  its log kept and is fixed, or after a period of driven runs without one.
+- **A port exit that ends with an access violation, rarely.** The process exits with `0xC0000005` after its log's
+  clean shutdown line, and Windows logs no Application Error event. The saves were written before each.
+  - **2026-11-06:** a driven port, on `drive.py port stop`. That session had switched to fullscreen and shown the
+    top-edge strip. An injected click had then landed in the side bar outside the canvas: the driver passed
+    viewport coordinates as window coordinates, fixed the same day. Seven later sessions exited 0, over stops in
+    fullscreen and while windowed and clicks in the side bars. The next start overwrote `godot.log`.
+  - **2026-12-05** (the memory check notes' §2.10): a release stopped in the middle of a fight, after Frida had
+    attached three times for heap walks. Six more stops at the same place exited 0, with and without Frida.
+  - **2026-12-12** (the notes' §2.12): two of 739 release starts of labyrinth that were stopped at the title, with
+    no Frida, of two packages; their logs are kept. None of 422 more exits under a debugger did, so there is no
+    stack. Those 422 are no evidence that it is gone: at 2 in 739, that many clean exits come 30% of the time.
+  - The start that died at the title was a different crash, found and fixed that day (§2.12). Whether its fix
+    touches this one is not known.
+  - Done when one is caught with its stack, as §2.12 caught the other, and fixed.
+- **Sound levels that were never set: what a new player sees (2026-12-12).** With `sound:Volume0` to `Volume3`
+  unset (`-1`), Kamidori's サウンド設定 page draws all four bars empty while the sound plays at full level. The user
+  saw it on the port, in a manual run whose data folder was a copy of a driver sandbox with the master set to `-1`
+  by hand.
+  - **The port matches native there.** Native AGE from the same state (the `volcheck` sandbox: the master at 0, the
+    others unset) draws the same empty bars, and op `0xc5` gives the script the stored `-1` on both
+    (`vm-map/opcodes.toml`). The memory check's branches do not touch these settings.
+  - **Not known: whether a real install ever has them unset.** `CONFIG.BIN` has an initialization that sets 10000,
+    6500, 5000 and 8000 (the registry's `0xc5` entry); when it runs was not read. The driver's sandboxes keep `-1`
+    through their runs, the master apart, which the driver sets.
+  - **Not checked: a profile the launcher makes.** Whether it starts with the levels unset, and what the 設定 panel
+    and the game's page then show.
+  - Done when a new profile's first start is compared on both targets, the page's bars and the levels heard, and the
+    port's matches native's or the difference is decided. Until then a data folder made for manual play gets its
+    levels set.
 - **Aspect mode: the unmodelled parts.** The mode-1 calibration of the primary and single-byte fonts, the in-cell
   placement and the surface-text draws are implemented (`engine-re.md`, "Aspect-mode font calibration", "Aspect-mode
   surface text"). Still missing:
@@ -416,7 +439,8 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   entry may expand past 1 MiB at over 200:1 (`PackageLimits`; loader spec §11). They were set before any real package
   existed, to admit a full voice or CG replacement and stop a decompression bomb, and the spec says to revisit them
   once real packages exist. Done when a package of that size has been built and loaded, with its link time and memory
-  noted, and the limits are kept or changed on that evidence.
+  noted, and the limits are kept or changed on that evidence. The memory check's `memory` drive step (Platform and
+  project) would read the memory.
 - **A dev mod that stops the title's idle opening movie.** Kamidori's title leaves for `OP.BIN` once its idle
   count `L[0x29]` passes 100 while sound channel `0xb` is silent (`TITLE@0xd7`..`0xf1`). Callback slot `0xa`
   (`label_254`), the slot `dispatch-joy-callbacks` runs when no action is held, adds one every other 50 ms mouse
@@ -500,7 +524,7 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   count hook reads `GC.GetAllocatedBytesForCurrentThread` and stops a call past an allowance, as the budget does, with
   the string functions that build a long string checking the length they would make. Done when a bound is built and
   measured against the base mods' largest delivery and a runaway handler, or the owner accepts the gap and spec §15's
-  successor says so.
+  successor says so. The memory check (Platform and project) would measure the base mods' Lua state over long runs.
 - **The link cache does not follow the text linker's scan of every script.** An entry records the base scripts its
   link read through `ModLinkBase.ReadScript` and is a miss when one changes (data patches plan §12.6), but the text
   linker scans `ModLinkBase.InstalledScripts`, every script of the install, to say which catalog entries reach no text
@@ -765,6 +789,162 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
 ## Platform and project
 
+- **The memory check (pre-1.0; the user added it to the list on 2026-12-04).** The user's bound (2026-12-04): an
+  unmodded game under 2 GiB, and well under ten times native's memory.
+  - **Measured (2026-12-04).** A release built locally was measured on 天結いラビリンスマイスター's save and load.
+    After a forced collection it was flat over 20 loads, at 1.19 GB private on Vulkan and 0.86 GB on Direct3D 12,
+    against native's 177 to 247 MB.
+  - **A player's run keeps more,** since the GC is not forced: up to 1.76 GB on Vulkan.
+  - **Fixed on `feature/memory-check`, with tests:** the only growth, two counts in the trace sink. That branch also
+    built the `memory` drive step and the soak runner, and turned on EventSource in a release.
+  - The figures are in `platform-portability.md`, "Memory use". The plan, the method, the suspects and the user's
+    answers are in `superpowers/specs/2026-12-04-memory-check-notes.md`.
+  - Done when:
+    - every route of the notes' §7 has been measured on both targets, with the long run at `speed 8`, and recorded;
+    - every growth found is fixed with a deterministic test, or accepted here.
+  - **Where it stands (2026-12-12).** Two branches hold the work, not merged: `feature/memory-check` and on it
+    `feature/pixel-buffers`.
+    - Before a merge: the user's decision. The user's listen is done (the BGM fix below).
+    - After it, by the user's word of that day: the notes' §7 routes with the counts (games with Ogg and xWMA
+      tracks and three tracks in turn among them, and a route that draws a Live2D mask, for the mask cache's
+      16 MiB), and Godot's other rendering methods and drivers (below).
+    - Found and not built, nothing planned: a trim of the texture cache before a frame's creates in place of
+      after its draw, the decoded image cache's budget, and the Live2D meshes' 82 MB of small objects a battle
+      cycle. Each is described below.
+  - **Direct3D 12 stays a choice, not the default** (the user, 2026-12-04). It saved about 330 MB on this NVIDIA card;
+    a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`. Vulkan's extra 32 MB
+    blocks are the driver's memory, mapped into the process.
+  - **Where the memory goes is traced** (the notes' §2.3). Managed objects other than pixels and fonts weigh about
+    25 MB; the rest is pixels, the driver's mapped memory, Godot's heap and the system's.
+  - **The reductions the user approved (1, 3 and 4) are built and measured** (2026-12-05, the notes' §2.4):
+    - a surface is copied at most once between hand-outs (`d56d115b`);
+    - each font file is held once, and the overlays' font is loaded when one first shows (`156b5de0`);
+    - the texture change was dropped: the 32 MB blocks did not move, and write-combined memory rose by 62 MB.
+  - **The surface change and `ConserveMemory=9` were measured for stutter** (2026-12-05, the notes' §2.5): a 2×2 on a
+    longer route, labyrinth's loads and then a battle, three player's runs a cell on the release and the Debug run.
+    - Without the setting, this route peaks at 2.4 to 3.4 GB with or without the surface change, past the 2 GiB
+      bound. The GC hardly shows: three runs of twelve had one or two frames of 21 to 25 ms from it.
+    - With it, every run holds 2.0 GB, but its gen2 collections that block and compact (6 to 48 ms) made about one
+      visible hitch a run, of 22 to 49 ms: 12 in six runs without the surface change, 7 with it.
+    - On this route the surface change did not raise the peak, and it halved the gen0 and gen1 collections. The
+      raised peak in the notes' §2.4 was on the soak alone.
+    - The user kept the surface change and asked for a compacting collection inside a load's freeze (2026-12-05).
+  - **The collection at a load is built and measured** (2026-12-05, the notes' §2.6; `70563738`, `665472e9`): a full,
+    compacting collection at the first wait after the engine thread ran 150 ms without one, at most once in 5 s.
+    - It added nothing measurable to a load's freeze and made no hitch during play. It held the soak at 1.41 to 1.54
+      GB.
+    - It does not hold the battles. A battle cycle runs about 45 s without a load, the runtime ran no gen2 collection
+      in it, and the route still peaked at 2,369 MB in every release run.
+    - With `ConserveMemory=9` too, the route peaked at 1.92 to 1.96 GB, the lowest of all. But the setting still made
+      one to three frames of 22 to 29 ms in each battle segment.
+    - Next, not built: a lower `ConserveMemory` level beside the collection (5 and 7; runs only), then a background
+      gen2 collection between loads once the heap has grown by about 200 MB (the notes' §2.6).
+    - Done when the user decides how the battles' peak is held, the choice is built and measured the same way, and
+      the collection is kept or reverted. The surface change and the collection are on `feature/memory-check`, not
+      merged. With the pixel array pool and the BGM fix below, this route peaks at 1,800 to 1,843 MB without the
+      setting.
+  - **The battle cycle is attributed** (2026-12-05, the notes' §2.7; nothing built). A cycle allocates 628 MB, 469 MB
+    of it large arrays that die before the next load:
+    - movie video frames 236 MB (a new array per decoded frame), a BGM file read whole at each start of a track
+      169 MB (the same 52 MB file three times a cycle), Live2D meshes 82 MB of small objects. The copy after a
+      hand-out is 7 MB.
+    - The battle state holds 290 MB more than the ADV page outside the GC's heap. 256 MB of it is graphics memory
+      the driver maps in one step, 1.2 s into the first fight, and keeps.
+    - Each BGM start also leaves a block of PCM in Godot's heap (35 MB for the field's track) that is freed only at
+      its C# wrapper's finalizer.
+    - Native on the same route: 204 to 211 MB at a battle cycle's end and a peak of 353 MB. The release is 8.0 to
+      8.4 times that at a cycle's end.
+    - **The BGM fix is built and measured** (2026-12-05, the notes' §2.10; `c99391a7` and its counts `57388504`,
+      on `feature/pixel-buffers` under and over the pool, not merged; the user approved it that day). A start of a
+      track whose decoded sound the device still keeps reads and decodes nothing, the device keeps two BGM sounds
+      and no file bytes, and a stream nothing holds is disposed at once.
+      - On the release, with the pool, a battle cycle allocates 210 MB against 378 and a soak load 41 against 98.
+        No start read a file twice on this route.
+      - The route peaks at 1,800 to 1,843 MB against 2,137 to 2,154: under 2 GiB without `ConserveMemory=9`. A
+        battle cycle's end holds 1,573 to 1,578 MB against 1,707 to 1,710.
+      - The loads' long frames are shorter: 291 ms against 571 at a soak load, none over 50 ms against 485 ms at a
+        battle cycle's load. A load's collection now shows as a frame of its own, 14 to 38 ms, and 52 to 78 ms at
+        the first battle cycle's load. It adds no hitch outside a load: 3 in three runs against the pool's 3, by
+        the rule the notes' §2.11 corrected.
+      - It costs a fight the field's track kept, 35 MB.
+      - Himegari's and labyrinth's gates pass with it. The listening began on 2026-12-12 (below).
+      - Done when the user has listened on a build that holds it and decides whether it is merged:
+        - a restart or not: a stage's track plays on through the units' actions in Himegari's dungeon (op `0xbf`
+          names the playing track), and starts from its beginning after a fight and after a load in labyrinth's
+          stage 902;
+        - a loop: a 封緘のグラセスタ track loops at the same place the first time and after another track has
+          played between (AGE 4.72's play range on a kept wave);
+        - a fade: 魔導巧殻's `SC0000@0x50ae` fades its track in from silence, a track faded out to nothing starts
+          at full level from its beginning, and the music dips under a voice and comes back over a second.
+        - Heard by the user (2026-12-12), the music sounding fine each time: Himegari's dungeon and labyrinth's
+          stage 902 on the release built from `731e1938`, and on the one built from `1129c148`
+          封緘のグラセスタ's title and loop and 魔導巧殻's opening, played through its fades. The listen is done;
+          the merge is the user's decision.
+        - 封緘のグラセスタ's title was silent in that listen (the user, 2026-12-12). Not the fix's doing, and
+          the same on develop: the title's track is an xWMA file, which decodes to a wave with no loop points,
+          and Godot ends a looping play between loop points left at 0 at once. So did every looping sound
+          effect and every looping track that plays with no play range, in any game. Fixed in `1129c148`: a
+          wave that loops with no play range loops its whole data, with a self-test check. The release
+          `windows-x64-waveloop` holds it, and the user heard the title's music on it that day. The gates pass
+          with it (`c31d579d`: the core level, and the full level for Himegari and labyrinth).
+      - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
+        switch on a release, the Debug run.
+    - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
+  - **The pixel array pool is built and measured** (2026-12-05, the notes' §2.9; on `feature/pixel-buffers`, from
+    `feature/memory-check`, not merged). The engine keeps the large pixel arrays it is done with and uses them
+    again: a movie's frames, a surface's created, blanked and copied images, a mask movie's frame and capture. It
+    is the reuse of the movies' frame buffers named above.
+    - On the release a battle cycle allocates 378 MB against 627, the heap before a battle load's collection is
+      684 MB against 924, and the route peaks at 2,137 to 2,154 MB against 2,377 to 2,381. The gen2 collections in
+      the background fell from 13 to 4 a run. Frame times and the loads' freezes did not move.
+    - Alone it is still past 2 GiB: most of what still piled up was the BGM files read whole. With the BGM fix
+      beside it the route peaks at 1,800 to 1,843 MB (the BGM fix above).
+    - No picture changed: Himegari's and labyrinth's runtime gates pass, and labyrinth's shots before and after
+      differ only where two runs of one build do.
+    - Not pooled: decoded images, a model's image, a Direct2D drawing's image, a transition's image.
+    - Done when the user decides whether it is merged.
+  - **Vulkan's 32 MB blocks are texture memory, charged in steps** (2026-12-05, the notes' §2.8; scratch Godot
+    projects, the port not run). An empty Godot window holds 612 MiB on Vulkan, 351 on Direct3D 12 and 310 on OpenGL.
+    On Vulkan the textures' total is charged at 96, 224, 480 or 736 MiB over that, and the first fight's 256 MB is
+    the step from 224 to 480. No project setting lowers it, and another front end is not worth pursuing now.
+    - **The GPU texture cache's budget is lowered and measured** (2026-12-05, the notes' §2.11; the counts
+      `1319178b` and the budget `d62f60ba`, a commit of its own, on `feature/pixel-buffers`, not merged). The
+      texture cache keeps 128 MiB between frames in place of 256, and the mask cache 16 MiB of its own in place
+      of 256.
+      - No frame of labyrinth's route uses more than 73 MiB of textures; the cache held 213 in a fight.
+      - With 128 MiB the first fight no longer takes the 256 MiB block. The route peaks at 1,546 to 1,572 MiB
+        against 1,800 to 1,843, and a battle cycle's end holds 1,319 to 1,322 against 1,573 to 1,578.
+      - 160 MiB still crossed. 96 stays under as 128 does and makes 86 MiB of textures again every battle cycle.
+      - No cost shows at 128: after the first battle cycle nothing is trimmed or made again, no image is
+        decoded again, and the frame times and the freezes are the control's.
+      - Himegari's and labyrinth's gates pass with it, the GPU renderer against the reference renderer among
+        Himegari's. Labyrinth has no such gate: 16 shots of its route with the budget match the pool's, as far
+        as two runs of one build match.
+      - Not measured:
+        - another game or route. A game whose scenes take turns between more than 128 MiB of textures would
+          upload them at each change;
+        - the mask cache, empty on this route: its 16 MiB is reasoned;
+        - Direct3D 12 and OpenGL, where it would save what it trims, up to 87 MiB here;
+        - a slow or an integrated GPU, and the Debug run;
+        - a frame that makes about 47 MiB or more over a full cache, which would still cross: the trim comes
+          after the draw.
+      - Done when the user decides whether it is merged, and the notes' §7 routes have run with the counts.
+  - **Godot's other rendering methods and drivers: an experiment for after the merge** (the user, 2026-12-12).
+    The port runs on Godot's defaults, Forward+ on Vulkan, which `project.godot` never set. The user wants the
+    other two methods tried, Mobile and Compatibility, and with Compatibility how different OpenGL is, as
+    Direct3D 12 was tried.
+    - Known: an empty window's 612, 351 and 310 MiB above (Forward+ on Vulkan, on Direct3D 12, and OpenGL);
+      Direct3D 12's 330 MB less on labyrinth's load cycle; Vulkan's steps. Mobile has never been run.
+    - No method or driver but the default has been compared pixel for pixel: `reference-diff` has only run
+      on Forward+ on Vulkan.
+    - To do: labyrinth's route, the soak and the battles, on Mobile and on Compatibility, measured as the
+      notes measure it (memory, frame times, the loads' freezes); the pictures against Forward+'s, by
+      `reference-diff` where a game has a scenario and by the route's shots; what the GPU renderer uses that
+      a method lacks.
+    - Done when those are measured and recorded in `platform-portability.md`, and the user decides whether
+      the default changes. Until then Forward+ on Vulkan stays.
+  - **The decoded image cache's budget** (256 MiB; 122 MiB used at this route's soak and 201 at its battle, nothing
+    trimmed) is left until more routes are measured.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,

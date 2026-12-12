@@ -300,7 +300,7 @@
   "advanced.failure-stop": "起動しない",
   "advanced.failure-skip": "その MOD なしで起動",
   "advanced.d3d12": "Direct3D 12 で起動",
-  "advanced.d3d12-help": "Windows。オーバーレイツールによる起動時のクラッシュを避けます。",
+  "advanced.d3d12-help": "Windows。起動時にクラッシュする場合（オーバーレイツールが原因のことがあります）や、メモリを多く使う場合にお試しください。",
   "advanced.diagnostics": "診断",
   "advanced.logs": "ログとレポート",
   "advanced.open-diagnostics": "診断フォルダーを開く",

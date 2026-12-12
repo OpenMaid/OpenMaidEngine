@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using Godot;
 using Ome.Engine.Devices;
@@ -14,6 +15,10 @@ using Ome.Engine.Persistence;
 /// <para>The contract of spec §6.2. Each command is deferred to the main thread, in the order sent, as the host's
 /// audio calls were before. Once a frame, before the engine thread is woken, a channel whose play ran out is reported
 /// ended.</para>
+/// <para>A stream is a Godot resource that Godot frees when nothing refers to it, and this code's reference lasts
+/// until the stream is disposed: left to the garbage collector, a BGM track's whole decoded sound waited in Godot's
+/// heap for a finalizer (memory check notes §2.7). So a stream is disposed here as soon as no channel holds it and the
+/// native keeps it no longer; a play that is still fading out in Godot's mixer holds it until it ends.</para>
 /// </summary>
 public partial class Main : IAudioDevice
 {
@@ -21,7 +26,22 @@ public partial class Main : IAudioDevice
     private readonly AudioStreamPlayer[] _audioChannels = new AudioStreamPlayer[AudioChannelCount];
     private readonly int[] _audioChannelPlayIds = new int[AudioChannelCount];   // main thread: the play each runs, 0 none
     private readonly string[] _audioChannelBuses = new string[AudioChannelCount];   // main thread: the bus of its load
+    // Main thread: the stream each channel's load gave its player, which the channel's next load or unload drops.
+    private readonly AudioStream?[] _audioChannelStreams = new AudioStream?[AudioChannelCount];
+    // Main thread: the sounds the native has the device keep (IAudioDevice.LoadAndKeep), by its number.
+    private readonly Dictionary<int, KeptAudioSound> _keptAudioSounds = new();
     private readonly ConcurrentQueue<AudioChannelEnded> _audioEnded = new();
+
+    /// <summary>A kept sound: the stream made of its clip (null for a clip that did not decode), the bytes it holds
+    /// (AudioStreamBytes), and a wave's loop points as the decode left them, which a play over a range changes on the
+    /// stream (ApplyPlayRange).</summary>
+    private sealed class KeptAudioSound(AudioStream? stream, long bytes)
+    {
+        public AudioStream? Stream { get; } = stream;
+        public long Bytes { get; } = bytes;
+        public int LoopBegin { get; } = (stream as AudioStreamWav)?.LoopBegin ?? 0;
+        public int LoopEnd { get; } = (stream as AudioStreamWav)?.LoopEnd ?? 0;
+    }
     private AudioMixerSettings _audioMixerSettings = null!;
     /// <summary>SYS4REG.INI, the save and settings native's (null without one: a self-test, read-only persistence).
     /// </summary>
@@ -39,6 +59,14 @@ public partial class Main : IAudioDevice
 
     void IAudioDevice.Load(int channel, AudioBus bus, AudioClip clip)
         => Callable.From(() => LoadAudioChannel(channel, bus, clip)).CallDeferred();
+
+    void IAudioDevice.LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound)
+        => Callable.From(() => LoadAndKeepAudioChannel(channel, bus, clip, sound)).CallDeferred();
+
+    void IAudioDevice.LoadKept(int channel, AudioBus bus, int sound)
+        => Callable.From(() => LoadKeptAudioChannel(channel, bus, sound)).CallDeferred();
+
+    void IAudioDevice.Forget(int sound) => Callable.From(() => ForgetAudioSound(sound)).CallDeferred();
 
     void IAudioDevice.SetEffect(int channel, Ome.Engine.Devices.AudioEffect effect)
         => Callable.From(() => SetAudioChannelEffect(channel, effect)).CallDeferred();
@@ -75,19 +103,112 @@ public partial class Main : IAudioDevice
     // metadata.
     private void LoadAudioChannel(int channel, AudioBus bus, AudioClip clip)
     {
+        if (AudioChannel(channel) == null) return;
+        PutOnAudioChannel(channel, bus, DecodeAudioClip(clip));
+    }
+
+    // The clip is decoded once, here, and the native's later loads of the sound name it by its number.
+    private void LoadAndKeepAudioChannel(int channel, AudioBus bus, AudioClip clip, int sound)
+    {
+        ForgetAudioSound(sound);   // the native gives a number to one sound; a number given twice keeps the later one
+        AudioStream? stream = DecodeAudioClip(clip);
+        var kept = new KeptAudioSound(stream, AudioStreamBytes(stream, clip));
+        _keptAudioSounds[sound] = kept;
+        PutOnAudioChannel(channel, bus, kept.Stream);
+    }
+
+    // The kept stream as its decode left it: a play over a range moved a wave's loop points, and a fresh decode would
+    // have the file's. A number that is not kept puts nothing on the channel, whose play then ends at once.
+    private void LoadKeptAudioChannel(int channel, AudioBus bus, int sound)
+    {
+        _keptAudioSounds.TryGetValue(sound, out KeptAudioSound? kept);
+        if (kept?.Stream is AudioStreamWav wav)
+        {
+            wav.LoopBegin = kept.LoopBegin;
+            wav.LoopEnd = kept.LoopEnd;
+        }
+        PutOnAudioChannel(channel, bus, kept?.Stream);
+    }
+
+    // The native keeps the sound no longer: its stream goes now, or when the channel that holds it drops it.
+    private void ForgetAudioSound(int sound)
+    {
+        if (_keptAudioSounds.Remove(sound, out KeptAudioSound? kept)) FreeUnusedAudioStream(kept.Stream);
+    }
+
+    private void PutOnAudioChannel(int channel, AudioBus bus, AudioStream? stream)
+    {
         if (AudioChannel(channel) is not { } player) return;
         _audioChannelPlayIds[channel] = 0;
         player.Stop();
-        player.Stream = null;
+        DropAudioChannelStream(channel);
         player.Bus = _audioChannelBuses[channel] = AudioBusName(bus);
+        player.Stream = stream;
+        _audioChannelStreams[channel] = stream;
+    }
+
+    // The channel lets go of its stream, which is freed unless something else still has it.
+    private void DropAudioChannelStream(int channel)
+    {
+        AudioStream? dropped = _audioChannelStreams[channel];
+        _audioChannelStreams[channel] = null;
+        _audioChannels[channel].Stream = null;
+        FreeUnusedAudioStream(dropped);
+    }
+
+    // Dispose a stream that no channel holds and that is no kept sound's, so that Godot frees its data once its last
+    // play has left the mixer, instead of when the garbage collector finds the wrapper.
+    private void FreeUnusedAudioStream(AudioStream? stream)
+    {
+        if (stream == null) return;
+        foreach (AudioStream? held in _audioChannelStreams)
+            if (ReferenceEquals(held, stream)) return;
+        foreach (KeptAudioSound kept in _keptAudioSounds.Values)
+            if (ReferenceEquals(kept.Stream, stream)) return;
+        stream.Dispose();
+    }
+
+    // A wave's load options, none. Godot's binding makes a new dictionary for a load that leaves them out, and nothing
+    // holds it across the call: a collection during the decode finalizes it, Godot's loader then reads its options out
+    // of freed memory, and the process dies of an access violation (about one release start in fifty, at the title's
+    // first sounds). This one lives as long as the process. Every wave load passes it.
+    private static readonly Godot.Collections.Dictionary NoWaveOptions = new();
+
+    private static AudioStreamWav? LoadWave(byte[] riff) => AudioStreamWav.LoadFromBuffer(riff, NoWaveOptions);
+
+    private static AudioStream? DecodeAudioClip(AudioClip clip)
+    {
         AudioStream? stream = clip.Encoding switch
         {
             AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
             AudioEncoding.Wma => DecodedWma(clip),
-            _ => AudioStreamWav.LoadFromBuffer(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
+            _ => LoadWave(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
         };
         if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
-        player.Stream = stream;
+        return stream;
+    }
+
+    // The bytes a decoded stream holds: a wave's samples as Godot keeps them, PCM of 8 or 16 bits whatever the file
+    // had, and otherwise the file's own bytes, which a Vorbis stream keeps as its packets.
+    private static long AudioStreamBytes(AudioStream? stream, AudioClip clip) => stream switch
+    {
+        null => 0,
+        AudioStreamWav { Format: AudioStreamWav.FormatEnum.Format8Bits or AudioStreamWav.FormatEnum.Format16Bits } wav
+            => (long)Math.Round(wav.GetLength() * wav.MixRate) * (wav.Stereo ? 2 : 1)
+               * (wav.Format == AudioStreamWav.FormatEnum.Format16Bits ? 2 : 1),
+        _ => clip.Bytes.Length,
+    };
+
+    /// <summary>The sounds the device keeps and the bytes their streams hold (diagnostics: the memory step). Main
+    /// thread.</summary>
+    private (int Sounds, long Bytes) KeptAudioSoundUse
+    {
+        get
+        {
+            long bytes = 0;
+            foreach (KeptAudioSound kept in _keptAudioSounds.Values) bytes += kept.Bytes;
+            return (_keptAudioSounds.Count, bytes);
+        }
     }
 
     // Godot reads no WMA: the project's FFmpeg library decodes the file whole to 16-bit PCM (AGE 4.72's xWMA voices and
@@ -124,12 +245,24 @@ public partial class Main : IAudioDevice
             case AudioStreamWav wav:
                 wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
                 if (range is { } over) fromSeconds = ApplyPlayRange(wav, over);
+                else if (loop) LoopWholeWave(wav);
                 break;
         }
         player.VolumeDb = volumeDb;
         player.StreamPaused = false;
         player.Play(fromSeconds);
         _audioChannelPlayIds[channel] = playId;
+    }
+
+    // A wave that loops with no play range loops its whole data, as native's looping plays do (DirectSound's looping
+    // buffer, XAudio2's whole buffer). Godot loops a wave between its loop points, and neither a file without loop
+    // points nor a decoded xWMA track has any: both stay at 0, and Godot ends a looping play between 0 and 0 at once,
+    // in silence (封緘のグラセスタ's title track, an xWMA file). A wave whose file gave it loop points keeps them.
+    private static void LoopWholeWave(AudioStreamWav wav)
+    {
+        if (wav.LoopEnd > wav.LoopBegin) return;
+        wav.LoopBegin = 0;
+        wav.LoopEnd = (int)Math.Round(wav.GetLength() * wav.MixRate);
     }
 
     // AGE 4.72's play range (xa2info_stream_begin_with_loop_points@0x53dbb0): the first pass starts at its start, and a
@@ -168,7 +301,7 @@ public partial class Main : IAudioDevice
         player.Stop();
         player.StreamPaused = false;
         if (!unload) return;
-        player.Stream = null;
+        DropAudioChannelStream(channel);
         if (_audioChannelBuses[channel] is { } bus) player.Bus = bus;
     }
 

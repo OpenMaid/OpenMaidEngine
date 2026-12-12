@@ -31,6 +31,26 @@ public sealed partial class Graphics
     public FrameDescription LowerFrame(long nowMs, PerformanceFrameLog? perf = null,
                                        Dictionary<long, string>? decisions = null)
     {
+        // The description used again here was the last reader of the pixel arrays that go back to the pool now, and
+        // the images resolved from here on are this description's (OwnedPixels, NoteResolved).
+        _pixels.BeginLowering();
+        _loweringFrame = true;
+        try
+        {
+            return LowerFrameDescription(nowMs, perf, decisions);
+        }
+        finally
+        {
+            _loweringFrame = false;
+        }
+    }
+
+    private bool _loweringFrame;   // LowerFrame is resolving images into its description
+    private int _rangeDraws;       // DrawObjectRange is drawing: what it resolves is read before it returns
+
+    private FrameDescription LowerFrameDescription(long nowMs, PerformanceFrameLog? perf,
+                                                   Dictionary<long, string>? decisions)
+    {
         // The images this frame resolves stay in the decoded-image cache past its budget; it trims at the end.
         _images.BeginFrame();
         int buffer = _nextFrame;
@@ -592,11 +612,20 @@ public sealed partial class Graphics
         if (destination.Width <= 0 || destination.Height <= 0
             || destination.Pixels.Length != checked(destination.Width * destination.Height * 4))
             return 0;
-        var items = new List<FrameItem>();
-        int lowered = LowerPublishedRange(visible, firstHandle, count, destination.Width, destination.Height, items,
-                                          sceneEffects, copyTarget, drawModels);
-        ReferenceRenderer.DrawItems(destination, items);
-        return lowered;
+        // The items live for this draw alone, so an image resolved for them is read before it returns.
+        _rangeDraws++;
+        try
+        {
+            var items = new List<FrameItem>();
+            int lowered = LowerPublishedRange(visible, firstHandle, count, destination.Width, destination.Height,
+                                              items, sceneEffects, copyTarget, drawModels);
+            ReferenceRenderer.DrawItems(destination, items);
+            return lowered;
+        }
+        finally
+        {
+            _rangeDraws--;
+        }
     }
 
     // ---- shared ----
@@ -648,7 +677,8 @@ public sealed partial class Graphics
             if (mesh.Mask is { } mask)
             {
                 // A channel is drawn once a lowering for each of its coverages, which a renderer may keep: a new image
-                // each frame, since a held frame may be drawn again.
+                // each frame, since a held frame may be drawn again. Its array is this frame's alone and goes back to
+                // the pool when the frame's description is used again.
                 coverages ??= new();
                 if (!coverages.TryGetValue((mask.Channel, mask.Inverted), out RgbaImage? coverage))
                 {
@@ -715,13 +745,14 @@ public sealed partial class Graphics
     {
         const int size = Live2DMaskChannel.Size;
         byte[] texels = _live2DMaskTexels;
-        var pixels = new byte[size * size * 4];
+        RgbaImage coverage = _pixels.NewForFrame(size, size);
+        byte[] pixels = coverage.Pixels;   // every byte is written below
         for (int i = 0; i < pixels.Length; i += 4)
         {
             pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
             pixels[i + 3] = inverted ? texels[i] : (byte)(255 - texels[i]);
         }
-        return new RgbaImage(size, size, pixels);
+        return coverage;
     }
 
     private static Affine2D ObjectMatrix(in RenderObject item)

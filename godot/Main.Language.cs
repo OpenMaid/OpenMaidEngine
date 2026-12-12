@@ -130,10 +130,11 @@ public partial class Main
     }
 
     /// <summary>The language assets of the selection's chain (spec §12). A switch takes effect when an asset is next
-    /// loaded, so the graphics native drops what it decoded, the GPU renderer what it uploaded, and the reference
-    /// renderers (the software backend's, reference-diff's shadow) what they prepared. A
-    /// frame lowered before the switch can still be drawn after it; the renderers prepare an asset again when its
-    /// decoded image changes, so that frame cannot leave the old file in their caches.</summary>
+    /// loaded, so the graphics native drops what it decoded, the audio native the BGM sounds the device keeps for a
+    /// later start, the GPU renderer what it uploaded, and the reference renderers (the software backend's,
+    /// reference-diff's shadow) what they prepared. A frame lowered before the switch can still be drawn after it; the
+    /// renderers prepare an asset again when its decoded image changes, so that frame cannot leave the old file in
+    /// their caches.</summary>
     private void SelectLanguageAssets(LanguageSelection selection, bool startup)
     {
         if (_languageAssets == null) return;
@@ -141,6 +142,7 @@ public partial class Main
         if (!startup)
         {
             if (_graphics is { } graphics) _waits.Invoke(graphics.ForgetDecodedImages);
+            if (_audio is { } audio) _waits.Invoke(audio.ForgetKeptSounds);
             _gpuRenderer?.ForgetStaticTextures();
             ForgetPreparedPixels();
         }

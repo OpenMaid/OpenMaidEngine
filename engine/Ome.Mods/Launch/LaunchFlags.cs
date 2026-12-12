@@ -73,6 +73,7 @@ public static class LaunchFlags
         new("--gfx-log", "FILE"),
         new("--timeline-log", "FILE"),
         new("--perf-log", "FILE"),
+        new("--no-load-collection"),
         new("--trace-histogram", "FILE"),
         new("--page-map", "FILE"),
         // Driving.

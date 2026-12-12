@@ -22,13 +22,14 @@ public sealed class ReferenceRenderer
     // front end, which avoids a read-back per item.
     private readonly byte[] _pixels;
     private byte[] _transitionSourcePixels = [];
-    // A static asset's pixels with its colour key baked in. Source: the decoded pixels the entry was prepared from,
+    // A static asset's pixels with its colour key baked in. Source: the decoded image the entry was prepared from,
     // held weakly so the cache does not keep an image the graphics native has let go. A static asset's decoded image is
     // one instance until the native drops it (past its budget, or a language switch), so another instance under the
-    // same key is that file decoded again, or the newer one.
-    private sealed record CachedPixels(int Width, int Height, byte[] Rgba, WeakReference<byte[]> Source)
+    // same key is that file decoded again, or the newer one. The image is the identity, not its pixel array
+    // (FrameImageSource).
+    private sealed record CachedPixels(int Width, int Height, byte[] Rgba, FrameImageSource Source)
     {
-        public bool IsFrom(byte[] pixels) => Source.TryGetTarget(out byte[]? source) && ReferenceEquals(source, pixels);
+        public bool IsFrom(RgbaImage image) => Source.Is(image);
     }
 
     /// <summary>The bytes of colour-keyed pixels the renderer keeps between frames.</summary>
@@ -219,11 +220,11 @@ public sealed class ReferenceRenderer
             return source;
         }
         var cacheKey = (assetId, colorKey);
-        if (!_pixelCache.TryGet(cacheKey, out var cached) || !cached.IsFrom(decoded.Pixels))
+        if (!_pixelCache.TryGet(cacheKey, out var cached) || !cached.IsFrom(decoded))
         {
             byte[] pixels = (byte[])decoded.Pixels.Clone();
             BakeColorKey(pixels, colorKey);
-            cached = new CachedPixels(decoded.Width, decoded.Height, pixels, new WeakReference<byte[]>(decoded.Pixels));
+            cached = new CachedPixels(decoded.Width, decoded.Height, pixels, new FrameImageSource(decoded));
             _pixelCache.Set(cacheKey, cached, pixels.LongLength);
         }
         width = cached.Width;

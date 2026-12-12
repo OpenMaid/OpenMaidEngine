@@ -742,6 +742,10 @@ STEPS = {
                  "lua [mod=ID] CODE             run a Lua chunk on the engine thread and report what it returns (the "
                  "rest of the line is the chunk, so no comment may follow it); mod=ID runs it in that mod's "
                  "environment, else in the console's own, which has maid.vm (port)", "lua"),
+    "memory": _spec(0, 1, "timeout", "memory [collect] [timeout=S]  the game process's memory, read from outside alike "
+                    "on both targets (working set, private bytes, virtual size, their peaks, handles, GDI and USER "
+                    "objects); the port adds its managed heap, Godot's monitors and the engine's caches, and with "
+                    "collect first runs a full compacting collection (native: its job's peak)", "memory"),
     "close": _spec(0, 0, "timeout", "close [timeout=S]             quit the game and end the session"),
 }
 NUMERIC_OPTIONS = {"hold", "timeout", "quiet", "threshold", "every", "tolerance"}
@@ -883,6 +887,8 @@ def _validate(step: Step) -> None:
         rand_seed(step.args[0])
     elif step.name == "model-time":
         model_time(step.args[0])
+    elif step.name == "memory" and step.args and step.args[0] != "collect":
+        raise DriveError(f"memory takes nothing or collect, got {step.args[0]!r}")
     elif step.name in ("expect", "wait-state"):
         condition_of(step)
         if "every" in step.options and "click" not in step.options:
@@ -1079,6 +1085,34 @@ def pid_created(pid: int) -> int | None:
     return windows().created(pid)
 
 
+def process_memory(pid: int) -> dict[str, int] | None:
+    """The memory step's process figures (memory check notes §4), in bytes, read from outside the process the same
+    way for either target, or None when the process cannot be read. Windows: working set, private bytes (the commit
+    charge) and virtual size, each with its peak, and the handle, GDI and USER object counts. Linux, from
+    /proc/<pid>/status: the resident set as the working set, anonymous resident memory and swap as private bytes,
+    virtual size, their peaks where the kernel keeps one, and the open descriptors as handles."""
+    if sys.platform == "win32":
+        return windows().memory(pid)
+    try:
+        status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    fields = {}
+    for line in status.splitlines():
+        name, _, value = line.partition(":")
+        parts = value.split()
+        if len(parts) == 2 and parts[1] == "kB":
+            fields[name] = int(parts[0]) * 1024
+    result = {"working_set": fields.get("VmRSS", 0), "peak_working_set": fields.get("VmHWM", 0),
+              "private": fields.get("RssAnon", 0) + fields.get("VmSwap", 0),
+              "virtual": fields.get("VmSize", 0), "peak_virtual": fields.get("VmPeak", 0)}
+    try:
+        result["handles"] = len(os.listdir(f"/proc/{pid}/fd"))
+    except OSError:
+        pass
+    return result
+
+
 def read_session(target: str, context: paths.ToolContext = paths.CONTEXT,
                  alive: Callable[[int], bool] = pid_alive,
                  created: Callable[[int], int | None] = pid_created) -> dict[str, Any] | None:
@@ -1264,6 +1298,14 @@ class Executor:
             if "mod" in options:
                 arguments["mod"] = options["mod"]
             return self.client.call("lua", timeout=timeout + REPLY_MARGIN_S, **arguments)
+        elif step.name == "memory":
+            # The target reports what only it can read; the process's own figures are read here, from outside, the
+            # same way for both targets (memory check notes §4), from the pid its hello names.
+            timeout = float(options.get("timeout", 60))
+            result = self.client.call("memory", timeout=timeout + REPLY_MARGIN_S, collect=bool(step.args),
+                                      timeout_ms=int(timeout * 1000))
+            pid = self.client.hello.get("game_pid")
+            return {**result, "process": process_memory(int(pid)) if pid else None}
         elif step.name == "close":
             timeout = float(options.get("timeout", 20))
             result = self.client.call("close", timeout=timeout + REPLY_MARGIN_S, timeout_ms=int(timeout * 1000))
@@ -1324,6 +1366,13 @@ def describe(result: dict[str, Any]) -> str:
     if "pictures" in result:
         details.append("pictures=" + (",".join(entry["name"] + (" (movie)" if entry.get("movie") else "")
                                                 for entry in result["pictures"]) or "none"))
+    if isinstance(result.get("process"), dict):
+        process = result["process"]
+        details.append("process=" + " ".join(f"{key}={process[key] / 2**20:.1f}MB" for key in
+                                             ("private", "working_set", "peak_private") if key in process))
+    if isinstance(result.get("managed"), dict):
+        details.append(f"managed_live={result['managed'].get('live', 0) / 2**20:.1f}MB "
+                       f"gc_committed={result['managed'].get('committed', 0) / 2**20:.1f}MB")
     lines = [f"{mark} {result.get('step', '')}  " + "  ".join(details)]
     lines += ["  " + describe_event(event) for event in result.get("events", [])]
     return "\n".join(lines)
@@ -1459,6 +1508,59 @@ class Windows:
             return self._created(process)
         finally:
             self.kernel32.CloseHandle(process)
+
+    def memory(self, pid: int) -> dict[str, int] | None:
+        """:func:`process_memory` on Windows: GetProcessMemoryInfo, the VM counters of NtQueryInformationProcess (for
+        the virtual size, which a 32-bit AGE.EXE without the large-address-aware flag keeps under 2 GiB),
+        GetProcessHandleCount and GetGuiResources. None when the process cannot be opened."""
+        ctypes, wintypes = self.ctypes, self.wintypes
+
+        class Counters(ctypes.Structure):           # PROCESS_MEMORY_COUNTERS_EX
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t),
+                        ("PrivateUsage", ctypes.c_size_t)]
+
+        class VmCounters(ctypes.Structure):         # VM_COUNTERS
+            _fields_ = [("PeakVirtualSize", ctypes.c_size_t), ("VirtualSize", ctypes.c_size_t),
+                        ("PageFaultCount", wintypes.ULONG), ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPagedPoolUsage", ctypes.c_size_t), ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t),
+                        ("PeakPagefileUsage", ctypes.c_size_t)]
+
+        kernel32 = self.kernel32
+        kernel32.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+        kernel32.GetProcessHandleCount.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        self.user32.GetGuiResources.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        ntdll = ctypes.WinDLL("ntdll")
+        ntdll.NtQueryInformationProcess.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.ULONG,
+                                                    ctypes.c_void_p]
+        # PROCESS_QUERY_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION; the limited right alone where the full one is
+        # refused.
+        process = kernel32.OpenProcess(0x1400, False, pid) or kernel32.OpenProcess(0x1000, False, pid)
+        if not process:
+            return None
+        try:
+            counters = Counters()
+            counters.cb = ctypes.sizeof(counters)
+            if not kernel32.K32GetProcessMemoryInfo(process, ctypes.byref(counters), counters.cb):
+                return None
+            result = {"working_set": counters.WorkingSetSize, "peak_working_set": counters.PeakWorkingSetSize,
+                      "private": counters.PrivateUsage, "peak_private": counters.PeakPagefileUsage}
+            vm = VmCounters()
+            if ntdll.NtQueryInformationProcess(process, 3, ctypes.byref(vm), ctypes.sizeof(vm), None) == 0:
+                result.update(virtual=vm.VirtualSize, peak_virtual=vm.PeakVirtualSize)
+            handles = wintypes.DWORD()
+            if kernel32.GetProcessHandleCount(process, ctypes.byref(handles)):
+                result["handles"] = handles.value
+            result["gdi_objects"] = self.user32.GetGuiResources(process, 0)
+            result["user_objects"] = self.user32.GetGuiResources(process, 1)
+            return result
+        finally:
+            kernel32.CloseHandle(process)
 
     def terminate(self, pid: int, created: int | None = None) -> bool:
         """Terminate pid. Given `created`, only the process created then: the time is checked on the handle that

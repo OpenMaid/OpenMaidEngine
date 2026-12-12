@@ -382,21 +382,7 @@ public partial class Main : Godot.Control
         _fpsHud.AddThemeColorOverride("font_outline_color", Colors.Black);
         _fpsHud.AddThemeConstantOverride("outline_size", 4);
 
-        // Best-effort CJK font for diagnostic/status UI. Gameplay text is always surface pixels.
-        foreach (var fp in new[] { "C:/Windows/Fonts/msgothic.ttc", "C:/Windows/Fonts/YuGothM.ttc",
-                                   "C:/Windows/Fonts/YuGothR.ttc", "C:/Windows/Fonts/meiryo.ttc" })
-        {
-            if (!System.IO.File.Exists(fp)) continue;
-            try
-            {
-                var ff = new FontFile { Data = System.IO.File.ReadAllBytes(fp) };
-                _status.AddThemeFontOverride("font", ff);
-                _locatorHud.AddThemeFontOverride("font", ff);
-                _fpsHud.AddThemeFontOverride("font", ff);
-                break;
-            }
-            catch { /* fall back to the default font */ }
-        }
+        if (_fpsHud.Visible) LoadHudFont();
 
         CreateAudioChannels();
         _audioOutputLatencySeconds = AudioServer.GetOutputLatency();
@@ -415,6 +401,7 @@ public partial class Main : Godot.Control
         string textBackend = "auto";                     // --text-backend auto|gdi|portable
         string? histFile = null;                         // --trace-histogram <file>: op/call-site execution counts of the REAL run
         string? pageMapPath = null;                      // --page-map <jsonl>: override default build/games/<game>/page-map-SCxxxx.jsonl
+        bool loadCollection = true;                      // --no-load-collection: no collection at a load (memory check notes §2.6)
         for (int i = 0; i < userArgs.Length; i++)
         {
             if (userArgs[i] == "--scene" && i + 1 < userArgs.Length) scene = userArgs[i + 1];
@@ -450,6 +437,7 @@ public partial class Main : Godot.Control
                 textBackend = userArgs[i + 1].ToLowerInvariant();
             if (userArgs[i] == "--trace-histogram" && i + 1 < userArgs.Length) histFile = userArgs[i + 1];
             if (userArgs[i] == "--page-map" && i + 1 < userArgs.Length) pageMapPath = userArgs[i + 1];
+            if (userArgs[i] == "--no-load-collection") loadCollection = false;
             if (userArgs[i] == "--seed" && i + 1 < userArgs.Length)
             {
                 var kv = userArgs[i + 1].Split('=');
@@ -579,7 +567,7 @@ public partial class Main : Godot.Control
             pageMapPath = DefaultPageMapPath(scene);
         _locator = PageLocatorState.Open(scene, _selftest ? null : pageMapPath, out string? pageMapWarning);
         if (pageMapWarning != null) GD.PushWarning($"[locator] {pageMapWarning}");
-        _locatorHud.Visible = _locatorHudVisible;
+        ShowOverlay(_locatorHud, _locatorHudVisible);
         var resources = scripts != null
             ? new ResourceMap(scripts.Catalog, trackedAssetStore, ReportAssetResolutionWarning,
                               assetOptions.AllowBmpAsAgf)
@@ -707,7 +695,8 @@ public partial class Main : Godot.Control
             PixelShaderLevel = Graphics.PixelShaderLevelFor(SettingsStore?.LoadInt("display", "PixelShader", -1) ?? -1),
             TextureBits = SettingsStore?.LoadInt("display", "TextureBit", 32) ?? 32,
         };
-        _movies = new Movies(_graphics, new ResourceMovieAssets(resources), new FfmpegMovieDecoderFactory(),
+        _movies = new Movies(_graphics, new ResourceMovieAssets(resources),
+                             new FfmpegMovieDecoderFactory(_graphics.PixelArrays),   // its frames' arrays are pooled
                              new GodotAudioStreamDevice(this, _audioOutputLatencySeconds),
                              _catalog.StartupSettings.DependMovieSound, timeline: _timeline,
                              print: message => GD.Print(message), streamVolumeDb: _audio.MovieStreamVolumeDb);
@@ -749,6 +738,11 @@ public partial class Main : Godot.Control
             WheelAdvanceBits = engineBuild.Rules.Input.WheelAdvanceBits,
             EffectSkipBits = engineBuild.Rules.Input.EffectSkipBits,
             WheelKeyDownAction = _catalog.StartupSettings.WheelKeyDownAction,
+            // A full, compacting collection where a load already froze the picture (memory check notes §2.6). _perf is
+            // read when one runs, on the engine thread; it is set below, before that thread starts.
+            LoadCollection = loadCollection && !_selftest
+                ? new LoadCollection(record => _perf?.RecordLoadCollection(record))
+                : null,
         };
         // The Auto delays come from SYS4REG.INI's [message] (the save native writes them back at shutdown).
         if (_saves.Settings is { } messageSettings) skipAndAuto.ReadSettings(messageSettings);
@@ -1001,7 +995,7 @@ public partial class Main : Godot.Control
                     if (_vm.CompatibilityFailure is { } compatibilityFailure)
                     {
                         GD.PushError($"[compatibility] {compatibilityFailure}");
-                        _status.Text = "— compatibility halt —";
+                        SetStatus("— compatibility halt —");
                         if (!_selftest)
                             CaptureStallDiagnostic(_trace.HaltSnapshot ?? _trace.Snapshot(),
                                                    "compatibility-halt");
@@ -1010,7 +1004,7 @@ public partial class Main : Godot.Control
                     {
                         // Native AGE closes the game after its エラーが発生しました box is answered 中止.
                         GD.PushError($"[vm] script error: {scriptError.Text}");
-                        _status.Text = "— script error —";
+                        SetStatus("— script error —");
                         if (!_selftest) QuitAfterExitRequest("script error answered 中止");
                     }
                     else if (_vm.HaltReason == "exit-request" && !_selftest) QuitAfterExitRequest();
@@ -1072,17 +1066,17 @@ public partial class Main : Godot.Control
             if (copyToClipboard)
             {
                 DisplayServer.ClipboardSet($"{coordinate} · {snapshotKind} snapshot {path}");
-                _status.Text = $"Diagnostic saved: {coordinate} (path copied)";
+                SetStatus($"Diagnostic saved: {coordinate} (path copied)");
             }
             else
             {
-                _status.Text = $"Diagnostic saved: {coordinate}";
+                SetStatus($"Diagnostic saved: {coordinate}");
             }
             GD.Print($"[diagnostic] {snapshotKind} snapshot {coordinate} -> {path}");
         }
         catch (System.Exception exception)
         {
-            _status.Text = "Diagnostic capture failed; see Godot log.";
+            SetStatus("Diagnostic capture failed; see Godot log.");
             GD.Print($"[diagnostic] stall snapshot failed: {exception}");
         }
     }
@@ -1209,7 +1203,7 @@ public partial class Main : Godot.Control
         _luaNoticesSeen = notices;
         if (_scripting.LatestNotice is { } notice)
         {
-            _status.Text = notice;   // every notice opens with "Lua: "
+            SetStatus(notice);   // every notice opens with "Lua: "
             GD.PushWarning($"[lua] {notice}");
         }
     }
@@ -1222,23 +1216,58 @@ public partial class Main : Godot.Control
         int notices = _waits.PageNotices;
         if (notices == _pageNoticesSeen) return;
         _pageNoticesSeen = notices;
-        _status.Text = "";
+        SetStatus("");
         int pages = _waits.Pages;
         if (pages == _pagesSeen) return;
         _pagesSeen = pages;
         if (_locatorHudVisible) _locatorHud.Text = _locator.CurrentDisplay;
     }
-    public void ShowEnd() => _status.Text = "— end —";
+    public void ShowEnd() => SetStatus("— end —");
+
+    // The overlays' font is loaded the first time one shows, not at start: msgothic.ttc is 9 MB that a run showing no
+    // overlay never needs (memory check notes §2.3). Every overlay is shown, or given text that shows, through these.
+    private bool _hudFontLoaded;
+
+    private void SetStatus(string text)
+    {
+        if (text.Length > 0) LoadHudFont();
+        _status.Text = text;
+    }
+
+    private void ShowOverlay(Label overlay, bool visible)
+    {
+        if (visible) LoadHudFont();
+        overlay.Visible = visible;
+    }
+
+    // Best-effort CJK font for diagnostic/status UI. Gameplay text is always surface pixels.
+    private void LoadHudFont()
+    {
+        if (_hudFontLoaded) return;
+        _hudFontLoaded = true;
+        foreach (var fp in new[] { "C:/Windows/Fonts/msgothic.ttc", "C:/Windows/Fonts/YuGothM.ttc",
+                                   "C:/Windows/Fonts/YuGothR.ttc", "C:/Windows/Fonts/meiryo.ttc" })
+        {
+            if (!System.IO.File.Exists(fp)) continue;
+            try
+            {
+                var ff = new FontFile { Data = System.IO.File.ReadAllBytes(fp) };
+                _status.AddThemeFontOverride("font", ff);
+                _locatorHud.AddThemeFontOverride("font", ff);
+                _fpsHud.AddThemeFontOverride("font", ff);
+                break;
+            }
+            catch { /* fall back to the default font */ }
+        }
+    }
 
     // Reports (from the main thread) the call-scripts the VM executed as nested subroutines this run.
     private void ReportSubroutines()
     {
-        var ids = new List<long>();
-        while (_trace.CallScripts.TryDequeue(out var id)) ids.Add(id);
-        if (ids.Count == 0) { GD.Print("[subroutines] none dispatched on this path"); return; }
-        var distinct = new List<string>();
-        foreach (var id in ids) { var h = "0x" + id.ToString("x"); if (!distinct.Contains(h)) distinct.Add(h); }
-        GD.Print($"[subroutines] {ids.Count} call-scripts executed as nested frames ({distinct.Count} distinct: {string.Join(", ", distinct)})");
+        var (count, ids) = _trace.CallScripts;
+        if (count == 0) { GD.Print("[subroutines] none dispatched on this path"); return; }
+        var distinct = ids.Select(id => "0x" + id.ToString("x"));
+        GD.Print($"[subroutines] {count} call-scripts executed as nested frames ({ids.Length} distinct: {string.Join(", ", distinct)})");
     }
 
     private string DefaultPageMapPath(string scene)

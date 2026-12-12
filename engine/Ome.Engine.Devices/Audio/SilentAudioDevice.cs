@@ -10,6 +10,12 @@ public sealed class SilentAudioDevice : IAudioDevice
 
     public void Load(int channel, AudioBus bus, AudioClip clip) { }
 
+    public void LoadAndKeep(int channel, AudioBus bus, AudioClip clip, int sound) { }
+
+    public void LoadKept(int channel, AudioBus bus, int sound) { }
+
+    public void Forget(int sound) { }
+
     public void Play(int channel, bool loop, float volumeDb, int playId)
         => _ended.Enqueue(new AudioChannelEnded(channel, playId));
 

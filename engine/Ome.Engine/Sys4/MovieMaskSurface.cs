@@ -27,15 +27,18 @@ public static class MovieMaskSurface
 
     /// <summary>Apply AGE's exact packed-ARGB multiplication to a captured RGBA surface. RGB and
     /// pixels outside the requested rectangle are preserved. The multiplication deliberately includes
-    /// carry from the packed red/green bytes; it is not conventional alpha*mask/255.</summary>
+    /// carry from the packed red/green bytes; it is not conventional alpha*mask/255. The result is a new image, its
+    /// array from <paramref name="pixelArrays"/> when one is given.</summary>
     public static RgbaImage Apply(
-        RgbaImage captured, ReadOnlySpan<byte> mask, int maskWidth, int maskHeight, int x, int y)
+        RgbaImage captured, ReadOnlySpan<byte> mask, int maskWidth, int maskHeight, int x, int y,
+        PixelArrayPool? pixelArrays = null)
     {
         if (maskWidth < 0 || maskHeight < 0
             || mask.Length != checked(maskWidth * maskHeight))
             throw new System.ArgumentException("mask dimensions do not match its byte count", nameof(mask));
-        var output = new RgbaImage(
-            captured.Width, captured.Height, (byte[])captured.Pixels.Clone());
+        byte[] pixels = pixelArrays?.Rent(captured.Pixels.Length, cleared: false) ?? new byte[captured.Pixels.Length];
+        captured.Pixels.CopyTo(pixels.AsSpan());
+        var output = new RgbaImage(captured.Width, captured.Height, pixels);
         long left = System.Math.Max(0L, x);
         long top = System.Math.Max(0L, y);
         long right = System.Math.Min((long)captured.Width, (long)x + maskWidth);

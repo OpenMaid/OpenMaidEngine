@@ -131,7 +131,12 @@ highest-risk area of the port. This doc is the steering state; it feeds the A2b 
      packed resource id at n − 2 of the second list after the SYS4INI directory (`sys4-format-notes.md`), and a track
      outside the list plays nothing; track l << 24 | k plays sound list l's entry k (ops `0x1d7` and `0x1d8`), an empty
      entry nothing (`xa2_bgm_route_play@0x4eabb0`, on the route object at `ctx+0xb767c`). The audio rule
-     `BgmTrackList` turns it on (`Audio.BgmClip`, `ResourceMap.ResolveBgmFile`). Its tracks are `.WAV` and `.XWM`.
+     `BgmTrackList` turns it on (`Audio.BgmSource`, `ResourceMap.ResolveBgmFile`). Its tracks are `.WAV` and `.XWM`.
+   - **A BGM file is found at every start and read only when needed.** The audio native asks the store what serves
+     the record now (`IAssetStore.Version`: the loose file, language file or archive range, with that file's size and
+     time of last write) and reads the file only when the device does not keep the sound decoded from that version
+     (`Audio.BgmSoundOf`). A loose or mod file that replaces a track, and another language's file, give another
+     version, so the next start reads it.
 
    Lily silent = correct (form-gated on `G[0xa57/0xa58/0xa59]`, unseeded). SFX WAV entries use universal
    packed catalog ids through the same byte store while retaining the existing channel lifecycle. See

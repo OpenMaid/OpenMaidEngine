@@ -67,11 +67,11 @@ public partial class Main
             ("fmt ", pcmFormat), ("LIST", cp932Info), ("data", pcmData));
         byte[] cp932GodotWav = RiffWaveSanitizer.PrepareForGodot(cp932Wav);
         bool cp932WavMetadataOk = cp932GodotWav.SequenceEqual(cleanWav)
-                                 && AudioStreamWav.LoadFromBuffer(cp932GodotWav) != null;
+                                 && LoadWave(cp932GodotWav) != null;
         byte[] trailingWav = [.. cleanWav, .. Encoding.ASCII.GetBytes("trailing non-RIFF bytes")];
         byte[] firstGodotWav = RiffWaveSanitizer.PrepareForGodot(trailingWav);
         bool firstRiffBoundaryOk = firstGodotWav.SequenceEqual(cleanWav)
-                                   && AudioStreamWav.LoadFromBuffer(firstGodotWav) != null;
+                                   && LoadWave(firstGodotWav) != null;
         var selftestResources = new ResourceMap(_catalog, _assetStore);
         // The game's first Ogg file, or its first PCM wave where it has none: 封緘のグラセスタ's music is waves and xWMA.
         AudioPayload bgm = _catalog.Files
@@ -92,10 +92,46 @@ public partial class Main
                                 && _audioChannels[selfTestChannel].Bus == "Music";
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         bool bgmLoopModeOk = SelfTestStreamLoops(_audioChannels[selfTestChannel].Stream) == true;
+        // A wave that loops with no play range loops its whole data: its file has no loop points, and Godot ends a
+        // looping play between loop points left at 0 at once. Loaded again as a kept sound it has the decode's points,
+        // and its next looping play the whole data again.
+        var plainWave = new AudioClip("selftest.wav", cleanWav, AudioEncoding.Wave);
+        LoadAudioChannel(selfTestChannel, AudioBus.Music, plainWave);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, plainWave, sound: 2);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, sound: 2);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, 0);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        ForgetAudioSound(2);
+        LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
         bool audioVolumeOk = System.Math.Abs(_audioChannels[selfTestChannel].VolumeDb - NativeAudioVolume.ToDecibels(5000)) < 0.001f;
         StopAudioChannel(selfTestChannel, unload: true);
         bool bgmStopReleaseOk = _audioChannels[selfTestChannel].Stream == null && !_audioChannels[selfTestChannel].Playing;
+        // A kept sound (IAudioDevice.LoadAndKeep): its stream outlives the channel's unload and goes on the channel
+        // again as it is; forgotten, it stays while the channel holds it, is freed when the channel drops it, and its
+        // number then loads nothing. The device counts it, with the bytes its stream holds, while it is kept.
+        const int selfTestSound = 1;
+        LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, clip, selfTestSound);
+        AudioStream? keptStream = _audioChannels[selfTestChannel].Stream;
+        StopAudioChannel(selfTestChannel, unload: true);
+        bool keptSoundOk = keptStream != null && GodotObject.IsInstanceValid(keptStream)
+                           && _audioChannels[selfTestChannel].Stream == null
+                           && KeptAudioSoundUse is (1, > 0);
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);
+        keptSoundOk &= ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream);
+        ForgetAudioSound(selfTestSound);
+        keptSoundOk &= GodotObject.IsInstanceValid(keptStream)
+                       && ReferenceEquals(_audioChannels[selfTestChannel].Stream, keptStream)
+                       && KeptAudioSoundUse == (0, 0);
+        StopAudioChannel(selfTestChannel, unload: true);
+        keptSoundOk &= !GodotObject.IsInstanceValid(keptStream);
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, selfTestSound);
+        keptSoundOk &= _audioChannels[selfTestChannel].Stream == null;
         while (_audioEnded.TryDequeue(out _)) { }
         PlayAudioChannel(selfTestChannel, loop: false, volumeDb: 0, playId: 3);
         bool emptyPlayEndsOk = _audioEnded.TryDequeue(out AudioChannelEnded ended)
@@ -349,6 +385,7 @@ public partial class Main
             _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
         backbufferPreservationOk &= clearedPolicy == new BackbufferPublicationPolicy(false);
         string gpuTransitions = CheckGpuScreenTransitions();
+        string gpuTextureCounts = CheckGpuTextureCounts();
         // Launcher spec §12: Ome.Cli and the launcher compute Godot's user folder by its rule; it must be Godot's own.
         bool machineFolderOk = string.Equals(
             Ome.Mods.Launch.RootSafety.Normalize(Ome.Mods.Launch.MachineState.DefaultFolder()),
@@ -359,12 +396,13 @@ public partial class Main
                          + $"but Godot's user folder is {ProjectSettings.GlobalizePath("user://")}");
         ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
               && firstRiffBoundaryOk
-              && bgmOneShotModeOk && bgmLoopModeOk && audioVolumeOk
-              && bgmStopReleaseOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
+              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && audioVolumeOk
+              && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
               && immediateSurfaceTextOk
               && liveRetainedTextOk
               && historyRetainedTextOk
-              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok";
+              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok"
+              && gpuTextureCounts == "ok";
         if (ok) GD.Print($"SELFTEST OK: threaded host matches headless ({actual.Count} lines, full handling); " +
                          $"debug launcher catalog/UI smoke ({debugEntries.Count} packed scripts); " +
                          $"sleep-min=1ms; native-key-translation=ok; cp932-wav-info=ok; " +
@@ -375,7 +413,7 @@ public partial class Main
                          $"live-adv-text={liveRetainedTextMode}; " +
                          $"history-text={historyRetainedTextMode}; " +
                          $"backbuffer-preservation=ok; " +
-                         $"gpu-screen-transitions=ok; " +
+                         $"gpu-screen-transitions=ok; gpu-texture-counts=ok; " +
                          $"logical-canvas={_screenWidth}x{_screenHeight}; " +
                          $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                          $"machine-folder=ok");
@@ -385,14 +423,16 @@ public partial class Main
                       $"native-key-translation={inputTranslationOk}; cp932-wav-info={cp932WavMetadataOk}; " +
                       $"first-riff-boundary={firstRiffBoundaryOk}; " +
                       $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
+                      $"audio-wave-loops-whole={waveLoopsWholeOk}; " +
                       $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
+                      $"audio-kept-sound={keptSoundOk}; " +
                       $"audio-empty-play-ends={emptyPlayEndsOk}; " +
                       $"text-effect-modes={textEffectModesOk}; font-calibration={fontCalibrationOk}; " +
                       $"immediate-surface-text={immediateSurfaceTextOk}({immediateSurfaceTextMode}); " +
                       $"live-adv-text={liveRetainedTextOk}({liveRetainedTextMode}); " +
                       $"history-text={historyRetainedTextOk}({historyRetainedTextMode}); " +
                       $"backbuffer-preservation={backbufferPreservationOk}; " +
-                      $"gpu-screen-transitions={gpuTransitions}; " +
+                      $"gpu-screen-transitions={gpuTransitions}; gpu-texture-counts={gpuTextureCounts}; " +
                       $"logical-canvas={logicalCanvasOk}({_screenWidth}x{_screenHeight}); " +
                       $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
                       $"machine-folder={machineFolderOk}");
@@ -437,6 +477,55 @@ public partial class Main
         return problems.Count == 0 ? "ok" : string.Join(",", problems);
     }
 
+    /// <summary>The GPU renderer counts what its texture cache uploads and what one frame uses, which the memory
+    /// step reports (memory check notes §2.11): a texture created apart from one updated in place, a static asset's
+    /// made again after the cache dropped it, and a frame's bytes, each texture once. Returns "ok" or what differed.
+    /// The trims' counts are the cache's own (ByteBudgetCacheTests): filling a budget here would take its bytes.
+    /// </summary>
+    private string CheckGpuTextureCounts()
+    {
+        var identity = new Affine2D(1, 0, 0, 1, 0, 0);
+        const int picture = int.MinValue + 990, surface = int.MinValue + 991;   // ids no catalog has
+        static RgbaImage Image(int width, int height) => new(width, height, new byte[width * height * 4]);
+        FrameItem Item(RgbaImage image, int assetId, bool dynamic)
+            => new(FrameItemKind.Texture, image, assetId, dynamic, dynamic ? assetId : 0, -1, 0, 0, image.Width,
+                   image.Height, identity, 1f, 0xffffff, 0, true, BlendKind.Alpha);
+        GpuRetainedRenderer.CacheFacts Draw(params FrameItem[] items)
+        {
+            var frame = new FrameDescription { Width = _screenWidth, Height = _screenHeight };
+            frame.Items.AddRange(items);
+            _gpuRenderer.Draw(frame);
+            return _gpuRenderer.TakeCacheUse();
+        }
+        var problems = new List<string>();
+        GpuRetainedRenderer.CacheFacts last = _gpuRenderer.TakeCacheUse();
+        void Expect(string name, GpuRetainedRenderer.CacheFacts now, long creates, long createBytes, long updates,
+                    long updateBytes, long recreates, long framePeak)
+        {
+            var got = (now.Textures.Creates - last.Textures.Creates, now.Textures.CreateBytes - last.Textures.CreateBytes,
+                       now.Textures.Updates - last.Textures.Updates, now.Textures.UpdateBytes - last.Textures.UpdateBytes,
+                       now.Recreates - last.Recreates, now.Textures.FramePeak, now.FramePeak);
+            var expected = (creates, createBytes, updates, updateBytes, recreates, framePeak, framePeak);
+            if (got != expected) problems.Add($"{name}={got}, expected {expected}");
+            if (now.Textures.Trimmed != last.Textures.Trimmed || now.Masks != last.Masks)
+                problems.Add($"{name}: a trim or a mask counted");
+            last = now;
+        }
+        RgbaImage still = Image(8, 4), drawn = Image(4, 4);
+        // A picture and a script-drawn surface, both new: two textures created, 128 + 64 bytes, all the frame's.
+        Expect("created", Draw(Item(still, picture, false), Item(drawn, surface, true), Item(still, picture, false)),
+               2, 192, 0, 0, 0, 192);
+        // The picture as it is and the surface drawn again at its size: one update in place.
+        Expect("updated", Draw(Item(still, picture, false), Item(Image(4, 4), surface, true)), 0, 0, 1, 64, 0, 192);
+        // The surface at another size is a texture created: the frame's bytes are the picture's and its 256.
+        Expect("resized", Draw(Item(still, picture, false), Item(Image(8, 8), surface, true)), 1, 256, 0, 0, 0, 384);
+        // The picture dropped and drawn again: created again. The peak's span began inside the frame before.
+        _gpuRenderer.ForgetStaticTextures();
+        Expect("recreated", Draw(Item(still, picture, false)), 1, 128, 0, 0, 1, 384);
+        Expect("alone", Draw(Item(still, picture, false)), 0, 0, 0, 0, 0, 128);
+        return problems.Count == 0 ? "ok" : string.Join(",", problems);
+    }
+
     private void RunSelfTestAndQuitOnFailure()
     {
         try
@@ -469,6 +558,12 @@ public partial class Main
         AudioStreamWav wav => wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled,
         _ => null,
     };
+
+    // A looping wave's loop points, in frames; null for a stream that is no wave or does not loop.
+    private static (int Begin, int End)? SelfTestWaveLoop(AudioStream? stream)
+        => stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Forward } wav
+            ? (wav.LoopBegin, wav.LoopEnd)
+            : null;
 
     private static byte[] BuildSelfTestWave(params (string Id, byte[] Payload)[] chunks)
     {

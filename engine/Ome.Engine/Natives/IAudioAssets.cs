@@ -4,12 +4,21 @@ using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Natives;
 
+/// <summary>
+/// A sound found and not read. <see cref="Read"/> reads the file, and answers null for one that cannot be read.
+/// <see cref="Version"/> tells the bytes it would return now from every other read's (the file that serves the sound,
+/// with its size and time: <see cref="IAssetStore.Version"/>), so a sound made of a read with the same version is this
+/// one; null where that cannot be told, and then the file is read.
+/// </summary>
+public sealed record AudioSource(string? Version, Func<AudioClip?> Read);
+
 /// <summary>Where the audio native finds a sound: native's three resolvers (docs/asset-resolution-re.md). Each answers
-/// null for a sound the game does not have or that cannot be read.</summary>
+/// null for a sound the game does not have or that cannot be read. A BGM file is found without being read: the native
+/// reads it only when the device does not keep its sound (<see cref="IAudioDevice.LoadKept"/>).</summary>
 public interface IAudioAssets
 {
     /// <summary>A BGM track by its direct-name number (op 0xbf: BGM005.OGG for 5).</summary>
-    AudioClip? Bgm(long trackId);
+    AudioSource? Bgm(long trackId);
 
     /// <summary>A voice by its packed catalog id (ops 0xc4, 0x1bd and 0x2c0).</summary>
     AudioClip? Voice(long voiceId);
@@ -22,7 +31,7 @@ public interface IAudioAssets
     IReadOnlyList<int> BgmTrackFiles => [];
 
     /// <summary>A BGM file by its packed resource id: an entry of <see cref="BgmTrackFiles"/> or of a sound list.</summary>
-    AudioClip? BgmFile(long resourceId) => null;
+    AudioSource? BgmFile(long resourceId) => null;
 }
 
 /// <summary>No sounds: every lookup answers null.</summary>
@@ -30,7 +39,7 @@ public sealed class NoAudioAssets : IAudioAssets
 {
     public static readonly NoAudioAssets Instance = new();
 
-    public AudioClip? Bgm(long trackId) => null;
+    public AudioSource? Bgm(long trackId) => null;
     public AudioClip? Voice(long voiceId) => null;
     public AudioClip? SoundEffect(long resourceId) => null;
 }
@@ -39,7 +48,7 @@ public sealed class NoAudioAssets : IAudioAssets
 /// <paramref name="warn"/> and answers null.</summary>
 public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? warn = null) : IAudioAssets
 {
-    public AudioClip? Bgm(long trackId) => Read(resources.ResolveBgm(trackId));
+    public AudioSource? Bgm(long trackId) => Find(resources.ResolveBgm(trackId));
 
     public AudioClip? Voice(long voiceId) => Read(resources.ResolveVoice(voiceId));
 
@@ -47,7 +56,11 @@ public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? w
 
     public IReadOnlyList<int> BgmTrackFiles => resources.BgmTrackFiles;
 
-    public AudioClip? BgmFile(long resourceId) => Read(resources.ResolveBgmFile(resourceId));
+    public AudioSource? BgmFile(long resourceId) => Find(resources.ResolveBgmFile(resourceId));
+
+    // The catalog's record, with the version of the file the store would read for it now.
+    private AudioSource? Find(AssetEntry? asset)
+        => asset == null ? null : new AudioSource(resources.AudioVersion(asset), () => Read(asset));
 
     private AudioClip? Read(AssetEntry? asset)
     {

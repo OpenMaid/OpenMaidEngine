@@ -250,6 +250,15 @@ public sealed class ResourceMap
         return new AudioPayload(entry.Name, _store.ReadAll(entry));
     }
 
+    /// <summary>What tells the payload <see cref="ReadAudio"/> would return now from every other read's, read or not:
+    /// the record's name, which the payload carries, with the version of its bytes
+    /// (<see cref="IAssetStore.Version"/>). Null where the store cannot tell, and for a record
+    /// <see cref="ReadAudio"/> refuses.</summary>
+    public string? AudioVersion(AssetEntry entry)
+        => entry.IsPlaceholder || !IsAudio(entry) || _store.Version(entry) is not { } version
+            ? null
+            : $"{entry.Name}|{version}";
+
     /// <summary>Read a catalog-resolved movie through the same loose-first VFS as scripts, graphics, and audio.
     /// AGE games store MPEG program streams under .AGF and .MPG basenames, and AGE 4.82J MP4 and ASF under .MP4 and
     /// .WMV; the container's signature (<see cref="MovieContainers"/>) remains the authoritative payload check.

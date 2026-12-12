@@ -10,8 +10,9 @@ namespace Ome.Engine.Natives;
 // thread, which publishes them (PublishServiced) where native's main loop pumps its messages.
 public sealed partial class Movies
 {
+    // HandedOver: the frame is the engine's alone (IMovieDecoder.HandsOverFrames).
     private readonly record struct Serviced(long PlaybackId, string? Name, int AssetId, RgbaImage? Frame,
-                                            bool Looped = false);
+                                            bool Looped = false, bool HandedOver = false);
 
     // Taken by the frame service, published by the engine thread.
     private readonly ConcurrentQueue<Serviced> _serviced = new();
@@ -96,7 +97,8 @@ public sealed partial class Movies
             if (frameWasAlreadySeen) audio?.Update();
             if (movie.Decoder.TryTakeFrame(out var frame))
             {
-                _serviced.Enqueue(new(playbackId, movie.Name, movie.AssetId, frame));
+                _serviced.Enqueue(new(playbackId, movie.Name, movie.AssetId, frame,
+                                      HandedOver: movie.Decoder.HandsOverFrames));
                 serviced = true;
                 if (_frameSeen.Add(playbackId))
                 {
@@ -136,7 +138,8 @@ public sealed partial class Movies
     {
         while (_serviced.TryDequeue(out Serviced item))
         {
-            if (item.Frame is { } frame) PublishFrame(item.PlaybackId, item.Name!, item.AssetId, frame);
+            if (item.Frame is { } frame)
+                PublishFrame(item.PlaybackId, item.Name!, item.AssetId, frame, item.HandedOver);
             else if (item.Looped) Loop(item.PlaybackId);
             else Complete(item.PlaybackId);
         }

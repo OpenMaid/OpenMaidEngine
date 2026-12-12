@@ -26,7 +26,9 @@ public enum FrameItemKind { Texture, Fill, Polygon }
 /// <see cref="SecondTexture"/>. It uses no matrix, source rectangle or tint.</para>
 /// <para>A texture's identity says what a renderer may cache: a static image is one <see cref="AssetId"/>; a dynamic
 /// surface (<see cref="Dynamic"/>, a script-drawn surface or a movie) is <see cref="DynamicKey"/>, and its pixels change
-/// by replacement, so a new <see cref="RgbaImage.Pixels"/> array means new contents.</para>
+/// by replacement, so another <see cref="RgbaImage"/> means new contents. The image is the identity, never its
+/// <see cref="RgbaImage.Pixels"/> array, which the engine uses again for a later image (<see cref="FrameImageSource"/>).
+/// </para>
 /// <para>The reference renderer (<c>Ome.Engine.Hosting.ReferenceRenderer</c>) defines each field's meaning.</para>
 /// </remarks>
 public readonly record struct FrameItem(
@@ -137,8 +139,10 @@ public sealed class FrameScreenTransition
 /// sampled progress; a blur draws its samples), except the whole-screen transition, which needs the flattened target.
 /// </summary>
 /// <remarks>Its producer reuses one description: it is valid until the producer lowers the next frame, and a renderer
-/// draws it before asking for the next. The pixels it refers to never change: surfaces are replaced, not written
-/// in place.</remarks>
+/// draws it before asking for the next. An image it refers to never changes while the description is valid: a surface
+/// that was handed to a frame is replaced, not written in place. After that the array under an image the engine
+/// alone held may hold a later image (<see cref="PixelArrayPool"/>), so a renderer copies the pixels it keeps past
+/// its draw and tells an image by itself (<see cref="FrameImageSource"/>), never by its array.</remarks>
 public sealed class FrameDescription
 {
     /// <summary>The colour under everything when the frame starts clean (0xRRGGBB; 0 = black).</summary>

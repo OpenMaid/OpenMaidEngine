@@ -1,0 +1,36 @@
+# The memory soak's setup for 天結いラビリンスマイスター (tools/memory_soak.py): from a fresh start to the
+# prologue's fourth page, saved in slot 1, then on to page 5. Runs on both targets.
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+click start.begin                          # 探索開始
+wait-state top=SN0000@0xe7a timeout=120    # page 1
+wait 2
+click adv.next
+wait-state top=SN0000@0x10d1 timeout=30    # page 2
+click adv.next
+wait-state top=SN0000@0x1325 timeout=30    # page 3
+click adv.next
+wait-state top=SN0000@0x1584 timeout=30    # page 4
+wait 2
+
+rclick adv.next                            # MENU
+wait-state script=MENU timeout=20
+wait 2
+click menu.save
+wait-state script=SAVE timeout=20
+wait 2
+click slot.1
+wait-state script=SBUNKI timeout=20        # セーブしますか？
+wait 1.5
+click confirm.yes
+wait-state script=SAVE timeout=20          # the slot shows the save
+wait 2.5
+rclick adv.next                            # back to the page
+wait-state top=SN0000@0x1584 timeout=20
+wait 2
+
+click adv.next
+wait-state top=SN0000@0x17e3 timeout=30    # page 5

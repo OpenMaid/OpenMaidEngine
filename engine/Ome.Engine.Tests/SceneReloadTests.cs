@@ -85,9 +85,14 @@ public class SceneReloadTests
             // retained track, pause flag and start mode are the scene's: the reset zeroes them. A buffer op 0xc1 held
             // stays held, as the reset zeroes the flag without telling the backend.
             "_playing", "_playIds", "_lastPlayId", "_soundEffectNames", "_soundEffectResourceIds", "_voicePlaybackVariants",
-            "_voiceLoaded", "_voiceChannelLevels", "_voiceChannelMuted", "_bgmLoaded", "_bgmChannelClip",
+            "_voiceLoaded", "_voiceChannelLevels", "_voiceChannelMuted", "_bgmLoaded",
             "_bgmChannelLoaded", "_bgmChannelHeld", "_bgmLevel", "_bgmChannelLevel", "_fade", "_duckActive",
             "_duckReleaseArmed", "_duckRestoreLevel",
+            // The BGM sounds the device keeps decoded: channel 11's, which native's channel keeps until a decode
+            // replaces it (the reset calls no backend), and the track's before it, which is the port's own and no
+            // scene's: the same file gives the same sound in any scene. The counts of what the starts did are the
+            // process's (diagnostics).
+            "_keptBgm", "_lastKeptSound", "_bgmSoundCounts",
             // Whether anything is timed: the reset works it out again (UpdateTimedWork).
             "_timedWork",
             // AGE 4.60B's sound lists are the PCM's (ctx+0xaaa14), which no reset touches.
@@ -102,10 +107,13 @@ public class SceneReloadTests
         [typeof(EngineTick)] = [],
         [typeof(Graphics)] =
         [
-            // The surfaces stay, with their pixels, keys, resources, the pictures copied into them, kinds and a render
-            // target's snapshot (op 0x9 releases them only under set:AutoFreeTex).
-            "_images", "_surfaceImages", "_surfaceColorKeys", "_surfaceResources", "_surfaceCopySources", "_slotDims",
-            "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
+            // The surfaces stay, with their pixels (and which of them a write may change in place), keys, resources, the
+            // pictures copied into them, kinds and a render target's snapshot (op 0x9 releases them only under
+            // set:AutoFreeTex).
+            "_images", "_surfaceImages", "_writableSurfaceImages", "_surfaceColorKeys", "_surfaceResources",
+            "_surfaceCopySources", "_slotDims", "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
+            // What the decoded image cache's misses cost since the process began, for the memory step.
+            "_imageDecodes",
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run; and AGE 4.85Q's
             // Cubism 3 models and motions alike.
             "_live2DModels", "_live2DMotions", "_live2DCubism3Models", "_live2DCubism3Motions",
@@ -118,6 +126,9 @@ public class SceneReloadTests
             "_drawingFonts",
             // The front end's frames and the presentation request (the reset makes one).
             "_frames", "_frameObjects", "_frameScreenTransitions", "_nextFrame", "_presentRequested", "_terminalSample",
+            // Whether a frame is being lowered and how many ranges are being drawn into an image, which say who a
+            // resolved image goes to (OwnedPixels): set and cleared within the call.
+            "_loweringFrame", "_rangeDraws",
             // Op 0x252's flags: native's graphics manager zeroes the field when it is built, and only the opcode
             // writes it afterwards (AGE 4.38D; vm-map/opcodes.toml, set-present-clear).
             "_presentClear",
@@ -186,6 +197,11 @@ public class SceneReloadTests
             "_lastSynchronizedPresentationTimestamp", "_presentationWithheldByStatementBlock", "_burstSuspended",
             // A transition wait's flag, set and cleared within the wait.
             "_foregroundTransitionWaitBypassed",
+            // The collection at a load (memory check notes §2.6), set once at composition, and when the engine thread
+            // last left a wait, which a reload's own stretch counts on from.
+            "LoadCollection", "_leftWaitAt",
+            // What that collection calls first, the pixel array pool's release: made once, at its first use.
+            "_releasePixelArrays",
         ],
         [typeof(SavesAndSettings)] =
         [

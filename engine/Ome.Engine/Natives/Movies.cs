@@ -33,7 +33,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     private readonly Action<string> _print;
     private Action _wake = static () => { };
 
-    private readonly MovieSurfaceRegistry _surfaces = new();
+    private readonly MovieSurfaceRegistry _surfaces;
 
     private sealed record MaskPlayback(MovieMaskTransitionRequest Request, RgbaImage Captured);
 
@@ -76,6 +76,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         _time = time ?? TimeProvider.System;
         _timeline = timeline;
         _print = print ?? (_ => { });
+        _surfaces = new MovieSurfaceRegistry(_graphics.Pixels);
         _graphics.AttachMovies(this);
         _graphics.Listen(this);
     }
@@ -270,8 +271,9 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     }
 
     // A frame from the front end's frame service: a mask playback's green channel becomes the capture's alpha; any
-    // other frame becomes the surface's.
-    private void PublishFrame(long playbackId, string name, int assetId, RgbaImage frame)
+    // other frame becomes the surface's. A frame its decoder handed over (handedOver) is this native's alone, so its
+    // pixel array is used again when nothing shows it any more (OwnedPixels).
+    private void PublishFrame(long playbackId, string name, int assetId, RgbaImage frame, bool handedOver)
     {
         MaskPlayback? mask;
         _masksByPlayback.TryGetValue(playbackId, out mask);
@@ -280,11 +282,17 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
             MovieMaskTransitionRequest request = mask.Request;
             byte initialFill = request.Mode == 1 ? (byte)0 : (byte)255;
             byte[] alpha = MovieMaskSurface.ExtractGreen(frame, request.Width, request.Height, initialFill);
+            // The frame was read here and goes nowhere else: the decoder gave it up, the frame service's queue passed
+            // it on, and nothing keeps it.
+            if (handedOver) _graphics.PixelArrays.Return(frame.Pixels);
             PublishMaskedCapture(request.SurfaceSlot, mask.Captured, alpha, request);
             return;
         }
+        if (handedOver) _graphics.Pixels.Own(frame);
         if (_surfaces.PublishFrame(playbackId, frame, name, assetId))
             _graphics.RequestPresentation();
+        else if (handedOver)
+            _graphics.Pixels.LetGo(frame);   // its playback is gone: nothing took it
     }
 
     // The playback reached its end, its watchdog fired, or it could not start. Native's tick then detaches the movie,
@@ -335,7 +343,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     private bool ClearSurface(int slot)
     {
         int width, height;
-        if (_graphics.SurfacePixels(slot) is { } pixels) (width, height) = (pixels.Width, pixels.Height);
+        if (_graphics.ReadSurfacePixels(slot) is { } pixels) (width, height) = (pixels.Width, pixels.Height);
         else if (_graphics.TryGetSurfaceSize(slot, out var size)) (width, height) = size;
         else return false;
         _graphics.FillSurfaceRect(new SurfaceRectFill(slot, 0, 0, width, height, 0, 0));
@@ -352,9 +360,11 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     private void PublishMaskedCapture(int surfaceSlot, RgbaImage captured, byte[] mask,
                                       MovieMaskTransitionRequest request)
     {
+        // A new image for the surface alone, which owns it: this native keeps the capture, not the result.
         RgbaImage image = MovieMaskSurface.Apply(
-            captured, mask, Math.Max(0, request.Width), Math.Max(0, request.Height), request.X, request.Y);
-        _graphics.PublishSurfacePixels(surfaceSlot, image);
+            captured, mask, Math.Max(0, request.Width), Math.Max(0, request.Height), request.X, request.Y,
+            _graphics.PixelArrays);
+        _graphics.PublishOwnedSurfacePixels(surfaceSlot, image);
         _graphics.RequestPresentation();
         _wake();
     }

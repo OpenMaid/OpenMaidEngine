@@ -18,10 +18,9 @@ public sealed partial class Audio
 
     // The retained track, pause flag and start mode are the scene's (_scene.BgmTrack, BgmPaused, BgmStartMode).
     private bool _bgmLoaded;                 // a track is live on channel 11
-    // The track last decoded on channel 11, and whether the device holds it. The DirectSound backend's stop
+    // Whether channel 11 holds the track last decoded on it (BgmChannelSound). The DirectSound backend's stop
     // (vtable 0x57977c +4, 0x468980) only stops the channel's buffer, and only a decode replaces it, so native's channel
-    // keeps the track after a stop; the port unloads the device and keeps the clip.
-    private AudioClip? _bgmChannelClip;
+    // keeps the track after a stop; the port unloads the channel, and the device keeps the track's sound.
     private bool _bgmChannelLoaded;
     private int _bgmLevel = FullLevel;       // bgm object +0x420: the committed envelope level, basis points
     private int _bgmChannelLevel = FullLevel;   // the level channel 11 was last given (a fade step is not committed)
@@ -171,26 +170,137 @@ public sealed partial class Audio
     // route's restart (endsFade false), which leaves a running op 0xc2 fade to the tick.
     private void StartBgm(long trackId, int startMode, bool forced, bool endsFade = true)
     {
-        AudioClip? clip = BgmClip(trackId);
+        BgmSound? sound = BgmSoundOf(trackId);
         _timeline?.Event("bgm", new()
         {
             ["id"] = trackId,
-            ["file"] = clip?.Name,
+            ["file"] = sound?.Name,
             ["start_mode"] = startMode,
             ["force_restart"] = forced,
         });
         _scene.BgmPaused = false;
-        if (clip == null) return;   // the track that played goes on
+        if (sound == null) return;   // the track that played goes on
         if (endsFade) _fade = null;
         _bgmLevel = FullLevel;
         _bgmChannelLevel = FullLevel;
         _bgmLoaded = true;
-        _bgmChannelClip = clip;
         _bgmChannelLoaded = true;
         _bgmChannelHeld = false;
-        LoadChannel(BgmChannel, AudioBus.Music, clip);
-        PlayChannel(BgmChannel, loop: startMode != 0, Db(FullLevel), BgmPlayRange(clip));
+        LoadBgmChannel(sound);
+        PlayChannel(BgmChannel, loop: startMode != 0, Db(FullLevel), BgmPlayRange(sound));
     }
+
+    // ---- the sounds the device keeps ----
+
+    /// <summary>How many BGM sounds the device keeps decoded: channel 11's and the track's before it, so two tracks
+    /// that take turns (a field's and its fights') start without a read.</summary>
+    public const int KeptBgmSounds = 2;
+
+    /// <summary>A BGM file's sound, which the device keeps decoded as <see cref="Sound"/>
+    /// (<see cref="IAudioDevice.LoadAndKeep"/>). <see cref="Version"/> is the file's when it was read
+    /// (<see cref="AudioSource.Version"/>): a start whose file has that version now takes this sound and reads
+    /// nothing. With none, no start takes it, and it is kept only while it is channel 11's.</summary>
+    private sealed class BgmSound(AudioClip clip, string? version, int sound)
+    {
+        public string Name { get; } = clip.Name;
+        public AudioEncoding Encoding { get; } = clip.Encoding;
+        public string? Version { get; } = version;
+        public int Sound { get; } = sound;
+        public long FileBytes { get; } = clip.Bytes.Length;
+        /// <summary>The file's bytes, until the load that hands them to the device. Nothing keeps them after it.</summary>
+        public AudioClip? Unsent { get; set; } = clip;
+    }
+
+    // The kept sounds, the one last put on channel 11 first: never more than KeptBgmSounds, and none but the first
+    // without a version. They are the process's, as native's channel buffer is: a scene reset tells the backend nothing.
+    private readonly List<BgmSound> _keptBgm = new();
+    private int _lastKeptSound;
+    private readonly BgmSoundCounts _bgmSoundCounts = new();
+
+    // What the starts did since the process began (BgmSoundUse), and the files read, to tell a file read again.
+    private sealed class BgmSoundCounts
+    {
+        public long Starts, Reads, ReadBytes, Rereads, Forgotten;
+        public readonly HashSet<string> FilesRead = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // The track last decoded on channel 11, which ops 0xb5 and 0xba play again, also after a BGM stop.
+    private BgmSound? BgmChannelSound => _keptBgm.Count > 0 ? _keptBgm[0] : null;
+
+    // A track's sound for a start. Where the device keeps the sound of the file as it is now, that one: nothing is read
+    // or decoded. Otherwise the file is read whole, for the load to hand to the device. Null for a track with no file
+    // and for a file that cannot be read.
+    private BgmSound? BgmSoundOf(long trackId)
+    {
+        if (BgmSource(trackId) is not { } source) return null;
+        if (source.Version is { } version)
+            foreach (BgmSound kept in _keptBgm)
+                if (kept.Version == version)
+                {
+                    _bgmSoundCounts.Starts++;
+                    return kept;
+                }
+        if (source.Read() is not { } clip) return null;
+        _bgmSoundCounts.Starts++;
+        _bgmSoundCounts.Reads++;
+        _bgmSoundCounts.ReadBytes += clip.Bytes.Length;
+        if (!_bgmSoundCounts.FilesRead.Add(clip.Name)) _bgmSoundCounts.Rereads++;
+        return new BgmSound(clip, source.Version, ++_lastKeptSound);
+    }
+
+    // Channel 11 takes a sound, as every start's load does (LoadChannel): the device decodes a file it does not keep,
+    // once, and puts a sound it keeps on the channel as it is. The sound is then the first kept. Of the others, these
+    // are forgotten, after the load, so that the channel has let go of them: one without a version, which no start
+    // can take; another of the same file, which this read of it has replaced (a loose file changed, or another
+    // language's file serves it); and then the ones past KeptBgmSounds, the one started longest ago first.
+    private void LoadBgmChannel(BgmSound sound)
+    {
+        if (sound.Unsent is { } clip)
+        {
+            sound.Unsent = null;
+            LoadChannelAndKeep(BgmChannel, AudioBus.Music, clip, sound.Sound);
+        }
+        else LoadChannelWithKept(BgmChannel, AudioBus.Music, sound.Sound);
+        _keptBgm.Remove(sound);
+        for (int index = _keptBgm.Count - 1; index >= 0; index--)
+            if (_keptBgm[index].Version == null || _keptBgm[index].Name == sound.Name) ForgetKeptBgm(index);
+        _keptBgm.Insert(0, sound);
+        while (_keptBgm.Count > KeptBgmSounds) ForgetKeptBgm(_keptBgm.Count - 1);
+    }
+
+    private void ForgetKeptBgm(int index)
+    {
+        _device.Forget(_keptBgm[index].Sound);
+        _keptBgm.RemoveAt(index);
+        _bgmSoundCounts.Forgotten++;
+    }
+
+    /// <summary>Forgets the BGM sounds kept for a later start, so that each track's file is read again when it next
+    /// starts: after a language switch, whose language assets apply from the next read (localization spec §12), as
+    /// <see cref="Graphics.ForgetDecodedImages"/> drops the pictures. The sound channel 11 holds stays, playing or
+    /// not, as what a channel holds does; a start of its track finds the file's version and reads the file if another
+    /// serves it now.</summary>
+    public void ForgetKeptSounds()
+    {
+        while (_keptBgm.Count > 1) ForgetKeptBgm(_keptBgm.Count - 1);
+    }
+
+    /// <summary>The BGM sounds the device keeps decoded, channel 11's first, by file name (diagnostics and tests).
+    /// </summary>
+    public IReadOnlyList<string> KeptBgmSoundNames => _keptBgm.Select(sound => sound.Name).ToArray();
+
+    /// <summary>What the starts of BGM tracks did since the process began, and what is kept now (diagnostics: the
+    /// memory step). <paramref name="Starts"/> counts the starts that had a sound, <paramref name="Reads"/> those of
+    /// them that read the file whole, with the bytes read, and <paramref name="Rereads"/> the reads of a file read
+    /// before: a start that found no kept sound for a track that had one. <paramref name="Forgotten"/> counts the
+    /// sounds the device was told to forget; <paramref name="Kept"/> sounds are kept now, of files of
+    /// <paramref name="KeptFileBytes"/>.</summary>
+    public readonly record struct BgmSoundFacts(
+        long Starts, long Reads, long ReadBytes, long Rereads, long Forgotten, int Kept, long KeptFileBytes);
+
+    public BgmSoundFacts BgmSoundUse => new(
+        _bgmSoundCounts.Starts, _bgmSoundCounts.Reads, _bgmSoundCounts.ReadBytes, _bgmSoundCounts.Rereads,
+        _bgmSoundCounts.Forgotten, _keptBgm.Count, _keptBgm.Sum(sound => sound.FileBytes));
 
     /// <summary>
     /// bgm_fade_arm's two restarts (4.24J 0x464830, 4.38D 0x4764d0, 4.43B 0x47a0d0, alike), before it arms a fade: with
@@ -211,21 +321,20 @@ public sealed partial class Audio
 
     private void StartRetainedTrackSilently()
     {
-        AudioClip? clip = BgmClip(_scene.BgmTrack);
+        BgmSound? sound = BgmSoundOf(_scene.BgmTrack);
         _timeline?.Event("bgm-fade-restart", new()
         {
             ["id"] = _scene.BgmTrack,
-            ["file"] = clip?.Name,
+            ["file"] = sound?.Name,
             ["start_mode"] = _scene.BgmStartMode,
         });
-        if (clip == null) return;
+        if (sound == null) return;
         _bgmLoaded = true;
-        _bgmChannelClip = clip;
         _bgmChannelLoaded = true;
         _bgmChannelHeld = false;
         _bgmChannelLevel = 0;
-        LoadChannel(BgmChannel, AudioBus.Music, clip);
-        PlayChannel(BgmChannel, loop: _scene.BgmStartMode != 0, Db(0), BgmPlayRange(clip));
+        LoadBgmChannel(sound);
+        PlayChannel(BgmChannel, loop: _scene.BgmStartMode != 0, Db(0), BgmPlayRange(sound));
     }
 
     private void StopBgmSource()
@@ -354,16 +463,16 @@ public sealed partial class Audio
     // The retained start mode, which the Music route restarts the track with, stays.
     private void StartBgmChannel(int startMode)
     {
-        if (_bgmChannelClip is not { } clip) return;
+        if (BgmChannelSound is not { } sound) return;
         _timeline?.Event("sfx-start", new() { ["channel"] = BgmChannel, ["start_mode"] = startMode,
-            ["file"] = clip.Name });
+            ["file"] = sound.Name });
         if (!_bgmChannelLoaded)
         {
-            LoadChannel(BgmChannel, AudioBus.Music, clip);
+            LoadBgmChannel(sound);   // the sound the device kept at the channel's unload: nothing is read
             _bgmChannelLoaded = true;
         }
         _bgmChannelHeld = false;
-        PlayChannel(BgmChannel, loop: startMode != 0, Db(_bgmChannelLevel), BgmPlayRange(clip));
+        PlayChannel(BgmChannel, loop: startMode != 0, Db(_bgmChannelLevel), BgmPlayRange(sound));
     }
 
     // voice_bgm_duck_begin@0x406de0 (4.43B 0x406e70 the same): at a voice start, with a retained track and unless a

@@ -251,6 +251,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   ├── live2d_check.py                     the Live2D check against a running native AGE 4.60B: its
     │   │                                       parameters and mesh points against Ome.Cli live2d-pose's
     │   ├── drive_mcp.py (+ test_drive_mcp.py)  MCP server: the driver's operations as five agent tools
+    │   ├── memory_soak.py (+ test_memory_soak.py)  the memory check's soak: a setup and N cycles on a
+    │   │                                       started target, `memory collect` after each, slopes
     │   ├── reference_diff_gate.py              validate.py full's `reference-diff` gate: the port through
     │   │                                       scenarios/port/<game>-reference-diff.steps, start to stop
     │   ├── drive/                              the driver's data: <game>.toml (points, sandbox settings,
@@ -258,7 +260,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   │                                       per AGE.EXE build), native-agent.js (Frida agent),
     │   │                                       scenarios/*.steps (replayable runs on both targets),
     │   │                                       scenarios/port/*.steps (port-only runs), scenarios/geometry/
-    │   │                                       (native-vs-port pairs of localization gate 12)
+    │   │                                       (native-vs-port pairs of localization gate 12),
+    │   │                                       scenarios/memory/ (the memory soak's setup and cycle
+    │   │                                       per game, both targets)
     │   ├── validate_opcode_table*.py           decode-coverage validators
     │   ├── movie-corpus-gate/                  C# full-corpus FFmpeg decode/lifecycle acceptance tool
     │   └── probe_*.py                          format reverse-engineering probes (historical)
@@ -695,7 +699,8 @@ dependency list are disposable `build/launcher-publish/<rid>/` and `build/launch
 companions keep cohesive surfaces independently navigable without changing the Godot node type or invocation
 paths: `godot/Main.SelfTest.cs` owns the synthetic threaded/headless regression harness, while
 `godot/Main.Audio.cs` is the audio device (`IAudioDevice`: one stream player per channel, the buses, the ended
-reports) and persists the mixer settings, and
+reports, and the decoded sounds the native has it keep, each stream disposed once no channel holds it and it is not
+kept) and persists the mixer settings, and
 `godot/GodotAudioStreams.cs` is the stream device the movie native plays a movie's sound through
 (`IAudioStreamDevice`: an `AudioStreamGenerator` player per stream, on its bus); the decoder is
 `FfmpegMovieDecoderFactory` (`engine/Ome.Engine.Frontend/`), and `Main.cs` runs the movie native's frame service.
@@ -865,7 +870,8 @@ fast-forward pace (`Pace`). Composition builds it and hands the same instance to
 listen for fast-forward changes (`IFastForwardListener`: the audio native and the input and waits native). It reads
 the Auto delays from `SYS4REG.INI` at composition (`ReadSettings`).
 The audio native `engine/Ome.Engine/Natives/Audio.cs` owns the 13 channels' playing state and its tick step; its
-partials own the retained BGM track and envelope, the op `0xc2` fade and the voice duck with its release (`Bgm`),
+partials own the retained BGM track and envelope, the op `0xc2` fade, the voice duck with its release and the BGM
+sounds the device keeps decoded for a later start (`Bgm`: at most `KeptBgmSounds`, each for one version of its file),
 the voice that fast-forward holds back, the mute request and the delayed voice (`Voice`), the sound effect channels
 and their delayed starts (`SoundEffects`), and the mixer levels, routes and a numbered load's audio (`Mixer`). It
 finds sounds through `IAudioAssets.cs` (`ResourceAudioAssets` reads the catalog) and drives an `IAudioDevice`

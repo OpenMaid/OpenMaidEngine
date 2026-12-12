@@ -152,7 +152,7 @@ public partial class Main
     {
         private static readonly string[] PortCapabilities =
             { "speed", "waiting", "dialogs", "answer", "window", "menu", "rand", "options", "models", "language",
-              "pictures", "reference-diff", "lua" };
+              "pictures", "reference-diff", "lua", "memory" };
 
         public string Target => "port";
         public string Profile { get; } = main._selectedProfile.Profile.Id;
@@ -233,6 +233,25 @@ public partial class Main
         }
 
         public void Close() => main.GetTree().Quit(0);
+
+        // The memory step reads its figures this many frames after its collection, so the frees Godot queues to a
+        // frame's end (a disposed texture's RID, a freed node) have run.
+        private const ulong MemoryFramesAfterCollect = 2;
+
+        /// <summary>The memory step (memory check notes §9): a full, compacting collection that also compacts the
+        /// large-object heap, the finalizers it queued, and a second collection for what they released; then, a few
+        /// frames later, the managed heap, Godot's monitors and the engine's own counts.</summary>
+        public Func<System.Text.Json.Nodes.JsonObject?> Memory(bool collect)
+        {
+            if (collect)
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }
+            ulong readyAt = Engine.GetProcessFrames() + MemoryFramesAfterCollect;
+            return () => Engine.GetProcessFrames() < readyAt ? null : main.DriveMemoryReport(collect);
+        }
 
         /// <summary>The console (Lua scripting spec §13): the request only hands the chunk to the scripting native,
         /// which runs it on the engine thread at its next instruction boundary or inside the wait it sits in.</summary>
@@ -339,5 +358,142 @@ public partial class Main
         }
 
         public (int X, int Y) PointerPosition => main._drivePointer;
+    }
+
+    private static readonly string[] GcGenerationNames = { "gen0", "gen1", "gen2", "loh", "poh" };
+
+    /// <summary>The memory step's in-process figures (memory check notes §4): the managed heap as the last collection
+    /// left it, Godot's monitors (static memory reads 0 in a release template), and the engine's own counts, read on
+    /// the engine thread. Sizes are in bytes.</summary>
+    private System.Text.Json.Nodes.JsonObject DriveMemoryReport(bool collected)
+    {
+        GCMemoryInfo gc = GC.GetGCMemoryInfo(GCKind.Any);
+        var generations = new System.Text.Json.Nodes.JsonObject();
+        ReadOnlySpan<GCGenerationInfo> generationInfo = gc.GenerationInfo;
+        for (int i = 0; i < generationInfo.Length && i < GcGenerationNames.Length; i++)
+            generations[GcGenerationNames[i]] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["size"] = generationInfo[i].SizeAfterBytes,
+                ["fragmentation"] = generationInfo[i].FragmentationAfterBytes,
+            };
+        var managed = new System.Text.Json.Nodes.JsonObject
+        {
+            ["live"] = GC.GetTotalMemory(false),
+            ["heap_size"] = gc.HeapSizeBytes,
+            ["committed"] = gc.TotalCommittedBytes,
+            ["fragmented"] = gc.FragmentedBytes,
+            ["pinned_objects"] = gc.PinnedObjectsCount,
+            ["finalization_pending"] = gc.FinalizationPendingCount,
+            ["total_allocated"] = GC.GetTotalAllocatedBytes(false),
+            ["collections"] = new System.Text.Json.Nodes.JsonArray(
+                (System.Text.Json.Nodes.JsonNode?)GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)),
+            ["generations"] = generations,
+        };
+        static long Monitor(Performance.Monitor monitor) => (long)Performance.GetMonitor(monitor);
+        var godot = new System.Text.Json.Nodes.JsonObject
+        {
+            ["static"] = Monitor(Performance.Monitor.MemoryStatic),
+            ["static_max"] = Monitor(Performance.Monitor.MemoryStaticMax),
+            ["objects"] = Monitor(Performance.Monitor.ObjectCount),
+            ["resources"] = Monitor(Performance.Monitor.ObjectResourceCount),
+            ["nodes"] = Monitor(Performance.Monitor.ObjectNodeCount),
+            ["orphan_nodes"] = Monitor(Performance.Monitor.ObjectOrphanNodeCount),
+            ["texture_memory"] = Monitor(Performance.Monitor.RenderTextureMemUsed),
+            ["buffer_memory"] = Monitor(Performance.Monitor.RenderBufferMemUsed),
+            ["video_memory"] = Monitor(Performance.Monitor.RenderVideoMemUsed),
+        };
+        System.Text.Json.Nodes.JsonObject engine = _waits.Invoke(() =>
+        {
+            Graphics.DecodedImageFacts images = _graphics.TakeDecodedImageUse();
+            var (renderTargets, others) = _graphics.TextureMemory();
+            var (models, motions) = _graphics.Live2DLoaded;
+            var (byId, byName) = _scripts?.ParsedScripts ?? (0, 0);
+            var (pool, waiting) = _graphics.PixelArrayUse;
+            return new System.Text.Json.Nodes.JsonObject
+            {
+                // The pool of large pixel arrays (memory check notes §2.9): the rents and how many it had an array
+                // for, the arrays given back and how many of those it let go, what it holds, and the arrays let go
+                // that wait for a lowering.
+                ["pixel_arrays"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["rents"] = pool.Rents, ["hits"] = pool.Hits, ["returns"] = pool.Returns,
+                    ["dropped"] = pool.Dropped, ["arrays"] = pool.Arrays, ["bytes"] = pool.Bytes,
+                    ["capacity"] = pool.CapacityBytes, ["waiting"] = waiting,
+                },
+                // The decoded image cache, with what its misses cost (memory check notes §2.11): the most it held
+                // and the most one frame resolved since the last report, what its trims dropped, and the decodes since
+                // the process began, those of an image decoded before among them.
+                ["decoded_images"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["bytes"] = images.Bytes, ["entries"] = images.Entries, ["budget"] = images.BudgetBytes,
+                    ["bytes_peak"] = images.BytesPeak, ["frame_peak"] = images.FramePeak,
+                    ["trimmed"] = images.Trimmed, ["trimmed_bytes"] = images.TrimmedBytes,
+                    ["decodes"] = images.Decodes, ["decode_bytes"] = images.DecodeBytes,
+                    ["redecodes"] = images.Redecodes,
+                },
+                ["texture_memory"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["render_targets"] = renderTargets, ["others"] = others,
+                },
+                ["live2d_models"] = models,
+                ["live2d_motions"] = motions,
+                ["history_records"] = _text.History.Records.Count,
+                ["history_entries"] = _text.History.Entries.Count,
+                ["scripts_by_id"] = byId,
+                ["scripts_by_name"] = byName,
+            };
+        });
+        if (_gpuRenderer is { } gpu)
+        {
+            // The GPU renderer's two texture caches (memory check notes §2.11): what each holds and its budget, the
+            // most it held and the most one frame used since the last report, what its trims dropped, and its uploads
+            // since the renderer was made; the mask cache's under mask_.
+            GpuRetainedRenderer.CacheFacts caches = gpu.TakeCacheUse();
+            var textures = new System.Text.Json.Nodes.JsonObject();
+            void Add(string prefix, GpuRetainedRenderer.TextureCacheFacts cache)
+            {
+                textures[prefix + "bytes"] = cache.Bytes;
+                textures[prefix + "entries"] = cache.Entries;
+                textures[prefix + "budget"] = cache.BudgetBytes;
+                textures[prefix + "bytes_peak"] = cache.BytesPeak;
+                textures[prefix + "frame_peak"] = cache.FramePeak;
+                textures[prefix + "trimmed"] = cache.Trimmed;
+                textures[prefix + "trimmed_bytes"] = cache.TrimmedBytes;
+                textures[prefix + "creates"] = cache.Creates;
+                textures[prefix + "create_bytes"] = cache.CreateBytes;
+                textures[prefix + "updates"] = cache.Updates;
+                textures[prefix + "update_bytes"] = cache.UpdateBytes;
+            }
+            Add("", caches.Textures);
+            textures["recreates"] = caches.Recreates;
+            Add("mask_", caches.Masks);
+            textures["frame_peak_both"] = caches.FramePeak;
+            textures["materials"] = caches.Materials;
+            engine["gpu_textures"] = textures;
+        }
+        engine["trace_call_script_ids"] = _trace.CallScripts.Ids.Length;
+        engine["trace_script_stack"] = _trace.ScriptStackDepth;
+        // The BGM sounds kept decoded (memory check notes §2.10): what the starts of tracks read since the process
+        // began and what the audio native keeps, and the sounds the device keeps with the bytes their streams hold.
+        if (_audio is { } audio)
+        {
+            var sounds = _waits.Invoke(() => audio.BgmSoundUse);
+            var (deviceSounds, deviceBytes) = KeptAudioSoundUse;
+            engine["bgm_sounds"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["starts"] = sounds.Starts, ["reads"] = sounds.Reads, ["read_bytes"] = sounds.ReadBytes,
+                ["rereads"] = sounds.Rereads, ["forgotten"] = sounds.Forgotten, ["kept"] = sounds.Kept,
+                ["kept_file_bytes"] = sounds.KeptFileBytes,
+                ["device_sounds"] = deviceSounds, ["device_bytes"] = deviceBytes,
+            };
+        }
+        return new System.Text.Json.Nodes.JsonObject
+        {
+            ["collected"] = collected,
+            ["runtime"] = DriveServer.NativeAot ? "nativeaot" : "coreclr",
+            ["managed"] = managed,
+            ["godot"] = godot,
+            ["engine"] = engine,
+        };
     }
 }

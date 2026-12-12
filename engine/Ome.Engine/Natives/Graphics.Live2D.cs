@@ -21,6 +21,11 @@ public sealed partial class Graphics
     private readonly Dictionary<int, Moc3Model> _live2DCubism3Models = new();
     private readonly Dictionary<int, Motion3> _live2DCubism3Motions = new();
 
+    /// <summary>The Live2D models and motions read this run (both runtimes), for the memory step: a run keeps each it
+    /// has read (memory check notes §6).</summary>
+    public (int Models, int Motions) Live2DLoaded
+        => (_live2DModels.Count + _live2DCubism3Models.Count, _live2DMotions.Count + _live2DCubism3Motions.Count);
+
     /// <summary>The engine build's <c>GfxRules.Live2DCubism3</c>: whether the Live2D ops run AGE 4.85Q's Cubism 3
     /// wrapper.</summary>
     public bool Live2DCubism3
@@ -140,6 +145,7 @@ public sealed partial class Graphics
             _print($"Live2D texture decode failed {asset.Name}: {exception.Message}");
             image = null;
         }
+        _imageDecodes.Count(asset.PackedId, image);
         _images.Set(asset.PackedId, image, image?.Pixels.LongLength ?? 0);
         _images.Trim();
         return image;

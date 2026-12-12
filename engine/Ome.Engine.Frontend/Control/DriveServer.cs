@@ -88,6 +88,8 @@ public sealed class DriveServer : IDisposable
         ["capabilities"] = new JsonArray(_backend.Capabilities.Select(c => (JsonNode?)c).ToArray()),
         ["jit_optimized"] = JitOptimized,
         ["native_aot"] = NativeAot,
+        // The process the driver reads memory figures of from outside (the memory step), as native's game_pid.
+        ["game_pid"] = Environment.ProcessId,
     };
 
     private void Serve()

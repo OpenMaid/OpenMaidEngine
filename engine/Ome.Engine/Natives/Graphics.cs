@@ -13,8 +13,9 @@ namespace Ome.Engine.Natives;
 /// </summary>
 /// <remarks>
 /// <para>Engine thread only (spec §5.1, rule 4): it runs the ops and lowers the frames, in the input and waits native's
-/// frame turns. Surfaces are replaced, never written in place, so the front end draws a frame with the pixels it was
-/// lowered with while the engine thread goes on.</para>
+/// frame turns. A surface's image is never written once it has been handed out, so the front end draws a frame with the
+/// pixels it was lowered with while the engine thread goes on. The large pixel arrays of images nothing can read any
+/// more are used again (<see cref="PixelArrays"/>, <c>OwnedPixels</c>).</para>
 /// <para>The movie native (<see cref="Movies"/>) answers which surfaces a movie owns (<see cref="IGraphicsMovies"/>),
 /// and it and the text native hear when a surface is released or replaced (<see cref="ISurfaceListener"/>).</para>
 /// </remarks>
@@ -38,10 +39,13 @@ public sealed partial class Graphics
     /// cref="DecodedImageBudgetBytes"/> by default).</param>
     /// <param name="gameRandom">The game's generator (<see cref="GameRandom"/>); a new one seeded from the tick count
     /// when none is given.</param>
+    /// <param name="pixelArrays">The pool of large pixel arrays (<see cref="PixelArrays"/>); a new one when none is
+    /// given.</param>
     public Graphics(ResourceMap? resources, FrameClock clock, Sys4LogicalCanvas canvas, TimelineLog? timeline = null,
                     Action<string>? print = null, long decodedImageBudgetBytes = DecodedImageBudgetBytes,
-                    CrtRandom? gameRandom = null)
+                    CrtRandom? gameRandom = null, PixelArrayPool? pixelArrays = null)
     {
+        _pixels = new OwnedPixels(pixelArrays ?? new PixelArrayPool());
         GameRandom = gameRandom ?? CrtRandom.FromTickCount();
         _images = new ByteBudgetCache<int, RgbaImage?>(decodedImageBudgetBytes);
         _res = resources;
@@ -70,6 +74,21 @@ public sealed partial class Graphics
 
     /// <summary>The logical screen.</summary>
     public Sys4LogicalCanvas Canvas => new(_screenWidth, _screenHeight);
+
+    /// <summary>The pool the large pixel arrays of this native's images come from and go back to (memory check notes
+    /// §2.9): its surfaces' images and the movie frames it is handed. A movie decoder that hands its frames over rents
+    /// from it too.</summary>
+    public PixelArrayPool PixelArrays => _pixels.Pool;
+
+    /// <summary>The pool's counts, and the arrays let go that wait for a lowering before they go back to it: for the
+    /// memory step. Engine thread.</summary>
+    public (PixelArrayPoolUse Pool, int Waiting) PixelArrayUse => (_pixels.Pool.Use, _pixels.Waiting);
+
+    // Which images' arrays go back to the pool, and when (OwnedPixels).
+    private readonly OwnedPixels _pixels;
+
+    /// <summary>The movie native's and the text native's way to the images this native owns.</summary>
+    internal OwnedPixels Pixels => _pixels;
 
     /// <summary>The movie native, which answers which surfaces a movie shows (it attaches itself).</summary>
     public void AttachMovies(IGraphicsMovies movies) => _movies = movies ?? NoGraphicsMovies.Instance;

@@ -18,6 +18,7 @@ public class MovieOpcodeTests
         private int _decodeCalls;
         public FfmpegMovieInfo Info { get; } = info;
         public int FailOnDecodeCall { get; init; } = -1;
+        public bool HandsOverFrames { get; init; }
         public int DecodeCalls => Volatile.Read(ref _decodeCalls);
         public long? SeekPositionMs { get; private set; }
         public bool Disposed { get; private set; }
@@ -184,6 +185,50 @@ public class MovieOpcodeTests
         clock.AdvanceTo(100);
         Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
         Assert.Null(decoder.Failure);
+    }
+
+    // A frame large enough for the engine's pool of pixel arrays (PixelArrayPool.MinimumLength).
+    private static FfmpegVideoFrame LargeMovieFrame(byte value, long timestamp)
+    {
+        var pixels = new byte[160 * 140 * 4];
+        Array.Fill(pixels, value);
+        return new FfmpegVideoFrame(new RgbaImage(160, 140, pixels), timestamp);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FfmpegDecoderGivesBackAFrameNoOneTookOnlyWhenItsSourceHandsFramesOver(bool handsOver)
+    {
+        FfmpegVideoFrame first = LargeMovieFrame(1, 0), missed = LargeMovieFrame(2, 50), last = LargeMovieFrame(3, 100);
+        var source = new FakeFfmpegFrameSource(new FfmpegMovieInfo(160, 140, 150, 20, 1, false), first, missed, last)
+        {
+            HandsOverFrames = handsOver,
+        };
+        var pool = new PixelArrayPool(@checked: true);
+        using var clock = new ManualMoviePacingClock();
+        using var decoder = new FfmpegMovieDecoder(source, clock, pixelArrays: pool);
+        Assert.Equal(handsOver, decoder.HandsOverFrames);
+
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(clock.WaitForDeadline(50));
+        clock.AdvanceTo(50);            // the second frame is shown, and no one takes it
+        Assert.True(clock.WaitForDeadline(100));
+        clock.AdvanceTo(100);           // the third replaces it
+        Assert.True(clock.WaitForDeadline(150));
+
+        // The frame no one took was the decode thread's alone: its array is the pool's again. One the source may still
+        // hold is not. The frame that was taken, and the one waiting to be, are never given back here.
+        Assert.Equal(handsOver ? 1 : 0, pool.Use.Returns);
+        if (handsOver) Assert.Same(missed.Image.Pixels, pool.Rent(missed.Image.Pixels.Length, cleared: false));
+        Assert.All(first.Image.Pixels, value => Assert.Equal(1, value));
+        Assert.True(decoder.TryTakeFrame(out RgbaImage taken));
+        Assert.Same(last.Image, taken);
+        Assert.All(taken.Pixels, value => Assert.Equal(3, value));
+
+        clock.AdvanceTo(150);
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.Equal(handsOver ? 1 : 0, pool.Use.Returns);
     }
 
     [Fact]
