@@ -775,7 +775,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - every growth found is fixed with a deterministic test, or accepted here.
   - **Where it stands (2026-12-12).** Two branches hold the work, not merged: `feature/memory-check` and on it
     `feature/pixel-buffers`.
-    - Before a merge: the user's listen (the BGM fix below) and the user's decision.
+    - Before a merge: the user's decision. The user's listen is done (the BGM fix below).
     - After it, by the user's word of that day: the notes' §7 routes with the counts (games with Ogg and xWMA
       tracks and three tracks in turn among them, and a route that draws a Live2D mask, for the mask cache's
       16 MiB), and Godot's other rendering methods and drivers (below).
@@ -847,9 +847,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
           played between (AGE 4.72's play range on a kept wave);
         - a fade: 魔導巧殻's `SC0000@0x50ae` fades its track in from silence, a track faded out to nothing starts
           at full level from its beginning, and the music dips under a voice and comes back over a second.
-        - Heard by the user so far (2026-12-12), the music sounding fine each time: Himegari's dungeon and
-          labyrinth's stage 902 on the release built from `731e1938`, and 封緘のグラセスタ's title and loop on
-          the one built from `1129c148`. 魔導巧殻's fades are still to hear.
+        - Heard by the user (2026-12-12), the music sounding fine each time: Himegari's dungeon and labyrinth's
+          stage 902 on the release built from `731e1938`, and on the one built from `1129c148`
+          封緘のグラセスタ's title and loop and 魔導巧殻's opening, played through its fades. The listen is done;
+          the merge is the user's decision.
         - 封緘のグラセスタ's title was silent in that listen (the user, 2026-12-12). Not the fix's doing, and
           the same on develop: the title's track is an xWMA file, which decodes to a wave with no loop points,
           and Godot ends a looping play between loop points left at 0 at once. So did every looping sound
