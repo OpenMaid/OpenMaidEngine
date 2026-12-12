@@ -245,12 +245,24 @@ public partial class Main : IAudioDevice
             case AudioStreamWav wav:
                 wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
                 if (range is { } over) fromSeconds = ApplyPlayRange(wav, over);
+                else if (loop) LoopWholeWave(wav);
                 break;
         }
         player.VolumeDb = volumeDb;
         player.StreamPaused = false;
         player.Play(fromSeconds);
         _audioChannelPlayIds[channel] = playId;
+    }
+
+    // A wave that loops with no play range loops its whole data, as native's looping plays do (DirectSound's looping
+    // buffer, XAudio2's whole buffer). Godot loops a wave between its loop points, and neither a file without loop
+    // points nor a decoded xWMA track has any: both stay at 0, and Godot ends a looping play between 0 and 0 at once,
+    // in silence (封緘のグラセスタ's title track, an xWMA file). A wave whose file gave it loop points keeps them.
+    private static void LoopWholeWave(AudioStreamWav wav)
+    {
+        if (wav.LoopEnd > wav.LoopBegin) return;
+        wav.LoopBegin = 0;
+        wav.LoopEnd = (int)Math.Round(wav.GetLength() * wav.MixRate);
     }
 
     // AGE 4.72's play range (xa2info_stream_begin_with_loop_points@0x53dbb0): the first pass starts at its start, and a

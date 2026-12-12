@@ -92,6 +92,22 @@ public partial class Main
                                 && _audioChannels[selfTestChannel].Bus == "Music";
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         bool bgmLoopModeOk = SelfTestStreamLoops(_audioChannels[selfTestChannel].Stream) == true;
+        // A wave that loops with no play range loops its whole data: its file has no loop points, and Godot ends a
+        // looping play between loop points left at 0 at once. Loaded again as a kept sound it has the decode's points,
+        // and its next looping play the whole data again.
+        var plainWave = new AudioClip("selftest.wav", cleanWav, AudioEncoding.Wave);
+        LoadAudioChannel(selfTestChannel, AudioBus.Music, plainWave);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, plainWave, sound: 2);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, sound: 2);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, 0);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        ForgetAudioSound(2);
+        LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
         bool audioVolumeOk = System.Math.Abs(_audioChannels[selfTestChannel].VolumeDb - NativeAudioVolume.ToDecibels(5000)) < 0.001f;
         StopAudioChannel(selfTestChannel, unload: true);
@@ -380,7 +396,7 @@ public partial class Main
                          + $"but Godot's user folder is {ProjectSettings.GlobalizePath("user://")}");
         ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
               && firstRiffBoundaryOk
-              && bgmOneShotModeOk && bgmLoopModeOk && audioVolumeOk
+              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && audioVolumeOk
               && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
               && immediateSurfaceTextOk
               && liveRetainedTextOk
@@ -407,6 +423,7 @@ public partial class Main
                       $"native-key-translation={inputTranslationOk}; cp932-wav-info={cp932WavMetadataOk}; " +
                       $"first-riff-boundary={firstRiffBoundaryOk}; " +
                       $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
+                      $"audio-wave-loops-whole={waveLoopsWholeOk}; " +
                       $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
                       $"audio-kept-sound={keptSoundOk}; " +
                       $"audio-empty-play-ends={emptyPlayEndsOk}; " +
@@ -541,6 +558,12 @@ public partial class Main
         AudioStreamWav wav => wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled,
         _ => null,
     };
+
+    // A looping wave's loop points, in frames; null for a stream that is no wave or does not loop.
+    private static (int Begin, int End)? SelfTestWaveLoop(AudioStream? stream)
+        => stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Forward } wav
+            ? (wav.LoopBegin, wav.LoopEnd)
+            : null;
 
     private static byte[] BuildSelfTestWave(params (string Id, byte[] Payload)[] chunks)
     {
