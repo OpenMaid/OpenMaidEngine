@@ -1209,8 +1209,8 @@ makes (above).
   and locally, and CI runs Godot headless, which draws nothing. Mobile, Direct3D 12 and OpenGL have these memory
   figures and start-up checks, and no pixel comparison.
 
-**The pixel array pool** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.9). On
-`feature/pixel-buffers` the engine keeps the large pixel arrays it is done with and uses them again: a movie's
+**The pixel array pool** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.9). The
+engine keeps the large pixel arrays it is done with and uses them again (merged 2026-12-12): a movie's
 frames, a surface's created, blanked and copied images, a mask movie's frame and capture. The same route as the
 collection at a load above, three player's runs a cell on the release, the cells taken in turn: `d27b3a73`'s package
 against a copy of it with the branch's `OME.dll`. The Debug run was not measured this time.

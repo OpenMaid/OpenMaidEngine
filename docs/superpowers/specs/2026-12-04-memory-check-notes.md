@@ -3,7 +3,9 @@
 **Date:** 2026-12-04
 **Status:** notes and a plan, not a design. The user added the memory check to the pre-1.0 list on 2026-12-04 and
 asked for a plan first. One probe ran (§2.1), from a scratch script that is not committed. The user answered §12 the same
-day and left the plan to the agent. Since then, on `feature/memory-check`:
+day and left the plan to the agent. Everything below was merged into develop on 2026-12-12, at the user's word
+once the music of §2.10 had been listened to; where a point says a branch or "not merged", that is where it was
+built. Since then, on `feature/memory-check`:
 - the `memory` drive step, the soak runner and labyrinth's scenarios are built (§9);
 - a release built locally has been measured on labyrinth's load cycle against native and the Debug run (§2.2);
 - the two growths it found are fixed (§6);
