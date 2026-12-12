@@ -445,6 +445,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
                     var coordinates = new Godot.Collections.Dictionary();
                     foreach ((string axis, float value) in choice.Instance.Coordinates) coordinates[axis] = value;
                     font = new FontVariation { BaseFont = file, VariationOpentype = coordinates };
+                    GC.KeepAlive(coordinates);   // held until Godot has taken it (Main.NoWaveOptions has the reason)
                 }
                 members.Add(new ChainMember(font, OwnRids(font), choice.Face, choice.Weight, standsIn));
             }
@@ -467,6 +468,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
             var fallbacks = new Godot.Collections.Array<Font>();
             foreach (ChainMember member in members.Skip(1)) fallbacks.Add(member.Font);
             members[0].Font.Fallbacks = fallbacks;
+            GC.KeepAlive(fallbacks);   // as the coordinates above
         }
         var resolved = new ResolvedFont(members[0].Font, members, weight, FileFont);
         _fonts.Set(key, resolved);

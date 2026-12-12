@@ -168,13 +168,21 @@ public partial class Main : IAudioDevice
         stream.Dispose();
     }
 
+    // A wave's load options, none. Godot's binding makes a new dictionary for a load that leaves them out, and nothing
+    // holds it across the call: a collection during the decode finalizes it, Godot's loader then reads its options out
+    // of freed memory, and the process dies of an access violation (about one release start in fifty, at the title's
+    // first sounds). This one lives as long as the process. Every wave load passes it.
+    private static readonly Godot.Collections.Dictionary NoWaveOptions = new();
+
+    private static AudioStreamWav? LoadWave(byte[] riff) => AudioStreamWav.LoadFromBuffer(riff, NoWaveOptions);
+
     private static AudioStream? DecodeAudioClip(AudioClip clip)
     {
         AudioStream? stream = clip.Encoding switch
         {
             AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
             AudioEncoding.Wma => DecodedWma(clip),
-            _ => AudioStreamWav.LoadFromBuffer(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
+            _ => LoadWave(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
         };
         if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
         return stream;

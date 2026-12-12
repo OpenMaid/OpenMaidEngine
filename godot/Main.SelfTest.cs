@@ -67,11 +67,11 @@ public partial class Main
             ("fmt ", pcmFormat), ("LIST", cp932Info), ("data", pcmData));
         byte[] cp932GodotWav = RiffWaveSanitizer.PrepareForGodot(cp932Wav);
         bool cp932WavMetadataOk = cp932GodotWav.SequenceEqual(cleanWav)
-                                 && AudioStreamWav.LoadFromBuffer(cp932GodotWav) != null;
+                                 && LoadWave(cp932GodotWav) != null;
         byte[] trailingWav = [.. cleanWav, .. Encoding.ASCII.GetBytes("trailing non-RIFF bytes")];
         byte[] firstGodotWav = RiffWaveSanitizer.PrepareForGodot(trailingWav);
         bool firstRiffBoundaryOk = firstGodotWav.SequenceEqual(cleanWav)
-                                   && AudioStreamWav.LoadFromBuffer(firstGodotWav) != null;
+                                   && LoadWave(firstGodotWav) != null;
         var selftestResources = new ResourceMap(_catalog, _assetStore);
         // The game's first Ogg file, or its first PCM wave where it has none: 封緘のグラセスタ's music is waves and xWMA.
         AudioPayload bgm = _catalog.Files
