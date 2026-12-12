@@ -773,6 +773,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - Done when:
     - every route of the notes' §7 has been measured on both targets, with the long run at `speed 8`, and recorded;
     - every growth found is fixed with a deterministic test, or accepted here.
+  - **Where it stands (2026-12-12).** Two branches hold the work, not merged: `feature/memory-check` and on it
+    `feature/pixel-buffers`.
+    - Before a merge: the user's listen (the BGM fix below) and the user's decision.
+    - After it, by the user's word of that day: the notes' §7 routes with the counts (games with Ogg and xWMA
+      tracks and three tracks in turn among them, and a route that draws a Live2D mask, for the mask cache's
+      16 MiB), and Godot's other rendering methods and drivers (below).
+    - Found and not built, nothing planned: a trim of the texture cache before a frame's creates in place of
+      after its draw, the decoded image cache's budget, and the Live2D meshes' 82 MB of small objects a battle
+      cycle. Each is described below.
   - **Direct3D 12 stays a choice, not the default** (the user, 2026-12-04). It saved about 330 MB on this NVIDIA card;
     a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`. Vulkan's extra 32 MB
     blocks are the driver's memory, mapped into the process.
@@ -880,8 +889,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
         - a frame that makes about 47 MiB or more over a full cache, which would still cross: the trim comes
           after the draw.
       - Done when the user decides whether it is merged, and the notes' §7 routes have run with the counts.
-    - Mobile, Direct3D 12 and OpenGL have never been compared pixel for pixel: `reference-diff` has only run on
-      Godot's defaults, Forward+ on Vulkan, which `project.godot` never set.
+  - **Godot's other rendering methods and drivers: an experiment for after the merge** (the user, 2026-12-12).
+    The port runs on Godot's defaults, Forward+ on Vulkan, which `project.godot` never set. The user wants the
+    other two methods tried, Mobile and Compatibility, and with Compatibility how different OpenGL is, as
+    Direct3D 12 was tried.
+    - Known: an empty window's 612, 351 and 310 MiB above (Forward+ on Vulkan, on Direct3D 12, and OpenGL);
+      Direct3D 12's 330 MB less on labyrinth's load cycle; Vulkan's steps. Mobile has never been run.
+    - No method or driver but the default has been compared pixel for pixel: `reference-diff` has only run
+      on Forward+ on Vulkan.
+    - To do: labyrinth's route, the soak and the battles, on Mobile and on Compatibility, measured as the
+      notes measure it (memory, frame times, the loads' freezes); the pictures against Forward+'s, by
+      `reference-diff` where a game has a scenario and by the route's shots; what the GPU renderer uses that
+      a method lacks.
+    - Done when those are measured and recorded in `platform-portability.md`, and the user decides whether
+      the default changes. Until then Forward+ on Vulkan stays.
   - **The decoded image cache's budget** (256 MiB; 122 MiB used at this route's soak and 201 at its battle, nothing
     trimmed) is left until more routes are measured.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
