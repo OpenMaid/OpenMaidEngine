@@ -57,6 +57,21 @@ it; git history keeps the record.
   - The start that died at the title was a different crash, found and fixed that day (§2.12). Whether its fix
     touches this one is not known.
   - Done when one is caught with its stack, as §2.12 caught the other, and fixed.
+- **Sound levels that were never set: what a new player sees (2026-12-12).** With `sound:Volume0` to `Volume3`
+  unset (`-1`), Kamidori's サウンド設定 page draws all four bars empty while the sound plays at full level. The user
+  saw it on the port, in a manual run whose data folder was a copy of a driver sandbox with the master set to `-1`
+  by hand.
+  - **The port matches native there.** Native AGE from the same state (the `volcheck` sandbox: the master at 0, the
+    others unset) draws the same empty bars, and op `0xc5` gives the script the stored `-1` on both
+    (`vm-map/opcodes.toml`). The memory check's branches do not touch these settings.
+  - **Not known: whether a real install ever has them unset.** `CONFIG.BIN` has an initialization that sets 10000,
+    6500, 5000 and 8000 (the registry's `0xc5` entry); when it runs was not read. The driver's sandboxes keep `-1`
+    through their runs, the master apart, which the driver sets.
+  - **Not checked: a profile the launcher makes.** Whether it starts with the levels unset, and what the 設定 panel
+    and the game's page then show.
+  - Done when a new profile's first start is compared on both targets, the page's bars and the levels heard, and the
+    port's matches native's or the difference is decided. Until then a data folder made for manual play gets its
+    levels set.
 - **Aspect mode: the unmodelled parts.** The mode-1 calibration of the primary and single-byte fonts, the in-cell
   placement and the surface-text draws are implemented (`engine-re.md`, "Aspect-mode font calibration", "Aspect-mode
   surface text"). Still missing:
