@@ -268,13 +268,13 @@ public class PixelArrayPoolTests
         var collection = new LoadCollection(loadStretch: TimeSpan.FromMilliseconds(150),
                                             collect: () => order.Add("collect"),
                                             timestamp: () => now);
-        long left = now;
+        collection.LeftWait();
         now += System.Diagnostics.Stopwatch.Frequency / 10;   // 100 ms: no load
-        Assert.False(collection.AtWait(left, () => order.Add("release")));
+        Assert.False(collection.AtWait(() => order.Add("release")));
         Assert.Empty(order);
 
         now += System.Diagnostics.Stopwatch.Frequency / 10;   // 200 ms
-        Assert.True(collection.AtWait(left, () => order.Add("release")));
+        Assert.True(collection.AtWait(() => order.Add("release")));
         Assert.Equal(["release", "collect"], order);
     }
 }

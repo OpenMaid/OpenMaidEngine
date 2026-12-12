@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Threading;
 using Ome.Engine.Hosting;
 
@@ -23,8 +22,6 @@ public sealed partial class InputAndWaits
     /// leave it out. Set before the engine thread starts.</summary>
     public LoadCollection? LoadCollection { get; set; }
 
-    private long _leftWaitAt = Stopwatch.GetTimestamp();   // the engine thread's: when it last left a wait
-
     /// <summary>Block until <paramref name="handle"/> is set or <paramref name="timeoutMs"/> passes, then run the
     /// tick. A frame turn answered first returns at once, so the wait looks at its state before it blocks.</summary>
     private bool WaitAndTick(WaitHandle handle, int timeoutMs)
@@ -41,7 +38,7 @@ public sealed partial class InputAndWaits
         }
         finally
         {
-            _leftWaitAt = Stopwatch.GetTimestamp();
+            LoadCollection?.LeftWait();
         }
     }
 
@@ -61,7 +58,7 @@ public sealed partial class InputAndWaits
         }
         finally
         {
-            _leftWaitAt = Stopwatch.GetTimestamp();
+            LoadCollection?.LeftWait();
         }
     }
 
@@ -79,7 +76,7 @@ public sealed partial class InputAndWaits
         }
         finally
         {
-            _leftWaitAt = Stopwatch.GetTimestamp();
+            LoadCollection?.LeftWait();
         }
     }
 
@@ -88,7 +85,7 @@ public sealed partial class InputAndWaits
     // The pool of pixel arrays is emptied first: its arrays are kept only to be used again, and the collection is there
     // to start the next stretch of play from what is live (it fills again from the images let go after).
     private void CollectAfterALoad() =>
-        LoadCollection?.AtWait(_leftWaitAt, _releasePixelArrays ??= _graphics.PixelArrays.Clear);
+        LoadCollection?.AtWait(_releasePixelArrays ??= _graphics.PixelArrays.Clear);
 
     private Action? _releasePixelArrays;
 
