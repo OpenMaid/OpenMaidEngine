@@ -838,7 +838,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
         the first battle cycle's load. It adds no hitch outside a load: 3 in three runs against the pool's 3, by
         the rule the notes' §2.11 corrected.
       - It costs a fight the field's track kept, 35 MB.
-      - Himegari's and labyrinth's gates pass with it. Nothing was listened to.
+      - Himegari's and labyrinth's gates pass with it. The listening began on 2026-12-12 (below).
       - Done when the user has listened on a build that holds it and decides whether it is merged:
         - a restart or not: a stage's track plays on through the units' actions in Himegari's dungeon (op `0xbf`
           names the playing track), and starts from its beginning after a fight and after a load in labyrinth's
@@ -847,6 +847,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
           played between (AGE 4.72's play range on a kept wave);
         - a fade: 魔導巧殻's `SC0000@0x50ae` fades its track in from silence, a track faded out to nothing starts
           at full level from its beginning, and the music dips under a voice and comes back over a second.
+        - Heard by the user so far (2026-12-12, the release built from `731e1938`): Himegari's dungeon, where
+          the music sounded fine. Labyrinth's, 封緘のグラセスタ's and 魔導巧殻's are still to hear.
       - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
         switch on a release, the Debug run.
     - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
