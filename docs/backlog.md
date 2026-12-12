@@ -847,8 +847,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
           played between (AGE 4.72's play range on a kept wave);
         - a fade: 魔導巧殻's `SC0000@0x50ae` fades its track in from silence, a track faded out to nothing starts
           at full level from its beginning, and the music dips under a voice and comes back over a second.
-        - Heard by the user so far (2026-12-12, the release built from `731e1938`): Himegari's dungeon, where
-          the music sounded fine. Labyrinth's, 封緘のグラセスタ's and 魔導巧殻's are still to hear.
+        - Heard by the user so far (2026-12-12, the release built from `731e1938`): Himegari's dungeon and
+          labyrinth's stage 902, where the music sounded fine. 封緘のグラセスタ's and 魔導巧殻's are still to
+          hear.
       - Not measured: a game with Ogg tracks, AGE 4.72's xWMA tracks, three tracks that take turns, a language
         switch on a release, the Debug run.
     - The movies' frame buffers are reused by the pixel array pool, the next point. The 256 MB is named below.
