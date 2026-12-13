@@ -64,10 +64,9 @@ internal static partial class OmpTextCommand
         string? package = Option(args, "--package"), textRoot = Option(args, "--text-root");
         string? file = Option(args, export ? "--output" : "--input");
         if (language == null || file == null || (package == null) == (textRoot == null)) return Usage();
-        if (!LanguageTag().IsMatch(language) || language == Ome.Engine.Localization.LanguageTag.Source)
+        if (!LanguageTag().IsMatch(language))
         {
-            Console.Error.WriteLine($"error: --language '{language}' is not a lowercase BCP 47 tag other than the source's, "
-                                    + "such as en or pt-br");
+            Console.Error.WriteLine($"error: --language '{language}' is not a lowercase BCP 47 tag such as en or pt-br");
             return 2;
         }
         string folder = package != null
@@ -98,10 +97,9 @@ internal static partial class OmpTextCommand
         string? output = inputs.Option("--output");
         string? language = inputs.Option("--language");
         if (output == null || language == null) return Usage();
-        if (!LanguageTag().IsMatch(language) || language == Ome.Engine.Localization.LanguageTag.Source)
+        if (!LanguageTag().IsMatch(language))
         {
-            Console.Error.WriteLine($"error: --language '{language}' is not a lowercase BCP 47 tag other than the source's, "
-                                    + "such as en or pt-br");
+            Console.Error.WriteLine($"error: --language '{language}' is not a lowercase BCP 47 tag such as en or pt-br");
             return 2;
         }
         ScriptTextCorpus corpus = Corpus(inputs);

@@ -510,4 +510,112 @@ public sealed class LanguagePackageTests : IDisposable
         Assert.Single(launch.Load("de", new TextLoadReport()).Presenter!.Language.Chain);   // en has engine text only
         Assert.Null(launch.Load("fr", new TextLoadReport()).Presenter);
     }
+
+    // ------------------------------------------------------------------------------------------- Japanese catalogs
+
+    private const string Japanese = "[[language]]\ntag = \"ja\"\n";
+
+    [Fact]
+    public void APackageMayDefineJapaneseAndItsCatalogRewritesJapaneseText()
+    {
+        ModPackage mod = Mod("lang.ja", Japanese, new Dictionary<string, string>
+        {
+            ["text/ja/_global.toml"] = "[[text]]\nsource = \"はい\"\ntext = \"ええ\"\n\n"
+                                       + "[[engine]]\nkey = \"exit.title\"\ntext = \"おわり\"\n",
+        });
+        Assert.Equal(("ja", "_global.toml"), mod.Layout.Text.Select(file => (file.Language, file.Name)).Single());
+        ModLinkBase linkBase = SyntheticBase();
+
+        ModLinkResult result = ModLinker.Link(linkBase, [mod], []);
+
+        Assert.True(result.Succeeded, result.Report.Render());
+        Assert.Equal("ja", Assert.Single(result.Text.Languages).Settings.Tag);
+        ModLinkCache.Write(Path.Combine(_root, "cache"), "k", linkBase, result);
+        MountedModLayer layer = ModLinkCache.TryOpen(Path.Combine(_root, "cache"), "k")!;
+        var launch = new LanguageLaunch([layer.TextSource!], TextSiteBinder.For(_ => null, layer), null);
+        var report = new TextLoadReport();
+
+        LanguageSelection selection = launch.Load("ja", report);
+
+        Assert.True(launch.DefinesLanguage);
+        Assert.Equal(["ja"], selection.Lookup);
+        TextPresenter presenter = selection.Presenter!;
+        Assert.Equal("ja", Assert.Single(presenter.Language.Chain).Language);
+        // An entry may match the game's own text; a string with no entry is drawn as its source.
+        Assert.Equal("ええ", presenter.Present("はい", new TextSite("SC0100", 0x10))?.Text);
+        Assert.Null(presenter.Present("いいえ", new TextSite("SC0100", 0x10)));
+        // Japanese presented as Japanese takes the defaults: breaks between any two CJK characters, the glyph delay
+        // as the game sets it, digits kept.
+        Assert.Equal((LineBreakMode.Words, 1.0, DigitsMode.Keep, TextMeasure.Presented),
+                     (presenter.Language.LineBreak, presenter.Language.GlyphDelayScale, presenter.Language.Digits,
+                      presenter.Language.Measure));
+        // The shell's Japanese takes the package's engine text in front of its own table, and lists Japanese once.
+        var strings = Ome.Engine.Frontend.Shell.ShellStrings.Load("ja", selection.Lookup, selection.Engine);
+        Assert.Equal("おわり", strings["exit.title"]);
+        Assert.Equal(Ome.Engine.Frontend.Shell.ShellStrings.Japanese["command.skip"], strings["command.skip"]);
+        Assert.Equal(["ja", "en"], Ome.Engine.Frontend.Shell.ShellPanel.LanguageChoices(strings, launch.Languages(), "ja")
+            .Select(choice => choice.Tag));
+    }
+
+    [Fact]
+    public void JapaneseWithNoJapaneseCatalogHasNoPresenter()
+    {
+        var (baseLanguage, fix) = EnglishStack();
+        ModLinkBase linkBase = SyntheticBase();
+        ModLinkResult result = ModLinker.Link(linkBase, [baseLanguage, fix], ["a.lang", "b.fix"]);
+        Assert.True(result.Succeeded, result.Report.Render());
+        ModLinkCache.Write(Path.Combine(_root, "cache"), "k", linkBase, result);
+        MountedModLayer layer = ModLinkCache.TryOpen(Path.Combine(_root, "cache"), "k")!;
+        var launch = new LanguageLaunch([layer.TextSource!], TextSiteBinder.For(_ => null, layer), null);
+        var report = new TextLoadReport();
+
+        LanguageSelection selection = launch.Load("ja", report);
+
+        // Gate 1: the stack has no catalog for the selected language, so the text is drawn as written.
+        Assert.Null(selection.Presenter);
+        Assert.Equal(["ja"], selection.Lookup);
+        Assert.Empty(selection.Engine);
+        Assert.Empty(report.Lines());
+        Assert.Null(new LanguageLaunch([], new TextSiteBinder(_ => null), null).Load("ja", new TextLoadReport()).Presenter);
+    }
+
+    [Fact]
+    public void AnotherLanguageReachesTheJapaneseCatalogOnlyWhenItsFallbackNamesIt()
+    {
+        string root = Path.Combine(_root, "root");
+        Write(Path.Combine(root, "ja", "a.toml"), Encoding.UTF8.GetBytes("[[text]]\nsource = \"はい\"\ntext = \"ええ\"\n"));
+        Write(Path.Combine(root, "en", "a.toml"), Encoding.UTF8.GetBytes("[[text]]\nsource = \"いいえ\"\ntext = \"No\"\n"));
+        var launch = new LanguageLaunch([new TextSource(root)], new TextSiteBinder(_ => null), null);
+        var site = new TextSite("SC0100", 0x10);
+
+        LanguageSelection byDefault = launch.Load("en", new TextLoadReport());
+
+        // The default chain is the tag, its parents, then the source string: not the Japanese catalog.
+        Assert.Equal(["en"], byDefault.Lookup);
+        Assert.Equal(["en"], byDefault.Presenter!.Language.Chain.Select(catalog => catalog.Language));
+        Assert.Null(byDefault.Presenter.Present("はい", site));
+        Assert.Equal("No", byDefault.Presenter.Present("いいえ", site)?.Text);
+
+        Write(Path.Combine(root, "languages.toml"), Encoding.UTF8.GetBytes("[[language]]\ntag = \"en\"\nfallback = [\"ja\"]\n"));
+        LanguageSelection named = launch.Load("en", new TextLoadReport());
+
+        Assert.Equal(["en", "ja"], named.Lookup);
+        Assert.Equal(["en", "ja"], named.Presenter!.Language.Chain.Select(catalog => catalog.Language));
+        Assert.Equal("ええ", named.Presenter.Present("はい", site)?.Text);
+        Assert.Equal("No", named.Presenter.Present("いいえ", site)?.Text);
+        // A region of Japanese reads the Japanese catalog as its parent, as any region does.
+        Assert.Equal("ええ", launch.Load("ja-jp", new TextLoadReport()).Presenter!.Present("はい", site)?.Text);
+    }
+
+    [Fact]
+    public void ATextRootTakesAJapaneseFolderAndDeclaration()
+    {
+        string root = Path.Combine(_root, "root");
+        Write(Path.Combine(root, "languages.toml"), Encoding.UTF8.GetBytes("[[language]]\ntag = \"ja\"\nname = \"日本語（改）\"\n"));
+        Write(Path.Combine(root, "ja", "a.toml"), Encoding.UTF8.GetBytes("[[text]]\nsource = \"はい\"\ntext = \"ええ\"\n"));
+        var launch = new LanguageLaunch([new TextSource(root)], new TextSiteBinder(_ => null), null);
+
+        Assert.Equal([("ja", "日本語（改）")], launch.Languages());
+        Assert.Equal("ええ", launch.Load("ja", new TextLoadReport()).Presenter!.Present("はい", new TextSite("SC0100", 0))?.Text);
+    }
 }

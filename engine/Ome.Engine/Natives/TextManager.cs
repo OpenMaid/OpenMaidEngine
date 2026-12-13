@@ -338,8 +338,9 @@ public sealed partial class TextManager : ISurfaceListener
     public (int Count, int Capacity, long Hits, long Misses) SurfaceTextMaskCacheStats
         => _surfaceTextMaskCache is { } cache ? (cache.Count, cache.Capacity, cache.Hits, cache.Misses) : (0, 0, 0, 0);
 
-    /// <summary>Whether a language other than the source is active, with a catalog or the pseudo-language: every run
-    /// then draws with the Unicode rasterizer. False keeps the gameplay rasterizer (gate 1).</summary>
+    /// <summary>Whether a language with a catalog is active (the source language's own <c>ja</c> catalog included), or
+    /// the pseudo-language: every run then draws with the Unicode rasterizer. False keeps the gameplay rasterizer
+    /// (gate 1).</summary>
     public bool PresentsText
     {
         get => _presentsText;
@@ -355,7 +356,7 @@ public sealed partial class TextManager : ISurfaceListener
 
     /// <summary>
     /// The language's fonts (localization spec §7.4) for the rasterizer presented text draws with: put in front of
-    /// the portable policy's substitutes, for every run while the language is active. Null (the source language, or a
+    /// the portable policy's substitutes, for every run while the language is active. Null (no presenter, or a
     /// language without font tables) leaves the policy alone. Switching drops the fonts and glyph masks made so far;
     /// text already drawn stays.
     /// </summary>

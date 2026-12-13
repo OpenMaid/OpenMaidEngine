@@ -623,7 +623,9 @@ authors.
   misses in the description's script. A table string that is only a number is not a miss, as in the port's log.
 - **`TextMissLog.Misses()`** lists the log's misses, each source with its script, offset and count, for the report.
 - **The CLI's refusals** (exit 2): a package with no manifest, no `[[language]]`, another game's profile, or the
-  source language as its tag, and a catalog the loader refuses, with its problems listed.
+  source language as its only tag, and a catalog the loader refuses, with its problems listed. (Since 2026-12-13 a
+  package may declare `ja`, whose catalog rewrites Japanese text; the export leaves that language out with a line,
+  and publishes the source text as `ja` as before.)
 - **The report** gives, per language, its packages with their versions and authors ("no authors given" when the
   manifest names none), the strings and descriptions translated and partly translated, the misses and the halts;
   then the misses, `script@offset` with the source text, and any halt of a description's run.

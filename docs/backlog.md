@@ -641,21 +641,11 @@ test's results: `localization-import-test.md`. The future work spec §17 lists s
   `tools/drive/scenarios/geometry/` reaches a stat box screen and an item table on both targets, with their regions
   in `text_geometry_compare.py`, and passes, or each difference is explained.
 
-The next three were found on 2026-12-02, when the random dungeon example
+The next two were found on 2026-12-02, when the random dungeon example
 (`oms/examples/mods/example.kamidori-random-dungeon/`) was given an English catalog for the text its data file adds.
-The user had asked whether such a file should hold keys, with a catalog for every language, Japanese included, and
-left the choice open; the example keeps Japanese text as the source, for the first item's reason.
+Such a file holds text in the game's language, not keys: Japanese stays the source, and a package may ship a `ja`
+catalog that rewrites it (the user's decision, 2026-12-13; `docs/modding/languages.md`, "Japanese catalogs").
 
-- **Text a mod adds can be read in Japanese only if it is written in Japanese.** A catalog entry is found by its
-  source text, and the source language takes no catalog: `ja` is refused as a `[[language]]` tag and as a `text/`
-  folder (`TextCatalogFileReader.ReadLanguage`, `ModLayout`). So what a mod's data file or script holds is what a
-  Japanese reader sees, and what a reader sees in every language the mod has no entry for. Two things follow. A mod
-  cannot write a key (`tunnels.floor1.name`) and give each language its text, since the key would be on screen in
-  Japanese. And a mod whose author writes English, with English text in its tables, can be translated into French
-  and not into the game's own language. Done when it is decided whether a package may give text for the source
-  language to strings a mod adds (and whether every language's fallback then ends at that text and not at the raw
-  string), and that is built or the language packages guide says why not. The game's own strings need no such
-  catalog and should not get one: they are the source.
 - **The text tools know the installed scripts only.** `omp text extract` writes its templates from the install's
   scripts, and the link and `omp text check` test an entry's source against the same scripts. Text a stack adds is
   outside both: a data file's strings, a mod's own scripts, what Lua writes. The dungeon's 17 entries therefore get

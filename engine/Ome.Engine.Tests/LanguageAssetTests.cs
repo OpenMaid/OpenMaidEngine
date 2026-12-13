@@ -101,7 +101,7 @@ public sealed class LanguageAssetTests : IDisposable
     [Theory]
     [InlineData(1, "assets/en/TITLE.AGF", "language assets (assets/<language>/NAME) need omp = 2")]
     [InlineData(2, "assets/EN/TITLE.AGF", "'EN' is not a lowercase language tag a package can carry assets for")]
-    [InlineData(2, "assets/ja/TITLE.AGF", "'ja' is not a lowercase language tag")]
+    [InlineData(2, "assets/x-pseudo/TITLE.AGF", "'x-pseudo' is not a lowercase language tag")]
     [InlineData(2, "assets/en/sub/TITLE.AGF", "assets/<language>/ by basename under one language folder")]
     public void LanguageAssetLayoutProblemsAreRejectedWithTheirReason(int omp, string path, string reason)
     {
@@ -170,6 +170,23 @@ public sealed class LanguageAssetTests : IDisposable
         Assert.Null(Served(result, "SO004.AGF", "fr"));                        // the plain asset, from the store below
         Assert.Null(Served(result, "SO004.AGF"));
         Assert.Equal("plain", Encoding.ASCII.GetString(result.Assets["SO004.AGF"].Bytes));
+    }
+
+    [Fact]
+    public void AJapaneseAssetIsServedWhileJapaneseIsSelectedAndNotToAnotherLanguage()
+    {
+        ModPackage mod = Mod("lang.ja", "[[language]]\ntag = \"ja\"\n" + English, new Dictionary<string, byte[]>
+        {
+            ["assets/ja/SO004.AGF"] = Bytes("ja"),
+        });
+        Assert.Equal(("ja", "SO004.AGF"), mod.Layout.LanguageAssets.Select(file => (file.Language, file.Name)).Single());
+
+        ModLinkResult result = Link(mod);
+
+        Assert.True(result.Succeeded, result.Report.Render());
+        Assert.Equal("lang.ja:ja", Served(result, "SO004.AGF", "ja"));         // the chain Japanese selects
+        Assert.Null(Served(result, "SO004.AGF", "en"));                        // the game's own picture
+        Assert.Null(Served(result, "SO004.AGF"));
     }
 
     [Fact]

@@ -11,8 +11,9 @@ public sealed record LanguageSelection(string Tag, TextPresenter? Presenter, IRe
                                        IReadOnlyList<EngineTextLayer> Engine);
 
 /// <summary>
-/// The presenter for a selected language (localization spec §10): none for the source language or a language with
-/// no catalog (gate 1), the pseudo-language's filter for <c>x-pseudo</c> (§14), else the language's catalogs from the
+/// The presenter for a selected language (localization spec §10): none for a language with no catalog (gate 1), which
+/// the games' own language, <c>ja</c>, is unless a source holds a <c>ja</c> catalog, one that rewrites Japanese text;
+/// the pseudo-language's filter for <c>x-pseudo</c> (§14); else the language's catalogs from the
 /// text sources (<see cref="TextRootLoader"/>): the mod layer's catalogs, then a folder given with
 /// <c>--text-root</c>, which wins where both have an entry. Each selection loads the files again, so a language switch
 /// picks up edits.
@@ -37,7 +38,6 @@ public sealed class LanguageLaunch(IReadOnlyList<TextSource> sources, TextSiteBi
     public LanguageSelection Load(string tag, TextLoadReport report)
     {
         string normalized = LanguageTag.Normalize(tag);
-        if (normalized == LanguageTag.Source) return new LanguageSelection(normalized, null, [normalized], []);
         if (normalized == LanguageTag.Pseudo)
             return new LanguageSelection(normalized,
                 new TextPresenter(TextLanguage.Pseudo, [new PseudoLanguageFilter()], misses), [normalized], []);

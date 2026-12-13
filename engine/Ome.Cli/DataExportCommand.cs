@@ -166,7 +166,13 @@ internal static class DataExportCommand
         foreach (string tag in read.SelectMany(package => package.Manifest.Languages)
                      .Select(language => LanguageTag.Normalize(language.Tag)).Distinct())
         {
-            if (tag == LanguageTag.Source) throw new ExportFailure($"--language: {tag} is the source language");
+            // The export publishes the source text as this language already, so a package's rewrite of it is left out.
+            if (tag == LanguageTag.Source)
+            {
+                Console.WriteLine($"  --language: {tag} is the source language, which the export publishes as written; "
+                                  + "its catalog is left out");
+                continue;
+            }
             var report = new TextLoadReport();
             TextLanguage text = TextRootLoader.Load(read.Select(package => package.Source).ToList(), tag, binder, report);
             foreach (string line in report.Lines()) Console.WriteLine($"  {line}");
@@ -176,6 +182,8 @@ internal static class DataExportCommand
                                                              package.Manifest.Version.ToString(), package.Manifest.Authors))
                 .ToList()));
         }
+        if (read.Count > 0 && languages.Count == 0)
+            throw new ExportFailure($"--language: the packages declare only {LanguageTag.Source}, the source language");
         return languages;
     }
 
