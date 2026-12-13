@@ -1209,6 +1209,39 @@ makes (above).
   and locally, and CI runs Godot headless, which draws nothing. Mobile, Direct3D 12 and OpenGL have these memory
   figures and start-up checks, and no pixel comparison.
 
+**Godot's rendering methods and drivers on the port** (measured 2026-12-12; the backlog's experiment, "The memory
+check"). A release put together from develop (`dca2a05a`) as the notes' §2.2 says, 天結いラビリンスマイスター, the same
+machine and NVIDIA card, one run a cell, each pair picked with Godot's `--rendering-driver` and `--rendering-method`.
+Private bytes in MB after `memory collect`.
+
+| | Vulkan, Forward+ (the default) | Vulkan, Mobile | Direct3D 12, Forward+ | Direct3D 12, Mobile | OpenGL, Compatibility |
+|---|---|---|---|---|---|
+| The ADV page, after the soak's 8 loads | 1,201 | 1,123 | 870 | 836 | 801 to 804 |
+| After `labyrinth-field-battle.steps` | 1,784 | 1,705 | 1,240 | 1,223 | 1,159 |
+| The same, before the collection; the run's peak | 2,354; 2,496 | 2,887; 2,917 | 2,031; 2,156 | 2,248; 2,254 | 2,086; 2,174 |
+| Frame time, median and 99th percentile, ms | 10; 13 to 14 | 10; 13 to 14 | 10; 13 | 10; 14 | 10; 13 to 14 |
+| A soak load's longest frame, ms | 348 | 350 | 340 | 342 | 419 |
+
+- **The driver decides, the method hardly does.** Mobile saves about 80 MB on Vulkan and 20 to 35 on Direct3D 12.
+  Direct3D 12 holds 330 to 545 MB less than Vulkan, and OpenGL with Compatibility 400 to 625 MB less.
+- **The figures before the collection follow the collector, not the renderer.** The battle scenario is a new game's
+  286 pages and two stages with no load, so the collection at a load never runs, and each run's peak is where its
+  collections happened to fall. The managed heap after the collection is 453 to 456 MB in every cell.
+- **Nothing in `godot/` needs Forward+.** It draws canvas items into two sub-viewports with `canvas_item` shaders
+  (`unshaded`, the mix, add, sub and disabled blends, `texelFetch` and `textureSize` in the mosaic). It has no 3D
+  node, no environment, no compute shader and no `RenderingDevice` call.
+- **The pixels are the same on all five.** `himegari-`, `kamidori-` and `arterial-reference-diff.steps` passed on
+  each pair with no pixel over the tolerance (the largest difference 2 levels), and the frames that do not move are
+  bit for bit the same between the pairs. The battle scenario's six shots and the soak's page differ between pairs
+  only where something animates: the move rings' pulse and the units' idle frames. Checked on the Debug run for the
+  scenarios and on the release for labyrinth's shots; no Live2D mask or 3D model frame was compared by
+  `reference-diff` on a pair other than the default.
+- **The project's method is Mobile since 2026-12-13** (the user's decision; `godot/project.godot`,
+  `renderer/rendering_method`). The driver is still Godot's default, Vulkan on Windows. Text above that calls
+  Forward+ the default was written before it.
+- One machine and one NVIDIA card. No AMD, Intel or integrated GPU has run any pair. The runs' output is in
+  `build/render-methods/`, which is disposable.
+
 **The pixel array pool** (measured 2026-12-05; what it is, and what the figures mean, in the notes' §2.9). The
 engine keeps the large pixel arrays it is done with and uses them again (merged 2026-12-12): a movie's
 frames, a surface's created, blanked and copied images, a mask movie's frame and capture. The same route as the

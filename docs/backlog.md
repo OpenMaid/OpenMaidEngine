@@ -826,17 +826,16 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     merge). The port runs on Godot's defaults, Forward+ on Vulkan, which `project.godot` never set. The user wants
     the other two methods tried, Mobile and Compatibility, and with Compatibility how different OpenGL is, as
     Direct3D 12 was tried.
-    - Known (the notes' §2.8): an empty Godot window holds 612 MiB on Forward+ with Vulkan, 351 with Direct3D 12
-      and 310 on OpenGL; Vulkan charges textures in steps; Direct3D 12 took 330 MB less on labyrinth's load cycle.
-      Mobile has never been run.
-    - No method or driver but the default has been compared pixel for pixel: `reference-diff` has only run
-      on Forward+ on Vulkan.
-    - To do: labyrinth's route, the soak and the battles, on Mobile and on Compatibility, measured as the
-      notes measure it (memory, frame times, the loads' freezes); the pictures against Forward+'s, by
-      `reference-diff` where a game has a scenario and by the route's shots; what the GPU renderer uses that
-      a method lacks.
-    - Done when those are measured and recorded in `platform-portability.md`, and the user decides whether
-      the default changes. Until then Forward+ on Vulkan stays.
+    - Measured 2026-12-12 (`platform-portability.md`, "Godot's rendering methods and drivers on the port"): nothing
+      in `godot/` needs Forward+, the pixels are the same on all five pairs, and frame times and the loads' freezes
+      do not move. Mobile saves about 80 MB on Vulkan; Direct3D 12 holds 330 to 545 MB less than Vulkan and OpenGL
+      with Compatibility 400 to 625 MB less.
+    - The user took Mobile as the project's method (2026-12-13, set in `godot/project.godot`). How the launcher
+      offers a method and a driver, in place of its Direct3D 12 switch, is being designed with the user.
+    - Still open: any pair on an AMD, Intel or integrated GPU; a Live2D mask and a 3D model frame through
+      `reference-diff` on a pair other than the default; the battle cycles of the notes' §2.5 route (the battle here
+      was `labyrinth-field-battle.steps`, once).
+    - Done when the launcher's choice is designed and the open checks are run or dropped.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
