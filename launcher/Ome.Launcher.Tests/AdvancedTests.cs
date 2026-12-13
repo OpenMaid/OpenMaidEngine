@@ -111,8 +111,8 @@ public sealed class AdvancedTests : IDisposable
             advanced.LuaErrors = advanced.LuaErrorModes[1];
             advanced.OnFailure = advanced.FailureModes[1];
             Assert.Equal(("default", "default"), (advanced.RenderingMethod!.Value, advanced.GraphicsDriver!.Value));
-            // Forward+ is not offered: it draws what Mobile draws and holds more.
-            Assert.Equal(["default", "mobile", "compatibility"], advanced.RenderingMethods.Select(choice => choice.Value));
+            Assert.Equal(["default", "forward_plus", "mobile", "compatibility"],
+                         advanced.RenderingMethods.Select(choice => choice.Value));
             advanced.RenderingMethod = advanced.RenderingMethods.Single(choice => choice.Value == "compatibility");
             advanced.GraphicsDriver = advanced.GraphicsDrivers.Single(choice => choice.Value == "opengl3");
             await Headless.Until(() => advanced.GraphicsDriver?.Value == "opengl3", "OpenGL");

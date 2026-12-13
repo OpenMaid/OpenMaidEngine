@@ -10,11 +10,10 @@ public static class RenderingText
     public static string Driver(LauncherStrings s, string driver) => s[$"rendering.driver-{driver}"];
 
     /// <summary>The methods a dropdown offers: <paramref name="first"/> for <see cref="RenderingChoice.Default"/>, then
-    /// Mobile and Compatibility. Forward+ draws what Mobile draws and holds more memory, so it is offered only where
-    /// the file already names it (<paramref name="current"/>).</summary>
-    public static IReadOnlyList<OptionChoice> Methods(LauncherStrings s, string first, string current)
+    /// each method. Forward+ is among them though it measured as Mobile with more memory, in case something comes to
+    /// differ with it (the user, 2026-12-13).</summary>
+    public static IReadOnlyList<OptionChoice> Methods(LauncherStrings s, string first)
         => [.. RenderingChoice.Methods
-            .Where(method => method != RenderingChoice.ForwardPlus || current == RenderingChoice.ForwardPlus)
             .Select(method => new OptionChoice(method, method == RenderingChoice.Default ? first : Method(s, method)))];
 
     /// <summary>The drivers a dropdown offers: <paramref name="first"/> for <see cref="RenderingChoice.Default"/>, then

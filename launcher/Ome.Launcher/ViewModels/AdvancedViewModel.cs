@@ -227,7 +227,7 @@ public sealed class AdvancedViewModel : ViewModel
     private OmePlatform Platform => _page.Main.Session.Environment.Platform;
 
     public IReadOnlyList<OptionChoice> RenderingMethods
-        => RenderingText.Methods(S, S["advanced.rendering-inherit"], ProfileRendering.Method);
+        => RenderingText.Methods(S, S["advanced.rendering-inherit"]);
     public IReadOnlyList<OptionChoice> GraphicsDrivers
         => RenderingText.Drivers(S, S["advanced.rendering-inherit"], ProfileRendering.Driver, Platform);
 

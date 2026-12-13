@@ -63,7 +63,7 @@ public sealed class LauncherSettingsViewModel : ViewModel
             new(nameof(ArtConsent.Never), S["lsettings.art-never"]),
         ];
         _newLanguages = [.. ShellStrings.Languages.Select(tag => new OptionChoice(tag, LanguageName(tag)))];
-        _methods = RenderingText.Methods(S, S["lsettings.rendering-engine"], Settings.Rendering.Method);
+        _methods = RenderingText.Methods(S, S["lsettings.rendering-engine"]);
         _drivers = RenderingText.Drivers(S, S["lsettings.rendering-engine"], Settings.Rendering.Driver,
                                          _main.Session.Environment.Platform);
     }
