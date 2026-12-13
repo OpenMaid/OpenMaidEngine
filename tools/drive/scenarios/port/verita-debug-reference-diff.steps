@@ -1,7 +1,7 @@
 # Port only (scenarios/port/): the GPU renderer against the reference renderer on op 0x36's mosaic over a picture
 # (engine layering spec §6.3). The debug menu's 戦闘 (example.verita-debug-menu; docs/modding/games/verita.md) shows the
 # titles it awards, asks which battle, and 通常デバッグ用 opens BTL, which starts with a mosaic (BTL@0x8f23, surface 0x2a
-# into 2, a period of 10 ms): 80 periods of the source in growing blocks, then 80 of the battle field coming back out
+# into 2, a period of 10 ms): 79 periods of the source in growing blocks, then 80 of the battle field coming back out
 # of shrinking ones. The source is the white BTL@0x8eb3 fills surface 0x2a with, which no publication drew, so it
 # lowers to the surface's pixels (Graphics.SurfaceFrame); the field is a capture. With the frame clock slowed to 0.05,
 # the first comparison falls in the first half and the other two in the second, the field in blocks of about 60 and
