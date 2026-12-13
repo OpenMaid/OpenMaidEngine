@@ -3760,8 +3760,8 @@ through a timed callback sequence (BTL@0x8f01) whose callbacks break the field i
 mosaics `0x2a` into the battle field (BTL@0x8f23, 10 ms periods): surface 2, which BTL created blank and captured
 with op `0x20c` just before it called the battle start. A random battle on native 4.24N (the sweep's sandbox `v1`,
 slot 7, 日陰の遺跡), shot about every 16 ms, shows the fade reaching white, then white throughout for the first
-0.77 s of the mosaic and the field in blocks of about 80 pixels and smaller until it ends 1.56 s in: 80 periods of
-each half, as above. The port showed that first
+0.77 s of the mosaic and the field in blocks of about 80 pixels and smaller until it ends 1.56 s in: 79 periods of
+the source and 80 of the target, as above. The port showed that first
 half black before 2026-12-03 ("What the port draws for a surface") and now shows it white. The port's debug battle is
 another battle on another map, so only the first half was compared, by its colour; the blocks of the second half
 were not compared with native's.
