@@ -50,7 +50,10 @@ public sealed class ProfileStoreTests : IDisposable
                             [new ProfileModEntry("example.one", true), new ProfileModEntry("example.two", false)],
                             SkipFailed: true),
             new ProfileLaunch("software", "portable", "halt"),
-            new ProfileLauncherTable(Path.Combine(root, "art", "cover.png"), ProfileLauncherTable.Direct3D12, "a note\non two lines"));
+            new ProfileLauncherTable(Path.Combine(root, "art", "cover.png"), "a note\non two lines")
+            {
+                Rendering = new RenderingChoice(RenderingChoice.Compatibility, RenderingChoice.OpenGl),
+            });
         ProfileDocuments.Write(document, root, _home);
 
         string text = File.ReadAllText(Path.Combine(root, ProfileFile.FileName));
@@ -60,6 +63,8 @@ public sealed class ProfileStoreTests : IDisposable
         Assert.Contains("folders = [\"../../mods/kamidori\", ", text);
         Assert.Contains("order = [\"example.one\", \"-example.two\"]", text);
         Assert.Contains("cover = \"art/cover.png\"", text);
+        Assert.Contains("rendering_method = \"compatibility\"\nrendering_driver = \"opengl3\"", text);
+        Assert.DoesNotContain("graphics_api", text);
         Assert.Empty(Directory.GetFiles(root, "*.tmp-*"));
 
         LoadedProfile read = ProfileDocuments.Read(root)!;
@@ -83,6 +88,8 @@ public sealed class ProfileStoreTests : IDisposable
             [launcher]
             cover = "../outside.png"
             graphics_api = "vulkan"
+            rendering_method = "gl_compatibility"
+            rendering_driver = "metal"
             later = 1
             """);
         LoadedProfile read = ProfileDocuments.Read(root)!;
@@ -90,9 +97,31 @@ public sealed class ProfileStoreTests : IDisposable
         string warnings = string.Join("\n", read.Warnings);
         Assert.Contains("launcher.cover: '../outside.png' is not a file inside the profile root", warnings);
         Assert.Contains("launcher.graphics_api: 'vulkan'", warnings);
+        Assert.Contains("launcher.rendering_method: 'gl_compatibility' is not one of \"default\", \"forward_plus\", "
+                        + "\"mobile\", \"compatibility\"", warnings);
+        Assert.Contains("launcher.rendering_driver: 'metal' is not one of \"default\", \"vulkan\", \"d3d12\", \"opengl3\"",
+                        warnings);
         Assert.Contains("launcher.later: unknown key", warnings);
         Assert.Throws<ArgumentException>(() => ProfileDocuments.Serialize(
             read.Document with { Launcher = new ProfileLauncherTable(Path.Combine(_root, "outside.png")) }, root, _home));
+    }
+
+    /// <summary>The key of before 2026-12-13 named Direct3D 12 or nothing: it still reads, as the driver, and the
+    /// new key stands over it.</summary>
+    [Fact]
+    public void TheOldGraphicsApiKeyReadsAsTheDriver()
+    {
+        RenderingChoice Read(string launcher)
+        {
+            var warnings = new List<string>();
+            RenderingChoice choice = ProfileDocuments.ReadLauncherTable("[launcher]\n" + launcher, _root, warnings).Rendering;
+            Assert.All(warnings, warning => Assert.Contains("rendering_driver is there too", warning));
+            return choice;
+        }
+        Assert.Equal(new RenderingChoice(Driver: "d3d12"), Read("graphics_api = \"d3d12\""));
+        Assert.Equal(RenderingChoice.Defaults, Read("graphics_api = \"default\""));
+        Assert.Equal(new RenderingChoice("mobile", "d3d12"), Read("graphics_api = \"d3d12\"\nrendering_method = \"mobile\""));
+        Assert.Equal(new RenderingChoice(Driver: "vulkan"), Read("graphics_api = \"d3d12\"\nrendering_driver = \"vulkan\""));
     }
 
     [Fact]

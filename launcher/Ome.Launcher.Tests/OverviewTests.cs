@@ -60,6 +60,7 @@ public sealed class OverviewTests : IDisposable
                           "The profile folder can be written",
                           "Every enabled mod is found, and the mode admits it",
                           "The mods link",
+                          "The rendering method and the graphics driver go together",
                           "No game is running on this profile"],
                          overview.CheckLines.Select(line => line.Text));
             Assert.All(overview.CheckLines, line => Assert.Equal("✓", line.Mark));

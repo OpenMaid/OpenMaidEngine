@@ -162,10 +162,18 @@ public static class LauncherCommandLine
         ProfileEntry profile = LocateProfile(parsed.Target!, home, settingsFile.Settings, Machine, context.WorkingDirectory,
                                              context.Environment.Platform);
 
+        RenderingChoice machine = settingsFile.Settings.Rendering;
+        CheckOptions checkOptions = (context.CheckOptions ?? new CheckOptions()) with
+        {
+            Rendering = machine, Platform = context.Environment.Platform,
+        };
         if (parsed.Command == LauncherCommand.PrintCommand)
         {
+            // The command is for a caller that runs no check, so a pair Godot would end on is refused here.
+            if (EngineCommands.RenderingProblem(Usable(profile), context.Environment.Platform, machine) is { } problem)
+                throw new RenderingProblemException($"{profile.Id}: {problem}");
             output.WriteLine(EngineCommands.For(Engine(parsed, context, launcherDirectory), Usable(profile),
-                                                parsed.RunArguments, context.Environment.Platform).ToJson());
+                                                parsed.RunArguments, context.Environment.Platform, machine).ToJson());
             return new LauncherOutcome(Success, WindowReason.None);
         }
         if (profile.NeedsReview)
@@ -177,14 +185,14 @@ public static class LauncherCommandLine
 
         if (parsed.Command == LauncherCommand.Check)
         {
-            ProfileCheckResult checks = ProfileChecks.Run(profile, context.CheckOptions);
+            ProfileCheckResult checks = ProfileChecks.Run(profile, checkOptions);
             PrintChecks(checks, output);
             return new LauncherOutcome(checks.CanPlay ? Success : Failure, WindowReason.None);
         }
 
         EngineCommand command = EngineCommands.For(Engine(parsed, context, launcherDirectory), profile,
-                                                   parsed.RunArguments, context.Environment.Platform);
-        LaunchResult launched = EngineLaunch.Run(profile, command, context.CheckOptions);
+                                                   parsed.RunArguments, context.Environment.Platform, machine);
+        LaunchResult launched = EngineLaunch.Run(profile, command, checkOptions);
         if (!launched.Started)
         {
             output.WriteLine($"{profile.Id} is not started: {launched.Refusal}");

@@ -55,6 +55,9 @@ public sealed record LauncherSettings
     public WhileRunning WhileRunning { get; init; } = WhileRunning.Stay;
     public ArtConsent Art { get; init; } = ArtConsent.Ask;
     public string? LastProfile { get; init; }
+    /// <summary>The rendering method and graphics driver every profile starts with on this machine, unless its own
+    /// <c>[launcher]</c> table names another (spec §8.5).</summary>
+    public RenderingChoice Rendering { get; init; } = RenderingChoice.Defaults;
     /// <summary>The profile roots outside <c>profiles/</c>, full paths.</summary>
     public IReadOnlyList<ExternalRoot> Roots { get; init; } = [];
     /// <summary>The roots the player reviewed and accepted (spec §12), full paths.</summary>
@@ -150,6 +153,8 @@ public static class LauncherSettingsStore
                 _ => ArtConsent.Ask,
             },
             LastProfile = Id(reader, "last_profile", ""),
+            Rendering = new RenderingChoice(OneOf(reader, "rendering_method", RenderingChoice.Methods) ?? RenderingChoice.Default,
+                                            OneOf(reader, "rendering_driver", RenderingChoice.Drivers) ?? RenderingChoice.Default),
             Reviewed = Paths(reader, "reviewed", home),
             Window = Window(reader.Table("window")),
             NewProfile = NewProfile(reader.Table("new_profile")),
@@ -171,6 +176,8 @@ public static class LauncherSettingsStore
         Key(text, "while_running", settings.WhileRunning.ToString().ToLowerInvariant());
         Key(text, "art", settings.Art.ToString().ToLowerInvariant());
         if (settings.LastProfile != null) Key(text, "last_profile", settings.LastProfile);
+        Key(text, "rendering_method", settings.Rendering.Method);
+        Key(text, "rendering_driver", settings.Rendering.Driver);
         if (settings.Reviewed.Count > 0)
         {
             text.Append("reviewed = [\n");

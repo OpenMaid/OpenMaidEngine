@@ -29,8 +29,8 @@ public sealed class OverlayRowViewModel : ViewModel
 /// <summary>
 /// The Advanced tab (launcher spec §8.4, plan §6.8): the install's overlays, chosen from the subfolders that hold files
 /// the catalog names (<see cref="Installs.OverlayCandidates"/>), and the BMP switch; the engine's startup options in
-/// <c>profile.toml</c> (the renderer, the text backend, the Lua error policy, what a failed link does, and Direct3D 12
-/// on Windows); and the diagnostics folder with a summary to copy (<see cref="DiagnosticsSummary"/>). Each change is
+/// <c>profile.toml</c> (the renderer, the text backend, the Lua error policy, what a failed link does, and Godot's
+/// rendering method and graphics driver, each the launcher's own setting unless the profile names one); and the diagnostics folder with a summary to copy (<see cref="DiagnosticsSummary"/>). Each change is
 /// written at once, under the profile's lock.
 /// </summary>
 public sealed class AdvancedViewModel : ViewModel
@@ -49,15 +49,6 @@ public sealed class AdvancedViewModel : ViewModel
         {
             Install = document.Install with { AllowBmpAsAgf = !document.Install.AllowBmpAsAgf },
         }), () => CanWrite);
-        ToggleDirect3D12 = new Command(() => _ = ChangeAsync(document => document with
-        {
-            Launcher = document.Launcher with
-            {
-                GraphicsApi = document.Launcher.GraphicsApi == ProfileLauncherTable.Direct3D12
-                    ? ProfileLauncherTable.DefaultApi
-                    : ProfileLauncherTable.Direct3D12,
-            },
-        }), () => CanWrite);
         OpenDiagnostics = new Command(() =>
         {
             string folder = Path.Combine(_page.Entry.Root, EngineLaunch.DiagnosticsFolder);
@@ -73,7 +64,6 @@ public sealed class AdvancedViewModel : ViewModel
     public bool HasDocument => Document != null && !_page.Entry.NeedsReview;
     public bool CanWrite => HasDocument && _page.IsUnlocked;
     public bool IsLocked => _page.IsLocked;
-    public static bool OnWindows => OperatingSystem.IsWindows();
 
     public void Refresh()
     {
@@ -88,7 +78,7 @@ public sealed class AdvancedViewModel : ViewModel
         {
             _refreshing = false;
         }
-        foreach (Command command in new[] { ToggleBmp, ToggleDirect3D12, OpenDiagnostics, CopySummary }) command.Refresh();
+        foreach (Command command in new[] { ToggleBmp, OpenDiagnostics, CopySummary }) command.Refresh();
     }
 
     // ---- the install ----
@@ -230,8 +220,39 @@ public sealed class AdvancedViewModel : ViewModel
     }
     public bool HasMods => Document?.Mods != null;
 
-    public bool Direct3D12 => Document?.Launcher.GraphicsApi == ProfileLauncherTable.Direct3D12;
-    public Command ToggleDirect3D12 { get; }
+    // Godot's rendering method and graphics driver (spec §8.5). The first choice of each takes the launcher's own
+    // setting; a pair that does not go together is shown here and fails the Graphics check.
+    private RenderingChoice ProfileRendering => Document?.Launcher.Rendering ?? RenderingChoice.Defaults;
+    private RenderingChoice MachineRendering => _page.Main.Session.Settings.Rendering;
+    private OmePlatform Platform => _page.Main.Session.Environment.Platform;
+
+    public IReadOnlyList<OptionChoice> RenderingMethods
+        => RenderingText.Methods(S, S["advanced.rendering-inherit"], ProfileRendering.Method);
+    public IReadOnlyList<OptionChoice> GraphicsDrivers
+        => RenderingText.Drivers(S, S["advanced.rendering-inherit"], ProfileRendering.Driver, Platform);
+
+    public OptionChoice? RenderingMethod
+    {
+        get => Pick(RenderingMethods, ProfileRendering.Method);
+        set => Choose(value, ProfileRendering.Method, choice => document => document with
+        {
+            Launcher = document.Launcher with { Rendering = document.Launcher.Rendering with { Method = choice } },
+        });
+    }
+
+    public OptionChoice? GraphicsDriver
+    {
+        get => Pick(GraphicsDrivers, ProfileRendering.Driver);
+        set => Choose(value, ProfileRendering.Driver, choice => document => document with
+        {
+            Launcher = document.Launcher with { Rendering = document.Launcher.Rendering with { Driver = choice } },
+        });
+    }
+
+    /// <summary>Why the engine would not start with the profile's pair over the launcher's, or null.</summary>
+    public string? RenderingProblem => HasDocument
+        ? RenderingText.Problem(S, ProfileRendering.Over(MachineRendering), Platform) : null;
+    public bool HasRenderingProblem => RenderingProblem != null;
 
     private static OptionChoice? Pick(IReadOnlyList<OptionChoice> choices, string? value)
         => choices.FirstOrDefault(choice => choice.Value == value) ?? choices[0];

@@ -117,16 +117,36 @@
         </ComboBox>
       </Grid>
     </Border>
-    <Border Classes="frow" IsVisible="{x:Static vm:AdvancedViewModel.OnWindows}">
+    <Border Classes="frow">
       <Grid ColumnDefinitions="190,*" ColumnSpacing="12">
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{Binding S[advanced.d3d12]}" />
-          <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[advanced.d3d12-help]}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding S[advanced.rendering-method]}" />
+        <ComboBox Grid.Column="1" Classes="field" ItemsSource="{Binding RenderingMethods}"
+                  SelectedItem="{Binding RenderingMethod}" IsEnabled="{Binding CanWrite}"
+                  AutomationProperties.Name="{Binding S[advanced.rendering-method]}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:OptionChoice">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+    </Border>
+    <Border Classes="frow">
+      <Grid ColumnDefinitions="190,*" ColumnSpacing="12">
+        <TextBlock VerticalAlignment="Center" Text="{Binding S[advanced.graphics-driver]}" />
+        <StackPanel Grid.Column="1" Spacing="4">
+          <ComboBox Classes="field" ItemsSource="{Binding GraphicsDrivers}" SelectedItem="{Binding GraphicsDriver}"
+                    IsEnabled="{Binding CanWrite}" AutomationProperties.Name="{Binding S[advanced.graphics-driver]}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:OptionChoice">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Classes="help bad" TextWrapping="Wrap" Text="{Binding RenderingProblem}"
+                     IsVisible="{Binding HasRenderingProblem}" />
+          <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[advanced.rendering-help]}" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="switch" Classes.on="{Binding Direct3D12}" Command="{Binding ToggleDirect3D12}"
-                VerticalAlignment="Center" AutomationProperties.Name="{Binding S[advanced.d3d12]}">
-          <Ellipse Classes="knob" />
-        </Button>
       </Grid>
     </Border>
 

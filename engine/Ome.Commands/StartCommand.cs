@@ -98,6 +98,8 @@ public static class StartCommand
         OmeHome home = OmeHome.Resolve(parsed.Home, programDirectory, workingDirectory, environment);
         MachineState Machine() => MachineState.Load(MachineState.DefaultFolder());
         ProfileEntry profile;
+        // The launcher's own rendering method and driver, which the profile's stand over (launcher spec §8.5).
+        RenderingChoice machine = LauncherSettingsStore.Load(home).Settings.Rendering;
         if (parsed.Id != null)
             profile = ProfileLookup.Usable(parsed.Id, home, Machine, warning => Console.Error.WriteLine($"warning: {warning}"));
         else
@@ -121,7 +123,7 @@ public static class StartCommand
         foreach (string mod in parsed.Mods) run.AddRange(["--mod", mod]);
         run.AddRange([ControlOption, "--control-input", "shared", "--control-file", session]);
         run.AddRange(parsed.RunArguments);
-        EngineCommand command = EngineCommands.For(engine, profile, run, environment.Platform);
+        EngineCommand command = EngineCommands.For(engine, profile, run, environment.Platform, machine);
         command = command with
         {
             Environment = new Dictionary<string, string>(command.Environment, StringComparer.Ordinal)
@@ -140,7 +142,7 @@ public static class StartCommand
         LaunchResult result;
         try
         {
-            result = EngineLaunch.Run(profile, command, new CheckOptions(Mods: parsed.Mods),
+            result = EngineLaunch.Run(profile, command, new CheckOptions(Mods: parsed.Mods, Rendering: machine, Platform: environment.Platform),
                 started: stop.Started,
                 line: Console.Out.WriteLine,
                 stopped: () => stop.Reason,

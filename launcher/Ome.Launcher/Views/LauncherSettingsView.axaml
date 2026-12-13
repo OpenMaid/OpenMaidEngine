@@ -46,6 +46,30 @@
       </ComboBox>
     </Grid>
 
+    <TextBlock Classes="heading" Margin="0,10,0,0" Text="{Binding S[lsettings.graphics]}" />
+    <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[lsettings.graphics-text]}" />
+    <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock VerticalAlignment="Center" Text="{Binding S[advanced.rendering-method]}" />
+      <ComboBox Grid.Column="1" Classes="field" ItemsSource="{Binding RenderingMethods}"
+                SelectedItem="{Binding SelectedRenderingMethod}"
+                AutomationProperties.Name="{Binding S[advanced.rendering-method]}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:OptionChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+
+      <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{Binding S[advanced.graphics-driver]}" />
+      <ComboBox Grid.Row="1" Grid.Column="1" Classes="field" ItemsSource="{Binding GraphicsDrivers}"
+                SelectedItem="{Binding SelectedGraphicsDriver}"
+                AutomationProperties.Name="{Binding S[advanced.graphics-driver]}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:OptionChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+    <TextBlock Classes="help bad" TextWrapping="Wrap" Text="{Binding RenderingProblem}"
+               IsVisible="{Binding HasRenderingProblem}" />
+
     <TextBlock Classes="heading" Margin="0,10,0,0" Text="{Binding S[lsettings.new-profile]}" />
     <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[lsettings.new-profile-text]}" />
     <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">

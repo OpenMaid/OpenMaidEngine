@@ -18,6 +18,8 @@ public enum ProfileCheckKind
     Packages,
     /// <summary>The stack links.</summary>
     Link,
+    /// <summary>The rendering method and the graphics driver go together on this system.</summary>
+    Graphics,
     /// <summary>No engine holds the profile's lock.</summary>
     Lock,
 }
@@ -55,8 +57,12 @@ public sealed record ProfileCheckResult(IReadOnlyList<ProfileCheck> Checks, Inst
 /// by its rule when null, as the engine reads it.</param>
 /// <param name="Mods">Packages the Link check links with the profile's own, as the engine's <c>--mod</c> does
 /// (<c>OME-Tool start --mod</c>; modding from a release spec §8).</param>
+/// <param name="Rendering">The launcher's own rendering choice (<c>launcher.toml</c>), which the profile's stands
+/// over in the Graphics check; the defaults when null.</param>
+/// <param name="Platform">The system the Graphics check answers for; this one when null.</param>
 public sealed record CheckOptions(GameProfileRegistry? Registry = null, MachineRegistryReader? MachineRegistry = null,
-                                  string? MachineFolder = null, IReadOnlyList<string>? Mods = null);
+                                  string? MachineFolder = null, IReadOnlyList<string>? Mods = null,
+                                  RenderingChoice? Rendering = null, OmePlatform? Platform = null);
 
 /// <summary>
 /// The checks of launcher spec §8.5, when a profile's page opens and again at Play. They write nothing: the link is
@@ -187,6 +193,16 @@ public static class ProfileChecks
                 Add(ProfileCheckKind.Link, CheckStatus.Failed, error.Message);
             }
         }
+
+        // Godot ends at its start, with no window, on a method and a driver that do not go together (spec §8.5).
+        RenderingChoice rendering = document.Launcher.Rendering.Over(options.Rendering ?? RenderingChoice.Defaults);
+        string? renderingProblem = rendering.Problem(options.Platform ?? LauncherEnvironment.Current.Platform);
+        Add(ProfileCheckKind.Graphics, renderingProblem == null ? CheckStatus.Passed : CheckStatus.Failed,
+            renderingProblem == null
+                ? rendering.IsDefault
+                    ? "the engine starts with its own rendering method and graphics driver"
+                    : $"the rendering method \"{rendering.Method}\" and the graphics driver \"{rendering.Driver}\" go together"
+                : renderingProblem + "; change one on the Advanced tab or in the launcher's settings");
 
         Add(ProfileCheckKind.Lock, held ? CheckStatus.Failed : CheckStatus.Passed,
             held ? "running: an engine holds the profile's lock" : "no engine holds the profile's lock");

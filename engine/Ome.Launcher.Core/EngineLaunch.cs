@@ -85,14 +85,19 @@ public sealed record ShortcutForms(EngineCommand ThroughLauncher, EngineCommand 
 /// <summary>The one builder of the engine command (spec §8.5).</summary>
 public static class EngineCommands
 {
-    /// <summary>The program and its own arguments; then Godot's flags (<c>--rendering-driver d3d12</c> when the profile
-    /// asks for Direct3D 12 on Windows); then <c>--</c>, <c>--data-root</c> with the root, and the run's own arguments.
+    /// <summary>The program and its own arguments; then Godot's flags (<c>--rendering-method</c> and
+    /// <c>--rendering-driver</c>, for the profile's choice over <paramref name="machine"/>'s,
+    /// <see cref="RenderingChoice.GodotArguments"/>); then <c>--</c>, <c>--data-root</c> with the root, and the run's own arguments.
     /// Every path is absolute. The working folder is the program's; on Linux <c>PWD</c> is set to it, because the
     /// engine prefers <c>PWD</c> to its real working folder there.</summary>
     /// <param name="runArguments">Engine flags for this run (<c>OME-Launcher --launch ID -- ARGS</c>). A
     /// <c>--data-root</c> among them is refused: the profile names the root, and its checks are the ones that ran.</param>
+    /// <param name="machine">The launcher's own rendering choice (<c>launcher.toml</c>), which the profile's stands
+    /// over; the defaults when null. A method and a driver that do not go together are passed as they are, and Godot
+    /// ends at its start without a window: the Graphics check refuses the start first (<see cref="ProfileChecks"/>),
+    /// and a caller that runs no check asks <see cref="RenderingProblem"/>.</param>
     public static EngineCommand For(EngineProgram engine, ProfileEntry profile, IReadOnlyList<string> runArguments,
-                                    OmePlatform? platform = null)
+                                    OmePlatform? platform = null, RenderingChoice? machine = null)
     {
         OmePlatform system = platform ?? LauncherEnvironment.Current.Platform;
         ProfileDocument document = (profile.Loaded ?? throw new ArgumentException(
@@ -101,8 +106,8 @@ public static class EngineCommands
             throw new ArgumentException($"{RunResolver.DataRootOption} is refused among a run's arguments: the profile "
                                         + "names its root");
         var arguments = new List<string>(engine.Arguments);
-        if (system == OmePlatform.Windows && document.Launcher.GraphicsApi == "d3d12")
-            arguments.AddRange(["--rendering-driver", "d3d12"]);
+        RenderingChoice rendering = document.Launcher.Rendering.Over(machine ?? RenderingChoice.Defaults);
+        arguments.AddRange(rendering.GodotArguments());
         arguments.Add("--");
         arguments.AddRange([RunResolver.DataRootOption, Path.GetFullPath(profile.Root)]);
         arguments.AddRange(runArguments);
@@ -112,20 +117,30 @@ public static class EngineCommands
         return new EngineCommand(engine.Program, arguments, working, environment);
     }
 
+    /// <summary>Why the engine would not start with the profile's rendering choice over <paramref name="machine"/>'s
+    /// on this system, or null (<see cref="RenderingChoice.Problem"/>).</summary>
+    public static string? RenderingProblem(ProfileEntry profile, OmePlatform? platform = null, RenderingChoice? machine = null)
+        => profile.Loaded?.Document.Launcher.Rendering.Over(machine ?? RenderingChoice.Defaults)
+            .Problem(platform ?? LauncherEnvironment.Current.Platform);
+
     /// <summary>The Shortcut dialog's forms. The first is <c>--launch ID</c>, with <c>--home</c> when the home was named
     /// by <c>--home</c>: the default and the portable home are found by the launcher itself, and a portable one moves
     /// with it.</summary>
     public static ShortcutForms Shortcut(string launcherProgram, OmeHome home, ProfileEntry profile, EngineProgram engine,
-                                         OmePlatform? platform = null)
+                                         OmePlatform? platform = null, RenderingChoice? machine = null)
     {
         string launcher = Path.GetFullPath(launcherProgram);
         var arguments = new List<string> { "--launch", profile.Id };
         if (home.Kind == OmeHomeKind.Explicit) arguments.AddRange(["--home", Path.GetFullPath(home.Root)]);
         var through = new EngineCommand(launcher, arguments, Path.GetDirectoryName(launcher)!,
                                         new Dictionary<string, string>());
-        return new ShortcutForms(through, For(engine, profile, [], platform));
+        return new ShortcutForms(through, For(engine, profile, [], platform, machine));
     }
 }
+
+/// <summary>A profile's rendering method and graphics driver do not go together on this system
+/// (<see cref="RenderingChoice.Problem"/>), so <c>--print-command</c> prints no engine command for it.</summary>
+public sealed class RenderingProblemException(string message) : ArgumentException(message);
 
 /// <summary>A launch's outcome. <see cref="Started"/> is false when a check refused it
 /// (<see cref="Refusal"/>); a start failed when the engine exited with anything but 0, and then

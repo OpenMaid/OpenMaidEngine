@@ -17,7 +17,8 @@ public sealed class LauncherSettingsViewModel : ViewModel
 {
     private readonly MainViewModel _main;
     private string? _error;
-    private IReadOnlyList<OptionChoice> _languages = [], _themes = [], _whileRunning = [], _art = [], _newLanguages = [];
+    private IReadOnlyList<OptionChoice> _languages = [], _themes = [], _whileRunning = [], _art = [], _newLanguages = [],
+                                        _methods = [], _drivers = [];
     private string _listsLanguage = "";
 
     public LauncherSettingsViewModel(MainViewModel main)
@@ -62,6 +63,9 @@ public sealed class LauncherSettingsViewModel : ViewModel
             new(nameof(ArtConsent.Never), S["lsettings.art-never"]),
         ];
         _newLanguages = [.. ShellStrings.Languages.Select(tag => new OptionChoice(tag, LanguageName(tag)))];
+        _methods = RenderingText.Methods(S, S["lsettings.rendering-engine"], Settings.Rendering.Method);
+        _drivers = RenderingText.Drivers(S, S["lsettings.rendering-engine"], Settings.Rendering.Driver,
+                                         _main.Session.Environment.Platform);
     }
 
     /// <summary>The lists in the language now shown.</summary>
@@ -79,6 +83,8 @@ public sealed class LauncherSettingsViewModel : ViewModel
                      nameof(S), nameof(Languages), nameof(Themes), nameof(WhileRunningChoices), nameof(ArtChoices),
                      nameof(NewLanguages), nameof(SelectedLanguage), nameof(SelectedTheme), nameof(SelectedWhileRunning),
                      nameof(SelectedArt), nameof(SelectedNewLanguage), nameof(NewFps), nameof(NewLocator),
+                     nameof(RenderingMethods), nameof(GraphicsDrivers), nameof(SelectedRenderingMethod),
+                     nameof(SelectedGraphicsDriver), nameof(RenderingProblem), nameof(HasRenderingProblem),
                  })
             Changed(name);
     }
@@ -165,6 +171,40 @@ public sealed class LauncherSettingsViewModel : ViewModel
         }
         Changed(nameof(SelectedArt));
     }
+
+    // ---- graphics ----
+
+    /// <summary>Godot's rendering method and graphics driver for every profile on this machine (spec §8.5); a
+    /// profile's Advanced tab can name its own. The first choice of each leaves it to the engine.</summary>
+    public IReadOnlyList<OptionChoice> RenderingMethods => _methods;
+    public IReadOnlyList<OptionChoice> GraphicsDrivers => _drivers;
+
+    public OptionChoice? SelectedRenderingMethod
+    {
+        get => RenderingMethods.FirstOrDefault(choice => choice.Value == Settings.Rendering.Method);
+        set
+        {
+            if (value == null || value.Value == Settings.Rendering.Method) return;
+            if (Save(settings => settings with { Rendering = settings.Rendering with { Method = value.Value } }))
+                _ = _main.RecheckAllAsync();
+        }
+    }
+
+    public OptionChoice? SelectedGraphicsDriver
+    {
+        get => GraphicsDrivers.FirstOrDefault(choice => choice.Value == Settings.Rendering.Driver);
+        set
+        {
+            if (value == null || value.Value == Settings.Rendering.Driver) return;
+            if (Save(settings => settings with { Rendering = settings.Rendering with { Driver = value.Value } }))
+                _ = _main.RecheckAllAsync();
+        }
+    }
+
+    /// <summary>Why no profile would start with the pair as it is, or null. A profile that names its own may still
+    /// start, and one that names half of a pair may not: each profile's Graphics check answers for it.</summary>
+    public string? RenderingProblem => RenderingText.Problem(S, Settings.Rendering, _main.Session.Environment.Platform);
+    public bool HasRenderingProblem => RenderingProblem != null;
 
     // ---- a new profile's OME.INI ----
 

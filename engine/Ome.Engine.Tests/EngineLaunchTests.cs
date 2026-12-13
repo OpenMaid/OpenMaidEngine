@@ -53,7 +53,7 @@ public sealed class EngineLaunchTests : IDisposable
     {
         ProfileEntry profile = Profile(document => document with
         {
-            Launcher = document.Launcher with { GraphicsApi = "d3d12" },
+            Launcher = document.Launcher with { Rendering = new RenderingChoice(Driver: "d3d12") },
         });
         EngineProgram engine = EngineProgram.Development(Path.Combine("tools", "godot.exe"), ["--path", "/repo/godot"], _root);
         string tools = Path.Combine(_root, "tools");
@@ -65,10 +65,22 @@ public sealed class EngineLaunchTests : IDisposable
         Assert.Equal(tools, windows.WorkingDirectory);
         Assert.Empty(windows.Environment);
 
-        // Direct3D 12 is a Windows flag; on Linux the engine reads PWD, so it is set to the working folder.
+        // On Linux the engine reads PWD, so it is set to the working folder. Direct3D 12 is Windows only: the command
+        // carries the profile's choice as it is, and the Graphics check and RenderingProblem name it.
         EngineCommand linux = EngineCommands.For(engine, profile, [], OmePlatform.Linux);
-        Assert.Equal(["--path", "/repo/godot", "--", "--data-root", profile.Root], linux.Arguments);
+        Assert.Equal(["--path", "/repo/godot", "--rendering-driver", "d3d12", "--", "--data-root", profile.Root],
+                     linux.Arguments);
         Assert.Equal(tools, linux.Environment["PWD"]);
+        Assert.Null(EngineCommands.RenderingProblem(profile, OmePlatform.Windows));
+        Assert.Contains("Windows only", EngineCommands.RenderingProblem(profile, OmePlatform.Linux));
+
+        // The profile's choice stands over the machine's, key by key: its driver, and the machine's method.
+        EngineCommand machine = EngineCommands.For(engine, profile, [], OmePlatform.Windows,
+                                                   new RenderingChoice("mobile", "opengl3"));
+        Assert.Equal(["--path", "/repo/godot", "--rendering-method", "mobile", "--rendering-driver", "d3d12", "--",
+                      "--data-root", profile.Root], machine.Arguments);
+        Assert.Contains("\"compatibility\" does not draw on the graphics driver \"d3d12\"",
+                        EngineCommands.RenderingProblem(profile, OmePlatform.Windows, new RenderingChoice("compatibility")));
 
         using (JsonDocument json = JsonDocument.Parse(windows.ToJson()))
         {
