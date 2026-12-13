@@ -695,7 +695,8 @@ vm.call("NAME")          -- run a script [lua] calls lists ("Calling a script")
 - **Floats** are 32-bit: a write rounds to single precision.
 - **Strings** must be encodable in CP932, the games' text encoding.
 - **Locals** exist while a point, site or script hook runs, and in the console at a wait. In an engine event and a
-  watch they are an error.
+  watch they are an error. A number names a local of the original script. A local that a mod's fragment adds has no
+  fixed number: the link moves it clear of other mods' ([patching](patching.md)).
 - **`site`** is absent for an instruction a patch inserted. **`changed_by`** lists the mods that patched or
   replaced the frame's script.
 

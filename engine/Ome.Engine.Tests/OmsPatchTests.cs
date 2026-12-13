@@ -378,6 +378,126 @@ public class OmsPatchTests
         Assert.Equal((int)slots.Max() + 2, result.Script.LocalCounts[0]);
     }
 
+    private static List<uint> LocalSlots(IEnumerable<OmsPatchInstruction> code, int bank = 0)
+        => code.SelectMany(instruction => instruction.Operands)
+            .Where(operand => operand.Kind == OmsPatchOperandKind.Literal && operand.Type == StorageBanks.LocalBankTypes[bank])
+            .Select(operand => operand.Value).ToList();
+
+    private static List<uint> LocalSlots(IEnumerable<IrInstruction> code, int bank = 0)
+        => code.SelectMany(instruction => instruction.Operands)
+            .Where(operand => operand.Kind == IrOperandKind.Literal && operand.Type == StorageBanks.LocalBankTypes[bank])
+            .Select(operand => operand.Value).ToList();
+
+    /// <summary>Each plan's own slots (its unpinned locals, arrays and temporaries) go above those of the plans before
+    /// it, in every bank; a pinned local stays on its base slot; the first plan links as it was compiled.</summary>
+    [Fact]
+    public void EachPlansNewStorageGoesAboveThePlansBeforeIt()
+    {
+        Base base_ = Compile("L[3] = 1\nG[1] = 0\nexit\n");
+        OmsPatchPlan first = Plan(base_, """
+            local int kept
+            local int shared @ 0x3
+            before site 0 {
+                kept = shared
+                G[9] = G[1] * 2 + G[2] * 3
+            }
+            """ + "\n");
+        OmsPatchPlan second = Plan(base_, $$"""
+            local int buffer[4]
+            local int scratch
+            local str text
+            after site {{base_.Label(1)}} {
+                scratch = shared_too
+                text = "x"
+            }
+            local int shared_too @ 0x3
+            replace site 0 operand 1 with scratch
+            """ + "\n");
+        // Compiled alone, both start at the base's first free slot, 4.
+        Assert.Equal(4u, LocalSlots(first.Blocks[0]).Where(slot => slot > 3).Min());
+        Assert.Equal(8u, LocalSlots(second.Blocks[0]).Where(slot => slot > 3).Min());     // scratch, above buffer
+        Assert.Equal(first.LocalCounts[0], Apply(base_, first).Script.LocalCounts[0]);
+        Assert.Equal(second.LocalCounts, Apply(base_, second).Script.LocalCounts);
+
+        OmsPatchResult result = Apply(base_, first, second);
+        var owner = result.Provenance.Select(origin => origin.Plan).ToList();
+        List<uint> SlotsOf(int plan) => LocalSlots(result.Script.Code.Where((_, index) => owner[index] == plan));
+        int firstTop = first.LocalCounts[0] - 2, secondOwn = second.LocalCounts[0] - 2 - 3;
+        Assert.Equal(LocalSlots(first.Blocks[0]), SlotsOf(0));
+        Assert.Contains(3u, SlotsOf(1));                                                  // shared_too stays pinned
+        Assert.All(SlotsOf(1).Where(slot => slot != 3), slot => Assert.True(slot > firstTop, $"L[{slot}] is the first plan's"));
+        // scratch sits above buffer's four cells, and the replaced operand of the base instruction names it too.
+        uint scratch = (uint)(firstTop + 4 + 1);
+        Assert.Contains(scratch, SlotsOf(1));
+        Assert.Equal(scratch, result.Script.Code[result.Provenance.ToList().FindIndex(origin => origin.Origin == OmsPatchOrigin.Base)].Operands[0].Value);
+        Assert.Equal(firstTop + secondOwn + 2, result.Script.LocalCounts[0]);
+        // The string bank has only the second plan's slot, which stays where it was compiled.
+        Assert.Equal(LocalSlots(second.Blocks[0], bank: 2), LocalSlots(result.Script.Code, bank: 2));
+        Assert.Equal(second.LocalCounts[2], result.Script.LocalCounts[2]);
+        // The report says which slots moved and above whom; a plan alone, or first, gets no note.
+        Assert.Equal([$"plan 2's new local slots are numbered above those of plan 1, so neither overwrites the other's: "
+                      + $"L[0x4..0x{second.LocalCounts[0] - 2:x}] are L[0x{firstTop + 1:x}..0x{firstTop + secondOwn:x}]"], result.Notes);
+        Assert.Empty(Apply(base_, second).Notes);
+        Assert.Empty(Apply(base_, second, Plan(base_, "replace site 0 operand 2 with 2\n")).Notes);
+    }
+
+    /// <summary>The backlog's case, run in the VM: one mod keeps a value in a local across a call, and another mod's
+    /// code inside the called routine writes its own local. Each mod reads back what it wrote.</summary>
+    [Fact]
+    public void TwoModsLocalsDoNotOverwriteEachOtherInARun()
+    {
+        Base base_ = Compile("""
+            L[1] = 1
+            @op(0x8f, routine)
+            exit
+            routine:
+            G[2] = 1
+            @op(0x05)
+            """ + "\n");
+        OmsPatchPlan keeper = Plan(base_, $$"""
+            local int kept
+            before site {{base_.Label(1)}} {
+                kept = 5
+            }
+            after site {{base_.Label(1)}} {
+                G[10] = kept + G[2]
+            }
+            """ + "\n");
+        OmsPatchPlan visitor = Plan(base_, $$"""
+            local int scratch
+            before site {{base_.Label(3)}} {
+                scratch = 9
+                G[11] = scratch * 2 + G[2] * 3
+            }
+            """ + "\n");
+        foreach (OmsPatchPlan[] order in new[] { new[] { keeper, visitor }, new[] { visitor, keeper } })
+        {
+            OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, Abi);
+            var vm = new Ome.Engine.Vm.VirtualMachine(Sys4Loader.Parse(Apply(base_, order).Bytes, table, Name), table,
+                new RecordingWaits(), new Ome.Engine.Vm.VmOptions());
+            vm.Run();
+            Assert.Equal("exit", vm.HaltReason);
+            Assert.Equal(6, vm.Globals.GetValueOrDefault(10));
+            Assert.Equal(18, vm.Globals.GetValueOrDefault(11));
+        }
+    }
+
+    [Fact]
+    public void APinnedLocalOfAFragmentNamesABaseSlot()
+    {
+        Base base_ = Compile("L[3] = 1\nexit\n");
+        Plan(base_, "local int top @ 0x3\nbefore site 0 {\n    top = 2\n}\n");
+        var error = Assert.Throws<OmsCompileException>(() =>
+            Plan(base_, "local int above @ 0x4\nbefore site 0 {\n    above = 2\n}\n"));
+        Assert.Contains("local 'above' is pinned above the base's highest L slot (0x3)", error.Message);
+        error = Assert.Throws<OmsCompileException>(() =>
+            Plan(base_, "local int tail[2] @ 0x3\nbefore site 0 {\n    tail[1] = 2\n}\n"));
+        Assert.Contains("local 'tail' is pinned above", error.Message);
+        error = Assert.Throws<OmsCompileException>(() =>
+            Plan(base_, "local str name @ 0x0\nbefore site 0 {\n    name = \"x\"\n}\n"));
+        Assert.Contains("the base's highest LS slot (it has none)", error.Message);
+    }
+
     // ------------------------------------------------------------------------------------------- library subs
 
     [Fact]

@@ -689,11 +689,21 @@ A body is ordinary code, and it falls through to whatever follows its site. Name
   library sub the base lacks is linked into the fragment's appended code.
 - **Fragment subs.** Subs and coroutines declared in the fragment are appended after the base code.
 - **Storage.**
-  - A pinned local (`local int exp @ 0x3`) names a base cell.
+  - A pinned local (`local int exp @ 0x3`) names a base cell. Pinning a local above the base's highest slot of
+    its bank, or an array whose tail reaches there, is an error (amended 2026-12-13).
   - Unpinned locals and every temporary, integer and reference alike, are allocated above every slot the base
     uses in their bank, as given by its header counts. A body may therefore sit between two instructions of
     one base statement without clobbering that statement's temporaries.
   - The header counts grow to cover the new slots.
+  - **Own slots (amended 2026-12-13).** Every slot of a plan above the base's highest in its bank is the plan's
+    own: its unpinned locals, its temporaries, and any local cell its code or a module it uses spells there. The
+    compiler numbers them from the base's first free slot, and the applier moves them above the own slots of the
+    plans before it (§10.4, step 6), so two mods that patch one script never share a slot, whichever code runs
+    while the other's local is live. A fragment's slot numbers are therefore not fixed: nothing outside the
+    fragment (another mod, a Lua hook's `vm.l`) can name one by number, and a save made while such a local is
+    live finds it elsewhere when the mods patching that script before it change, which the save stamp's warning
+    covers (mod loader spec §8). The link report notes each plan whose slots moved (§10.4). Before this rule every plan kept the
+    slots it was compiled with, and two mods overwrote each other's locals with no report.
 
 ### 10.3 Transform plans
 
@@ -736,8 +746,15 @@ To apply plans P1 … Pn, in load order, to base B:
      itself when it has none.
    - Plan labels resolve inside their blocks.
    - Base sites named by plans resolve as base transfers do.
-6. **Lay out data and header counts.** Data is B's items in order, then each plan's items. Each header count
-   is the largest of B's and the plans'. Two adjustments keep the result readable by loaders that end the code at
+6. **Lay out data, local slots and header counts.** Data is B's items in order, then each plan's items. In each
+   local bank, B's highest slot is the larger of its header count less 2 and the highest slot its code names. A
+   plan's own slots are those above it, up to the plan's header count less 2 or the highest slot its operands
+   name. The plans' own slots are laid end to end in load order: each local operand of a plan above B's highest
+   slot, in a block or as a replaced operand's value, is raised by the number of own slots of the plans before
+   it. The first plan with own slots keeps its numbers, so one plan alone links as it was compiled. Each header
+   count is the largest of B's, the plans' and the highest own slot plus 2. A note names each plan whose slots
+   were raised, the plans it sits above, and the old and new slot ranges (amended 2026-12-13; before, slots
+   stayed as compiled and each count was the largest of B's and the plans'). Two adjustments keep the result readable by loaders that end the code at
    the first data item a string operand or an inline array (op 0x64's second operand) references, as the port's
    does:
    - a base item whose every reference the plans removed is dropped; items B never references stay;

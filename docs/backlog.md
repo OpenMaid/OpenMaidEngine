@@ -420,13 +420,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   story flag 0x2500, picked by hand too among the ids no script of the game uses. Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
-- **Two mods' unpinned fragment locals share slots.** A fragment's unpinned `local` takes the first slot above the
-  base's highest (`OmsCompiler` patch mode, `UsePatchBase`), and the applier keeps each plan's slots as compiled
-  (`OmsPatchApplier`), so two mods patching one script get the same slots. If one mod's code runs while the other's
-  local is live (an inserted block between the other's set and use, or a call into it), they overwrite each other,
-  and no conflict is reported. Spec §10.2 does not cover it. Done when the design picks a rule (the applier
-  relocates each plan's unpinned locals above the previous plan's, or the linker reports overlapping live ranges)
-  and a two-mod test shows it.
 - **An inserted instruction does not name its mod.** For code a patch inserted, a Lua frame, a handler's error report
   and the trace give the offset in the linked script and every mod that patched that script, not the one mod that
   inserted the instruction (Lua spec §8.1, "Positions"). The applier knows the owner (`OmsPatchProvenance.Plan`); the

@@ -470,7 +470,9 @@ public static class ModLinkCache
     {
         var text = new StringBuilder();
         // 2: an entry records the scripts its link read (plan §12.6), so an entry written before is not used.
-        text.Append("omp-link 2\n").Append("profile ").Append(linkBase.Profile).Append('\n')
+        // 3: the applier gives each plan of a script its own local slots (OMS spec §10.4, step 6), so a script that
+        // two mods patch links differently.
+        text.Append("omp-link 3\n").Append("profile ").Append(linkBase.Profile).Append('\n')
             .Append("catalog ").Append(linkBase.CatalogFingerprint).Append('\n');
         foreach (string script in order.SelectMany(TouchedScripts).Distinct(StringComparer.OrdinalIgnoreCase)
                      .Order(StringComparer.Ordinal))
