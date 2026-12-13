@@ -833,8 +833,9 @@ Each port reading followed a full compacting collection; native has no collector
 | Times native's private bytes | 1 | 4.8 to 5.3 | 3.5 to 3.8 | 4.8 to 5.3 |
 
 - The Direct3D 12 column ran four cycles, without warm-up, which is why it has no slope. A player selects that
-  driver with the launcher's Advanced switch "Start with Direct3D 12" (`graphics_api = "d3d12"`,
-  `superpowers/specs/2026-11-15-launcher-design.md`, §8.5) or Godot's `--rendering-driver d3d12` before the `--`.
+  driver in the launcher: "Graphics driver" in Launcher settings for every profile, or on a profile's Advanced tab
+  (`rendering_driver = "d3d12"`, `superpowers/plans/2026-11-15-launcher.md`, §11; until 2026-12-13 a switch,
+  `graphics_api`), or with Godot's `--rendering-driver d3d12` before the `--`.
   Godot's default on Windows is Vulkan, and it stays the default: the user chose the player's pick over a new default
   (2026-12-04).
 - An earlier native run of the same route, the notes' probe, held 177 MB. The cause of the difference is unknown.
@@ -1238,7 +1239,9 @@ Private bytes in MB after `memory collect`.
   `reference-diff` on a pair other than the default.
 - **The project's method is Mobile since 2026-12-13** (the user's decision; `godot/project.godot`,
   `renderer/rendering_method`). The driver is still Godot's default, Vulkan on Windows. Text above that calls
-  Forward+ the default was written before it.
+  Forward+ the default was written before it. The launcher offers the method and the driver as two choices, for
+  the machine and for a profile, and refuses a pair that does not go together
+  (`superpowers/plans/2026-11-15-launcher.md`, §11).
 - One machine and one NVIDIA card. No AMD, Intel or integrated GPU has run any pair. The runs' output is in
   `build/render-methods/`, which is disposable.
 

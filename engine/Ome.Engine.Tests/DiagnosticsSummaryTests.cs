@@ -79,7 +79,8 @@ public sealed class DiagnosticsSummaryTests : IDisposable
         Assert.Contains("  order example.alpha, -example.bravo", summary);
         Assert.Contains($"  folders {Path.Combine("<OME home>", "mods", "kamidori")}, {Path.Combine("<OME home>", "mods", "common")}",
                         summary);
-        Assert.Contains("Launch: renderer = software, text_backend = (default), lua_errors = halt, graphics_api = default",
+        Assert.Contains("Launch: renderer = software, text_backend = (default), lua_errors = halt, rendering_method = default, "
+                        + "rendering_driver = default",
                         summary);
         Assert.Contains("  Install: Passed\n", summary);
         Assert.Contains($"  Packages: Failed - example.alpha is not in {Path.Combine("<OME home>", "mods", "kamidori")}", summary);

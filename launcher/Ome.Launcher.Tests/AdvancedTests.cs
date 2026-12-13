@@ -110,13 +110,42 @@ public sealed class AdvancedTests : IDisposable
             advanced.TextBackend = advanced.TextBackends.Single(choice => choice.Value == "portable");
             advanced.LuaErrors = advanced.LuaErrorModes[1];
             advanced.OnFailure = advanced.FailureModes[1];
-            advanced.ToggleDirect3D12.Execute(null);
-            await Headless.Until(() => advanced.Direct3D12, "Direct3D 12");
+            Assert.Equal(("default", "default"), (advanced.RenderingMethod!.Value, advanced.GraphicsDriver!.Value));
+            // Forward+ is not offered: it draws what Mobile draws and holds more.
+            Assert.Equal(["default", "mobile", "compatibility"], advanced.RenderingMethods.Select(choice => choice.Value));
+            advanced.RenderingMethod = advanced.RenderingMethods.Single(choice => choice.Value == "compatibility");
+            advanced.GraphicsDriver = advanced.GraphicsDrivers.Single(choice => choice.Value == "opengl3");
+            await Headless.Until(() => advanced.GraphicsDriver?.Value == "opengl3", "OpenGL");
             Assert.True(advanced.SoftwareRenderer);
             Assert.Equal(("software", "portable", "halt", "Start without it"),
                          (advanced.Renderer!.Value, advanced.TextBackend!.Value, advanced.LuaErrors!.Value, advanced.OnFailure!.Label));
             Assert.False(advanced.HasResult);
-            Assert.Equal(ProfileLauncherTable.Direct3D12, Document.Launcher.GraphicsApi);
+            Assert.Equal(new RenderingChoice("compatibility", "opengl3"), Document.Launcher.Rendering);
+            Assert.False(advanced.HasRenderingProblem);
+            Assert.Equal(CheckStatus.Passed, model.Page.Checks![ProfileCheckKind.Graphics].Status);
+
+            // A method and a driver that do not go together: said beside them, and the Graphics check turns Play off.
+            advanced.RenderingMethod = advanced.RenderingMethods.Single(choice => choice.Value == "mobile");
+            await Headless.Until(() => advanced.HasRenderingProblem, "the pair's problem");
+            Assert.Equal("Mobile does not draw on OpenGL. It draws on Vulkan or Direct3D 12.", advanced.RenderingProblem);
+            await Headless.Until(() => model.Page.Checks?[ProfileCheckKind.Graphics].Status == CheckStatus.Failed,
+                                 "the Graphics check");
+            Assert.False(model.Page.Checks!.CanPlay);
+            Assert.Equal("The rendering method and the graphics driver do not go together.", model.Page.NoticeText);
+
+            // The launcher's own setting fills what the profile leaves to it, and the page follows it.
+            advanced.GraphicsDriver = advanced.GraphicsDrivers.Single(choice => choice.Value == "default");
+            await Headless.Until(() => !advanced.HasRenderingProblem, "the pair goes together again");
+            var settings = new LauncherSettingsViewModel(model);
+            settings.SelectedGraphicsDriver = settings.GraphicsDrivers.Single(choice => choice.Value == "opengl3");
+            await model.Checking;
+            Assert.Equal(new RenderingChoice(Driver: "opengl3"), model.Session.Settings.Rendering);
+            Assert.Null(settings.RenderingProblem);
+            Assert.Equal("Mobile does not draw on OpenGL. It draws on Vulkan or Direct3D 12.", advanced.RenderingProblem);
+            Assert.Equal(CheckStatus.Failed, model.Page.Checks![ProfileCheckKind.Graphics].Status);
+            settings.SelectedGraphicsDriver = settings.GraphicsDrivers.Single(choice => choice.Value == "default");
+            await model.Checking;
+            Assert.Equal(CheckStatus.Passed, model.Page.Checks![ProfileCheckKind.Graphics].Status);
 
             // The engine reads the same file.
             ProfileFile file = ProfileFile.TryRead(_profile.Root)!;
@@ -161,7 +190,7 @@ public sealed class AdvancedTests : IDisposable
                 Assert.True(advanced.IsLocked);
                 Assert.False(advanced.CanWrite);
                 Assert.False(advanced.ToggleBmp.CanExecute(null));
-                Assert.False(advanced.ToggleDirect3D12.CanExecute(null));
+                advanced.GraphicsDriver = advanced.GraphicsDrivers.Single(choice => choice.Value == "vulkan");
                 Assert.All(advanced.Overlays, row => Assert.False(row.Toggle.CanExecute(null)));
                 advanced.Renderer = advanced.Renderers[1];
                 await advanced.ToggleOverlayAsync(Patch);

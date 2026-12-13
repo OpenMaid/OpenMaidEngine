@@ -821,7 +821,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - `ConserveMemory` and a background collection between loads (the notes' §2.5 and §2.6). The route is under the
       bound without them.
   - **Direct3D 12 stays a choice, not the default** (the user, 2026-12-04). It saved about 330 MB on this NVIDIA card;
-    a player picks it with the launcher's Advanced switch or Godot's `--rendering-driver d3d12`.
+    a player picks it in the launcher (Launcher settings, or a profile's Advanced tab) or with Godot's
+    `--rendering-driver d3d12`.
   - **Godot's other rendering methods and drivers: an experiment the user asked for** (2026-12-12, for after the
     merge). The port runs on Godot's defaults, Forward+ on Vulkan, which `project.godot` never set. The user wants
     the other two methods tried, Mobile and Compatibility, and with Compatibility how different OpenGL is, as
@@ -830,12 +831,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       in `godot/` needs Forward+, the pixels are the same on all five pairs, and frame times and the loads' freezes
       do not move. Mobile saves about 80 MB on Vulkan; Direct3D 12 holds 330 to 545 MB less than Vulkan and OpenGL
       with Compatibility 400 to 625 MB less.
-    - The user took Mobile as the project's method (2026-12-13, set in `godot/project.godot`). How the launcher
-      offers a method and a driver, in place of its Direct3D 12 switch, is being designed with the user.
+    - The user took Mobile as the project's method (2026-12-13, set in `godot/project.godot`), and the launcher
+      offers the method and the driver as two choices in place of its Direct3D 12 switch (launcher plan §11).
     - Still open: any pair on an AMD, Intel or integrated GPU; a Live2D mask and a 3D model frame through
       `reference-diff` on a pair other than the default; the battle cycles of the notes' §2.5 route (the battle here
       was `labyrinth-field-battle.steps`, once).
-    - Done when the launcher's choice is designed and the open checks are run or dropped.
+    - Done when the open checks are run or dropped.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,

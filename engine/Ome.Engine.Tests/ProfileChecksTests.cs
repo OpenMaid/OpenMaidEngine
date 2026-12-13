@@ -44,6 +44,39 @@ public sealed class ProfileChecksTests : IDisposable
             $"oms 1\nscript \"{script}\"\nuse kamidori.scripts\n\n    run {runs}\n    exit\n");
     }
 
+    /// <summary>Godot ends at its start on a method and a driver that do not go together, so the Graphics check
+    /// refuses the start: the profile's choice over the launcher's, on the system asked for.</summary>
+    [Fact]
+    public void AMethodAndADriverThatDoNotGoTogetherFailTheGraphicsCheck()
+    {
+        ProfileEntry profile = Profile("graphics", document => document with
+        {
+            Launcher = document.Launcher with { Rendering = new RenderingChoice(Method: "mobile") },
+        });
+        CheckOptions windows = Options with { Platform = OmePlatform.Windows };
+        ProfileCheck passed = ProfileChecks.Run(profile, windows)[ProfileCheckKind.Graphics];
+        Assert.Equal((CheckStatus.Passed, "the rendering method \"mobile\" and the graphics driver \"default\" go together"),
+                     (passed.Status, passed.Message));
+        Assert.Equal(CheckStatus.Passed,
+                     ProfileChecks.Run(profile, windows with { Rendering = new RenderingChoice("compatibility", "d3d12") })
+                         [ProfileCheckKind.Graphics].Status);
+
+        ProfileCheckResult refused = ProfileChecks.Run(profile, windows with { Rendering = new RenderingChoice(Driver: "opengl3") });
+        Assert.False(refused.CanPlay);
+        Assert.False(refused.Running);
+        Assert.Equal((CheckStatus.Failed, "the rendering method \"mobile\" does not draw on the graphics driver \"opengl3\"; "
+                                          + "it draws on \"vulkan\" or \"d3d12\"; change one on the Advanced tab or in the "
+                                          + "launcher's settings"),
+                     (refused[ProfileCheckKind.Graphics].Status, refused[ProfileCheckKind.Graphics].Message));
+
+        ProfileCheck linux = ProfileChecks.Run(profile, Options with
+        {
+            Platform = OmePlatform.Linux, Rendering = new RenderingChoice(Driver: "d3d12"),
+        })[ProfileCheckKind.Graphics];
+        Assert.Equal(CheckStatus.Failed, linux.Status);
+        Assert.Contains("Windows only", linux.Message);
+    }
+
     private ProfileEntry Profile(string id, Func<ProfileDocument, ProfileDocument> change)
         => ProfileStore.Create(_home, LauncherSettings.Defaults, id,
                                change(ProfileDocument.New("Gate 8", "kamidori", _install, _fingerprint, _home))).Profile;

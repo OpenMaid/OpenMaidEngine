@@ -87,7 +87,8 @@ public static class DiagnosticsSummary
             }
             ProfileLaunch launch = document.Launch;
             Line($"Launch: renderer = {launch.Renderer ?? "(default)"}, text_backend = {launch.TextBackend ?? "(default)"}, "
-                 + $"lua_errors = {launch.LuaErrors ?? "(default)"}, graphics_api = {document.Launcher.GraphicsApi}");
+                 + $"lua_errors = {launch.LuaErrors ?? "(default)"}, rendering_method = {document.Launcher.Rendering.Method}, "
+                 + $"rendering_driver = {document.Launcher.Rendering.Driver}");
         }
         foreach (string warning in profile.Loaded?.Warnings ?? []) Line($"Warning: {Masked(warning)}");
 

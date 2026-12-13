@@ -104,6 +104,38 @@ public sealed class DialogsTests : IDisposable
         }
     });
 
+    /// <summary>The engine started directly runs no check, and Godot ends without a window on a method and a driver
+    /// that do not go together: no direct shortcut is made of such a profile, and one through the launcher is.</summary>
+    [Fact]
+    public void NoDirectShortcutIsMadeOfAPairThatDoesNotGoTogether() => Headless.Run(async () =>
+    {
+        ProfileStore.Update(_profile, document => document with
+        {
+            Launcher = document.Launcher with { Rendering = new RenderingChoice("compatibility", "vulkan") },
+        }, _home.Home);
+        var (model, _) = await Open();
+        using (model)
+        {
+            model.Page!.Shortcut.Execute(null);
+            ShortcutViewModel shortcut = Assert.IsType<ShortcutViewModel>(model.Dialog);
+            Assert.False(shortcut.HasDirectProblem);
+            Assert.Equal(ShortcutFile.Supported(Platform), shortcut.CreateOnDesktop.CanExecute(null));
+
+            shortcut.ChooseDirect.Execute(null);
+            Assert.StartsWith("No direct shortcut is made. Compatibility does not draw on Vulkan. It draws on OpenGL.",
+                              shortcut.DirectProblem);
+            Assert.False(shortcut.CanCreate);
+            Assert.False(shortcut.CreateOnDesktop.CanExecute(null));
+            Assert.False(shortcut.CreateIn.CanExecute(null));
+            await shortcut.CreateAsync(_home.Desktop);
+            Assert.False(File.Exists(ShortcutFile.PathFor(_home.Desktop, "Kamidori", Platform)));
+
+            shortcut.ChooseLauncher.Execute(null);
+            Assert.False(shortcut.HasDirectProblem);
+            Assert.Equal(ShortcutFile.Supported(Platform), shortcut.CreateOnDesktop.CanExecute(null));
+        }
+    });
+
     [Fact]
     public void DuplicateCopiesTheProfileWithOrWithoutItsSaves() => Headless.Run(async () =>
     {

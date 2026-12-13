@@ -56,6 +56,7 @@
     </Grid>
     <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[shortcut.paths]}" />
     <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding S[shortcut.no-file]}" IsVisible="{Binding CannotCreate}" />
+    <TextBlock Classes="help bad" TextWrapping="Wrap" Text="{Binding DirectProblem}" IsVisible="{Binding HasDirectProblem}" />
     <TextBlock Classes="help" Classes.bad="{Binding StatusBad}" TextWrapping="Wrap" Text="{Binding Status}"
                IsVisible="{Binding HasStatus}" />
 

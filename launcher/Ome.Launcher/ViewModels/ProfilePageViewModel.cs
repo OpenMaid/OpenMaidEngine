@@ -364,6 +364,7 @@ public sealed class ProfilePageViewModel : ViewModel
                 ProfileCheckKind.Link when check.Status == CheckStatus.Warning
                     => (S["notice.link-skip"], check.Message, cls, ProfileTab.Mods),
                 ProfileCheckKind.Link => (S["notice.link"], check.Message, cls, ProfileTab.Mods),
+                ProfileCheckKind.Graphics => (S["notice.graphics"], check.Message, cls, ProfileTab.Advanced),
                 _ => (check.Message, null, cls, null),
             };
         }

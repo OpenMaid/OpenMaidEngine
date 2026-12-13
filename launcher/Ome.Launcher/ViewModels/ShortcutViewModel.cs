@@ -19,6 +19,7 @@ public sealed class ShortcutViewModel : ViewModel
     private bool _busy;
     private string? _status;
     private bool _statusBad;
+    private readonly string? _renderingProblem;
 
     public ShortcutViewModel(MainViewModel main, ProfileEntry profile)
     {
@@ -26,7 +27,10 @@ public sealed class ShortcutViewModel : ViewModel
         _name = profile.DisplayName;
         Platform = main.Session.Environment.Platform;
         _forms = EngineCommands.Shortcut(main.Session.LauncherProgram, main.Session.Home, profile, main.Session.Engine,
-                                       Platform);
+                                       Platform, main.Session.Settings.Rendering);
+        _renderingProblem = profile.Loaded is { } loaded
+            ? RenderingText.Problem(S, loaded.Document.Launcher.Rendering.Over(main.Session.Settings.Rendering), Platform)
+            : null;
         ChooseLauncher = new Command(() => Direct = false);
         ChooseDirect = new Command(() => Direct = true);
         CopyTarget = new Command(() => _ = CopyAsync(Target));
@@ -51,6 +55,8 @@ public sealed class ShortcutViewModel : ViewModel
             Set(ref _direct, value);
             Status = null;
             ChangedAll();
+            CreateOnDesktop.Refresh();
+            CreateIn.Refresh();
         }
     }
     public bool ThroughLauncher => !_direct;
@@ -78,8 +84,15 @@ public sealed class ShortcutViewModel : ViewModel
         Status = S["shortcut.copied"];
     }
 
+    /// <summary>Why the engine started directly would end at once, with no window and no check to say why: the
+    /// profile's rendering method and graphics driver do not go together (spec §8.5). No direct shortcut is made of
+    /// it; one through the launcher is, since the launcher's checks refuse the start and say so.</summary>
+    public string? DirectProblem => _direct && _renderingProblem != null
+        ? S.Format("shortcut.rendering-problem", _renderingProblem) : null;
+    public bool HasDirectProblem => DirectProblem != null;
+
     /// <summary>Windows and Linux have a shortcut file; elsewhere the fields are what there is.</summary>
-    public bool CanCreate => ShortcutFile.Supported(Platform) && !_busy;
+    public bool CanCreate => ShortcutFile.Supported(Platform) && !_busy && !HasDirectProblem;
     public bool CannotCreate => !ShortcutFile.Supported(Platform);
     public Command CreateOnDesktop { get; }
     public Command CreateIn { get; }

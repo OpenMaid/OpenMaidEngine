@@ -383,7 +383,7 @@ public sealed class MainViewModel : ViewModel, IDisposable
         try
         {
             EngineCommand command = EngineCommands.For(Session.Engine, entry, runArguments ?? [],
-                                                       Session.Environment.Platform);
+                                                       Session.Environment.Platform, Session.Settings.Rendering);
             LaunchResult result = await Task.Run(() => EngineLaunch.Run(entry, command, options, _ =>
             {
                 // Posted to the UI thread before the exit's continuation, so it runs first.
@@ -517,6 +517,21 @@ public sealed class MainViewModel : ViewModel, IDisposable
             if (_page is { IsWorking: true }) running.Add($"the page's work ({_page.Working})");
             if (_lockGate.CurrentCount == 0) running.Add("work under the lock gate");
             return running.Count == 0 ? null : string.Join(", ", running);
+        }
+    }
+
+    /// <summary>Every profile's checks again, after a launcher setting they read changed (the rendering method and
+    /// graphics driver, spec §8.5). The open page's Advanced tab shows the pair as it now stands.</summary>
+    public Task RecheckAllAsync()
+    {
+        Task before = Checking;
+        return Checking = Run();
+
+        async Task Run()
+        {
+            await Task.WhenAny(before);
+            _page?.Advanced.Refresh();
+            foreach (ProfileRowViewModel row in Rows.ToList()) await Recheck(row);
         }
     }
 

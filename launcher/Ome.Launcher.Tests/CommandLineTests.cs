@@ -119,6 +119,36 @@ public sealed class CommandLineTests : IDisposable
         Assert.Equal(["--launch", "gate", "--home", _home.Root], forms.ThroughLauncher.Arguments);
     }
 
+    /// <summary>The launcher's own rendering method and graphics driver go into the command, the profile's over them;
+    /// a pair Godot would end on is refused, since the command is for a caller that runs no check.</summary>
+    [Fact]
+    public void PrintCommandCarriesTheRenderingChoiceAndRefusesAPairThatDoesNotGoTogether()
+    {
+        ProfileEntry profile = Profile("gate");
+        LauncherSettingsStore.Save(_home, LauncherSettingsStore.Load(_home),
+                                   LauncherSettings.Defaults with { Rendering = new RenderingChoice(Driver: "opengl3") });
+
+        var machine = Run("--print-command", "gate", "--home", _home.Root, "--engine", Stub);
+        Assert.True(machine.Exit == 0, Show(machine));
+        using (JsonDocument json = JsonDocument.Parse(machine.Output))
+            Assert.Equal(["--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3", "--", "--data-root",
+                          profile.Root],
+                         json.RootElement.GetProperty("arguments").EnumerateArray().Select(item => item.GetString()!));
+
+        ProfileStore.Update(profile, document => document with
+        {
+            Launcher = document.Launcher with { Rendering = new RenderingChoice(Method: "mobile") },
+        }, _home);
+        var refused = Run("--print-command", "gate", "--home", _home.Root, "--engine", Stub);
+        Assert.True(refused.Exit == 2, Show(refused));
+        Assert.Contains("gate: the rendering method \"mobile\" does not draw on the graphics driver \"opengl3\"", refused.Error);
+        Assert.Equal("", refused.Output);
+
+        var check = Run("--check", "gate", "--home", _home.Root);
+        Assert.True(check.Exit == 1, Show(check));
+        Assert.Contains("does not draw on the graphics driver \"opengl3\"", check.Output);
+    }
+
     [Fact]
     public void CheckPrintsEachCheckAndItsExitCodeSaysWhetherPlayCanStart()
     {

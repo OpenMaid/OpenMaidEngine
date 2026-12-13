@@ -10,12 +10,12 @@ namespace Ome.Launcher.Core;
 
 /// <summary><c>profile.toml</c>'s <c>[launcher]</c> table (launcher spec §4.3), which the engine does not read: the
 /// profile's own cover (a file inside the profile root, spec §8.7, §12; a full path here, written relative to the root),
-/// the graphics API Godot starts with (§8.5), and the player's notes.</summary>
-public sealed record ProfileLauncherTable(string? Cover = null, string GraphicsApi = ProfileLauncherTable.DefaultApi,
-                                          string Notes = "")
+/// the rendering method and graphics driver Godot starts with (§8.5; <c>default</c> takes the launcher's own setting),
+/// and the player's notes.</summary>
+public sealed record ProfileLauncherTable(string? Cover = null, string Notes = "")
 {
-    public const string DefaultApi = "default", Direct3D12 = "d3d12";
-    public static readonly IReadOnlyList<string> GraphicsApis = [DefaultApi, Direct3D12];
+    /// <summary>The profile's own choice; each <see cref="RenderingChoice.Default"/> takes the machine's.</summary>
+    public RenderingChoice Rendering { get; init; } = RenderingChoice.Defaults;
     public static ProfileLauncherTable Defaults { get; } = new();
 }
 
@@ -91,17 +91,27 @@ public static class ProfileDocuments
         string? cover = written == null ? null : CoverPath(written, profileRoot);
         if (written != null && cover == null)
             problems.Add($"launcher.cover: '{written}' is not a file inside the profile root; it is not used");
-        string? api = reader.String("graphics_api");
-        if (api != null && !ProfileLauncherTable.GraphicsApis.Contains(api))
+        string? OneOf(string key, IReadOnlyList<string> values)
         {
-            problems.Add($"launcher.graphics_api: '{api}' is not one of "
-                         + string.Join(", ", ProfileLauncherTable.GraphicsApis.Select(name => $"\"{name}\"")));
-            api = null;
+            string? value = reader.String(key);
+            if (value == null || values.Contains(value)) return value;
+            problems.Add($"launcher.{key}: '{value}' is not one of " + string.Join(", ", values.Select(name => $"\"{name}\"")));
+            return null;
         }
+        string? method = OneOf("rendering_method", RenderingChoice.Methods);
+        string? driver = OneOf("rendering_driver", RenderingChoice.Drivers);
+        // The key of before 2026-12-13, which named Direct3D 12 or nothing. It is read and no longer written.
+        string? api = OneOf("graphics_api", [RenderingChoice.Default, RenderingChoice.Direct3D12]);
+        if (reader.Has("rendering_driver") && reader.Has("graphics_api"))
+            problems.Add("launcher.graphics_api: rendering_driver is there too, and is the one used");
+        else driver ??= api;
         string notes = reader.String("notes") ?? "";
         reader.RejectUnknown();
         warnings.AddRange(problems.Select(problem => $"{ProfileFile.FileName}: {problem}"));
-        return new ProfileLauncherTable(cover, api ?? ProfileLauncherTable.DefaultApi, notes);
+        return new ProfileLauncherTable(cover, notes)
+        {
+            Rendering = new RenderingChoice(method ?? RenderingChoice.Default, driver ?? RenderingChoice.Default),
+        };
     }
 
     /// <summary>The full path of a cover written as <paramref name="cover"/>, or null when it is not inside
@@ -164,7 +174,8 @@ public static class ProfileDocuments
             Key(text, "cover", CoverPath(launcher.Cover, root) is { } cover
                 ? Path.GetRelativePath(root, cover).Replace('\\', '/')
                 : throw new ArgumentException($"the cover {launcher.Cover} is not inside the profile root {root}"));
-        Key(text, "graphics_api", launcher.GraphicsApi);
+        Key(text, "rendering_method", launcher.Rendering.Method);
+        Key(text, "rendering_driver", launcher.Rendering.Driver);
         if (launcher.Notes.Length > 0) Key(text, "notes", launcher.Notes);
 
         // The engine must read back what was meant: a writer that drifted from the reader fails here, not at a start.
