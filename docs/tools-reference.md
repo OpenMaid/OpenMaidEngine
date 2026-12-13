@@ -717,8 +717,8 @@ reads or writes the machine's own state.
 - **The launcher's check (gate 11):** `OME-Launcher --check smoke --home HOME`. The temporary home holds
   `profiles/smoke/` in native mode on a synthetic Himegari install. Its `SYS4INI.BIN` is the smallest complete
   catalog: the header of the first catalog identity in `engine/Ome.Engine/Profiles/himegari.json`, and a directory
-  of one archive and one placeholder entry. The launcher must exit 0, with each of its six checks (Install,
-  Fingerprint, Root, Packages, Link, Lock) passed. Then the log gets `LAUNCHER CHECK OK: checks=6`.
+  of one archive and one placeholder entry. The launcher must exit 0, with each of its seven checks (Install,
+  Fingerprint, Root, Packages, Link, Graphics, Lock) passed. Then the log gets `LAUNCHER CHECK OK: checks=7`.
 - **The tool (modding from a release spec §12, gates 2, 5 and 7; plan §3.4)**, in a home of its own whose install
   also lists `SMOKE.BIN`:
   - `OME-Tool --version` must print one line naming `BUILD-INFO.json`'s commit, and a command the tool lacks must

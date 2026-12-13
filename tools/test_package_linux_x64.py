@@ -322,7 +322,7 @@ class LauncherCheckSmokeTests(unittest.TestCase):
         self.assertTrue(lines[1].startswith("== the launcher's check, with no display: "))
         self.assertIn("--check smoke --home", log)
         self.assertEqual(package_linux_x64.LAUNCHER_CHECK_MARKER, lines[-1])
-        self.assertEqual("LAUNCHER CHECK OK: checks=6", lines[-1])
+        self.assertEqual("LAUNCHER CHECK OK: checks=7", lines[-1])
 
     def test_a_failed_check_fails(self) -> None:
         error, log = self.check("print('FAILED   Install: no game there')\nprint('not run  Fingerprint: needs the install')\n"
@@ -341,9 +341,10 @@ class LauncherCheckSmokeTests(unittest.TestCase):
         self.assertIn("XOpenDisplay failed", log)  # standard error reaches the log too
 
     def test_a_missing_or_warned_check_fails_even_on_exit_0(self) -> None:
-        five = "".join(f"passed   {kind}: fine\n" for kind in package_linux_x64.LAUNCHER_CHECK_KINDS[:-1])
-        error, _ = self.check(f"print({five!r}, end='')\n")
-        self.assertIn("each passed; it printed: Fingerprint passed, Install passed, Link passed, Packages passed, "
+        short = "".join(f"passed   {kind}: fine\n" for kind in package_linux_x64.LAUNCHER_CHECK_KINDS[:-1])
+        error, _ = self.check(f"print({short!r}, end='')\n")
+        self.assertIn("each passed; it printed: Fingerprint passed, Graphics passed, Install passed, Link passed, "
+                      "Packages passed, "
                       "Root passed", error)
         warned = PASSED_CHECKS.replace("passed   Lock", "warning  Lock")
         error, _ = self.check(f"print({warned!r}, end='')\n")

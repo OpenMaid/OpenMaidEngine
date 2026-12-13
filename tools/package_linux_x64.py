@@ -396,7 +396,7 @@ def smoke_command(package_root: Path) -> list[str]:
 
 # The smoke's launcher steps (launcher plan §9.4): the launcher's command-line check with no display (gate 11), and the
 # engine's hand-over to the launcher beside it (launcher spec §5.6).
-LAUNCHER_CHECK_KINDS = ("Install", "Fingerprint", "Root", "Packages", "Link", "Lock")
+LAUNCHER_CHECK_KINDS = ("Install", "Fingerprint", "Root", "Packages", "Link", "Graphics", "Lock")
 LAUNCHER_CHECK_MARKER = f"LAUNCHER CHECK OK: checks={len(LAUNCHER_CHECK_KINDS)}"
 HAND_OVER_MARKER = "HAND-OVER OK"
 # The smoke's tool step (modding from a release spec §12, gates 2, 5 and 7; plan §3.4).
@@ -505,7 +505,7 @@ def _append(log: Path, *parts: str) -> None:
 
 
 def launcher_check_problems(run: SmokeRun) -> list[str]:
-    """What is wrong with a `--check` run: it must exit 0 with each of the six checks passed, once."""
+    """What is wrong with a `--check` run: it must exit 0 with each of the seven checks passed, once."""
     problems = []
     if run.returncode != 0:
         problems.append(f"it exited {run.exit()}")

@@ -535,7 +535,7 @@ class PublishGithubReleaseTests(unittest.TestCase):
         # Launcher plan §9.4, modding from a release plan §3.4: the engine's smoke, its bundled fonts, the launcher's
         # check, the tool's step and the hand-over each leave their line.
         self.assertEqual(("PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4", "BUNDLED FONTS OK: faces=4",
-                          "LAUNCHER CHECK OK: checks=6", "TOOL OK: gates=2,5,7", "HAND-OVER OK"),
+                          "LAUNCHER CHECK OK: checks=7", "TOOL OK: gates=2,5,7", "HAND-OVER OK"),
                          publish_github_release.SMOKE_MARKERS)
         engine, fonts, check, tool, hand_over = publish_github_release.SMOKE_MARKERS
         cases = (

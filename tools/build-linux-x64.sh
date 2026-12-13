@@ -133,7 +133,7 @@ if [[ $smoke_status -ne 0 ]]; then
 fi
 # The engine's smoke and its bundled fonts, the launcher's check with no display, the tool (modding from a release plan
 # §3.4) and the hand-over (launcher plan §9.4).
-for marker in "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4" "BUNDLED FONTS OK: faces=4" "LAUNCHER CHECK OK: checks=6" "TOOL OK: gates=2,5,7" "HAND-OVER OK"; do
+for marker in "PACKAGE SMOKE OK: opcodes=558 ffmpeg-abi=4" "BUNDLED FONTS OK: faces=4" "LAUNCHER CHECK OK: checks=7" "TOOL OK: gates=2,5,7" "HAND-OVER OK"; do
     if ! grep -Fq "$marker" "$smoke_log"; then
         echo "packaged Linux runtime did not report its success marker: $marker" >&2
         exit 1
