@@ -1,3 +1,4 @@
+using Ome.Engine.Sys4;
 using Ome.Mods.Manifest;
 using Ome.Mods.Packages;
 using Ome.Script.Compile;
@@ -162,13 +163,24 @@ public static class ModLinker
                         report.Add(ModReportClass.Error, mod.Id, file.Name,
                             "[assets].names lists it as a new asset, but the base has an asset of that name; drop it "
                             + "from the names to override the base asset");
+                    else if (file.IsPng && !linkBase.ReadsPng)
+                        report.Add(ModReportClass.Error, mod.Id, file.Name,
+                            $"[assets].names lists it as a new PNG record, but {linkBase.Profile}'s engine build reads no "
+                            + "PNG record (none of its opcodes loads a Live2D texture); a picture is an AGF there, which "
+                            + "picture --encode writes from a PNG");
+                    else if (file.IsPng) ReadPng(mod, file, report);
                     continue;
                 }
                 if (!inBase)
                 {
-                    report.Add(ModReportClass.Error, mod.Id, file.Name,
-                        "assets/ holds it, but the base has no asset of that name; a new asset must be listed in "
-                        + "[assets].names");
+                    report.Add(ModReportClass.Error, mod.Id, file.Name, file.IsPng
+                        ? "assets/ holds it, but the base has no asset of that name. A PNG in assets/ is a PNG record of "
+                          + "the game (a Live2D texture); a PNG that stands for an AGF image goes in assets/<language>/, "
+                          + "and picture --encode writes an AGF from one. A new PNG record must be listed in "
+                          + "[assets].names" + (linkBase.ReadsPng ? "" : ", on an engine build that reads PNG records; "
+                                                                         + $"{linkBase.Profile}'s reads none")
+                        : "assets/ holds it, but the base has no asset of that name; a new asset must be listed in "
+                          + "[assets].names");
                     continue;
                 }
                 if (file.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase))
@@ -176,10 +188,12 @@ public static class ModLinker
                     report.Add(ModReportClass.Error, mod.Id, file.Name, "a whole-script replacement goes in replace/, not assets/");
                     continue;
                 }
+                byte[]? bytes = file.IsPng ? ReadPng(mod, file, report) : mod.ReadAll(file.File);
+                if (bytes == null) continue;
                 if (assets.TryGetValue(file.Name, out LinkedAsset? earlier))
                     report.Add(ModReportClass.Override, [earlier.ModId, mod.Id], file.Name,
                         $"{mod.Id}'s asset overrides {earlier.ModId}'s (later in load order)");
-                assets[file.Name] = new LinkedAsset(file.Name, mod.Id, mod.ReadAll(file.File));
+                assets[file.Name] = new LinkedAsset(file.Name, mod.Id, bytes);
             }
 
         byte[]? Chosen(string script) => replacements.TryGetValue(script, out var winner) ? winner.Bytes : BaseScript(script);
@@ -221,6 +235,24 @@ public static class ModLinker
             Catalogs = catalogs, Assets = assets, LanguageAssets = languageAssets, Text = text, Lua = lua,
             Selectors = selectors,
         };
+    }
+
+    /// <summary>A package's PNG record, which must be a PNG the port decodes, as a language asset's PNG must
+    /// (<see cref="ModLanguageAssetLinker"/>): the port's Live2D texture load reads it with the same decoder. Null, with
+    /// the reason reported against the mod, for one that does not decode.</summary>
+    private static byte[]? ReadPng(ModPackage mod, ModAssetFile file, ModLinkReport report)
+    {
+        try
+        {
+            byte[] bytes = mod.ReadAll(file.File);
+            PngDecoder.Decode(bytes, $"{mod.Id}/{file.File.Path}");
+            return bytes;
+        }
+        catch (Exception error) when (error is InvalidDataException or ModPackageException)
+        {
+            report.Add(ModReportClass.Error, mod.Id, file.Name, error.Message);
+            return null;
+        }
     }
 
     /// <summary>The names a mod's code may reach: its own, and those of the mods it requires.</summary>
