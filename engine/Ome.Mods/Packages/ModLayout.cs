@@ -402,7 +402,7 @@ public sealed record ModLayout(
     public const string PngExtension = ".png", ImageExtension = ".AGF";
 
     /// <summary>A file under <c>assets/&lt;language&gt;/</c>, where the tag is a well-formed lowercase language other
-    /// than the source and the pseudo-language; <c>NAME.png</c> stands for <c>NAME.AGF</c>.</summary>
+    /// than the pseudo-language (the games' own, <c>ja</c>, included); <c>NAME.png</c> stands for <c>NAME.AGF</c>.</summary>
     private static ModLanguageAssetFile? LanguageAsset(PackageEntry entry, string rest, List<string> problems)
     {
         int slash = rest.IndexOf('/');
@@ -418,11 +418,11 @@ public sealed record ModLayout(
     }
 
     private static bool IsPackageLanguage(string tag)
-        => tag == LanguageTag.Normalize(tag) && LanguageTag.IsWellFormed(tag) && tag != LanguageTag.Source
-           && tag != LanguageTag.Pseudo;
+        => tag == LanguageTag.Normalize(tag) && LanguageTag.IsWellFormed(tag) && tag != LanguageTag.Pseudo;
 
     /// <summary>A file under <c>text/</c>: a catalog at <c>text/&lt;tag&gt;/…/NAME.toml</c>, where the tag is a
-    /// well-formed lowercase language other than the source and the pseudo-language.</summary>
+    /// well-formed lowercase language other than the pseudo-language. The games' own language, <c>ja</c>, is one: its
+    /// catalog rewrites Japanese text.</summary>
     private static ModTextFile? TextFile(PackageEntry entry, string rest, List<string> problems)
     {
         int slash = rest.IndexOf('/');

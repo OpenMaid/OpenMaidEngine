@@ -26,7 +26,8 @@ folders:
     └── <tag>/           images and sounds shown only in that language (optional)
 ```
 
-`<tag>` is a lowercase BCP 47 language tag: `en`, `pt-br`, `zh-hant`. Catalog file names are free. Within a
+`<tag>` is a lowercase BCP 47 language tag: `en`, `pt-br`, `zh-hant`. The games' own language, `ja`, is one too
+("Japanese catalogs", below). Catalog file names are free. Within a
 language folder the files load in path order (`_global.toml` before `SC0100.toml`, `a/x.toml` before `b.toml`), and a
 later file wins over an earlier one at the same scope.
 
@@ -127,9 +128,9 @@ a manifest.
 
 | Key | Meaning |
 |---|---|
-| `tag` | the language. Not `ja` (the source) or `x-pseudo` (the port's test language) |
+| `tag` | the language. `ja`, the games' own, is allowed: its catalog rewrites Japanese text ("Japanese catalogs", below). Not `x-pseudo` (the port's test language) |
 | `name` | the language's own name |
-| `fallback` | the chain tried after this language, before the source text. Without it, a tag's parents: `pt-br` then `pt` |
+| `fallback` | the chain tried after this language, before the source text. Without it, a tag's parents: `pt-br` then `pt`. It may name `ja`, and only then does the language read a `ja` catalog |
 | `line_break` | where presented text may wrap: `words` breaks after spaces and hyphens and between CJK characters; `anywhere` between any two characters |
 | `measure` | what the scripts' length opcodes measure: the `presented` text, so a name plate sized from a name fits the translated name, or the `source` text, so the game's state never depends on the language. Presented text counts as the game counts its own: a character's CP932 bytes, and for a character CP932 lacks 2 if Unicode marks it wide, else 1 |
 | `digits` | `ascii` presents full-width digits (`１２`) in numbers the scripts build as ASCII |
@@ -154,10 +155,40 @@ its translations: `text/<tag>/` catalogs whose sources are the text it adds, wri
 - Leave out the game's own text that the mod repeats: the game's language package translates it there too, where
   its entry for that text is global. An entry scoped to the script that stores the game's copy does not reach the
   mod's.
-- The values stay text, never keys. The game's own language takes no catalog, so what the mod's files hold is what
-  a player reads in it, and in any language the mod has no catalog for.
+- The values stay text, never keys, and are best written in the game's own language. What the mod's files hold is
+  what `omp export` gives native AGE, what a player reads in any language the mod has no entry for, and what a
+  Japanese reader sees unless a package in the stack has a `ja` catalog. A `ja` catalog can rewrite that text
+  ("Japanese catalogs", below), so a mod whose files hold another language can still give Japanese; a key there
+  would be on screen wherever no entry covers it.
 - `OME-Tool omp text check` warns that such entries match nothing in the installed scripts. It knows the game's
   scripts and not what a mod adds.
+
+## Japanese catalogs
+
+The games are written in Japanese, and `ja` is a language like any other: a package may declare `[[language]]` with
+`tag = "ja"` and ship `text/ja/` catalogs, and `assets/ja/` versions of pictures and sounds. An entry's `source` is
+the Japanese text the game would draw and its `text` the Japanese shown in its place.
+
+- Use one to change the game's own wording (a retranslated name, a corrected line, another style of speech), or to
+  give Japanese to a mod whose tables hold another language. An entry may match any text, the game's own included.
+- Japanese stays the source. A string with no `ja` entry is drawn as the scripts or a mod's files hold it, and no
+  other language reads a `ja` catalog: its chain is its tag, its parents, then the source string. A language reads
+  the `ja` catalog only when its `fallback` names `ja` (`fallback = ["ja"]`), after its own catalogs.
+- While any package in the stack has a `ja` catalog and Japanese is selected, all the game's text is drawn the way
+  translated text is: with the port's Unicode text drawing and the fonts of "Fonts" below. An entry's text is laid
+  out as presented text (it wraps between any two Japanese characters, never before closing punctuation, a small
+  kana or `ー`, never after an opening bracket); a string without an entry keeps the game's own wrapping, and its glyphs can
+  differ from the game's by a few edge pixels. Japanese is drawn exactly as the game wrote it only while no package
+  in the stack has a `ja` catalog. With engine text or assets for `ja` alone, the game text stays as written.
+- The defaults suit Japanese: `line_break = "words"` already breaks between CJK characters, the reveal keeps the
+  game's pace, and digits stay as the scripts build them. Set a key only to change that.
+- The settings panel lists Japanese once, under the engine's own name for it. A package's `[[engine]]` entries for
+  `ja` go in front of the engine's Japanese table ("Engine text", below).
+- The tools take `--language ja`. `omp text extract` writes templates: an entry without `text` keeps its source's
+  wording, but a folder of templates is a `ja` catalog, so the text is drawn the presented way. Keep only the files
+  you change. `omp text stats` counts the entries that rewrite something, not a translation's progress. The game
+  data export leaves a `ja` catalog out: it publishes the text as the game has it.
+- Native AGE has no catalogs, so `omp export` leaves these out as it does every language's.
 
 ## Catalogs
 

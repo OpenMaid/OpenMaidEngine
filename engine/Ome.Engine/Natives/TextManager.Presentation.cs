@@ -15,8 +15,8 @@ public sealed partial class TextManager
     private TextPresenter? _presenter;
 
     /// <summary>
-    /// The selected language's presenter, or null to draw source text: the source language, or a language with no
-    /// catalog (gate 1). The handlers ask the text native at each presentation site; everything the engine keeps (cells,
+    /// The selected language's presenter, or null to draw source text: a language with no catalog (gate 1), as the
+    /// source language is unless the stack has a <c>ja</c> catalog. The handlers ask the text native at each presentation site; everything the engine keeps (cells,
     /// history, saves, the page map) stays source text. The shell replaces it when the language changes; the next run
     /// uses the new one.
     /// </summary>

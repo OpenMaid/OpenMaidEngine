@@ -8,11 +8,12 @@ using Ome.Engine.Sys4;
 using Ome.Mods.Localization;
 
 /// <summary>
-/// The game text's language (localization spec §10). ui:Language (or <c>--language</c>) selects it: the source
-/// language draws the scripts' text as written; <c>x-pseudo</c> presents every string lengthened and bracketed; any
-/// other tag presents the catalogs of its fallback chain, from the enabled packages' <c>text/</c> (through the link
-/// cache) and then from <c>--text-root DIR</c>, with the languages the packages' manifests and the root's
-/// <c>languages.toml</c> declare; with none it draws as written (gate 1). While the stack defines any language the VM
+/// The game text's language (localization spec §10). ui:Language (or <c>--language</c>) selects it:
+/// <c>x-pseudo</c> presents every string lengthened and bracketed; any other tag presents the catalogs of its
+/// fallback chain, from the enabled packages' <c>text/</c> (through the link cache) and then from
+/// <c>--text-root DIR</c>, with the languages the packages' manifests and the root's <c>languages.toml</c> declare;
+/// with none it draws the scripts' text as written (gate 1). The games' own language, <c>ja</c>, is selected the same
+/// way: it draws as written unless the stack holds a <c>ja</c> catalog, which rewrites Japanese text. While the stack defines any language the VM
 /// records the instruction that stores each global string (§5.2), and messages of several runs resolve as one (§6.2).
 /// <c>--text-log</c> writes every string that reached the screen without an entry to
 /// <c>diagnostics/text-misses.jsonl</c>. The same language selects the shell's tables, with the sources'

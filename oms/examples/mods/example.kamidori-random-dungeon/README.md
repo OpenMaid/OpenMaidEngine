@@ -106,9 +106,10 @@ gathering points and the experience.
 them in English ([language packages](../../../../docs/modding/languages.md)). The port translates a string as it
 draws it, so the tables and a save hold the Japanese whatever language the player reads.
 
-**The file holds text, not keys.** A catalog entry is found by the text the game would draw, its `source`, and the
-game's own language takes no catalog. So what the file holds is what a Japanese reader sees, and what a reader sees
-in any language the mod has no catalog for. A key such as `tunnels.floor1.name` there would be on screen for both.
+**The file holds text, not keys.** A catalog entry is found by the text the game would draw, its `source`. This mod
+has no `ja` catalog, so what the file holds is what a Japanese reader sees, and what a reader sees in any language
+the mod has no catalog for. A key such as `tunnels.floor1.name` there would be on screen for both. (A package may
+ship a `ja` catalog that rewrites Japanese text; the file's Japanese stays the source that every catalog matches.)
 Text has a second use: three of the file's texts are the game's own wording (ステージクリア, 自軍拠点の制圧 and
 味方ユニットの全滅). The catalog has no entry for them, and a language package for the game translates them on these
 floors too, where its entries for them are global.

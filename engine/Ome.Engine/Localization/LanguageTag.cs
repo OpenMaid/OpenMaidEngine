@@ -5,11 +5,13 @@ namespace Ome.Engine.Localization;
 /// <summary>
 /// BCP 47 language tags as the localization design writes them (spec §9.1): lower case, such as <c>en</c>,
 /// <c>pt-br</c> or <c>zh-hant</c>. <see cref="Pseudo"/> is the pseudo-language (§14), and <see cref="Source"/> the
-/// language the supported games' scripts are written in, which means "no presenter" (§10).
+/// language the supported games' scripts are written in. It is a language like any other: with no <c>ja</c> catalog
+/// in the stack it has no presenter (§10), and a <c>ja</c> catalog rewrites Japanese text.
 /// </summary>
 public static partial class LanguageTag
 {
-    /// <summary>The source language of the supported games: selecting it switches the presenter off.</summary>
+    /// <summary>The source language of the supported games: what a string with no entry shows in every language.
+    /// Selecting it leaves the presenter off unless the stack has a <c>ja</c> catalog.</summary>
     public const string Source = "ja";
 
     /// <summary>Presents every string lengthened and bracketed, with no catalog (spec §14).</summary>

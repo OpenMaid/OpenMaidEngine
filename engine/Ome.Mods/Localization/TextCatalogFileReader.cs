@@ -141,7 +141,7 @@ public static partial class TextCatalogFileReader
         fields.RejectUnknown();
         if (tag == null) return null;
         string normalized = LanguageTag.Normalize(tag);
-        if (!LanguageTag.IsWellFormed(normalized) || normalized == LanguageTag.Source || normalized == LanguageTag.Pseudo)
+        if (!LanguageTag.IsWellFormed(normalized) || normalized == LanguageTag.Pseudo)
             return fields.Problem<LanguageSettings>($"tag '{tag}' is not a language a package can define");
         if (!tags.Add(normalized)) fields.Problem($"language '{normalized}' is declared twice");
         List<string>? chain = null;
