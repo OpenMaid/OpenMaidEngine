@@ -29,14 +29,11 @@ public sealed record OmsPatchBase(
     /// <summary>Each base instruction's opcode, by instruction index.</summary>
     public IReadOnlyList<int> Opcodes { get; init; } = [];
 
-    /// <summary>The environment of a decoded base with the labels and library subs of its decompilation.</summary>
-    public static OmsPatchBase From(IrScript script, IReadOnlyDictionary<string, int>? labels = null,
-                                    IReadOnlyDictionary<string, string>? library = null)
+    /// <summary>Per local bank in header order, the highest slot <paramref name="script"/> may use (−1 when it uses
+    /// none). Every slot above it is free for a fragment's own storage, and the applier reads a plan's slots above it
+    /// as that plan's own (spec §10.2, §10.4).</summary>
+    public static int[] HighestSlotsOf(IrScript script)
     {
-        var offsets = new int[script.Code.Count];
-        for (int k = 1; k < offsets.Length; k++) offsets[k] = offsets[k - 1] + script.Code[k - 1].SizeInDwords;
-        var indexByOffset = new Dictionary<int, int>(offsets.Length);
-        for (int k = 0; k < offsets.Length; k++) indexByOffset[offsets[k]] = k;
         // Header counts are "highest slot + 2, or 1 when unused" (spec §7.3); a slot the code names counts too.
         var highest = script.LocalCounts.Select(count => (long)count - 2).ToArray();
         foreach (IrInstruction instruction in script.Code)
@@ -45,9 +42,20 @@ public sealed record OmsPatchBase(
                 int bank = Array.IndexOf(StorageBanks.LocalBankTypes, operand.Type);
                 if (operand.Kind == IrOperandKind.Literal && bank >= 0) highest[bank] = Math.Max(highest[bank], operand.Value);
             }
+        return highest.Select(slot => (int)Math.Clamp(slot, -1, int.MaxValue)).ToArray();
+    }
+
+    /// <summary>The environment of a decoded base with the labels and library subs of its decompilation.</summary>
+    public static OmsPatchBase From(IrScript script, IReadOnlyDictionary<string, int>? labels = null,
+                                    IReadOnlyDictionary<string, string>? library = null)
+    {
+        var offsets = new int[script.Code.Count];
+        for (int k = 1; k < offsets.Length; k++) offsets[k] = offsets[k - 1] + script.Code[k - 1].SizeInDwords;
+        var indexByOffset = new Dictionary<int, int>(offsets.Length);
+        for (int k = 0; k < offsets.Length; k++) indexByOffset[offsets[k]] = k;
         return new OmsPatchBase(script.Name, offsets, indexByOffset,
             labels ?? new Dictionary<string, int>(), library ?? new Dictionary<string, string>(),
-            highest.Select(slot => (int)Math.Max(-1, slot)).ToArray())
+            HighestSlotsOf(script))
         {
             Opcodes = script.Code.Select(instruction => instruction.Opcode).ToArray(),
         };

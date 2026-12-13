@@ -57,9 +57,13 @@ Your code falls through to whatever follows the site. Inside a block:
 - labels and subs of the decompiled original work as `goto` and call targets;
 - the prelude's library subs are shared with the original if it already uses them, and added otherwise;
 - `local int x @ 0x3` names a slot the original uses. A local without `@`, and every temporary the compiler needs,
-  goes into a fresh slot above all of the original's, so your code cannot clobber the original's values. Another
-  mod patching the same script gets the same fresh slots, so do not keep a value in such a local across code another
-  mod may insert ([the backlog](../backlog.md) tracks this).
+  goes into a fresh slot above all of the original's, so your code cannot clobber the original's values. When
+  several mods patch one script, the link gives each mod's fresh slots their own numbers, in load order, so a value
+  you keep in a local survives whatever another mod inserts or calls in between. The number of a fresh slot is
+  therefore not fixed: it depends on the mods loaded before yours, and the link report notes the slots it moved
+  (`<mod>'s new local slots are numbered above those of <other mod>`). Reach it by its name in your fragment, never by
+  number from a Lua hook (`maid.vm.l`) or from another mod; to share a value, use a cell both sides can name.
+  `@` takes only a slot the original has: pinning a local above them is an error.
 
 ## Choosing a site
 

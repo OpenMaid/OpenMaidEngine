@@ -2,6 +2,7 @@ using Ome.Engine.Model;
 using Ome.Script.Abi;
 using Ome.Script.Compile;
 using Ome.Script.Ir;
+using Ome.Script.Syntax;
 
 namespace Ome.Script.Patch;
 
@@ -91,6 +92,12 @@ public static class OmsPatchApplier
         var operands = new Dictionary<(int Index, int Operand), (int Plan, OmsPatchOperand Value)>();
         // Every base site a plan's code or operand values name: (plan, base index, what names it).
         var siteReferences = new List<(int Plan, int Index, string What)>();
+        // Local storage (step 6). A slot above the base's highest in its bank is the plan's own. ownTop is the highest
+        // such slot of each plan, from its header counts (which cover a declared array's tail) and from its operands.
+        int[] baseHighest = OmsPatchBase.HighestSlotsOf(baseScript);
+        var ownTop = plans.Select(_ => baseHighest.Select(slot => (long)slot).ToArray()).ToArray();
+        int LocalBank(OmsPatchOperand operand) => operand.Kind == OmsPatchOperandKind.Literal
+            ? Array.IndexOf(StorageBanks.LocalBankTypes, operand.Type) : -1;
 
         for (int p = 0; p < plans.Count; p++)
         {
@@ -110,6 +117,9 @@ public static class OmsPatchApplier
                 errors.Add($"{who} targets ABI {plan.Abi}, not {table.AbiId}");
             if (plan.LocalCounts.Length != IrScript.LocalBankCount)
                 errors.Add($"{who} lists {plan.LocalCounts.Length} local counts, not {IrScript.LocalBankCount}");
+            else
+                for (int bank = 0; bank < baseHighest.Length; bank++)
+                    ownTop[p][bank] = Math.Max(ownTop[p][bank], (long)plan.LocalCounts[bank] - 2);
 
             int? Site(int offset, string what)
             {
@@ -119,6 +129,7 @@ public static class OmsPatchApplier
             }
             bool ValidOperand(OmsPatchOperand operand, string what)
             {
+                if (LocalBank(operand) is >= 0 and int local) ownTop[p][local] = Math.Max(ownTop[p][local], operand.Value);
                 switch (operand.Kind)
                 {
                     case OmsPatchOperandKind.Data when operand.Value >= plan.Data.Count:
@@ -322,11 +333,46 @@ public static class OmsPatchApplier
             if (plans[p].Append is int append && plans[p].Blocks[append].Count > 0)
                 Place(p, append, OmsPatchOrigin.Append, -1);
 
+        // Each plan's own local slots move above those of the plans before it, so that two plans never share a slot.
+        // The first plan that has any keeps them as compiled.
+        var localShift = new long[plans.Count][];
+        var ownSlots = new long[baseHighest.Length];
+        for (int p = 0; p < plans.Count; p++)
+        {
+            localShift[p] = ownSlots.ToArray();
+            for (int bank = 0; bank < ownSlots.Length; bank++) ownSlots[bank] += ownTop[p][bank] - baseHighest[bank];
+        }
+        for (int p = 1; p < plans.Count; p++)
+        {
+            var moved = new List<string>();
+            var above = new SortedSet<int>();
+            for (int bank = 0; bank < ownSlots.Length; bank++)
+            {
+                long own = ownTop[p][bank] - baseHighest[bank], shift = localShift[p][bank];
+                if (own == 0 || shift == 0) continue;
+                string name = StorageBanks.BankByType[StorageBanks.LocalBankTypes[bank]];
+                long from = baseHighest[bank] + 1, to = ownTop[p][bank];
+                moved.Add(from == to ? $"{name}[0x{from:x}] is {name}[0x{from + shift:x}]"
+                    : $"{name}[0x{from:x}..0x{to:x}] are {name}[0x{from + shift:x}..0x{to + shift:x}]");
+                for (int q = 0; q < p; q++)
+                    if (ownTop[q][bank] > baseHighest[bank]) above.Add(q);
+            }
+            if (moved.Count > 0)
+                notes.Add($"{Plan(p)}'s new local slots are numbered above those of {string.Join(", ", above.Select(Plan))}, "
+                          + $"so neither overwrites the other's: {string.Join(", ", moved)}");
+        }
+        for (int bank = 0; bank < ownSlots.Length; bank++)
+            if (baseHighest[bank] + ownSlots[bank] > int.MaxValue - 2)
+                throw new OmsPatchException($"{baseScript.Name}: the plans' local slots of operand type "
+                                            + $"0x{StorageBanks.LocalBankTypes[bank]:x} do not fit a script header");
+
         // Targets (step 5) and data (step 6).
         var dataStart = new int[plans.Count];
         for (int p = 0, next = baseScript.Data.Count; p < plans.Count; next += plans[p].Data.Count, p++) dataStart[p] = next;
         IrOperand Resolve(OmsPatchOperand operand, int plan) => operand.Kind switch
         {
+            OmsPatchOperandKind.Literal when LocalBank(operand) is >= 0 and int bank && operand.Value > baseHighest[bank]
+                => IrOperand.Literal(operand.Type, (uint)(operand.Value + localShift[plan][bank])),
             OmsPatchOperandKind.Literal => IrOperand.Literal(operand.Type, operand.Value),
             OmsPatchOperandKind.Data => IrOperand.Data(operand.Type, dataStart[plan] + (int)operand.Value),
             OmsPatchOperandKind.Label => IrOperand.Label(operand.Type, blockStart[plan][operand.Block] + (int)operand.Value),
@@ -422,6 +468,10 @@ public static class OmsPatchApplier
         foreach (OmsPatchPlan plan in plans)
             for (int bank = 0; bank < localCounts.Length; bank++)
                 localCounts[bank] = Math.Max(localCounts[bank], plan.LocalCounts[bank]);
+        // The highest slot plus 2 (spec §7.3), once the plans' own slots are laid end to end.
+        for (int bank = 0; bank < localCounts.Length; bank++)
+            if (ownSlots[bank] > 0)
+                localCounts[bank] = Math.Max(localCounts[bank], (int)(baseHighest[bank] + ownSlots[bank] + 2));
 
         // Stable tables (step 7).
         var newOffsets = new int[patched.Count + 1];
