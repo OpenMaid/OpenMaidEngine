@@ -756,7 +756,7 @@ public static class LuaCSharpCases
     // ---- criterion 9 ----------------------------------------------------------------------------------------------
 
     [Case(9, "c09-licence")]
-    public static CaseResult Licence() => SpikeLayout.Licence(Lib, "luacsharp", "0.5.8");
+    public static CaseResult Licence() => SpikeLayout.Licence(Lib, "luacsharp", "0.5.9-ome.0fb05ff");
 
     // ---- criterion 10 ---------------------------------------------------------------------------------------------
 

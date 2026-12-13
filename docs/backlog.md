@@ -616,14 +616,14 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   panel shows a mod's settings and keeps the player's values, a handler reads them, and an example mod uses one
   (`example.random-enemies` choosing between every ordinary enemy and only those near the level of the stage's own, say), with a test
   and a driven run.
-- **Lua-CSharp past 0.5.8.** 0.5.8 writes fractions in .NET's form (`3 * 1.1` reads `3.3000000000000003`, `1/0`
-  reads `Infinity`), raises on `string.format("%d", 2.5)`, writes `%e` unformatted, and refuses to compile `t[0x10]`,
-  which `LuaSource.Prepare` works around. Upstream's `main` fixes them all, the number text through the option
-  `LuaPlatform.NumberFormat = Lua` (`superpowers/plans/2026-11-14-lua-scripting.md` §5). It is text only and does not
-  hold Lua back (§5.5, decided 2026-11-14). Done when the runtime uses a Lua-CSharp release with the fixes, sets
-  `NumberFormat = Lua` and formats `print`'s numbers the same way (`LuaModSession.Show`), drops `LuaSource.Prepare`
-  once its test passes raw, passes the conformance run of plan §5 again, and `modding/lua.md` and
-  `modding/troubleshooting.md` describe numbers as the new build writes them.
+- **Lua-CSharp is built from an unreleased upstream commit (2026-12-13).** The Lua runtime references the packages
+  `tools/lua_csharp_pack.py` builds from upstream's `main` at `0fb05ff` (2026-11-12) and keeps in `engine/packages/`,
+  since no NuGet release follows 0.5.8 (`superpowers/plans/2026-11-14-lua-scripting.md` §5.6; the user chose the
+  upstream build over 0.5.8's number text on 2026-12-13). So the project carries a binary of its own making, and
+  upstream's later fixes reach it only by a new pack. Done when a Lua-CSharp release holds what §5.6 lists, the
+  engine references it from nuget.org, the conformance run and the number measurement of plan §5 pass on it again,
+  and the local feed, its `nuget.config` source and the pack script are removed, with `THIRD_PARTY_NOTICES.md` saying
+  so.
 
 ## Localization
 

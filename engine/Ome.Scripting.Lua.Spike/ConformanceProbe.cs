@@ -199,13 +199,13 @@ public static class ConformanceProbe
         foreach (string library in new[] { "luacsharp", "moonsharp" })
         {
             if (onlyLibrary != null && library != onlyLibrary) continue;
-            foreach (bool prepared in library == "luacsharp" ? new[] { false, true } : new[] { false })
+            foreach (bool prepared in new[] { false })
             {
                 int failed = 0;
                 var byGroup = new Dictionary<string, (int Pass, int Fail)>();
                 foreach (var (source, expected, group) in cases)
                 {
-                    string actual = Evaluate(library, prepared ? LuaSource.Prepare(source) : source);
+                    string actual = Evaluate(library, prepared ? Conformance.Prepare(source) : source);
                     bool pass = actual == expected;
                     var (p, f) = byGroup.GetValueOrDefault(group);
                     byGroup[group] = pass ? (p + 1, f) : (p, f + 1);

@@ -736,10 +736,11 @@ or `string.dump`: nothing reaches files, processes, the clock or the network.
 - **`math.random`** draws from the engine's generator, so the driver's `rand-seed` makes it repeatable ("Random
   numbers"). `math.randomseed` is absent.
 - **Strings count UTF-16 code units,** not bytes: `#"日本語"` is 3, and `("日本"):sub(1, 1)` is `"日"`.
-- **Whole numbers print as Lua prints them; fractions may not.** A number that is not a whole number, such as
-  `3 * 1.1`, prints with every digit it holds (`3.3000000000000003`; Lua 5.2 prints `3.3`), and `1/0` prints
-  `Infinity`. Format a number you show: `string.format("%.1f", x)` gives the same text on every build, and
-  `%d` needs a whole number (`math.floor(x)`).
+- **Numbers print as Lua 5.2 prints them,** with 14 significant digits: `3 * 1.1` prints `3.3`, `1/3` prints
+  `0.33333333333333`, `1e15` prints `1e+15` and `1/0` prints `inf`. `tostring`, `..`, `table.concat`, `%s`, `print`
+  and `maid.log` all give the same text, on every machine and in every locale. The text of a fraction need not read
+  back as the same number, so keep the number and not its text; `string.format("%.17g", x)` gives text that does.
+  `maid.state` keeps every number exactly. `string.format("%d", x)` drops a fraction, as Lua 5.2 does.
 - **Weak tables are never cleared, and `__gc` never runs.** The .NET collector owns memory, so a table with
   `__mode` keeps its entries.
 

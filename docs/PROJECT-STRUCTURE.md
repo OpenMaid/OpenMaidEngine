@@ -170,6 +170,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                         it (the Linux package ships BIZUD*-LICENSE.txt for its bundled fonts)
     ├── global.json                           pins the .NET SDK 10.0.4xx feature band (launcher plan §5.1); every
     │                                         project targets net10.0, whose tests run on that SDK's runtime
+    ├── nuget.config                          the package sources of every project: nuget.org, and the local feed
+    │                                         engine/packages/ for the LuaCSharp packages only (source mapping)
     ├── Directory.Build.targets               makes a Debug build recompile when Optimize changes
     │                                         (drive.py port start --optimize); the version stamp and the
     │                                         package notices of the two release programs (OmeProgram)
@@ -556,6 +558,12 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       port options with their OME.INI store)
     │   ├── Ome.Engine.Text.Windows/         optional exact Windows GDI gray-4 reference backend; kept
     │                                       outside the platform-neutral VM/runtime core
+    │   ├── packages/                        the local NuGet feed: the LuaCSharp, LuaCSharp.Annotations and
+    │                                       LuaCSharp.SourceGenerator packages that tools/lua_csharp_pack.py builds
+    │                                       from upstream Lua-CSharp's source at a pinned commit (no NuGet release
+    │                                       holds its fixes; Lua plan §5.6), upstream's LICENSE, and
+    │                                       packages.sha256, which the tool's --check reads; committed binaries,
+    │                                       replaced only by the tool
     │   ├── Ome.Scripting.Lua/               the Lua runtime (Lua scripting spec §14.1) over Lua-CSharp, the only
     │                                       project that names the library: the check (parse only), the session
     │                                       with one environment per mod, the sandbox, the module loader, the maid

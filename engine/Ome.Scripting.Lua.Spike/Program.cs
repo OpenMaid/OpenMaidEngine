@@ -5,6 +5,7 @@ using Ome.Scripting.Lua.Spike;
 //   dotnet Ome.Scripting.Lua.Spike.dll one LIB CASE        (one case in this process; the runner calls it)
 //   dotnet Ome.Scripting.Lua.Spike.dll list
 //   dotnet Ome.Scripting.Lua.Spike.dll conformance [--tests DIR] [--lib L] [--file NAME] [--strings utf16|bytes] [--timeout S] [--out PATH]
+//   dotnet Ome.Scripting.Lua.Spike.dll number-text [--out PATH]
 // SPIKE_STACK_KB sets the stack of the thread the cases run on (default 1024).
 // CONFORMANCE_CULTURE (de-DE, fr-FR, …) sets the culture of every thread, to show whether number text depends on it.
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -34,6 +35,9 @@ switch (command)
         foreach (string library in new[] { "luacsharp", "moonsharp" })
             Console.WriteLine($"{library,-10} {ConformanceProbe.Evaluate(library, args[1])}");
         return 0;
+    case "number-text":
+        // Plan §5.5: tostring's text of the values a mod meets, for tools/lua_number_text.py to compare with "%.14g".
+        return NumberText.Run(Path.GetFullPath(Option("--out") ?? "build/lua-conformance/number-text.tsv"));
     case "conformance-one":
         return Conformance.RunOne(args[1], args[2], args[3], args[4], args[5] == "prepared", int.Parse(args[6]),
             args[7] == "locate");

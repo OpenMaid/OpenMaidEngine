@@ -32,7 +32,7 @@ public sealed class LuaModRuntime : IModRuntime
         {
             lock (_checkLock)
             {
-                _checkState ??= LuaState.Create();
+                _checkState ??= LuaState.Create(LuaModSession.Platform);
                 LuaSource.Load(_checkState, source.Text, source.ChunkName, new LuaTable());
             }
         }

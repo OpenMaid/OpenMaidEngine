@@ -80,3 +80,6 @@ docs/opcode-reference.md whitespace=trailing-space,space-before-tab,cr-at-eol
 docs/global-reference.md whitespace=trailing-space,space-before-tab,cr-at-eol
 docs/engine-ctx-reference.md whitespace=trailing-space,space-before-tab,cr-at-eol
 tools/age_opcodes_himegari.py whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# The local NuGet feed (tools/lua_csharp_pack.py): its files are checked against recorded hashes, byte for byte.
+engine/packages/* -text

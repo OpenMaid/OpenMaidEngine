@@ -482,13 +482,15 @@ edited by hand. The mod is off for the session; its block is kept unchanged in t
 **A total in `maid.state` grows at every load.** Handlers fire while a load restores the game, and on the page the
 save was made in a second time. Skip the restore with `maid.session.restoring` ([the Lua guide](lua.md), "Loads").
 
-**A number prints with up to 17 digits** (`0.1 + 0.2` reads `0.30000000000000004`, `1/3` reads
-`0.3333333333333333`). This build's Lua library writes fractions as .NET does, not with Lua 5.2's 14 digits; whole
-numbers print the same. Format a number before you show it, for example `string.format("%.2f", x)`, which gives the
-same text on every build ([the Lua guide](lua.md), "The sandbox"). Avoid `%e` and `%g` in this build.
+**A number prints with fewer digits than it did** (`3 * 1.1` reads `3.3`, where a release up to 0.14 read
+`3.3000000000000003`; `1/0` reads `inf`, where it read `Infinity`). Numbers are written as Lua 5.2 writes them, with
+14 significant digits; whole numbers of up to 14 digits print as before. A mod that compares a number's text with a
+string, or reads a fraction back from its text with `tonumber`, sees the difference: compare the numbers, and write
+`string.format("%.17g", x)` where the text must give the same number back ([the Lua guide](lua.md), "The sandbox").
 
-**"bad argument #N to 'format' (number has no integer representation)".** In this build `%d` and `%x` need a
-whole number, where Lua 5.2 truncates. Pass `math.floor(x)`.
+**"bad argument #N to 'format' (number has no integer representation)"** comes from a release up to 0.14, where `%d`
+and `%x` needed a whole number. They now drop the fraction, as Lua 5.2 does. For a mod that must run on those releases
+too, pass `math.floor(x)`.
 
 **The game hangs with a Lua mod enabled.** A pattern that backtracks (`string.find` and the other pattern functions)
 is not bounded by the budget. Disable mods and enable them again one at a time to find the one.

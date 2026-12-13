@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="LuaCSharp" Version="0.5.8" />
+    <PackageReference Include="LuaCSharp" Version="0.5.9-ome.0fb05ff" />
   </ItemGroup>
 
   <ItemGroup>
