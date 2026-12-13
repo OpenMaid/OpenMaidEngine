@@ -11,6 +11,8 @@ and milestone 6 the authoring tools: the seeded random streams and `--lua-reload
 the boot and stage events to both base mods and the `example.random-enemies` demo. The branch was merged into
 develop on 2026-11-15. The backlog keeps the follow-ups:
 a hook point survey for each game, more base mod helpers, and Lua-CSharp past 0.5.8.
+On 2026-12-13 the runtime moved from 0.5.8 to a build of upstream's `main` at `0fb05ff`, with Lua's number text
+(§5.6); what §3 to §5.5 say of 0.5.8 is as it was measured then.
 
 Paths are relative to `age-reimpl/`.
 
@@ -372,6 +374,7 @@ false, `tonumber("0x10")` nil, and `1e1+2` refused.
   test passes raw, and repeats this run. The backlog keeps the item.
 - **Until then** the guide gives the number rule and weak tables, and the troubleshooting page gives the number text
   and `%d`.
+- **Since 2026-12-13** the runtime is on upstream's `main`, built from source: §5.6.
 
 ### 5.5 Number text, measured
 
@@ -407,6 +410,74 @@ What it touches:
 - **The move changes noise, not values.** After it, `3 * 1.1` reads `3.3` instead of `3.3000000000000003`. A mod
   that formats explicitly sees no change; one that compares number text with a string literal would, and a number a
   mod keeps as text no longer reads back exactly, as in Lua 5.2.
+
+### 5.6 The move to upstream's source (2026-12-13)
+
+No NuGet release followed 0.5.8, and upstream's `main` was still at `0fb05ff` (2026-11-12), the commit §5.1
+measured. The user chose that build over 0.5.8's number text for 1.0, on two conditions: the number text is checked
+and not trusted, and the notices are right for a library the project now builds itself.
+
+- **The build.** `tools/lua_csharp_pack.py` packs upstream's `src/Lua`, `src/Lua.Annotations` and
+  `src/Lua.SourceGenerator` at the commit, unmodified, as `LuaCSharp`, `LuaCSharp.Annotations` and
+  `LuaCSharp.SourceGenerator` `0.5.9-ome.0fb05ff`, into the local feed `engine/packages/`, which `nuget.config` names
+  for those ids only. Upstream builds with SDK 10.0.404 as it is. The package ids are 0.5.8's, so the dependency
+  lists and the notices check read as before. The number fix is upstream's `9b43a01`; it sits on 71 earlier fix
+  commits and does not apply to 0.5.8 alone, so the whole of `main` is taken (127 commits since 0.5.8).
+- **The runtime's change.** No API break: `Ome.Scripting.Lua` compiled unchanged. Every state is made with
+  `LuaModSession.Platform`, the default platform with `NumberFormat = Lua`. `LuaModSession.Show` (`print`,
+  `maid.log`, the console's results) writes a number as the library does: `"g14"` with the invariant culture, and
+  `inf`, `-inf`, `nan`, `-nan`. `LuaSource.Prepare` is gone: the hex numerals of §4.1 compile as written.
+  `LuaStateCodec` is unchanged: saved state keeps each number exactly.
+- **Number text, measured again.** The spike's `number-text` command writes `tostring`'s text of 125,387 values in
+  §5.5's classes, and `tools/lua_number_text.py` compares each with `"%.14g"` (Python's, which rounds correctly, as
+  glibc's and the UCRT's do):
+
+  | Values | Differ, .NET's format (0.5.8's text) | Differ, `NumberFormat = Lua` |
+  |---|---|---|
+  | 32-bit cell values (20,008); whole numbers of up to 14 digits (21,042) | none | none |
+  | Whole results of float arithmetic (1,048); decimals as written, up to four places (14,286) | none | none |
+  | `x * 1.5`, `x * 0.5`, `x * 1.25` for x in 1..1000 | none | none |
+  | `x * 1.1`, `x * 0.9`, `x * 0.3`, `x * 0.01` for x in 1..1000 | 53 %, 20 %, 24 %, 13 % | none |
+  | `a / b` and `x * 100 / y` for 1..100 (10,000 each) | 78 %, 78 % | none |
+  | Whole numbers of 15 to 17 digits (6,000); ties at the 14th digit (6,000) | all | none |
+  | Magnitudes below 10^-4 and above 10^15 (5,000 each); random bits (20,000) | all | none |
+  | `inf`, `-inf`, `nan` | all | none |
+
+  The ties are the case .NET's `"g14"` could have got wrong and does not: 123456789012345 reads
+  `1.2345678901234e+14` and 123456789012355 reads `1.2345678901236e+14`, half to even, as C. A NaN's sign is the
+  processor's (`-nan` for `0/0` on x86), as in reference Lua.
+- **The tests** (`LuaScriptingTests`, "number text") pin, through a session: one text for a number from `tostring`,
+  `..` on either side, `table.concat`, `%s`, a `gsub` replacement, the console's result and `print`; 31 values
+  against `%.14g`; the same text under de-DE; number keys, whole numbers read back from their text, and saved state
+  unchanged.
+- **The conformance run again,** with `CONFORMANCE_NUMBERS=lua`: the 19 sandbox files stand as §5.2's `main`
+  column (16 pass; `closure` and `coroutine` wait on weak entries, `errors` on `io.stdin` and "C stack overflow").
+  The probe: 146 of 146 chunks and 234 of 234 numerals (0.5.8: 128 and 186 raw, 130 and 234 prepared).
+- **What else differs from 0.5.8,** found by running 82 chunks on both and by the suites:
+  - `string.format("%d", 2.5)` and `%x` drop the fraction (0.5.8 raised); `%e` formats (`1.234568e+04`), and `%g`
+    writes a lower-case exponent.
+  - Error wording moved toward Lua's: "attempt to compare number with string" (was "attempt to compare a number
+    value with a string value"; `table.sort` said "attempt to lt"); "bad argument #1 to 'string.rep' (string
+    expected, got no value)" (was "value expected"); the stray `)` after "got string" is gone; `string.format`
+    counts its arguments as Lua does (`#2`, was `#3`).
+  - `next(t, key)` with a key the table lacks raises "invalid key to 'next'" (0.5.8 returned nil).
+  - An error raised without a position gets one in more places: the message an `xpcall` handler receives, and a
+    call of a nil field.
+  - `0x10g` is refused as "<eof> expected near 'g'" (0.5.8: "malformed number near '0x10'", which is Lua's wording).
+  - No engine test, base mod, `ome-records` or example mod matched any of these: the engine's 4,276 core tests pass
+    unchanged but for one number text (a float cell reads `0.10000000149012`), and the workspace tests that link and
+    run the example mods against the installs pass.
+- **The spike's criteria again** (`run --lib luacsharp`): as §2, and two better. A hook that throws a subclass of
+  `OperationCanceledException` now ends `xpcall` too (criterion 3; 0.5.8 did not stop within 5 s), and criterion 2's
+  throw case passes with the cancel case. The budget's route (the hook cancels the call's token) is unchanged.
+  A Lua → C# → Lua level takes 5,328 B of stack, 0.5.8 4,400 B on the same .NET 10 (§3.3's 4,160 B was .NET 8), so
+  the cap of 32 handlers (§9.1) takes about 30 KiB more of the engine thread's 8 MiB. Timing is not worse: 2.1 ns an instruction
+  under the count hook (0.5.8: 3.0), 6.9 ns in the mixed loop (7.8), a Lua to C# call 29 ns (31), a session of six
+  mods 0.19 ms (0.23).
+- **NativeAOT.** `tools/publish_engine.py --runtime win-x64` compiles the engine's library and OME-Tool with no
+  warning from `Lua.dll`; the published tool links a stack of three Lua mods (`omp check`).
+- **What to weigh.** The library is an unreleased commit that the project builds and carries as a binary; its
+  version is ours, and upstream's later fixes come only by a new pack. The backlog keeps the move to a release.
 
 ## 6. Milestone 2: state
 
