@@ -533,7 +533,8 @@ public sealed partial class GfxState
     private static PatternedSurfaceTransitionState SampleTransition(PatternedSurfaceTransition t, long nowMs)
         => new(t.CommandKey, t.TargetSlot, t.RangeAStart, t.RangeACount, t.RangeBStart, t.RangeBCount,
                t.Mode, t.PatternThickness, t.DelayMs, t.DurationMs, t.StartMs,
-               TransitionProgress(t, nowMs), t.Forced);
+               TransitionProgress(t, nowMs), t.Forced,
+               t.StartMs < 0 ? -t.DelayMs : nowMs - t.StartMs - t.DelayMs);
 
     private static double TransitionProgress(RadialBlurRangeTransition t, long nowMs)
     {

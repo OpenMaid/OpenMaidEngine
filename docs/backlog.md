@@ -157,21 +157,19 @@ it; git history keeps the record.
   types 1 and 2), and the effects in a screen transition's source walk and in a movie mask's capture
   (`Graphics.CaptureObjectRange`), whose native walks were not read. Done when each is drawn as native draws it and
   an OMS script shows it on both.
-- **The range wipe `0x24f` is drawn as a crossfade, and no pattern reveal is compared with native.** Two parts:
-  - The type-2 range wipe `0x24f` (Kamidori's story-portrait helper in ten scripts; `engine-re.md`, "Patterned
-    retained-range transition opcode `0x24f`") keeps its mode, thickness, timing and blocking, but goes through
-    `CrossfadeApproximation` (`Graphics.Frame.cs`), which blends the whole target in at one alpha. Done when it
-    reveals its clip mask as native draws it.
-  - The legacy reveals `0x26`, `0x27` and `0x28` (Kamidori: one `0x27` call and 192 `0x28` calls across 47
-    scripts; 創刻のアテリアル: 15 `0x26` calls) and `0x36`'s mosaic transition (創刻のアテリアル: 8 calls) show
-    what native's ticks were read to draw since 2026-11-19 (`engine-re.md`, "The pattern reveals' geometry" and
-    "The mosaic transition"; `PatternRevealAndMosaicTransitionTests`), in the reference renderer, which draws
-    every whole-screen transition. No frame of one has been put beside native's. Two things are known to differ:
-    the port counts the timer's periods at its own frames, and on the mosaic's first period, where native draws
-    its blank scratch surface (a dot of 0 is refused), the port shows the source unchanged.
+- **What the wipes' and the mosaic's checks against native left out.** The range wipe `0x24f`, the legacy reveals
+  `0x26` to `0x28` and the mosaic `0x36` were compared with native on 2026-12-13 (`engine-re.md`, "The range wipe's
+  geometry", "The pattern reveals' geometry", "The mosaic transition"). Not covered:
+  - A story portrait's range wipe in Kamidori (the helper's nine scripts after SC0010: two portraits and a text
+    window on screen). The check ran the helper's chapter card and a portrait-sized picture in its place; no save
+    reaches a portrait's wipe cheaply.
+  - A reveal or mosaic whose period is shorter than a frame (創刻のアテリアル's `26 2 1 64 0`, 1 ms; its mosaic's
+    3 ms): the port shows `elapsed / interval` periods at each of its frames, and how many native's tick has counted
+    at each of its frames was not measured. Every measured period was 15 ms or longer.
+  - The mosaic's second half (the target coming back) was not seen on native with a picture, only its tick count.
+  - The range wipe's captures at a pixel-shader level under 2, and a polygon, model or Live2D record inside a range.
 
-  Done when each is checked frame by frame against native with `drive.py` (the port at a low `speed`; native
-  cannot be slowed, so a reveal of a few frames may only be comparable at its ends).
+  Done when each is measured, or found not to matter.
 - **The frame clock is sampled at every frame turn, and op `0x21b` gates no render.** Native samples the retained
   manager's frame clock (`manager+0xb550`, the previous sample at `+0xb554`), which every retained animation channel
   reads, at four places only (/v2):
@@ -2071,8 +2069,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     input callbacks, the horizontal wheel, the key state, the music's pause, the wipes (`0x26`) and the mosaic
     transition (`0x36`). Each was read in the 4.38D image and has tests; none was driven on a page or compared
     with native. Open there:
-    - **The wipes and the mosaic** are in the item "The range wipe `0x24f` is drawn as a crossfade, and no
-      pattern reveal is compared with native".
+    - **The wipes and the mosaic** were compared with native on 2026-12-13; what is left is in the item "What the
+      wipes' and the mosaic's checks against native left out".
     - **The music's pause** (`0xc1`, one site, in `MMODE`): a numbered save does not keep the flag, and the scene
       reset, op `0xbf`'s start-mode comparison and the Music route's restart are modelled from the code of all three
       builds (`engine-re.md`, "The retained start mode, the scene reset and the Music route"). The Godot device holds

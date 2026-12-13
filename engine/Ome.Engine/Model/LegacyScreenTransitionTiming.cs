@@ -26,23 +26,24 @@ public static class LegacyScreenTransitionTiming
     /// an interval of 0.</summary>
     public static long PatternPeriodMilliseconds(long intervalMilliseconds) => System.Math.Max(1, intervalMilliseconds);
 
-    /// <summary>Op 0x36's transition (screen_transition_begin mode 9) runs for this many timer periods: the parameter
-    /// 0xa0 its handler passes.</summary>
+    /// <summary>The cap of op 0x36's counter (screen_transition_begin mode 9): the parameter 0xa0 its handler passes.
+    /// Begin sets the counter to 1 and every tick adds 1, so the tick that makes it 0xa0, the 159th, ends the
+    /// transition (AGE 4.38D, read and measured 2026-12-13: docs/engine-re.md, "The mosaic transition").</summary>
     public const int MosaicPeriods = 0xa0;
 
     public static long MosaicDurationMilliseconds(long intervalMilliseconds)
-        => System.Math.Clamp(MosaicPeriods * PatternPeriodMilliseconds(intervalMilliseconds), 1, 60_000);
+        => System.Math.Clamp((MosaicPeriods - 1) * PatternPeriodMilliseconds(intervalMilliseconds), 1, 60_000);
 
     /// <summary>
-    /// What mode 9's tick draws once <paramref name="periods"/> timer periods (1 or more) have passed: the source
-    /// surface in blocks that grow by a pixel a period over the first half, then the target surface in blocks that
-    /// shrink again. Its counter is one behind the periods, since the tick draws before it counts the period it runs
-    /// in. A dot of 0, which only the first period gives, is a size MosaicTexture refuses; a dot of 1 is the surface
-    /// as it is.
+    /// What mode 9's tick draws once <paramref name="periods"/> timer periods have passed: the source surface in
+    /// blocks that grow by a pixel a period over the first half, then the target surface in blocks that shrink
+    /// again. The tick of period k draws with a counter of k: the source at a dot of k below 0x50, the target at
+    /// 0xa0 - k + 1 from there on. A dot of 1 is the surface as it is, which is also what shows before the first
+    /// period.
     /// </summary>
     public static (bool ShowsTarget, int Dot) MosaicAt(long periods)
     {
-        long counter = System.Math.Clamp(periods - 1, 0, MosaicPeriods);
+        long counter = System.Math.Clamp(periods, 1, MosaicPeriods);
         return counter < MosaicPeriods / 2
             ? (false, (int)counter)
             : (true, (int)(MosaicPeriods - counter) + 1);

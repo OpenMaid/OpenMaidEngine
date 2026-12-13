@@ -142,19 +142,20 @@ public class PatternRevealAndMosaicTransitionTests
     [Fact]
     public void TheMosaicGrowsOnTheSourceThenShrinksOnTheTarget()
     {
-        // The tick draws with its counter before it counts the period it runs in.
-        Assert.Equal((false, 0), LegacyScreenTransitionTiming.MosaicAt(1));
-        Assert.Equal((false, 1), LegacyScreenTransitionTiming.MosaicAt(2));
-        Assert.Equal((false, 79), LegacyScreenTransitionTiming.MosaicAt(80));
-        Assert.Equal((true, 81), LegacyScreenTransitionTiming.MosaicAt(81));
-        Assert.Equal((true, 2), LegacyScreenTransitionTiming.MosaicAt(160));
+        // Begin sets the counter to 1, and the tick of period k draws with a counter of k (native 4.38D: 159 ticks).
+        Assert.Equal((false, 1), LegacyScreenTransitionTiming.MosaicAt(0));
+        Assert.Equal((false, 1), LegacyScreenTransitionTiming.MosaicAt(1));
+        Assert.Equal((false, 2), LegacyScreenTransitionTiming.MosaicAt(2));
+        Assert.Equal((false, 79), LegacyScreenTransitionTiming.MosaicAt(79));
+        Assert.Equal((true, 81), LegacyScreenTransitionTiming.MosaicAt(80));
+        Assert.Equal((true, 2), LegacyScreenTransitionTiming.MosaicAt(159));
         // Only a tick that has missed periods reaches the cap, where the target is whole.
-        Assert.Equal((true, 1), LegacyScreenTransitionTiming.MosaicAt(161));
+        Assert.Equal((true, 1), LegacyScreenTransitionTiming.MosaicAt(160));
         Assert.Equal((true, 1), LegacyScreenTransitionTiming.MosaicAt(100_000));
 
-        Assert.Equal(480, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(3));
-        Assert.Equal(3200, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(20));
-        Assert.Equal(160, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(0));
+        Assert.Equal(477, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(3));
+        Assert.Equal(3180, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(20));
+        Assert.Equal(159, LegacyScreenTransitionTiming.MosaicDurationMilliseconds(0));
     }
 
     // ---- the graphics native and the reference renderer ----
@@ -240,13 +241,13 @@ public class PatternRevealAndMosaicTransitionTests
         var renderer = new ReferenceRenderer(new Sys4LogicalCanvas(4, 2));
 
         ScreenTransitionStart start = graphics.StartSurfaceMosaic(6, 5, 10, false);
-        Assert.Equal(1600, start.DurationMs);
+        Assert.Equal(1590, start.DurationMs);
 
-        // Before the first period, and on it (a dot of 0), the source as it is.
+        // Before the first period, and on it (a dot of 1), the source as it is.
         renderer.Draw(graphics.LowerFrame(clock.NowMs + 5));
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, Reds(renderer, 0));
-        // Period 3: the counter is 2, so the source in blocks of 2.
-        FrameDescription frame = graphics.LowerFrame(clock.NowMs + 35);
+        // Period 2: the counter is 2, so the source in blocks of 2.
+        FrameDescription frame = graphics.LowerFrame(clock.NowMs + 25);
         Assert.Equal(2, frame.ScreenTransition!.MosaicDot);
         Assert.Equal(0, frame.ScreenTransition.Alpha);
         renderer.Draw(frame);

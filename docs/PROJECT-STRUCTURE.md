@@ -254,7 +254,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   ├── memory_soak.py (+ test_memory_soak.py)  the memory check's soak: a setup and N cycles on a
     │   │                                       started target, `memory collect` after each, slopes
     │   ├── reference_diff_gate.py              validate.py full's `reference-diff` gate: the port through
-    │   │                                       scenarios/port/<game>-reference-diff.steps, start to stop
+    │   │                                       scenarios/port/<game>-reference-diff.steps and its
+    │   │                                       <game>-reference-diff-<name>.steps, each start to stop
     │   ├── drive/                              the driver's data: <game>.toml (points, sandbox settings,
     │   │                                       native engine pointer / polling / dialog policy, hook values
     │   │                                       per AGE.EXE build), native-agent.js (Frida agent),
