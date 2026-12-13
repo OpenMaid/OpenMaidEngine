@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.library' version '8.6.1'
+}
+
+def godotClasses = providers.gradleProperty('godotClasses').map { file(it) }
+android {
+    namespace 'org.openmaid.saf'
+    compileSdk 36
+    buildToolsVersion '36.1.0'
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // These classes come from the exact Godot .NET template; the host supplies them at runtime.
+    compileOnly files(godotClasses)
+}
