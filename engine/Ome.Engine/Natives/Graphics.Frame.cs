@@ -94,10 +94,8 @@ public sealed partial class Graphics
             if (transition.Mosaic)
             {
                 // Op 0x36: one of the two surfaces alone, in blocks. Before the first period nothing has been drawn
-                // yet, and the port shows the source as it is; it does the same for the dot of 0 MosaicTexture
-                // refuses on the first period.
-                (bool showsTarget, int dot) = transition.Periods <= 0
-                    ? (false, 1) : LegacyScreenTransitionTiming.MosaicAt(transition.Periods);
+                // yet, and the port shows the source as it is, as the first period's dot of 1 does.
+                (bool showsTarget, int dot) = LegacyScreenTransitionTiming.MosaicAt(transition.Periods);
                 LowerTransitionFrame(showsTarget ? transition.Target : transition.Source, screen.Source, perf,
                                      decisions, sceneEffects: showsTarget);
                 screen.Alpha = 0;
@@ -372,8 +370,6 @@ public sealed partial class Graphics
         return false;
     }
 
-    private readonly List<PatternedRangeWipeCopy> _wipeCopies = new();
-
     // Op 0x24f's range wipe for this frame, as native's composite makes it (gfx_present_retained_effect_commands@0x486d50
     // in 4.33G; docs/engine-re.md, "Patterned retained-range transition opcode 0x24f"): range A and range B are each
     // drawn alone into an image of the screen's size, the composite surfaces 36 and 37 in native, and the target
@@ -391,13 +387,14 @@ public sealed partial class Graphics
             return 0;
         int left = (int)commandObject.DstX, top = (int)commandObject.DstY;
         var effect = new FrameRect(left, top, left + commandObject.W, top + commandObject.H);
+        var copies = new List<PatternedRangeWipeCopy>();
         PatternedRangeWipe.Copies(wipe.Mode, wipe.PatternThickness, wipe.DurationMs, wipe.ElapsedMs, wipe.Forced,
-                                  effect, _wipeCopies);
+                                  effect, copies);
         RgbaImage target = _pixels.New(dimensions.W, dimensions.H);
         RgbaImage? rangeA = null, rangeB = null;
         bool copyTarget = _alphaRenderTargets.Contains(CompositeSurface);
         int drawn = 0;
-        foreach (PatternedRangeWipeCopy copy in _wipeCopies)
+        foreach (PatternedRangeWipeCopy copy in copies)
         {
             // In the capture's pixels: inside the capture, and landing inside the target.
             int x0 = System.Math.Max(copy.Rect.Left, System.Math.Max(0, left));

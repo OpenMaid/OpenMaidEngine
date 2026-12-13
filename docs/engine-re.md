@@ -3674,31 +3674,54 @@ outside 0 to 11, with a `SetLineFade` trace, and the handler then starts nothing
 
 The port computes the rectangles in `LegacyPatternReveal` and the reference renderer copies the target frame into
 them (`LegacyScreenTransitionComposite.RevealTargetOverSource`). It samples the periods at its own frames
-(`elapsed / interval`), where native's tick sleeps up to 4 ms to meet a period. No frame of a reveal has been
-compared with native's.
+(`elapsed / interval`), where native's tick sleeps up to 4 ms to meet a period.
+
+**Against native Kamidori 4.33G (2026-12-13).** SC0000's page 24 opens with `28 2 15 64 0` (mode 8). A Frida probe
+on `pattern_surface_transition_tick@0x43d600` and its begin recorded every tick's argument and `timeGetTime`, while
+the driver took screenshots; the port ran the same page at a low `speed` with a screenshot burst.
+
+- *The periods.* Native ran 79 ticks, every one with argument 0, 14 to 16 ms apart, the last 1,188 ms after begin:
+  the number of ticks run at any moment was `elapsed / interval`, which is what the port counts. With the interval
+  patched to 100 ms (below) the same held for every mode: 64, 16, 9, 79 or 72 ticks, each with argument 0, the last
+  4 to 14 ms after the span. So the two count alike wherever a period is longer than a frame; what differs is only which
+  of those states a frame catches. A period shorter than native's frame, where the argument is above 0, was not
+  measured in these runs.
+- *The pixels, as shipped.* Each of native's seven screenshots inside the reveal equals a port frame in every
+  pixel.
+- *The pixels, every mode.* The instruction was patched in a loose copy of SC0000.BIN (a scratch install for native,
+  an overlay root for the port) to op `0x27` types 0 to 3 (modes 4 to 7) and op `0x28` types 1 to 3 (modes 9 to
+  11), each with a 100 ms interval. Every native screenshot inside a reveal equals a port frame in every pixel (8,
+  8, 5, 5, 40, 36 and 37 shots; the shots that differ are the page before the reveal and the next page's text
+  after it, which the port's burst did not reach).
+- *Op `0x26`, modes 0 to 3.* Native 4.33G runs the op (patched in the same way), but the port's handler table for
+  Kamidori has none, since no script of the game uses it, so only native was looked at: between two screenshots the
+  pixels that change are exactly the table's rectangles of a later period less an earlier one's, for all 31 to 34
+  shots of each mode up to period 62 of 64; the next shot is the finished frame with the next page's text.
 
 #### The mosaic transition
 
 Op `0x36` begins legacy screen transition mode 9 with the parameter `0xa0` (`screen_transition_begin@0x43d5e0`)
 and blocks under run-state 8, which `screen_transition_tick@0x43dfe0` services. Begin creates surfaces `0x24`
 and `0x25` blank at the clipped size and copies the source and the target surface into them
-(`gfx_copy_surface_rect@0x48d2f0`, which tests neither slot), creates scratch `0x20` blank and stores the
-parameter at `+0x2028`.
+(`gfx_copy_surface_rect@0x48d2f0`, which tests neither slot), creates scratch `0x20` blank, stores the
+parameter at `+0x2028` and sets the counter `+0x1fb8` to 1.
 
-Each tick adds the missed periods to the counter `+0x1fb8` and caps it at `0xa0`. Below `0x50` it fills `0x20`
+Each tick adds the missed periods to the counter and caps it at `0xa0`. Below `0x50` it fills `0x20`
 from `0x24` at a dot of the counter; from there on it fills `0x20` from `0x25` at a dot of `0xa0 − counter + 1`.
 It then adds 1, renders the frame (`gfx_render_frame`), draws `0x20` over it and presents. When the counter
 reaches `0xa0` it creates `0x24` and `0x25` again at the screen's size
-(`gfx_recreate_transition_copy_surfaces@0x490670`) and the transition is over. So the source breaks up for 80
-periods and the target comes back for 80, and the whole lasts `0xa0` periods of operand 3 milliseconds.
+(`gfx_recreate_transition_copy_surfaces@0x490670`) and the transition is over. The counter starts at 1, so the tick
+of period k draws at a counter of k: the source at dots 1 to 79 over periods 1 to 79, then the target at dots 81
+down to 2 over periods 80 to 159, and the 159th tick ends it. The whole lasts 159 periods of operand 3
+milliseconds, and the first period shows the source as it is (a dot of 1).
 
 The fill is native `MosaicTexture` (`gfx_mosaic_texture@0x48ee10`, reached through
 `gfx_mosaic_surface_rect@0x44e520`, native `GrtoMZ`; op `0x35` calls it too). Every pixel of the rectangle takes
 the pixel at `(x − x % dot, y − y % dot)`: a row whose y divides by the dot samples every dot-th pixel into a line
 buffer, and the rows under it reuse the buffer. It refuses a dot of 0 with the trace
-「関数：MosaicTexture エラー：モザイクサイズの指定が不正ですsize = 0」. The counter is 0 on a tick that
-runs in the first period, so `0x20` is then drawn as it is, which is blank the first time. What a blank surface
-draws as was not measured; the port shows the source unchanged for that period.
+「関数：MosaicTexture エラー：モザイクサイズの指定が不正ですsize = 0」, which op `0x36` never passes, since its
+counter starts at 1. (Until 2026-12-13 this section had the counter start at 0, a blank first period and 160
+periods, and the port drew every dot one period late.)
 
 Action 4 passes `0x10000000`, which caps the counter and shows the target at a dot of 1. With fast-forward set at
 dispatch the handler calls `screen_transition_finalize(target, 0)` and begins nothing.
@@ -3707,6 +3730,30 @@ The port takes the two surfaces as every legacy transition does ("Legacy transit
 "What the port draws for a surface"). Both renderers draw the one `LegacyScreenTransitionTiming.MosaicAt` names and
 break it into blocks (the reference renderer's `LegacyScreenTransitionComposite.Mosaic`, the GPU renderer's mosaic
 shader), and Verita's battle start compares them (`tools/drive/scenarios/port/verita-debug-reference-diff.steps`).
+
+**Against native 創刻のアテリアル 4.38D (2026-12-13).** A Frida probe on `screen_transition_tick@0x43dfe0` and the
+begin recorded every tick's argument, counter and `timeGetTime`, with screenshots, in a scratch install whose loose
+SC0000.BIN had the period patched to 250 ms; the port ran the same file as an overlay root.
+
+- *The game's own call*, SC0000@0x629f `(1, 2, 20 ms)`: 159 ticks, each with argument 0, the counter 1 at the first
+  and 159 at the last, the last 39,751 ms after begin, each tick at `elapsed / interval` periods. Both of its
+  surfaces are black there (the scene has faded out), so the screen shows nothing of it on either side.
+- *A mosaic with a picture.* The wipe at SC0000@0x3b7e (`26 2 1 64 0`, below) was replaced in the loose copy by
+  `36 1 2 250` and two `present-frame`s: the old frame breaking up into the new. Native ran 159 ticks again. Its
+  325 screenshots from the first tick on are each the first of them with every pixel replaced by the top-left pixel
+  of its dot × dot block, the blocks counted from the screen's corner, for dots 1 to 40 in order, a dot a period:
+  `MosaicTexture` as read. The port's frames of the same run equal native's within one level in every pixel for
+  dots 1 to 28, where its burst ended. The second half, the target coming back, was not seen on native beyond its
+  tick count.
+- *The fix.* The port counted the dot one period late (a dot of k − 1 in period k) and ran 160 periods; it now
+  draws a dot of k in period k and ends after 159 (`LegacyScreenTransitionTiming.MosaicAt`).
+
+**Op `0x26` against native 4.38D (2026-12-13).** The same scratch install with SC0000@0x3b7e's interval patched
+from 1 ms to 100 ms (`26 2 100 64 0`, mode 0): 64 ticks of `pattern_surface_transition_tick@0x440510`, each with
+argument 0, the last 6,402 ms after begin. Native's 34 screenshots inside the wipe each equal a port frame within
+one level in every pixel; the pixels that differ by one (under 0.3% of the revealed picture) are in the picture, not
+at the edge. The game's own interval of 1 ms, shorter than a frame, was not measured: there the tick's argument is
+above 0 and how many periods a frame shows depends on native's frame time.
 
 **Native's Verita battle start (2026-12-03).** BTL fills surface `0x2a` white (BTL@0x8eb3) and fades the screen to it
 through a timed callback sequence (BTL@0x8f01) whose callbacks break the field into blocks with op `0x35`. It then
@@ -7497,11 +7544,88 @@ Kamidori has ten byte-identical copies of one story-portrait helper in `SC0010`,
 `SC0110`, `SC0150`, `SC0200`, `SC0250`, `SC0300`, `SC0350`, and `SC0400`. Each transitions between two
 single-object portrait ranges into a newly created surface, then binds that surface to the command object.
 The helper starts from a nominal value 64 and derives a pixel thickness from the current clipped 1024x576
-extent before dispatch. The portable model retains both ranges, mode, thickness, timing, validation,
-force-completion, and command-object lifetime. Godot currently presents the same timed endpoints through a
-crossfade approximation; exact clip-mask geometry is isolated to a future host-compositor refinement.
-Focused tests cover timeline sampling, command attachment/removal, exact SYS4433 dispatch, and native
-validation fallbacks.
+extent before dispatch: 16 for a wipe along x, 9 along y. The portable model retains both ranges, mode, thickness,
+timing, validation, force-completion, and command-object lifetime, and since 2026-12-13 the port draws the wipe as
+native composes it ("The range wipe's geometry" below). Focused tests cover timeline sampling, command
+attachment/removal, exact SYS4433 dispatch, and native validation fallbacks.
+
+#### The range wipe's geometry (2026-12-13)
+
+Read in Kamidori 4.33G's `gfx_present_retained_effect_commands@0x486d50` (its type-2 branch) and Himegari /v2's
+`retained_gfx_surface_command_composite@0x47fbc0`, which agree, and checked against native Kamidori frame by frame
+(below).
+
+**Every frame**, for a queued type-2 command, native:
+
+1. draws range A alone into scratch surface `0x24` and range B alone into `0x25`, each cleared to transparent black
+   first, with the objects at their own places on the screen. Every object it draws there gets flag `0x10000`, which
+   keeps it out of the frame's ordinary walk, so the two ranges show only through the command;
+2. takes the effect rectangle from the command-key object: left and top are its position truncated to integers,
+   and its width and height are those of the object's source rectangle;
+3. clears the target surface and copies rectangles of the two captures into it
+   (`gfx_draw_surface_through_sprite`, blend ONE/ZERO into the kind-1 target), each with the effect rectangle's
+   corner as the sprite's centre and its own corner as the position. A rectangle that reaches outside the capture is
+   cut to it, and an empty or inverted one draws nothing; nothing else clamps a rectangle;
+4. leaves the command-key object to draw the target surface as any object draws its surface.
+
+So a rectangle of a capture lands in the target `effect corner` pixels up and left of where it was captured, and the
+command object, which stands at that corner, puts it back: the wipe runs over the pictures where they stand. A
+640-pixel portrait at x = 192 wipes over columns 192 to 832 (measured, below).
+
+With X, Y, R, B the effect rectangle, T the thickness, D the duration, t the frame clock less the start stamp and
+the delay, and ext the rectangle's width (modes dividing x: 0, 1, 4, 5, 8, 9) or height (the others):
+
+| modes | step | what is copied |
+|---|---|---|
+| 0, 1 (x), 2, 3 (y) | s = D / (ext / T + 2); q = trunc(t / s) for 0 and 2, trunc(t / s + 1) for 1 and 3 | mode 0: edge x = X + T·q; A from x to R, then B from X to x. Mode 1: edge x = R − T·q; A from X to x, then B from x to R. Modes 2 and 3 the same along y |
+| 4, 5 (x), 6, 7 (y) | s = D / (T + 1); q = trunc(t / s) | n = ext / T + 1 strips of T. Even modes: strip starts at near − (T − ext % T), then every T; A from start + q to start + T, B from start to min(start + q, start + T). Odd modes: strip starts at far − ext % T, then every −T; with e = start + T − q, A from start to e, B from max(e, start) to start + T |
+| 8 to 11 | s = D / (T + n); q = trunc(t / s) − i for strip i | the same strips, strip i one step behind strip i − 1 |
+
+`ext / T` and `ext % T` are integer; the divisions by s are not. The x87 unit runs at single precision in AGE, so s
+and every quotient is a float, and the sum of the start stamp and the delay is rounded to a float before it is
+taken from the clock: at 25 days of uptime t read up to 31 ms late or early in the probes, a constant for one wipe.
+A mode outside 0 to 11 copies nothing: the target stays clear and both ranges stay hidden. Before the delay has
+passed q is negative and the same arithmetic runs, so mode 0's edge stands left of the rectangle and range A shows
+whole (read, not measured: the card's delay is 0). Once the clock passes start + delay + duration, or the command is forced, native shows range B over the whole
+rectangle and zeroes the command's duration; the scripts clear the queue (op `0x224`) right after their wait ends.
+
+**Native loses the wipe after 24.86 days of uptime.** The branch converts the frame clock as unsigned (`FILD`, then
+`FADD [0x574690]`, 2^32, when the sign is set) and the start stamp as signed. Past 2^31 ms of `timeGetTime` the
+difference is 2^32 too large, and native showed range A for the whole duration and then range B at once. The machine the
+checks ran on was past that point; the probes NOP the thirteen `FADD`s in the function (Frida, in memory only),
+which makes both conversions signed, as they are below 2^31. The port has no such limit.
+
+**Not read:** the capture's walk at a pixel-shader level under 2 (`manager+0xb614`), where native walks the whole
+object map; the port draws the two ranges alone, as level 2 does. A polygon, a model or a Live2D record inside a
+range was not checked on either side.
+
+**The port** computes the copies in `PatternedRangeWipe` (float arithmetic, as native's) and composes the target in
+the graphics native while it lowers the frame (`Graphics.ComposeRangeWipe`): it draws each range alone into a
+screen-sized image, copies the rectangles into a new image of the target's size and makes it the target surface's
+pixels. The frame's walk skips the objects of both ranges. Both renderers then draw the command object's surface as
+any dynamic texture, so they agree with no rule of their own. The port's clock has no float rounding of the start
+stamp, so its t is exact.
+
+**Checks against native Kamidori 4.33G (2026-12-13).** The chapter card SC0010 opens with (its helper's one call in
+that script: mode 0, nominal 64, duration 1390 ms, picture `0x1b8` 1024 × 576 at the origin) was run in SC0000's
+place: a loose copy of SC0010.BIN named SC0000.BIN in a scratch install, so that a new game opens on it.
+
+- *Rectangles.* A Frida probe on `0x486d50` and on the surface draw (`0x47dac0`) recorded every frame's clock and
+  every copy's rectangle and position, with the helper's mode and nominal thickness patched in the loose copy. Every
+  frame of every mode matched the table: mode 0, 4,779 frames; modes 1, 2 and 3 (T = 16, 9, 9), 3,658, 4,017 and
+  5,487; modes 4 to 11 (nominal 41: T = 25 along x, 15 along y), 515, 539, 558, 512, 506, 566, 589 and 569.
+- *Pixels, the card.* Native's screenshots through the wipe (the edge at 384, 544, 688 and 848) each equal a frame
+  of the port's wipe at `speed 0.05` in every pixel; the frame after the wipe differs by 1 in 30 pixels from a later
+  native shot.
+- *Pixels, a picture off the origin.* With the card's picture patched to `0xa8` (640 × 576, shown at x = 192),
+  native's rectangles are those of the effect rectangle 192 to 832, and its six screenshots through the wipe and
+  two after it each equal a port frame in every pixel.
+- *The renderers.* `tools/drive/scenarios/port/kamidori-reference-diff-range-wipe.steps` compares the GPU renderer
+  with the reference renderer 0.8 s into the wipe and after it, with no pixel allowed to differ; the reference-diff
+  gate runs it.
+
+A real story portrait's wipe (the helper's other nine scripts, two portraits and a text window on screen) was not
+run on either side: no save reaches one cheaply.
 
 ### Integer LIFO family `0x137`-`0x139` and positioned movie playback `0x241` (2026-07-29)
 
