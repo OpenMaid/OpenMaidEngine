@@ -3,7 +3,8 @@ using Ome.Mods.Packages;
 
 namespace Ome.Mods.Linking;
 
-/// <summary>A language asset of a link: its language, its bytes, and whether they are a PNG standing for an AGF.</summary>
+/// <summary>A language asset of a link: its language, its bytes, and whether they are a PNG standing for an AGF. The
+/// language version of a PNG record is that record's own format, so it is not marked.</summary>
 public sealed record LinkedLanguageAssetFile(string Language, byte[] Bytes, bool Png);
 
 /// <summary>One package's files for an asset name (localization spec §12): whether it supplies the plain asset of that
@@ -12,7 +13,9 @@ public sealed record LinkedLanguageAssetLayer(string ModId, bool Plain, IReadOnl
 
 /// <summary>
 /// The language assets of a link (localization spec §12). Each <c>assets/&lt;language&gt;/NAME</c> names a base asset or
-/// one of its package's <c>[assets].names</c>, for a language some package in the stack defines; a PNG must decode.
+/// one of its package's <c>[assets].names</c>, for a language some package in the stack defines; a PNG must decode. A
+/// <c>NAME.png</c> names the record <c>NAME.PNG</c> where there is one, and otherwise stands for the image
+/// <c>NAME.AGF</c> (<see cref="PngRecord"/>).
 /// For each name that has a language asset, the result keeps every package with a file for it, plain or language, in
 /// load order, which is what <see cref="LanguageAssetTable"/> resolves at run time. The report lists language assets
 /// that override another package's, and each one a later package's plain asset hides.
@@ -43,7 +46,7 @@ public static class ModLanguageAssetLinker
                     undefined.Add(file.Language);
                     continue;
                 }
-                string? name = EntryName(mod, file, linkBase, selectors, report, out bool own);
+                string? name = EntryName(mod, file, linkBase, selectors, report, out bool own, out bool standsForImage);
                 if (name == null) continue;
                 byte[] bytes;
                 try
@@ -59,7 +62,7 @@ public static class ModLanguageAssetLinker
                 if (own) ownNames[name] = index;
                 if (!byName.TryGetValue(name, out var layers)) byName[name] = layers = new();
                 if (!layers.TryGetValue(index, out var files)) layers[index] = files = new(StringComparer.Ordinal);
-                files[file.Language] = new LinkedLanguageAssetFile(file.Language, bytes, file.Png);
+                files[file.Language] = new LinkedLanguageAssetFile(file.Language, bytes, standsForImage);
             }
             foreach (string tag in undefined)
                 report.Add(ModReportClass.Error, mod.Id, null,
@@ -97,11 +100,14 @@ public static class ModLanguageAssetLinker
     }
 
     /// <summary>The catalog name a language asset overrides: its package's own new asset (<c>$selector$NAME</c>) or a
-    /// base asset; null, with the reason reported, when it names neither or a script.</summary>
+    /// base asset; null, with the reason reported, when it names neither or a script.
+    /// <paramref name="standsForImage"/> is whether the file is a PNG standing for an AGF.</summary>
     private static string? EntryName(ModPackage mod, ModLanguageAssetFile file, ModLinkBase linkBase,
-                                     IReadOnlyDictionary<string, int> selectors, ModLinkReport report, out bool own)
+                                     IReadOnlyDictionary<string, int> selectors, ModLinkReport report, out bool own,
+                                     out bool standsForImage)
     {
         own = false;
+        standsForImage = file.Png;
         string where = file.File.Path;
         if (file.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase))
         {
@@ -109,18 +115,38 @@ public static class ModLanguageAssetLinker
                 $"{where}: a script has no language version; the text a script shows is translated in text/");
             return null;
         }
-        string? listed = mod.Manifest.AssetNames.FirstOrDefault(name => name.Equals(file.Name, StringComparison.OrdinalIgnoreCase));
+        string? Listed(string asset)
+            => mod.Manifest.AssetNames.FirstOrDefault(name => name.Equals(asset, StringComparison.OrdinalIgnoreCase));
+        string target = file.Name;
+        if (PngRecord(file, Listed, linkBase) is { } record)
+        {
+            // Both records exist: the file's own name decides, and the report says so.
+            if (Listed(file.Name) != null || linkBase.HasAsset(file.Name))
+                report.Add(ModReportClass.Note, mod.Id, record,
+                    $"{where} is the {file.Language} version of the PNG record {record}, not of the image {file.Name}: "
+                    + $"both exist, and the file's own name decides. A {file.Language} version of {file.Name} ships as an AGF");
+            target = record;
+            standsForImage = false;
+        }
+        string? listed = Listed(target);
         if (listed != null)
         {
             own = true;
             // Without a selector the allocation has already stopped the link.
             return selectors.TryGetValue(mod.Id, out int selector) ? ModCatalogBuilder.CatalogName(selector, listed, false) : null;
         }
-        if (linkBase.HasAsset(file.Name)) return file.Name;
+        if (linkBase.HasAsset(target)) return target;
         report.Add(ModReportClass.Error, mod.Id, file.Name,
-            $"{where}: neither the base nor this package's [assets].names has an asset {file.Name}");
+            $"{where}: neither the base nor this package's [assets].names has an asset {file.Name}"
+            + (file.Png ? $" or {file.PngName}" : ""));
         return null;
     }
+
+    /// <summary>The PNG record <c>assets/&lt;language&gt;/NAME.png</c> names, or null where it stands for the image
+    /// <c>NAME.AGF</c>: the record <c>NAME.PNG</c> of the base or of the package's own <c>[assets].names</c>, a Live2D
+    /// texture on the builds that read one. This one rule decides what a PNG in a language folder is.</summary>
+    private static string? PngRecord(ModLanguageAssetFile file, Func<string, string?> listed, ModLinkBase linkBase)
+        => file.PngName is { } name && (listed(name) != null || linkBase.HasAsset(name)) ? name : null;
 
     private static void Report(string name, IReadOnlyList<LinkedLanguageAssetLayer> layers, ModLinkReport report)
     {

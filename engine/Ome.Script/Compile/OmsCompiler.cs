@@ -573,6 +573,15 @@ public static class OmsCompiler
                         if (declaration.Address is uint pinned)
                         {
                             index = pinned;
+                            // Patch mode: a slot above the base's is a fragment's own, and the applier moves it clear
+                            // of other mods' (spec §10.2), so a pinned local there would not stay where it is pinned.
+                            if (declaration.Local && patchBase != null
+                                && Array.IndexOf(StorageBanks.LocalBankTypes, StorageBanks.TypeByBank[bank]) is >= 0 and int header
+                                && pinned + Math.Max(size, 1) - 1 > patchBase.HighestSlots[header])
+                                throw new OmsCompileException(declaration.Span,
+                                    $"local '{declaration.Name}' is pinned above the base's highest {bank} slot ("
+                                    + (patchBase.HighestSlots[header] < 0 ? "it has none" : $"0x{patchBase.HighestSlots[header]:x}")
+                                    + "); a pinned local names a slot of the base, so leave out the @ for new storage");
                             if (declaration.Local)
                                 highest[bank] = Math.Max(highest.GetValueOrDefault(bank, -1), pinned + Math.Max(size, 1) - 1);
                         }

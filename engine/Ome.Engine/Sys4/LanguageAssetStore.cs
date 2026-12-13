@@ -87,9 +87,12 @@ public sealed class LanguageAssetStore : IAssetStore
 
     public byte[] ReadAll(AssetEntry entry) => Serve(entry) is { } path ? File.ReadAllBytes(path) : _inner.ReadAll(entry);
 
+    /// <summary>A language file named <c>.png</c> for an entry of another type is a PNG standing for its image. The
+    /// language version of a PNG record is that record as its reader takes it, so it is not marked.</summary>
     public (byte[] Bytes, bool Png) ReadImage(AssetEntry entry)
         => Serve(entry) is { } path
-            ? (File.ReadAllBytes(path), path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            ? (File.ReadAllBytes(path), path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                                        && !entry.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             : _inner.ReadImage(entry);
 
     /// <summary>The language file that serves the entry now, or the store's below: a switch of language gives another

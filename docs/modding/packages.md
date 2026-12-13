@@ -232,9 +232,29 @@ landing on the wrong instructions.
 - A file with a name the game does not have is a **new asset**. List it in `[assets].names`. It becomes a record of
   the mod's append catalog, and scripts reach it with `asset "NAME"` ([new scenes](new-scenes.md)).
 - `assets/<language>/NAME` (format version 2) is a **language asset**: it replaces `NAME` only while that language is
-  selected, in the port only. A `.png` there stands for the `.AGF` of the same name. Plain `assets/` holds no PNG,
-  because native AGE reads only AGF: `OME-Tool picture --encode` turns a PNG into one ([the command line](cli.md)).
-  See [language packages](languages.md), "Images and other assets".
+  selected, in the port only. A `.png` there stands for the `.AGF` of the same name, unless the game has a PNG record
+  of that name (below). See [language packages](languages.md), "Images and other assets".
+
+#### PNG records
+
+A picture the game draws is an AGF, and a PNG in plain `assets/` never stands for one: `OME-Tool picture --encode`
+turns a PNG into an AGF ([the command line](cli.md)). A plain `assets/NAME.png` is the game's own record `NAME.PNG`,
+matched by name whatever the case, like any other asset. The engine builds that draw Live2D models keep each model's
+textures as PNG records: AGE 4.60B and 4.85Q. [The supported games](games/README.md) gives each game's build, and a
+game guide with a "Live2D" section names the files.
+
+- **An override.** `assets/NAME.png` replaces the base record `NAME.PNG`, in the port and in a native export, where it
+  is a loose file native AGE reads in the record's place. A model's meshes address a texture by fractions of its width
+  and height, so a replacement may have another size; keep the layout of the original.
+- **A new record.** A `NAME.PNG` listed in `[assets].names` joins the mod's append catalog. Only a build that reads PNG
+  records takes one, since on any other no script could load it: there the link reports "reads no PNG record".
+- **It must be a PNG the port decodes.** The link reads every PNG a package ships, plain or in a language folder, and
+  reports one that does not decode against the mod. Any colour type and depth decodes, with transparency and
+  interlacing.
+- **A language version.** `assets/<language>/NAME.png` is the language version of the record `NAME.PNG` when the game,
+  or the package's own `[assets].names`, has that record. Otherwise it stands for `NAME.AGF`. If a game had both
+  records, the PNG record would be the one meant, and the link report would add a note; no supported game has such a
+  pair.
 
 ### Text and fonts: `text/`, `fonts/`
 

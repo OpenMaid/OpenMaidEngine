@@ -420,13 +420,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   story flag 0x2500, picked by hand too among the ids no script of the game uses. Done when a design
   settles the notes' questions and two mods that each add a record to one table run together, with each record's
   id kept across launches and saves.
-- **Two mods' unpinned fragment locals share slots.** A fragment's unpinned `local` takes the first slot above the
-  base's highest (`OmsCompiler` patch mode, `UsePatchBase`), and the applier keeps each plan's slots as compiled
-  (`OmsPatchApplier`), so two mods patching one script get the same slots. If one mod's code runs while the other's
-  local is live (an inserted block between the other's set and use, or a call into it), they overwrite each other,
-  and no conflict is reported. Spec §10.2 does not cover it. Done when the design picks a rule (the applier
-  relocates each plan's unpinned locals above the previous plan's, or the linker reports overlapping live ranges)
-  and a two-mod test shows it.
 - **An inserted instruction does not name its mod.** For code a patch inserted, a Lua frame, a handler's error report
   and the trace give the offset in the linked script and every mod that patched that script, not the one mod that
   inserted the instruction (Lua spec §8.1, "Positions"). The applier knows the owner (`OmsPatchProvenance.Plan`); the
@@ -631,13 +624,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `NumberFormat = Lua` and formats `print`'s numbers the same way (`LuaModSession.Show`), drops `LuaSource.Prepare`
   once its test passes raw, passes the conformance run of plan §5 again, and `modding/lua.md` and
   `modding/troubleshooting.md` describe numbers as the new build writes them.
-- **A package cannot ship a PNG, which 4.60B's and 4.85Q's Live2D read (found 2026-11-29).** `ModLayout` refuses a PNG
-  in plain `assets/` ("a plain asset is what native AGE reads (AGF)"), and the packages guide says so. But
-  天結いキャッスルマイスター's 4.60B reads PNG: its 437 Live2D textures are `.PNG` records that op `0x345` loads (`engine-re.md`,
-  "4.60B's Live2D"), and 天結いラビリンスマイスター's 4.85Q reads its 244 the same way ("4.85Q's Live2D"). So a mod can replace a
-  model (`.MOC`, `.MOC3`) or a motion (`.MTN`, `.MOTION3.JSON`) by name, but not a texture, and a new model cannot bring
-  its own. Done when a package can override or add a `.PNG` for a build that reads one, in the port and in a native
-  export, and the packages guide says which builds those are.
 
 ## Localization
 

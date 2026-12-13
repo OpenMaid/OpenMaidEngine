@@ -293,6 +293,21 @@ The menu is a column of ten buttons at x 640, the first at y 55 and each 70 belo
 通常ＡＤＶ, ＭＡＰ会話, ＡＤＶデバッグ１ and ２, 迷宮マップ２ and 戦闘エフェクト have not been tried. While the debug flags
 are set the game marks nothing seen (`docs/amayui-data-tables.md`, `debug_battle_active` and `debug_reign_active`).
 
+## Live2D
+
+The game's engine build, AGE 4.60B, reads PNG records ([packages](../packages.md), "PNG records"). A Live2D model is
+three kinds of record: the model (`.MOC`), its motions (`.MTN`) and its textures (`.PNG`, 437 of them with the
+appends'), and a package overrides each by name in `assets/`.
+
+- The title's model is `TITLE.MOC` with `TITLE.MTN` and the textures `TITLE00.PNG` to `TITLE02.PNG`, each 2048 by
+  2048. A package with `assets/title00.png` to `assets/title02.png` changes what the title draws, in the port and,
+  exported, on native AGE (checked 2026-12-13 with recoloured copies).
+- A unit's model is named for its picture, `BM001A.MOC` with `BM001A.MTN` and `BM001A01.PNG`. SETL2DMOC loads only
+  the game's own models, so a new model needs a script of yours that loads it.
+- A new texture is a `NAME.PNG` in `[assets].names`, which a fragment loads with
+  `op_0x345(asset "NAME.PNG", SLOT, NUMBER)` once the slot holds its model: in TITLE, `before site label_849`, after
+  the title's model and textures are loaded (slot 0). Checked 2026-12-13 in the port and, exported, on native AGE.
+
 ## Catalogs, scenes and saves
 
 - **Selectors.** The install ships five append catalogs (`APPEND01.AAI` to `APPEND05.AAI`, selectors 1 to 5), so a

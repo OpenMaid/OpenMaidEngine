@@ -391,6 +391,8 @@ and `OME-Tool picture` writes one out as PNG ([the translation walkthrough](tran
 
 - A `.png` file stands for the `.AGF` of the same name. Use PNG for edited images: any colour type and depth, with
   transparency. Any other file keeps its name and is read as the game reads that asset.
+- Where the game has a PNG record of that name, a Live2D model's texture, the `.png` file is that record's language
+  version and not an AGF's ([packages](packages.md), "PNG records").
 - The name must be an asset of the base game, or one your package adds in `[assets].names`. A script cannot have a
   language version: its text goes in `text/`.
 - The language must be one some package in the stack defines with `[[language]]`.

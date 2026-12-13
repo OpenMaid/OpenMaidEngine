@@ -99,7 +99,6 @@ public sealed class LanguageAssetTests : IDisposable
     }
 
     [Theory]
-    [InlineData(2, "assets/TITLE.png", "a PNG stands for an image only in assets/<language>/")]
     [InlineData(1, "assets/en/TITLE.AGF", "language assets (assets/<language>/NAME) need omp = 2")]
     [InlineData(2, "assets/EN/TITLE.AGF", "'EN' is not a lowercase language tag a package can carry assets for")]
     [InlineData(2, "assets/x-pseudo/TITLE.AGF", "'x-pseudo' is not a lowercase language tag")]
