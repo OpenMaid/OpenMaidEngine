@@ -52,6 +52,12 @@ public sealed record ModLinkBase
     /// record of that basename; an <c>assets/</c> file of such a name overrides it, any other is a new asset (spec
     /// §4.4). An append record's name keeps its <c>$n$</c> prefix, as AGE opens it from the game root.</summary>
     public Func<string, bool> HasAsset { get; init; } = _ => false;
+    /// <summary>The semantic name of the opcode that loads a PNG record: op 0x345, a Live2D model's texture.</summary>
+    public const string PngLoadingOpcode = "load-live2d-texture";
+    /// <summary>Whether the profile's engine build reads PNG records: its opcode table has the opcode that loads one
+    /// (<see cref="PngLoadingOpcode"/>; AGE 4.60B and 4.85Q). A package adds a new PNG record only to such a build; on
+    /// any other, no script could load it.</summary>
+    public bool ReadsPng => Table.Entries.Any(entry => entry.SemanticName == PngLoadingOpcode);
     /// <summary>The toolchain's identity for the link cache key (spec §6.4): the compiler and linker builds and the
     /// profile's opcode table, preludes and patch points.</summary>
     public string ToolchainStamp { get; init; } = "";

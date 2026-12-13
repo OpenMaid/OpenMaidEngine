@@ -267,6 +267,16 @@ at each round's start from the second, `labyrinth.stage.close` with result 1 whe
 is won only with every room occupied, a whole stage of play before the town, so no run has raised
 `labyrinth.town.loaded` or `labyrinth.shop.loaded` in the port yet.
 
+## Live2D
+
+The game's engine build, AGE 4.85Q, reads PNG records ([packages](../packages.md), "PNG records"). A Live2D model is
+three kinds of record: the model (`.MOC3`), its motions (`.MOTION3.JSON`) and its textures (`.PNG`, 244 of them with
+the appends'), and a package overrides each by name in `assets/`. SETL2DMOC loads only the game's own models, so a
+new model needs a script of yours that loads it.
+
+- **Untested.** No package that overrides or adds a PNG record has been run on this game, on either target; the same
+  package form is checked on 天結いキャッスルマイスター.
+
 ## Catalogs, scenes and saves
 
 - **Selectors.** The install's append catalogs have the selectors 1 and 2, so a first mod's catalog normally gets

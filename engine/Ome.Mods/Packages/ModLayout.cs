@@ -15,8 +15,14 @@ public sealed record ModScriptFile(string Name, PackageEntry Source);
 public sealed record ModReplacementFile(string Script, PackageEntry File);
 
 /// <summary>A file under <c>assets/</c>: an override of a base asset, or a new asset named in
-/// <c>[assets].names</c>. Which one an unlisted file is depends on the base catalog, so the linker decides.</summary>
-public sealed record ModAssetFile(string Name, PackageEntry File, bool ListedAsNew);
+/// <c>[assets].names</c>. Which one an unlisted file is depends on the base catalog, so the linker decides. A
+/// <c>NAME.png</c> is the record <c>NAME.PNG</c>, which a build with Live2D reads (<see cref="IsPng"/>); it never
+/// stands for an AGF here.</summary>
+public sealed record ModAssetFile(string Name, PackageEntry File, bool ListedAsNew)
+{
+    /// <summary>Whether the file is named as a PNG record, whatever the case of its extension.</summary>
+    public bool IsPng => Name.EndsWith(ModLayout.PngExtension, StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>A catalog under <c>text/&lt;language&gt;/</c> (localization spec §9.1): its language tag, its path inside
 /// the language folder (the merge order within the package), and the file.</summary>
@@ -26,9 +32,15 @@ public sealed record ModTextFile(string Language, string Name, PackageEntry File
 public sealed record ModFontFile(string Name, PackageEntry File);
 
 /// <summary>A language asset (localization spec §12): <c>assets/&lt;language&gt;/NAME</c>, which overrides the asset
-/// <see cref="Name"/> while that language, or one that falls back to it, is selected. A <c>NAME.png</c> stands for the
-/// image <c>NAME.AGF</c> (<see cref="Png"/>).</summary>
-public sealed record ModLanguageAssetFile(string Language, string Name, PackageEntry File, bool Png);
+/// <see cref="Name"/> while that language, or one that falls back to it, is selected. A <c>NAME.png</c>
+/// (<see cref="Png"/>) is named here as the image <c>NAME.AGF</c> it stands for; where the base or the package has a
+/// record <see cref="PngName"/>, the link takes it as that record's language version instead
+/// (<c>ModLanguageAssetLinker</c>).</summary>
+public sealed record ModLanguageAssetFile(string Language, string Name, PackageEntry File, bool Png)
+{
+    /// <summary>The PNG record a <c>NAME.png</c> would name, <c>NAME.PNG</c>; null for any other file.</summary>
+    public string? PngName => Png ? Name[..^ModLayout.ImageExtension.Length] + ModLayout.PngRecordExtension : null;
+}
 
 /// <summary>A Lua source under <c>lua/</c> (Lua scripting spec §6.1), by its path inside <c>lua/</c>
 /// (<c>util/names.lua</c>).</summary>
@@ -169,10 +181,6 @@ public sealed record ModLayout(
                     break;
                 case "replace" when !nested && rest.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase):
                     replacements.Add(new ModReplacementFile(rest, entry));
-                    break;
-                case "assets" when !nested && rest.EndsWith(PngExtension, StringComparison.OrdinalIgnoreCase):
-                    problems.Add($"'{entry.Path}': a PNG stands for an image only in assets/<language>/; a plain asset "
-                                 + "is what native AGE reads (AGF)");
                     break;
                 case "assets" when !nested:
                     assetFiles.Add(entry);
@@ -399,10 +407,11 @@ public sealed record ModLayout(
         };
     }
 
-    public const string PngExtension = ".png", ImageExtension = ".AGF";
+    public const string PngExtension = ".png", ImageExtension = ".AGF", PngRecordExtension = ".PNG";
 
     /// <summary>A file under <c>assets/&lt;language&gt;/</c>, where the tag is a well-formed lowercase language other
-    /// than the source and the pseudo-language; <c>NAME.png</c> stands for <c>NAME.AGF</c>.</summary>
+    /// than the source and the pseudo-language; <c>NAME.png</c> is named as <c>NAME.AGF</c>, and the link decides
+    /// whether it is the record <c>NAME.PNG</c>'s instead.</summary>
     private static ModLanguageAssetFile? LanguageAsset(PackageEntry entry, string rest, List<string> problems)
     {
         int slash = rest.IndexOf('/');

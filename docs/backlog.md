@@ -631,13 +631,6 @@ still handled on their own. Each change should be behaviour-neutral and pass the
   `NumberFormat = Lua` and formats `print`'s numbers the same way (`LuaModSession.Show`), drops `LuaSource.Prepare`
   once its test passes raw, passes the conformance run of plan §5 again, and `modding/lua.md` and
   `modding/troubleshooting.md` describe numbers as the new build writes them.
-- **A package cannot ship a PNG, which 4.60B's and 4.85Q's Live2D read (found 2026-11-29).** `ModLayout` refuses a PNG
-  in plain `assets/` ("a plain asset is what native AGE reads (AGF)"), and the packages guide says so. But
-  天結いキャッスルマイスター's 4.60B reads PNG: its 437 Live2D textures are `.PNG` records that op `0x345` loads (`engine-re.md`,
-  "4.60B's Live2D"), and 天結いラビリンスマイスター's 4.85Q reads its 244 the same way ("4.85Q's Live2D"). So a mod can replace a
-  model (`.MOC`, `.MOC3`) or a motion (`.MTN`, `.MOTION3.JSON`) by name, but not a texture, and a new model cannot bring
-  its own. Done when a package can override or add a `.PNG` for a build that reads one, in the port and in a native
-  export, and the packages guide says which builds those are.
 
 ## Localization
 

@@ -231,11 +231,21 @@ need omp = 2".
 **"assets/fr/ holds language assets for 'fr', which no package in the stack defines".** As for `text/`: enable the
 package with the `[[language]]` table, or add one.
 
-**"a PNG stands for an image only in assets/<language>/".** Plain `assets/` is what native AGE reads, so it takes the
-game's own formats. Put the PNG in a language folder, or convert it to AGF.
+**"assets/ holds it, but the base has no asset of that name. A PNG in assets/ is a PNG record of the game".** A plain
+`assets/NAME.png` replaces the game's record `NAME.PNG`, a Live2D model's texture, and the game has none of that name.
+For a picture the game keeps as an AGF, put the PNG in a language folder, or convert it with
+`OME-Tool picture --encode` and ship the AGF. For a new texture, list `NAME.PNG` in `[assets].names`
+([packages](packages.md), "PNG records").
 
-**"neither the base nor this package's [assets].names has an asset NAME".** A language asset replaces an asset the
-game has, or one the same package adds. Check the name; for a PNG, the game's name with `.AGF` replaced by `.png`.
+**"[assets].names lists it as a new PNG record, but GAME's engine build reads no PNG record".** Only the builds that
+draw Live2D models load a PNG, so on this game no script could use the record. Ship the picture as an AGF.
+
+**"expected a PNG image", or another line that starts with a PNG's path.** The link decodes every PNG a package ships,
+and this file is no PNG or is damaged. Export it again from your image editor.
+
+**"neither the base nor this package's [assets].names has an asset NAME.AGF or NAME.PNG".** A language asset replaces
+an asset the game has, or one the same package adds. Check the name; for a PNG, the game's name with `.AGF` replaced
+by `.png`, or the name of one of the game's PNG records.
 
 **"NAME's asset hides OTHER's en asset".** A package later in load order replaces the asset for every language, so
 the earlier package's language version never shows. Ship an `en` version in the later package or in one that loads
