@@ -385,7 +385,9 @@ public sealed class LuaScriptingTests : IDisposable
         Assert.StartsWith("false", Try("maid.vm.gs[1] = '\U0001F600'"));
         Assert.StartsWith("false", Try("maid.vm.gp[1] = 1"));
         Assert.Equal("-1", Chunk(native, null, "maid.vm.g[1] = 4294967295 return maid.vm.g[1]"));
-        Assert.Equal("0.10000000149011612", Chunk(native, null, "maid.vm.gf[1] = 0.1 return maid.vm.gf[1]"));
+        // A float cell holds 32 bits; the number it gives back is written with Lua's 14 digits.
+        Assert.Equal("0.10000000149012", Chunk(native, null, "maid.vm.gf[1] = 0.1 return maid.vm.gf[1]"));
+        Assert.Equal("true", Chunk(native, null, "return maid.vm.gf[1] == 0.10000000149011612"));
         Assert.Equal("姫狩り", Chunk(native, null, "maid.vm.gs[1] = '姫狩り' return maid.vm.gs[1]"));
         Assert.Equal("3\t4\t0", Chunk(native, null, "maid.vm.g[10] = 3 maid.vm.g[11] = 4 local r = maid.vm.g:range(10, 3) return r[1], r[2], r[3]"));
     }
@@ -647,21 +649,146 @@ public sealed class LuaScriptingTests : IDisposable
         Assert.Contains("near 'return'", error.Message);
     }
 
-    [Theory]
-    // Lua-CSharp 0.5.8 refuses these as written ("malformed number").
-    [InlineData("return t[0x100]", "return t[0x100 ]")]
-    [InlineData("return 0x10+1, 0xff==255, 0X1f;", "return 0x10 +1, 0xff ==255, 0X1f ;")]
-    [InlineData("return x..0x10]", "return x..0x10 ]")]
-    [InlineData("return 0x10e+1", "return 0x10e +1")]
-    // Left alone: strings, comments, names, decimal numerals, hex numerals with a fraction or an exponent, white space.
-    [InlineData("return '0x10]', \"0x10]\", [[0x10]]", null)]
-    [InlineData("-- 0x10]\n--[==[ 0x10] ]==] return a0x10, t[10], t[1.5], t[1e2], t[0x1p4], t[0x1.8], t[ 0x10 ]", null)]
-    [InlineData("return '\\z\n  0x10]'", null)]
-    // A letter after the numeral is one malformed numeral to Lua too: it stays malformed.
-    [InlineData("return 0x10g", null)]
-    public void HexNumeralsBeforeOperatorsGetASpace(string text, string? prepared)
+    // ------------------------------------------------------------------------------- number text (plan §5.5)
+
+    /// <summary>Every way a mod turns a number into text, in one line: <c>tostring</c>, <c>..</c>,
+    /// <c>table.concat</c>, <c>%s</c>, a returned value (the console's result) and <c>print</c>.</summary>
+    private static string[] NumberTexts(Scripting native, string expression)
     {
-        Assert.Equal(prepared ?? text, LuaSource.Prepare(text));
+        string text = Chunk(native, null,
+            $"local x = {expression} print('#', x) " +
+            "return tostring(x) .. '|' .. ('' .. x) .. '|' .. (x .. '') .. '|' .. table.concat({x}) .. '|' .. " +
+            "string.format('%s', x) .. '|' .. ('x'):gsub('x', x) .. '|', x");
+        string[] parts = text.Split('|');
+        string printed = native.RecentLog[^1];
+        return [.. parts[..^1], parts[^1].TrimStart('\t'), printed[(printed.LastIndexOf("#\t", StringComparison.Ordinal) + 2)..]];
+    }
+
+    [Theory]
+    // Against C's "%.14g", which is how Lua 5.2 writes a number.
+    [InlineData("3 * 1.1", "3.3")]
+    [InlineData("0.1 + 0.2", "0.3")]
+    [InlineData("1 / 3", "0.33333333333333")]
+    [InlineData("2 / 3", "0.66666666666667")]
+    [InlineData("100 / 7", "14.285714285714")]
+    [InlineData("1e15", "1e+15")]
+    [InlineData("1e14", "1e+14")]
+    [InlineData("123456789012345", "1.2345678901234e+14")]
+    [InlineData("123456789012355", "1.2345678901236e+14")]
+    [InlineData("0.0001", "0.0001")]
+    [InlineData("0.00001", "1e-05")]
+    [InlineData("2^53", "9.007199254741e+15")]
+    [InlineData("1e100", "1e+100")]
+    [InlineData("1e-100", "1e-100")]
+    [InlineData("5e-324", "4.9406564584125e-324")]
+    [InlineData("-0.0", "-0")]
+    [InlineData("1 / 0", "inf")]
+    [InlineData("-1 / 0", "-inf")]
+    [InlineData("math.huge", "inf")]
+    // Whole numbers of up to 14 digits, so every 32-bit cell value, and the decimals a mod writes: as before.
+    [InlineData("0", "0")]
+    [InlineData("10 / 2", "5")]
+    [InlineData("2^10", "1024")]
+    [InlineData("2147483647", "2147483647")]
+    [InlineData("-2147483648", "-2147483648")]
+    [InlineData("4294967295", "4294967295")]
+    [InlineData("99999999999999", "99999999999999")]
+    [InlineData("-99999999999999", "-99999999999999")]
+    [InlineData("0.1", "0.1")]
+    [InlineData("1.5", "1.5")]
+    [InlineData("12.34", "12.34")]
+    [InlineData("-0.001", "-0.001")]
+    public void NumbersAreWrittenAsLuaWritesThemEveryWay(string expression, string expected)
+    {
+        Scripting native = Native(new LuaStackBuilder());
+
+        Assert.All(NumberTexts(native, expression), text => Assert.Equal(expected, text));
+    }
+
+    [Fact]
+    public void NotANumberIsWrittenTheSameEveryWay()
+    {
+        Scripting native = Native(new LuaStackBuilder());
+
+        // The sign of 0/0 is the processor's (set on x86, clear on ARM), as it is in reference Lua.
+        string[] texts = NumberTexts(native, "0 / 0");
+        Assert.Contains(texts[0], new[] { "nan", "-nan" });
+        Assert.All(texts, text => Assert.Equal(texts[0], text));
+    }
+
+    [Fact]
+    public void NumberTextDoesNotFollowTheThreadsCulture()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+            Assert.Equal("2,5", 2.5.ToString());   // the culture is in force on this thread
+            Scripting native = Native(new LuaStackBuilder());
+
+            Assert.All(NumberTexts(native, "2.5"), text => Assert.Equal("2.5", text));
+            Assert.All(NumberTexts(native, "1 / 3"), text => Assert.Equal("0.33333333333333", text));
+            Assert.All(NumberTexts(native, "1e15"), text => Assert.Equal("1e+15", text));
+            Assert.Equal("1234.50\t2.5\t1e+20", Chunk(native, null, "return string.format('%.2f', 1234.5), tonumber('2.5'), string.format('%g', 1e20)"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
+    public void NumberTextChangesNoNumber()
+    {
+        Scripting native = Native(new LuaStackBuilder());
+
+        // A number key stays the number: its text plays no part.
+        Assert.Equal("a\tnil\ttrue", Chunk(native, null,
+            "local t = {} t[3 * 1.1] = 'a' return t[3.3000000000000003], t[3.3], 3 * 1.1 == 3.3000000000000003"));
+        // A key built from a whole number is the same string, and a whole number reads back from its text.
+        Assert.Equal("slot7\tslot2147483647\ttrue", Chunk(native, null, """
+            local same = true
+            for _, n in ipairs({0, 1, -1, 255, 65535, 2147483647, -2147483648, 4294967295, 99999999999999, -99999999999999}) do
+                same = same and tonumber(tostring(n)) == n and tonumber('' .. n) == n
+            end
+            for n = -1000, 1000 do same = same and tonumber(tostring(n)) == n end
+            return 'slot' .. 7, 'slot' .. 2147483647, same
+            """));
+        // A fraction's text holds 14 digits, as in Lua 5.2, so it need not read back as the same number.
+        Assert.Equal("false\ttrue", Chunk(native, null, "local x = 1 / 3 return tonumber(tostring(x)) == x, tonumber(string.format('%.17g', x)) == x"));
+        // Saved state keeps each number exactly, whatever its text.
+        var state = new Lua.LuaTable { ["x"] = 3 * 1.1, ["y"] = 1.0 / 3, ["z"] = 123456789012345 };
+        string json = LuaStateCodec.Encode(state, ModLimits.Default);
+        Assert.Equal("""{"s:x":3.3000000000000003,"s:y":0.3333333333333333,"s:z":123456789012345}""", json);
+        Assert.Equal(3 * 1.1, LuaStateCodec.Decode(json, ModLimits.Default)["x"].Read<double>());
+    }
+
+    [Theory]
+    // Lua-CSharp 0.5.8 refused these as written ("malformed number"), and a mod's text got a space after such a
+    // numeral; the build from upstream's source reads them as Lua does, so the text is loaded as it is.
+    [InlineData("local t = {[0x100] = 7} return t[0x100]", "7")]
+    [InlineData("return 0x10+1, 0xff==255, 0X1f;", "17\ttrue\t31")]
+    [InlineData("local x = 'a' return x..0x10", "a16")]
+    [InlineData("return 0x10e+1, 0xE+1, 0x10-1, 0x10*2, 0x10/2, 0x10%3, 0x10^2, 0x10<17, 0x10~=16", "271\t15\t15\t32\t8\t1\t256\ttrue\tfalse")]
+    [InlineData("return '0x10]', [[0x10]], 0x1p4, 0x1.8, 0xA.8p0", "0x10]\t0x10\t16\t1.5\t10.5")]
+    public void HexNumeralsCompileAsTheyAreWritten(string code, string result)
+    {
+        Scripting native = Native(new LuaStackBuilder());
+
+        Assert.Equal(result, Chunk(native, null, code));
+    }
+
+    [Theory]
+    // A letter after the numeral is one malformed numeral to Lua. The library ends the numeral before the letter, so
+    // its error names what follows ("<eof> expected near 'g'") where Lua says "malformed number near '0x10g'".
+    [InlineData("return 0x10g")]
+    [InlineData("return 0x")]
+    [InlineData("return 3g")]
+    public void AMalformedNumeralIsRefused(string code)
+    {
+        Scripting native = Native(new LuaStackBuilder());
+
+        Assert.False(TryChunk(native, null, code).Succeeded);
     }
 
     [Fact]
@@ -671,7 +798,7 @@ public sealed class LuaScriptingTests : IDisposable
         Scripting native = Native(new LuaStackBuilder());
         Assert.Equal("256\t17\ttrue", Chunk(native, null, "local t = {[0x10]=256} return t[0x10], 0x10+1, 0xff==255"));
 
-        // The space after 0x10 moves no line; the compiler's errors carry a line and no column, as Lua's do.
+        // The compiler's errors carry a line and no column, as Lua's do.
         ModSourceCheck check = runtime.Check(new ModSource("mod.a", "bad.lua", "x = 1\nlocal t = {} t[0x10] = = 2"));
         ModSourceError error = Assert.Single(check.Errors);
         Assert.Equal((2, 0), (error.Line, error.Column));

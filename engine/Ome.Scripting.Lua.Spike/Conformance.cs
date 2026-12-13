@@ -122,7 +122,7 @@ public static class Conformance
                 if (onlyLibrary != null && library != onlyLibrary) continue;
                 // A file that LuaSource.Prepare leaves unchanged runs once, raw: its prepared run would be the same.
                 string text = Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(testsDirectory, file + ".lua")));
-                bool changes = LuaSource.Prepare(text) != text;
+                bool changes = Prepare(text) != text;
                 foreach (bool prepared in library == "luacsharp" && changes ? new[] { false, true } : new[] { false })
                     foreach (string mode in new[] { "strict", "soft", "past" })
                     {
@@ -188,7 +188,7 @@ public static class Conformance
     {
         string text = Encoding.Latin1.GetString(File.ReadAllBytes(file + ".lua"));
         if (mode == "past") text = Patch(file, text);
-        if (prepared) text = LuaSource.Prepare(text);
+        if (prepared) text = Prepare(text);
         var failed = new List<string>();
         string outcome = "pass", detail = "";
         var watch = Stopwatch.StartNew();
@@ -258,6 +258,11 @@ public static class Conformance
             : state.Load(text, "@" + file + ".lua");
         Execute(state, closure);
     }
+
+    /// <summary>What the runtime does to a mod's text before the library reads it: nothing, since the build from
+    /// upstream's source (0.5.8's lexer needed a space after a hex numeral, plan §4.1). A "prepared" run is one that
+    /// this changes, so there is none now; the seam stays for a later workaround.</summary>
+    internal static string Prepare(string text) => text;
 
     /// <summary>A Lua-CSharp state. CONFORMANCE_NUMBERS=lua selects Lua 5.2's number format, an option of the library's
     /// main branch after 0.5.8 (LuaPlatform.NumberFormat), set by reflection so one build runs against either.</summary>

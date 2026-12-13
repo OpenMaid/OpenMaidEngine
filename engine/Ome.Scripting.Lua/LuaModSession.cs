@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Lua;
+using Lua.Platforms;
 using Lua.Runtime;
 using Lua.Standard;
 using Ome.Engine.Modding;
@@ -57,7 +58,7 @@ internal sealed partial class LuaModSession : IModSession
         _limits = limits;
         _handlers = new LuaValue[stack.Handlers.Count];
         _contributions = new LuaValue[stack.ContributionList.Count];
-        _state = LuaState.Create();
+        _state = LuaState.Create(Platform);
         _state.OpenBasicLibrary();
         _state.OpenStringLibrary();
         _state.OpenTableLibrary();
@@ -482,10 +483,26 @@ internal sealed partial class LuaModSession : IModSession
     internal static string WithoutLibraryName(string message)
         => message.StartsWith(LibraryName, StringComparison.Ordinal) ? message[LibraryName.Length..] : message;
 
+    /// <summary>The platform every state of the runtime is made with: the library's default, with numbers written as
+    /// Lua 5.2 writes them (<c>%.14g</c>, <c>inf</c>, <c>-inf</c>, <c>nan</c>) by <c>tostring</c>, <c>..</c>,
+    /// <c>table.concat</c> and the string functions.</summary>
+    internal static readonly LuaPlatform Platform = LuaPlatform.Default with { NumberFormat = LuaNumberFormat.Lua };
+
+    /// <summary>A value as <c>print</c> and <c>maid.log</c> write it: a number as the library's <c>tostring</c> does
+    /// under <see cref="Platform"/>, which <c>LuaValue.ToString</c> does not follow.</summary>
     internal static string Show(LuaValue value) => value.Type switch
     {
         LuaValueType.Nil => "nil",
-        LuaValueType.Number => value.Read<double>().ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        LuaValueType.Number => ShowNumber(value.Read<double>()),
         _ => value.ToString(),
     };
+
+    /// <summary>A number as Lua 5.2 writes it: C's <c>%.14g</c>, and the signed <c>inf</c> and <c>nan</c> the library
+    /// writes (its <c>NumberFormatter</c>).</summary>
+    internal static string ShowNumber(double value)
+    {
+        if (double.IsFinite(value)) return value.ToString("g14", System.Globalization.CultureInfo.InvariantCulture);
+        bool negative = BitConverter.DoubleToInt64Bits(value) < 0;
+        return double.IsNaN(value) ? (negative ? "-nan" : "nan") : (negative ? "-inf" : "inf");
+    }
 }

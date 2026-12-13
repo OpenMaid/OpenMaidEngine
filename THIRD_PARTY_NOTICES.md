@@ -194,12 +194,20 @@ vendored; builds that include `Ome.Mods` ship its unmodified `Tomlyn.dll`:
 
 ## Lua-CSharp
 
-`engine/Ome.Scripting.Lua` runs mods' Lua with the [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp) 0.5.8 NuGet
-packages `LuaCSharp` and `LuaCSharp.Annotations` (the packages' metadata gives the copyright as © Yusuke Nakada, with
-nuskey and Akeit0 as authors), under the MIT License. They are referenced, not vendored; builds that include
-`Ome.Scripting.Lua` ship their unmodified `Lua.dll` and `Lua.Annotations.dll`. The `LuaCSharp.SourceGenerator`
-package they bring is a build-time analyzer and ships nothing:
+`engine/Ome.Scripting.Lua` runs mods' Lua with [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp), Copyright (c)
+2025 Yusuke Nakada (the packages' metadata names nuskey and Akeit0 as authors), under the MIT License. There is no
+NuGet release after 0.5.8, so the project builds the library itself: `tools/lua_csharp_pack.py` packs upstream's
+source at commit `0fb05ff0457b7174baec4b546c86d900090f0f5c` (its `main` of 2026-11-12), unmodified, as the packages
+`LuaCSharp`, `LuaCSharp.Annotations` and `LuaCSharp.SourceGenerator` at version `0.5.9-ome.0fb05ff`, kept in
+`engine/packages/` with upstream's `LICENSE` (`Lua-CSharp-LICENSE.txt`). Builds that include `Ome.Scripting.Lua` ship
+the `Lua.dll` and `Lua.Annotations.dll` of that build; each embeds the license text. Nothing else of it ships: the
+`LuaCSharp.SourceGenerator` package is a build-time analyzer, and PolySharp, which upstream's build uses, adds no
+reference to `Lua.dll` (it references only the .NET runtime's assemblies):
 
+> MIT License
+>
+> Copyright (c) 2025 Yusuke Nakada
+>
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 > documentation files (the "Software"), to deal in the Software without restriction, including without limitation
 > the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
@@ -213,6 +221,25 @@ package they bring is a build-time analyzer and ships nothing:
 > AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 > TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+`Lua.dll` holds code from three other projects, each under the MIT License, as Lua-CSharp 0.5.8 did:
+
+- [UniTask](https://github.com/Cysharp/UniTask) and [ValueTaskSupplement](https://github.com/Cysharp/ValueTaskSupplement),
+  Copyright (c) 2019 Cysharp, Inc.: its async method builder, state machine runner and `ValueTaskEx` are based on
+  them (`src/Lua/Internal/CompilerServices/LightAsyncTaskMethodBuilder.cs`, `StateMachineRunner.cs` and
+  `src/Lua/Internal/ValueTaskEx.cs`, whose headers carry this notice);
+- the [.NET runtime](https://github.com/dotnet/runtime), Copyright (c) .NET Foundation and Contributors: its string
+  builder, value dictionary and string intern pool are files the .NET Foundation licenses under the MIT License
+  (`src/Lua/Internal/ValueStringBuilder.cs`, `LuaValueDictionary.cs` and
+  `src/Lua/CodeAnalysis/Compilation/StringInternPool.cs`).
+
+The permission notice of each is the MIT License's, as printed above; the copyright lines are:
+
+> Copyright (c) 2019 Cysharp, Inc.
+>
+> Copyright (c) .NET Foundation and Contributors
+
+No other file under upstream's `src/Lua` or `src/Lua.Annotations` carries a copyright or license header.
 
 ## Microsoft.Data.Sqlite and SQLitePCLRaw
 

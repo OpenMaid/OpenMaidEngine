@@ -260,6 +260,11 @@ def build_gate_plan(
             _python_tool("launcher_icon_build.py", "--check"),
         ),
         Gate(
+            "lua-csharp-pack-check",
+            "The local feed's Lua-CSharp packages against the pinned commit",
+            _python_tool("lua_csharp_pack.py", "--check"),
+        ),
+        Gate(
             "reference-bundle-check",
             "Script notes against the committed script indexes; the reference bundle builds",
             _python_tool("reference_bundle.py", "--check"),
