@@ -164,12 +164,23 @@ public sealed partial class Graphics
         _blurSources.Collect(visible);
         perf?.RecordGpuBlurScan(PerformanceFrameLog.Timestamp() - started,
             PerformanceFrameLog.AllocatedBytes() - allocated);
+        // A range wipe's two ranges are the command's to draw: native's composite marks their objects (flag 0x10000)
+        // and the frame's walk passes them by (docs/engine-re.md, "Patterned retained-range transition opcode 0x24f").
+        List<PatternedSurfaceTransitionState>? wipes = null;
+        for (int index = 0; index < visible.Count; index++)
+            if (visible[index].PatternedSurfaceTransition is { } wipe) (wipes ??= new()).Add(wipe);
         int z = 0;
         for (int index = 0; index < visible.Count; index++)
         {
             RenderObject v = visible[index];
             effects.At(v.Handle, items);
             perf?.RecordObject(v.TimeVarying);
+            if (wipes != null && InWipeRange(wipes, v.Handle))
+            {
+                perf?.RecordSkippedLayer();
+                if (decisions != null) decisions[v.Handle] = "SKIP(range wipe source)";
+                continue;
+            }
             if (v.Mesh is { } meshModel)
             {
                 started = perf != null ? PerformanceFrameLog.Timestamp() : 0;
@@ -235,6 +246,18 @@ public sealed partial class Graphics
                 PerformanceFrameLog.AllocatedBytes() - allocated);
             float opacity = v.Alpha / 255f;           // transform Z is never opacity
             float strength = v.TintStrength / 255f;   // tint-blend / fill strength
+            // A range wipe's command object draws its surface as any object does, once the command has composed this
+            // frame's pixels into the target surface.
+            string? wipeOutcome = null;
+            if (v.PatternedSurfaceTransition is { } patterned)
+            {
+                perf?.RecordTransitionLayer();
+                int copies = ComposeRangeWipe(visible, v, patterned);
+                if (decisions != null)
+                    wipeOutcome = $" RANGE-WIPE slot={patterned.TargetSlot} mode={(int)patterned.Mode} " +
+                                  $"thickness={patterned.PatternThickness} elapsed={patterned.ElapsedMs} " +
+                                  $"progress={patterned.Progress:0.000} forced={patterned.Forced} copies={copies}";
+            }
             started = perf != null ? PerformanceFrameLog.Timestamp() : 0;
             allocated = perf != null ? PerformanceFrameLog.AllocatedBytes() : 0;
             int? rawSlot = State.TryGetSourceSlot(v.Handle, out int slot) ? slot : null;
@@ -265,18 +288,6 @@ public sealed partial class Graphics
                     outcome = $"RADIAL-BLUR key=0x{radialBlur.CommandKey:x} " +
                               $"center=({radialBlur.CenterX:0.0},{radialBlur.CenterY:0.0}) " +
                               $"length={radialBlur.Length:0.0} progress={radialBlur.Progress:0.000} layers={layers}";
-            }
-            else if (v.PatternedSurfaceTransition is { } patterned)
-            {
-                // The portable contract keeps the native mask mode and thickness. No renderer has the pattern masks
-                // yet, so the same timed ranges are drawn as a crossfade.
-                perf?.RecordTransitionLayer();
-                int layers = LowerTransitionRange(visible, CrossfadeApproximation(patterned), items, perf);
-                if (decisions != null)
-                    outcome = $"PATTERN-TRANSITION slot={patterned.TargetSlot} " +
-                              $"key=0x{patterned.CommandKey:x} mode={(int)patterned.Mode} " +
-                              $"thickness={patterned.PatternThickness} progress={patterned.Progress:0.000} " +
-                              $"forced={patterned.Forced} layers={layers}";
             }
             else if (v.SurfaceTransition is { } transition)
             {
@@ -347,11 +358,74 @@ public sealed partial class Graphics
                     }
                 }
             }
-            if (decisions != null) decisions[v.Handle] = $"z{z} {outcome}";
+            if (decisions != null) decisions[v.Handle] = $"z{z} {outcome}{wipeOutcome}";
             z++;
         }
         effects.End(walkEnd, items);
         models.End();
+    }
+
+    private static bool InWipeRange(List<PatternedSurfaceTransitionState> wipes, long handle)
+    {
+        foreach (PatternedSurfaceTransitionState wipe in wipes)
+            if (wipe.HoldsInRanges(handle)) return true;
+        return false;
+    }
+
+    private readonly List<PatternedRangeWipeCopy> _wipeCopies = new();
+
+    // Op 0x24f's range wipe for this frame, as native's composite makes it (gfx_present_retained_effect_commands@0x486d50
+    // in 4.33G; docs/engine-re.md, "Patterned retained-range transition opcode 0x24f"): range A and range B are each
+    // drawn alone into an image of the screen's size, the composite surfaces 36 and 37 in native, and the target
+    // surface, cleared, takes the frame's rectangles of each (PatternedRangeWipe), placed from the effect rectangle's
+    // corner: the sprite draw's centre is that corner and its position the rectangle's own. A rectangle is cut to the
+    // capture first, as the draw cuts it. The command object then shows the target surface as it shows any surface.
+    // Native copies with ONE/ZERO into a kind-1 target, the kind ops 0x223 and 0x24f give it. Returns the copies that
+    // drew.
+    private int ComposeRangeWipe(IReadOnlyList<RenderObject> visible, RenderObject commandObject,
+                                 PatternedSurfaceTransitionState wipe)
+    {
+        int slot = wipe.TargetSlot;
+        if (!_slotDims.TryGetValue(slot, out var dimensions) || dimensions.W <= 0 || dimensions.H <= 0
+            || _screenWidth <= 0 || _screenHeight <= 0)
+            return 0;
+        int left = (int)commandObject.DstX, top = (int)commandObject.DstY;
+        var effect = new FrameRect(left, top, left + commandObject.W, top + commandObject.H);
+        PatternedRangeWipe.Copies(wipe.Mode, wipe.PatternThickness, wipe.DurationMs, wipe.ElapsedMs, wipe.Forced,
+                                  effect, _wipeCopies);
+        RgbaImage target = _pixels.New(dimensions.W, dimensions.H);
+        RgbaImage? rangeA = null, rangeB = null;
+        bool copyTarget = _alphaRenderTargets.Contains(CompositeSurface);
+        int drawn = 0;
+        foreach (PatternedRangeWipeCopy copy in _wipeCopies)
+        {
+            // In the capture's pixels: inside the capture, and landing inside the target.
+            int x0 = System.Math.Max(copy.Rect.Left, System.Math.Max(0, left));
+            int y0 = System.Math.Max(copy.Rect.Top, System.Math.Max(0, top));
+            int x1 = System.Math.Min(copy.Rect.Right, System.Math.Min(_screenWidth, left + dimensions.W));
+            int y1 = System.Math.Min(copy.Rect.Bottom, System.Math.Min(_screenHeight, top + dimensions.H));
+            if (x1 <= x0 || y1 <= y0) continue;
+            RgbaImage capture = copy.FromRangeB
+                ? rangeB ??= Capture(wipe.RangeBStart, wipe.RangeBCount)
+                : rangeA ??= Capture(wipe.RangeAStart, wipe.RangeACount);
+            int bytes = (x1 - x0) * 4;
+            for (int y = y0; y < y1; y++)
+                System.Buffer.BlockCopy(capture.Pixels, (y * _screenWidth + x0) * 4,
+                                        target.Pixels, ((y - top) * dimensions.W + x0 - left) * 4, bytes);
+            drawn++;
+        }
+        if (rangeA != null) _pixels.LetGo(rangeA);
+        if (rangeB != null) _pixels.LetGo(rangeB);
+        SetSurfaceImage(slot, target);
+        HandOutSurfacePixels(slot);
+        return drawn;
+
+        RgbaImage Capture(long firstHandle, int count)
+        {
+            RgbaImage image = _pixels.New(_screenWidth, _screenHeight);
+            DrawObjectRange(image, visible, firstHandle, count, copyTarget: copyTarget);
+            return image;
+        }
     }
 
     // Native type-0 surface commands first leave range A in normal z-order, then alpha-composite range B into the
@@ -429,15 +503,6 @@ public sealed partial class Graphics
         }
         return lowered;
     }
-
-    /// <summary>A patterned transition drawn as a crossfade over the same ranges and timing: no renderer has the
-    /// pattern masks yet.</summary>
-    private static SurfaceTransitionState CrossfadeApproximation(PatternedSurfaceTransitionState transition)
-        => new(transition.CommandKey, transition.TargetSlot,
-               transition.RangeAStart, transition.RangeACount,
-               transition.RangeBStart, transition.RangeBCount,
-               transition.DelayMs, transition.DurationMs, transition.StartMs,
-               transition.Progress, transition.Forced);
 
     // SYS4433's mode-0/1 shaders consume Angle/Length or CenterU/CenterV/Length. We have no copy of those D3D9
     // effects, so a blur is six alpha-weighted translated or centre-zoomed samples of its range; length zero takes

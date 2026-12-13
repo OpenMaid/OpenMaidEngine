@@ -35,11 +35,20 @@ public readonly record struct SurfaceTransitionState(long CommandKey, int Target
     long DelayMs, long DurationMs, long StartMs, double Progress, bool Forced);
 
 /// <summary>Sampled op-0x24f type-2 transition. Native captures range A and B, then replaces A with B
-/// inside the command object's rectangle using one of twelve quantized wipe/strip masks.</summary>
+/// inside the command object's rectangle using one of twelve quantized wipe/strip masks
+/// (<see cref="PatternedRangeWipe"/>). <paramref name="ElapsedMs"/> is the sample's time less the command's start and
+/// delay: minus the delay before the command's first frame, which is when native stamps its start.</summary>
 public readonly record struct PatternedSurfaceTransitionState(long CommandKey, int TargetSlot,
     long RangeAStart, int RangeACount, long RangeBStart, int RangeBCount,
     SurfacePatternTransitionMode Mode, int PatternThickness,
-    long DelayMs, long DurationMs, long StartMs, double Progress, bool Forced);
+    long DelayMs, long DurationMs, long StartMs, double Progress, bool Forced, long ElapsedMs = 0)
+{
+    /// <summary>Whether <paramref name="handle"/> is in range A or range B, whose objects the frame's walk leaves to
+    /// the command.</summary>
+    public bool HoldsInRanges(long handle)
+        => handle >= RangeAStart && handle - RangeAStart < RangeACount
+           || handle >= RangeBStart && handle - RangeBStart < RangeBCount;
+}
 
 /// <summary>Sampled SYS4433 op-0x251 radial-blur command. The selected retained-object range is
 /// rendered through a center/length post-effect at the command handle's z position.</summary>

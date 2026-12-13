@@ -10,11 +10,18 @@ and stops the port whatever the scenario did. A port session already running fai
 and is left as it is. validate.py's full level runs it for a game that has the scenario. Shots and the port's log:
 build/games/<game>/drive/port/.
 
+After it the gate runs the game's further scenarios, <game>-reference-diff-<name>.steps, each on its own start of the
+port. One may ask for a loose-file root with a comment line `# gate: overlay SOURCE as NAME`: the gate copies the
+extracted script SOURCE to build/games/<game>/drive/overlays/<name>/NAME and starts the port with that root ahead of
+the install (`--overlay-root`), so a script far into the game can run in an early one's place. The copy is the game's
+own file and stays under build/.
+
 Full usage: docs/tools-reference.md ("Game driver").
 """
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -26,6 +33,55 @@ import drive  # noqa: E402
 def scenario_path(profile_id: str) -> Path:
     """The game's reference-diff scenario, which may not exist."""
     return paths.REPO / "tools" / "drive" / "scenarios" / "port" / f"{profile_id}-reference-diff.steps"
+
+
+def further_scenarios(profile_id: str) -> list[Path]:
+    """The game's scenarios the gate runs after the main one, each on its own start."""
+    folder = scenario_path(profile_id).parent
+    return sorted(folder.glob(f"{profile_id}-reference-diff-*.steps"))
+
+
+def overlay_root(scenario: Path) -> Path | None:
+    """The loose-file root the scenario's `# gate: overlay SOURCE as NAME` lines ask for, made anew; None when it
+    asks for none. Raises FileNotFoundError when an extracted script is missing."""
+    copies = []
+    for line in scenario.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if words[:3] == ["#", "gate:", "overlay"] and len(words) == 6 and words[4] == "as":
+            copies.append((words[3], words[5]))
+    if not copies:
+        return None
+    root = paths.CONTEXT.game_build / "drive" / "overlays" / scenario.stem
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True)
+    for source, name in copies:
+        script = paths.CONTEXT.data1 / source
+        if not script.is_file():
+            raise FileNotFoundError(f"{scenario.name} needs the extracted script {script}")
+        shutil.copyfile(script, root / name)
+    return root
+
+
+def run_scenario(scenario: Path, start: list[str]) -> int:
+    """Start the port, run the scenario and stop the port whatever the scenario did."""
+    try:
+        root = overlay_root(scenario)
+    except FileNotFoundError as error:
+        print(f"reference-diff gate: {error}", file=sys.stderr)
+        return 1
+    if root is not None:
+        start = start + ["--port-arg=--overlay-root", f"--port-arg={root}"]
+    if drive.main(start) != 0:
+        return 1
+    try:
+        ran = drive.main(["port", "run", str(scenario)])
+    finally:
+        stopped = drive.main(["port", "stop"])
+    if ran != 0:
+        print(f"reference-diff gate: {scenario.name} failed; the shots are in "
+              f"{paths.CONTEXT.game_build / 'drive' / 'port' / 'shots'}", file=sys.stderr)
+    return ran or stopped
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,16 +103,10 @@ def main(argv: list[str] | None = None) -> int:
         start.append("--no-build")
     if arguments.godot:
         start += ["--godot", arguments.godot]
-    if drive.main(start) != 0:
-        return 1
-    try:
-        ran = drive.main(["port", "run", str(scenario)])
-    finally:
-        stopped = drive.main(["port", "stop"])
-    if ran != 0:
-        print(f"reference-diff gate: {scenario.name} failed; the shots are in "
-              f"{paths.CONTEXT.game_build / 'drive' / 'port' / 'shots'}", file=sys.stderr)
-    return ran or stopped
+    result = run_scenario(scenario, start)
+    for further in further_scenarios(paths.CONTEXT.profile_id):
+        result = run_scenario(further, start) or result
+    return result
 
 
 if __name__ == "__main__":

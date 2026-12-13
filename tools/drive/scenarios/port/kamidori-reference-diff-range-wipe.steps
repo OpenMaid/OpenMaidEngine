@@ -1,0 +1,33 @@
+# Port only (scenarios/port/): the GPU renderer against the reference renderer in the middle of op 0x24f's range wipe
+# (docs/engine-re.md, "Patterned retained-range transition opcode 0x24f"), on the chapter card SC0010 opens with: the
+# card's third picture, 第一章's title, wiped in from the left in 66 steps of 16 pixels over 1390 ms.
+#
+# SC0010 is a stage and several scenes into the game, so the scenario runs it in SC0000's place: the port is started
+# with a loose-file root that holds the game's own SC0010.BIN under the name SC0000.BIN, and a new game then opens on
+# the card (SC0010's entry falls through to it from the state a new game has). The gate makes that root from the
+# extracted scripts and never keeps it in the repository (the line below; tools/reference_diff_gate.py runs every
+# <game>-reference-diff-*.steps after the game's main scenario). By hand, on a fresh sandbox:
+#   copy <extracted scripts>/SC0010.BIN to DIR/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port start --port-arg=--overlay-root --port-arg=DIR
+#   py -3.11 -X utf8 tools/drive.py --game kamidori port run tools/drive/scenarios/port/kamidori-reference-diff-range-wipe.steps
+#
+# gate: overlay SC0010.BIN as SC0000.BIN
+
+rand-seed 13
+wait-state script=TITLE click=adv.next every=3 timeout=120   # click through the logos and opening movie
+wait 4
+click title.start
+wait-state script=GAMESTART timeout=30
+wait 3
+click newgame.begin
+wait-state top=SC0000@0xad0 timeout=60      # the wait before the card's third picture
+speed 0.05
+wait-state top=SC0000@0xb424 waiting=transition timeout=120   # parked on the wipe
+reference-diff on
+wait 16                                     # 0.8 s into it: the edge is in the middle of the title
+reference-diff kamidori-range-wipe transition=none max-over=0
+expect top=SC0000@0xb424 waiting=transition # still wiping when it was compared
+speed 1
+wait-state top=SC0000@0xb58 timeout=30      # the wipe ended and its command was cleared
+wait 1
+reference-diff kamidori-range-wipe-end transition=none max-over=0
