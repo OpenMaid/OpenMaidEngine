@@ -261,8 +261,18 @@ public partial class Main : IAudioDevice
     private static void LoopWholeWave(AudioStreamWav wav)
     {
         if (wav.LoopEnd > wav.LoopBegin) return;
-        wav.LoopBegin = 0;
-        wav.LoopEnd = (int)Math.Round(wav.GetLength() * wav.MixRate);
+        SetWaveLoop(wav, (long)Math.Round(wav.GetLength() * wav.MixRate), 0, 0);
+    }
+
+    // Godot decodes the loop end itself. A forward loop needs two distinct frames.
+    private static void SetWaveLoop(AudioStreamWav wav, long frames, long begin, long length)
+    {
+        long last = Math.Max(0, frames - 1);
+        long end = length == 0 ? last : Math.Min(last, begin + length);
+        if (end <= begin) (begin, end) = (0, last);
+        wav.LoopBegin = (int)begin;
+        wav.LoopEnd = (int)end;
+        if (frames < 2) wav.LoopMode = AudioStreamWav.LoopModeEnum.Disabled;
     }
 
     // AGE 4.72's play range (xa2info_stream_begin_with_loop_points@0x53dbb0): the first pass starts at its start, and a
@@ -278,12 +288,7 @@ public partial class Main : IAudioDevice
             long at = (long)Math.Max(ms, 0) * (long)rate / 1000;
             return at <= frames ? at : 0;
         }
-        long loopBegin = Frames(range.LoopStartMs);
-        long loopLength = Frames(range.LoopLengthMs);
-        long loopEnd = loopLength == 0 ? frames : Math.Min(frames, loopBegin + loopLength);
-        if (loopEnd <= loopBegin) (loopBegin, loopEnd) = (0, frames);
-        wav.LoopBegin = (int)loopBegin;
-        wav.LoopEnd = (int)loopEnd;
+        SetWaveLoop(wav, frames, Frames(range.LoopStartMs), Frames(range.LoopLengthMs));
         return (float)(Frames(range.StartMs) / rate);
     }
 

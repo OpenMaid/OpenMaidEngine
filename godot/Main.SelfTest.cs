@@ -98,14 +98,31 @@ public partial class Main
         var plainWave = new AudioClip("selftest.wav", cleanWav, AudioEncoding.Wave);
         LoadAudioChannel(selfTestChannel, AudioBus.Music, plainWave);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
-        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length - 1);
         LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, plainWave, sound: 2);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, sound: 2);
         waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, 0);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
-        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length - 1);
         ForgetAudioSound(2);
+        using var wave = new AudioStreamWav
+        {
+            MixRate = 1000, Format = AudioStreamWav.FormatEnum.Format8Bits, Data = pcmData,
+            LoopMode = AudioStreamWav.LoopModeEnum.Forward
+        };
+        waveLoopsWholeOk &= ApplyPlayRange(wave, new AudioPlayRange(1, 0, 2, 0)) == 0.001f
+                            && SelfTestWaveLoop(wave) == (2, 3);
+        ApplyPlayRange(wave, new AudioPlayRange(0, 0, 1, 4));
+        waveLoopsWholeOk &= SelfTestWaveLoop(wave) == (1, 3);
+        ApplyPlayRange(wave, new AudioPlayRange(0, 0, 3, 1));
+        waveLoopsWholeOk &= SelfTestWaveLoop(wave) == (0, 3);
+        foreach (int frames in new[] { 0, 1 })
+        {
+            wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+            SetWaveLoop(wave, frames, 0, 0);
+            waveLoopsWholeOk &= wave.LoopBegin == 0 && wave.LoopEnd == 0 && wave.LoopMode == AudioStreamWav.LoopModeEnum.Disabled;
+        }
         LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
