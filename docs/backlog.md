@@ -315,6 +315,14 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   focus on a phone, or a quiet moment some minutes after a change), without a write in the middle of a script's own
   save; or it is decided that native's rule stays.
 
+- **A damaged or overwritten save has little to fall back on.** As native does, the port keeps one `SAVE.BAK`, which a
+  load falls back to, and an `RT.BAK` that no load reads; a numbered save has no backup, so one that is damaged, or
+  saved over by mistake, is gone. A downstream Android project (Tyranor-Next-AGE, MIT, read 2026-12-23) says it keeps
+  the last five complete copies of the save folder with checksums, made as saves are written, and restores from the
+  newest good one when a main file is damaged. Done when the port keeps a few recent copies beside the saves, native's
+  own files unchanged, and a player can bring one back, the numbered saves included; or it is decided that native's
+  backups are enough.
+
 ## Architecture
 
 Structural problems the 2026-11-10 codebase review found in `VirtualMachine` (29 partial files), `GodotAdvHost` (6;
@@ -849,6 +857,18 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   different and is fine as it is: its busiest 50 ms ran 170,000 instructions, in 15 to 18 ms of the engine thread, and
   over whole turns that thread used 3 % of one core. Done when a profile of a load, on a release build, names what the
   time is spent on, and each large part is made faster, done ahead, or accepted.
+- **Reusing the part of a frame that did not change.** Not a priority: take it up only if testing on a phone or another
+  slow device shows a need. `Graphics.LowerFrame` describes the whole frame every time, and the renderer draws all of
+  it. A downstream project (EushullyHub, GPL-2.0, so its idea and not its code; read 2026-12-23) keeps the picture of a
+  frame's leading items while only later ones change, for アテリアル's map and battles. Only its CPU renderer does so,
+  not its GPU one; the port plays with a GPU renderer, and what the reuse would save there is not measured. Done when a
+  slow device's frame times show whether drawing is the cost, and the reuse is built or dropped on that.
+- **The engine without Godot, for another front end.** The same project runs its copy of the C# engine in apps of its
+  own, with no Godot: on Android, iOS and Linux as a NativeAOT library with a small C interface (create, step a frame,
+  pass input, flush the saves, read a global; its `native/Ome.NativeHost`), and on the Switch under Mono. So other
+  programs can embed the engine without a rewrite in another language. The user wants to discuss forms of embedding in
+  a thread of its own (2026-12-23), and holds a Rust rewrite until the main functionality is done. Done when that
+  discussion has chosen a form, with a design, or dropped it.
 - **Four SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
   4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone, not checked. The first
   three would be builds the engine already declares, and so cheap to try with `intake` (`adding-a-game.md`) once there
