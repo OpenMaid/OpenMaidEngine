@@ -8762,8 +8762,9 @@ Its SC0000 record (`script_id=0x22`) has 320 messages, exactly matching SC0000's
 **Port implementation (2026-07-24):** `ReadTextDatabaseCodec` imports and emits the exact S3RT header,
 record table, and ordered flag arrays, validates magic/game/version identity (not the compatibility id), accepts native nonzero
 pointer residue, and writes zero in that ignored field. `DirectoryNativeDatStore` owns
-`$$RT.DAT` → `RT.DAT` / `RT.BAK` replacement; load follows native behavior and reads `RT.DAT` directly
-rather than treating `RT.BAK` as a fallback. `SharedProfile.ReadText` owns records and the pending queue
+`$$RT.DAT` → `RT.DAT` / `RT.BAK` replacement, which copies the old file to the backup and then replaces it in one
+move, so an interrupted save never leaves the directory without a whole `RT.DAT`; load follows native behavior and
+reads `RT.DAT` directly rather than treating `RT.BAK` as a fallback. `SharedProfile.ReadText` owns records and the pending queue
 across fresh VMs, and shared-profile Save/Load updates SAVE.DAT and RT.DAT as separate native domains.
 Godot now requests a VM stop, releases the blocking host, waits for the VM worker to leave its opcode
 boundary, and performs one shared-profile flush before frontend teardown. Repeated exit notifications do

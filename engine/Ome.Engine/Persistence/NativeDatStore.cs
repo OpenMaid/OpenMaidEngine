@@ -200,10 +200,7 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
         string temporary = Path.Combine(_root, SharedTemporaryFileName);
         string primary = Path.Combine(_root, SharedFileName);
         string backup = Path.Combine(_root, SharedBackupFileName);
-        WriteThrough(temporary, encoded);
-        if (File.Exists(backup)) File.Delete(backup);
-        if (File.Exists(primary)) File.Move(primary, backup);
-        File.Move(temporary, primary);
+        ReplaceKeepingBackup(temporary, primary, backup, encoded);
     }
 
     public ReadTextDatabaseSnapshot? LoadReadText()
@@ -223,10 +220,7 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
         string temporary = Path.Combine(_root, ReadTextTemporaryFileName);
         string primary = Path.Combine(_root, ReadTextFileName);
         string backup = Path.Combine(_root, ReadTextBackupFileName);
-        WriteThrough(temporary, encoded);
-        if (File.Exists(backup)) File.Delete(backup);
-        if (File.Exists(primary)) File.Move(primary, backup);
-        File.Move(temporary, primary);
+        ReplaceKeepingBackup(temporary, primary, backup, encoded);
     }
 
     public NativeSaveDocument? LoadNumbered(int slot)
@@ -374,6 +368,17 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
         string temporary = path + ".tmp";
         WriteThrough(temporary, data);
         File.Move(temporary, path, overwrite: true);
+    }
+
+    /// <summary>Native's <c>$$SAVE.DAT</c> to <c>SAVE.DAT</c> replacement, which keeps the file it replaces as the
+    /// backup. Native moves the old file to the backup's name and then the new one into place; the port copies the old
+    /// file and replaces it in one move, so a process that ends in between always leaves a whole primary file. It
+    /// matters most for RT.DAT, whose backup a load never reads.</summary>
+    private static void ReplaceKeepingBackup(string temporary, string primary, string backup, ReadOnlySpan<byte> data)
+    {
+        WriteThrough(temporary, data);
+        if (File.Exists(primary)) File.Copy(primary, backup, overwrite: true);
+        File.Move(temporary, primary, overwrite: true);
     }
 
     private static void WriteThrough(string path, ReadOnlySpan<byte> data)
