@@ -261,6 +261,45 @@ public class NativeSaveContainerTests
         }
     }
 
+    // A replacement that cannot finish leaves the profile's file and its backup whole. Windows refuses to move over a
+    // file another process holds; elsewhere the save goes through, and the backup is the file it replaced either way.
+    [Fact]
+    public void AnInterruptedSharedSaveLeavesTheFileAndItsBackup()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "ome-native-shared-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new DirectoryNativeDatStore(
+                root, new NativeSaveIdentity(NativeSaveMagic.S4SD, 123, "shared-test", 3, 2));
+            byte[] first = Enumerable.Repeat((byte)0x11, 64).ToArray();
+            byte[] second = Enumerable.Repeat((byte)0x22, 64).ToArray();
+            byte[] third = Enumerable.Repeat((byte)0x33, 64).ToArray();
+            store.SaveShared(first, Timestamp, 10);
+            store.SaveShared(second, Timestamp, 20);
+            string primary = Path.Combine(root, "SAVE.DAT");
+            byte[] saved = File.ReadAllBytes(primary);
+
+            bool refused = false;
+            using (File.Open(primary, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                try { store.SaveShared(third, Timestamp, 30); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { refused = true; }
+            }
+
+            Assert.Equal(OperatingSystem.IsWindows(), refused);
+            Assert.Equal(refused ? second : third, store.LoadShared()!.Payload);
+            Assert.Equal(saved, File.ReadAllBytes(Path.Combine(root, "SAVE.BAK")));
+
+            store.SaveShared(third, Timestamp, 40);   // the next save goes through
+            Assert.Equal(third, store.LoadShared()!.Payload);
+            Assert.False(File.Exists(Path.Combine(root, "$$SAVE.DAT")));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     // Numbered saves and thumbnails are written beside the slot and moved over it, so the slot always holds a whole
     // file; the temporary does not survive the write.
     [Fact]

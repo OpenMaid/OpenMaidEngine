@@ -31,17 +31,39 @@ public readonly record struct VmAddress(VmAddressSpace Space, int Address)
 
 public sealed class Frame
 {
-    private readonly Dictionary<int, long> _integers = new();
-    /// <summary>local-int, each cell in its one form (<see cref="ScriptMemory.IntegerCell"/>); written only through
-    /// <see cref="SetInteger"/>.</summary>
-    public IReadOnlyDictionary<int, long> I => _integers;
+    // local-int: an array, as native's, grown to the highest cell written. An index no frame has (negative, or past
+    // MaxIntegers), which a script can make with a pointer, keeps its cell in a dictionary.
+    private const int MaxIntegers = 1 << 20;
+    private int[] _integers = [];
+    private Dictionary<int, int>? _farIntegers;
     public Dictionary<int, long> F = new();   // local-float (raw)
     public Dictionary<int, string> S = new(); // local-string
     public Dictionary<int, VmAddress> P = new();  // local-ptr (retains local/global address domain)
     public Dictionary<int, VmAddress> SP = new(); // local-string-ptr (same, for the string banks)
     public Dictionary<int, VmAddress> FP = new(); // local-float-ptr (AGE 4.38D; a float cell of a frame or of the globals)
 
-    public void SetInteger(int index, long value) => _integers[index] = ScriptMemory.IntegerCell(value);
+    /// <summary>A local int, 0 when it was never written.</summary>
+    public long Integer(int index)
+    {
+        int[] integers = _integers;
+        if ((uint)index < (uint)integers.Length) return integers[index];
+        return _farIntegers != null && _farIntegers.TryGetValue(index, out int value) ? value : 0;
+    }
+
+    /// <summary>Write a local int, in its one form (<see cref="ScriptMemory.IntegerCell"/>).</summary>
+    public void SetInteger(int index, long value)
+    {
+        if ((uint)index >= (uint)_integers.Length)
+        {
+            if ((uint)index >= MaxIntegers)
+            {
+                (_farIntegers ??= new())[index] = unchecked((int)value);
+                return;
+            }
+            Array.Resize(ref _integers, Math.Max(16, (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)index + 1)));
+        }
+        _integers[index] = unchecked((int)value);
+    }
 
     // AGE 4.48I's local int vectors (operand type 0x8009). Native's local cell holds an encoded pointer to a heap
     // std::vector<int>, which vm_operand_resolve_address@0x429d50 makes empty on the cell's first use as a vector; the

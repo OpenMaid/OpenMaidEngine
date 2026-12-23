@@ -176,6 +176,8 @@ public sealed partial class Movies
             if (_playing.TryGetValue(playbackId, out MovieRuntime? movie))
             {
                 movie.Decoder.SetPlaybackRate(rate);
+                long elapsedMs = (long)_time.GetElapsedTime(movie.StartedAtTimestamp).TotalMilliseconds;
+                _playing[playbackId] = movie.AtRate(rate, elapsedMs);
                 if (_feeds.TryGetValue(playbackId, out MovieAudioFeed? audio))
                     audio.SetPlaybackRate(rate);
                 _requestedRates.TryRemove(playbackId, out _);

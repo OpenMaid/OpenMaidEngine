@@ -911,7 +911,8 @@ The script memory native `engine/Ome.Engine/Natives/ScriptMemory.cs` owns the fi
 its siblings return them), the engine's string encoding, the queues and stacks of ops `0x132`-`0x139`, op `0x9`'s bank
 reset and the banks' sections of a numbered save; its partial `ScriptMemory.Random.cs` owns op `0x60`'s seeded
 per-call-site streams, which the drive step `rand-seed` turns on, and each Lua mod's stream under the same seed
-(`DrawForMod`, Lua scripting spec §5.6).
+(`DrawForMod`, Lua scripting spec §5.6). `IntegerBank.cs` is the integer bank's storage: pages of 1024 cells with a bit
+for each cell written, since a save, a delivery's journal and the exporter tell a cell never written from a zero.
 The save and settings native `engine/Ome.Engine/Natives/SavesAndSettings.cs` owns the shared profile, the save store,
 `SYS4REG.INI` (the front end's shell reads and writes the keys AGERC owned through it), the playtime clock, the
 shutdown flush (`set:NoSaveDat`) and the shutdown write of the message settings (`FlushMessageSettingsOnShutdown`);

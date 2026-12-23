@@ -541,7 +541,7 @@ public sealed partial class VirtualMachine
     private void OnPhysicalSkipInputChanged()
         => _skip.PhysicalInputChanged(InputBindings, _advTextWaitPolling, _text.IsRevealing);
 
-    private static long Gi(IReadOnlyDictionary<int, long> d, int k) => d.TryGetValue(k, out var v) ? v : 0;
+    private static long Gi(Dictionary<int, long> d, int k) => d.TryGetValue(k, out var v) ? v : 0;
     private int GlobalPointer(int index) => _memory.IntegerPointer(index);
     private int GlobalStringPointer(int index) => _memory.StringPointer(index);
     private long ReadGlobal(int k) => _memory.Integer(k);
@@ -627,7 +627,7 @@ public sealed partial class VirtualMachine
         T_GFLOAT or T_LFLOAT or T_LFLOATPTR
             => NativeTruncate(BitConverter.Int32BitsToSingle(unchecked((int)FloatBits(op)))),
         T_GPTR => _memory.Integer(GlobalPointer((int)op.Value)),
-        T_LINT => Gi(_cur.Locals.I, (int)op.Value),
+        T_LINT => _cur.Locals.Integer((int)op.Value),
         T_LPTR => ReadIntCell(Ga(_cur.Locals.P, (int)op.Value)),
         _ => throw RejectedOperand(op, "read"),
     };
@@ -910,7 +910,7 @@ public sealed partial class VirtualMachine
 
     private long ReadIntCell(VmAddress address) => address.Space switch
     {
-        VmAddressSpace.LocalInteger => Gi(_cur.Locals.I, address.Address),
+        VmAddressSpace.LocalInteger => _cur.Locals.Integer(address.Address),
         VmAddressSpace.LocalFloat => Gi(_cur.Locals.F, address.Address),
         VmAddressSpace.GlobalFloat => _memory.Float(address.Address),
         VmAddressSpace.LocalIntegerVector => _cur.Locals.VectorElement(address.Address),
@@ -1018,7 +1018,7 @@ public sealed partial class VirtualMachine
     {
         return operand.Type switch
         {
-            T_LINT => Gi(_cur.Locals.I, checked((int)operand.Value + offset)),
+            T_LINT => _cur.Locals.Integer(checked((int)operand.Value + offset)),
             T_LFLOAT => Gi(_cur.Locals.F, checked((int)operand.Value + offset)),
             T_GINT => ReadGlobal(checked((int)operand.Value + offset)),
             T_GFLOAT => _memory.Float(checked((int)operand.Value + offset)),
@@ -1754,7 +1754,8 @@ public sealed partial class VirtualMachine
 
     private LoopEnd RunInstructionLoop(ExecFrame frame, int pc, bool waitCallback)
     {
-        while (pc >= 0 && pc < frame.Script.Instructions.Count)
+        Instruction[] code = frame.Script.Code;
+        while ((uint)pc < (uint)code.Length)
         {
             if (_stopAndReload.StopRequested) return LoopEnd.Stopped;
             if (_stopAndReload.ReloadRequested) return LoopEnd.RootReload;
@@ -1785,7 +1786,7 @@ public sealed partial class VirtualMachine
                 case FrameOutcome.ExitRequested: return LoopEnd.ExitRequested;
                 case FrameOutcome.Halted: return LoopEnd.Halted;
             }
-            if (_modCalls > 0) RefuseInstructionInModCall(frame.Script.Instructions[pc]);   // Lua scripting spec §10
+            if (_modCalls > 0) RefuseInstructionInModCall(code[pc]);   // Lua scripting spec §10
             HookSite? hooked = null;
             long sessionMark = -1;
             bool skipped = false;
@@ -1799,7 +1800,7 @@ public sealed partial class VirtualMachine
                 if (_scripting.Watching) watchSlot = _scripting.BeginInstruction(frame.Script, pc);
                 if ((hooked = frame.Hooks?.ByIndex[pc]) != null)
                 {
-                    if (_scripting.RunBefore(hooked, frame.Script.Instructions[pc], out skipped) is { } luaHalt)
+                    if (_scripting.RunBefore(hooked, code[pc], out skipped) is { } luaHalt)
                     {
                         HaltReason ??= luaHalt;
                         return LoopEnd.Halted;
@@ -1807,7 +1808,7 @@ public sealed partial class VirtualMachine
                     if (hooked.HasAfter && !skipped) sessionMark = _scripting.SessionMark;
                 }
             }
-            Instruction instruction = frame.Script.Instructions[pc];
+            Instruction instruction = code[pc];
             StepResult step;
             // Spec §7.1: a before handler skipped it, so it runs nothing and writes nothing, and fires no after hook. The
             // link allows a skip only on an instruction that goes on to the next one.

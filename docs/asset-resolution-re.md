@@ -534,7 +534,9 @@ The port now nevertheless makes decoder failure safe and deterministic. A valid 
 backend cannot initialize is marked completed explicitly and receives stop time 0, meaning an immediate
 effect, rather than the former diagnostic -1. Empty movie slots retain native `0x23f == -1`. Successfully
 started decoders also carry a completion watchdog: the larger of five seconds or reported stop time plus
-two seconds (capped at five minutes), with a 30-second default when timing is unavailable. Expiry forces the
+two seconds, with a 30-second default when timing is unavailable. (Until 2026-12-23 it was capped at five minutes,
+which cut the end off six shipped endings: La DEA's `ED.MPG` and `EDB.MPG`, 355.7 s, 魔導巧殻's `ED.MPG`, 349.0 s,
+アテリアル's `ED.MPG`, 342.0 s, 天冥's `$3$ED3.MP4`, 319.2 s, and 珊海王's `ED.MPG`, 304.3 s.) Expiry forces the
 same completed state so a backend that starts but never signals EOF cannot hold `0x21c` indefinitely. If the
 reported combat stall survives this guard, capture the VM/service coordinate after `0x2518` and treat it as
 a separate BTL timed-presentation bug.

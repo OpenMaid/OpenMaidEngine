@@ -51,7 +51,7 @@ public sealed partial class VirtualMachine : IInterpreterAccess
         };
     }
 
-    long IInterpreterAccess.LocalInteger(int index) => Gi(_cur.Locals.I, index);
+    long IInterpreterAccess.LocalInteger(int index) => _cur.Locals.Integer(index);
     void IInterpreterAccess.SetLocalInteger(int index, long value) => _cur.Locals.SetInteger(index, value);
     long IInterpreterAccess.LocalFloat(int index) => Gi(_cur.Locals.F, index);
     void IInterpreterAccess.SetLocalFloat(int index, long bits) => _cur.Locals.F[index] = bits;
