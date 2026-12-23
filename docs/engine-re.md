@@ -7438,9 +7438,9 @@ movie's stop-time query and has no meaningful contract for the port-only case wh
 decoder cannot construct a graph for a shipped asset. The port therefore models backend failure as an
 explicitly completed movie with stop time 0. This gives BTL an immediate-effect duration rather than feeding
 its timeline -1. Started decoders also have a duration-based completion watchdog (minimum five seconds,
-reported stop time plus two seconds, maximum five minutes; 30 seconds without timing) so missing EOF cannot
-hold the shared `0x21c` wait indefinitely. A normal Game Start through SC0000 was manually validated with
-ordinary positive timing.
+reported stop time plus two seconds, the time left stretched by op 0x246's rate; 30 seconds without timing) so
+missing EOF cannot hold the shared `0x21c` wait indefinitely. A normal Game Start through SC0000 was manually
+validated with ordinary positive timing.
 
 **Portable replacement closeout (2026-07-25):** the synchronous metadata, asynchronous presentation,
 failure-as-completed, and watchdog contracts above remain, but `FfmpegMovieDecoder` is now the sole backend.

@@ -135,8 +135,8 @@ public class MovieOpcodeTests
     [InlineData(null, 30000)]
     [InlineData(-1L, 30000L)]
     [InlineData(10000L, 12000L)]
-    [InlineData(500000L, 300000L)]
-    public void MovieRuntimeComputesBoundedWatchdogFromDecoderMetadata(long? stopTimeMs, long expected)
+    [InlineData(355700L, 357700L)]   // La DEA's ED.MPG: no movie is too long for its own length
+    public void MovieRuntimeComputesItsWatchdogFromDecoderMetadata(long? stopTimeMs, long expected)
     {
         var decoder = new FakeMovieDecoder { StopTimeMs = stopTimeMs };
         var runtime = MovieRuntime.Open("TEST.AGF", 7, 0x123,

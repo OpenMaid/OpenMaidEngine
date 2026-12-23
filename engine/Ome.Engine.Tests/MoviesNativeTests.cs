@@ -244,6 +244,55 @@ public class MoviesNativeTests
     }
 
     [Fact]
+    public void TheWatchdogLetsALongMoviePlayToItsEnd()
+    {
+        // Six shipped endings run past five minutes; La DEA's ED.MPG is 355.7 s.
+        MovieRig rig = RigWithSurface(decoder: _ => new FakeMovieDecoder { StopTimeMs = 355_700 });
+        rig.Movies.PlayToSurface("ED", 0x2be3, 9, 0, 0);
+
+        rig.ServiceFrame();
+        rig.Advance(357_699);
+        Assert.True(rig.Movies.IsSurfaceActive(9));
+
+        rig.Advance(1);
+        Assert.False(rig.Movies.IsSurfaceActive(9));
+    }
+
+    [Fact]
+    public void TheWatchdogFollowsThePlaybackRate()
+    {
+        // Op 0x246 at 50 after 4 s of a 10 s movie: the 6 s left take 12, so it ends at 16 s, not 10.
+        MovieRig rig = RigWithSurface(decoder: _ => new FakeMovieDecoder { StopTimeMs = 10_000 });
+        rig.Movies.PlayToSurface("BTL", 0x2be3, 9, 0, 0);
+        rig.ServiceFrame();
+        rig.Advance(4_000);
+
+        rig.Movies.SetPlaybackRate(9, 0.5);
+        rig.ServiceFrame();
+        rig.Advance(13_999);
+        Assert.True(rig.Movies.IsSurfaceActive(9));
+
+        rig.Advance(1);
+        Assert.False(rig.Movies.IsSurfaceActive(9));
+        Assert.Contains(rig.Log, line => line.Contains("forcing completion after 18000 ms"));
+    }
+
+    [Fact]
+    public void ARateSetBeforeAMoviesStartDelayStretchesTheMovieAlone()
+    {
+        MovieRig rig = RigWithSurface(decoder: _ => new FakeMovieDecoder { StopTimeMs = 10_000 });
+        rig.Movies.PlayToSurface("BTL", 0x2be3, 9, 0, 1_000);
+        rig.Movies.SetPlaybackRate(9, 0.5);
+
+        rig.ServiceFrame();
+        rig.Advance(22_999);   // 1 s of delay, 20 s of movie, and the 2 s of grace
+        Assert.True(rig.Movies.IsSurfaceActive(9));
+
+        rig.Advance(1);
+        Assert.False(rig.Movies.IsSurfaceActive(9));
+    }
+
+    [Fact]
     public void AReleasedSurfaceStopsItsMovieAtTheNextFrameService()
     {
         var decoder = new FakeMovieDecoder { StopTimeMs = 1000 };
