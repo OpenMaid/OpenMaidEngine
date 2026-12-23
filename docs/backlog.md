@@ -307,6 +307,14 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   `superpowers/specs/2026-11-03-game-driving-design.md`), or the port reports one position for a menu's wait, and
   the tools reference says which to use.
 
+- **What the shared profile gains after a save is on disk only at exit.** `SAVE.DAT` and `RT.DAT` (CG and scene
+  unlocks, read marks) are written with every numbered save and at a clean exit, as native writes them. A process that
+  is killed in between loses what came since the last save. On a desktop that takes a crash; a phone kills a
+  background app as a matter of course, so it matters once a port runs there. A downstream Android project flushes when
+  the app goes to the background. Done when the front end asks the save native for a flush at such a moment (losing
+  focus on a phone, or a quiet moment some minutes after a change), without a write in the middle of a script's own
+  save; or it is decided that native's rule stays.
+
 ## Architecture
 
 Structural problems the 2026-11-10 codebase review found in `VirtualMachine` (29 partial files), `GodotAdvHost` (6;
@@ -661,6 +669,30 @@ catalog that rewrites it (the user's decision, 2026-12-13; `docs/modding/languag
   port's language. Done when a mod can give these texts per language, or it is decided that they stay as written
   (the Lua guide says so today for the reason).
 
+The next two come from reading two downstream projects that run AGE games on Android (2026-12-23). They patch the engine
+to draw Chinese; these are the ways that fit the localization design.
+
+- **`omp text import-scripts` reads a translated install as code page 932 only.** Chinese fan translations write GBK
+  bytes into the scripts and patch `AGE.EXE` to draw them, so an import of one would be mojibake. The loader loses
+  nothing: `Sys4TextEncoding` keeps every byte of a string through its 932 reading and gives it back. So an option
+  (`--from-encoding gbk`) could re-read the translated scripts' strings, where they differ from the base script's, as
+  strict GBK; count the ones that are not valid GBK and keep their 932 reading; and write a `zh-hans` catalog that needs
+  no engine change to draw. Two things to know: a string the translators changed but left in Japanese is often valid GBK
+  too and would come out wrong, and the full-width space 0x8140 is a real but unused GBK character. Not built, since no
+  such install was at hand to try it on: whether the patches also change instructions, and so the alignment, is
+  unknown. The other project works around patches that translate the catalog's title too: `MountAppend` refuses an
+  append whose title is still the Japanese one, so such an install would not open here at all. Done when an import of a
+  real GBK-patched install aligns, and its `--verify` passes.
+- **A translation that arrives later has no way in.** A mod that translates by machine, through a service or a local
+  model, gets its answer long after the draw that asked. `ITextFilter` (localization spec §6.5) must answer at once,
+  its answer is cached for good, and `ome.text.present` is refused. Blocking the draw would freeze the game for the
+  length of a request. A design would hold: a filter's third answer, "not yet", which draws the source text and is not
+  cached; a call that gives the translation later, drops the cached text and redraws the message still on the page;
+  and a request ahead of the draw, since a loaded script already holds every message it can show (`MessageSegmenter`),
+  so that a scene's text is asked for when the scene loads and most of it is there before it is read. What comes back
+  is kept as a catalog in the profile, so a line is asked for once and a person can correct it. It needs network access
+  for Lua, which the Lua spec leaves out until the user approves it (§16). Done when a design is accepted.
+
 ## Game data export and the site
 
 From the user's design pass on the built site (2026-11-22). The export's design is
@@ -811,6 +843,18 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       `reference-diff` on a pair other than the default; the battle cycles of the notes' §2.5 route (the battle here
       was `labyrinth-field-battle.steps`, once).
     - Done when the open checks are run or dropped.
+- **Where a load's time goes (found 2026-12-23).** In the second after a Kamidori load the engine thread worked for
+  about 400 ms, and interpreting took about 5 ms of it, so a faster interpreter does not make a load faster. The rest is
+  in the opcode handlers and natives, most likely decoding images and fonts, and has not been split up. A battle is
+  different and is fine as it is: its busiest 50 ms ran 170,000 instructions, in 15 to 18 ms of the engine thread, and
+  over whole turns that thread used 3 % of one core. Done when a profile of a load, on a release build, names what the
+  time is spent on, and each large part is made faster, done ahead, or accepted.
+- **Four SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
+  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone, not checked. The first
+  three would be builds the engine already declares, and so cheap to try with `intake` (`adding-a-game.md`) once there
+  is an install. 4.13C would be older than any build declared (4.15D). That project also makes the asset catalog accept
+  two files of one name, which `Sys4AssetCatalog` refuses with an exception as it loads. Done when each has been through
+  `intake`, or the user decides against it.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
