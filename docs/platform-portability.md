@@ -853,6 +853,9 @@ Each port reading followed a full compacting collection; native has no collector
   2000 x 2000 RGBA and seventeen of 1600 x 900 RGBA. Together they are the decoded image cache (122 MB, 23 images) and
   the surfaces and render targets the scripts made (64 MB, which op `0x24a` counts as texture memory). Native keeps the
   same pixels in Direct3D textures.
+- **The integer bank is small, since 2026-12-23 in 珊海王 too.** A 珊海王 save holds two million integer cells that are
+  not zero. As a dictionary they took 77 MB; the pages that replaced it (`Natives/IntegerBank.cs`) take 8 MB. The other
+  games' saves hold 500 to 24,500 such cells, and either form takes at most 1.3 MB for them.
 
 **Where the release's memory goes** (the same route, Vulkan, after a collection; traced with Frida and a walk of the
 address space and Godot's heaps; what it means, and what would reduce it, is in the notes' §2.3). The traced run held

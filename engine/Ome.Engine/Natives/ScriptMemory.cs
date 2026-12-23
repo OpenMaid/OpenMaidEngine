@@ -42,7 +42,7 @@ public sealed partial class ScriptMemory
     // Scene-lifetime state: op 0x9's reset rebuilds it (engine layering spec §5.1, rule 5).
     private sealed class Scene
     {
-        public readonly Dictionary<int, long> Integers = new();
+        public readonly IntegerBank Integers = new();
         public readonly Dictionary<int, long> Floats = new();
         public readonly Dictionary<int, string> Strings = new();
         public readonly Dictionary<int, int> Pointers = new();
@@ -100,7 +100,7 @@ public sealed partial class ScriptMemory
     /// <summary>The encoding the string ops measure in.</summary>
     public Encoding Encoding => _encoding;
 
-    public long Integer(int address) => _scene.Integers.TryGetValue(address, out long value) ? value : 0;
+    public long Integer(int address) => _scene.Integers.Get(address);
 
     public long Float(int address) => _scene.Floats.TryGetValue(address, out long value) ? value : 0;
 
@@ -118,13 +118,13 @@ public sealed partial class ScriptMemory
             _journal.Keep(JournalBank.Integer, address, _scene.Integers.TryGetValue(address, out long old), old, null);
         if (_watched != null && _watched.Integer(address))
             _watched.Record(new CellWrite(CellKind.Integer, address, Integer(address), value, null, null));
-        _scene.Integers[address] = value;
+        _scene.Integers.Set(address, (int)value);
         Wrote(GlobalBank.Integer, address);
     }
 
     /// <summary>A write no watch sees (Lua scripting spec §7.3): a tool's or a test's seeding, or the debugger's.
     /// </summary>
-    public void SeedInteger(int address, long value) => _scene.Integers[address] = IntegerCell(value);
+    public void SeedInteger(int address, long value) => _scene.Integers.Set(address, unchecked((int)value));
 
     public void SetFloat(int address, long value)
     {
@@ -302,7 +302,7 @@ public sealed partial class ScriptMemory
                                                     bool keepsFloats)
         => state with
         {
-            IntegerGlobals = DenseValues(_scene.Integers, dimensions.IntegerGlobals),
+            IntegerGlobals = _scene.Integers.Prefix(dimensions.IntegerGlobals),
             FloatGlobals = keepsFloats ? DenseValues(_scene.Floats, dimensions.FloatGlobals)
                                        : new int[dimensions.FloatGlobals],
             StringGlobals = DenseStrings(_scene.Strings, dimensions.StringGlobals),
@@ -322,7 +322,9 @@ public sealed partial class ScriptMemory
     /// </summary>
     public void ReadSaveRecords(NativeNumberedSaveState state, bool keepsFloats)
     {
-        ReplaceBank(_scene.Integers, state.IntegerGlobals.Select(value => (long)value).ToArray(), value => value != 0);
+        _scene.Integers.Clear();
+        for (int i = 0; i < state.IntegerGlobals.Count; i++)
+            if (state.IntegerGlobals[i] != 0) _scene.Integers.Set(i, state.IntegerGlobals[i]);
         // The floats come back only when the build keeps their section; the string pointers never do. Both banks are
         // zeroed first either way.
         ReplaceBank(_scene.Floats,

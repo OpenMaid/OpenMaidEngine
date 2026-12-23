@@ -27,7 +27,7 @@ public sealed class HistogramTraceSink : TraceSinkBase
         if (e.Kind != TraceEventKind.Step) return;
         var args = e.Ins?.Args;
         bool hasArg = args is { Count: > 0 };
-        long arg0 = hasArg ? args![0].Value : 0;
+        long arg0 = hasArg ? args!.Value[0].Value : 0;
         var key = (CurrentScript, e.Pc, e.Opcode);
         lock (_lock)
         {

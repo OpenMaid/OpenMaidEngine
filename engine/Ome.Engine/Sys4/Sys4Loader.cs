@@ -29,7 +29,7 @@ public static class Sys4Loader
         if (messageCount < 0 || messageTableOffset < 0
             || messageTableOffset > nbody || messageCount > nbody - messageTableOffset)
             throw new InvalidDataException($"{name}: invalid T1 read-message table");
-        var (instrs, idxByOff, strings) = DecodeCode(
+        var (instrs, strings) = DecodeCode(
             dw, fields, nbody, table, engineRevision, name, packedId);
         int[] messageOffsets = ReadOffsetTable(dw, messageCount, messageTableOffset, nbody, name, "T1 read-message");
         int[] scriptCallOffsets = ReadOffsetTable(dw, fields[9], fields[10], nbody, name, "T2 script-call");
@@ -41,7 +41,7 @@ public static class Sys4Loader
             PackedId = packedId,
             Header = header,
             Instructions = instrs,
-            IndexByOffset = idxByOff,
+            IndexByOffset = new InstructionIndex(instrs, messageTableOffset),
             Strings = strings,
             BodyDwords = dw,
             ReadMessageOffsets = messageOffsets,
@@ -65,13 +65,12 @@ public static class Sys4Loader
         return offsets;
     }
 
-    private static (List<Instruction>, Dictionary<int, int>, Dictionary<int, string>)
+    private static (Instruction[], Dictionary<int, string>)
         DecodeCode(uint[] dw, int[] fields, int nbody, OpcodeTable table,
                    string engineRevision, string scriptName, uint packedId)
     {
         int codeEnd = fields[8];                       // F8; shrinks to first inline string/array offset
         var instrs = new List<Instruction>();
-        var idx = new Dictionary<int, int>();
         var strings = new Dictionary<int, string>();
         int i = 0;
         while (i < codeEnd)
@@ -107,10 +106,9 @@ public static class Sys4Loader
                     if (aval < codeEnd) codeEnd = (int)aval;
                 }
             }
-            idx[i] = instrs.Count;
             instrs.Add(new Instruction(i, op, args));
             i = baseI + 2 * argc;
         }
-        return (instrs, idx, strings);
+        return (instrs.ToArray(), strings);
     }
 }

@@ -11,7 +11,7 @@ using Ome.Engine.Vm;
 
 const string CommandList = "save-diff, save-info, run-lock, intake, omp, oms-compile, oms-append, oms-patch, oms-rebuild, oms-temps, "
                           + "oms-roundtrip, oms-decompile, oms-residue, catalog-scan, run, audio, gfx, picture, init-image, data-export, "
-                          + "script-index, play, "
+                          + "script-index, vm-bench, play, "
                           + "sweep, trace";
 // UTF-8 output while the program runs, and the console's own code page back at its end (modding from a release spec
 // §6.1). A command that throws an ArgumentException for a missing or wrong option exits 2 with its message (spec §6.2),
@@ -119,6 +119,9 @@ Script ScriptByName(string name) => provider.RequireByName(name);
 // script-index (game data export spec §8.2) indexes the selected install's scripts.
 if (command == "script-index")
     return ScriptIndexCommand.Run(args, selectedProfile.Profile.Id, catalog, assetStore, provider, table);
+
+// vm-bench times the interpreter over made-up loops and the profile's boot tables.
+if (command == "vm-bench") return VmBenchCommand.Run(selectedProfile.Profile, table, provider, engineBuild);
 
 // live2d-pose (live2d design §5) evaluates one of the install's Live2D models and prints the meshes it draws.
 if (command == "live2d-pose") return Live2DPoseCommand.Run(args, catalog, assetStore);
