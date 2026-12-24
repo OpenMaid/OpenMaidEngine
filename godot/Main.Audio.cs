@@ -257,11 +257,12 @@ public partial class Main : IAudioDevice
     // A wave that loops with no play range loops its whole data, as native's looping plays do (DirectSound's looping
     // buffer, XAudio2's whole buffer). Godot loops a wave between its loop points, and neither a file without loop
     // points nor a decoded xWMA track has any: both stay at 0, and Godot ends a looping play between 0 and 0 at once,
-    // in silence (封緘のグラセスタ's title track, an xWMA file). A wave whose file gave it loop points keeps them.
+    // in silence (封緘のグラセスタ's title track, an xWMA file). A wave whose file gave it loop points keeps them, its
+    // end no later than its last frame.
     private static void LoopWholeWave(AudioStreamWav wav)
     {
-        if (wav.LoopEnd > wav.LoopBegin) return;
-        SetWaveLoop(wav, (long)Math.Round(wav.GetLength() * wav.MixRate), 0, 0);
+        SetWaveLoop(wav, (long)Math.Round(wav.GetLength() * wav.MixRate), wav.LoopBegin,
+            Math.Max(0, wav.LoopEnd - wav.LoopBegin));
     }
 
     // Godot decodes the loop end itself. A forward loop needs two distinct frames.

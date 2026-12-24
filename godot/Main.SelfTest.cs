@@ -106,6 +106,20 @@ public partial class Main
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length - 1);
         ForgetAudioSound(2);
+        // A wave with loop points of its own (its smpl chunk) keeps them, an end at or past its frame count at its last.
+        foreach ((int fileEnd, int loopEnd) in new[] { (2, 2), (pcmData.Length, 3), (pcmData.Length + 5, 3) })
+        {
+            var sampler = new byte[60];
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(28, 4), 1);   // one loop, forward
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(44, 4), 1);
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(48, 4), fileEnd);
+            byte[] loopedWav = BuildSelfTestWave(("fmt ", pcmFormat), ("smpl", sampler), ("data", pcmData));
+            LoadAudioChannel(selfTestChannel, AudioBus.Music, new AudioClip("selftest.wav", loopedWav, AudioEncoding.Wave));
+            waveLoopsWholeOk &= _audioChannels[selfTestChannel].Stream is AudioStreamWav looped
+                                && (looped.LoopBegin, looped.LoopEnd) == (1, fileEnd);
+            PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+            waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (1, loopEnd);
+        }
         using var wave = new AudioStreamWav
         {
             MixRate = 1000, Format = AudioStreamWav.FormatEnum.Format8Bits, Data = pcmData,
