@@ -21,8 +21,12 @@ public sealed record LinkedCatalog(string ModId, int Selector, IReadOnlyList<Lin
 
     public uint PackedId(int record) => (uint)(Selector << 24) | (uint)record;
 
-    public (byte[] Catalog, byte[] Archive) Write(string appendMagic, string title)
-        => Sys4AppendCatalogWriter.Write(appendMagic, title, Selector, ArchiveFile,
+    /// <param name="appendMagic"><see cref="ModLinkBase.AppendMagic"/>.</param>
+    public (byte[] Catalog, byte[] Archive) Write(string? appendMagic, string title)
+        => Sys4AppendCatalogWriter.Write(
+            appendMagic ?? throw new InvalidDataException(
+                $"{ModId} adds scripts or assets, and this game's SYS generation has no append catalogs to hold them"),
+            title, Selector, ArchiveFile,
             Records.Select(record => new Sys4AppendCatalogWriter.File(record.CatalogName, record.Bytes)).ToList());
 }
 

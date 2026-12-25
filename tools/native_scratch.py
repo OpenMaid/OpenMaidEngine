@@ -63,7 +63,7 @@ def snapshot(root: Path) -> dict[str, list[int]]:
 
 def build(overlays: list[Path], replace: bool) -> int:
     install, scratch = install_root(), scratch_root()
-    if not (install / "SYS4INI.BIN").is_file():
+    if not paths.catalog_file(install).is_file():
         print(f"native_scratch: no install at {install}", file=sys.stderr)
         return 1
     if scratch.exists():

@@ -136,7 +136,7 @@ public sealed class CommandInputs
                 + "profile's folder), or --game-root DIR (an install, with --game ID)");
         string sys4Ini = InstallFileNames.CatalogPath(gameRoot);
         if (!File.Exists(sys4Ini))
-            throw new CommandUsageException($"{gameRoot} holds no {InstallFileNames.CatalogName}: it is not a game's install");
+            throw new CommandUsageException($"{gameRoot} holds no {SysGeneration.CatalogFiles}: it is not a game's install");
 
         GameCatalogIdentity identity = GameCatalogIdentity.ReadSys4IniHeader(sys4Ini);
         SelectedGameProfile selected = GameProfileSelection.Resolve(args, identity);

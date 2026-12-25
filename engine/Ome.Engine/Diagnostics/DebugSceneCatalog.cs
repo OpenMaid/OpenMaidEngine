@@ -42,6 +42,7 @@ public static partial class DebugSceneCatalog
                     item.Asset.RawIndex,
                     Classify(logicalName),
                     !logicalName.Equals("SYSTEM4.BIN", StringComparison.OrdinalIgnoreCase)
+                        && !logicalName.Equals("SYSTEM3.BIN", StringComparison.OrdinalIgnoreCase)
                         && !logicalName.Equals("TITLE.BIN", StringComparison.OrdinalIgnoreCase));
             })
             .OrderBy(entry => KindRank(entry.Kind))

@@ -391,7 +391,7 @@ public sealed class ModSelectorTests : IDisposable
         ModLinkBase linkBase = SyntheticBase() with
         {
             CatalogTitle = installed.Title,
-            AppendMagic = ("S4AC" + installed.Magic[4..]).PadRight(8)[..8],
+            AppendMagic = installed.AppendMagic,
         };
         ModStackResult prepared = ModStack.Prepare(linkBase, [app, library], [], mods);
         Assert.True(prepared.Succeeded, prepared.Report.Render());

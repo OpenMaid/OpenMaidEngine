@@ -81,7 +81,7 @@ public sealed class ProfileTrustTests : IDisposable
         entry = ProfileStore.Find(List(settings), "theirs")!;
         Assert.False(entry.NeedsReview);
         ProfileCheckResult result = ProfileChecks.Run(entry, Options);
-        Assert.EndsWith("holds no SYS4INI.BIN; locate the install", result[ProfileCheckKind.Install].Message);
+        Assert.EndsWith("holds no SYS4INI.BIN or SYS3INI.BIN; locate the install", result[ProfileCheckKind.Install].Message);
 
         // A root the launcher makes elsewhere is its own, and needs no review.
         ProfileDocument document = ProfileDocument.New(null, "kamidori", install, null, _home);

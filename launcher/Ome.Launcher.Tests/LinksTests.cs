@@ -69,17 +69,17 @@ public sealed class LinksTests : IDisposable
         // And a game still being added (below P3), as a built-in game may be too.
         var adding = new GameProfileManifest(
             "adding", "追加中のゲーム", [new GameCatalogIdentity("S4IC498", "追加中のゲーム")], kamidori.ScriptRevisions,
-            kamidori.SysFrontendId, kamidori.EngineBuildId, kamidori.EngineAbiId, kamidori.NaturalBootScript,
+            kamidori.SysGenerationId, kamidori.EngineBuildId, kamidori.EngineAbiId, kamidori.NaturalBootScript,
             kamidori.MetadataReferences, kamidori.Persistence,
             support: new GameSupport(PlayLevel.Boots, ModdingLevel.None));
         // And a playable game whose profile has no art entry, which every playable built-in game has.
         var artless = new GameProfileManifest(
             "artless", "アートのないゲーム", [new GameCatalogIdentity("S4IC497", "アートのないゲーム")], kamidori.ScriptRevisions,
-            kamidori.SysFrontendId, kamidori.EngineBuildId, kamidori.EngineAbiId, kamidori.NaturalBootScript,
+            kamidori.SysGenerationId, kamidori.EngineBuildId, kamidori.EngineAbiId, kamidori.NaturalBootScript,
             kamidori.MetadataReferences, kamidori.Persistence);
         return new GameProfileRegistry(GameProfileRegistry.BuiltIn.Profiles.Where(game => game.Id != "kamidori").Append(
             new GameProfileManifest(kamidori.Id, kamidori.DisplayTitle, kamidori.CatalogIdentities, kamidori.ScriptRevisions,
-                                    kamidori.SysFrontendId, kamidori.EngineBuildId, kamidori.EngineAbiId,
+                                    kamidori.SysGenerationId, kamidori.EngineBuildId, kamidori.EngineAbiId,
                                     kamidori.NaturalBootScript, kamidori.MetadataReferences, kamidori.Persistence,
                                     kamidori.DirectSceneDiagnostics, kamidori.DebugSceneLaunch, art)).Append(adding)
             .Append(artless));

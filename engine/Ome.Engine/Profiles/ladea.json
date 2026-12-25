@@ -8,7 +8,7 @@
     }
   ],
   "scriptRevisions": ["SYS4445"],
-  "sysFrontendId": "SYS4",
+  "sysGenerationId": "SYS4",
   "engineBuild": "4.45D",
   "engineAbiId": "SYS4445",
   "naturalBootScript": "SYSTEM4.BIN",

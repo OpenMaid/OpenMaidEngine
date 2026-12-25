@@ -70,6 +70,7 @@ public class OpcodeFlowTests
     {
         var bytes = new byte[0x3C + body.Length * 4];
         System.Text.Encoding.ASCII.GetBytes("SYS4422 ").CopyTo(bytes, 0);
+        BitConverter.GetBytes(0x1C).CopyTo(bytes, 8 + 6 * 4);
         BitConverter.GetBytes(body.Length).CopyTo(bytes, 8 + 8 * 4);
         for (int i = 0; i < body.Length; i++) BitConverter.GetBytes(body[i]).CopyTo(bytes, 0x3C + i * 4);
         return Sys4Loader.Parse(bytes, t, name);

@@ -44,8 +44,11 @@ public sealed record ModLinkBase
     public bool LuaDev { get; init; }
     /// <summary>The base catalog's title, which every append catalog repeats (AGE mounts only its own game's).</summary>
     public string CatalogTitle { get; init; } = "";
-    /// <summary>The append magic of the base catalog family, such as <c>"S4AC422 "</c>.</summary>
-    public string AppendMagic { get; init; } = "S4AC422 ";
+    /// <summary>The base catalog's file name, for messages.</summary>
+    public string CatalogFile { get; init; } = SysGeneration.Sys4.CatalogFile;
+    /// <summary>The append magic of the base catalog family, such as <c>"S4AC422 "</c>, or null when the game's
+    /// generation has no append catalogs: a mod cannot add records to such a game.</summary>
+    public string? AppendMagic { get; init; } = "S4AC422 ";
     /// <summary>The selectors the install's own <c>*.AAI</c> catalogs use; mods never receive them.</summary>
     public IReadOnlySet<int> InstallSelectors { get; init; } = new HashSet<int>();
     /// <summary>Whether the base catalog, or an append catalog the install mounts, has a real (non-placeholder)
@@ -159,7 +162,8 @@ public sealed record ModLinkBase
             Toolchain = toolchain,
             ToolchainError = toolchainError,
             CatalogTitle = catalog.Title,
-            AppendMagic = ("S4AC" + catalog.Magic[4..]).PadRight(8)[..8],
+            CatalogFile = catalog.SysGeneration.CatalogFile,
+            AppendMagic = catalog.AppendMagic,
             InstallSelectors = catalog.AppendPacks.Keys.ToHashSet(),
             HasAsset = name => catalog.ResolveMountedName(name) is { IsPlaceholder: false },
             ToolchainStamp = string.Join("\n", stamp),

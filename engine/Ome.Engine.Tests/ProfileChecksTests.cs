@@ -187,7 +187,7 @@ public sealed class ProfileChecksTests : IDisposable
         Assert.False(result.CanPlay);
         Assert.False(result.Running);
         Assert.Equal(CheckStatus.Failed, result[ProfileCheckKind.Install].Status);
-        Assert.EndsWith("holds no SYS4INI.BIN; locate the install", result[ProfileCheckKind.Install].Message);
+        Assert.EndsWith("holds no SYS4INI.BIN or SYS3INI.BIN; locate the install", result[ProfileCheckKind.Install].Message);
         Assert.Equal(CheckStatus.NotRun, result[ProfileCheckKind.Fingerprint].Status);
         Assert.Equal(CheckStatus.NotRun, result[ProfileCheckKind.Link].Status);
         Assert.Equal(CheckStatus.Passed, result[ProfileCheckKind.Root].Status);

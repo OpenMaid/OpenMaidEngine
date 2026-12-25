@@ -15,10 +15,8 @@ public static class InstallAssetComparer
         ".AGF", ".BMP", ".PNG", ".JPG", ".JPEG",
     };
 
-    private static readonly HashSet<string> InstallFiles = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "SYS4INI.BIN",
-    };
+    private static readonly HashSet<string> InstallFiles =
+        new(SysGeneration.All.Select(generation => generation.CatalogFile), StringComparer.OrdinalIgnoreCase);
 
     public static AssetCounts Compare(Sys4AssetCatalog baseCatalog, Sys4AssetStore baseStore, string baseRoot,
                                       Sys4AssetCatalog translatedCatalog, Sys4AssetStore translatedStore,

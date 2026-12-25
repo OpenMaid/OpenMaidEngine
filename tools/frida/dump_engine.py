@@ -111,7 +111,7 @@ def sha256_file(path: Path) -> str:
 def read_catalog_identity(path: Path) -> dict[str, str]:
     header = path.read_bytes()[:264]
     if len(header) < 264:
-        raise ValueError(f"{path}: SYS4INI header is truncated")
+        raise ValueError(f"{path}: catalog header is truncated")
 
     def cstring(data: bytes) -> str:
         return data.split(b"\0", 1)[0].decode("cp932", errors="replace").rstrip(" ")
@@ -128,10 +128,10 @@ def profile_provenance() -> dict[str, object]:
     executable = paths.AGE_EXE
     if not executable.is_file():
         raise ValueError(f"selected profile executable does not exist: {executable}")
-    identity = read_catalog_identity(paths.GAME_DIR / "SYS4INI.BIN")
+    identity = read_catalog_identity(paths.CONTEXT.sys4ini)
     return {
         "profile_id": paths.CONTEXT.profile_id,
-        "sys_frontend_id": profile["sysFrontendId"],
+        "sys_generation_id": profile["sysGenerationId"],
         "engine_abi_id": profile["engineAbiId"],
         **identity,
         "game_root": str(paths.GAME_DIR),
@@ -192,14 +192,14 @@ def spawn_sandboxed(exe: Path, sandbox: Path):
 
 
 def reference_provenance(reference_id: str) -> dict[str, object]:
-    """Provenance of a reference-only install: no profile, so no frontend or ABI id."""
+    """Provenance of a reference-only install: no profile, so no generation or ABI id."""
     install = paths.reference_install(reference_id)
     executable = install / "AGE.EXE"
     if not executable.is_file():
         raise ValueError(f"reference install executable does not exist: {executable}")
     return {
         "reference_id": reference_id,
-        **read_catalog_identity(install / "SYS4INI.BIN"),
+        **read_catalog_identity(paths.catalog_file(install)),
         "game_root": str(install),
         "packed_executable": {
             "name": executable.name,

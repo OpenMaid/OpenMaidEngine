@@ -68,7 +68,7 @@ public sealed class ArtStoreTests : IDisposable
                                       new GameArtSource("https://art.test/cover.png", Sha(Cover)));
         return new GameProfileRegistry(GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.Id != Game).Append(
             new GameProfileManifest(kamidori.Id, kamidori.DisplayTitle, kamidori.CatalogIdentities, kamidori.ScriptRevisions,
-                                    kamidori.SysFrontendId, kamidori.EngineBuildId, kamidori.EngineAbiId,
+                                    kamidori.SysGenerationId, kamidori.EngineBuildId, kamidori.EngineAbiId,
                                     kamidori.NaturalBootScript, kamidori.MetadataReferences, kamidori.Persistence,
                                     kamidori.DirectSceneDiagnostics, kamidori.DebugSceneLaunch, art)));
     }

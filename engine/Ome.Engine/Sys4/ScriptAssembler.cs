@@ -13,7 +13,6 @@ namespace Ome.Engine.Sys4;
 public static class ScriptAssembler
 {
     private const int HeaderSize = 0x3C, NumFields = 13, StringArgType = 2;
-    private const string Family = "SYS4";
     private static readonly Encoding Cp932 = Sys4TextEncoding.Replacing;
 
     /// <summary>A script of <paramref name="table"/>'s ABI, parsed with that table.</summary>
@@ -21,14 +20,17 @@ public static class ScriptAssembler
                                   IReadOnlyList<(int Op, Operand[] Args)> instrs, IReadOnlyList<string> strings)
         => Sys4Loader.Parse(AssembleBytes(instrs, strings, table.AbiId), table, name);
 
-    /// <param name="abiId">The script ABI the header's magic names, as the compiler writes it (OmsCanonical): a SYS4
-    /// ABI such as <c>SYS4433</c>. A table of no script ABI (the opcode catalog, a test's own table) gets the bare
-    /// family magic <c>SYS4</c>.</param>
+    /// <param name="abiId">The script ABI the header's magic names, as the compiler writes it (OmsCanonical): an ABI
+    /// such as <c>SYS4433</c>. A table of no script ABI (the opcode catalog, a test's own table) gets the bare family magic
+    /// <c>SYS4</c>.</param>
+    /// <param name="localCallTable">Whether the header has the third table, T3; AGE 0.87D's scripts lack it. It is empty
+    /// here either way.</param>
     public static byte[] AssembleBytes(IReadOnlyList<(int Op, Operand[] Args)> instrs, IReadOnlyList<string> strings,
-                                       string abiId)
+                                       string abiId, bool localCallTable = true)
     {
         ArgumentNullException.ThrowIfNull(abiId);
-        string magic = abiId.StartsWith(Family, StringComparison.Ordinal) && abiId.Length <= 8 ? abiId : Family;
+        string magic = SysGeneration.All.Any(generation => abiId.StartsWith(generation.ScriptFamily, StringComparison.Ordinal))
+                       && abiId.Length <= 8 ? abiId : SysGeneration.Sys4.ScriptFamily;
         int codeLen = 0;
         foreach (var ins in instrs) codeLen += 1 + 2 * ins.Args.Length;
         var messageOffsets = new List<uint>();
@@ -62,16 +64,18 @@ public static class ScriptAssembler
         body.AddRange(messageOffsets);
         body.AddRange(strDwords);
 
+        int headerSize = localCallTable ? HeaderSize : HeaderSize - 8;
         var fields = new int[NumFields];
+        fields[6] = headerSize - 0x20;             // F6 = bytes from itself to the body
         fields[7] = messageOffsets.Count;            // F7 = T1/read-message boundary count
         fields[8] = codeLen;                       // F8 = code end / T1 table start
         fields[10] = codeLen + messageOffsets.Count;
         fields[12] = codeLen + messageOffsets.Count;
 
-        var bytes = new byte[HeaderSize + body.Count * 4];
+        var bytes = new byte[headerSize + body.Count * 4];
         Encoding.ASCII.GetBytes(magic.PadRight(8)).CopyTo(bytes, 0);
-        for (int k = 0; k < NumFields; k++) BitConverter.GetBytes(fields[k]).CopyTo(bytes, 8 + k * 4);
-        for (int i = 0; i < body.Count; i++) BitConverter.GetBytes(body[i]).CopyTo(bytes, HeaderSize + i * 4);
+        for (int k = 0; k < (headerSize - 8) / 4; k++) BitConverter.GetBytes(fields[k]).CopyTo(bytes, 8 + k * 4);
+        for (int i = 0; i < body.Count; i++) BitConverter.GetBytes(body[i]).CopyTo(bytes, headerSize + i * 4);
         return bytes;
     }
 

@@ -11,7 +11,7 @@ using Ome.Engine.Vm;
 /// <c>Ome.Cli intake --game-root INSTALL [--compare [NAME=]INSTALL …] [--output REPORT.json]</c>: a first look at an
 /// install that has no profile yet (docs/adding-a-game.md, step 1; usage: docs/tools-reference.md). It needs no
 /// profile, engine build or ABI snapshot: scripts decode with the whole opcode catalog. Exit 0 when the install is of
-/// a SYS generation the engine already runs, 1 when a check fails, 2 on a usage error.
+/// a SYS generation the engine reads, 1 when a check fails, 2 on a usage error.
 /// </summary>
 internal static class IntakeCommand
 {
@@ -111,6 +111,9 @@ internal static class IntakeCommand
                               + List(report.Appends.Select(append => append.Problem == null
                                   ? $"{append.File} (selector {append.Selector}, {N(append.Entries)} entries)"
                                   : $"{append.File} DOES NOT MOUNT: {append.Problem}")));
+            if (report.WithoutFile.Count > 0)
+                Console.WriteLine($"  names no archive holds a file for: {report.WithoutFile.Count} "
+                                  + $"({string.Join(", ", report.WithoutFile.Take(5))}{(report.WithoutFile.Count > 5 ? ", …" : "")})");
             if (report.TrailerProblem != null)
                 Console.WriteLine($"  catalog trailer: {report.TrailerProblem}: {report.UnreadTrailerHex} "
                                   + $"\"{report.UnreadTrailerText}\"");
@@ -144,6 +147,6 @@ internal static class IntakeCommand
                               + (report.UsedByNoProfile.Count > 0 ? $" ({string.Join(", ", report.UsedByNoProfile)})" : ""));
         foreach (IntakeCheck check in report.Checks)
             Console.WriteLine($"  [{(check.Passed ? "pass" : "FAIL")}] {check.Name}: {check.Detail}");
-        Console.WriteLine($"  same SYS generation: {(report.SameGeneration ? "yes" : "NO")}");
+        Console.WriteLine($"  a SYS generation the engine reads: {(report.SameGeneration ? "yes" : "NO")}");
     }
 }

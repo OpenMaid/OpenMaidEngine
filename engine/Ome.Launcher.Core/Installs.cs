@@ -50,7 +50,6 @@ public sealed record KnownInstall(string Root, string Game, IReadOnlyList<string
 public static class Installs
 {
     public const string CatalogFile = "SYS4INI.BIN";
-    private const string AgeCatalogMagic = "S4IC";
 
     private static readonly EnumerationOptions Entries = new()
     {
@@ -66,7 +65,7 @@ public static class Installs
     {
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         string path = InstallFileNames.CatalogPath(root);
-        if (!File.Exists(path)) return new InstallRecognition(root, InstallKind.NotAnInstall, $"{root} holds no {CatalogFile}");
+        if (!File.Exists(path)) return new InstallRecognition(root, InstallKind.NotAnInstall, $"{root} holds no {SysGeneration.CatalogFiles}");
         GameCatalogIdentity identity;
         try
         {
@@ -77,7 +76,7 @@ public static class Installs
         {
             return new InstallRecognition(root, InstallKind.NotAnInstall, $"{path}: {error.Message}");
         }
-        if (!identity.CatalogRevision.StartsWith(AgeCatalogMagic, StringComparison.Ordinal))
+        if (!SysGeneration.All.Any(generation => identity.CatalogRevision.StartsWith(generation.CatalogMagic, StringComparison.Ordinal)))
             return new InstallRecognition(root, InstallKind.NotAnInstall,
                                           $"{path} is not an AGE catalog (it starts with '{identity.CatalogRevision}')");
         GameProfileManifest? game = games.Profiles.FirstOrDefault(profile => profile.Matches(identity));

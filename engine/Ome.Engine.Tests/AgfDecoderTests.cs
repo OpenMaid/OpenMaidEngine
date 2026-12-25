@@ -35,6 +35,33 @@ public class AgfDecoderTests
         }, image.Pixels);
     }
 
+    /// <summary>A section starts with its expanded size, a second one and its stored size. In seven of めいどいんばに～'s
+    /// pictures the second is smaller than the first and the bytes are stored as they are.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASectionsSizeIsItsFirstFieldAndNotItsSecond(bool compress)
+    {
+        byte[] bottomUp = [30, 20, 10, 0, 60, 50, 40, 0];
+        byte[] agf = BuildAgf(2, 2, 1, 32, null, bottomUp, alpha: [7, 9], compressPixels: compress, compressAlpha: compress,
+                              secondSize: 1);
+        Assert.Equal(new byte[] { 10, 20, 30, 7, 40, 50, 60, 9 }, AgfDecoder.Decode(agf).Pixels);
+    }
+
+    [Fact]
+    public void DecodesOneBitPaletteMostSignificantBitFirstWithBottomUpStride()
+    {
+        // Ten pixels take two bytes of each four-byte row; the unused bits are set, and must not be read.
+        byte[] palette = Palette(2, (1, 2, 3), (4, 5, 6));
+        byte[] bottomUp = [0b0000_0001, 0b0111_1111, 0, 0, 0b1010_0000, 0b1011_1111, 0, 0];
+        RgbaImage image = AgfDecoder.Decode(BuildAgf(1, 10, 2, 1, palette, bottomUp));
+
+        Assert.Equal((10, 2), (image.Width, image.Height));
+        int[] indices = Enumerable.Range(0, 20).Select(pixel => image.Pixels[pixel * 4] == 4 ? 1 : 0).ToArray();
+        Assert.Equal([1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1], indices);
+        Assert.Equal(new byte[] { 4, 5, 6, 255, 1, 2, 3, 255 }, image.Pixels[..8]);
+    }
+
     [Fact]
     public void DecodesTruecolorAndDefaultsMissingAlphaToOpaque()
     {
@@ -293,7 +320,7 @@ public class AgfDecoderTests
 
     private static byte[] BuildAgf(int type, int width, int height, int bpp, byte[]? palette, byte[] pixels,
                                    byte[]? alpha = null, bool compressInfo = false,
-                                   bool compressPixels = false, bool compressAlpha = false)
+                                   bool compressPixels = false, bool compressAlpha = false, int? secondSize = null)
     {
         var info = new byte[0x38 + (palette?.Length ?? 0)];
         Put32(info, 0x14, width); Put32(info, 0x18, height); Put16(info, 0x1c, 1); Put16(info, 0x1e, bpp);
@@ -308,11 +335,11 @@ public class AgfDecoderTests
         Put32(file, 0x0c, info.Length); Put32(file, 0x14, packedInfo.Length);
         packedInfo.CopyTo(file, 0x18);
         int p = 0x18 + packedInfo.Length;
-        Put32(file, p + 4, pixels.Length); Put32(file, p + 8, packedPixels.Length);
+        Put32(file, p, pixels.Length); Put32(file, p + 4, secondSize ?? pixels.Length); Put32(file, p + 8, packedPixels.Length);
         packedPixels.CopyTo(file, p + 12); p += 12 + packedPixels.Length;
         if (alpha != null)
         {
-            "ACIF"u8.CopyTo(file.AsSpan(p)); Put32(file, p + 0x1c, alpha.Length);
+            "ACIF"u8.CopyTo(file.AsSpan(p)); Put32(file, p + 0x18, alpha.Length); Put32(file, p + 0x1c, secondSize ?? alpha.Length);
             Put32(file, p + 0x20, packedAlpha!.Length); packedAlpha.CopyTo(file, p + 0x24);
         }
         return file;

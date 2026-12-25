@@ -38,6 +38,16 @@ class ToolContextTests(unittest.TestCase):
             self.assertEqual((root / "extract").resolve(), context.extracted_root)
             self.assertEqual(paths.REPO / "build/games/kamidori", context.game_build)
 
+    def test_the_catalog_is_whichever_generations_the_root_holds(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            context = paths.ToolContext.resolve("himegari", root, root, {})
+            self.assertEqual(root / "SYS4INI.BIN", context.sys4ini)   # none: where SYS4's would be
+            (root / "SYS3INI.BIN").write_bytes(b"S3IC")
+            self.assertEqual(root / "SYS3INI.BIN", context.sys4ini)
+            (root / "SYS4INI.BIN").write_bytes(b"S4IC")
+            self.assertEqual(root / "SYS4INI.BIN", context.sys4ini)
+
     def test_unknown_game_is_rejected_before_path_use(self) -> None:
         with self.assertRaisesRegex(ValueError, "unknown game 'not-a-game'; available games: "):
             paths.ToolContext.resolve("not-a-game", environ={})

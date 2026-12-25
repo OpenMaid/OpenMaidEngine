@@ -9,7 +9,7 @@ public enum GameRootSource
 
 /// <summary>
 /// Resolves the installed game's root independently of repository/development paths.
-/// A valid root is anchored by the game's authoritative SYS4INI catalog.
+/// A valid root is anchored by the game's authoritative catalog (<see cref="SysGeneration.CatalogFile"/>).
 /// </summary>
 public readonly record struct GameRootSelection(string Root, GameRootSource Source)
 {
@@ -61,7 +61,7 @@ public readonly record struct GameRootSelection(string Root, GameRootSource Sour
 
         string searched = string.Join(", ", candidates.Select(candidate => $"'{candidate.Root}'"));
         throw new ArgumentException(
-            $"game root not found: SYS4INI.BIN was not present in {searched}; " +
+            $"game root not found: {SysGeneration.CatalogFiles} was not present in {searched}; " +
             $"pass {OptionName} <directory>");
     }
 
@@ -83,7 +83,7 @@ public readonly record struct GameRootSelection(string Root, GameRootSource Sour
     {
         if (!InstallFileNames.HasCatalog(root))
             throw new ArgumentException(
-                $"{description} does not contain SYS4INI.BIN (resolved to '{root}')");
+                $"{description} does not contain {SysGeneration.CatalogFiles} (resolved to '{root}')");
     }
 
     private static bool SamePath(string left, string right)

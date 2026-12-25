@@ -115,7 +115,8 @@ class ToolContext:
 
     @property
     def sys4ini(self) -> Path:
-        return self.game_root / "SYS4INI.BIN"
+        """The install's catalog, whichever SYS generation it is of (catalog_file)."""
+        return catalog_file(self.game_root)
 
     @property
     def age_exe(self) -> Path:
@@ -161,6 +162,15 @@ class ToolContext:
             Path(selected_game_root).expanduser().resolve(strict=False),
             Path(selected_extracted_root).expanduser().resolve(strict=False),
         )
+
+
+# The catalog of each SYS generation, in the order they are looked for (the runtime's SysGeneration.All).
+CATALOG_FILES = ("SYS4INI.BIN", "SYS3INI.BIN")
+
+
+def catalog_file(root: Path) -> Path:
+    """The catalog in an install's root: the first generation's that is there, else where SYS4's would be."""
+    return next((root / name for name in CATALOG_FILES if (root / name).is_file()), root / CATALOG_FILES[0])
 
 
 PROFILE_OPTION = "--profile"

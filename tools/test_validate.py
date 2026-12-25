@@ -52,6 +52,8 @@ class EnvironmentResolutionTests(unittest.TestCase):
                 validate.resolve_game_root(root)
             (root / "SYS4INI.BIN").write_bytes(b"SYS4")
             self.assertEqual(root.resolve(), validate.resolve_game_root(root))
+            (root / "SYS4INI.BIN").rename(root / "SYS3INI.BIN")   # the generation before it
+            self.assertEqual(root.resolve(), validate.resolve_game_root(root))
 
     def test_selected_game_root_is_the_contexts_not_ome_game_root(self) -> None:
         # paths.py consumed --game-root into the context; OME_GAME_ROOT naming another install must not win.

@@ -145,8 +145,8 @@ def resolve_game_root(root: Path) -> Path:
     if not candidate.is_dir():
         raise ValueError(f"game root not found: {candidate}")
     resolved = candidate.resolve()
-    if not (resolved / "SYS4INI.BIN").is_file():
-        raise ValueError(f"game root does not contain SYS4INI.BIN: {resolved}")
+    if not paths.catalog_file(resolved).is_file():
+        raise ValueError(f"game root does not contain {' or '.join(paths.CATALOG_FILES)}: {resolved}")
     return resolved
 
 
@@ -883,7 +883,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     # --help only, and validation reads the context, never these values.
     parser.add_argument("--game", dest="game", default=paths.CONTEXT.profile_id,
                         help="game id (common tool-context option)")
-    parser.add_argument("--game-root", help="AGE install containing SYS4INI.BIN (common tool-context option)")
+    parser.add_argument("--game-root", help="AGE install containing its catalog (common tool-context option)")
     parser.add_argument("--extracted-root", help="optional extracted DATA1..DATA5 root")
     parser.add_argument("--verbose", action="store_true", help="stream successful gate output")
     parser.add_argument("--fail-fast", action="store_true", help="stop after the first failed gate")

@@ -9,7 +9,8 @@ install layout come before Arterial, the other tooling gaps as Arterial meets th
 This is the checklist for bringing a game into OME, and the levels that say how far a game has come. It assumes the
 game's SYS generation is one the engine already runs, which today means SYS4. §2 says how to tell. The first game of
 another generation (SYS3, SYS5) needs a design of its own before these steps apply.
-SYS3's is `superpowers/specs/2026-12-25-sys3-design.md`, a draft; its §7 says how these steps change for its first game.
+SYS3's is `superpowers/specs/2026-12-25-sys3-design.md`; its §7 says how these steps change for its first game. The engine
+reads SYS3's files, and no SYS3 game runs yet.
 
 The engine part of the work (dump, compare, triage, declare the build) is the engine layering spec's §7.8
 (`superpowers/specs/2026-11-12-engine-layering-design.md`). This document puts it in order with everything else a
@@ -64,7 +65,8 @@ on native and the port alike, which is P4.
 **Is it the same SYS generation?** Three checks, each read-only. `Ome.Cli intake --game-root <install>` runs the
 first two on an install that has no profile yet, and exits 0 when they pass (`tools-reference.md`, "Engine"):
 
-- the catalog signature is `S4IC…` and the scripts' magic is `SYS4…`, with the 60-byte header;
+- the catalog signature and the scripts' magic are one generation's (`S4IC…` and `SYS4…`, or `S3IC…` and `SYS3…`), with
+  a header of two or three tables;
 - every script decodes with the whole opcode catalog: no opcode outside it, no unknown operand type;
 - the dispatch-table finder locates the context constructor in the dump (step 2).
 

@@ -91,6 +91,12 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                             `DATA1.ALF` to `DATA5.ALF` and the four appends (`APPEND01.AAI` to
 │                                             `APPEND03.AAI` and `APPEND11.AAI`; `APPEND03.AAI`'s records are in
 │                                             `APPEND03_01.ALF` and `APPEND03_02.ALF`). Its `AGE.EXE` is not packed.
+│   ├── maidinbunny/                          めいどいんばに～ (AGE 0.87D of 2000, catalog `S3IC087`), the first SYS3
+│   │                                         game, with no profile yet (docs/superpowers/specs/2026-12-25-sys3-design.md).
+│   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
+│   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
+│   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), a second SYS3 install to check the
+│   │                                         file readers against, and meant to be the next SYS3 game.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

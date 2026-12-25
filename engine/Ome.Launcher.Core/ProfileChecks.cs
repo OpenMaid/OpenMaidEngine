@@ -1,4 +1,5 @@
 using Ome.Engine.Profiles;
+using Ome.Engine.Sys4;
 using Ome.Mods.Launch;
 using Ome.Mods.Linking;
 using Ome.Engine.Frontend.Shell;
@@ -135,7 +136,7 @@ public static class ProfileChecks
                 : "the catalog is the one the profile accepted");
         else
             Add(ProfileCheckKind.Fingerprint, CheckStatus.Warning,
-                $"the install's SYS4INI.BIN changed since the profile accepted it ({recorded} is recorded, "
+                $"the install's {Path.GetFileName(InstallFileNames.CatalogPath(install.Root))} changed since the profile accepted it ({recorded} is recorded, "
                 + $"{install.Fingerprint} is installed); accept the install as it is now");
 
         bool held = RunLock.IsHeld(profile.Root, out string? lockProblem);

@@ -211,7 +211,7 @@ public static class RunResolver
     };
 
     /// <summary>The strict identity check of a profile file (launcher spec §5.2): the game must exist and match the
-    /// install's <c>SYS4INI.BIN</c> header. A recorded fingerprint that differs is a warning.</summary>
+    /// install's catalog header. A recorded fingerprint that differs is a warning.</summary>
     private static void CheckInstall(ProfileFile file, GameProfileRegistry registry, List<string> warnings)
     {
         GameProfileManifest game = registry.Find(file.Game)
@@ -227,7 +227,7 @@ public static class RunResolver
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             throw new RunResolutionException(
-                $"{file.Path}: install.root: {file.Install.Root} holds no readable SYS4INI.BIN ({error.Message})", error);
+                $"{file.Path}: install.root: {file.Install.Root} holds no readable {SysGeneration.CatalogFiles} ({error.Message})", error);
         }
         GameCatalogIdentity detected;
         try
@@ -244,7 +244,7 @@ public static class RunResolver
                 + $"({string.Join(" or ", game.CatalogIdentities.Select(value => value.Display))})");
         if (file.Install.Fingerprint is { } recorded && OmsPatchPlan.FingerprintOf(catalog) is var actual
             && actual != recorded)
-            warnings.Add($"{file.Path}: install.fingerprint {recorded} differs from the install's SYS4INI.BIN "
+            warnings.Add($"{file.Path}: install.fingerprint {recorded} differs from the install's {Path.GetFileName(sys4Ini)} "
                          + $"({actual}): its catalog changed since the profile accepted it");
     }
 }

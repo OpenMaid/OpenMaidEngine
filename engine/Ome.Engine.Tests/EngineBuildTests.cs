@@ -263,10 +263,10 @@ public sealed class EngineBuildTests
     {
         GameProfileManifest himegari = GameProfileRegistry.BuiltIn.Find("himegari")!;
         var wrongAbi = new GameProfileManifest(
-            "wrong-abi", "wrong", himegari.CatalogIdentities, himegari.ScriptRevisions, himegari.SysFrontendId,
+            "wrong-abi", "wrong", himegari.CatalogIdentities, himegari.ScriptRevisions, himegari.SysGenerationId,
             "4.24J", "SYS4433", himegari.NaturalBootScript, null, himegari.Persistence);
         var unknown = new GameProfileManifest(
-            "unknown-build", "unknown", himegari.CatalogIdentities, himegari.ScriptRevisions, himegari.SysFrontendId,
+            "unknown-build", "unknown", himegari.CatalogIdentities, himegari.ScriptRevisions, himegari.SysGenerationId,
             "9.99Z", "SYS4422", himegari.NaturalBootScript, null, himegari.Persistence);
 
         Assert.Contains("runs 'SYS4422'",
@@ -285,7 +285,8 @@ public sealed class EngineBuildTests
     public void AnUnsupportedNumberedGfxRecordSizeIsRejected()
         => Assert.Throws<ArgumentException>(() => new SaveRules("424J", 0x2d0));
 
-    // Spec §7.6: the backstop. What reads a script ABI id or an engine build id; everything else takes rules.
+    // Spec §7.6: the backstop. What reads a script ABI id, an engine build id or a SYS generation; everything else takes
+    // rules.
     private static readonly string[] AllowedReaders =
     [
         // The builds themselves.
@@ -300,6 +301,10 @@ public sealed class EngineBuildTests
         "engine/Ome.Mods/Linking/ModLinkBase.cs",
         "engine/Ome.Mods/Linking/ModCatalogBuilder.cs",
         "engine/Ome.Engine/Sys4/ScriptAssembler.cs",
+        // The readers of a generation's files (SYS3 design §4).
+        "engine/Ome.Engine/Sys4/SysGeneration.cs",
+        "engine/Ome.Engine/Sys4/InstallFileNames.cs",
+        "engine/Ome.Engine/Sys4/Sys4AssetCatalog.cs",
         // Composition: the Godot front end and the command-line tools put the engine together (Ome.Commands, the
         // commands OME-Tool and Ome.Cli share, among them), and the launcher's link check links as Ome.Cli does
         // (launcher spec §5.9).
@@ -317,12 +322,13 @@ public sealed class EngineBuildTests
     ];
 
     private static readonly Regex IdRead = new(
-        @"\.AbiId\b|\bEngineAbiId\b|\bEngineBuildId\b|""SYS4\d{3}|""\d\.\d\d[A-Z]""|\b\w*[Bb]uild\.Id\b"
-        + @"|\bEngineBuilds\.(?:Find|ForProfile|All|Age\w+)\b|\bIsSys44\d\d\b",
+        @"\.AbiId\b|\bEngineAbiId\b|\bEngineBuildId\b|""SYS\d{4}|""\d\.\d\d[A-Z]""|\b\w*[Bb]uild\.Id\b"
+        + @"|\bEngineBuilds\.(?:Find|ForProfile|All|Age\w+)\b|\bIsSys44\d\d\b"
+        + @"|\bSysGenerationId\b|\bSysGeneration\.Sys\d\b|\.SysGeneration\b",
         RegexOptions.Compiled);
 
     [Fact]
-    public void NothingBelowCompositionReadsAnAbiOrBuildId()
+    public void NothingBelowCompositionReadsAnAbiABuildOrAGeneration()
     {
         var offenders = new List<string>();
         int files = 0;

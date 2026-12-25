@@ -116,8 +116,9 @@ function Resolve-ConfiguredGameRoot {
         throw "Game root not found: $configured. Pass -GameRoot or set OME_GAME_ROOT."
     }
     $resolved = (Resolve-Path -LiteralPath $configured).Path
-    if (-not (Test-Path -LiteralPath (Join-Path $resolved 'SYS4INI.BIN') -PathType Leaf)) {
-        throw "Game root does not contain SYS4INI.BIN: $resolved"
+    $catalogs = @('SYS4INI.BIN', 'SYS3INI.BIN')
+    if (-not ($catalogs | Where-Object { Test-Path -LiteralPath (Join-Path $resolved $_) -PathType Leaf })) {
+        throw "Game root does not contain $($catalogs -join ' or '): $resolved"
     }
     return $resolved
 }

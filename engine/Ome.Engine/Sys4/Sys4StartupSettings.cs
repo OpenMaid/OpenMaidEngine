@@ -375,11 +375,13 @@ public readonly record struct Sys4LogicalCanvas(int Width, int Height)
     public int PixelCount => checked(Width * Height);
     public int RgbaByteCount => checked(PixelCount * 4);
 
-    public static Sys4LogicalCanvas FromSettings(Sys4StartupSettings settings)
+    /// <param name="headerWidth">The default screen of the catalog's header, which the settings override; 0 when there is
+    /// none.</param>
+    public static Sys4LogicalCanvas FromSettings(Sys4StartupSettings settings, int headerWidth = 0, int headerHeight = 0)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        int width = ReadDimension(settings, "SCREENX", DefaultWidth);
-        int height = ReadDimension(settings, "SCREENY", DefaultHeight);
+        int width = ReadDimension(settings, "SCREENX", headerWidth > 0 ? headerWidth : DefaultWidth);
+        int height = ReadDimension(settings, "SCREENY", headerHeight > 0 ? headerHeight : DefaultHeight);
         if (width > MaximumDimension || height > MaximumDimension)
             throw new InvalidDataException(
                 $"SYS4 logical canvas {width}x{height} exceeds maximum dimension {MaximumDimension}");

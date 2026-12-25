@@ -70,7 +70,7 @@ public sealed class InstallsTests : IDisposable
         GameProfileManifest template = GameProfileRegistry.BuiltIn.Find("kamidori")!;
         var adding = new GameProfileManifest(
             "adding", "追加中のゲーム", [new GameCatalogIdentity("S4IC498", "追加中のゲーム")], template.ScriptRevisions,
-            template.SysFrontendId, template.EngineBuildId, template.EngineAbiId, template.NaturalBootScript,
+            template.SysGenerationId, template.EngineBuildId, template.EngineAbiId, template.NaturalBootScript,
             template.MetadataReferences, template.Persistence,
             support: new GameSupport(PlayLevel.Boots, ModdingLevel.None));
         var registry = new GameProfileRegistry(GameProfileRegistry.BuiltIn.Profiles.Append(adding));
@@ -89,7 +89,7 @@ public sealed class InstallsTests : IDisposable
     [Fact]
     public void AFolderWithoutAnAgeCatalogIsNotAnInstall()
     {
-        Assert.Contains("holds no SYS4INI.BIN",
+        Assert.Contains("holds no SYS4INI.BIN or SYS3INI.BIN",
                         Installs.Recognize(_root, GameProfileRegistry.BuiltIn, NoRegistry).Problem);
         string truncated = Path.Combine(_root, "truncated");
         Directory.CreateDirectory(truncated);

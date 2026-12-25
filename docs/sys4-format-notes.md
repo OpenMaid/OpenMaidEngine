@@ -1205,7 +1205,8 @@ at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the s
   both sets, as SYS4 does;
 - the default screen is 640×480 at 16 bits, as in every SYS4 header read, and no setting overrides it;
 - 3,150 records: 1,551 `.BIN`, 1,515 `.AGF`, 63 `.WAV`, 19 `.DAT` and two others. 38 of them have offset `0xffffffff` and
-  size 0, the `.DAT` save files among them: names without a file in the archive;
+  size 0, the `.DAT` save files among them: names without a file in the
+  archive. 14 are scripts and 3 pictures, none of them loose in this install;
 - the music list between the directory and the settings is empty;
 - the settings are `REGROOTPATH`, `GAMEVERSION`, `SCREENWARNING`, `BITWARNING`, `NOSETMUSIC`, `CHECKVOLUME` (the disc's
   volume name), `CHECKFILENAME`, `COPYRIGHT`, `MENU_SAVE`, `MENU_MESWINA` and `MENU_RCLICK`.
@@ -1215,7 +1216,7 @@ at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the s
 | Field at `+0x20` | Header | Tables | Seen in |
 |---|---|---|---|
 | `0x14` | 52 bytes (`0x34`) | T1 and T2 | `SYS3087` |
-| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, every SYS4 script |
+| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), every SYS4 script |
 
 T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The local counts at `+0x8`,
 the instruction encoding, the inline strings and the inline arrays are SYS4's. With op `0x4` taking one operand instead of
@@ -1224,9 +1225,10 @@ the registry's counts.
 
 **Pictures.** An AGF section starts with three sizes: expanded, packed, stored. A section is stored raw when the first
 equals the third (0.87D `lzss_expand_or_copy@0x411860`). In seven of めいどいんばに～'s 1,512 pictures the packed size is
-smaller than the stored one, and the bytes are raw: the packed size is what compression would have needed. The port's
-`AgfDecoder` takes the packed size for the expanded one in the pixel section, and fails on those seven. One picture,
-`GSCR.AGF`, is 1 bit deep, and `INOKI.AGF` is a plain BMP.
+smaller than the stored one, and the bytes are raw: the packed size is what compression would have needed. So the
+expanded size is a section's first field and never its second: `+0x0` of the pixel section, `+0x18` of an `ACIF` alpha
+section. In every SYS4 picture of the installs, and bg2's, the two are equal. `AgfDecoder` read the second until
+2026-12-25. One picture, `GSCR.AGF`, is 1 bit deep, and `INOKI.AGF` is a plain BMP.
 
 **Saves** use the `S3SD` container described above with version 1.0, so without the LZSS layer. The payload is six
 dwords and then the six banks whole: `SAVEX.DAT`, written by native 0.87D with the compatibility id `087D`, has

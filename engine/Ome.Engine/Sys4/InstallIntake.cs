@@ -6,11 +6,12 @@ using Ome.Engine.Profiles;
 
 namespace Ome.Engine.Sys4;
 
-/// <summary>One of the checks that say an install is of a SYS generation the engine already runs
+/// <summary>One of the checks that say an install is of a SYS generation the engine reads
 /// (docs/adding-a-game.md §2).</summary>
 public sealed record IntakeCheck(string Name, bool Passed, string Detail);
 
-/// <summary>The install's <c>AGE.EXE</c> as found. The command adds the version resource.</summary>
+/// <summary>The install's engine as found (<c>AGE.EXE</c>, or 0.87D's <c>MAIN.EXE</c>). The command adds the version
+/// resource.</summary>
 public sealed record IntakeExecutable(string Name, long Size, string Sha256);
 
 /// <summary>An append catalog (<c>*.AAI</c>) beside the base catalog; <see cref="Problem"/> when it did not mount.</summary>
@@ -57,6 +58,9 @@ public sealed record InstallIntakeReport
     public IReadOnlyList<string> Archives { get; init; } = [];
     public int Entries { get; init; }
     public int Placeholders { get; init; }
+    /// <summary>The names of the records no archive holds a file for (<see cref="AssetEntry.InArchive"/>). A script among
+    /// them is read only when a loose file has it.</summary>
+    public IReadOnlyList<string> WithoutFile { get; init; } = [];
     public IReadOnlyDictionary<string, int> FileTypes { get; init; } = new Dictionary<string, int>();
     public IReadOnlyList<IntakeAppend> Appends { get; init; } = [];
     public IReadOnlyList<IntakeSetting> Settings { get; init; } = [];
@@ -90,7 +94,7 @@ public sealed record InstallIntakeReport
     public IReadOnlyList<string> UsedByNoProfile { get; init; } = [];
 
     public IReadOnlyList<IntakeCheck> Checks { get; init; } = [];
-    /// <summary>Every check passed: the install is of a SYS generation the engine already runs.</summary>
+    /// <summary>Every check passed: the install is of a SYS generation the engine reads.</summary>
     public bool SameGeneration => Checks.Count > 0 && Checks.All(check => check.Passed);
 }
 
@@ -105,7 +109,10 @@ public static class InstallIntake
     private const int HeaderBytes = 0x12c, SavedPrefixOffset = 0xf0, BankSizesOffset = 0x114;
     private const int TopScriptsShown = 5;
 
-    /// <param name="installRoot">The install: the folder that holds <c>SYS4INI.BIN</c>.</param>
+    /// <summary>The engine's executable, in the order it is looked for: めいどいんばに～'s is the second.</summary>
+    private static readonly string[] ExecutableNames = ["AGE.EXE", "MAIN.EXE"];
+
+    /// <param name="installRoot">The install: the folder that holds a generation's catalog (<see cref="SysGeneration"/>).</param>
     /// <param name="catalogTable">The whole opcode catalog, not one game's snapshot (<c>OpcodeTableJson.Load</c>
     /// without an ABI): an opcode outside it fails the decode.</param>
     /// <param name="hasHandler">Whether the port runs an opcode (<c>VirtualMachine.Implements</c>).</param>
@@ -125,20 +132,21 @@ public static class InstallIntake
         ArgumentNullException.ThrowIfNull(knownOperandTypes);
         ArgumentNullException.ThrowIfNull(registry);
         string root = Path.GetFullPath(installRoot);
-        string sys4Ini = InstallFileNames.CatalogPath(root);
-        if (!File.Exists(sys4Ini))
-            throw new FileNotFoundException($"no SYS4INI.BIN in {root}: not an install", sys4Ini);
+        string catalogPath = InstallFileNames.CatalogPath(root);
+        if (!File.Exists(catalogPath))
+            throw new FileNotFoundException($"no {SysGeneration.CatalogFiles} in {root}: not an install", catalogPath);
 
-        byte[] catalogBytes = File.ReadAllBytes(sys4Ini);
-        GameCatalogIdentity identity = GameCatalogIdentity.ReadSys4IniHeader(sys4Ini);
-        bool baseCatalog = catalogBytes.AsSpan().StartsWith("S4IC"u8);
+        byte[] catalogBytes = File.ReadAllBytes(catalogPath);
+        GameCatalogIdentity identity = GameCatalogIdentity.ReadSys4IniHeader(catalogPath);
+        SysGeneration? generation = SysGeneration.OfCatalog(catalogBytes);
 
         Sys4AssetCatalog? catalog = null;
         string? catalogProblem = null, trailerProblem = null;
         byte[] unread = [];
         try
         {
-            catalog = Sys4AssetCatalog.ParseLeniently(catalogBytes, "SYS4INI.BIN", out unread, out trailerProblem);
+            catalog = Sys4AssetCatalog.ParseLeniently(
+                catalogBytes, Path.GetFileName(catalogPath), out unread, out trailerProblem);
         }
         catch (InvalidDataException error)
         {
@@ -146,7 +154,7 @@ public static class InstallIntake
         }
 
         var appends = new List<IntakeAppend>();
-        if (catalog != null && baseCatalog)
+        if (catalog != null && generation?.AppendMagic != null)
             foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
             {
                 string file = Path.GetFileName(appendPath);
@@ -181,7 +189,8 @@ public static class InstallIntake
             Sys4AssetCatalog otherCatalog;
             try
             {
-                otherCatalog = Sys4AssetCatalog.ParseLeniently(File.ReadAllBytes(otherIni), "SYS4INI.BIN", out _, out _);
+                otherCatalog = Sys4AssetCatalog.ParseLeniently(
+                    File.ReadAllBytes(otherIni), Path.GetFileName(otherIni), out _, out _);
             }
             catch (InvalidDataException)
             {
@@ -202,16 +211,21 @@ public static class InstallIntake
         }
 
         string[] unknownTypes = census.OperandTypes.Where(type => !knownOperandTypes.Contains(type)).Order().Select(Hex).ToArray();
-        string[] otherRevisions = census.Revisions.Keys.Where(revision => !revision.StartsWith("SYS4", StringComparison.Ordinal)).ToArray();
+        // A catalog of no known generation has no script family of its own, so any the reader knows will do.
+        string[] families = generation == null ? SysGeneration.All.Select(known => known.ScriptFamily).ToArray() : [generation.ScriptFamily];
+        string[] otherRevisions = census.Revisions.Keys.Where(revision => !families.Any(
+            family => revision.StartsWith(family, StringComparison.Ordinal))).ToArray();
+        string catalogMagics = string.Join(" or ", SysGeneration.All.Select(known => known.CatalogMagic));
         IntakeCheck[] checks =
         [
-            new("catalog signature", baseCatalog && catalogProblem == null,
-                catalogProblem ?? (baseCatalog ? $"{identity.CatalogRevision} reads as an S4IC catalog"
-                                               : $"{identity.CatalogRevision} is not an S4IC catalog")),
+            new("catalog signature", generation != null && catalogProblem == null,
+                catalogProblem ?? (generation != null
+                    ? $"{identity.CatalogRevision} reads as an {generation.CatalogMagic} catalog, generation {generation.Id}"
+                    : $"{identity.CatalogRevision} is not an {catalogMagics} catalog")),
             new("script revisions", census.Scripts > 0 && otherRevisions.Length == 0,
                 census.Scripts == 0 ? "no script was read"
                 : otherRevisions.Length == 0 ? string.Join(", ", census.Revisions.Select(pair => $"{pair.Key} ×{pair.Value}"))
-                : $"not SYS4: {string.Join(", ", otherRevisions)}"),
+                : $"not {string.Join(" or ", families)}: {string.Join(", ", otherRevisions)}"),
             new("whole-catalog decode", census.Scripts > 0 && census.Failures.Count == 0,
                 census.Failures.Count == 0 ? $"{census.Scripts} scripts, {census.Instructions} instructions"
                                            : $"{census.Failures.Count} of {census.Scripts} scripts do not decode"),
@@ -233,6 +247,7 @@ public static class InstallIntake
             Archives = catalog?.Archives ?? [],
             Entries = catalog?.Files.Count ?? 0,
             Placeholders = catalog == null ? 0 : catalog.RawSlots.Count - catalog.Files.Count,
+            WithoutFile = catalog?.Files.Where(entry => !entry.InArchive).Select(entry => entry.Name).ToArray() ?? [],
             FileTypes = fileTypes,
             Appends = appends,
             Settings = settings,
@@ -288,12 +303,14 @@ public static class InstallIntake
         SortedDictionary<int, Dictionary<string, long>> WithoutHandler,
         List<IntakeScriptFailure> Failures);
 
-    /// <summary>The catalog's scripts and its appends', each read loose-first as the engine reads it.</summary>
+    /// <summary>The catalog's scripts and its appends', each read loose-first as the engine reads it. A record that only
+    /// names a script, with no loose file of that name, is none.</summary>
     private static IEnumerable<(string Name, uint PackedId, Func<byte[]> Read)> CatalogScripts(Sys4AssetCatalog catalog, string root)
     {
         var store = new Sys4AssetStore(catalog, root, root);
         foreach (PackedAssetEntry packed in catalog.EnumerateScripts())
-            yield return (packed.Asset.Name, checked((uint)packed.PackedId), () => store.ReadAll(packed.Asset));
+            if (packed.Asset.InArchive || store.Locate(packed.Asset).Loose)
+                yield return (packed.Asset.Name, checked((uint)packed.PackedId), () => store.ReadAll(packed.Asset));
     }
 
     /// <summary>The root's own <c>.BIN</c> files that are scripts, for a catalog that does not read.</summary>
@@ -373,14 +390,16 @@ public static class InstallIntake
     }
 
     private static int[] HeaderCounts(byte[] catalog, int offset)
-        => catalog.Length < HeaderBytes || !catalog.AsSpan().StartsWith("S4IC"u8) ? []
+        => catalog.Length < HeaderBytes || SysGeneration.OfCatalog(catalog) == null ? []
             : Enumerable.Range(0, 6)
                 .Select(k => BinaryPrimitives.ReadInt32LittleEndian(catalog.AsSpan(offset + 4 * k, 4))).ToArray();
 
     private static IntakeExecutable? Executable(string root)
     {
-        string? path = Directory.EnumerateFiles(root)
-            .FirstOrDefault(file => string.Equals(Path.GetFileName(file), "AGE.EXE", StringComparison.OrdinalIgnoreCase));
+        string? path = ExecutableNames
+            .Select(name => Directory.EnumerateFiles(root)
+                .FirstOrDefault(file => string.Equals(Path.GetFileName(file), name, StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(file => file != null);
         if (path == null) return null;
         byte[] data = File.ReadAllBytes(path);
         return new IntakeExecutable(Path.GetFileName(path), data.LongLength, Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant());

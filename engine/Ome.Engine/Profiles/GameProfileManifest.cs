@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Profiles;
 
@@ -23,7 +24,8 @@ public sealed record GameCatalogIdentity
         => string.Equals(CatalogRevision, other.CatalogRevision, StringComparison.Ordinal)
            && string.Equals(Title, other.Title, StringComparison.Ordinal);
 
-    /// <summary>Read only the fixed SYS4INI identity header; no directory decompression occurs.</summary>
+    /// <summary>Read only the fixed identity header of a catalog, SYS4INI's or SYS3INI's; no directory decompression
+    /// occurs.</summary>
     public static GameCatalogIdentity ReadSys4IniHeader(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -71,7 +73,7 @@ public sealed record GameProfileManifest
         string displayTitle,
         IEnumerable<GameCatalogIdentity> catalogIdentities,
         IEnumerable<string> scriptRevisions,
-        string sysFrontendId,
+        string sysGenerationId,
         string engineBuildId,
         string engineAbiId,
         string naturalBootScript,
@@ -85,7 +87,7 @@ public sealed record GameProfileManifest
     {
         RequireStableId(id, nameof(id));
         ArgumentException.ThrowIfNullOrWhiteSpace(displayTitle);
-        ArgumentException.ThrowIfNullOrWhiteSpace(sysFrontendId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sysGenerationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(engineBuildId);
         ArgumentException.ThrowIfNullOrWhiteSpace(engineAbiId);
         ArgumentException.ThrowIfNullOrWhiteSpace(naturalBootScript);
@@ -103,11 +105,21 @@ public sealed record GameProfileManifest
             || !naturalBootScript.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("natural boot script must be a .BIN file name", nameof(naturalBootScript));
 
+        SysGeneration generation = SysGeneration.Find(sysGenerationId)
+            ?? throw new ArgumentException(
+                $"unknown SYS generation '{sysGenerationId}'; known: "
+                + string.Join(", ", SysGeneration.All.Select(known => known.Id)), nameof(sysGenerationId));
+        if (identities.FirstOrDefault(identity => !identity.CatalogRevision.StartsWith(
+                generation.CatalogMagic, StringComparison.Ordinal)) is { } foreign)
+            throw new ArgumentException(
+                $"catalog revision '{foreign.CatalogRevision}' is not of generation {generation.Id} "
+                + $"({generation.CatalogMagic})", nameof(catalogIdentities));
+
         Id = id;
         DisplayTitle = displayTitle;
         CatalogIdentities = identities;
         ScriptRevisions = revisions;
-        SysFrontendId = sysFrontendId;
+        SysGenerationId = sysGenerationId;
         EngineBuildId = engineBuildId;
         EngineAbiId = engineAbiId;
         NaturalBootScript = naturalBootScript;
@@ -125,7 +137,8 @@ public sealed record GameProfileManifest
     public string DisplayTitle { get; }
     public ImmutableArray<GameCatalogIdentity> CatalogIdentities { get; }
     public ImmutableArray<string> ScriptRevisions { get; }
-    public string SysFrontendId { get; }
+    /// <summary>The game's SYS generation (<see cref="SysGeneration"/>): how its files are named and marked.</summary>
+    public string SysGenerationId { get; }
     /// <summary>The engine build the profile runs (<c>EngineBuilds.ForProfile</c>), one per profile.</summary>
     public string EngineBuildId { get; }
     /// <summary>The build's script ABI, kept in the manifest for the tools that read manifests; composition checks

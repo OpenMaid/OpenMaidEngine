@@ -91,7 +91,7 @@ public sealed class GameRootSelectionTests
             Path.Combine(executableDirectory, "OpenMaidEngine.exe"),
             currentDirectory));
 
-        Assert.Contains("does not contain SYS4INI.BIN", error.Message);
+        Assert.Contains("does not contain SYS4INI.BIN or SYS3INI.BIN", error.Message);
     }
 
     [Fact]
@@ -107,6 +107,25 @@ public sealed class GameRootSelectionTests
         Assert.Contains(executableDirectory, error.Message);
         Assert.Contains(currentDirectory, error.Message);
         Assert.Contains("--game-root <directory>", error.Message);
+    }
+
+    /// <summary>A root is a folder with any generation's catalog, whatever its case, and SYS4's is looked for first, as AGE
+    /// 4.38D does (SYS3 design, §4).</summary>
+    [Fact]
+    public void ASys3CatalogMarksARootToo()
+    {
+        using var tree = new TempTree();
+        string root = tree.CreateDirectory("maidinbunny");
+        Assert.False(InstallFileNames.HasCatalog(root));
+        Assert.Equal("SYS4INI.BIN", Path.GetFileName(InstallFileNames.CatalogPath(root)));
+
+        File.WriteAllBytes(Path.Combine(root, "Sys3ini.bin"), [3]);
+        GameRootSelection selection = GameRootSelection.Resolve(["--game-root", root], null, tree.Root);
+        Assert.Equal(root, selection.Root);
+        Assert.Equal([3], File.ReadAllBytes(selection.Sys4IniPath));
+
+        File.WriteAllBytes(Path.Combine(root, "SYS4INI.BIN"), [4]);
+        Assert.Equal([4], File.ReadAllBytes(InstallFileNames.CatalogPath(root)));
     }
 
     private sealed class TempTree : IDisposable

@@ -9,9 +9,6 @@ namespace Ome.Engine.Sys4;
 /// </summary>
 public static class InstallFileNames
 {
-    /// <summary>The game's catalog, which marks an install's root.</summary>
-    public const string CatalogName = "SYS4INI.BIN";
-
     // Windows and macOS (by default) already match a name whatever its case.
     private static readonly bool NamesMatchExactly = !(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS());
 
@@ -53,12 +50,16 @@ public static class InstallFileNames
         };
     }
 
-    /// <summary>The path of the install's catalog in <paramref name="root"/>, whatever its case; where it would be when
-    /// there is none, so that the caller's own check reports it missing.</summary>
-    public static string CatalogPath(string root) => Find(root, CatalogName) ?? Path.Combine(root, CatalogName);
+    /// <summary>The path of the install's catalog in <paramref name="root"/>, whatever its case: the catalog of the first
+    /// generation (<see cref="SysGeneration.All"/>) that has one there. Where SYS4's would be when there is none, so that
+    /// the caller's own check reports it missing.</summary>
+    public static string CatalogPath(string root) => FindCatalog(root) ?? Path.Combine(root, SysGeneration.Sys4.CatalogFile);
 
-    /// <summary>Whether <paramref name="root"/> holds the install's catalog, whatever its case.</summary>
-    public static bool HasCatalog(string root) => Find(root, CatalogName) != null;
+    /// <summary>Whether <paramref name="root"/> holds a generation's catalog, whatever its case.</summary>
+    public static bool HasCatalog(string root) => FindCatalog(root) != null;
+
+    private static string? FindCatalog(string root)
+        => SysGeneration.All.Select(generation => Find(root, generation.CatalogFile)).FirstOrDefault(path => path != null);
 
     /// <summary>The files in <paramref name="directory"/> that <paramref name="pattern"/> matches whatever the case,
     /// in the order Windows lists them (by name, case ignored), not the file system's own; names that differ only in

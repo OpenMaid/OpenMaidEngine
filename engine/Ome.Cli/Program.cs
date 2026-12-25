@@ -195,7 +195,8 @@ if (command == "oms-append")
         return 1;
     }
     string archiveName = $"APPEND{selector:00}.ALF";
-    string appendMagic = ("S4AC" + catalog.Magic[4..]).PadRight(8);
+    string appendMagic = catalog.AppendMagic
+        ?? throw new ArgumentException($"a {catalog.SysGeneration.Id} game has no append catalogs");
     var (catalogBytes, archiveBytes) = Sys4AppendCatalogWriter.Write(appendMagic, catalog.Title, selector, archiveName, records);
     Directory.CreateDirectory(outputDirectory);
     File.WriteAllBytes(Path.Combine(outputDirectory, $"APPEND{selector:00}.AAI"), catalogBytes);

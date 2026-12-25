@@ -65,7 +65,7 @@ public static class StackResolver
             if (manifest.Revisions.Count > 0
                 && !manifest.Revisions.Contains(linkBase.CatalogFingerprint, StringComparer.OrdinalIgnoreCase))
                 report.Add(ModReportClass.Error, mod.Id, null,
-                    $"supports SYS4INI.BIN {string.Join(", ", manifest.Revisions)}; the installed catalog is "
+                    $"supports {linkBase.CatalogFile} {string.Join(", ", manifest.Revisions)}; the installed catalog is "
                     + linkBase.CatalogFingerprint);
             foreach (ModRequirement requirement in manifest.Requires)
             {

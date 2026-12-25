@@ -33,10 +33,13 @@ public sealed class InstallIntakeTests : IDisposable
     }
 
     private string Install(string name, byte[] catalog, params (string Name, byte[] Bytes)[] files)
+        => Install(name, "SYS4INI.BIN", catalog, files);
+
+    private string Install(string name, string catalogFile, byte[] catalog, params (string Name, byte[] Bytes)[] files)
     {
         string install = Path.Combine(_root, name);
         Directory.CreateDirectory(install);
-        File.WriteAllBytes(Path.Combine(install, "SYS4INI.BIN"), catalog);
+        File.WriteAllBytes(Path.Combine(install, catalogFile), catalog);
         foreach ((string file, byte[] bytes) in files) File.WriteAllBytes(Path.Combine(install, file), bytes);
         return install;
     }
@@ -99,6 +102,48 @@ public sealed class InstallIntakeTests : IDisposable
         Assert.Contains($"0x{Unhandled:x}", report.UsedByNoProfile);
         Assert.All(report.Checks, check => Assert.True(check.Passed, check.Detail));
         Assert.True(report.SameGeneration);
+    }
+
+    /// <summary>A record at offset 0xffffffff names a file no archive holds. The script count leaves it out, unless a loose
+    /// file has the name.</summary>
+    [Fact]
+    public void ARecordThatOnlyNamesAScriptIsNoScriptThatFailsToDecode()
+    {
+        byte[] expanded = SyntheticCatalog.Expanded([], includeTrailer: true, ["LOOSE.BIN", "ABSENT.BIN", "SAVEX.DAT"]);
+        for (int k = 0; k < 3; k++)
+            BinaryPrimitives.WriteUInt32LittleEndian(expanded.AsSpan(4 + 256 + 4 + 80 * k + 72, 4), 0xffffffff);
+        string install = Install("names", SyntheticCatalog.Wrap(expanded, Revision, Title),
+            ("LOOSE.BIN", Script(Instruction(Handled))), ("DATA.ALF", []));
+
+        InstallIntakeReport report = Intake(install);
+        Assert.Equal(new[] { "LOOSE.BIN", "ABSENT.BIN", "SAVEX.DAT" }, report.WithoutFile);
+        Assert.Equal((3, 1), (report.Entries, report.Scripts));
+        Assert.Empty(report.Failures);
+        Assert.True(report.SameGeneration);
+    }
+
+    /// <summary>A SYS3 install, as めいどいんばに～'s is: its catalog, its two-table scripts, and an engine of another name. A
+    /// catalog of one generation whose scripts are another's fails.</summary>
+    [Fact]
+    public void ASys3InstallIsOfAGenerationTheEngineReads()
+    {
+        byte[] script = ScriptAssembler.AssembleBytes([Instruction(Handled)], [], "SYS3087", localCallTable: false);
+        byte[] catalog = SyntheticCatalog.Build(["A.BIN"], "S3IC087 ", "Synthetic Bunny");
+        string install = Install("sys3", "Sys3ini.bin", catalog, ("A.BIN", script), ("MAIN.EXE", [1, 2]),
+                                 ("APPEND01.AAI", [0]));   // no SYS3 engine reads one
+
+        InstallIntakeReport report = Intake(install);
+        Assert.All(report.Checks, check => Assert.True(check.Passed, check.Detail));
+        Assert.True(report.SameGeneration);
+        Assert.Equal(("S3IC087", "Synthetic Bunny"), (report.CatalogRevision, report.Title));
+        Assert.Equal("MAIN.EXE", report.Executable!.Name);
+        Assert.Equal((6, 6), (report.SavedPrefix.Count, report.BankSizes.Count));
+        Assert.Equal(new Dictionary<string, int> { ["SYS3087"] = 1 }, report.ScriptRevisions);
+        Assert.Empty(report.Appends);
+
+        IntakeCheck revisions = Intake(Install("mixed", "SYS3INI.BIN", catalog, ("A.BIN", Script(Instruction(Handled)))))
+            .Checks.Single(check => check.Name == "script revisions");
+        Assert.Equal((false, $"not SYS3: {ScriptAbi}"), (revisions.Passed, revisions.Detail));
     }
 
     [Fact]

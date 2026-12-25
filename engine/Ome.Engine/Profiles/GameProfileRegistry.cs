@@ -91,7 +91,7 @@ public sealed partial class GameProfileRegistry
         public string? DisplayTitle { get; init; }
         public CatalogIdentityDocument[]? CatalogIdentities { get; init; }
         public string[]? ScriptRevisions { get; init; }
-        public string? SysFrontendId { get; init; }
+        public string? SysGenerationId { get; init; }
         public string? EngineBuild { get; init; }
         public string? EngineAbiId { get; init; }
         public string? NaturalBootScript { get; init; }
@@ -110,7 +110,7 @@ public sealed partial class GameProfileRegistry
                 DisplayTitle ?? "",
                 (CatalogIdentities ?? []).Select(identity => identity.ToIdentity()),
                 ScriptRevisions ?? [],
-                SysFrontendId ?? "",
+                SysGenerationId ?? "",
                 EngineBuild ?? "",
                 EngineAbiId ?? "",
                 NaturalBootScript ?? "",

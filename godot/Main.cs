@@ -266,7 +266,7 @@ public partial class Main : Godot.Control
         }
         GD.Print($"[profile] id={selectedProfile.Profile.Id} title=\"{selectedProfile.Profile.DisplayTitle}\" " +
                  $"selection={selectedProfile.SourceName} identity-match={selectedProfile.IdentityMatched} " +
-                 $"frontend={selectedProfile.Profile.SysFrontendId} " +
+                 $"generation={selectedProfile.Profile.SysGenerationId} " +
                  $"build={engineBuild.Id} abi={engineBuild.AbiId} probe={selectedProfile.ProbeMode}");
         GD.Print($"[profile] catalog={selectedProfile.DetectedIdentity.Display} " +
                  $"game-root={gameRoot.Root} root-source={gameRoot.SourceName}");

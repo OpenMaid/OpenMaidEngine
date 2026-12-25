@@ -248,7 +248,7 @@ def check(index: dict) -> int:
 
 def main() -> int:
     do_check = "--check" in sys.argv[1:]
-    src = paths.GAME_DIR / "SYS4INI.BIN"
+    src = paths.CONTEXT.sys4ini
     if not src.exists():
         raise SystemExit(f"not found: {src}")
     index = parse(src)

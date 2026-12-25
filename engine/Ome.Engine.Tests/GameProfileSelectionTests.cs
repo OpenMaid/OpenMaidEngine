@@ -16,7 +16,7 @@ public sealed class GameProfileSelectionTests
         GameProfileRegistry registry = GameProfileRegistry.BuiltIn;
 
         GameProfileManifest himegari = Assert.IsType<GameProfileManifest>(registry.Find("himegari"));
-        Assert.Equal("SYS4", himegari.SysFrontendId);
+        Assert.Equal("SYS4", himegari.SysGenerationId);
         Assert.Equal("4.24J", himegari.EngineBuildId);
         Assert.Equal("SYS4422", himegari.EngineAbiId);
         Assert.Equal(["SYS4422"], himegari.ScriptRevisions);
@@ -47,7 +47,7 @@ public sealed class GameProfileSelectionTests
         Assert.True(himegari.Matches(HimegariIdentity));
 
         GameProfileManifest kamidori = Assert.IsType<GameProfileManifest>(registry.Find("kamidori"));
-        Assert.Equal("SYS4", kamidori.SysFrontendId);
+        Assert.Equal("SYS4", kamidori.SysGenerationId);
         Assert.Equal("4.33G", kamidori.EngineBuildId);
         Assert.Equal("SYS4433", kamidori.EngineAbiId);
         Assert.Equal(["SYS4433"], kamidori.ScriptRevisions);
@@ -74,7 +74,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest arterial = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("arterial"));
 
         Assert.Equal(("SYS4", "4.38D", "SYS4438", "SYSTEM4.BIN"),
-                     (arterial.SysFrontendId, arterial.EngineBuildId, arterial.EngineAbiId, arterial.NaturalBootScript));
+                     (arterial.SysGenerationId, arterial.EngineBuildId, arterial.EngineAbiId, arterial.NaturalBootScript));
         Assert.Equal(["SYS4438"], arterial.ScriptRevisions);
         Assert.True(arterial.Matches(new GameCatalogIdentity("S4IC438", "創刻のアテリアル")));
         Assert.Equal(new GameSupport(PlayLevel.Complete, ModdingLevel.BaseMod), arterial.Support);
@@ -109,7 +109,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest verita = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("verita"));
 
         Assert.Equal(("SYS4", "4.24N", "SYS4424", "SYSTEM4.BIN"),
-                     (verita.SysFrontendId, verita.EngineBuildId, verita.EngineAbiId, verita.NaturalBootScript));
+                     (verita.SysGenerationId, verita.EngineBuildId, verita.EngineAbiId, verita.NaturalBootScript));
         Assert.Equal(["SYS4424"], verita.ScriptRevisions);
         Assert.True(verita.Matches(new GameCatalogIdentity("S4IC424", "戦女神VERITA")));
         Assert.Equal(("P3", "M3"), (verita.Support.PlayId, verita.Support.ModdingId));
@@ -140,7 +140,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest zero = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("bg0"));
 
         Assert.Equal(("SYS4", "4.15D", "SYS4415", "SYSTEM4.BIN"),
-                     (zero.SysFrontendId, zero.EngineBuildId, zero.EngineAbiId, zero.NaturalBootScript));
+                     (zero.SysGenerationId, zero.EngineBuildId, zero.EngineAbiId, zero.NaturalBootScript));
         Assert.Equal(["SYS4415"], zero.ScriptRevisions);
         Assert.True(zero.Matches(new GameCatalogIdentity("S4IC415", "戦女神ZERO")));
         Assert.Equal(("P3", "M3"), (zero.Support.PlayId, zero.Support.ModdingId));
@@ -171,7 +171,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest koukaku = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("koukaku"));
 
         Assert.Equal(("SYS4", "4.43B", "SYS4443", "SYSTEM4.BIN"),
-                     (koukaku.SysFrontendId, koukaku.EngineBuildId, koukaku.EngineAbiId, koukaku.NaturalBootScript));
+                     (koukaku.SysGenerationId, koukaku.EngineBuildId, koukaku.EngineAbiId, koukaku.NaturalBootScript));
         Assert.Equal(["SYS4443"], koukaku.ScriptRevisions);
         Assert.True(koukaku.Matches(new GameCatalogIdentity("S4IC443", "魔導巧殻 ～闇の月女神は導国で詠う～")));
         Assert.Equal(("P3", "M3"), (koukaku.Support.PlayId, koukaku.Support.ModdingId));
@@ -209,7 +209,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest ladea = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("ladea"));
 
         Assert.Equal(("SYS4", "4.45D", "SYS4445", "SYSTEM4.BIN"),
-                     (ladea.SysFrontendId, ladea.EngineBuildId, ladea.EngineAbiId, ladea.NaturalBootScript));
+                     (ladea.SysGenerationId, ladea.EngineBuildId, ladea.EngineAbiId, ladea.NaturalBootScript));
         Assert.Equal(["SYS4445"], ladea.ScriptRevisions);
         Assert.True(ladea.Matches(new GameCatalogIdentity("S4IC445", "天秤のLa DEA。 ～戦女神MEMORIA～")));
         Assert.Equal(("P3", "M3"), (ladea.Support.PlayId, ladea.Support.ModdingId));
@@ -238,7 +238,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest rhapsody = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("rhapsody"));
 
         Assert.Equal(("SYS4", "4.46E", "SYS4446", "SYSTEM4.BIN"),
-                     (rhapsody.SysFrontendId, rhapsody.EngineBuildId, rhapsody.EngineAbiId, rhapsody.NaturalBootScript));
+                     (rhapsody.SysGenerationId, rhapsody.EngineBuildId, rhapsody.EngineAbiId, rhapsody.NaturalBootScript));
         Assert.Equal(["SYS4446"], rhapsody.ScriptRevisions);
         Assert.True(rhapsody.Matches(new GameCatalogIdentity("S4IC446", "神のラプソディ")));
         Assert.False(rhapsody.Matches(new GameCatalogIdentity("S4IC446", "神のラプソディ")));
@@ -265,7 +265,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest sankai = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("sankai"));
 
         Assert.Equal(("SYS4", "4.48I", "SYS4448", "SYSTEM4.BIN"),
-                     (sankai.SysFrontendId, sankai.EngineBuildId, sankai.EngineAbiId, sankai.NaturalBootScript));
+                     (sankai.SysGenerationId, sankai.EngineBuildId, sankai.EngineAbiId, sankai.NaturalBootScript));
         Assert.Equal(["SYS4448"], sankai.ScriptRevisions);
         Assert.True(sankai.Matches(new GameCatalogIdentity("S4IC448", "珊海王の円環")));
         Assert.Equal(("P3", "M3"), (sankai.Support.PlayId, sankai.Support.ModdingId));
@@ -286,7 +286,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest amayui = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("amayui"));
 
         Assert.Equal(("SYS4", "4.60B", "SYS4450", "SYSTEM4.BIN"),
-                     (amayui.SysFrontendId, amayui.EngineBuildId, amayui.EngineAbiId, amayui.NaturalBootScript));
+                     (amayui.SysGenerationId, amayui.EngineBuildId, amayui.EngineAbiId, amayui.NaturalBootScript));
         Assert.Equal(["SYS4450"], amayui.ScriptRevisions);
         Assert.True(amayui.Matches(new GameCatalogIdentity("S4IC450", "天結いキャッスルマイスター")));
         Assert.Equal(("P3", "M3"), (amayui.Support.PlayId, amayui.Support.ModdingId));
@@ -306,7 +306,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest fuukan = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("fuukan"));
 
         Assert.Equal(("SYS4", "4.72", "SYS4472", "SYSTEM4.BIN"),
-                     (fuukan.SysFrontendId, fuukan.EngineBuildId, fuukan.EngineAbiId, fuukan.NaturalBootScript));
+                     (fuukan.SysGenerationId, fuukan.EngineBuildId, fuukan.EngineAbiId, fuukan.NaturalBootScript));
         Assert.Equal(["SYS4472"], fuukan.ScriptRevisions);
         Assert.True(fuukan.Matches(new GameCatalogIdentity("S4IC472", "封緘のグラセスタ")));
         Assert.Equal(("P3", "M3"), (fuukan.Support.PlayId, fuukan.Support.ModdingId));
@@ -333,7 +333,7 @@ public sealed class GameProfileSelectionTests
             Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("labyrinth"));
 
         Assert.Equal(("SYS4", "4.85Q", "SYS4485", "SYSTEM4.BIN"),
-                     (labyrinth.SysFrontendId, labyrinth.EngineBuildId, labyrinth.EngineAbiId,
+                     (labyrinth.SysGenerationId, labyrinth.EngineBuildId, labyrinth.EngineAbiId,
                       labyrinth.NaturalBootScript));
         Assert.Equal(["SYS4485"], labyrinth.ScriptRevisions);
         Assert.True(labyrinth.Matches(new GameCatalogIdentity("S4IC485", "天結いラビリンスマイスター")));
@@ -359,7 +359,7 @@ public sealed class GameProfileSelectionTests
         GameProfileManifest tenmei = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("tenmei"));
 
         Assert.Equal(("SYS4", "4.82J", "SYS4482", "SYSTEM4.BIN"),
-                     (tenmei.SysFrontendId, tenmei.EngineBuildId, tenmei.EngineAbiId, tenmei.NaturalBootScript));
+                     (tenmei.SysGenerationId, tenmei.EngineBuildId, tenmei.EngineAbiId, tenmei.NaturalBootScript));
         Assert.Equal(["SYS4482"], tenmei.ScriptRevisions);
         Assert.True(tenmei.Matches(new GameCatalogIdentity("S4IC482", "天冥のコンキスタ")));
         Assert.Equal(("P3", "M3"), (tenmei.Support.PlayId, tenmei.Support.ModdingId));

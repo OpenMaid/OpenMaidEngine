@@ -1,0 +1,73 @@
+using System.Buffers.Binary;
+using Ome.Engine.Profiles;
+using Ome.Engine.Sys4;
+
+/// <summary><see cref="SysGeneration"/> and what follows from it: the catalog's canvas and append mounts, and a profile's
+/// statement of its generation (SYS3 design, §4).</summary>
+public sealed class SysGenerationTests
+{
+    [Fact]
+    public void AFileSaysItsGeneration()
+    {
+        Assert.Same(SysGeneration.Sys3, SysGeneration.OfCatalog("S3IC087 "u8));
+        Assert.Same(SysGeneration.Sys4, SysGeneration.OfCatalog("S4IC422 "u8));
+        Assert.Same(SysGeneration.Sys4, SysGeneration.OfAppendCatalog("S4AC422 "u8));
+        Assert.Same(SysGeneration.Sys3, SysGeneration.OfScript("SYS3288 "u8));
+        Assert.Null(SysGeneration.OfCatalog("S4AC422 "u8));
+        Assert.Null(SysGeneration.OfCatalog("S4"u8));
+        Assert.Null(SysGeneration.OfScript("SYS5000 "u8));
+        Assert.All(SysGeneration.All, generation => Assert.Same(generation, SysGeneration.Find(generation.Id)));
+    }
+
+    [Fact]
+    public void ASys3CatalogReadsWithItsSettingsAndMountsNoAppend()
+    {
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Parse(
+            SyntheticCatalog.Build(["A.BIN", "@"], [("CHECKVOLUME", "M_BUNNY")], "S3IC087 ", "Bunny"), "SYS3INI.BIN");
+        Assert.Equal((SysGeneration.Sys3, "S3IC087 ", "Bunny"), (catalog.SysGeneration, catalog.Magic, catalog.Title));
+        Assert.Equal("M_BUNNY", catalog.StartupSettings.GetValueOrDefault("CHECKVOLUME"));
+        Assert.Equal((2, 1), (catalog.RawSlots.Count, catalog.Files.Count));
+        Assert.Null(catalog.AppendMagic);
+
+        (byte[] append, _) = Sys4AppendCatalogWriter.Write(
+            "S4AC422 ", "Bunny", 2, "APPEND02.ALF", [new Sys4AppendCatalogWriter.File("$2$A.BIN", new byte[64])]);
+        Assert.Contains("a SYS3 catalog mounts no append catalogs",
+            Assert.Throws<InvalidDataException>(() => catalog.MountAppend(Sys4AssetCatalog.Parse(append, "APPEND02.AAI"))).Message);
+        Assert.Equal("S4AC433 ", Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN"], "S4IC433 ")).AppendMagic);
+    }
+
+    /// <summary>The header's default screen is the canvas where no setting overrides it.</summary>
+    [Fact]
+    public void TheCanvasIsTheHeadersUnlessASettingOverridesIt()
+    {
+        byte[] plain = SyntheticCatalog.Build(["A.BIN"], "S3IC087 ");
+        Assert.Equal(new Sys4LogicalCanvas(640, 480), Sys4AssetCatalog.Parse(plain).LogicalCanvas);
+        Assert.Equal(new Sys4LogicalCanvas(320, 240), Sys4AssetCatalog.Parse(WithScreen(plain)).LogicalCanvas);
+        byte[] overridden = SyntheticCatalog.Build(["A.BIN"], [("SCREENX", "800"), ("SCREENY", "600")], "S4IC422 ", "x");
+        Assert.Equal(new Sys4LogicalCanvas(800, 600), Sys4AssetCatalog.Parse(WithScreen(overridden)).LogicalCanvas);
+
+        static byte[] WithScreen(byte[] catalog)
+        {
+            byte[] copy = [.. catalog];
+            BinaryPrimitives.WriteInt32LittleEndian(copy.AsSpan(0x108), 320);
+            BinaryPrimitives.WriteInt32LittleEndian(copy.AsSpan(0x10c), 240);
+            return copy;
+        }
+    }
+
+    [Fact]
+    public void AProfileNamesAKnownGenerationThatItsCatalogsAreOf()
+    {
+        GameProfileManifest himegari = GameProfileRegistry.BuiltIn.Find("himegari")!;
+        Assert.All(GameProfileRegistry.BuiltIn.Profiles, profile => Assert.NotNull(SysGeneration.Find(profile.SysGenerationId)));
+        GameProfileManifest With(string generation, string revision) => new(
+            "other", "other", [new GameCatalogIdentity(revision, "other")], himegari.ScriptRevisions, generation,
+            himegari.EngineBuildId, himegari.EngineAbiId, himegari.NaturalBootScript, null, himegari.Persistence);
+
+        Assert.Equal("SYS3", With("SYS3", "S3IC087").SysGenerationId);
+        Assert.Contains("unknown SYS generation 'SYS5'; known: SYS4, SYS3",
+                        Assert.Throws<ArgumentException>(() => With("SYS5", "S3IC087")).Message);
+        Assert.Contains("'S3IC087' is not of generation SYS4",
+                        Assert.Throws<ArgumentException>(() => With("SYS4", "S3IC087")).Message);
+    }
+}

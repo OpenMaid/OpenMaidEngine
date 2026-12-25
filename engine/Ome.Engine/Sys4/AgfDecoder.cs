@@ -40,7 +40,7 @@ public static class AgfDecoder
         int width = PositiveSize(info, 0x14, name, "width");
         int height = PositiveSize(info, 0x18, name, "height");
         int sourceBpp = I16(info, 0x1e, name);
-        if (sourceBpp is not (4 or 8 or 24 or 32))
+        if (sourceBpp is not (1 or 4 or 8 or 24 or 32))
             throw new InvalidDataException($"{name}: unsupported source depth {sourceBpp}");
         long pixelCount = (long)width * height;
         if (pixelCount > int.MaxValue / 4) throw new InvalidDataException($"{name}: dimensions are too large");
@@ -51,7 +51,7 @@ public static class AgfDecoder
 
         int dataOffset = checked(OuterHeaderSize + infoPacked);
         ReadOnlySpan<byte> dataHeader = Slice(file, dataOffset, 12, name, "pixel section header");
-        int dataSize = PositiveSize(dataHeader, 4, name, "pixel expanded size");
+        int dataSize = PositiveSize(dataHeader, 0, name, "pixel expanded size");
         int dataPacked = PositiveSize(dataHeader, 8, name, "pixel packed size");
         int dataPos = checked(dataOffset + 12);
         byte[] pixels = OpenSection(Slice(file, dataPos, dataPacked, name, "pixel section"),
@@ -64,7 +64,7 @@ public static class AgfDecoder
             if (alphaOffset <= file.Length - 0x24 && file.Slice(alphaOffset, 4).SequenceEqual("ACIF"u8))
             {
                 ReadOnlySpan<byte> alphaHeader = file.Slice(alphaOffset, 0x24);
-                int alphaSize = PositiveSize(alphaHeader, 0x1c, name, "alpha expanded size");
+                int alphaSize = PositiveSize(alphaHeader, 0x18, name, "alpha expanded size");
                 int alphaPacked = PositiveSize(alphaHeader, 0x20, name, "alpha packed size");
                 if (alphaSize != pixelCount) throw new InvalidDataException($"{name}: alpha dimensions do not match image");
                 alpha = OpenSection(Slice(file, alphaOffset + 0x24, alphaPacked, name, "alpha section"),
@@ -84,7 +84,9 @@ public static class AgfDecoder
             int alphaAt = y * width;
             for (int x = 0; x < width; x++, dst += 4)
             {
-                if (sourceBpp == 4)
+                if (sourceBpp == 1)
+                    CopyPalette(palette, (pixels[src + (x >> 3)] >> (7 - (x & 7))) & 1, rgba, dst);
+                else if (sourceBpp == 4)
                 {
                     int index = (pixels[src + (x >> 1)] >> ((x & 1) == 0 ? 4 : 0)) & 0x0f;
                     CopyPalette(palette, index, rgba, dst);
@@ -110,6 +112,10 @@ public static class AgfDecoder
         rgba[dst] = palette[p + 2]; rgba[dst + 1] = palette[p + 1]; rgba[dst + 2] = palette[p];
     }
 
+    /// <summary>A section starts with three sizes: expanded, a second one, and stored. Native allocates by the first and
+    /// copies the section as it is when the first equals the third (AGE 0.87D <c>lzss_expand_or_copy@0x411860</c>). The
+    /// second repeats the first in every SYS4 picture; in a SYS3 one stored as it is, it is smaller, and nothing reads
+    /// it.</summary>
     private static byte[] OpenSection(ReadOnlySpan<byte> source, int expanded, int packed,
                                       string name, string section)
         => expanded == packed ? source.ToArray() : LzssDecoder.Decode(source, expanded, $"{name}: {section}");

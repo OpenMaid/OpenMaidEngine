@@ -69,7 +69,7 @@ public sealed class LauncherHandOverTests : IDisposable
         {
             Assert.Null(LauncherHandOver.Decide(arguments, Engine, Working, windows: true));
             var error = Assert.Throws<ArgumentException>(() => GameRootSelection.Resolve(arguments, Engine, Working));
-            Assert.StartsWith("game root not found: SYS4INI.BIN was not present in", error.Message);
+            Assert.StartsWith("game root not found: SYS4INI.BIN or SYS3INI.BIN was not present in", error.Message);
         }
     }
 

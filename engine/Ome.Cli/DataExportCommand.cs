@@ -213,13 +213,13 @@ internal static class DataExportCommand
     }
 
     /// <summary>The revision id (spec §6.8): the first 12 hex digits of a SHA-256 over the sorted names and fingerprints
-    /// of SYS4INI.BIN, each append catalog beside it, and each script a loose file serves.</summary>
+    /// of the catalog, each append catalog beside it, and each script a loose file serves.</summary>
     private static string RevisionOf(string gameRoot, Sys4AssetCatalog catalog, Sys4AssetStore store,
                                      out string catalogFingerprint)
     {
         var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
         catalogFingerprint = OmsPatchPlan.FingerprintOf(File.ReadAllBytes(InstallFileNames.CatalogPath(gameRoot)));
-        files["SYS4INI.BIN"] = catalogFingerprint;
+        files[catalog.SysGeneration.CatalogFile] = catalogFingerprint;
         foreach (string append in InstallFileNames.Enumerate(gameRoot, "*.AAI"))
             files[Path.GetFileName(append).ToUpperInvariant()] = OmsPatchPlan.FingerprintOf(File.ReadAllBytes(append));
         foreach (PackedAssetEntry script in catalog.EnumerateScripts())

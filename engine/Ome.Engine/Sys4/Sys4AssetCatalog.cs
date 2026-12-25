@@ -4,7 +4,7 @@ using Ome.Engine.Model;
 
 namespace Ome.Engine.Sys4;
 
-/// <summary>One raw SYS4INI file record. Placeholder records remain addressable by
+/// <summary>One raw catalog file record. Placeholder records remain addressable by
 /// <see cref="RawIndex"/> but are excluded from scene and name views.</summary>
 public sealed record AssetEntry(
     string Name,
@@ -17,6 +17,10 @@ public sealed record AssetEntry(
     bool IsPlaceholder = false,
     int PackId = 0)
 {
+    /// <summary>Whether an archive holds the file. A record at offset 0xffffffff only names one, which may be a loose file
+    /// beside the game. めいどいんばに～'s save files are such records, and so are some scripts and pictures.</summary>
+    public bool InArchive => Offset != uint.MaxValue;
+
     /// <summary>The exact packed SYS4INI/AAI id AGE uses to address this record.</summary>
     public int PackedId => checked((PackId << 24) | RawIndex);
 }
@@ -24,7 +28,8 @@ public sealed record AssetEntry(
 /// <summary>A real catalog entry paired with the packed resource id AGE uses at runtime.</summary>
 public sealed record PackedAssetEntry(long PackedId, AssetEntry Asset);
 
-/// <summary>Runtime parser and lookup views for a base S4IC SYS4INI catalog and its S4AC append mounts.</summary>
+/// <summary>Runtime parser and lookup views for a base catalog, SYS4INI.BIN or SYS3INI.BIN, which share one layout, and
+/// its append mounts.</summary>
 public sealed class Sys4AssetCatalog
 {
     private const int ArchiveNameSize = 256;
@@ -34,6 +39,7 @@ public sealed class Sys4AssetCatalog
     private readonly Dictionary<string, (int Start, int End)> _sceneRanges;
     private readonly Dictionary<int, Sys4AssetCatalog> _appendPacks = new();
 
+    public SysGeneration SysGeneration { get; }
     public string Magic { get; }
     public string Title { get; }
     public int PackId { get; }
@@ -55,11 +61,16 @@ public sealed class Sys4AssetCatalog
     public IReadOnlyList<int> BgmTrackFiles { get; }
     public Sys4LogicalCanvas LogicalCanvas { get; }
 
-    private Sys4AssetCatalog(string magic, string title, int packId,
+    /// <summary>The magic an append catalog for this base catalog carries, such as <c>"S4AC422 "</c>, or null when its
+    /// generation has no append catalogs.</summary>
+    public string? AppendMagic => SysGeneration.AppendMagic is { } family ? (family + Magic[4..]).PadRight(8)[..8] : null;
+
+    private Sys4AssetCatalog(SysGeneration generation, string magic, string title, int packId,
                              List<string> archives, List<AssetEntry> rawSlots,
                              Sys4StartupSettings startupSettings, IReadOnlyList<Sys4CatalogFont> fonts,
-                             IReadOnlyList<int> bgmTrackFiles)
+                             IReadOnlyList<int> bgmTrackFiles, Sys4LogicalCanvas logicalCanvas)
     {
+        SysGeneration = generation;
         BgmTrackFiles = bgmTrackFiles;
         Magic = magic;
         Title = title;
@@ -71,7 +82,7 @@ public sealed class Sys4AssetCatalog
         _sceneRanges = BuildSceneRanges(Files);
         StartupSettings = startupSettings;
         Fonts = fonts;
-        LogicalCanvas = Sys4LogicalCanvas.FromSettings(startupSettings);
+        LogicalCanvas = logicalCanvas;
     }
 
     /// <param name="extraAppendDirectories">Directories of further <c>*.AAI</c> catalogs (the linked mod layer's
@@ -81,13 +92,14 @@ public sealed class Sys4AssetCatalog
     public static Sys4AssetCatalog Load(string path, IEnumerable<string>? extraAppendDirectories = null)
     {
         var catalog = Parse(File.ReadAllBytes(path), Path.GetFileName(path));
-        if (!catalog.Magic.StartsWith("S4IC", StringComparison.Ordinal)) return catalog;
+        if (catalog.PackId != 0) return catalog;
 
         string? root = Path.GetDirectoryName(Path.GetFullPath(path));
         if (root == null) return catalog;
         // Whatever their case, in the order Windows lists them (InstallFileNames.Enumerate), on any file system.
-        foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
-            catalog.MountAppend(Parse(File.ReadAllBytes(appendPath), Path.GetFileName(appendPath)));
+        if (catalog.SysGeneration.AppendMagic != null)
+            foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
+                catalog.MountAppend(Parse(File.ReadAllBytes(appendPath), Path.GetFileName(appendPath)));
         foreach (string directory in extraAppendDirectories ?? [])
         {
             string full = Path.GetFullPath(directory);
@@ -120,10 +132,12 @@ public sealed class Sys4AssetCatalog
     {
         unreadTrailer = [];
         trailerProblem = null;
-        bool isBase = data.Length >= 4 && data.AsSpan(0, 4).SequenceEqual("S4IC"u8);
-        bool isAppend = data.Length >= 4 && data.AsSpan(0, 4).SequenceEqual("S4AC"u8);
-        if (!isBase && !isAppend)
-            throw new InvalidDataException($"{name}: expected an S4IC or S4AC catalog");
+        SysGeneration? ofAppend = SysGeneration.OfAppendCatalog(data);
+        bool isAppend = ofAppend != null;
+        SysGeneration generation = ofAppend ?? SysGeneration.OfCatalog(data)
+            ?? throw new InvalidDataException($"{name}: expected a catalog that starts with "
+                + string.Join(", ", SysGeneration.All.SelectMany(known => new[] { known.CatalogMagic, known.AppendMagic })
+                    .Where(magic => magic != null)));
 
         int expandedSizeOffset = isAppend ? 0x110 : 0x12c;
         int packedSizeOffset = isAppend ? 0x114 : 0x134;
@@ -184,11 +198,17 @@ public sealed class Sys4AssetCatalog
         string title = ReadCString(data.AsSpan(8, Math.Min(256, data.Length - 8)));
         IReadOnlyList<Sys4CatalogFont> fonts = [];
         IReadOnlyList<int> bgmTracks = [];
-        Sys4StartupSettings startupSettings = !isBase ? Sys4StartupSettings.Empty
+        Sys4StartupSettings startupSettings = isAppend ? Sys4StartupSettings.Empty
             : lenient ? Sys4StartupSettings.ParseTrailerLeniently(
                 blob, ref p, name, out fonts, out bgmTracks, out unreadTrailer, out trailerProblem)
             : Sys4StartupSettings.ParseTrailer(blob, ref p, name, out fonts, out bgmTracks);
-        return new Sys4AssetCatalog(magic, title, packId, archives, slots, startupSettings, fonts, bgmTracks);
+        // A base catalog's header has the default screen; an append's has its selector there.
+        Sys4LogicalCanvas canvas = isAppend ? Sys4LogicalCanvas.FromSettings(startupSettings)
+            : Sys4LogicalCanvas.FromSettings(startupSettings,
+                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x108, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x10c, 4)));
+        return new Sys4AssetCatalog(generation, magic, title, packId, archives, slots, startupSettings, fonts, bgmTracks,
+                                    canvas);
     }
 
     /// <summary>Mount an append catalog by its native header selector. A later mount of the same
@@ -196,8 +216,10 @@ public sealed class Sys4AssetCatalog
     public void MountAppend(Sys4AssetCatalog append)
     {
         if (PackId != 0) throw new InvalidOperationException("append catalogs cannot own append mounts");
-        if (!append.Magic.StartsWith("S4AC", StringComparison.Ordinal) || append.PackId == 0)
-            throw new InvalidDataException("mounted catalog is not an S4AC append pack");
+        if (SysGeneration.AppendMagic is not { } family)
+            throw new InvalidDataException($"a {SysGeneration.Id} catalog mounts no append catalogs");
+        if (!append.Magic.StartsWith(family, StringComparison.Ordinal) || append.PackId == 0)
+            throw new InvalidDataException($"mounted catalog is not an {family} append pack");
         if (!string.Equals(Title, append.Title, StringComparison.Ordinal))
             throw new InvalidDataException($"append title mismatch: {append.Title}");
         _appendPacks[append.PackId] = append;
