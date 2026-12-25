@@ -4419,8 +4419,19 @@ one again, or stops when there is none.
   `0x20000000`, and the text comes out over time.
 - Up to 20 choices are stored by `0x41c3a0` and drawn by `0x41c410`.
 
-**Input.** DirectInput: a joystick's x and y axes are the directions, and its buttons are read; no hat is
-(`0x41d390`, `0x41d4a0`). There is no mouse wheel and no Auto mode.
+**Input.** The keyboard and up to 16 joysticks are DirectInput devices of one input object. `0x41ce30` loads `DINPUT.DLL`,
+`0x41ceb0` makes the keyboard, `0x41ca10` a joystick, `0x41d190` acquires them or gives them up, and `0x41d120` releases them.
+
+- The object has the number of its keys at `+0x50` and their DirectInput scan codes from `+0x54`; a key's place in that table
+  is its action. It starts with up, right, down, left, Enter, Space and Backspace. Op `0xfe` sets the number, and op `0xfd`
+  one entry: operand 1 is the action (0 to 31) and operand 2 the scan code (`0x410280`).
+- めいどいんばに～'s scripts put their own table in: the arrows (`0xc8`, `0xcd`, `0xd0`, `0xcb`), then Z, X, C and V (`0x2c` to
+  `0x2f`), which the options page can change and `SAVEX.DAT` keeps. Z confirms, X cancels, C skips and V opens the menu.
+- `0x41d210` reads which keys are down (`GetDeviceState`) and `0x41d2b0` which went down since the last read
+  (`GetDeviceData`). `0x41d390` and `0x41d4a0` do the same for a joystick: its x and y axes are the directions, and its
+  buttons are read; no hat is.
+- Op `0xff` polls the keys that are down. The title looks every 100 ms, so it misses a shorter press.
+- The title takes no mouse. There is no mouse wheel and no Auto mode.
 
 **Saves.** Ops `0xaa` and `0xab` take a catalog file id and use version 1.0: six dwords and the six banks whole, no script
 frames. `game_state_save@0x405410` can also write version 1.10, with the frames, and no opcode asks for it. The files are
@@ -4443,9 +4454,20 @@ into `SaveBMPPath`'s field, so a saved `SaveBMPPath` is never read back. `NOSETM
 **The menu bar** (menu 110) and six dialogs are in the executable. `0x41e760` removes items by the catalog's `MENU_SAVE`,
 `MENU_RCLICK` and `MENU_MESWINA`, `0x41e7f0` checks the ones in force, and `0x41ea00` runs a command: message speeds 0, 5, 15
 and 30 (`0x9c4d` to `0x9c50`), music on and off (`0x9c56`, `0x9c57`: `Music` 0 and −1), sound on and off (`0x9c58`, `0x9c59`).
-A screenshot is a 24-bit `CG_nnnnnn.BMP` in `SaveBMPPath` (`0x404c10`, `0x412f90`).
+A screenshot is a 24-bit `CGnnnnnn.BMP` in `SaveBMPPath`, or beside the executable while that is empty (`0x404c10`,
+`0x412f90`). It copies surface 0, the screen. In a window on this Windows 10 the file came out one colour, magenta, so it is
+no reference picture there (a driven run, 2026-12-25).
 
-At start it looks for a disc whose volume name is the catalog's `CHECKVOLUME`.
+**Start-up and the window** (`WinMain@0x422460`; driven 2026-12-25).
+
+- `0x401c80` looks through the CD drives for a disc whose volume name is the catalog's `CHECKVOLUME`, `M_BUNNY` here. While
+  there is none it asks for it in a message box. An image in a virtual drive will do.
+- `0x4222f0` creates the window hidden and topmost, and then shows it. `0x4047f0`, the change of screen mode, makes it
+  topmost again.
+- The window procedure `0x4216d0` sets run-state `0x1000000` (`ctx+0x78e50`) when another program becomes active
+  (`WM_ACTIVATEAPP`), and the main loop then only waits for messages. So the scripts stop in the background;
+  SYS4 goes on there and only stops reading input.
+- Closing asks first: the 終了 dialog, with a cancel button.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -11828,7 +11850,8 @@ no committed Himegari scenario reaches an op `0x60` site yet.
 ### Driving native AGE (2026-11-01)
 
 These were found while driving native AGE from a script for gate 7 and for the game driver, and they are built into
-`tools/drive_native.py` (`tools-reference.md`, "Game driver").
+`tools/drive_native.py` (`tools-reference.md`, "Game driver"). They are SYS4's. What differs in SYS3's first build (its
+input, its window, its saves and settings) is in "ARCGameEngine 0.87D".
 
 **Where native input comes from.**
 

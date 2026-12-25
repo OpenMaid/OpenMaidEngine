@@ -89,11 +89,22 @@ def sandbox_folders(root: Path) -> dict[int, Path]:
     return {csidl: root / name for csidl, name in SANDBOX_FOLDERS.items()}
 
 
+def saves_beside_exe(settings: Iterable[tuple[str, str]]) -> bool:
+    """Whether the engine writes its saves beside its executable and keeps its settings in the registry, as SYS3's
+    first does: its catalog names a registry root (REGROOTPATH) and neither folder."""
+    keys = {key.upper() for key, _ in settings}
+    return "REGROOTPATH" in keys and not keys & {"REGFILEPATH", "SAVEPATH"}
+
+
 def live_profile_root(settings: Iterable[tuple[str, str]], local_app_data: Path, game_root: Path) -> Path:
     """The folder native AGE keeps SYS4REG.INI and SAVE\\ in (save_root_resolve@0x40b880 and its siblings).
 
     USEAPPDATAFOLDER=1 puts REGFILEPATH under CSIDL_LOCAL_APPDATA; otherwise it is used as written (relative paths
-    resolve against the game directory). SAVEPATH must lie beneath REGFILEPATH, as the port also requires."""
+    resolve against the game directory). SAVEPATH must lie beneath REGFILEPATH, as the port also requires. A game
+    that writes its saves beside its executable (saves_beside_exe) has its install for one."""
+    settings = list(settings)
+    if saves_beside_exe(settings):
+        return game_root
     values = {key.upper(): value for key, value in settings}
     if "REGFILEPATH" not in values or "SAVEPATH" not in values:
         raise DriveError("SYS4INI has no REGFILEPATH/SAVEPATH settings")
@@ -112,6 +123,16 @@ def local_app_data() -> Path:
 def live_root(context: paths.ToolContext = paths.CONTEXT) -> Path:
     import parse_sys4ini
     return live_profile_root(parse_sys4ini.read_settings(context.sys4ini), local_app_data(), context.game_root)
+
+
+def live_folder(context: paths.ToolContext = paths.CONTEXT) -> Path:
+    """live_root, for the operations that copy it whole (a backup, a restore, a seed). They are refused where it is
+    the install itself, which holds the whole game."""
+    live = live_root(context)
+    if live == context.game_root:
+        raise DriveError(f"this game writes its saves beside its executable, so its save folder is the install {live} "
+                         "and is not copied whole; copy the save files into a folder and seed a sandbox from that")
+    return live
 
 
 def check_restore_target(live: Path, game_root: Path) -> None:
@@ -134,19 +155,27 @@ def native_profile_in_sandbox(sandbox: Path, live: Path, appdata: Path) -> Path:
     return sandbox_folders(sandbox)[0x1C] / live.relative_to(appdata)
 
 
+# Where a native sandbox puts what a game writes beside its executable, and its registry settings.
+BESIDE_EXE_FOLDER = "Game"
+
+
 def sandbox_profile_root(target: str, sandbox: Path, context: paths.ToolContext = paths.CONTEXT) -> Path:
     """The folder holding SYS4REG.INI and SAVE\\ inside a sandbox. The port's --data-root is the sandbox itself;
-    native AGE's sits where its redirected LOCALAPPDATA puts it."""
+    native AGE's sits where its redirected LOCALAPPDATA puts it, or, for a game that writes beside its executable,
+    where the agent redirects those files."""
     if target == "port":
         return sandbox
-    return native_profile_in_sandbox(sandbox, live_root(context), local_app_data())
+    live = live_root(context)
+    if live == context.game_root:
+        return sandbox / BESIDE_EXE_FOLDER
+    return native_profile_in_sandbox(sandbox, live, local_app_data())
 
 
 def resolve_seed(spec: str, context: paths.ToolContext = paths.CONTEXT) -> Path:
     """--seed: 'live', 'native:NAME' / 'port:NAME' (another sandbox's profile root), or a folder (a backup or a plain
     copy of a profile root)."""
     if spec == "live":
-        return live_root(context)
+        return live_folder(context)
     target, colon, name = spec.partition(":")
     if colon and target in TARGETS:
         return sandbox_profile_root(target, sandbox_dir(target, name, context), context)
@@ -319,12 +348,63 @@ def _clsid(text: str) -> str:
 
 
 @dataclass(frozen=True)
+class RegistrySettings:
+    """[native.registry]: the key under HKEY_CURRENT_USER an engine keeps its settings in. The driven game reads and
+    writes the sandbox's settings file in its place, and the real key is never opened. The registry has no sections
+    and the file has, so `sections` places each value the game writes where the port's store has it."""
+    key: str
+    sections: dict[str, str] = field(default_factory=dict)      # value name -> section
+
+
+REGISTRY_SECTION = "registry"       # the settings file's section for a value the profile places nowhere
+REG_SZ, REG_DWORD = 1, 4
+
+
+def registry_values(text: str) -> dict[str, tuple[int, bytes]]:
+    """A settings file's keys as registry values, name -> (type, data): a whole number is a REG_DWORD, anything else
+    a REG_SZ in cp932. A name in two sections keeps the first."""
+    values: dict[str, tuple[int, bytes]] = {}
+    for line in text.splitlines():
+        name, equals, value = line.partition("=")
+        name, value = name.strip(), value.strip()
+        if not equals or not name or name.startswith(("[", ";")) or name in values:
+            continue
+        try:
+            values[name] = (REG_DWORD, (int(value) & 0xFFFFFFFF).to_bytes(4, "little"))
+        except ValueError:
+            values[name] = (REG_SZ, value.encode("cp932") + b"\0")
+    return values
+
+
+def registry_setting(registry: RegistrySettings, text: str, name: str, kind: int, data: bytes) -> tuple[str, str]:
+    """The settings file's `section.key` and value for a registry value the game wrote: the section the file already
+    has the key in, else the profile's. A REG_DWORD reads as signed, as the game's own values do (Music is -1)."""
+    section, current = None, None
+    for line in text.splitlines():
+        if line.lstrip().startswith("["):
+            current = line.strip().strip("[]")
+        elif line.partition("=")[0].strip().lower() == name.lower() and current is not None:
+            section = current
+            break
+    if kind == REG_DWORD:
+        value = str(int.from_bytes(data[:4], "little", signed=True))
+    elif kind == REG_SZ:
+        value = data.split(b"\0", 1)[0].decode("cp932", errors="replace")
+    else:
+        raise DriveError(f"registry value {name} has type {kind}; the settings file holds numbers and strings")
+    return f"{section or registry.sections.get(name, REGISTRY_SECTION)}.{name}", value
+
+
+@dataclass(frozen=True)
 class NativeBuild:
     """[native.build."NAME"]: one AGE.EXE build, known by the SHA-256 of the file, and the [native.*] keys whose
     values differ for it (hook addresses move between builds)."""
     name: str
     sha256: str
     overrides: dict[str, dict[str, int]] = field(default_factory=dict)
+
+
+DEFAULT_EXE = "AGE.EXE"
 
 
 @dataclass(frozen=True)
@@ -341,8 +421,16 @@ class Profile:
     keep_polling: dict[str, int] | None = None  # setter, activate_return [, gate]
     rand: dict[str, int] | None = None          # op60_rand_return
     models: dict[str, int] | None = None        # advance (the model slots' clock)
+    keep_active: dict[str, int] | None = None   # window_proc, for an engine that stops while another program is active
+    direct_input: dict[str, int] | None = None  # the functions an engine reads its DirectInput devices with
     builds: tuple[NativeBuild, ...] = ()        # the AGE.EXE builds the [native.*] values are given for
     refused_classes: tuple[ClassRefusal, ...] = ()   # COM classes AGE may not create
+    exe: str = DEFAULT_EXE                      # the engine's executable
+    needs_disc: bool = False                    # it starts only with the catalog's CHECKVOLUME disc in a drive
+    topmost: bool = False                       # it makes its window topmost; a background session keeps it at the bottom
+    agerc: bool = True                          # its menu bar and 設定 are AGERC.DLL's, which `menu` names and `option` know
+    local_saves: str | None = None              # the suffix of the save files it keeps beside its executable
+    registry: RegistrySettings | None = None    # its settings are registry values
 
     def for_build(self, sha256: str) -> tuple["Profile", str | None]:
         """The profile for the AGE.EXE whose file hashes to `sha256`, with its build's values, and the build's name.
@@ -352,7 +440,7 @@ class Profile:
             return self, None
         build = next((b for b in self.builds if b.sha256 == sha256.lower()), None)
         if build is None:
-            raise DriveError(f"AGE.EXE (SHA-256 {sha256.lower()}) is none of the profile's builds "
+            raise DriveError(f"{self.exe} (SHA-256 {sha256.lower()}) is none of the profile's builds "
                              f"({', '.join(b.name for b in self.builds)}): its hook addresses are unknown")
         tables = {name: getattr(self, name) for name in NATIVE_HOOK_TABLES}
         for name, values in build.overrides.items():
@@ -370,7 +458,12 @@ NATIVE_HOOK_TABLES = {
     "keep_polling": ("setter", "activate_return", POLLING_GATE_KEY),
     "rand": ("op60_rand_return",),
     "models": ("advance",),
+    "keep_active": ("window_proc",),
+    "direct_input": ("keyboard_state", "keyboard_presses", "joystick_state", "joystick_presses", "key_count",
+                     "key_table"),
 }
+# The [native] keys that are no table.
+NATIVE_KEYS = {"exe": str, "needs_disc": bool, "topmost": bool, "agerc": bool, "local_saves": str}
 
 
 def parse_profile(text: str) -> Profile:
@@ -404,6 +497,14 @@ def parse_profile(text: str) -> Profile:
     if rand is not None and engine is None:
         raise DriveError("[native.rand] needs [native.engine] (it names the call site from the running frame)")
     models = _native_table(native, "models", ("advance",))
+    keep_active = _native_table(native, "keep_active", NATIVE_HOOK_TABLES["keep_active"])
+    direct_input = _native_table(native, "direct_input", NATIVE_HOOK_TABLES["direct_input"])
+    for key, kind in NATIVE_KEYS.items():
+        if key in native and (not isinstance(native[key], kind) or native[key] == ""):
+            raise DriveError(f"[native] {key} takes {'a name' if kind is str else 'true or false'}")
+    registry = _registry(native["registry"]) if "registry" in native else None
+    if registry is not None and not sandbox.get("settings_file"):
+        raise DriveError("[native.registry] needs [sandbox] settings_file, which holds the values")
     refused = []
     for entry in native.get("refuse_class", []):
         unknown = set(entry) - {"clsid", "name", "reason"}
@@ -412,7 +513,7 @@ def parse_profile(text: str) -> Profile:
         refused.append(ClassRefusal(_clsid(entry["clsid"]), str(entry.get("name", "")), str(entry.get("reason", ""))))
     if len({refusal.clsid for refusal in refused}) != len(refused):
         raise DriveError("[[native.refuse_class]] names a class twice")
-    unknown = set(native) - {"dialog", "build", "refuse_class"} - set(NATIVE_HOOK_TABLES)
+    unknown = set(native) - {"dialog", "build", "refuse_class", "registry"} - set(NATIVE_HOOK_TABLES) - set(NATIVE_KEYS)
     if unknown:
         raise DriveError(f"unknown [native] table(s): {', '.join(sorted(unknown))}")
     builds = tuple(_native_build(name, entry, native) for name, entry in native.get("build", {}).items())
@@ -420,7 +521,21 @@ def parse_profile(text: str) -> Profile:
     if len(set(hashes)) != len(hashes):
         raise DriveError("two [native.build] tables give the same sha256")
     return Profile(points, advance, sandbox.get("settings_file", ""), settings, quiet, tuple(dialogs), engine,
-                   keep_polling, rand, models, builds, tuple(refused))
+                   keep_polling, rand, models, keep_active, direct_input, builds, tuple(refused), registry=registry,
+                   **{key: native[key] for key in NATIVE_KEYS if key in native})
+
+
+def _registry(entry: dict[str, Any]) -> RegistrySettings:
+    unknown = set(entry) - {"key", "sections"}
+    if unknown or not isinstance(entry.get("key"), str) or not entry["key"]:
+        raise DriveError(f"[native.registry] takes key and sections: {entry}")
+    sections: dict[str, str] = {}
+    for section, names in entry.get("sections", {}).items():
+        for name in names:
+            if name in sections:
+                raise DriveError(f"[native.registry.sections] places {name} twice")
+            sections[name] = section
+    return RegistrySettings(entry["key"], sections)
 
 
 def _native_build(name: str, entry: dict[str, Any], native: dict[str, Any]) -> NativeBuild:
@@ -1267,6 +1382,9 @@ class Executor:
                 self.on_window(result)
             return result
         elif step.name == "menu":
+            if self.client.hello.get("agerc") is False and step.args[0].lower() in MENU_COMMANDS:
+                raise DriveError(f"this game's menu bar is not AGERC.DLL's, whose commands the names are: give the "
+                                 f"command's number instead of {step.args[0]!r}")
             return self.client.call("menu", command=menu_command(step.args[0]))
         elif step.name == "option":
             name, value = option_value(*step.args)

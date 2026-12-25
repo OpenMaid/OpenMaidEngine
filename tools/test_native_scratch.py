@@ -52,6 +52,16 @@ class ScratchBuildTests(unittest.TestCase):
             self.assertFalse(os.path.samefile(install / "SC0000.BIN", scratch / "SC0000.BIN"))
             self.assertEqual(0, quietly(native_scratch.check))
 
+    def test_a_disc_image_is_hard_linked(self) -> None:
+        with synthetic_install() as (_, install, scratch):
+            for name in ("DISC.ccd", "DISC.img", "DISC.sub"):
+                (install / name).write_bytes(b"pristine " + name.encode())
+            self.assertEqual(0, quietly(native_scratch.build, [], False))
+            linked = [name for name in ("DISC.ccd", "DISC.img", "DISC.sub")
+                      if os.path.samefile(install / name, scratch / name)]
+            self.assertEqual(["DISC.img", "DISC.sub"], linked)
+            self.assertEqual(0, quietly(native_scratch.check))
+
     def test_overlay_named_like_a_linked_archive_leaves_the_install_unchanged(self) -> None:
         with synthetic_install() as (root, install, scratch):
             overlay = root / "export" / "APPEND01.ALF"

@@ -934,7 +934,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (166), `0x1e` (139), `0x66` (134), `0x8d` and `0xab` (118 each), `0xf` (92), `0xaa` (84), `0xac` (73), `0x2a` (53), `0x8e`
     (46), `0xd1` and `0xd2` (23 each), `0x4` (19), `0x23` (13), `0x68` and `0xfd` (8 each), `0x6a` (6), and `0x13`, `0x7e` and `0xbb`
     to `0xbe` (one each). The spec's §5 says what each does.
-  - **Next:** the native driver for `MAIN.EXE` (milestone 2), then the boot to the title (3).
+  - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
+    in the install is mounted. It has no scenario yet: the opening's is written when the port can run it.
+  - **Next:** the boot to the title (milestone 3).
   - **No revision diff:** no build the port has is near enough. The 84 opcodes that have a handler are read one by one
     against it instead (the spec's §6), those on the boot route first.
 

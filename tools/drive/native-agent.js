@@ -14,6 +14,14 @@
 //   shell32 SHGetFolderPathA  the folders in config.folders (keyed by CSIDL & 0xff) point into the sandbox
 //   combase CoCreateInstance  answers REGDB_E_CLASSNOTREG for the classes in config.refuse_classes (the profile's
 //                             [[native.refuse_class]]), as if they were not installed; hooked only when it names some
+//   kernel32 CreateFileA      a file the game writes beside its executable, and every save of its own there, lands in
+//                             config.local_files' folder (an engine that keeps its saves beside itself)
+//   advapi32 Reg*             the key in config.registry is answered from the sandbox's settings, and what the game
+//                             writes to it is reported for the driver to keep; the real key is never opened
+//   engine   window procedure config.keep_active: the window never hears that another program became active, which an
+//                             engine without a polling gate stops on
+//   engine   DirectInput      config.direct_input: the engine's four reads of its devices give the driver's keys and no
+//                             joystick
 //   AGE.EXE input polling     keeppolling() stops WM_ACTIVATE from closing the polling gate: windowed AGE ignores
 //                             polled buttons and the cursor while inactive, and a driven AGE always is. It is
 //                             installed once the window exists, because AGE.EXE is unpacked at run time.
@@ -132,6 +140,7 @@ function hookUser32(module) {
         return 1;
     }, 'int', ['int', 'int'], 'stdcall'));
 
+    mapVirtualKey = new NativeFunction(module.getExportByName('MapVirtualKeyA'), 'uint', ['uint', 'uint'], 'stdcall');
     hookMessageBoxA(module.getExportByName('MessageBoxA'));
     countButtonClicks(module);
     if (config.background) keepInBackground(module);
@@ -195,14 +204,23 @@ function buttonClicks() {
 //   CreateWindowExA/W   a visible top-level window is created under LSFW_LOCK, which keeps its activation inside AGE's
 //                       thread and spends the permission; LSFW_UNLOCK follows. If the permission survives, the lock is
 //                       kept and retried every second until it is gone.
+//   ShowWindow          the same, for an engine that creates its window hidden and then shows it (ARCGameEngine 0.87D).
 //   DefWindowProcA      SC_MINIMIZE leaves the minimized window inactive in its thread, as a user's minimize of the
 //                       foreground window does: a hidden helper window on AGE's thread takes the activation. Windows
 //                       makes a restored window that is still active in its thread the foreground one even without the
 //                       permission. SC_RESTORE then restores with SW_SHOWNOACTIVATE.
+//   SetWindowPos        an engine that makes its window topmost (config.topmost) gets the bottom of the z-order instead,
+//                       and its window is created without that style.
 // AGE's main window is then active in its thread without being the foreground one, as for a native AGE the user has
 // switched away from, so Windows' keyboard menu works and nothing AGE does takes the foreground.
+const WS_EX_TOPMOST = 0x8;
+const HWND_BOTTOM = 1;
+const HWND_TOPMOST = -1;
+const SWP_NOACTIVATE = 0x10;
 const WS_CHILD = 0x40000000;
 const WS_VISIBLE = 0x10000000;
+const GWL_STYLE = -16;
+const ACTIVATING_SHOWS = new Set([1, 2, 3, 5, 9, 10]);  // SW_SHOWNORMAL, _SHOWMINIMIZED, _MAXIMIZE, _SHOW, _RESTORE, _SHOWDEFAULT
 const LSFW_LOCK = 1;
 const LSFW_UNLOCK = 2;
 let lockForeground = null;  // LockSetForegroundWindow
@@ -221,23 +239,51 @@ function permissionSpent() {
 function keepInBackground(module) {
     lockForeground = new NativeFunction(module.getExportByName('LockSetForegroundWindow'), 'int', ['uint'], 'stdcall');
 
+    // Whether the first window's activation now runs under the lock.
+    const lockFirst = () => {
+        if (lockForeground(LSFW_LOCK) !== 0) return true;
+        permission = 'none';
+        report('foreground', { permission });
+        return false;
+    };
+    const spendPermission = () => {
+        if (permissionSpent()) return;
+        permission = 'held';
+        report('foreground', { permission });
+        const timer = setInterval(() => { if (permissionSpent()) clearInterval(timer); }, 1000);
+    };
     for (const name of ['CreateWindowExA', 'CreateWindowExW']) {
         Interceptor.attach(module.getExportByName(name), {
             onEnter(args) {
                 const style = args[3].toUInt32();
                 this.locked = false;
+                if (config.topmost && (style & WS_CHILD) === 0) args[0] = args[0].and(ptr(WS_EX_TOPMOST).not());
                 if (permission !== 'unknown' || (style & WS_CHILD) !== 0 || (style & WS_VISIBLE) === 0) return;
-                this.locked = lockForeground(LSFW_LOCK) !== 0;
-                if (!this.locked) {
-                    permission = 'none';
-                    report('foreground', { permission });
-                }
+                this.locked = lockFirst();
             },
             onLeave() {
-                if (!this.locked || permissionSpent()) return;
-                permission = 'held';
-                report('foreground', { permission });
-                const timer = setInterval(() => { if (permissionSpent()) clearInterval(timer); }, 1000);
+                if (this.locked) spendPermission();
+            },
+        });
+    }
+    const getWindowLong = new NativeFunction(module.getExportByName('GetWindowLongA'), 'uint', ['pointer', 'int'],
+        'stdcall');
+    Interceptor.attach(module.getExportByName('ShowWindow'), {
+        onEnter(args) {
+            this.locked = permission === 'unknown' && ACTIVATING_SHOWS.has(args[1].toInt32())
+                && (getWindowLong(args[0], GWL_STYLE) & WS_CHILD) === 0 && lockFirst();
+        },
+        onLeave() {
+            if (this.locked) spendPermission();
+        },
+    });
+
+    if (config.topmost) {
+        Interceptor.attach(module.getExportByName('SetWindowPos'), {
+            onEnter(args) {
+                if (args[1].toInt32() !== HWND_TOPMOST) return;
+                args[1] = ptr(HWND_BOTTOM);
+                args[6] = args[6].or(SWP_NOACTIVATE);
             },
         });
     }
@@ -408,8 +454,117 @@ function hookCombase(module) {
     }, 'uint', ['pointer', 'pointer', 'uint', 'pointer', 'pointer'], 'stdcall'));
 }
 
+// An engine that keeps its saves beside its executable opens them by their bare names, as it does its scripts and
+// archives. A bare name goes to the sandbox when the game writes it or it is a save (config.local_files.saves, a
+// suffix), whether or not the sandbox has it; any other is read from there only when an earlier write put it there.
+const GENERIC_WRITE = 0x40000000;
+const INVALID_FILE_ATTRIBUTES = 0xffffffff;
+
+function isBareName(bytes) {
+    for (let i = 0; i < bytes.length; i++) {
+        const value = bytes[i];
+        if ((value >= 0x81 && value <= 0x9f) || (value >= 0xe0 && value <= 0xfc)) {
+            i++;                                    // a cp932 lead byte: its trail byte may be a backslash
+            continue;
+        }
+        if (value === 0x5c || value === 0x2f || value === 0x3a) return false;       // \ / :
+    }
+    return bytes.length > 0;
+}
+
+function calledByGame(address) {
+    const game = Process.mainModule;
+    return address.compare(game.base) >= 0 && address.compare(game.base.add(game.size)) < 0;
+}
+
+function hookKernel32(module) {
+    const files = config.local_files;
+    if (files === null || files === undefined) return;
+    const attributes = new NativeFunction(module.getExportByName('GetFileAttributesA'), 'uint', ['pointer'], 'stdcall');
+    const upper = bytes => bytes.map(value => value >= 0x61 && value <= 0x7a ? value - 0x20 : value);
+    const suffix = upper(Array.from(files.saves, character => character.charCodeAt(0)));
+    const folder = Array.from(files.folder + '\\', character => character.charCodeAt(0));
+    Interceptor.attach(module.getExportByName('CreateFileA'), {
+        onEnter(args) {
+            if (!calledByGame(this.returnAddress)) return;
+            const name = cstring(args[0], 260);
+            if (!isBareName(name)) return;
+            const tail = upper(name.slice(-suffix.length));
+            const save = tail.length === suffix.length && tail.every((value, index) => value === suffix[index]);
+            const write = (args[1].toUInt32() & GENERIC_WRITE) !== 0;
+            const path = Memory.alloc(folder.length + name.length + 1);
+            path.writeByteArray(folder.concat(name, [0]));
+            if (!save && !write && attributes(path) === INVALID_FILE_ATTRIBUTES) return;
+            this.path = path;                       // keeps it alive for the call
+            args[0] = path;
+            if (write) report('file-written', { name: hex(name) });
+        },
+    });
+}
+
+const HKEY_CURRENT_USER = 0x80000001;
+const REGISTRY_KEY = 0x0ace0001;                    // the handle the game gets for its key; no real one is odd
+const ERROR_FILE_NOT_FOUND = 2;
+const ERROR_MORE_DATA = 234;
+
+function hookAdvapi32(module) {
+    const registry = config.registry;
+    if (registry === null || registry === undefined) return;
+    const lower = bytes => hex(bytes.map(value => value >= 0x41 && value <= 0x5a ? value + 0x20 : value));
+    const key = lower(registry.key);
+    const values = new Map(registry.values.map(value => [lower(value.name), { type: value.type, data: value.data }]));
+    const isKey = (root, path) => root.toUInt32() === HKEY_CURRENT_USER && !path.isNull()
+        && lower(cstring(path, 512)) === key;
+    const isOurs = handle => handle.toUInt32() === REGISTRY_KEY;
+    // Calling the target through a NativeFunction inside its replacement reaches the original implementation.
+    const replace = (name, argumentTypes, answer) => {
+        const target = module.getExportByName(name);
+        const original = new NativeFunction(target, 'uint', argumentTypes, 'stdcall');
+        Interceptor.replace(target, new NativeCallback((...args) => {
+            const result = answer(...args);
+            return result === undefined ? original(...args) : result;
+        }, 'uint', argumentTypes, 'stdcall'));
+    };
+    replace('RegCreateKeyExA', ['pointer', 'pointer', 'uint', 'pointer', 'uint', 'uint', 'pointer', 'pointer', 'pointer'],
+        (root, path, reserved, kind, options, access, security, handle, disposition) => {
+            if (!isKey(root, path)) return undefined;
+            handle.writeU32(REGISTRY_KEY);
+            if (!disposition.isNull()) disposition.writeU32(2);                     // REG_OPENED_EXISTING_KEY
+            return 0;
+        });
+    replace('RegOpenKeyExA', ['pointer', 'pointer', 'uint', 'uint', 'pointer'], (root, path, options, access, handle) => {
+        if (!isKey(root, path)) return undefined;
+        handle.writeU32(REGISTRY_KEY);
+        return 0;
+    });
+    replace('RegQueryValueExA', ['pointer', 'pointer', 'pointer', 'pointer', 'pointer', 'pointer'],
+        (handle, name, reserved, type, data, size) => {
+            if (!isOurs(handle)) return undefined;
+            const value = values.get(lower(cstring(name, 256)));
+            if (value === undefined) return ERROR_FILE_NOT_FOUND;
+            if (!type.isNull()) type.writeU32(value.type);
+            if (size.isNull()) return 0;
+            const room = size.readU32();
+            size.writeU32(value.data.length);
+            if (data.isNull()) return 0;
+            if (room < value.data.length) return ERROR_MORE_DATA;
+            data.writeByteArray(value.data);
+            return 0;
+        });
+    replace('RegSetValueExA', ['pointer', 'pointer', 'uint', 'uint', 'pointer', 'uint'],
+        (handle, name, reserved, type, data, size) => {
+            if (!isOurs(handle)) return undefined;
+            const bytes = Array.from(new Uint8Array(data.readByteArray(size)));
+            const nameBytes = cstring(name, 256);
+            values.set(lower(nameBytes), { type, data: bytes });
+            report('registry-set', { name: hex(nameBytes), type, data: hex(bytes) });
+            return 0;
+        });
+    replace('RegCloseKey', ['pointer'], handle => isOurs(handle) ? 0 : undefined);
+}
+
 const HOOKS = { 'user32.dll': hookUser32, 'winmm.dll': hookWinmm, 'shell32.dll': hookShell32,
-                'combase.dll': hookCombase };
+                'combase.dll': hookCombase, 'kernel32.dll': hookKernel32, 'advapi32.dll': hookAdvapi32 };
 
 function hookModule(module) {
     const name = module.name.toLowerCase();
@@ -458,13 +613,132 @@ function keepPolling() {
     return pollingKept.count;
 }
 
+// An engine without a polling gate stops its main loop while another program is active: its window procedure sets a
+// run-state bit on WM_ACTIVATEAPP(FALSE) and the loop waits for a message while it is set. The probe turns that message
+// into WM_NULL. A deactivation that came before it is undone by a WM_ACTIVATEAPP(TRUE), which the procedure ignores
+// while the bit is clear. C, since the procedure runs the game's modal dialogs.
+let activeKept = null;       // { module, pointers } once keepActive() has run
+const WM_ACTIVATEAPP = 0x1c;
+
+function keepActive() {
+    const facts = config.keep_active;
+    if (facts === null || facts === undefined) return null;
+    if (activeKept === null) {
+        const pointers = cPointers('ignored');
+        pointers.ignored.writeU32(0);
+        const module = new CModule(`
+#include <gum/guminterceptor.h>
+
+extern volatile unsigned int ignored;
+
+void on_message(GumInvocationContext *context)                       /* procedure(window, message, wparam, lparam) */
+{
+    if ((unsigned int) gum_invocation_context_get_nth_argument(context, 1) != 0x1c
+        || gum_invocation_context_get_nth_argument(context, 2) != 0)
+        return;
+    gum_invocation_context_replace_nth_argument(context, 1, 0);
+    ignored++;
+}
+`, pointers);
+        Interceptor.attach(image(facts.window_proc), { onEnter: cFunction(module, 'on_message') });
+        activeKept = { module, pointers };
+        const postMessage = new NativeFunction(Process.getModuleByName('user32.dll').getExportByName('PostMessageA'),
+            'int', ['pointer', 'uint', 'uint', 'uint'], 'stdcall');
+        postMessage(hwnd, WM_ACTIVATEAPP, 1, 0);
+    }
+    return activeKept.pointers.ignored.readU32();
+}
+
+// An engine that reads DirectInput devices itself: four functions, each a thiscall on the input object. The keyboard's
+// two OR a bit into the caller's mask for each key of the object's table (key_count entries of DirectInput scan codes at
+// key_table) that is down, or that went down since the last read. Their replacements read the driver's keys. The
+// joystick's two, which also take the device's index, leave the mask as it is. C, since the main loop calls them
+// without a pause while a page waits; each keyboard thunk turns the thiscall into the stdcall TinyCC can write.
+let directInput = null;      // { module, pointers, held, pressed } once replaceDirectInput() has run
+let mapVirtualKey = null;
+// Keys whose DirectInput scan code is the extended one, 0x80 above MapVirtualKey's: the arrows and the block above
+// them, right Ctrl and Alt, and the numeric keypad's divide.
+const EXTENDED_KEYS = new Set([0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2d, 0x2e, 0x5b, 0x5c, 0x5d, 0x6f,
+                               0xa3, 0xa5]);
+
+function scanCode(vk) {
+    const code = mapVirtualKey === null ? 0 : mapVirtualKey(vk, 0) & 0x7f;
+    return code === 0 ? 0 : code | (EXTENDED_KEYS.has(vk) ? 0x80 : 0);
+}
+
+function replaceDirectInput() {
+    const facts = config.direct_input;
+    if (facts === null || facts === undefined || directInput !== null) return directInput !== null;
+    const symbols = { held: Memory.alloc(256), pressed: Memory.alloc(256) };
+    const module = new CModule(`
+extern volatile unsigned char held[256];
+extern volatile unsigned char pressed[256];
+#define KEY_COUNT ${facts.key_count}
+#define KEY_TABLE ${facts.key_table}
+
+void __attribute__((stdcall)) keyboard_state(unsigned char *input, unsigned int *mask)
+{
+    int count = *(int *) (input + KEY_COUNT);
+    int *table = (int *) (input + KEY_TABLE);
+    for (int i = 0; i < count; i++)
+        if (held[table[i] & 0xff])
+            *mask |= 1u << i;
+}
+
+void __attribute__((stdcall)) keyboard_presses(unsigned char *input, unsigned int *mask)
+{
+    int count = *(int *) (input + KEY_COUNT);
+    int *table = (int *) (input + KEY_TABLE);
+    for (int i = 0; i < count; i++) {
+        if (pressed[table[i] & 0xff]) {
+            pressed[table[i] & 0xff] = 0;
+            *mask |= 1u << i;
+        }
+    }
+}
+`, symbols);
+    const thunks = Memory.alloc(Process.pageSize);
+    const thunk = (index, write) => {
+        const address = thunks.add(index * 16);
+        Memory.patchCode(address, 16, code => write(code, address));
+        return address;
+    };
+    const keyboard = name => (code, address) => {
+        // pop eax; push ecx; push eax; jmp name       the object becomes the first stack argument
+        const target = cFunction(module, name);
+        code.writeByteArray([0x58, 0x51, 0x50, 0xe9]);
+        code.add(4).writeS32(target.sub(address.add(8)).toInt32());
+    };
+    const nothing = code => code.writeByteArray([0xc2, 0x08, 0x00]);                              // ret 8
+    Interceptor.replace(image(facts.keyboard_state), thunk(0, keyboard('keyboard_state')));
+    Interceptor.replace(image(facts.keyboard_presses), thunk(1, keyboard('keyboard_presses')));
+    Interceptor.replace(image(facts.joystick_state), thunk(2, nothing));
+    Interceptor.replace(image(facts.joystick_presses), thunk(3, nothing));
+    directInput = { module, thunks, held: symbols.held, pressed: symbols.pressed };
+    return true;
+}
+
+function setKey(vk, down) {
+    if (down) held.add(vk); else held.delete(vk);
+    const code = directInput === null ? 0 : scanCode(vk);
+    if (code !== 0) {
+        directInput.held.add(code).writeU8(down ? 1 : 0);
+        if (down) directInput.pressed.add(code).writeU8(1);
+    }
+}
+
 // Op 0x60's deterministic mode (docs/engine-re.md, "Op 0x60 randomness"). Each call site, the running frame's script
 // resource id P and the op's dword offset O, draws MSVC rand() from its own state, first
 // seed ^ (P * 0x9E3779B1 + O * 0x85EBCA77) mod 2^32. The handler calls rand() before it fetches an operand, so the
 // frame's pc still holds the op's own offset; the probe sits on the instruction after that call and replaces EAX.
 let rand = null;          // { seed, draws, sites: Map("P:O" -> { resid, offset, state, draws }) } while seeded
 let randProbe = null;
-const OP60_RETURN_BYTES = [0x6a, 0x02, 0x8b, 0xce, 0xa3];   // push 2; mov ecx, esi; mov [draw], eax
+const OP60_RETURN_CODE = [            // null: any byte
+    // SYS4: push 2; mov ecx, esi; mov [draw], eax
+    [0x6a, 0x02, 0x8b, 0xce, 0xa3],
+    // ARCGameEngine 0.87D: mov [draw], eax; mov eax, [esi + 0xae4]
+    [0xa3, null, null, null, null, 0x8b, 0x86, 0xe4, 0x0a, 0x00, 0x00],
+];
 
 function randDraw() {
     const engine = config.engine;
@@ -494,8 +768,9 @@ function randSeed(seed) {
             sites: Array.from(rand.sites.values(), site => [site.resid, site.offset, site.draws]) };
     if (seed !== null && randProbe === null) {
         const site = image(facts.op60_rand_return);
-        const found = Array.from(new Uint8Array(site.readByteArray(OP60_RETURN_BYTES.length)));
-        if (found.some((byte, index) => byte !== OP60_RETURN_BYTES[index]))
+        const longest = Math.max(...OP60_RETURN_CODE.map(code => code.length));
+        const found = Array.from(new Uint8Array(site.readByteArray(longest)));
+        if (!OP60_RETURN_CODE.some(code => code.every((byte, index) => byte === null || byte === found[index])))
             throw new Error(`op 0x60's rand() call does not return to the expected code at ${site}: ${hex(found)}`);
         // A probe (a bare function), not an onEnter object: Frida would take the site for a function entry and swap
         // [esp], which here is the handler's saved ESI, for its leave trampoline.
@@ -618,6 +893,12 @@ rpc.exports = {
     keeppolling() {
         return keepPolling();
     },
+    keepactive() {
+        return keepActive();
+    },
+    replacedirectinput() {
+        return replaceDirectInput();
+    },
     randseed(seed) {
         return randSeed(seed);
     },
@@ -628,11 +909,11 @@ rpc.exports = {
         cursor = [x, y];
     },
     setkey(vk, down) {
-        if (down) held.add(vk); else held.delete(vk);
+        setKey(vk, down);
         return Array.from(held);
     },
     release() {
-        held.clear();
+        Array.from(held).forEach(vk => setKey(vk, false));
     },
     warps() {
         const taken = warps;

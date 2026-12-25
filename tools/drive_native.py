@@ -17,6 +17,10 @@ Inside the driven AGE only:
 - SHGetFolderPathA (save root, SYS4REG.INI, F1 screenshots, debug report) points into a sandbox below
   ``build/games/<game>/drive/native/sandbox/``. ``--live-saves`` uses the real folders after a backup.
 - After the first ``rand-seed``, op 0x60 draws from the seeded per-call-site streams the port computes.
+- An engine that keeps its saves beside its executable and its settings in the registry (ARCGameEngine 0.87D) gets the
+  sandbox's ``Game`` folder for both: the agent redirects the files and answers the registry key from the settings file
+  there, so neither the install nor the user's registry is touched. Such an engine also gets the driver's keys in place
+  of its DirectInput devices, and never hears that another program became active.
 
 Usage, steps and the port target: docs/tools-reference.md ("Game driver").
 """
@@ -45,11 +49,11 @@ from drive_core import DriveError  # noqa: E402
 AGENT = core.DATA / "native-agent.js"
 ENGINE_CTX_TOML = paths.VM_MAP / "engine-ctx.toml"
 CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models", "detach", "memory")
-QUIET_EVENTS = {"folder", "request", "activated", "foreground"}       # logged, but not sent to clients
+QUIET_EVENTS = {"folder", "request", "activated", "foreground", "setting"}       # logged, but not sent to clients
 
 
-def scratch_exe(context: paths.ToolContext = paths.CONTEXT) -> Path:
-    return context.game_build / "native-scratch" / "AGE.EXE"
+def scratch_exe(exe: str = core.DEFAULT_EXE, context: paths.ToolContext = paths.CONTEXT) -> Path:
+    return context.game_build / "native-scratch" / exe
 
 
 # --------------------------------------------------------------------------------------------- agent config
@@ -68,12 +72,15 @@ def engine_ctx_offsets(toml_text: str, names: tuple[str, ...] = ENGINE_FIELDS) -
 
 
 def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_ctx_text: str | None,
-                 background: bool = True) -> dict[str, Any]:
+                 background: bool = True, profile_root: Path | None = None, settings: str = "") -> dict[str, Any]:
     """The agent's init(config). `background` keeps a spawned AGE from taking the user's foreground: its first window
     spends the foreground permission it inherits inside its own thread, and a restore does not activate
-    (native-agent.js, keepInBackground)."""
+    (native-agent.js, keepInBackground). `profile_root` is the sandbox's folder for an engine that writes beside its
+    executable, and `settings` the text of the settings file its registry key is answered from."""
+    if (profile.local_saves or profile.registry) and profile_root is None:
+        raise DriveError("this game's saves and settings need a sandbox folder")
     if folders is not None:
-        for path in folders.values():
+        for path in (*folders.values(), *([profile_root] if profile.local_saves else [])):
             text = str(path)
             if not text.isascii() or len(text) > 180:
                 raise DriveError(f"sandbox path must be ASCII and short enough for AGE's buffers: {text}")
@@ -99,7 +106,32 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
         "models": profile.models,
         "refuse_classes": [refusal.clsid for refusal in profile.refused_classes],
         "background": background,
+        "topmost": background and profile.topmost,
+        "keep_active": profile.keep_active,
+        "direct_input": profile.direct_input,
+        "local_files": None if profile.local_saves is None else {"folder": str(profile_root),
+                                                                 "saves": profile.local_saves},
+        "registry": None if profile.registry is None else {
+            "key": list(profile.registry.key.encode("cp932")),
+            "values": [{"name": list(name.encode("cp932")), "type": kind, "data": list(data)}
+                       for name, (kind, data) in core.registry_values(settings).items()]},
     }
+
+
+def registry_state(key: str) -> dict[str, Any] | None:
+    """Every value of the user's real key and of the keys below it, or None when there is no such key. Read before and
+    after a session, to show that the driven game left the registry alone."""
+    import winreg
+    try:
+        handle = winreg.OpenKey(winreg.HKEY_CURRENT_USER, key)
+    except FileNotFoundError:
+        return None
+    with handle:
+        below, count, _ = winreg.QueryInfoKey(handle)
+        return {"values": {name: [kind, value] for name, value, kind in
+                           (winreg.EnumValue(handle, index) for index in range(count))},
+                "keys": {name: registry_state(f"{key}\\{name}") for name in
+                         [winreg.EnumKey(handle, index) for index in range(below)]}}
 
 
 # --------------------------------------------------------------------------------------------- VM state
@@ -352,6 +384,26 @@ class Win32(core.Windows):
         self.user32.ClientToScreen(hwnd, self.ctypes.byref(point))
         return point.x, point.y
 
+    def disc_volumes(self) -> dict[str, str]:
+        """The volume name of the disc in each CD or DVD drive that holds one, by drive ("V:")."""
+        ctypes, wintypes, kernel32 = self.ctypes, self.wintypes, self.kernel32
+        kernel32.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
+        kernel32.GetVolumeInformationW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD, ctypes.c_void_p,
+                                                   ctypes.c_void_p, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+        present, found = kernel32.GetLogicalDrives(), {}
+        mode = kernel32.SetErrorMode(1)                     # SEM_FAILCRITICALERRORS: no box for an empty drive
+        try:
+            for index in range(26):
+                root = f"{chr(65 + index)}:\\"
+                if not present >> index & 1 or kernel32.GetDriveTypeW(root) != 5:             # DRIVE_CDROM
+                    continue
+                label = ctypes.create_unicode_buffer(261)
+                if kernel32.GetVolumeInformationW(root, label, 261, None, None, None, None, 0):
+                    found[root[:2]] = label.value
+        finally:
+            kernel32.SetErrorMode(mode)
+        return found
+
     def scan_code(self, vk: int) -> int:
         return self.user32.MapVirtualKeyW(vk, 0)
 
@@ -575,6 +627,8 @@ class Daemon:
         self.saves: dict[str, Any] = {}
         self.live_before: dict[str, list[int]] | None = None
         self.live_root: Path | None = None
+        self.registry_before: dict[str, Any] | None = None
+        self.profile_root: Path | None = None   # the sandbox's profile folder
         self.answered: set[int] = set()
         self.cursor: tuple[int, int] = (0, 0)
         self.server: socket.socket | None = None
@@ -605,13 +659,32 @@ class Daemon:
         for key in ("text", "caption"):
             if key in payload:
                 payload[key] = bytes.fromhex(payload[key]).decode("cp932", errors="replace")
+        if kind == "registry-set":
+            self.keep_setting(payload)
+            return
+        if kind == "file-written":
+            payload["name"] = bytes.fromhex(payload["name"]).decode("cp932", errors="replace")
+            payload["folder"] = str(self.profile_root)
         self.event(kind, **payload)
+
+    def keep_setting(self, payload: dict[str, Any]) -> None:
+        """Write a registry value the game set into the sandbox's settings file."""
+        path = self.profile_root / self.profile.settings_file
+        text = path.read_bytes().decode("cp932") if path.is_file() else ""
+        name = bytes.fromhex(payload["name"]).decode("cp932", errors="replace")
+        setting, value = core.registry_setting(self.profile.registry, text, name, payload["type"],
+                                               bytes.fromhex(payload["data"]))
+        path.write_bytes(core.update_ini(text, {setting: value}).encode("cp932"))
+        self.event("setting", setting=setting, value=value)
 
     # saves -----------------------------------------------------------------------------------------
     def prepare_saves(self) -> dict[int, Path] | None:
         arguments = self.arguments
         live = core.live_root()
         if arguments.attach is not None or arguments.live_saves:
+            if self.profile.local_saves or self.profile.registry:
+                raise DriveError(f"{self.profile.exe} writes its saves beside itself and its settings to the registry; "
+                                 "only a sandbox keeps those apart, so it is not driven attached or with live saves")
             self.saves = {"mode": "live", "root": str(live)}
             if live.is_dir():
                 backup, created = core.backup_tree(live, self.root / "backups")
@@ -622,18 +695,42 @@ class Daemon:
             "native", arguments.sandbox or "fresh", arguments.seed, arguments.sound, self.profile,
             log=lambda message: self.event("sandbox", detail=message), settings=core.parse_settings(arguments.set))
         self.saves = {"mode": "sandbox", "root": str(sandbox), "profile": str(profile_root)}
+        self.profile_root = profile_root
         self.live_root = live
         self.live_before = core.snapshot_tree(live)
+        if self.profile.registry is not None:
+            self.registry_before = registry_state(self.profile.registry.key)
         return core.sandbox_folders(sandbox)
 
     def verify_live_untouched(self) -> None:
         if self.live_before is None:
             return
         changes = core.diff_snapshots(self.live_before, core.snapshot_tree(self.live_root))
+        registry = self.profile.registry
+        if registry is not None and registry_state(registry.key) != self.registry_before:
+            changes["registry"] = [registry.key]
         if any(changes.values()):
             self.event("live-saves-changed", **changes)
         else:
-            self.event("live-saves-unchanged", root=str(self.live_root))
+            self.event("live-saves-unchanged", root=str(self.live_root),
+                       **({"registry": registry.key} if registry is not None else {}))
+
+    def require_disc(self) -> None:
+        """Refuse to start a game that asks for its disc when no drive holds it: it would stop at its message box. The
+        driver mounts nothing itself."""
+        if not self.profile.needs_disc:
+            return
+        import parse_sys4ini
+        volume = dict(parse_sys4ini.read_settings(self.context.sys4ini)).get("CHECKVOLUME", "")
+        if not volume:
+            return
+        drives = win32().disc_volumes()
+        drive = next((drive for drive, label in drives.items() if label.lower() == volume.lower()), None)
+        if drive is None:
+            raise DriveError(f"the game starts only with its disc, whose volume name is {volume}, and no CD drive holds "
+                             f"it ({', '.join(f'{d} {label}' for d, label in drives.items()) or 'no disc in any'}); "
+                             "mount its image first")
+        self.event("disc", volume=volume, drive=drive)
 
     # AGE -------------------------------------------------------------------------------------------
     def launch(self, folders: dict[int, Path] | None) -> None:
@@ -651,14 +748,18 @@ class Daemon:
             self.load_agent(source, config)
             self.event("attached", pid=self.age_pid, build=build, hooked=self.api.hooked())
             return
-        running = [process.pid for process in device.enumerate_processes() if process.name.upper() == "AGE.EXE"]
+        name = self.profile.exe
+        running = [process.pid for process in device.enumerate_processes() if process.name.upper() == name.upper()]
         if running:
-            raise DriveError(f"AGE.EXE is already running (pid {', '.join(map(str, running))}); close it or use --attach")
-        exe = Path(self.arguments.exe) if self.arguments.exe else scratch_exe()
+            raise DriveError(f"{name} is already running (pid {', '.join(map(str, running))}); close it or use --attach")
+        exe = Path(self.arguments.exe) if self.arguments.exe else scratch_exe(name)
         if not exe.is_file():
             raise DriveError(f"no {exe}; build the scratch install with native_scratch.py or pass --exe")
+        self.require_disc()
         build = self.select_build(exe)
-        config = agent_config(self.profile, folders, engine_ctx, background)
+        ini = self.profile_root / self.profile.settings_file if self.profile_root and self.profile.settings_file else None
+        settings = ini.read_bytes().decode("cp932") if ini is not None and ini.is_file() else ""
+        config = agent_config(self.profile, folders, engine_ctx, background, self.profile_root, settings)
         self.names = {**self.names, **append_record_names(exe.parent)}
         self.age_pid = device.spawn([str(exe)], cwd=str(exe.parent))
         try:
@@ -678,9 +779,10 @@ class Daemon:
         return build
 
     def find_running_age(self, device: Any) -> int:
-        running = [process.pid for process in device.enumerate_processes() if process.name.upper() == "AGE.EXE"]
+        name = self.profile.exe
+        running = [process.pid for process in device.enumerate_processes() if process.name.upper() == name.upper()]
         if len(running) != 1:
-            raise DriveError(f"--attach auto needs exactly one running AGE.EXE, found {len(running)}")
+            raise DriveError(f"--attach auto needs exactly one running {name}, found {len(running)}")
         return running[0]
 
     def load_agent(self, source: str, config: dict[str, Any]) -> None:
@@ -703,11 +805,12 @@ class Daemon:
                     self.cursor = (max(width - 8, 0), max(height - 8, 0))    # parked, away from the top strip
                     self.api.setcursor(*self.cursor)
                     # Polled input (menus, the cursor) must keep working while the window is inactive.
-                    kept = self.api.keeppolling()
+                    kept, active = self.api.keeppolling(), self.api.keepactive()
+                    keys = self.api.replacedirectinput()
                     if not self.arguments.foreground:
                         win32().send_to_bottom(hwnd)
                     self.event("window", hwnd=hex(hwnd), title=win32().text(hwnd), size=[width, height],
-                               keep_polling=kept is not None)
+                               keep_polling=kept is not None, keep_active=active is not None, direct_input=keys)
             for box in win32().dialogs(self.age_pid):
                 if box["hwnd"] in self.answered:
                     continue
@@ -852,7 +955,8 @@ class Daemon:
 
     def static_info(self) -> dict[str, Any]:
         return {"target": "native", "profile": self.context.profile_id, "version": core.PROTOCOL_VERSION,
-                "capabilities": list(CAPABILITIES), "game_pid": self.age_pid,
+                "capabilities": [name for name in CAPABILITIES if name != "options" or self.profile.agerc],
+                "agerc": self.profile.agerc, "game_pid": self.age_pid,
                 "mode": "attach" if self.arguments.attach is not None else "spawn", "saves": self.saves,
                 "background": self.arguments.attach is None and not self.arguments.foreground}
 
@@ -864,6 +968,7 @@ class Daemon:
             hooked = [f"agent unavailable: {error}"]
         try:
             kept = self.api.keeppolling() if self.hwnd else None
+            kept = self.api.keepactive() if self.hwnd and kept is None else kept
         except Exception:
             kept = None
         return {**self.static_info(), "window": hex(self.hwnd) if self.hwnd else None, "hooked": hooked,
@@ -1496,7 +1601,7 @@ def stop(timeout: float) -> int:
 
 
 def backup() -> int:
-    live = core.live_root()
+    live = core.live_folder()
     if not live.is_dir():
         print(f"drive native: no live saves at {live}")
         return 1
@@ -1509,12 +1614,13 @@ def restore(folder: str) -> int:
     source = core.backup_contents(Path(folder))
     if not (source / "SAVE").is_dir() and not (source / "SYS4REG.INI").is_file():
         raise DriveError(f"{source} does not look like a save folder copy (no SAVE\\ or SYS4REG.INI)")
-    live = core.live_root()
+    live = core.live_folder()
     core.check_restore_target(live, paths.CONTEXT.game_root)   # USEAPPDATAFOLDER=0 puts it in the install
     if core.read_session("native") is not None:
         raise DriveError("stop the running native session first")
     from frida_runtime import frida
-    if any(process.name.upper() == "AGE.EXE" for process in frida.get_local_device().enumerate_processes()):
+    exe = core.load_profile().exe.upper()
+    if any(process.name.upper() == exe for process in frida.get_local_device().enumerate_processes()):
         raise DriveError("close AGE before restoring its saves")
     if live.is_dir():
         safety, _ = core.backup_tree(live, core.drive_root("native") / "backups")

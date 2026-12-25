@@ -9,6 +9,8 @@ import sys
 import tempfile
 import threading
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import drive_core as core
 import drive_native as native
@@ -24,9 +26,9 @@ def check(condition, message):
     (FAILS.append(message) or print("FAIL:", message)) if not condition else print("ok:", message)
 
 
-def raises(function, *args, contains=""):
+def raises(function, *args, contains="", **keywords):
     try:
-        function(*args)
+        function(*args, **keywords)
     except core.DriveError as error:
         return contains in str(error)
     return False
@@ -317,6 +319,52 @@ def test_save_roots_and_backups():
               "restores accept our backups and plain folder copies")
 
 
+def test_saves_beside_the_executable():
+    settings = [("REGROOTPATH", "Software"), ("CHECKVOLUME", "DISC")]
+    local, game = Path("/local"), Path("/game")
+    check(core.saves_beside_exe(settings) and not core.saves_beside_exe(settings + [("SavePath", "Save")]),
+          "a catalog that names a registry root and no save folder keeps its saves beside the executable")
+    check(not core.saves_beside_exe([]), "a catalog that names neither says nothing about its saves")
+    check(core.live_profile_root(settings, local, game) == game, "then the live save folder is the install")
+    check(raises(core.live_profile_root, [], local, game, contains="REGFILEPATH"),
+          "a catalog without any of them is still an error")
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        context = paths.ToolContext("himegari", root / "game", root / "x", shared_build=root / "build")
+        with mock.patch.object(core, "live_root", lambda _=None: context.game_root):
+            check(core.sandbox_profile_root("native", root / "box", context) == root / "box" / "Game",
+                  "a native sandbox keeps such a game's files in its Game folder")
+            check(core.sandbox_profile_root("port", root / "box", context) == root / "box",
+                  "a port sandbox stays its own profile root")
+            check(raises(core.live_folder, context, contains="beside its executable"),
+                  "the install is not backed up, restored or copied as a save folder")
+            check(raises(core.resolve_seed, "live", context, contains="beside its executable"),
+                  "nor does it seed a sandbox")
+
+
+def test_registry_settings():
+    registry = core.RegistrySettings("Software\\Maker\\Game", {"Music": "sound", "SaveBMPPath": "system"})
+    text = "[sound]\r\nMusic=-1\r\nSound=0\r\n; note=1\r\n[message]\r\nFont=ＭＳ ゴシック\r\nMusic=5\r\n"
+    values = core.registry_values(text)
+    check(values["Music"] == (core.REG_DWORD, b"\xff\xff\xff\xff") and values["Sound"] == (core.REG_DWORD, bytes(4)),
+          "a whole number is a REG_DWORD, a negative one too, and a name in two sections keeps the first")
+    check(values["Font"] == (core.REG_SZ, "ＭＳ ゴシック".encode("cp932") + b"\0"), "anything else is a cp932 string")
+    check(set(values) == {"Music", "Sound", "Font"}, "sections and comments are no values")
+    check(core.registry_setting(registry, "", "Music", core.REG_DWORD, b"\xff\xff\xff\xff") == ("sound.Music", "-1"),
+          "a number the game writes is signed, in the profile's section")
+    check(core.registry_setting(registry, "[display]\nmusic=0\n", "Music", core.REG_DWORD, bytes(4))
+          == ("display.Music", "0"), "a key the file already has stays in its section")
+    check(core.registry_setting(registry, "", "SaveBMPPath", core.REG_SZ, "絵\0残り".encode("cp932"))
+          == ("system.SaveBMPPath", "絵"), "a string ends at its NUL")
+    check(core.registry_setting(registry, "", "New", core.REG_SZ, b"x\0") == ("registry.New", "x"),
+          "a value the profile places nowhere gets a section of its own")
+    check(raises(core.registry_setting, registry, "", "Blob", 3, b"x", contains="type 3"),
+          "a value of another type is refused, not garbled")
+    written = core.registry_setting(registry, text, "Music", core.REG_DWORD, bytes(4))
+    check(core.registry_values(core.update_ini(text, dict([written])))["Music"] == (core.REG_DWORD, bytes(4)),
+          "a value the game writes is the one it reads at its next start")
+
+
 def test_restore_target_outside_the_install():
     install = Path("/games/Himegari")
     check(raises(core.check_restore_target, install, install, contains="is the game install"),
@@ -493,14 +541,87 @@ def test_profiles():
           "a refused class needs its CLSID")
     twice = '[[native.refuse_class]]\nclsid = "171252A0-8820-4AFE-9DF8-5C92B2D66B04"\n'
     check(raises(core.parse_profile, twice + twice, contains="twice"), "a class is refused once")
+    check((profile.exe, profile.agerc, profile.needs_disc, profile.topmost, profile.local_saves, profile.registry)
+          == ("AGE.EXE", True, False, False, None, None)
+          and (config["topmost"], config["keep_active"], config["direct_input"], config["local_files"],
+               config["registry"]) == (False, None, None, None, None),
+          "a profile that says nothing of them is a SYS4 game's: the agent hooks no registry, file or DirectInput")
+
+
+def test_sys3_profile():
+    """An engine that writes beside its executable, keeps its settings in the registry and reads DirectInput."""
+    engine_ctx = (HERE.parent / "vm-map" / "engine-ctx.toml").read_text(encoding="utf-8")
+    bunny = core.parse_profile((HERE / "drive" / "maidinbunny.toml").read_text(encoding="utf-8"))
+    check((bunny.exe, bunny.needs_disc, bunny.topmost, bunny.agerc, bunny.local_saves)
+          == ("MAIN.EXE", True, True, False, ".DAT"), "めいどいんばに～ names its executable, its disc and its save files")
+    root = Path("C:/box/Game")
+    settings = "[display]\r\nScreenMode=1\r\n[sound]\r\nMusic=-1\r\n"
+    config = native.agent_config(bunny, {}, engine_ctx, profile_root=root, settings=settings)
+    check(config["engine"]["frame_stride"] == 0x58 and config["engine"]["cur_ctx_index"] == 0xAE4
+          and config["engine"]["frame_pc"] == 0xAFC and config["engine"]["frame_script_resource_id"] == 0xB34,
+          "0.87D's frame records replace the offsets engine-ctx.toml gives for SYS4")
+    check(config["keep_active"] == {"window_proc": 0x4216D0} and config["keep_polling"] is None,
+          "it has a window procedure to keep active and no polling gate")
+    check(config["direct_input"]["key_table"] == 0x54 and len(config["direct_input"]) == 6,
+          "the agent gets the input object's functions and key table")
+    check(config["local_files"] == {"folder": str(root), "saves": ".DAT"}, "its save files go to the sandbox")
+    check(config["registry"]["key"] == list("Software\\Eushully\\めいどいんばに～".encode("cp932")),
+          "the key reaches the agent as cp932 bytes")
+    check(config["registry"]["values"] == [
+              {"name": list(b"ScreenMode"), "type": 4, "data": [1, 0, 0, 0]},
+              {"name": list(b"Music"), "type": 4, "data": [255, 255, 255, 255]}],
+          "its values come from the sandbox's settings file")
+    check(config["topmost"] is True
+          and native.agent_config(bunny, {}, engine_ctx, background=False, profile_root=root)["topmost"] is False,
+          "a foreground session leaves the game its topmost window")
+    placed = bunny.registry.sections
+    check(len(placed) == 15 and all(key.split(".")[0] == placed[key.split(".")[1]]
+                                    for key in (*bunny.settings, *bunny.quiet)),
+          "the fifteen values it writes are placed, and the sandbox's own settings agree with them")
+    check(raises(native.agent_config, bunny, None, engine_ctx, contains="sandbox folder"),
+          "such a game is not driven without a sandbox")
+    check(raises(native.agent_config, bunny, {}, engine_ctx, profile_root=Path("C:/箱"), contains="ASCII"),
+          "its folder must be ASCII too")
+    check(raises(core.parse_profile, '[native]\nexe = 1\n', contains="exe takes a name"), "[native] keys are typed")
+    check(raises(core.parse_profile, '[native]\nagerc = "no"\n', contains="agerc takes true or false"),
+          "a switch is no string")
+    key = '[native.registry]\nkey = "K"\n'
+    check(raises(core.parse_profile, key, contains="settings_file"), "a registry key needs the file that holds it")
+    held = '[sandbox]\nsettings_file = "S.INI"\n'
+    check(core.parse_profile(held + key).registry == core.RegistrySettings("K"), "the sections are optional")
+    check(raises(core.parse_profile, held + '[native.registry]\nvalue = "K"\n', contains="takes key and sections"),
+          "a registry table names its key")
+    check(raises(core.parse_profile, held + key + '[native.registry.sections]\na = ["X"]\nb = ["X"]\n',
+                 contains="places X twice"), "a value has one section")
+
+
+def test_native_disc():
+    """A game that asks for its disc is refused without it, before anything starts."""
+    bunny = core.Profile(exe="MAIN.EXE", needs_disc=True)
+    events = []
+    daemon = SimpleNamespace(profile=bunny, context=SimpleNamespace(sys4ini=Path("x")),
+                             event=lambda kind, **payload: events.append((kind, payload)))
+
+    def require(discs, settings=(("CHECKVOLUME", "M_DISC"),)):
+        with mock.patch("parse_sys4ini.read_settings", lambda _: list(settings)), \
+                mock.patch.object(native, "win32", lambda: SimpleNamespace(disc_volumes=lambda: discs)):
+            native.Daemon.require_disc(daemon)
+
+    check(raises(require, {}, contains="no disc in any"), "no disc at all is refused")
+    check(raises(require, {"D:": "OTHER"}, contains="D: OTHER"), "another game's disc is refused, and named")
+    require({"D:": "OTHER", "W:": "m_disc"})
+    check(events == [("disc", {"volume": "M_DISC", "drive": "W:"})], "its disc is found in any drive, whatever the case")
+    require({}, settings=())
+    check(len(events) == 1, "a catalog without CHECKVOLUME asks for nothing")
 
 
 class FakeServer:
     """A protocol server on a background thread: checks the token, records requests, answers from replies(). It
     serves ``connections`` clients one after another (each drive.py or drive_mcp call is one client)."""
 
-    def __init__(self, replies, token="secret", capabilities=("speed", "waiting"), connections=1):
+    def __init__(self, replies, token="secret", capabilities=("speed", "waiting"), connections=1, hello=None):
         self.replies, self.token, self.capabilities = replies, token, list(capabilities)
+        self.hello = hello or {}
         self.connections = connections
         self.requests = []
         self.listener = socket.socket()
@@ -523,7 +644,8 @@ class FakeServer:
                 if request["op"] == "hello":
                     ok = request.get("token") == self.token
                     reply = {"id": request["id"], "ok": ok, **(
-                        {"result": {"target": "port", "version": 1, "capabilities": self.capabilities}} if ok
+                        {"result": {"target": "port", "version": 1, "capabilities": self.capabilities,
+                                    **self.hello}} if ok
                         else {"error": "the first request must be hello with the session token"})}
                 else:
                     reply = {"id": request["id"], **self.replies(request)}
@@ -658,6 +780,16 @@ def test_menu_step():
     check(ok and [r["op"] for r in server.requests[1:]] == ["menu", "menu"], "menu steps send the menu op")
     check([r["command"] for r in server.requests[1:]] == [0x9c63, 0x9c41], "the command id rides as 'command'")
     check(all(r["id"] != r["command"] for r in server.requests[1:]), "the request id stays the request's own")
+    server = FakeServer(lambda request: {"ok": True, "result": {"command": request.get("command"), "enabled": True}},
+                        hello={"agerc": False})
+    with tempfile.TemporaryDirectory() as directory:
+        with core.Client(server.port, "secret") as client:
+            executor = core.Executor(client, core.Profile(points={}), Path(directory))
+            results = []
+            executor.run(core.parse_steps(["menu 0x8009"]), results.append)
+            executor.run(core.parse_steps(["menu skip"]), results.append)
+    check([r["ok"] for r in results] == [True, False] and "command's number" in results[1]["error"],
+          "a game whose menu bar is not AGERC.DLL's takes a command by its number only")
 
 
 def test_option_step():
@@ -1008,12 +1140,16 @@ def main():
     test_settle()
     test_ini_update()
     test_save_roots_and_backups()
+    test_saves_beside_the_executable()
+    test_registry_settings()
     test_restore_target_outside_the_install()
     test_session_identity()
     test_port_terminates_only_the_recorded_process()
     test_port_profile_root()
     test_port_sandboxes()
     test_profiles()
+    test_sys3_profile()
+    test_native_disc()
     test_client_and_executor()
     test_window_step()
     test_dialogs_step()
