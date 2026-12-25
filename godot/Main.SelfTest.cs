@@ -98,14 +98,45 @@ public partial class Main
         var plainWave = new AudioClip("selftest.wav", cleanWav, AudioEncoding.Wave);
         LoadAudioChannel(selfTestChannel, AudioBus.Music, plainWave);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
-        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        bool waveLoopsWholeOk = SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length - 1);
         LoadAndKeepAudioChannel(selfTestChannel, AudioBus.Music, plainWave, sound: 2);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         LoadKeptAudioChannel(selfTestChannel, AudioBus.Music, sound: 2);
         waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, 0);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
-        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
+        waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length - 1);
         ForgetAudioSound(2);
+        // A wave with loop points of its own (its smpl chunk) keeps them, an end at or past its frame count at its last.
+        foreach ((int fileEnd, int loopEnd) in new[] { (2, 2), (pcmData.Length, 3), (pcmData.Length + 5, 3) })
+        {
+            var sampler = new byte[60];
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(28, 4), 1);   // one loop, forward
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(44, 4), 1);
+            BinaryPrimitives.WriteInt32LittleEndian(sampler.AsSpan(48, 4), fileEnd);
+            byte[] loopedWav = BuildSelfTestWave(("fmt ", pcmFormat), ("smpl", sampler), ("data", pcmData));
+            LoadAudioChannel(selfTestChannel, AudioBus.Music, new AudioClip("selftest.wav", loopedWav, AudioEncoding.Wave));
+            waveLoopsWholeOk &= _audioChannels[selfTestChannel].Stream is AudioStreamWav looped
+                                && (looped.LoopBegin, looped.LoopEnd) == (1, fileEnd);
+            PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+            waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (1, loopEnd);
+        }
+        using var wave = new AudioStreamWav
+        {
+            MixRate = 1000, Format = AudioStreamWav.FormatEnum.Format8Bits, Data = pcmData,
+            LoopMode = AudioStreamWav.LoopModeEnum.Forward
+        };
+        waveLoopsWholeOk &= ApplyPlayRange(wave, new AudioPlayRange(1, 0, 2, 0)) == 0.001f
+                            && SelfTestWaveLoop(wave) == (2, 3);
+        ApplyPlayRange(wave, new AudioPlayRange(0, 0, 1, 4));
+        waveLoopsWholeOk &= SelfTestWaveLoop(wave) == (1, 3);
+        ApplyPlayRange(wave, new AudioPlayRange(0, 0, 3, 1));
+        waveLoopsWholeOk &= SelfTestWaveLoop(wave) == (0, 3);
+        foreach (int frames in new[] { 0, 1 })
+        {
+            wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+            SetWaveLoop(wave, frames, 0, 0);
+            waveLoopsWholeOk &= wave.LoopBegin == 0 && wave.LoopEnd == 0 && wave.LoopMode == AudioStreamWav.LoopModeEnum.Disabled;
+        }
         LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
