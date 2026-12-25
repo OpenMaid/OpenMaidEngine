@@ -359,6 +359,7 @@ public sealed class ProfilePageViewModel : ViewModel
                     => (S["notice.overlay"], check.Message, cls, ProfileTab.Advanced),
                 ProfileCheckKind.Install => (S["notice.install"], check.Message, cls, ProfileTab.Overview),
                 ProfileCheckKind.Fingerprint => (S["notice.fingerprint"], check.Message, cls, ProfileTab.Overview),
+                ProfileCheckKind.Music => (S["notice.music"], check.Message, cls, null),
                 ProfileCheckKind.Root => (S["notice.root"], check.Message, cls, null),
                 ProfileCheckKind.Packages => (S["notice.packages"], check.Message, cls, ProfileTab.Mods),
                 ProfileCheckKind.Link when check.Status == CheckStatus.Warning

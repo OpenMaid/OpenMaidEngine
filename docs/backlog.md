@@ -935,12 +935,16 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Milestone 4 is done (2026-12-25), P2:** a new game reaches the first pages by its own boot route, and its text, waits and
     choices equal native's (the spec's §13; `engine-re.md`, "The text of 0.87D" and "The waits of 0.87D"). The boot test and
     `maidinbunny-opening.steps` go there.
+  - **Milestone 5 is done (2026-12-25):** the music, from the disc's image or files ripped from it beside the game (the spec's
+    §13; `engine-re.md`, "Music" under "ARCGameEngine 0.87D"). The same section's "Where the port differs from 0.87D on purpose"
+    lists every deliberate difference; each later milestone adds its own there.
   - **7 opcodes have no handler:** `0x66` (134 sites), `0x68` (8), `0x6a` (6), and `0xbb` to `0xbe` (one each). The spec's §5 says
     what each does.
   - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
     in the install is mounted.
-  - **Next:** CD audio (milestone 5), then saves, settings, the menu bar and the remaining opcodes (milestone 6, P3). Two things
-    of the text wait for them: `RMouseEvent` 2, the settings as a popup at the pointer, and the menu's message speeds.
+  - **Next:** saves, settings, the menu bar and the remaining opcodes (milestone 6, P3). Two things of the text wait for them:
+    `RMouseEvent` 2, the settings as a popup at the pointer, and the menu's message speeds. So do the switch for the sound
+    effects, whose value here is `Sound` where the port reads `SE`, and whether the game stops while another program is active.
   - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)
     work on the SYS4 text native; `ShowSurfaceText` draws what the script says. A run here is one line, cut by the script
     and drawn whole, so what a translated line does at the window's edge is a decision to take first. Done when a language

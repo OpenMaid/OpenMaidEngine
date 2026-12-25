@@ -4426,19 +4426,39 @@ A copy that changes size (ops `0xb` and `0xe`, `IDirectDrawSurface::Blt`) gives 
 its centre: `(2 * at + 1) * source / (2 * destination)`, rounded down. Four frames of the zoom that opens S_001 (`@0x91`) fit
 that in every pixel; rounding the corner down or to the nearest does not (2026-12-25). 151 sites of op `0xb` in 21 scripts
 change the size, and one of op `0xe`. Nothing waits for the monitor: a copy to the window is `BltFast` (`0x415120`), and it
-takes 60 to 75 ms under Frida here. That zoom asks for a step every 5 ms (op `0xcc`), so native shows it at about 200 ms a
-step and the port at the 5 ms asked.
+takes 60 to 75 ms under Frida here. That zoom asks for a step every 5 ms (op `0xcc`), and native shows it at about 200 ms a
+step.
 A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
 surface 1 (a fill for a fade in, the source for the others) and presents it, with slot 32 as scratch;
 `transition_step@0x418f30` draws each step and leaves the last picture in surface 1. While bit `0x8000000` (skipping) is set,
 ops `0x22`, `0x23`, `0x25` and `0x2a` copy the end to surfaces 0 and 1 instead.
 
 **Music** is a mode at `ctx+0x51c`: −1 off, 0 the CD, 1 MIDI. `bind_music_opcode_handlers@0x405330` puts the mode's own handlers
-in ops `0xb7` to `0xb9`. `cd_play_track@0x41d960` plays (MCI `cdaudio`, with notify) from the track the operand numbers to the
-start of the next; the last track plays to the disc's end. Op `0xb7` starts it again at its end, and `0xb9` does not. In
-MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbb` to `0xbe` set and read
+in ops `0xb7` to `0xb9`, and `set_music_mode@0x405b30` changes the mode: it stops the old one and starts the kept track in the
+new, always as a loop. With the music off, ops `0xb7` and `0xb9` still keep their track and play nothing.
+In MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbb` to `0xbe` set and read
 the screen mode and the music mode (plus 1). Ops `0xb7` and `0xb9` keep their track at `ctx+0x6c26c`; track 0 plays the kept
 one again, or stops when there is none.
+
+The CD is Windows' own player, the MCI device `cdaudio`:
+
+- `cd_open@0x41d830` opens the drive the start-up check found, sets its times to tracks (`MCI_FORMAT_TMSF`) and keeps the number
+  of tracks. It runs at the first play.
+- `cd_play_track@0x41d960` plays from the track the operand numbers to the start of the next; the last track plays to the
+  disc's end. So a track includes the pause before the next one. The call returns at once and Windows reports the end
+  (`MM_MCINOTIFY`, `0x421fe8` in the window procedure): `cd_notify@0x41da40` then plays the track again for op `0xb7`
+  (`cd_play_again@0x41dad0`), or stops the drive for op `0xb9`.
+- A play that fails opens the drive again and tries again, for as long as opening it succeeds. When opening fails the play
+  is given up. The handlers look at no result, so the game goes on without music and says nothing.
+- No code here sets a volume.
+- **On a drive that shows no audio tracks** the number of tracks cannot be read (MCI error 262), so the game is silent. WinCDEmu's
+  virtual drive is one: Windows reads a single data track from `M_BUNNY.ccd` in it. So native's music has not been heard on
+  this PC, and its commands were compared with a stand-in for the player that answers as a drive with the disc does
+  (2026-12-25): from the opening to S_001 it asks for track 2 once, 15 again and again, and 6 again and again, as the port does.
+
+The disc of めいどいんばに～ has a data track and sixteen audio tracks, 2 to 17, of 60 to 328 seconds. Each ends in the two seconds of
+silence before the next. The port takes them from beside the game (`DiscMusic`, under the build rule `AudioRules.MusicFromDisc`).
+424 of the 430 sites of op `0xb7` take the track from global `0x191d`, which the scripts set to 3 to 13 or 16.
 
 **Sound effects** have ten channels. The sound mode picks the player at start-up (`0x405190` puts its handlers in ops `0xb4`,
 `0xb5`, `0xb6` and `0xba`): waveOut, which refuses a channel past 9 (`0x422ad0`), or DirectSound, which keeps channel *n* at
@@ -4559,10 +4579,10 @@ under the build rule `TextRules.DrawsIntoSurfaces`.
 - **Op `0x7d`**, which no script uses, shows an operand's address as text (`operand_address_text@0x40c810`). It has no handler in
   the port.
 - **Smoothing.** With ClearType, or grey smoothing, GDI blends a glyph's edges with what lies under them, and here that is
-  the green key colour: native shows green rims on a Windows that smooths fonts, as today's does. The port draws the glyphs
-  unsmoothed, as the systems of 2000 did, and the native driver makes the game do so too (`unsmoothed_text`,
-  [tools-reference.md](tools-reference.md)). With that, pages 1 and 2 of S_001 and the title's leftover choice menu equal
-  native's in every pixel.
+  the green key colour: native shows green rims on a Windows that smooths fonts, as today's does. The port does not ("Where
+  the port differs from 0.87D on purpose", below), and the native driver turns the smoothing off in the game
+  (`unsmoothed_text`, [tools-reference.md](tools-reference.md)). With that, pages 1 and 2 of S_001 and the title's leftover
+  choice menu equal native's in every pixel.
 
 ### The waits of 0.87D (2026-12-25)
 
@@ -4570,11 +4590,11 @@ What the main loop does for the text's wait bits, and what the player can do in 
 `VirtualMachine.SurfaceText.cs`.
 
 - **A run comes out** (`0x20000000`). Each pass sleeps the delay and shows one cell. `Sleep(5)` lasts until the next tick of
-  Windows' timer, so on this Windows a cell takes 15.6 ms (measured); the port keeps to the 5 ms asked. Clicks and action 4 do
+  Windows' timer, so on this Windows a cell takes 15.6 ms (measured). Clicks and action 4 do
   nothing. Action 6 held begins the skip, unless `ctx+0x6c114` is set: op `0x101` sets that, and a pass without action 6 clears
   it. So a skip key held since before a menu closed skips nothing.
-  - **A native bug the port does not copy:** the skip ends the reveal with only one more cell shown, and the rest of the run
-    never reaches the screen, though the layout's surface has it. The port shows the rest.
+  - The skip ends the reveal with only one more cell shown, and the rest of the run never reaches the screen, though the
+    layout's surface has it: a bug the port does not copy (below).
 - **The player skips** (`0x8000000`) while action 6 is held.
   - Ops `0xc8` and `0xd2` arm nothing, ops `0x22`, `0x23`, `0x25` and `0x2a` put up their last picture, and a text is drawn at once.
   - Op `0xd5` is not served, so its sequence starts only once the skip is over: the handler runs again each pass and
@@ -4619,7 +4639,7 @@ opcodes. The rest are read for P3: `0x8`, `0x60`, `0x61`, `0x63`, `0x6c`, `0xad`
 | `0x72`, `0x7b`, `0x7c`, `0xfa` | the same build rule: "The waits of 0.87D". Op `0x7c` has the box for a wrong place only here, and no owner check |
 | `0x8d`, `0x8e`, `0xd1`, `0xd2` | only here |
 | `0xb4`, `0xb5`, `0xb6`, `0xba` | the same in practice, for the DirectSound player, the default. waveOut has one device, so there a new effect cuts the one before; the port mixes |
-| `0xb7`, `0xb8`, `0xb9` | the same rules for the kept track and track 0. What a track is comes with the CD audio |
+| `0xb7`, `0xb8`, `0xb9` | a build rule (`AudioRules.MusicFromDisc`) for what a track is: the disc's of that number. The kept track and track 0 are the same |
 | `0xc8` | the same in practice, skipping included. It has no branch for a sleep under 10 ms |
 | `0xcc`, `0xcd` | the same in practice. It checks no owner, where the port raises the Depth error; native would jump to that offset of the wrong script |
 | `0xd3`, `0xd4` | the same in practice. Past `0x8000` entries native shows a box and ends |
@@ -4630,6 +4650,25 @@ opcodes. The rest are read for P3: `0x8`, `0x60`, `0x61`, `0x63`, `0x6c`, `0xad`
 | `0x101`, `0x130` | the same in practice |
 
 The corrections were read in 4.24J and in the newest build, 4.85Q, too, and those two do the same.
+
+### Where the port differs from 0.87D on purpose
+
+Every difference that was decided, and not one that is still to be built (the backlog has those). A new one is added here in
+the change that makes it. "Read" means the original's side is from its code alone; the others were seen in a run.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| Font smoothing (milestone 4) | Draws text with GDI over a green key colour. A Windows that smooths fonts, as today's does, blends the letters' edges into the green, and they show green rims | Draws the letters without smoothing, so no edge pixel is mixed | The rims are an accident of a later Windows. Without smoothing the original shows what the port does, to the pixel |
+| Skipping while a text comes out (milestone 4) | Shows one more pair of characters, and never the rest of that line | Shows the rest of the line at once | A bug that loses text: a player who lets go of the key there cannot read the line |
+| Pace (milestones 3 and 4) | Is as slow as the PC and Windows' timer make it: 15.6 ms for each pair of characters where the script asks for 5, 141 to 156 ms for a wait picture's step where it asks for 140, and about 200 ms for each step of the first scene's zoom where it asks for 5 (measured under the driver) | Keeps the times the scripts ask for | The original's times change from PC to PC, so there is no one pace to copy, and the scripts say what was meant |
+| Where the music comes from (milestone 5) | Plays the CD in a drive, through Windows. It does not start until a drive holds the game's disc | Plays files ripped from the disc, or the disc's image, beside the game. It reads no drive, and starts without a disc | Few PCs have a drive, each system would need its own code for one, and a virtual drive may show no audio tracks. The user's decision, 2026-12-25 |
+| Without the music (milestone 5) | Is silent and says nothing | Is silent, and its log and the launcher's check say what is missing | A player could not tell a missing file from a fault |
+| A track that starts again (milestone 5) | Waits for Windows to report the end, then has the drive go back to the start (read; how long that takes is the drive's) | Goes on from the track's end to its start with no gap. The two seconds of silence at a track's end are the disc's, and stay | The gap is the drive's, not the game's |
+| A track the disc does not have (milestone 5) | Tries again without end, and hangs (read) | Leaves the music that plays as it is | A hang helps nobody. No script asks for such a track; with only some tracks ripped, a player can meet it |
+| Another program in front (milestone 2) | Stops its scripts until its window is active again | Goes on, as it does for every other game | Kept for now, and looked at again with the shell in milestone 6 |
+| A colour depth of 16 bits (milestone 3) | Blends in 16 bits, through tables, on a 16-bit screen (read) | Always blends in 32 | Screens are 32-bit today. The original's 32-bit path is what the port follows, to the pixel |
+| Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
+| A repeated callback (ops `0xcc` and `0xcd`) that another script registered (milestone 3) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -253,6 +253,31 @@ public sealed class DiscMusicTests : IDisposable
         Assert.Empty(rig.Device.Decoded);
     }
 
+    // ---- めいどいんばに～'s disc ----
+
+    /// <summary>The image beside the installed game: its sixteen audio tracks, each with sound that ends in the two seconds
+    /// before the next one's start.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    public void TheInstalledMaidInBunnysDiscHasItsSixteenTracks()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("maidinbunny");
+        Assert.Equal("the music is 16 tracks of M_BUNNY.ccd", DiscMusic.Open(gameRoot).Summary);
+        DiscImage image = DiscImage.Open(Path.Combine(gameRoot, "M_BUNNY.ccd"));
+
+        Assert.Equal([(2, 7167), (3, 22905), (4, 24605), (5, 14767), (6, 14159), (7, 13401), (8, 12805), (9, 12239),
+                      (10, 13889), (11, 13413), (12, 16679), (13, 16157), (14, 13037), (15, 7345), (16, 4489), (17, 9596)],
+                     image.AudioTracks.Select(track => (track.Number, track.Bytes / Sector)));
+        Assert.Equal(77_208L * Sector, image.AudioTracks[0].Offset);
+        Assert.Equal(new FileInfo(image.ImagePath).Length, image.AudioTracks[^1].Offset + image.AudioTracks[^1].Bytes);
+        foreach (DiscImage.Track track in image.AudioTracks)
+        {
+            int sound = image.Read(track).AsSpan().LastIndexOfAnyExcept((byte)0) / Sector;
+            Assert.InRange(track.Bytes / Sector - sound, 148, 156);
+        }
+    }
+
     // ---- made-up images ----
 
     private string PathOf(string name) => Path.Combine(_root, name);

@@ -1,3 +1,4 @@
+using Ome.Engine.Natives;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Mods.Launch;
@@ -21,6 +22,9 @@ public enum ProfileCheckKind
     Link,
     /// <summary>The rendering method and the graphics driver go together on this system.</summary>
     Graphics,
+    /// <summary>The music of a game that plays its disc's tracks is found beside it. Only such a game's result has the
+    /// row.</summary>
+    Music,
     /// <summary>No engine holds the profile's lock.</summary>
     Lock,
 }
@@ -138,6 +142,13 @@ public static class ProfileChecks
             Add(ProfileCheckKind.Fingerprint, CheckStatus.Warning,
                 $"the install's {Path.GetFileName(InstallFileNames.CatalogPath(install.Root))} changed since the profile accepted it ({recorded} is recorded, "
                 + $"{install.Fingerprint} is installed); accept the install as it is now");
+
+        // SYS3 design §5.5: the engine starts without the disc's tracks and is silent, so this only warns.
+        if (installed && LinkComposition.PlaysDiscMusic(install.Game!))
+        {
+            DiscMusic music = DiscMusic.Open(install.Root);
+            Add(ProfileCheckKind.Music, music.Found ? CheckStatus.Passed : CheckStatus.Warning, music.Summary);
+        }
 
         bool held = RunLock.IsHeld(profile.Root, out string? lockProblem);
         string? rootProblem = lockProblem

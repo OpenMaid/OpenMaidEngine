@@ -584,8 +584,10 @@ def test_sys3_profile():
           "a foreground session leaves the game its topmost window")
     placed = bunny.registry.sections
     check(len(placed) == 15 and all(key.split(".")[0] == placed[key.split(".")[1]]
-                                    for key in (*bunny.settings, *bunny.quiet)),
+                                    for key in (*bunny.settings, *bunny.quiet) if key != "sound.SE"),
           "the fifteen values it writes are placed, and the sandbox's own settings agree with them")
+    check({key: int(value) for key, value in bunny.quiet.items()} == {"sound.Sound": 0, "sound.SE": 0},
+          "a quiet session turns the effects off by the game's own value, and by the one the port reads")
     check(raises(native.agent_config, bunny, None, engine_ctx, contains="sandbox folder"),
           "such a game is not driven without a sandbox")
     check(raises(native.agent_config, bunny, {}, engine_ctx, profile_root=Path("C:/箱"), contains="ASCII"),

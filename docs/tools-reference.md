@@ -1994,7 +1994,9 @@ target's sandbox can seed the other's.
   is windowed `display.ScreenMode=1`: a fresh profile starts fullscreen, which takes over the display and captures
   black. It also sets `display.VirtualFullScreen=1`, so a native switch to fullscreen covers the desktop with a
   window instead of changing the display mode.
-- It also writes `[sandbox.quiet]` (master volume 0, so the audio paths still run) unless you pass `--sound`.
+- It also writes `[sandbox.quiet]` (master volume 0, so the audio paths still run) unless you pass `--sound`. AGE 0.87D has no
+  volumes, so めいどいんばに～'s turns the sound effects off instead, and its `[sandbox.settings]` the music: to hear a run, pass
+  `--sound --set sound.Music=0`.
 - Each `--set SECTION.KEY=VALUE` is written last, so it overrides both.
 - Port: the sandbox is the port's `--data-root`.
 - Native: `SHGetFolderPathA` points LocalAppData, AppData, Desktop, Documents and ProgramData into the sandbox, which

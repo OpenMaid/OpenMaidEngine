@@ -20,6 +20,7 @@ settings_file = "SYS4REG.INI"
 
 [sandbox.quiet]           # also written unless --sound
 "sound.Sound" = 0         # no sound effects: this engine has no volumes
+"sound.SE" = 0            # the same for the port, which reads SYS4's switch; the game's registry has no such value
 
 [native]
 exe = "MAIN.EXE"

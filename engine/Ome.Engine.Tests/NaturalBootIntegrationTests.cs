@@ -601,7 +601,8 @@ public class NaturalBootIntegrationTests
                 catalog.StartupSettings, build.Rules.Saves);
             var saves = new SavesAndSettings(store: new DirectoryNativeDatStore(saveFolder, identity),
                                              saveFileNames: id => catalog.ResolvePacked(id)?.Name);
-            var rig = new AudioRig(rules: build.Rules.Audio);
+            var rig = new AudioRig(rules: build.Rules.Audio, assets: new ResourceAudioAssets(
+                new ResourceMap(catalog, store), disc: DiscMusic.Open(gameRoot)));
             var player = new MaidInBunnyNewGame();
             var vm = new VirtualMachine(scripts.RequireByName(profile.NaturalBootScript), table, player,
                                         new VmOptions(MaxSteps: 20_000_000), scripts, player, build: build, saves: saves,
@@ -619,6 +620,9 @@ public class NaturalBootIntegrationTests
             Assert.Equal([4, 33, 47, 255], graphics.PixelAt(0, 320, 220));
             Assert.Equal([233, 234, 243, 255], graphics.PixelAt(0, 100, 250));
             Assert.Equal([200, 198, 193, 255], graphics.PixelAt(0, 620, 460));
+            // The disc's music: the title's and S_001's. The key held here ends the opening before its own (track 2).
+            Assert.Equal(["play 11 M_BUNNY.img track 15 loop 0.0dB", "play 11 M_BUNNY.img track 6 loop 0.0dB"],
+                         rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
             // S_001 has marked the shared save (0x53, 0x58).
             Assert.Equal(["SAVEX.DAT"], Directory.EnumerateFiles(saveFolder).Select(Path.GetFileName));
         }

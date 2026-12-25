@@ -1483,6 +1483,11 @@ What the tables say:
 - **Not measured:** another game or route, the mask cache (empty on this route), another driver or GPU, the
   Debug run's memory and frame times.
 
+**めいどいんばに～'s music** (AGE 0.87D, the Debug run, 2026-12-25) is its disc's audio tracks, 44.1 kHz stereo samples of 11 to
+58 MB each, and a track is read whole. No route has been measured for this game. With the two longest kept at once, 54 and
+58 MB, the process held 815 MB private after a collection, against 702 without music. The peak did not rise (1.07 to 1.1 GB in
+both), and the longest frame was 25 ms against 23.
+
 ## Cross-platform validation gates
 
 Before advertising a platform as supported:

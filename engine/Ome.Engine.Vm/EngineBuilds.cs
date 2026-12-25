@@ -511,8 +511,8 @@ public static class EngineBuilds
             Gfx: new GfxRules(UnboundObjectReadsAbsent: false, ScreenIsSurface: true, BitmapPictures: true),
             // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
             // channel n at n + 1 of its eleven (0x40e460, 0x420510). No voices (its sounds are effects and the CD), and
-            // no ops 0xbf to 0xc3, whose rules nothing reads.
-            Audio: new AudioRules(PlayComparesStartMode: false),
+            // no ops 0xbf to 0xc3, whose rules nothing reads. Its music is the CD's tracks (cd_play_track@0x41d960).
+            Audio: new AudioRules(PlayComparesStartMode: false, MusicFromDisc: true),
             // The registry values 0x41e490 writes when the program ends, in its order, with the defaults of 0x41dba0.
             // The sections are the port's: the registry key has none, and SYS4's natives look for these names in them.
             // The loader (0x41de70) reads eight more (Directory, Debug and its kin), which are never written.

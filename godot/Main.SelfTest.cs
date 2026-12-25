@@ -106,6 +106,13 @@ public partial class Main
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         waveLoopsWholeOk &= SelfTestWaveLoop(_audioChannels[selfTestChannel].Stream) == (0, pcmData.Length);
         ForgetAudioSound(2);
+        // A disc's samples have no header: the stream says their form, holds them as they are, and loops them whole.
+        byte[] discSamples = [.. Enumerable.Range(0, 4 * 588).Select(value => (byte)value)];
+        LoadAudioChannel(selfTestChannel, AudioBus.Music, new AudioClip("selftest track", discSamples, AudioEncoding.DiscAudio));
+        PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
+        bool discAudioOk = _audioChannels[selfTestChannel].Stream is AudioStreamWav
+                               { Format: AudioStreamWav.FormatEnum.Format16Bits, MixRate: 44100, Stereo: true } disc
+                           && disc.Data.SequenceEqual(discSamples) && SelfTestWaveLoop(disc) == (0, 588);
         LoadAudioChannel(selfTestChannel, AudioBus.Music, clip);
         PlayAudioChannel(selfTestChannel, loop: true, volumeDb: 0, playId: 2);
         SetAudioChannelVolume(selfTestChannel, NativeAudioVolume.ToDecibels(5000));
@@ -260,7 +267,7 @@ public partial class Main
                          + $"but Godot's user folder is {ProjectSettings.GlobalizePath("user://")}");
         ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
               && firstRiffBoundaryOk
-              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && audioVolumeOk
+              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && discAudioOk && audioVolumeOk
               && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
               && immediateSurfaceTextOk
               && liveTextOk
@@ -287,7 +294,7 @@ public partial class Main
                       $"native-key-translation={inputTranslationOk}; cp932-wav-info={cp932WavMetadataOk}; " +
                       $"first-riff-boundary={firstRiffBoundaryOk}; " +
                       $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
-                      $"audio-wave-loops-whole={waveLoopsWholeOk}; " +
+                      $"audio-wave-loops-whole={waveLoopsWholeOk}; audio-disc={discAudioOk}; " +
                       $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
                       $"audio-kept-sound={keptSoundOk}; " +
                       $"audio-empty-play-ends={emptyPlayEndsOk}; " +

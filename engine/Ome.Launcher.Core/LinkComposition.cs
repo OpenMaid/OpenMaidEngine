@@ -1,4 +1,5 @@
 using Ome.Engine.Modding;
+using Ome.Engine.Natives;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
@@ -20,6 +21,10 @@ internal static class LinkComposition
     /// <summary>The <c>SYS4REG.INI</c> keys the engine build of <paramref name="game"/> binds, which the Settings page
     /// reads and writes the file with, as the engine does (<see cref="ProfileSettings.RulesFor"/>).</summary>
     public static SettingsRules BoundSettings(GameProfileManifest game) => EngineBuilds.ForProfile(game).Rules.Settings;
+
+    /// <summary>Whether the engine build of <paramref name="game"/> plays the tracks of the game's disc as its music
+    /// (<see cref="AudioRules.MusicFromDisc"/>).</summary>
+    public static bool PlaysDiscMusic(GameProfileManifest game) => EngineBuilds.ForProfile(game).Rules.Audio.MusicFromDisc;
 
     /// <summary>The link as <c>Ome.Cli</c>'s <c>omp check --data-root</c> makes it: the run resolved from the profile
     /// file, the catalog, the asset store with the profile's overlays, and the engine's link base with a Lua runtime
