@@ -16,6 +16,7 @@
 //                             [[native.refuse_class]]), as if they were not installed; hooked only when it names some
 //   kernel32 CreateFileA      a file the game writes beside its executable, and every save of its own there, lands in
 //                             config.local_files' folder (an engine that keeps its saves beside itself)
+//   gdi32   CreateFontIndirectA  config.unsmoothed_text: every font the game makes is one Windows does not smooth
 //   advapi32 Reg*             the key in config.registry is answered from the sandbox's settings, and what the game
 //                             writes to it is reported for the driver to keep; the real key is never opened
 //   engine   window procedure config.keep_active: the window never hears that another program became active, which an
@@ -563,7 +564,21 @@ function hookAdvapi32(module) {
     replace('RegCloseKey', ['pointer'], handle => isOurs(handle) ? 0 : undefined);
 }
 
-const HOOKS = { 'user32.dll': hookUser32, 'winmm.dll': hookWinmm, 'shell32.dll': hookShell32,
+// An engine that draws its text with TextOutA over a key colour gets that colour into every smoothed glyph's edge, which
+// the copy to the screen then shows as a rim: めいどいんばに～'s letters have green ones on any Windows that smooths fonts.
+// The game's look, and the port's, is the unsmoothed one.
+const LOGFONT_QUALITY = 26, NONANTIALIASED_QUALITY = 3;
+
+function hookGdi32(module) {
+    if (!config.unsmoothed_text) return;
+    Interceptor.attach(module.getExportByName('CreateFontIndirectA'), {
+        onEnter(args) {
+            if (calledByGame(this.returnAddress)) args[0].add(LOGFONT_QUALITY).writeU8(NONANTIALIASED_QUALITY);
+        },
+    });
+}
+
+const HOOKS = { 'gdi32.dll': hookGdi32, 'user32.dll': hookUser32, 'winmm.dll': hookWinmm, 'shell32.dll': hookShell32,
                 'combase.dll': hookCombase, 'kernel32.dll': hookKernel32, 'advapi32.dll': hookAdvapi32 };
 
 function hookModule(module) {

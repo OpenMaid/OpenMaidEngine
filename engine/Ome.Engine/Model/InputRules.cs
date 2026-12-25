@@ -32,12 +32,15 @@ namespace Ome.Engine.Model;
 /// until op 0x107 says otherwise. In every SYS4 build a key has one action, which several keys can share, and the two
 /// mouse buttons make actions (docs/engine-re.md, "ARCGameEngine 0.87D").</param>
 /// <param name="SequencesPollHeldInput">Whether op 0xd5's timed sequence asks which actions are held, as AGE 0.87D's main
-/// loop does (<c>0x405fa0</c>, <c>0x41d210</c> and <c>0x41d390</c>), and takes a left click made while it is under way
-/// (the window procedure, <c>0x4216d0</c>). Every SYS4 build's tick takes the input latch, and op 0xd5 empties that first
-/// (docs/engine-re.md, "ARCGameEngine 0.87D").</param>
+/// loop does (<c>0x405fa0</c>, <c>0x41d210</c> and <c>0x41d390</c>). Every SYS4 build's tick takes the input latch, and op
+/// 0xd5 empties that first (docs/engine-re.md, "ARCGameEngine 0.87D").</param>
+/// <param name="WaitsTakeMouseButtons">Whether a mouse button reaches the wait or the timed sequence that runs as it goes
+/// down, and nothing else, as AGE 0.87D's window procedure has it (<c>0x4216d0</c>): the left one is action 4 there, the
+/// right one what message:RMouseEvent makes of it, and a press at any other time is lost. The SYS4 builds bind the
+/// buttons to actions and latch every click (docs/engine-re.md, "The waits of 0.87D").</param>
 public sealed record InputRules(bool JoystickPovDirections = false, bool WheelAdvanceBits = false,
                                 bool EffectSkipBits = false, bool PadLimits = false, bool KeyPerAction = false,
-                                bool SequencesPollHeldInput = false)
+                                bool SequencesPollHeldInput = false, bool WaitsTakeMouseButtons = false)
 {
     /// <summary>The rules of every build before AGE 4.45D.</summary>
     public static InputRules AxesOnly { get; } = new();

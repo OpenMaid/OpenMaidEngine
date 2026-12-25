@@ -163,16 +163,24 @@ public sealed partial class Graphics
     /// <summary>Op 0x1e (0x417130): <paramref name="level"/> sixteenths of a colour over the source's rectangle, into the
     /// destination at the same place. A level outside 0 to 16 draws nothing.</summary>
     public string? BlendPictureColour(int source, int destination, int x, int y, int width, int height, int level, int rgb)
+        => BlendPictureColour(source, destination, x, y, width, height, x, y, level, rgb);
+
+    /// <summary>The same worker with a place of its own in the destination, as a highlighted choice has
+    /// (0x41c6a0).</summary>
+    public string? BlendPictureColour(int source, int destination, int x, int y, int width, int height,
+                                      int destinationX, int destinationY, int level, int rgb)
     {
         if (level is < 0 or > PictureSurfaceOps.FullLevel) return null;
         if (!HoldsPictureSurface(source)) return $"関数：GrtoX エラー：転送元の画像が読み込まれていませんSURFACE = {source}";
         if (!HoldsPictureSurface(destination))
             return $"関数：GrtoX エラー：転送先の画像が読み込まれていませんSURFACE = {destination}";
         if ((BlendRectRefusal("転送元", source, x, y, width, height)
-             ?? BlendRectRefusal("転送先", destination, x, y, width, height)) is { } refusal) return refusal;
+             ?? BlendRectRefusal("転送先", destination, destinationX, destinationY, width, height)) is { } refusal)
+            return refusal;
         if (width <= 0 || height <= 0) return null;
         WritePictureSurface(source, destination, (from, to) =>
-            PictureSurfaceOps.BlendColour(from, to, x, y, width, height, level, rgb), sameIsStable: false);
+            PictureSurfaceOps.BlendColour(from, to, x, y, width, height, destinationX, destinationY, level, rgb),
+            sameIsStable: false);
         return null;
     }
 
@@ -202,6 +210,13 @@ public sealed partial class Graphics
             PictureSurfaceOps.BlendTwo(from, two, to, firstX, firstY, destinationWidth, destinationHeight, x, y, level),
             sameIsStable: false);
         return null;
+    }
+
+    /// <summary>The text native draws glyphs into a surface: <paramref name="draw"/> gets its opaque pixels, and an empty
+    /// slot draws nothing.</summary>
+    internal void DrawIntoPictureSurface(int slot, Action<RgbaImage> draw)
+    {
+        if (HoldsPictureSurface(slot)) WritePictureSurface(slot, slot, (_, image) => draw(image), sameIsStable: false);
     }
 
     /// <summary>Op 0x13 (0x415840): a surface's width and height, and 1 when it lies in video memory. The port's lie in

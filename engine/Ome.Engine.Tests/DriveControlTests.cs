@@ -170,6 +170,8 @@ public class DriveControlTests
         Assert.True(Condition("""{"top":"SC0000@0x8a9"}""").Matches(state));
         Assert.True(Condition("""{"at":"SYSTEM4@0x477"}""").Matches(state));
         Assert.False(Condition("""{"top":"SYSTEM4@0x477"}""").Matches(state));
+        Assert.True(Condition("""{"top":"sc0000.bin"}""").Matches(state));       // wherever it is
+        Assert.False(Condition("""{"top":"SYSTEM4"}""").Matches(state));
         Assert.True(Condition("""{"script":"system4.bin"}""").Matches(state));
         Assert.True(Condition("""{"top":"SC0000@0x8a9","waiting":"input"}""").Matches(state));
         Assert.False(Condition("""{"top":"SC0000@0x8a9","waiting":"menu"}""").Matches(state));
@@ -201,8 +203,9 @@ public class DriveControlTests
     }
 
     private static Ome.Engine.Natives.WaitsDiagnosticSnapshot Waits(
-        bool input = false, bool transition = false, bool sleeping = false, bool presenting = false, bool movie = false)
-        => new(input, transition, sleeping, presenting, IsTextRevealing: false, IsModalMovieWaiting: movie,
+        bool input = false, bool transition = false, bool sleeping = false, bool presenting = false, bool movie = false,
+        bool choice = false)
+        => new(input, transition, sleeping, presenting, IsTextRevealing: false, IsChoiceWaiting: choice, IsModalMovieWaiting: movie,
                IsAdvPagePresentationSuspended: false, IsMessageSkipActive: false, IsScreenTransitionActive: false,
                TransitionStartedAtMs: -1, MovieSurfaces: [], CompletedMoviePlaybackIds: []);
 

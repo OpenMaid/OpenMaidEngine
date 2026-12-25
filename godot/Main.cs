@@ -539,7 +539,7 @@ public partial class Main : Godot.Control
             ? selectedProfile.Profile.DebugSceneLaunch
             : null;
         Script? hostedScene = null;
-        if (_selftest) (script, provider) = BuildSelfTestScene(table);
+        if (_selftest) (script, provider) = BuildSelfTestScene(table, _engineBuild.Rules.Text);
         else
         {
             sharedProfile.ConfigureCatalogUnlockSlots(
@@ -733,7 +733,8 @@ public partial class Main : Godot.Control
             liveTextRedrawFirstLayout: engineBuild.Rules.Text.LiveTextRedrawFirstLayout,
             liveTextRedrawClearsEmptyLayouts: engineBuild.Rules.Text.LiveTextRedrawClearsEmptyLayouts,
             fontSizes: engineBuild.Rules.Text.FontSizes,
-            redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen);
+            redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen,
+            drawsIntoSurfaces: engineBuild.Rules.Text.DrawsIntoSurfaces);
         // The input and waits native (milestone 11) runs every wait the VM blocks in, over the natives above; the lifted
         // host keeps what is left (the cursor, the Auto delays' seed and the message settings' shutdown write).
         _waits = new InputAndWaits(skipAndAuto, _audio, tick, _graphics, _movies, _shell, _text, _clock, _locator,

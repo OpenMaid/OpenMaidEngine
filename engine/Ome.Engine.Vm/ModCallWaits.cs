@@ -22,7 +22,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(MosaicSurfaces),
         nameof(WaitForPictureTransition),
         nameof(WaitForTextReveal),
-        nameof(WaitForInput), nameof(WaitForAdvInputPoll), nameof(WaitForServiceTrigger),
+        nameof(WaitForInput), nameof(WaitForAdvInputPoll), nameof(WaitForSurfaceText), nameof(WaitForServiceTrigger),
     ];
 
     /// <summary>The members that do not wait. A present and the front end's modal hold (<see cref="FrameYield"/>) may
@@ -185,6 +185,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     {
         Refuse(nameof(WaitForAdvInputPoll));
         inner.WaitForAdvInputPoll(serviceInputCallback, autoWaitState);
+    }
+
+    public bool WaitForSurfaceText(SurfaceTextWait wait, Func<long, long?> service, bool newPage = true)
+    {
+        Refuse(nameof(WaitForSurfaceText));
+        return inner.WaitForSurfaceText(wait, service, newPage);
     }
 
     public void WakeInputCallbackService() => inner.WakeInputCallbackService();

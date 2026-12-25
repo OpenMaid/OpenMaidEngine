@@ -251,6 +251,13 @@ public sealed partial class VirtualMachine
             _scene.TimedCallbacksUnderWay = false;
             return StepResult.Next;
         }
+        // AGE 0.87D's main loop serves no sequence while the player skips. It runs this op again and again, which starts
+        // the clock anew each time while the cursor is 0.
+        if (InputBindings.Rules.SequencesPollHeldInput && AdvFastForwardActive)
+        {
+            _waits.WaitForTimedCallbackDeadline(TimedCallbackPollMs);
+            return StepResult.Jump(pc);
+        }
 
         var callback = _scene.TimedCallbacks[_scene.TimedCallbackCursor];
         int resume = pc;
@@ -288,7 +295,8 @@ public sealed partial class VirtualMachine
     /// <summary>The poll at the head of a sequence's tick: any trigger moves the frame to the abort pc (op 0xd5's
     /// operand, recorded at cursor 0); with no abort pc (-1: 16 of Himegari's 17 sequences, 14 of Kamidori's 15) it is
     /// dropped. The SYS4 builds take the input latch; AGE 0.87D asks which actions are held, and takes a left click made
-    /// since the last poll (<see cref="InputRules.SequencesPollHeldInput"/>, <see cref="TryLatchSequenceClick"/>).</summary>
+    /// since the last poll (<see cref="InputRules.SequencesPollHeldInput"/>, <see cref="TryRouteWaitMouseButton"/>).
+    /// </summary>
     private bool TryAbortTimedCallbackSequence(out int target)
     {
         target = -1;
@@ -302,16 +310,5 @@ public sealed partial class VirtualMachine
         if (!triggered || _scene.TimedCallbackAbortOffset == -1) return false;
         _scene.TimedCallbacksUnderWay = false;
         return _cur.Script.IndexByOffset.TryGetValue(_scene.TimedCallbackAbortOffset, out target);
-    }
-
-    /// <summary>AGE 0.87D's window procedure (0x4216d0): while a sequence is under way, its callbacks included, the left
-    /// button going down puts action 4 in the trigger mask (ctx+0x78e54), which the sequence's next poll takes. Any other
-    /// time without a wait of its own the button does nothing, and the right button never does anything here. True means
-    /// the sequence has the click.</summary>
-    public bool TryLatchSequenceClick()
-    {
-        if (!InputBindings.Rules.SequencesPollHeldInput || !_scene.TimedCallbacksUnderWay) return false;
-        _scene.TimedCallbacksClicked = true;
-        return true;
     }
 }

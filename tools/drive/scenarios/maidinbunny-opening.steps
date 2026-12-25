@@ -1,0 +1,46 @@
+# めいどいんばに～'s opening: the boot, the opening movie skipped, the title's 初めから, and the first five pages of S_001,
+# with the message window hidden and brought back at the last one. It is the scenario of the game's P2 gate
+# (docs/adding-a-game.md, step 6). Native AGE passes it since 2026-12-25, and every shot of a page is the port's to the
+# pixel but for the rabbit that turns at the window's lower right.
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port start
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port run tools/drive/scenarios/maidinbunny-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port stop
+# Native needs the game's disc in a drive (tools/drive/maidinbunny.toml). A click ends the opening and does nothing at the
+# title, which takes keys alone: a key held at the end of the opening would start the game too. The title shows the
+# opening again when it is left alone for 15 seconds.
+
+rand-seed 13
+wait-state script=OP timeout=60
+wait-state top=TITLE timeout=60 click=adv.next every=2
+wait 2
+shot maidinbunny-opening-title
+key z hold=200
+wait-state top=S_001@0xf8e timeout=110    # page 1: よし・・・・・と　お掃除終わり
+wait 1
+shot maidinbunny-opening-page1
+key z hold=60
+wait-state top=S_001@0x1049 timeout=20    # page 2
+wait 1
+shot maidinbunny-opening-page2
+click adv.next                            # a click goes on too
+wait-state top=S_001@0x140b timeout=60    # page 3, once Elena has walked over
+wait 1
+shot maidinbunny-opening-page3
+key z hold=60
+wait-state top=S_001@0x143b timeout=20    # page 4
+wait 1
+key z hold=60
+wait-state top=S_001@0x1b07 timeout=60    # page 5
+wait 1
+rclick adv.next                           # the right button hides the window
+wait 1
+shot maidinbunny-opening-hidden
+click adv.next                            # any button brings it back
+wait 1
+expect top=S_001@0x1b07
+key x hold=60                             # and so does the cancel key
+wait 1
+key z hold=60
+wait 1
+expect top=S_001@0x1b07
+shot maidinbunny-opening-page5

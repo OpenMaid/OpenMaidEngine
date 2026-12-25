@@ -25,6 +25,7 @@ settings_file = "SYS4REG.INI"
 exe = "MAIN.EXE"
 needs_disc = true         # 0x401c80 looks for a CD drive with the volume CHECKVOLUME, and asks for it until it is there
 topmost = true            # 0x4222f0 creates the window topmost, and a change of screen mode places it so again (0x4047f0)
+unsmoothed_text = true    # 0x41bc50 draws with TextOutA over pure green, which smoothed glyphs take into their edges
 agerc = false             # the menu bar and the dialogs are its own: `menu` takes command numbers, and `option` nothing
 local_saves = ".DAT"      # SAVEX.DAT and its kin, opened by their bare names in the current directory
 

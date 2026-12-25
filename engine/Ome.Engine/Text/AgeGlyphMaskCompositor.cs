@@ -140,6 +140,31 @@ public static class AgeGlyphMaskCompositor
     }
 
     /// <summary>
+    /// A glyph without smoothing, as GDI's TextOutA draws one in a font that has none: each pixel is the colour or is
+    /// left alone. A mask that is not monochrome comes from a rasterizer that only smooths; its pixels count from half
+    /// coverage up.
+    /// </summary>
+    public static void DrawSolid(RgbaImage destination, GlyphMask mask, int baselineX, int baselineY, int rgb)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(mask);
+        ValidateDestination(destination);
+        int left = checked(baselineX + mask.OriginX), top = checked(baselineY - mask.OriginY);
+        int least = mask.Monochrome ? 1 : 8;
+        ReadOnlySpan<byte> coverage = mask.Coverage.Span;
+        for (int row = Math.Max(0, -top); row < mask.Height && top + row < destination.Height; row++)
+            for (int column = Math.Max(0, -left); column < mask.Width && left + column < destination.Width; column++)
+            {
+                if (coverage[row * mask.Stride + column] < least) continue;
+                int at = ((top + row) * destination.Width + left + column) * 4;
+                destination.Pixels[at] = (byte)(rgb >> 16);
+                destination.Pixels[at + 1] = (byte)(rgb >> 8);
+                destination.Pixels[at + 2] = (byte)rgb;
+                destination.Pixels[at + 3] = 255;
+            }
+    }
+
+    /// <summary>
     /// The effect-glyph offsets of mode 3, in AGE's draw order. text_raster_string_cached@0x45b600 steps a float angle
     /// from 0 by <c>360 / (float)((float)sqrt((float)(ry + rx)) * 8)</c> while it is below 360 (sampling at least once),
     /// and text_compute_outline_ellipse_offset@0x459860 turns each angle into <c>cos(a)*rx</c>, <c>sin(a)*ry</c> after

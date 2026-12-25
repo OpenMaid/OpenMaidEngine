@@ -213,6 +213,8 @@ public sealed partial class TextManager : ISurfaceListener
     /// <c>TextRules.LiveTextRedrawClearsEmptyLayouts</c>.</param>
     /// <param name="fontSizes">The engine build's <c>TextRules.FontSizes</c>: how a size becomes a font's height.</param>
     /// <param name="redrawRestartsPen">The engine build's <c>TextRules.RedrawRestartsPen</c>.</param>
+    /// <param name="drawsIntoSurfaces">The engine build's <c>TextRules.DrawsIntoSurfaces</c>: the text is
+    /// <see cref="Surface"/>'s.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -222,7 +224,8 @@ public sealed partial class TextManager : ISurfaceListener
                        bool layoutPublishersGrowOnce = false, DashStripRows dashStrip = DashStripRows.Cell,
                        LiveTextRedraw liveTextRedraw = LiveTextRedraw.None, int liveTextRedrawFirstLayout = 0,
                        bool liveTextRedrawClearsEmptyLayouts = false,
-                       FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false)
+                       FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false,
+                       bool drawsIntoSurfaces = false)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
         _redrawRestartsPen = redrawRestartsPen;
@@ -284,6 +287,7 @@ public sealed partial class TextManager : ISurfaceListener
         _fontFamilies = new Lazy<EnumeratedFontFamily[]>(() => familySource != null
             ? familySource().Where(family => !string.IsNullOrWhiteSpace(family.FaceName)).ToArray()
             : []);
+        if (drawsIntoSurfaces) Surface = CreateSurfaceText();
     }
 
     /// <summary>Aspect mode's fonts measured with <paramref name="probe"/>, over the installed-font list the scripts
@@ -292,10 +296,14 @@ public sealed partial class TextManager : ISurfaceListener
         => probe != null ? new AspectFontRealization(_fontFamilies.Value, probe, _aspectCalibration) : null;
 
     /// <summary>A text manager that draws nothing, for a VM given none and for headless runs: it keeps every layout,
-    /// cursor, setting and indicator, and records the shown text, as a host without text pixels did.</summary>
+    /// cursor, setting and indicator, and records the shown text, as a host without text pixels did.
+    /// <paramref name="rules"/> are the engine build's, for the two that a run without pixels still shows: how its text
+    /// is kept, and its font sizes.</summary>
     public static TextManager Headless(Graphics graphics, SkipAndAuto skip, FrameClock? clock = null,
-                                       AdvTextHistory? history = null)
-        => new(graphics, skip, clock ?? new FrameClock(), devices: null, RubyLayoutRules.FixedOffsets, history: history);
+                                       AdvTextHistory? history = null, TextRules? rules = null)
+        => new(graphics, skip, clock ?? new FrameClock(), devices: null, RubyLayoutRules.FixedOffsets, history: history,
+               fontSizes: rules?.FontSizes ?? FontSizeRule.Adjusted,
+               drawsIntoSurfaces: rules?.DrawsIntoSurfaces ?? false);
 
     /// <summary>Add a listener that hears what the text native does (<see cref="ITextListener"/>).</summary>
     public void Listen(ITextListener listener)

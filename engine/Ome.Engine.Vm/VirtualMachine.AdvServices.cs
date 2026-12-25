@@ -7,6 +7,7 @@ public sealed partial class VirtualMachine
     // 0xfa: end fast-forward unless action 6 is held, then wait for input
     private StepResult OpRefreshAdvSkipInputState(Instruction ins, int pc)
     {
+        if (_text.Surface is { } surface) return WaitAtSurfaceTextPoll(surface);
         RefreshAdvSkipInputState();
         if (AdvFastForwardActive) return StepResult.Next;
         // With fast-forward off, the op sets run-state 0x80000000: the ADV input poll a text wait runs, with no

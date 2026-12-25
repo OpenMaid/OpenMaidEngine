@@ -375,8 +375,8 @@ public sealed class GameProfileSelectionTests
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv020.png", tenmei.Launcher.Cover!.Url.ToString());
     }
 
-    /// <summary>めいどいんばに～, the first SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1), its
-    /// saves are not written yet, and its build has no parent.</summary>
+    /// <summary>めいどいんばに～, the first SYS3 game, is being added (docs/adding-a-game.md): it boots (P2), its saves are
+    /// the banks alone, and its build has no parent.</summary>
     [Fact]
     public void MaidInBunnyIsAddedWithItsOwnGeneration()
     {
@@ -387,7 +387,7 @@ public sealed class GameProfileSelectionTests
                      (bunny.SysGenerationId, bunny.EngineBuildId, bunny.EngineAbiId, bunny.NaturalBootScript));
         Assert.Equal(["SYS3087"], bunny.ScriptRevisions);
         Assert.True(bunny.Matches(new GameCatalogIdentity("S3IC087", "めいどいんばに～")));
-        Assert.Equal(("P1", "none"), (bunny.Support.PlayId, bunny.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (bunny.Support.PlayId, bunny.Support.ModdingId));
         Assert.False(bunny.Support.IsPlayable);
         Assert.True(bunny.PersistenceWritesEnabled);
         Assert.False(bunny.Persistence.CatalogStatesSaveVersion);

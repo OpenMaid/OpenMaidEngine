@@ -1111,7 +1111,9 @@ use the last `input-wait` event in `timeline.jsonl` as the authoritative manual 
   A profile without a coordinator (Kamidori) runs the script as the root with no setup.
 - `--selftest` — headless; runs a **synthesized** scene through the thread/suspend/`CallDeferred` plumbing and
   asserts it matches a live headless run (full handling; no vm0/frozen golden). Profile-owned fixture checks
-  use the selected install's proven assets; the complete self-test passes for both built-in profiles. Exits.
+  use the selected install's proven assets; the complete self-test passes for both built-in profiles. The scene and the
+  text check follow the build: where the text lies in surfaces (AGE 0.87D), the check compares the layout's surface with
+  the screen, in place of the retained glyphs and History. Exits.
 - `--text-backend auto|gdi|portable` — select gameplay glyph-mask rasterization. `auto` (default) uses the
   exact GDI gray-4 backend only when the Windows ACP-932 gate passes, otherwise the explicitly non-identical
   Godot TextServer Unicode policy. `gdi` fails startup when exact selection is unavailable; `portable`
@@ -1603,7 +1605,7 @@ profile's points. Points are named coordinates from `[points]` in the profile, o
 | `advance [N]` | N × (click the profile's `[advance] point`, `settle`), then report the position |
 | `shot [NAME]` | the game canvas → `shots/NAME.png`; the result carries the VM position |
 | `state` | the frame stack, e.g. `SYSTEM4@0x477 > SC0000@0x8a9` |
-| `expect [at=S@OFF] [top=S@OFF] [script=S] [waiting=KIND]` | fail unless the VM matches every condition given: `at` any frame, `top` the innermost, `script` any frame's script, `waiting` one of `input`, `menu`, `movie`, `transition`, `sleep` (port only) |
+| `expect [at=S@OFF] [top=S[@OFF]] [script=S] [waiting=KIND]` | fail unless the VM matches every condition given: `at` any frame, `top` the innermost (without an offset, its script wherever it is), `script` any frame's script, `waiting` one of `input`, `menu`, `choice` (a choice the engine lists itself, AGE 0.87D's op `0x8e`), `movie`, `transition`, `sleep` (port only) |
 | `wait-state CONDITIONS [timeout=S] [click=POINT every=S]` | poll until `expect` would pass, clicking `POINT` every `S` seconds (default 2) meanwhile (boot: `wait-state script=TITLE click=adv.next every=3`) |
 | `point NAME X Y` | define a point for the session |
 | `speed FACTOR` | port: run the frame clock 0.05–8 times as fast |
@@ -1661,6 +1663,9 @@ the title (4.60B has 4.48I's 設定 pages). Both pass on
 both targets, and the second leaves identical `SYS4REG.INI` files (2026-11-29).
 `fuukan-opening.steps` plays 封緘のグラセスタ's opening through GAMESTART's settings and ゲーム開始 to the fourth page of
 SN0000, the prologue's narration, the game's P2 gate. Native AGE passes it (2026-11-30).
+`maidinbunny-opening.steps` plays めいどいんばに～'s opening through the title to the fifth page of S_001, and hides and shows
+the text window on the way, the game's P2 gate. Both targets pass it, and their shots are the same pixels but for the
+rabbit that moves on two of the pages (2026-12-25). Native needs the game's disc mounted.
 The core loop scenarios play a new game into the field and through a battle, from the core loop sweep's lockstep
 runs, where both targets drew every page at the same VM position (2026-12-04): `fuukan-field-battle.steps`
 (封緘のグラセスタ, the field tutorial, 東ウストーヌ渓谷 and the battle at 谷底の川 won with 操作モード 自動, back to the field),
@@ -1958,6 +1963,8 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
   - `needs_disc = true`: it starts only with the disc the catalog's `CHECKVOLUME` names. `start` refuses without one in a
     CD drive and lists the discs it found. The driver mounts nothing: mount the game's image yourself.
   - `topmost = true`: it makes its window topmost, and the agent keeps it at the bottom.
+  - `unsmoothed_text = true`: it draws its text over a key colour with GDI. On a Windows that smooths fonts the glyphs' edges
+    take that colour in, so the agent has the game make its fonts without smoothing, as the port draws them.
   - `agerc = false`: the menu bar and the dialogs are not `AGERC.DLL`'s. `menu` then takes a command's number and refuses the
     names, and the target has no `options`.
   - `local_saves = ".DAT"`: it writes beside its executable, and the files with this suffix are its saves.

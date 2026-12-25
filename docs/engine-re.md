@@ -4351,8 +4351,8 @@ SHA-256 is `4147af32d7545d035a52ead5c5c437ee5213c5d3b6e9aa072c0d5c054b5c9979`. I
 `0x400000`, not packed: `tools/frida/dump_engine.py --from-file` lays its sections out as the image the Python tools read,
 and nothing is run. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145 opcode handlers and the
 helpers below are named). `tools/operand_access.py` pins its dispatch and its seven accessors, and derives every operand
-contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port runs the game as far as its title:
-the build is `EngineBuilds.Age087D`, and the design `superpowers/specs/2026-12-25-sys3-design.md`, whose §13 has what was
+contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port runs the game as far as the first
+pages of a new game: the build is `EngineBuilds.Age087D`, and the design `superpowers/specs/2026-12-25-sys3-design.md`, whose §13 has what was
 compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 catalogs and scripts".
 
 **The interpreter.**
@@ -4378,14 +4378,14 @@ compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 cata
   | `0x400000` | the menu window of full screen (dialog 4) to close, whose messages it serves | `menu_window_open@0x404180`, together with `0x1000000`; `0x404360` clears both |
   | `0x1000000` | the program to be active again, or that menu window to close | the window procedure |
   | `0x4000000` | a press of any action, then the frame's callback at `ctx+0x6c1bc` | action 5 in a text wait or a choice, which first runs the frame's callback at `ctx+0x6c11c` |
-  | `0x40000000` | nothing: draws the wait indicator's next picture | op `0x72` |
+  | `0x40000000` | nothing: draws the wait indicator's next picture, a period after the last | op `0x72` |
   | `0x8` | a transition's next step | ops `0x21` to `0x25`, `0x2a`, `0x2e` |
   | `0x10`, `0x80`, `0x100` | an effect's next step | op `0x26`; ops `0x2b`, `0x2f` and `0x30`; op `0x2c` |
   | `0x8000000` | nothing: the player skips. Each pass asks for action 6 and clears the bit once it is not held, then runs an instruction | a text wait, a text reveal |
   | `0x20000000` | a text to come out | ops `0x6e` and `0x7d` |
-  | `0x80000000` | action 4 or 6 | op `0x72` |
+  | `0x80000000` | action 4 or 6 | ops `0x72` and `0xfa` |
   | `0x1` | a sleep | op `0xc8`, which does nothing while the player skips |
-  | `0x20` | a time after a mark | op `0xd2` |
+  | `0x20` | a time after the mark of op `0xd1` | op `0xd2`, which does nothing while the player skips |
   | `0x40` | the next entry of a timed sequence | op `0xd5` |
   | `0x10000000`, `0x800000` | a choice | ops `0x8e` and `0x92` |
 
@@ -4422,6 +4422,12 @@ key colour is the green mask of its format (`surface_set_color_key@0x4157d0`), p
 The blend workers have a path for 16-bit surfaces, through tables, and one for deeper ones. `surface_blend_color_rect`
 copies key pixels unblended. `surface_blend_two_rects` reads its second source at the destination's place; where that
 source is the destination itself, it reads the surface's first byte for every pixel, a flat grey (no script does this).
+A copy that changes size (ops `0xb` and `0xe`, `IDirectDrawSurface::Blt`) gives each destination pixel the source pixel under
+its centre: `(2 * at + 1) * source / (2 * destination)`, rounded down. Four frames of the zoom that opens S_001 (`@0x91`) fit
+that in every pixel; rounding the corner down or to the nearest does not (2026-12-25). 151 sites of op `0xb` in 21 scripts
+change the size, and one of op `0xe`. Nothing waits for the monitor: a copy to the window is `BltFast` (`0x415120`), and it
+takes 60 to 75 ms under Frida here. That zoom asks for a step every 5 ms (op `0xcc`), so native shows it at about 200 ms a
+step and the port at the 5 ms asked.
 A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
 surface 1 (a fill for a fade in, the source for the others) and presents it, with slot 32 as scratch;
 `transition_step@0x418f30` draws each step and leaves the last picture in surface 1. While bit `0x8000000` (skipping) is set,
@@ -4438,16 +4444,8 @@ one again, or stops when there is none.
 `0xb5`, `0xb6` and `0xba`): waveOut, which refuses a channel past 9 (`0x422ad0`), or DirectSound, which keeps channel *n* at
 *n* + 1 of its eleven (`0x40e460`, `0x420510`). There are no voices.
 
-**Text** is GDI's `TextOutA` into the layout's surface.
-
-- `0x41bc50` draws a run twice: the shadow two pixels right and down in the effect colour, then the text over it.
-  `0x41bce0` hands it the text two bytes at a time. A run never wraps.
-- There are ten layouts of `0x7d44` bytes. A line feed (`0x41bfd0`) moves down by the font's height and a quarter of it.
-- `0x41bb70` creates the font: height `-size`, width `-size / 2`, and one pixel taller when the size is a multiple of ten
-  (`0x41bbac`). The defaults are ＭＳ ゴシック and size 24.
-- Op `0x6e` draws the whole text at once when the message speed is 0 or the player skips. Otherwise it sets wait bit
-  `0x20000000`, and the text comes out over time.
-- Up to 20 choices are stored by `0x41c3a0` and drawn by `0x41c410`.
+**Text** is GDI's `TextOutA` into a surface of the layout's own, copied to the screen cell by cell: "The text of 0.87D" and
+"The waits of 0.87D" below.
 
 **Input.** The keyboard and up to 16 joysticks are DirectInput devices of one input object. `0x41ce30` loads `DINPUT.DLL`,
 `0x41ceb0` makes the keyboard, `0x41ca10` a joystick, `0x41d190` acquires them or gives them up, and `0x41d120` releases them.
@@ -4517,23 +4515,115 @@ no reference picture there (a driven run, 2026-12-25).
 - ESC closes, after the question below, and F1 writes a screenshot of surface 0.
 - Closing asks first: the 終了 dialog, with a cancel button.
 
+### The text of 0.87D (2026-12-25)
+
+The text object keeps pixels and rectangles, and never a text. Its size, colours and choices belong to the engine, so op `0x9`
+leaves them as they are. めいどいんばに～'s scripts set most of the style once, in `SYSTEM3.BIN`. The port's is `SurfaceText`,
+under the build rule `TextRules.DrawsIntoSurfaces`.
+
+- **Layouts.** Ten, of `0x7d44` bytes each; the operand indexes them with no test.
+
+  | At | Holds |
+  |---|---|
+  | `+0x4`, `+0x8`; `+0xc`, `+0x10` | its place on the screen; its size |
+  | `+0x14`, `+0x18` | where a page starts: 10, 15 until op `0x79` |
+  | `+0x1c` | the cells, 16 bytes each: left, top, right, bottom in the layout |
+  | `+0x7d1c`, `+0x7d20` | how many cells are on the screen, and how many are made |
+  | `+0x7d24` to `+0x7d44` | the wait's picture (op `0x73`) |
+
+- **The style** is one for all layouts: the size at `+0x4f96c` (kept negative; op `0x75`, 24), the text's colour at `+0x4f970` (op
+  `0x76`, white), the shadow's at `+0x4f974` (op `0x77`, black), and whether there is a shadow at `+0x4f978` (op `0x78`, yes).
+- **The font** (`font_select@0x41bb70`) is made for each run with `CreateFontIndirectA`: height `-size`, one more for a multiple
+  of ten (`0x41bbac`), width `-size / 2`, quality 0, and the face of `message:Font`, ＭＳ ゴシック by default.
+- **Op `0x70`** (`layout_define@0x41ba60`) sets a layout's place and size and creates surface layout + 20. It fills nothing.
+  **Op `0x71`** (`layout_reset@0x41bae0`) drops the cells and fills that surface with the key colour. The screen keeps what
+  it shows; the script draws its window again.
+- **Op `0x6e`** draws a text, or an integer in full-width digits (`operand_text@0x40b9f0`). `text_out@0x41bc50` draws the shadow
+  two pixels right and two down, then the text over it. A run never wraps.
+  - With the delay at 0, or while the player skips, `run_draw_now@0x41bea0` makes the whole text one cell and copies it to the
+    screen.
+  - Otherwise `run_prepare@0x41bce0` draws the run into the surface as one cell for every two bytes, and wait bit `0x20000000`
+    shows the cells in turn (`publish_next_cell@0x41be00`). It steps two bytes at a time, so a text of odd length goes past
+    its end: into the zeros that fill its last dword, or, when it has 3 bytes more than a multiple of four, into what an
+    earlier text left in the buffer (`0x436a80`). The two texts of odd length here (`CA_006A@0x3e1`, 29 bytes, and
+    `S_015@0x534b`, one) end in the zeros.
+- **Op `0x6f`** (`line_end@0x41bfd0`) puts the next cell at the page's left, a quarter of the size below the **last cell**. So two
+  line ends in a row move down once. With no cell it measures from the page's top.
+- **Op `0x7a`** (`set_cursor@0x41c0d0`) sets where the next cell goes. **Op `0x74`** sets the delay (5 ms until then).
+- **The copies.** A cell goes to the screen without its key pixels, so the picture shows between the glyphs. What lies
+  under the wait's picture, and under the choices, is kept in surface 2 and comes back from there.
+- **Choices.** Op `0x8d` (`choice_add@0x41c3a0`) keeps up to 20: 256 bytes of text each at `+0x4e4b0`, where each leads at
+  `+0x4f8b0`. One more shows the box 「選択肢が多すぎます。\n選択肢は最大20までです。\nDEPTH=%d ADDRESS=%X」, and the program ends. Op
+  `0x8e` draws them (`choices_draw@0x41c410`) one size in from the left, half a size below the layout's text when it has
+  any, one line each. The highlighted one is drawn over with blue at level 6 (`choice_highlight@0x41c6a0`).
+- **Op `0x7d`**, which no script uses, shows an operand's address as text (`operand_address_text@0x40c810`). It has no handler in
+  the port.
+- **Smoothing.** With ClearType, or grey smoothing, GDI blends a glyph's edges with what lies under them, and here that is
+  the green key colour: native shows green rims on a Windows that smooths fonts, as today's does. The port draws the glyphs
+  unsmoothed, as the systems of 2000 did, and the native driver makes the game do so too (`unsmoothed_text`,
+  [tools-reference.md](tools-reference.md)). With that, pages 1 and 2 of S_001 and the title's leftover choice menu equal
+  native's in every pixel.
+
+### The waits of 0.87D (2026-12-25)
+
+What the main loop does for the text's wait bits, and what the player can do in each. The port serves them in
+`VirtualMachine.SurfaceText.cs`.
+
+- **A run comes out** (`0x20000000`). Each pass sleeps the delay and shows one cell. `Sleep(5)` lasts until the next tick of
+  Windows' timer, so on this Windows a cell takes 15.6 ms (measured); the port keeps to the 5 ms asked. Clicks and action 4 do
+  nothing. Action 6 held begins the skip, unless `ctx+0x6c114` is set: op `0x101` sets that, and a pass without action 6 clears
+  it. So a skip key held since before a menu closed skips nothing.
+  - **A native bug the port does not copy:** the skip ends the reveal with only one more cell shown, and the rest of the run
+    never reaches the screen, though the layout's surface has it. The port shows the rest.
+- **The player skips** (`0x8000000`) while action 6 is held.
+  - Ops `0xc8` and `0xd2` arm nothing, ops `0x22`, `0x23`, `0x25` and `0x2a` put up their last picture, and a text is drawn at once.
+  - Op `0xd5` is not served, so its sequence starts only once the skip is over: the handler runs again each pass and
+    restarts the clock while the sequence is at its first entry.
+  - Op `0x8e` ends the skip.
+- **A page's end** (op `0x72`) drops the presses that wait, then sets `0x80000000` and `0x40000000`. Under skip it arms neither.
+  - Action 4 or 6 ends it, and 6 also starts the skip. Action 5 runs the frame's first handler, below.
+  - The wait's picture (op `0x73`, `indicator_configure@0x41c150`) shows for the first time a period after the wait begins,
+    then turns every period. The period is one for all layouts (`ctx+0xbae4`). Windows' timer makes the 140 ms the scripts
+    ask for 141 to 156.
+- **Op `0xfa`** drops the presses and sets `0x80000000` alone. Under skip the bit stays set, and is served once the skip is over,
+  wherever the script is by then.
+- **The hidden window** (`0x4000000`). Op `0x7b` gives the frame two handlers, `ctx+0x6c11c` and `+0x6c1bc`. Action 5 at a page or
+  a choice runs the first, whose op `0x7c` leaves the frame waiting for a press of any action; that press runs the second,
+  whose op `0x7c` goes back to the first wait. S_001's handlers draw the picture without its window, and with it again.
+  Op `0x7c` with nothing to go back to shows the box 「不正な位置でEndHWLが呼び出されました。\nCOMMAND=%d DEPTH=%d ADDRESS=%X」, and
+  the program ends. It checks no owner. It also forgets which choice was highlighted (`ctx+0x6c264` = −1).
+- **A choice** (op `0x8e`, `0x10000000`). Actions 0 and 2 move the highlight and stop at the first and the last; from none, either
+  takes the first (`choice_keys@0x41c660`). The pointer highlights what it is over, edges included, and only when it moves
+  (`choice_hit_test@0x41c5a0`); off every choice it takes the highlight away. Action 4 takes the highlighted choice and does
+  nothing without one (`choice_take@0x41c800`).
+- **Ops `0xd1` and `0xd2`.** Op `0xd1` marks the time (`ctx+0xb980`), and op `0xd2` waits until its operand's milliseconds after the
+  mark, which then moves to now, so that a piece of work and the pause after it last a given time together. 23 sites
+  each, in 21 scripts.
+- **The mouse** is the window procedure's (above, "Start-up and the window"). The port's rule is
+  `InputRules.WaitsTakeMouseButtons`; `RMouseEvent` 2, the settings as a popup, waits for the settings.
+
 ### 0.87D's shared opcodes against the port (2026-12-25)
 
 In place of a revision diff, each opcode the port already had is read in this image against the port's handler (the
-design's §6). These are the ones the boot reaches, up to the title. The text opcodes (`0x6e` to `0x79`) are read with the
-first pages, and the rest after them.
+design's §6). These are the ones the boot reaches, up to the first pages of a new game, with the other text and wait
+opcodes. The rest are read for P3: `0x8`, `0x60`, `0x61`, `0x63`, `0x6c`, `0xad`, `0xce` to `0xd0`, `0x102` to `0x106` and `0x12c` to `0x12f`.
 
 | Opcodes | Disposition |
 |---|---|
-| `0x2`, `0x3`, `0x5`, `0x8c`, `0x8f`, `0xa0`; `0x50` to `0x5f`, `0x64` | the same in practice |
+| `0x1`, `0x2`, `0x3`, `0x5`, `0x6`, `0x8c`, `0x8f`, `0xa0`; `0x50` to `0x5f`, `0x64` | the same in practice |
 | `0x9` | the same in practice. Native drops a picture transition under way with its run-state, so the port keeps that with the scene |
 | `0x21`, `0x22`, `0x24`, `0x25` | a build rule (`GfxRules.ScreenIsSurface`): they draw into the surfaces and leave their last picture there |
+| `0x23`, `0x2a` | only here: a fade in from white and a shake, drawn as those four are |
+| `0x6e` to `0x71`, `0x73`, `0x75` to `0x7a` | a build rule (`TextRules.DrawsIntoSurfaces`): "The text of 0.87D" |
+| `0x74`, `0x7f` | the same in practice |
+| `0x72`, `0x7b`, `0x7c`, `0xfa` | the same build rule: "The waits of 0.87D". Op `0x7c` has the box for a wrong place only here, and no owner check |
+| `0x8d`, `0x8e`, `0xd1`, `0xd2` | only here |
 | `0xb4`, `0xb5`, `0xb6`, `0xba` | the same in practice, for the DirectSound player, the default. waveOut has one device, so there a new effect cuts the one before; the port mixes |
 | `0xb7`, `0xb8`, `0xb9` | the same rules for the kept track and track 0. What a track is comes with the CD audio |
-| `0xc8` | the same in practice. It has no branch for a sleep under 10 ms |
+| `0xc8` | the same in practice, skipping included. It has no branch for a sleep under 10 ms |
 | `0xcc`, `0xcd` | the same in practice. It checks no owner, where the port raises the Depth error; native would jump to that offset of the wrong script |
 | `0xd3`, `0xd4` | the same in practice. Past `0x8000` entries native shows a box and ends |
-| `0xd5` | a build rule (`InputRules.SequencesPollHeldInput`), and two corrections for every build: a trigger in a long pause aborts at once, and an entry due within 50 ms still runs |
+| `0xd5` | a build rule (`InputRules.SequencesPollHeldInput`), and two corrections for every build: a trigger in a long pause aborts at once, and an entry due within 50 ms still runs. While the player skips it waits for the skip's end |
 | `0xfb` | the same in practice. The table is the engine's and not the frame's, and a script registers its own before it polls |
 | `0xfd`, `0xfe`, `0xff`, `0x107` | a build rule (`InputRules.KeyPerAction`) |
 | `0x100` | a correction for every build: a held action with no callback ends the scan |

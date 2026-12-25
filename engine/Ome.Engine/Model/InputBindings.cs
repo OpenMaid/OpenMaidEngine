@@ -309,6 +309,11 @@ public sealed class InputBindings
         return _pressedSinceKeyState.Remove(virtualKey) ? state | 1 : state;
     }
 
+    /// <summary>The right button is down where message:RMouseEvent makes it the fast-forward action (AGE 0.87D's
+    /// ctx+0x78e60, <see cref="InputRules.WaitsTakeMouseButtons"/>). Its waits and fast-forward read it beside the held
+    /// actions; op 0xff's poll does not.</summary>
+    public bool FastForwardButtonHeld { get; set; }
+
     public int PollActionMask()
     {
         int mask = 0;

@@ -428,6 +428,7 @@ class Profile:
     exe: str = DEFAULT_EXE                      # the engine's executable
     needs_disc: bool = False                    # it starts only with the catalog's CHECKVOLUME disc in a drive
     topmost: bool = False                       # it makes its window topmost; a background session keeps it at the bottom
+    unsmoothed_text: bool = False               # it draws its text over a key colour, which font smoothing would mix in
     agerc: bool = True                          # its menu bar and 設定 are AGERC.DLL's, which `menu` names and `option` know
     local_saves: str | None = None              # the suffix of the save files it keeps beside its executable
     registry: RegistrySettings | None = None    # its settings are registry values
@@ -463,7 +464,8 @@ NATIVE_HOOK_TABLES = {
                      "key_table"),
 }
 # The [native] keys that are no table.
-NATIVE_KEYS = {"exe": str, "needs_disc": bool, "topmost": bool, "agerc": bool, "local_saves": str}
+NATIVE_KEYS = {"exe": str, "needs_disc": bool, "topmost": bool, "unsmoothed_text": bool, "agerc": bool,
+               "local_saves": str}
 
 
 def parse_profile(text: str) -> Profile:
@@ -609,7 +611,7 @@ LIVE_REFUSED_MENU_COMMANDS = {
     0x9C46: "表示画面を保存 would save a screenshot BMP on the real Desktop; drive a sandbox",
     0x9C47: "画像の保存場所 would change the live system:SaveBMPPath; drive a sandbox",
 }
-WAITING_KINDS = ("input", "menu", "movie", "transition", "sleep")
+WAITING_KINDS = ("input", "menu", "choice", "movie", "transition", "sleep")
 # The kinds of whole-screen transition reference-diff reports for its frame (Main.Compositor.cs, TransitionKind).
 REFERENCE_DIFF_TRANSITIONS = ("blend", "reveal", "mosaic", "none")
 CONDITION_KEYS = ("at", "top", "script", "waiting")
@@ -812,7 +814,7 @@ STEPS = {
     "shot": _spec(0, 1, "", "shot [NAME]                   save the game canvas to shots/NAME.png"),
     "state": _spec(0, 0, "", "state                         the VM frame stack (script@offset per frame)"),
     "expect": _spec(0, 0, "at top script waiting",
-                    "expect [at=S@OFF] [top=S@OFF] [script=S] [waiting=KIND]   fail unless the VM matches all"),
+                    "expect [at=S@OFF] [top=S[@OFF]] [script=S] [waiting=KIND]   fail unless the VM matches all"),
     "wait-state": _spec(0, 0, "at top script waiting timeout click every",
                         "wait-state [at=…] [top=…] [script=…] [waiting=KIND] [timeout=S] [click=POINT every=S]   "
                         "wait until the VM matches, clicking POINT every S seconds (default 2) meanwhile"),
@@ -1017,10 +1019,10 @@ def condition_of(step: Step) -> dict[str, str]:
         if key not in step.options:
             continue
         value = step.options[key]
-        if key in ("at", "top"):
+        if key in ("at", "top") and not (key == "top" and "@" not in value):
             script, offset = parse_location(value)
             condition[key] = f"{script}@{offset:#x}"
-        elif key == "script":
+        elif key in ("script", "top"):              # top= may name the innermost script alone
             condition[key] = normalize_script(value)
         else:
             if value not in WAITING_KINDS:
@@ -1102,7 +1104,8 @@ def condition_matches(state: dict[str, Any], condition: dict[str, str]) -> bool:
     for key, value in condition.items():
         if key == "at" and not any(same(frame, value) for frame in frames):
             return False
-        if key == "top" and not (frames and same(frames[-1], value)):
+        if key == "top" and not (frames and (same(frames[-1], value) if "@" in value
+                                             else frames[-1]["script"] == normalize_script(value))):
             return False
         if key == "script" and not any(frame["script"] == normalize_script(value) for frame in frames):
             return False

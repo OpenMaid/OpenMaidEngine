@@ -27,9 +27,9 @@ public sealed partial class SkipAndAuto
     private bool _physicalSkipActionHeld;           // action 6 as the last input change left it
     private bool _revealPhysicalSkipSuppressed;     // ctx+0x6da74
 
-    /// <summary>Whether <paramref name="input"/> holds action 6 now.</summary>
+    /// <summary>Whether <paramref name="input"/> holds action 6 now, or the mouse button that stands for it.</summary>
     public static bool FastForwardActionHeld(InputBindings input)
-        => (input.PollActionMask() & FastForwardActionMask) != 0;
+        => input.FastForwardButtonHeld || (input.PollActionMask() & FastForwardActionMask) != 0;
 
     /// <summary>A physical input changed (routed on the engine thread). A key-down of action 6 at a polling text wait, or action 6
     /// held during a reveal that is not suppressed, starts fast-forward; a release ends it.</summary>

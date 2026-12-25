@@ -857,6 +857,10 @@ partials draw runs, strings and History groups into the layouts' surfaces (`Layo
 reveal (`Reveal`; `IsRevealing` is run-state `0x20000000`), keep the wait indicator and the page's suspension
 (`WaitIndicator`), and hold the presenter, the string stores and History presented again in the current language
 (`Presentation`, localization spec §8). `ITextListener.cs` is what a listener hears it show and draw.
+Where a build's text is nothing but pixels in a surface of its layout (AGE 0.87D; `TextRules.DrawsIntoSurfaces`), it has a
+`SurfaceText` (`Natives/SurfaceText.cs`, `TextManager.Surface.cs`) with the layouts, the cells, the wait's picture and the
+choices. `engine/Ome.Engine.Vm/VirtualMachine.SurfaceText.cs` runs its opcodes and waits, over
+`Natives/InputAndWaits.SurfaceText.cs`.
 `engine/Ome.Engine.Vm/VirtualMachine.AdvServices.cs` owns persistent/active message-skip control, read-skip
 settings and queries, auto-message state/timing, and per-message voice/skip reset opcode dispatch; shared state
 and refresh helpers remain in the VM coordinator because live text and input paths also consume them.

@@ -130,6 +130,19 @@ public class Age087DPictureSurfaceTests
     }
 
     [Fact]
+    public void AStretchedCopyTakesThePixelUnderEachOnesCentre()
+    {
+        Graphics graphics = Screen();
+        Run(graphics,
+            Op(Create, 3, 4, 1, 0),
+            Op(Fill, 3, 0, 0, 1, 1, Red), Op(Fill, 3, 1, 0, 1, 1, Blue), Op(Fill, 3, 2, 0, 1, 1, White),
+            Op(Stretch, 3, 1, 0, 0, 2, 1, 0, 0, 3, 1, 1),        // two pixels over three: the second one twice
+            Op(Stretch, 3, 1, 0, 0, 4, 1, 4, 0, 2, 1, 1));       // four into two: the second and the fourth
+        Assert.Equal([Red, Blue, Blue], Row(graphics, 1, 0)[..3]);
+        Assert.Equal([Blue, 0], Row(graphics, 1, 0)[4..6]);
+    }
+
+    [Fact]
     public void WorkThatNamesNoSurfaceIsSkippedWithNativesTrace()
     {
         Graphics graphics = Screen();

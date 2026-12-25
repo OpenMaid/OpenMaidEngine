@@ -84,20 +84,7 @@ public sealed partial class VirtualMachine
     {
         int off = o.Type == T_STR ? (int)o.Value : ins.Offset;
         string text = ReadStr(o);
-        // Inline strings identify one authored line, so repeated emission is a useful
-        // runaway-loop guard. Dynamic string operands identify a reusable renderer site:
-        // Kamidori SC2310@0x57b7 legitimately publishes every speaker name through the
-        // same local-string-pointer instruction. MaxSteps remains the guard for dynamic
-        // script loops.
-        if (o.Type == T_STR)
-        {
-            _cur.EmitSeen.TryGetValue(off, out var c); c++; _cur.EmitSeen[off] = c;
-            if (c > _o.EmitCap)
-            {
-                HaltReason = $"LOOP:line@0x{off:x}×{c}";
-                return false;
-            }
-        }
+        if (AuthoredLineRepeats(o, off)) return false;
         int layoutSlot = a.Count > 0 ? (int)Read(a[0]) : 0;
         string[] scriptStack;
         scriptStack = _activeFrameNames.ToArray();
@@ -130,6 +117,20 @@ public sealed partial class VirtualMachine
         StartRevealService();
         _text.ShowRun(Gfx, liveRun, layoutSlot, _cur.Script.Name, lookup, endsLookupSpan: _scene.PresentedMessage == null);
         if (_text.IsRevealing) _waits.WaitForTextReveal(Gfx, _text);
+        return true;
+    }
+
+    /// <summary>The runaway-line guard: one authored line shown more often than <see cref="VmOptions.EmitCap"/> halts the
+    /// VM. Inline strings identify one authored line. Dynamic string operands identify a reusable renderer site:
+    /// Kamidori SC2310@0x57b7 legitimately publishes every speaker name through the same local-string-pointer
+    /// instruction. MaxSteps remains the guard for dynamic script loops.</summary>
+    private bool AuthoredLineRepeats(Operand text, int offset)
+    {
+        if (text.Type != T_STR) return false;
+        _cur.EmitSeen.TryGetValue(offset, out int count);
+        _cur.EmitSeen[offset] = ++count;
+        if (count <= _o.EmitCap) return false;
+        HaltReason = $"LOOP:line@0x{offset:x}×{count}";
         return true;
     }
 
@@ -180,6 +181,7 @@ public sealed partial class VirtualMachine
 
     private StepResult OpShowText(Instruction ins, int pc)
     {
+        if (_text.Surface is { } surface) return ShowSurfaceText(surface, ins, pc);
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         // AGE 4.48I's op 0x6e tests no ReadTextSkip in a batch: op 0x305 does.
@@ -209,6 +211,12 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        if (_text.Surface is { } surface)
+        {
+            surface.DefineLayout((int)Read(a[0]), unchecked((int)Read(a[1])), unchecked((int)Read(a[2])),
+                                 unchecked((int)Read(a[3])), unchecked((int)Read(a[4])));
+            return StepResult.Next;
+        }
         _text.History.DefineLayout((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]),
                                    (int)Read(a[3]), (int)Read(a[4]));
         // adv_text_layout_define@0x4550e0 (DrawMode 1) creates the layout's blank surface at slot layout+0x14, at the
@@ -224,6 +232,11 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         int requestedSlot = (int)Read(a[0]);
+        if (_text.Surface is { } surface)
+        {
+            surface.ResetLayout(requestedSlot);
+            return StepResult.Next;
+        }
         _text.History.ResetLayout(requestedSlot);
         var layout = _text.History.GetLayoutSnapshot(requestedSlot);
         AdvTextLayoutPresentationBinding binding =
@@ -246,7 +259,9 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
-        _text.History.SetResetCursor((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]));
+        if (_text.Surface is { } surface)
+            surface.SetResetPosition((int)Read(a[0]), unchecked((int)Read(a[1])), unchecked((int)Read(a[2])));
+        else _text.History.SetResetCursor((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]));
         return StepResult.Next;
     }
 
@@ -255,6 +270,11 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        if (_text.Surface is { } surface)
+        {
+            surface.SetPosition((int)Read(a[0]), unchecked((int)Read(a[1])), unchecked((int)Read(a[2])));
+            return StepResult.Next;
+        }
         _text.History.SetCursor((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]));
         _text.SetAdvTextCursor((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2])); return StepResult.Next;
     }
@@ -274,6 +294,13 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         if (DrawSurfaceSlotRefused(ins, Read(a[3])) is { } surfaceRefused) return surfaceRefused;
+        if (_text.Surface is { } text)
+        {
+            int[] values = PictureOperands(ins);
+            text.ConfigureIndicator(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
+                                    values[8], values[9]);
+            return StepResult.Next;
+        }
         _text.ConfigureAdvWaitIndicator(new AdvWaitIndicatorConfig(
             (int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), (int)Read(a[3]),
             (int)Read(a[4]), (int)Read(a[5]), (int)Read(a[6]), (int)Read(a[7]),
@@ -391,7 +418,9 @@ public sealed partial class VirtualMachine
     private StepResult OpSetFontSize(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _text.Style = _text.Style with { PrimaryFontSize = (int)Read(a[0]) }; return StepResult.Next;
+        if (_text.Surface is { } surface) surface.FontSize = unchecked((int)Read(a[0]));
+        else _text.Style = _text.Style with { PrimaryFontSize = (int)Read(a[0]) };
+        return StepResult.Next;
     }
 
     private StepResult OpSetRubyFontSize(Instruction ins, int pc)
@@ -415,19 +444,25 @@ public sealed partial class VirtualMachine
     private StepResult OpSetTextColor(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _text.Style = _text.Style with { TextColor = Read(a[0]) }; return StepResult.Next;
+        if (_text.Surface is { } surface) surface.TextColour = unchecked((int)Read(a[0]));
+        else _text.Style = _text.Style with { TextColor = Read(a[0]) };
+        return StepResult.Next;
     }
 
     private StepResult OpSetTextEffectColor(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _text.Style = _text.Style with { EffectColor = Read(a[0]) }; return StepResult.Next;
+        if (_text.Surface is { } surface) surface.ShadowColour = unchecked((int)Read(a[0]));
+        else _text.Style = _text.Style with { EffectColor = Read(a[0]) };
+        return StepResult.Next;
     }
 
     private StepResult OpSetTextRenderMode(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _text.Style = _text.Style with { RenderMode = (int)Read(a[0]) }; return StepResult.Next;
+        if (_text.Surface is { } surface) surface.Shadow = Read(a[0]) != 0;
+        else _text.Style = _text.Style with { RenderMode = (int)Read(a[0]) };
+        return StepResult.Next;
     }
 
     private StepResult OpSetTextAspectMode(Instruction ins, int pc)
@@ -574,6 +609,12 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        if (_text.Surface is { } surface)
+        {
+            surface.EndLine((int)Read(a[0]));
+            _text.SurfaceLineEnded((int)Read(a[0]));
+            return StepResult.Next;
+        }
         // The line break moves the layout's cursors; the wait indicator can follow the presented one.
         // Inside a presented message only the source cursor moves: the sentence draws its own breaks (§6.2).
         bool insideMessage = InsidePresentedMessage(pc);

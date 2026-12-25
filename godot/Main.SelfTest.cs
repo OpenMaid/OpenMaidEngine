@@ -22,7 +22,7 @@ public partial class Main
     {
         // The live run's table, which runs the build's ABI as EngineBuilds.ForVm requires.
         var table = _opcodeTable;
-        var (script, provider) = BuildSelfTestScene(table);
+        var (script, provider) = BuildSelfTestScene(table, _engineBuild.Rules.Text);
         var headless = new VirtualMachine(script, table, new HeadlessWaits(), null, provider, build: _engineBuild);
         headless.Run();
         var expected = headless.Emitted.ConvertAll(e => e.Offset);
@@ -224,6 +224,89 @@ public partial class Main
         }
         _graphics.ReleaseSurface(996);
         _graphics.ReleaseSurface(997);
+        // The scene's text: retained glyphs and their History, or the pixels of a build that keeps no text.
+        var (liveTextOk, liveTextMode, historyTextOk, historyTextMode) = _text.Surface is { } surfaceText
+            ? CheckSurfaceText(surfaceText)
+            : CheckRetainedText(immediateStyle);
+        Window rootWindow = GetTree().Root;
+        bool logicalCanvasOk = _graphics.Canvas == new Sys4LogicalCanvas(_screenWidth, _screenHeight)
+                               && _screen.GetWidth() == _screenWidth
+                               && _screen.GetHeight() == _screenHeight
+                               && _reference.Pixels.Length == checked(_screenWidth * _screenHeight * 4)
+                               && rootWindow.ContentScaleSize
+                                  == new Vector2I(_screenWidth, _screenHeight + _menuBarHeight)
+                               && _windowOptions == WindowLaunchOptions.Resolve(
+                                      _launchArguments,
+                                      new Sys4LogicalCanvas(_screenWidth, _screenHeight), _portOptions.Effective);
+        var backbufferSnapshot = new List<RenderObject>();
+        _waits.PresentFrame();
+        BackbufferPublicationPolicy fullPolicy =
+            _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
+        bool backbufferPreservationOk = fullPolicy == new BackbufferPublicationPolicy(PreserveExistingPixels: true);
+        _graphics.ClearRenderTarget();
+        _waits.PresentFrame();
+        BackbufferPublicationPolicy clearedPolicy =
+            _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
+        backbufferPreservationOk &= clearedPolicy == new BackbufferPublicationPolicy(false);
+        string gpuTransitions = CheckGpuScreenTransitions();
+        string gpuTextureCounts = CheckGpuTextureCounts();
+        // Launcher spec §12: Ome.Cli and the launcher compute Godot's user folder by its rule; it must be Godot's own.
+        bool machineFolderOk = string.Equals(
+            Ome.Mods.Launch.RootSafety.Normalize(Ome.Mods.Launch.MachineState.DefaultFolder()),
+            Ome.Mods.Launch.RootSafety.Normalize(ProjectSettings.GlobalizePath("user://")),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        if (!machineFolderOk)
+            GD.PushError($"[selftest] MachineState.DefaultFolder()={Ome.Mods.Launch.MachineState.DefaultFolder()} "
+                         + $"but Godot's user folder is {ProjectSettings.GlobalizePath("user://")}");
+        ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
+              && firstRiffBoundaryOk
+              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && audioVolumeOk
+              && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
+              && immediateSurfaceTextOk
+              && liveTextOk
+              && historyTextOk
+              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok"
+              && gpuTextureCounts == "ok";
+        if (ok) GD.Print($"SELFTEST OK: threaded host matches headless ({actual.Count} lines, full handling); " +
+                         $"debug launcher catalog/UI smoke ({debugEntries.Count} packed scripts); " +
+                         $"sleep-min=1ms; native-key-translation=ok; cp932-wav-info=ok; " +
+                         $"first-riff-boundary=ok; " +
+                         $"audio-device=ok; " +
+                         $"text-effect-modes=ok; font-calibration=ok; " +
+                         $"immediate-surface-text={immediateSurfaceTextMode}; " +
+                         $"live-adv-text={liveTextMode}; " +
+                         $"history-text={historyTextMode}; " +
+                         $"backbuffer-preservation=ok; " +
+                         $"gpu-screen-transitions=ok; gpu-texture-counts=ok; " +
+                         $"logical-canvas={_screenWidth}x{_screenHeight}; " +
+                         $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
+                         $"machine-folder=ok");
+        else GD.Print($"SELFTEST FAIL: threaded={actual.Count} vs headless={expected.Count}; " +
+                      $"debug-launcher={launcherOk}; sleep-min={sleepMinimumOk}; " +
+                      $"sleep-presentation={sleepPresentationOk}; " +
+                      $"native-key-translation={inputTranslationOk}; cp932-wav-info={cp932WavMetadataOk}; " +
+                      $"first-riff-boundary={firstRiffBoundaryOk}; " +
+                      $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
+                      $"audio-wave-loops-whole={waveLoopsWholeOk}; " +
+                      $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
+                      $"audio-kept-sound={keptSoundOk}; " +
+                      $"audio-empty-play-ends={emptyPlayEndsOk}; " +
+                      $"text-effect-modes={textEffectModesOk}; font-calibration={fontCalibrationOk}; " +
+                      $"immediate-surface-text={immediateSurfaceTextOk}({immediateSurfaceTextMode}); " +
+                      $"live-adv-text={liveTextOk}({liveTextMode}); " +
+                      $"history-text={historyTextOk}({historyTextMode}); " +
+                      $"backbuffer-preservation={backbufferPreservationOk}; " +
+                      $"gpu-screen-transitions={gpuTransitions}; gpu-texture-counts={gpuTextureCounts}; " +
+                      $"logical-canvas={logicalCanvasOk}({_screenWidth}x{_screenHeight}); " +
+                      $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
+                      $"machine-folder={machineFolderOk}");
+        GetTree().Quit(ok ? 0 : 1);
+    }
+
+    /// <summary>The scene's text as retained glyphs: a complete line, the layout published again after an erase, the page
+    /// hidden and shown, and the reset; then a History batch bound and cleared.</summary>
+    private (bool LiveOk, string LiveMode, bool HistoryOk, string HistoryMode) CheckRetainedText(AdvTextStyle immediateStyle)
+    {
         bool liveRetainedTextOk;
         string liveRetainedTextMode;
         AdvTextLayoutPresentationBinding liveBinding =
@@ -364,79 +447,41 @@ public partial class Main
             _text.EndTextHistoryPresentation(_vm.Gfx);
             historyRetainedTextMode = "unavailable";
         }
-        Window rootWindow = GetTree().Root;
-        bool logicalCanvasOk = _graphics.Canvas == new Sys4LogicalCanvas(_screenWidth, _screenHeight)
-                               && _screen.GetWidth() == _screenWidth
-                               && _screen.GetHeight() == _screenHeight
-                               && _reference.Pixels.Length == checked(_screenWidth * _screenHeight * 4)
-                               && rootWindow.ContentScaleSize
-                                  == new Vector2I(_screenWidth, _screenHeight + _menuBarHeight)
-                               && _windowOptions == WindowLaunchOptions.Resolve(
-                                      _launchArguments,
-                                      new Sys4LogicalCanvas(_screenWidth, _screenHeight), _portOptions.Effective);
-        var backbufferSnapshot = new List<RenderObject>();
-        _waits.PresentFrame();
-        BackbufferPublicationPolicy fullPolicy =
-            _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
-        bool backbufferPreservationOk = fullPolicy == new BackbufferPublicationPolicy(PreserveExistingPixels: true);
-        _graphics.ClearRenderTarget();
-        _waits.PresentFrame();
-        BackbufferPublicationPolicy clearedPolicy =
-            _graphics.SnapshotBackbufferObjects(_clock.NowMs, backbufferSnapshot);
-        backbufferPreservationOk &= clearedPolicy == new BackbufferPublicationPolicy(false);
-        string gpuTransitions = CheckGpuScreenTransitions();
-        string gpuTextureCounts = CheckGpuTextureCounts();
-        // Launcher spec §12: Ome.Cli and the launcher compute Godot's user folder by its rule; it must be Godot's own.
-        bool machineFolderOk = string.Equals(
-            Ome.Mods.Launch.RootSafety.Normalize(Ome.Mods.Launch.MachineState.DefaultFolder()),
-            Ome.Mods.Launch.RootSafety.Normalize(ProjectSettings.GlobalizePath("user://")),
-            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-        if (!machineFolderOk)
-            GD.PushError($"[selftest] MachineState.DefaultFolder()={Ome.Mods.Launch.MachineState.DefaultFolder()} "
-                         + $"but Godot's user folder is {ProjectSettings.GlobalizePath("user://")}");
-        ok &= launcherOk && sleepMinimumOk && sleepPresentationOk && inputTranslationOk && cp932WavMetadataOk
-              && firstRiffBoundaryOk
-              && bgmOneShotModeOk && bgmLoopModeOk && waveLoopsWholeOk && audioVolumeOk
-              && bgmStopReleaseOk && keptSoundOk && emptyPlayEndsOk && textEffectModesOk && fontCalibrationOk
-              && immediateSurfaceTextOk
-              && liveRetainedTextOk
-              && historyRetainedTextOk
-              && logicalCanvasOk && backbufferPreservationOk && machineFolderOk && gpuTransitions == "ok"
-              && gpuTextureCounts == "ok";
-        if (ok) GD.Print($"SELFTEST OK: threaded host matches headless ({actual.Count} lines, full handling); " +
-                         $"debug launcher catalog/UI smoke ({debugEntries.Count} packed scripts); " +
-                         $"sleep-min=1ms; native-key-translation=ok; cp932-wav-info=ok; " +
-                         $"first-riff-boundary=ok; " +
-                         $"audio-device=ok; " +
-                         $"text-effect-modes=ok; font-calibration=ok; " +
-                         $"immediate-surface-text={immediateSurfaceTextMode}; " +
-                         $"live-adv-text={liveRetainedTextMode}; " +
-                         $"history-text={historyRetainedTextMode}; " +
-                         $"backbuffer-preservation=ok; " +
-                         $"gpu-screen-transitions=ok; gpu-texture-counts=ok; " +
-                         $"logical-canvas={_screenWidth}x{_screenHeight}; " +
-                         $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
-                         $"machine-folder=ok");
-        else GD.Print($"SELFTEST FAIL: threaded={actual.Count} vs headless={expected.Count}; " +
-                      $"debug-launcher={launcherOk}; sleep-min={sleepMinimumOk}; " +
-                      $"sleep-presentation={sleepPresentationOk}; " +
-                      $"native-key-translation={inputTranslationOk}; cp932-wav-info={cp932WavMetadataOk}; " +
-                      $"first-riff-boundary={firstRiffBoundaryOk}; " +
-                      $"audio-one-shot={bgmOneShotModeOk}; audio-loop={bgmLoopModeOk}; " +
-                      $"audio-wave-loops-whole={waveLoopsWholeOk}; " +
-                      $"audio-volume={audioVolumeOk}; audio-unload={bgmStopReleaseOk}; " +
-                      $"audio-kept-sound={keptSoundOk}; " +
-                      $"audio-empty-play-ends={emptyPlayEndsOk}; " +
-                      $"text-effect-modes={textEffectModesOk}; font-calibration={fontCalibrationOk}; " +
-                      $"immediate-surface-text={immediateSurfaceTextOk}({immediateSurfaceTextMode}); " +
-                      $"live-adv-text={liveRetainedTextOk}({liveRetainedTextMode}); " +
-                      $"history-text={historyRetainedTextOk}({historyRetainedTextMode}); " +
-                      $"backbuffer-preservation={backbufferPreservationOk}; " +
-                      $"gpu-screen-transitions={gpuTransitions}; gpu-texture-counts={gpuTextureCounts}; " +
-                      $"logical-canvas={logicalCanvasOk}({_screenWidth}x{_screenHeight}); " +
-                      $"window-request={_windowOptions.Width}x{_windowOptions.Height}; " +
-                      $"machine-folder={machineFolderOk}");
-        GetTree().Quit(ok ? 0 : 1);
+        return (liveRetainedTextOk, liveRetainedTextMode, historyRetainedTextOk, historyRetainedTextMode);
+    }
+
+    /// <summary>The scene's text on a build that draws it into its layout's surface (TextRules.DrawsIntoSurfaces): the
+    /// glyphs lie in the layout's surface and, at the layout's place, on the screen; and the reset empties the surface
+    /// and leaves the screen. Such a build has no History.</summary>
+    private (bool LiveOk, string LiveMode, bool HistoryOk, string HistoryMode) CheckSurfaceText(SurfaceText text)
+    {
+        const int layout = 1, layoutSurface = SurfaceText.FirstLayoutSurface + layout;
+        static bool IsKey(RgbaImage image, int at)
+            => image.Pixels[at] == 0 && image.Pixels[at + 1] == 0xff && image.Pixels[at + 2] == 0;
+        // Copies: the capture may be the surface's own image, which the reset below draws into.
+        RgbaImage? Capture(int slot) => _graphics.CaptureSurfacePixels(slot) is { } image
+            ? new RgbaImage(image.Width, image.Height, [.. image.Pixels])
+            : null;
+        AdvTextLayoutSnapshot place = text.Snapshot(layout);
+        RgbaImage? drawn = Capture(layoutSurface), screen = Capture(Graphics.ScreenSurface);
+        int glyphPixels = 0, shown = 0;
+        if (drawn != null && screen != null)
+            for (int y = 0; y < Math.Min(drawn.Height, screen.Height - place.OriginY); y++)
+                for (int x = 0; x < Math.Min(drawn.Width, screen.Width - place.OriginX); x++)
+                {
+                    int from = (y * drawn.Width + x) * 4;
+                    if (IsKey(drawn, from)) continue;
+                    glyphPixels++;
+                    int to = ((place.OriginY + y) * screen.Width + place.OriginX + x) * 4;
+                    if (drawn.Pixels.AsSpan(from, 4).SequenceEqual(screen.Pixels.AsSpan(to, 4))) shown++;
+                }
+        text.ResetLayout(layout);
+        RgbaImage? emptied = Capture(layoutSurface);
+        bool reset = emptied != null
+                     && Enumerable.Range(0, emptied.Width * emptied.Height).All(at => IsKey(emptied, at * 4))
+                     && screen != null && Capture(Graphics.ScreenSurface)!.Pixels.SequenceEqual(screen.Pixels);
+        return (glyphPixels > 0 && shown == glyphPixels && reset,
+                $"surface;pixels={glyphPixels};shown={shown};reset={reset}", true, "none");
     }
 
     /// <summary>The GPU renderer draws each kind of whole-screen transition itself (no frame goes to the reference
@@ -584,21 +629,28 @@ public partial class Main
     }
 
     // A deterministic synthesized scene: show-text, wait-for-input (exercises the suspend plumbing), a
-    // nested call-script into a synthetic subroutine (exercises call-script handling), shared globals.
-    private static (Script, IScriptProvider) BuildSelfTestScene(OpcodeTable table)
+    // nested call-script into a synthetic subroutine (exercises call-script handling), shared globals. Layout 0 is the
+    // current layout; a build whose text lies in surfaces has none, and no bounds or glyph objects to set either.
+    private static (Script, IScriptProvider) BuildSelfTestScene(OpcodeTable table, TextRules text)
     {
-        (int, Operand[]) ShowText(int s) => (0x6e, new[] { new Operand(0, 0), new Operand(2, s) });
-        (int, Operand[]) Wait() => (0x72, new[] { new Operand(0, 0) });
+        int layout = text.DrawsIntoSurfaces ? 1 : 0;
+        (int, Operand[]) ShowText(int s) => (0x6e, new[] { new Operand(0, layout), new Operand(2, s) });
+        (int, Operand[]) Wait() => (0x72, new[] { new Operand(0, layout) });
         (int, Operand[]) CallScript(long id) => (0x3, new[] { new Operand(0, id) });
         (int, Operand[]) MovGG(int d, int s) => (0x55, new[] { new Operand(3, d), new Operand(3, s) });
         (int, Operand[]) MovGI(int d, long v) => (0x55, new[] { new Operand(3, d), new Operand(0, v) });
         (int, Operand[]) Exit() => (0x2, System.Array.Empty<Operand>());
+        (int, Operand[])[] RetainedLayout() => text.DrawsIntoSurfaces
+            ? []
+            : [
+                (0x1c1, new[] { new Operand(0, 1), new Operand(0, 511), new Operand(0, 63) }),
+                (0x213, new[] { new Operand(0, 1), new Operand(0, 700000), new Operand(0, 64) }),
+            ];
 
         var callee = ScriptAssembler.Assemble(table, "SUBSCENE",
             new List<(int, Operand[])> { ShowText(0), MovGI(0x31, 42), Exit() }, new[] { "Sub" });
         var caller = ScriptAssembler.Assemble(table, "SELFTEST",
-            new List<(int, Operand[])>
-            {
+            [
                 (0x70, new[]
                 {
                     new Operand(0, 1), new Operand(0, 512), new Operand(0, 64),
@@ -609,21 +661,14 @@ public partial class Main
                     new Operand(0, 1), new Operand(0, 1), new Operand(0, 1),
                 }),
                 (0x71, new[] { new Operand(0, 1) }),
-                (0x1c1, new[]
-                {
-                    new Operand(0, 1), new Operand(0, 511), new Operand(0, 63),
-                }),
-                (0x213, new[]
-                {
-                    new Operand(0, 1), new Operand(0, 700000), new Operand(0, 64),
-                }),
+                .. RetainedLayout(),
                 ShowText(0),
                 Wait(),
                 ShowText(1),
                 CallScript(5),
                 MovGG(0x30, 0x31),
                 Exit(),
-            },
+            ],
             new[] { "Hello", "World" });
         return (caller, new ScriptMap(new Dictionary<long, Script> { [5] = callee }));
     }

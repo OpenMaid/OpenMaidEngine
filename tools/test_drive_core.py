@@ -54,7 +54,7 @@ def test_step_parsing():
     check(core.parse_step("expect script=SC0000 waiting=input").options == {"script": "SC0000", "waiting": "input"},
           "conditions combine; every one must match")
     check(raises(core.parse_step, "expect waiting=page", contains="input, menu"), "waiting kinds are checked")
-    check(raises(core.parse_step, "wait-state top=SC0000 timeout=5", contains="SCRIPT@OFFSET"),
+    check(raises(core.parse_step, "wait-state at=SC0000 timeout=5", contains="SCRIPT@OFFSET"),
           "locations need an offset")
     check(raises(core.parse_step, "wait-state script=TITLE every=3", contains="needs click"),
           "every= only makes sense with click=")
@@ -226,6 +226,12 @@ def test_locations_and_conditions():
     check(match(state, {"at": "SYSTEM4@0x477"}), "at= matches any frame")
     check(match(state, {"script": "sc0000.bin"}), "script= matches by name")
     check(match(state, {"script": "SYSTEM4", "top": "SC0000@0x8a9"}), "combined conditions match together")
+    check(core.condition_of(core.parse_step("expect top=sc0000.bin")) == {"top": "SC0000"}
+          and match(state, {"top": "SC0000"}) and not match(state, {"top": "SYSTEM4"}),
+          "top without an offset is the innermost script, wherever it is")
+    check(native.native_condition({"top": "SC0000"}) == {"top": "SC0000"}
+          and raises(native.native_condition, {"at": "SC0000"}, contains="SCRIPT@OFFSET"),
+          "native AGE takes it too")
     check(not match(state, {"script": "SYSTEM4", "top": "SC0000@0x8aa"}), "one failing key fails the condition")
     port_state = {"frames": [{"script": "SC0000", "offset": 0x8A9, "location": "SC0000@0x8a9"}], "waiting": "input"}
     check(match(port_state, {"waiting": "input"}) and not match(port_state, {"waiting": "menu"}),
@@ -543,9 +549,9 @@ def test_profiles():
     check(raises(core.parse_profile, twice + twice, contains="twice"), "a class is refused once")
     check((profile.exe, profile.agerc, profile.needs_disc, profile.topmost, profile.local_saves, profile.registry)
           == ("AGE.EXE", True, False, False, None, None)
-          and (config["topmost"], config["keep_active"], config["direct_input"], config["local_files"],
-               config["registry"]) == (False, None, None, None, None),
-          "a profile that says nothing of them is a SYS4 game's: the agent hooks no registry, file or DirectInput")
+          and (config["topmost"], config["unsmoothed_text"], config["keep_active"], config["direct_input"],
+               config["local_files"], config["registry"]) == (False, False, None, None, None, None),
+          "a profile that says nothing of them is a SYS4 game's: the agent hooks no font, registry, file or DirectInput")
 
 
 def test_sys3_profile():
@@ -554,6 +560,7 @@ def test_sys3_profile():
     bunny = core.parse_profile((HERE / "drive" / "maidinbunny.toml").read_text(encoding="utf-8"))
     check((bunny.exe, bunny.needs_disc, bunny.topmost, bunny.agerc, bunny.local_saves)
           == ("MAIN.EXE", True, True, False, ".DAT"), "めいどいんばに～ names its executable, its disc and its save files")
+    check(bunny.unsmoothed_text and not core.Profile().unsmoothed_text, "its fonts alone are made unsmoothed")
     root = Path("C:/box/Game")
     settings = "[display]\r\nScreenMode=1\r\n[sound]\r\nMusic=-1\r\n"
     config = native.agent_config(bunny, {}, engine_ctx, profile_root=root, settings=settings)
@@ -571,6 +578,7 @@ def test_sys3_profile():
               {"name": list(b"ScreenMode"), "type": 4, "data": [1, 0, 0, 0]},
               {"name": list(b"Music"), "type": 4, "data": [255, 255, 255, 255]}],
           "its values come from the sandbox's settings file")
+    check(config["unsmoothed_text"] is True, "the agent makes its fonts unsmoothed")
     check(config["topmost"] is True
           and native.agent_config(bunny, {}, engine_ctx, background=False, profile_root=root)["topmost"] is False,
           "a foreground session leaves the game its topmost window")

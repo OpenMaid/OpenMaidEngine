@@ -195,6 +195,8 @@ public sealed partial class VirtualMachine
             ["show-and-clear-diagnostic"] = static (vm, ins, pc) => vm.OpShowAndClearDiagnostic(ins, pc),
             // VirtualMachine.Input.cs
             ["wait-for-input"] = static (vm, ins, pc) => vm.OpWaitForInput(ins, pc),
+            ["add-text-choice"] = static (vm, ins, pc) => vm.OpAddTextChoice(ins, pc),
+            ["take-text-choice"] = static (vm, ins, pc) => vm.OpTakeTextChoice(ins, pc),
             ["set-cursor-resource"] = static (vm, ins, pc) => vm.OpSetCursorResource(ins, pc),
             ["clear-cursor-resource"] = static (vm, ins, pc) => vm.OpClearCursorResource(ins, pc),
             ["set-cursor-shown"] = static (vm, ins, pc) => vm.OpSetCursorShown(ins, pc),
@@ -468,6 +470,8 @@ public sealed partial class VirtualMachine
             ["find-text-history-voice-pair"] = static (vm, ins, pc) => vm.OpFindTextHistoryVoicePair(ins, pc),
             // VirtualMachine.Timing.cs
             ["sleep"] = static (vm, ins, pc) => vm.OpSleep(ins, pc),
+            ["mark-interval-start"] = static (vm, ins, pc) => vm.OpMarkIntervalStart(ins, pc),
+            ["sleep-since-mark"] = static (vm, ins, pc) => vm.OpSleepSinceMark(ins, pc),
             ["arm-interval-interrupt"] = static (vm, ins, pc) => vm.OpArmIntervalInterrupt(ins, pc),
             ["get-monotonic-time-ms"] = static (vm, ins, pc) => vm.OpGetMonotonicTimeMs(ins, pc),
             ["begin-timed-callback-sequence"] = static (vm, ins, pc) => vm.OpBeginTimedCallbackSequence(ins, pc),

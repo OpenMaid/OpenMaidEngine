@@ -151,6 +151,15 @@ public interface IInputAndWaits
     void WaitForAdvInputPoll(Func<bool> serviceInputCallback, Func<AdvAutoWaitState> autoWaitState)
         => WaitForInput(serviceInputCallback, autoWaitState);
 
+    /// <summary>A wait of text that lies in surfaces (<see cref="InputAndWaits.WaitForSurfaceText"/>). False when the
+    /// wait ended from outside: a stand-in has no clock and no input, so its pages pass as its text waits do, and the
+    /// interpreter ends the rest itself.</summary>
+    bool WaitForSurfaceText(SurfaceTextWait wait, Func<long, long?> service, bool newPage = true)
+    {
+        if (wait is SurfaceTextWait.Page or SurfaceTextWait.Poll && newPage) WaitForInput();
+        return false;
+    }
+
     void WakeInputCallbackService() { }
     // Native clearing run-state 0x80000000 from a service call: the polling text wait returns as if the page were
     // advanced. Called on the engine thread from the wait's input callback.

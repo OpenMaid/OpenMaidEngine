@@ -205,6 +205,7 @@ public sealed partial class VirtualMachine
             _text.SetAdvPagePresentationSuspended(Gfx, false);
             return resumesTextWait ? StepResult.HotspotReturn : StepResult.Jump(resumePc);
         }
+        if (_text.Surface != null) RefuseSurfaceTextResume(ins, pc);
         return StepResult.Next;                       // cold bounded scene-entry path
     }
 

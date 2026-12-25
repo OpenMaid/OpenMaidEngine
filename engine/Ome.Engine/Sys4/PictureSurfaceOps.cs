@@ -50,8 +50,9 @@ public static class PictureSurfaceOps
         }
     }
 
-    /// <summary>Copies a rectangle into one of another size, taking the nearest source pixel, and turned over when
-    /// asked. The two images differ.</summary>
+    /// <summary>Copies a rectangle into one of another size, and turned over when asked. Each pixel is the source's under
+    /// its centre, as DirectDraw's Blt samples: every pixel of five frames of S_001's opening zoom on native AGE 0.87D
+    /// (Windows 10) agrees (docs/engine-re.md, "ARCGameEngine 0.87D"). The two images differ.</summary>
     public static void Stretch(RgbaImage source, RgbaImage destination, int sourceX, int sourceY, int sourceWidth,
                                int sourceHeight, int destinationX, int destinationY, int width, int height, bool opaque,
                                PictureMirror mirror)
@@ -62,13 +63,13 @@ public static class PictureSurfaceOps
         for (int column = 0; column < width; column++)
         {
             int at = mirror == PictureMirror.LeftToRight ? width - 1 - column : column;
-            columns[column] = sourceX + (int)((long)at * sourceWidth / width);
+            columns[column] = sourceX + UnderCentre(at, sourceWidth, width);
         }
         for (int row = 0; row < height; row++)
         {
             int at = mirror == PictureMirror.TopToBottom ? height - 1 - row : row;
             ReadOnlySpan<uint> line = from.Slice(
-                (sourceY + (int)((long)at * sourceHeight / height)) * source.Width, source.Width);
+                (sourceY + UnderCentre(at, sourceHeight, height)) * source.Width, source.Width);
             Span<uint> target = to.Slice((destinationY + row) * destination.Width + destinationX, width);
             for (int column = 0; column < width; column++)
             {
@@ -77,6 +78,9 @@ public static class PictureSurfaceOps
             }
         }
     }
+
+    private static int UnderCentre(int at, int sourceLength, int length)
+        => (int)((2L * at + 1) * sourceLength / (2L * length));
 
     /// <summary>Fills a rectangle with 0xRRGGBB.</summary>
     public static void Fill(RgbaImage destination, int x, int y, int width, int height, int rgb)
@@ -108,9 +112,10 @@ public static class PictureSurfaceOps
     public static byte Share(int level, byte value) => Levels[level * 256 + value];
 
     /// <summary>Blends a colour over a rectangle: <paramref name="level"/> sixteenths of 0xRRGGBB and the rest of the
-    /// source (0x417130). A pixel of the key colour is copied as it is. The source may be the destination.</summary>
+    /// source (0x417130). A pixel of the key colour is copied as it is. The source may be the destination, at the same
+    /// place.</summary>
     public static void BlendColour(RgbaImage source, RgbaImage destination, int x, int y, int width, int height,
-                                   int level, int rgb)
+                                   int destinationX, int destinationY, int level, int rgb)
     {
         ReadOnlySpan<byte> rest = Levels.AsSpan((FullLevel - level) * 256, 256);
         byte red = Share(level, (byte)(rgb >> 16)), green = Share(level, (byte)(rgb >> 8)),
@@ -120,7 +125,7 @@ public static class PictureSurfaceOps
         for (int row = 0; row < height; row++)
         {
             ReadOnlySpan<byte> line = from.Slice(((y + row) * source.Width + x) * 4, width * 4);
-            Span<byte> target = to.Slice(((y + row) * destination.Width + x) * 4, width * 4);
+            Span<byte> target = to.Slice(((destinationY + row) * destination.Width + destinationX) * 4, width * 4);
             for (int at = 0; at < line.Length; at += 4)
             {
                 byte r = line[at], g = line[at + 1], b = line[at + 2];

@@ -186,6 +186,11 @@ public sealed partial class VirtualMachine
         public Script? TimedCallbackGuard;
         public bool TimedCallbacksUnderWay;    // AGE 0.87D's ctx+0x78e80: from op 0xd5's first step to its last or an abort
         public bool TimedCallbacksClicked;     // the left click its window procedure latched meanwhile
+        // AGE 0.87D's waits (VirtualMachine.SurfaceText.cs): the highlighted choice (ctx+0x6c264), the poll op 0xfa left
+        // for when the skip ends (run-state 0x80000000 under 0x8000000), and op 0xd1's mark (ctx+0xb980).
+        public int SurfaceChoice = -1;
+        public bool SurfacePollPending;
+        public long? IntervalMarkedAtMs;
         // Op 0xd8's interval interrupt is engine state (AGE 4.72: run-state 0x1000, the frame slot at ctx+0x75dfc, its
         // timer at ctx+0x75b4c: start +0x14, interval +0x18, next tick +8). Running is native's launch flag
         // (ctx+0x86218) while the interrupt's frame runs.
@@ -240,7 +245,7 @@ public sealed partial class VirtualMachine
         // which a GameSession shares across its scenes. A stand-in for the waits that listens to text (a test's fake) hears it.
         if (text != null && textHistory != null && !ReferenceEquals(text.History, textHistory))
             throw new ArgumentException("A text native keeps its own history.", nameof(textHistory));
-        _text = text ?? TextManager.Headless(_graphics, _skip, history: textHistory);
+        _text = text ?? TextManager.Headless(_graphics, _skip, history: textHistory, rules: _rules.Text);
         if (waits is ITextListener textListener) _text.Listen(textListener);
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         // Without composition the banks start empty in a script memory of the options' code page. The scripting native
@@ -350,6 +355,11 @@ public sealed partial class VirtualMachine
     {
         if (x == _pointerX && y == _pointerY) return false;
         _pointerX = x; _pointerY = y;
+        if (_surfaceTextWait == SurfaceTextWait.Choice && _text.Surface is { } surface)
+        {
+            _scene.SurfaceChoice = surface.ChoiceAt(x, y);   // the window procedure's hit test, which the wait draws
+            return true;
+        }
         return _scene.InteractiveFrame?.Hotspots.MovePointer(x, y) == true;
     }
 
@@ -541,7 +551,8 @@ public sealed partial class VirtualMachine
 
     /// <summary>A physical input changed: the skip native decides whether action 6 starts or ends fast-forward.</summary>
     private void OnPhysicalSkipInputChanged()
-        => _skip.PhysicalInputChanged(InputBindings, _advTextWaitPolling, _text.IsRevealing);
+        => _skip.PhysicalInputChanged(InputBindings, _advTextWaitPolling,
+                                      _text.IsRevealing || _surfaceTextWait == SurfaceTextWait.Reveal);
 
     private static long Gi(Dictionary<int, long> d, int k) => d.TryGetValue(k, out var v) ? v : 0;
     private int GlobalPointer(int index) => _memory.IntegerPointer(index);
@@ -1812,6 +1823,11 @@ public sealed partial class VirtualMachine
                 case FrameOutcome.RootReload: return LoopEnd.RootReload;
                 case FrameOutcome.ExitRequested: return LoopEnd.ExitRequested;
                 case FrameOutcome.Halted: return LoopEnd.Halted;
+            }
+            if (_scene.SurfacePollPending && !AdvFastForwardActive)
+            {
+                ServePendingSurfacePoll(pc);
+                continue;
             }
             if (_modCalls > 0) RefuseInstructionInModCall(code[pc]);   // Lua scripting spec §10
             HookSite? hooked = null;

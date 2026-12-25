@@ -58,12 +58,13 @@ public static class DriveWaiting
     public const string Input = "input";           // an ADV page or hotspot wait (wait-for-input)
     public const string Menu = "menu";             // a script-polled menu: sleeping, or presenting a frame, in a raw
                                                    // input-callback frame
+    public const string Choice = "choice";         // a choice the engine itself lists (AGE 0.87D's op 0x8e)
     public const string Movie = "movie";           // a modal movie
     public const string Transition = "transition"; // a blocking presentation effect
     public const string Sleep = "sleep";           // a timed hold
 
     public static readonly IReadOnlySet<string> All =
-        new HashSet<string>(StringComparer.Ordinal) { Input, Menu, Movie, Transition, Sleep };
+        new HashSet<string>(StringComparer.Ordinal) { Input, Menu, Choice, Movie, Transition, Sleep };
 
     /// <summary>What the waits' state says the game is blocked on; null when it runs. A script-polled menu loops on a
     /// short sleep while its mouse callback (op 0xcc) runs every 50 ms, and a callback that ends in present-frame
@@ -73,6 +74,7 @@ public static class DriveWaiting
         => waits.IsModalMovieWaiting ? Movie
          : waits.IsTransitionWaiting ? Transition
          : waits.IsInputWaiting ? Input
+         : waits.IsChoiceWaiting ? Choice
          : (waits.IsSleeping || waits.IsPresentingFrame) && rawInputCallbackActive ? Menu
          : waits.IsSleeping ? Sleep
          : null;
@@ -132,15 +134,16 @@ public static class DriveRandomReport
     }
 }
 
-/// <summary>A wait/expect condition; every key present must match (§4 "Conditions").</summary>
-public sealed record DriveCondition(DriveFrame? At, DriveFrame? Top, string? Script, string? Waiting)
+/// <summary>A wait/expect condition; every key present must match (§4 "Conditions"). <paramref name="TopScript"/> is
+/// <c>top</c> without an offset: the innermost script, wherever it is.</summary>
+public sealed record DriveCondition(DriveFrame? At, DriveFrame? Top, string? TopScript, string? Script, string? Waiting)
 {
     public static DriveCondition Parse(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
             throw new DriveProtocolException("a condition is an object with at, top, script and/or waiting");
         DriveFrame? at = null, top = null;
-        string? script = null, waiting = null;
+        string? topScript = null, script = null, waiting = null;
         foreach (JsonProperty property in element.EnumerateObject())
         {
             string value = property.Value.ValueKind == JsonValueKind.String
@@ -149,6 +152,7 @@ public sealed record DriveCondition(DriveFrame? At, DriveFrame? Top, string? Scr
             switch (property.Name)
             {
                 case "at": at = DriveFrame.Parse(value); break;
+                case "top" when !value.Contains('@'): topScript = DriveFrame.NormalizeScript(value); break;
                 case "top": top = DriveFrame.Parse(value); break;
                 case "script": script = DriveFrame.NormalizeScript(value); break;
                 case "waiting":
@@ -160,14 +164,15 @@ public sealed record DriveCondition(DriveFrame? At, DriveFrame? Top, string? Scr
                 default: throw new DriveProtocolException($"unknown condition '{property.Name}'");
             }
         }
-        if (at == null && top == null && script == null && waiting == null)
+        if (at == null && top == null && topScript == null && script == null && waiting == null)
             throw new DriveProtocolException("a condition needs at least one of at, top, script, waiting");
-        return new DriveCondition(at, top, script, waiting);
+        return new DriveCondition(at, top, topScript, script, waiting);
     }
 
     public bool Matches(DriveState state)
         => (At == null || state.Frames.Contains(At))
            && (Top == null || state.Top == Top)
+           && (TopScript == null || state.Top?.Script == TopScript)
            && (Script == null || state.Frames.Any(frame => frame.Script == Script))
            && (Waiting == null || state.Waiting == Waiting);
 }

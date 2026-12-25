@@ -107,6 +107,7 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
         "refuse_classes": [refusal.clsid for refusal in profile.refused_classes],
         "background": background,
         "topmost": background and profile.topmost,
+        "unsmoothed_text": profile.unsmoothed_text,
         "keep_active": profile.keep_active,
         "direct_input": profile.direct_input,
         "local_files": None if profile.local_saves is None else {"folder": str(profile_root),
@@ -596,7 +597,7 @@ def native_condition(value: Any) -> dict[str, str]:
             raise DriveError("'waiting' is not supported by the native target")
         if key not in core.CONDITION_KEYS or not isinstance(text, str):
             raise DriveError(f"unknown condition {key!r}")
-        if key in ("at", "top"):
+        if key == "at" or key == "top" and "@" in text:
             core.parse_location(text)
     return value
 

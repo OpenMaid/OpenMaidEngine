@@ -3,8 +3,9 @@
 めいどいんばに～-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#maid-in-bunny).
 
-The game is being added, and nothing here can be modded yet: the engine reads the install and all of its scripts, and runs
-the opening and the title, whose menu cannot be used yet. It is the first game of SYS3, the generation of Eushully's engine before SYS4.
+The game is being added, and nothing here can be modded yet. The engine runs the opening, the title and the first pages of a
+new game. Music, saving to a slot and the options page come later. It is the first game of SYS3, the generation
+of Eushully's engine before SYS4.
 
 ## Install and options
 

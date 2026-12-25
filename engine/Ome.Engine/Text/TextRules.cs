@@ -68,6 +68,9 @@ namespace Ome.Engine.Text;
 /// the last character's extent. 4.33G (<c>0x4553c0</c>), 4.38D, 4.43B, 4.45D, 4.46E, 4.48I and 4.60B do (4.60B
 /// <c>0x466dce</c>); 4.72 adds each extent to the pen (<c>0x4acb6f</c>), as the other cases of every build do. The
 /// builds before 4.33G were not read for it.</param>
+/// <param name="DrawsIntoSurfaces">Whether a layout's text lies in a surface of its own as nothing but pixels, which are
+/// copied to the screen cell by cell (AGE 0.87D; <see cref="Natives.SurfaceText"/>), in place of the retained glyphs of
+/// every SYS4 build. Of the other rules only <see cref="FontSizes"/> is then read.</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -79,7 +82,8 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                int LiveTextRedrawFirstLayout = 0,
                                bool LiveTextRedrawClearsEmptyLayouts = false,
                                FontSizeRule FontSizes = FontSizeRule.Adjusted,
-                               bool RedrawRestartsPen = false);
+                               bool RedrawRestartsPen = false,
+                               bool DrawsIntoSurfaces = false);
 
 /// <summary>
 /// What a build draws again when <c>message:UseAntiFont</c> changes (text_set_use_anti_font) and when the screen mode

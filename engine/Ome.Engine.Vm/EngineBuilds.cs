@@ -492,9 +492,9 @@ public static class EngineBuilds
         AbiId: "SYS3087",
         Rules: new EngineRules(
             // Its text is GDI's TextOutA into the layout's surface, the shadow two pixels right and down and the text
-            // over it (0x41bc50), and a run never wraps (0x41bce0). No GlyphCoverage and no LineEnd says that yet: the two
-            // below are placeholders until its text is drawn. It has no ruby (op 0x196), History (0x1d1 to 0x1d4),
-            // substring (0x2c7), aspect mode or UseAntiFont, so nothing reads the rules about them.
+            // over it (0x41bc50), and a run never wraps (0x41bce0): SurfaceText, which reads FontSizes and nothing else
+            // here. The other values are the constructor's to give; no code reads them on this build, which has no
+            // ruby (op 0x196), History (0x1d1 to 0x1d4), substring (0x2c7), aspect mode or UseAntiFont.
             Text: new TextRules(
                 GlyphCoverage: GlyphCoverageAlpha.Sixteenths,
                 Ruby: RubyRule.FixedOffsets,
@@ -505,7 +505,8 @@ public static class EngineBuilds
                 AspectCalibration: AspectCalibration.BlackBoxOverCellIncrement,
                 PublisherGrowsGlyphCells: false,
                 // 0x41bb70 makes a height that is a multiple of ten a pixel taller (0x41bbac).
-                FontSizes: FontSizeRule.TensGainOne),
+                FontSizes: FontSizeRule.TensGainOne,
+                DrawsIntoSurfaces: true),
             // No retained objects: its opcodes end at 0x131, so nothing reads the rules about them.
             Gfx: new GfxRules(UnboundObjectReadsAbsent: false, ScreenIsSurface: true, BitmapPictures: true),
             // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
@@ -531,8 +532,9 @@ public static class EngineBuilds
             Shell: new ShellRules(AutoMessagePage: false),
             // Op 0xfd gives each action its key, and op 0xff asks DirectInput for them (0x41d210). The joystick is
             // DirectInput's too: its x and y axes make the directions, and no hat is read (0x41d390, 0x41d4a0). It reads
-            // no wheel. Its timed sequences poll the held keys (0x405fa0).
-            Input: new InputRules(KeyPerAction: true, SequencesPollHeldInput: true),
+            // no wheel. Its timed sequences poll the held keys (0x405fa0), and a mouse button is the wait's or the
+            // sequence's that runs as it goes down (0x4216d0).
+            Input: new InputRules(KeyPerAction: true, SequencesPollHeldInput: true, WaitsTakeMouseButtons: true),
             // No Auto: it has no such mode, key or opcode.
             Auto: AutoRules.ZeroOnly));
 

@@ -924,7 +924,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
   integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
   milestones and §13 what each built. The generation's work is on `feature/sys3` and the game's on `feature/maidinbunny`,
-  neither merged into `develop` until the user says so. It stands at **P1** since 2026-12-25 (its manifest's `support`).
+  neither merged into `develop` until the user says so. It stands at **P2** since 2026-12-25 (its manifest's `support`).
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
     a file, 14 of those scripts. The engine is pinned in `ENGINES` from its file, and every operand contract is derived.
@@ -932,17 +932,22 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Milestone 3 is done (2026-12-25):** the port boots to the title through the opening, and both equal native's pictures in
     every pixel (the spec's §13). The drawing opcodes, ops `0x4`, `0x6d`, `0x7e`, `0xaa` to `0xac` and `0xfd` have handlers, and
     writes are on for the shared save.
-  - **11 opcodes have no handler:** `0x66` (134 sites), `0x8d` (118), `0x8e` (46), `0xd1` and `0xd2` (23 each), `0x68` (8), `0x6a`
-    (6), and `0xbb` to `0xbe` (one each). The spec's §5 says what each does.
+  - **Milestone 4 is done (2026-12-25), P2:** a new game reaches the first pages by its own boot route, and its text, waits and
+    choices equal native's (the spec's §13; `engine-re.md`, "The text of 0.87D" and "The waits of 0.87D"). The boot test and
+    `maidinbunny-opening.steps` go there.
+  - **7 opcodes have no handler:** `0x66` (134 sites), `0x68` (8), `0x6a` (6), and `0xbb` to `0xbe` (one each). The spec's §5 says
+    what each does.
   - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
-    in the install is mounted. It has no scenario yet: the one for P2 goes to the first page.
-  - **Next:** the first pages of a new game (milestone 4): text in surfaces, waits, choices, the mouse at both
-    (`engine-re.md`, `window_procedure@0x4216d0`: the left button acts as it goes down, `RMouseEvent` says what the right
-    one does, and no suppressor waits for a release), what the player's skipping does to a sleep and a timed sequence, and
-    how a copy that changes size is sampled.
+    in the install is mounted.
+  - **Next:** CD audio (milestone 5), then saves, settings, the menu bar and the remaining opcodes (milestone 6, P3). Two things
+    of the text wait for them: `RMouseEvent` 2, the settings as a popup at the pointer, and the menu's message speeds.
+  - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)
+    work on the SYS4 text native; `ShowSurfaceText` draws what the script says. A run here is one line, cut by the script
+    and drawn whole, so what a translated line does at the window's edge is a decision to take first. Done when a language
+    package's text shows in this game, or the design says why not.
   - **No revision diff:** no build the port has is near enough. The 84 opcodes that had a handler are read one by one
-    against it instead (the spec's §6). Those up to the title are done (`engine-re.md`, "0.87D's shared opcodes against the
-    port").
+    against it instead (the spec's §6). Those up to the first pages, and every text opcode, are done (`engine-re.md`, "0.87D's
+    shared opcodes against the port", which names the rest).
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:

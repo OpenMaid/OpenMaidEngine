@@ -1853,7 +1853,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Native op 0x6e enters adv_text_build_glyph_records@0x4576c0, which snapshots the selected layout cursor and active font/color state, rasterizes one record per CP932 glyph, advances the live cursor, and publishes records through adv_text_publish_next_glyph@0x451220 using text-manager charDelay. adv_text_layout_check_overflow@0x45efc0 returns independent horizontal/vertical bits from strict right/bottom comparisons; the builder's wrap branch excludes CP932 0x8141/0x8142/0x8176. The publisher passes record edges directly to gfx_object_bind_draw@0x47e870 and stops at layout+0x6c capacity. Native SC0000 traces show a 50-ms ordinary delay and retained layout publication; MAMES/ITMES/SKMES/INFOMES set delay zero for immediate UI descriptions."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Native op 0x6e enters adv_text_build_glyph_records@0x4576c0, which snapshots the selected layout cursor and active font/color state, rasterizes one record per CP932 glyph, advances the live cursor, and publishes records through adv_text_publish_next_glyph@0x451220 using text-manager charDelay. adv_text_layout_check_overflow@0x45efc0 returns independent horizontal/vertical bits from strict right/bottom comparisons; the builder's wrap branch excludes CP932 0x8141/0x8142/0x8176. The publisher passes record edges directly to gfx_object_bind_draw@0x47e870 and stops at layout+0x6c capacity. Native SC0000 traces show a 50-ms ordinary delay and retained layout publication; MAMES/ITMES/SKMES/INFOMES set delay zero for immediate UI descriptions." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x6e@0x40b920 builds the text with operand_text@0x40b9f0 (an integer in full-width digits). With a glyph delay of 0, or while messages are skipped, run_draw_now@0x41bea0 draws all of it as one cell and copies that to the screen. Otherwise run_prepare@0x41bce0 draws every two bytes as a cell of their own into the layout's surface (GetTextExtentPoint32A gives its size) and wait bit 0x20000000 shows a cell each delay (publish_next_cell@0x41be00). No glyph is kept and nothing wraps (TextRules.DrawsIntoSurfaces)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1884,7 +1887,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2 newline paths at 0x456fd0/0x452970 reset x to the layout's configured line origin and advance y by text-manager line spacing at +0x560 minus the negative primary LOGFONT height. The corpus pairs op 0x6f after show-text throughout ADV and retained UI helpers; STUDY's 16-pixel font plus 9-pixel spacing yields the observed 25-pixel MAMES line step. It also appends an empty flag-8 line-break record to the History backlog (text_history_append_record_with_render_mode@0x456f30); every horizontal wrap inside op 0x6e appends the same record (2026-11-03)."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2 newline paths at 0x456fd0/0x452970 reset x to the layout's configured line origin and advance y by text-manager line spacing at +0x560 minus the negative primary LOGFONT height. The corpus pairs op 0x6f after show-text throughout ADV and retained UI helpers; STUDY's 16-pixel font plus 9-pixel spacing yields the observed 25-pixel MAMES line step. It also appends an empty flag-8 line-break record to the History backlog (text_history_append_record_with_render_mode@0x456f30); every horizontal wrap inside op 0x6e appends the same record (2026-11-03)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x6f@0x40c080 calls line_end@0x41bfd0: the next cell starts at the reset position's left, a quarter of the font's size below the last cell's bottom. It measures from the last cell, so a second one in a row moves nothing." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1909,7 +1915,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x70_handler@0x41e4e0 forwards the five operands and ctx+0x55110 to adv_text_layout_define@0x4550e0. The worker stores width/height/origin, creates or resizes surface slot layout+0x14, appends {layout_slot,current_record_count} to the 8-byte history index unless suppression bit31 is set, and arms manager+0xd40[slot] so the next 0x48-byte record receives group-start flag bit0."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x70_handler@0x41e4e0 forwards the five operands and ctx+0x55110 to adv_text_layout_define@0x4550e0. The worker stores width/height/origin, creates or resizes surface slot layout+0x14, appends {layout_slot,current_record_count} to the 8-byte history index unless suppression bit31 is set, and arms manager+0xd40[slot] so the next 0x48-byte record receives group-start flag bit0." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x70@0x40c0d0 calls layout_define@0x41ba60: the layout's place and size, and a new surface of that size at slot layout + 20, whose pixels are left as the memory was." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1959,7 +1968,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Corpus: T1 targets op-0x71 records, but the operand is a layout slot (SC0000 uses 1; HISTORY computes 2..6), not an anchor id. Ghidra /v2: op_0x71_handler@0x41e540 calls adv_text_layout_reset@0x455210 with ctx+0x55110; adv_text_layout_reset_cursor_and_bounds_record@0x455070 reconstructs the initial five-dword record, then reset zeroes the complete layout surface and calls gfx_object_erase_range(first,capacity). It appends {slot,current_record_count}/arms group-start unless suppressed. The handler also snapshots (frame_pc-frame_codebase)/4 and text state and calls read_text_db_commit_pending@0x46ae20. It also snapshots the surface records: memcpy of the live table ctx+0x46d14 to the page snapshot ctx+0x4bb34 (1000 x 0x14), which numbered saves write, plus resource records ctx+0x3cac to ctx+0x415c (2026-11-03)."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Corpus: T1 targets op-0x71 records, but the operand is a layout slot (SC0000 uses 1; HISTORY computes 2..6), not an anchor id. Ghidra /v2: op_0x71_handler@0x41e540 calls adv_text_layout_reset@0x455210 with ctx+0x55110; adv_text_layout_reset_cursor_and_bounds_record@0x455070 reconstructs the initial five-dword record, then reset zeroes the complete layout surface and calls gfx_object_erase_range(first,capacity). It appends {slot,current_record_count}/arms group-start unless suppressed. The handler also snapshots (frame_pc-frame_codebase)/4 and text state and calls read_text_db_commit_pending@0x46ae20. It also snapshots the surface records: memcpy of the live table ctx+0x46d14 to the page snapshot ctx+0x4bb34 (1000 x 0x14), which numbered saves write, plus resource records ctx+0x3cac to ctx+0x415c (2026-11-03)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x71@0x40c140 calls layout_reset@0x41bae0: no cells, the next one at the reset position, and the layout's surface filled with the key colour. It leaves the screen alone, and no page is recorded: the build has no History and no read-text file." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1985,7 +1997,10 @@ leaves = ["falls", "calls", "ends"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x72_handler@0x41e690 fetches operand 1 and calls FUN_00453120(text_manager, layout_slot, -1, &state), then sets the input-wait run-state flags. FUN_00453120 resolves layout slot 0 as current and consumes the indicator descriptor at layout+0x3c configured by op 0x73. SYSTEM4 layout 1 uses SO000's bat strip; the click that completes show-text is consumed before this opcode is reached. The handler also checks ctx+0x55104 (Auto enabled): when ctx+0x6dbe4 has no pending voice it arms the timer with message:AutoMessageTime1, substituting 100 ms for configuration value zero. adv_input_service_poll@0x411230 waits for an active voice to finish and then arms AutoMessageTime0, likewise with a 100-ms zero fallback. The same poll enters the frame's op-0x7b handler A on logical action 5 (Space in both games) when no click or fast-forward bit and no op-0x97 binding takes it, saving the wait's run state and the wait itself as the yield's resume: Space hides the text window (port: VirtualMachine.TryRequestAdvWaitCoroutineYield, 2026-11-05). The same click/Auto completion path calls read_text_db_queue_message@0x469340 with the current script id, resolved per-script message index, and message count; an already-skipped wait queues it directly in op 0x72. Op 0x71 later commits the pending records."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x72_handler@0x41e690 fetches operand 1 and calls FUN_00453120(text_manager, layout_slot, -1, &state), then sets the input-wait run-state flags. FUN_00453120 resolves layout slot 0 as current and consumes the indicator descriptor at layout+0x3c configured by op 0x73. SYSTEM4 layout 1 uses SO000's bat strip; the click that completes show-text is consumed before this opcode is reached. The handler also checks ctx+0x55104 (Auto enabled): when ctx+0x6dbe4 has no pending voice it arms the timer with message:AutoMessageTime1, substituting 100 ms for configuration value zero. adv_input_service_poll@0x411230 waits for an active voice to finish and then arms AutoMessageTime0, likewise with a 100-ms zero fallback. The same poll enters the frame's op-0x7b handler A on logical action 5 (Space in both games) when no click or fast-forward bit and no op-0x97 binding takes it, saving the wait's run state and the wait itself as the yield's resume: Space hides the text window (port: VirtualMachine.TryRequestAdvWaitCoroutineYield, 2026-11-05). The same click/Auto completion path calls read_text_db_queue_message@0x469340 with the current script id, resolved per-script message index, and message count; an already-skipped wait queues it directly in op 0x72. Op 0x71 later commits the pending records." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x72@0x40c1b0 ends the skip when action 6 is not held. Skipping, it does nothing. Otherwise it drops the presses made so far, keeps the picture under the indicator in surface 2 (0x41c1e0 with -1) and sets wait bits 0x80000000 and 0x40000000. The main loop (0x405fa0) ends the wait at action 4 or 6; action 5 runs op 0x7b's handlers. There is no Auto." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2010,7 +2025,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x73_configure_wait_indicator@0x41e900 passes operands 1..9 to adv_text_configure_wait_indicator@0x44ff60 and operand 10 to adv_indicator_set_frame_period@0x44d060. The worker writes surface/source rect, layout-relative destination, enabled=1, and terminal/column values to the selected layout at +0x3c..+0x60. SYSTEM4 executes `set-texture 0x337c 0xc 0xff00` (raw id 0x337c = SO000.AGF, a decoded 360x27 strip of twelve 30x27 bat frames), then `0x73 1 385 140 12 0 0 30 27 12 48`; the value 12 is the exclusive terminal/frame count, so animation publishes frames 0..11 and wraps before 12. Layout 1 begins at y=430, placing the 30x27 marker at screen (385,570), matching the original. Op 0x72 activates this descriptor only after reveal completion."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x73_configure_wait_indicator@0x41e900 passes operands 1..9 to adv_text_configure_wait_indicator@0x44ff60 and operand 10 to adv_indicator_set_frame_period@0x44d060. The worker writes surface/source rect, layout-relative destination, enabled=1, and terminal/column values to the selected layout at +0x3c..+0x60. SYSTEM4 executes `set-texture 0x337c 0xc 0xff00` (raw id 0x337c = SO000.AGF, a decoded 360x27 strip of twelve 30x27 bat frames), then `0x73 1 385 140 12 0 0 30 27 12 48`; the value 12 is the exclusive terminal/frame count, so animation publishes frames 0..11 and wraps before 12. Layout 1 begins at y=430, placing the 30x27 marker at screen (385,570), matching the original. Op 0x72 activates this descriptor only after reveal completion." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x73@0x40c2d0 calls indicator_configure@0x41c150: the pictures lie side by side in the surface, and the last operand, the time each stays, is one value for every layout (ctx+0xbae4). wait_indicator_draw@0x41c1e0 blends the next one over what surface 2 kept, a period after the wait began and then each period." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2091,7 +2109,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x75_set_font_size@0x41ea10 calls text_set_primary_font_size@0x415bd0 on ctx+0x14940. The worker writes the negated pixel height to both primary LOGFONT states, sets lfWidth to negative half the requested size, applies AGE's odd/32/33-pixel height adjustment, and rebuilds both GDI font resources plus glyph buffers. All shipped Himegari sizes are even and avoid the adjustment; HISTORY.BIN selects 22 pixels while active and restores 24 on exit."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x75_set_font_size@0x41ea10 calls text_set_primary_font_size@0x415bd0 on ctx+0x14940. The worker writes the negated pixel height to both primary LOGFONT states, sets lfWidth to negative half the requested size, applies AGE's odd/32/33-pixel height adjustment, and rebuilds both GDI font resources plus glyph buffers. All shipped Himegari sizes are even and avoid the adjustment; HISTORY.BIN selects 22 pixels while active and restores 24 on exit." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x75@0x40c3b0 stores the size negated; font_select@0x41bb70 makes the GDI font from it at each run (FontSizeRule.TensGainOne)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2115,7 +2136,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x76_handler@0x41ea50 byte-swaps operand RGB into text-manager+0x54c and rebuilds text raster state. Retained 0x48-byte history records copy this field to record+0x24; HISTORY.BIN uses white."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x76_handler@0x41ea50 byte-swaps operand RGB into text-manager+0x54c and rebuilds text raster state. Retained 0x48-byte history records copy this field to record+0x24; HISTORY.BIN uses white." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x76@0x40c3f0 takes 0xRRGGBB. The first colour is white." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2139,7 +2163,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x77_handler@0x41eab0 byte-swaps operand RGB into text-manager+0x550 and rebuilds text raster state. The rasterizer consumes it beside the primary color and retained history copies it to record+0x1c; HISTORY.BIN uses dark 0x333e52 while active."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x77_handler@0x41eab0 byte-swaps operand RGB into text-manager+0x550 and rebuilds text raster state. The rasterizer consumes it beside the primary color and retained history copies it to record+0x1c; HISTORY.BIN uses dark 0x333e52 while active." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x77@0x40c460 takes 0xRRGGBB: the shadow's colour, black at first." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2164,7 +2191,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x78_set_text_render_mode@0x41eb10 writes operand 1 to text-manager+0x558 and rebuilds font state. Himegari's DrawMode=1 path reaches text_raster_string_cached@0x45b600: mode 1 blits effect color at (+x,+y); mode 2 repeats a quarter-coverage glyph bitmap in primary color; mode 3 samples text_compute_outline_ellipse_offset@0x459860 around 360 degrees before the primary blit. The corpus uses only mode 1 (43 sites) and mode 3 (165 sites)."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x78_set_text_render_mode@0x41eb10 writes operand 1 to text-manager+0x558 and rebuilds font state. Himegari's DrawMode=1 path reaches text_raster_string_cached@0x45b600: mode 1 blits effect color at (+x,+y); mode 2 repeats a quarter-coverage glyph bitmap in primary color; mode 3 samples text_compute_outline_ellipse_offset@0x459860 around 360 degrees before the primary blit. The corpus uses only mode 1 (43 sites) and mode 3 (165 sites)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x78@0x40c4d0 turns the shadow on or off; it is on at first. text_out@0x41bc50 draws the text two pixels right and down in op 0x77's colour, then the text over it. There is no other mode." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2188,7 +2218,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x70, 0x71]
-evidence = "Ghidra /v2: op_0x79_set_adv_text_reset_cursor@0x41eb50 reads three operands and calls adv_text_layout_set_reset_cursor@0x44fed0. Slot 0 resolves through the manager current-layout field at +0x4c8; the selected layout pointer is manager+0x414[slot], and x/y are stored at layout +0x1c/+0x20. adv_text_layout_reset_cursor_and_bounds_record@0x455070 later copies those configured values into the initial retained record on layout reset. SYSTEM4 has all nine corpus sites, paired with 0x1c1 after defining/resetting layouts 1..9; slot 1 configures (100,47), layouts 2..6 configure (45,42), layouts 7/8 (53,10), and layout 9 (10,10). Port implementation stores the configured cursor separately from the live cursor, restores it on 0x71, and replays the SYSTEM4 configuration in the direct-scene bootstrap."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x79_set_adv_text_reset_cursor@0x41eb50 reads three operands and calls adv_text_layout_set_reset_cursor@0x44fed0. Slot 0 resolves through the manager current-layout field at +0x4c8; the selected layout pointer is manager+0x414[slot], and x/y are stored at layout +0x1c/+0x20. adv_text_layout_reset_cursor_and_bounds_record@0x455070 later copies those configured values into the initial retained record on layout reset. SYSTEM4 has all nine corpus sites, paired with 0x1c1 after defining/resetting layouts 1..9; slot 1 configures (100,47), layouts 2..6 configure (45,42), layouts 7/8 (53,10), and layout 9 (10,10). Port implementation stores the configured cursor separately from the live cursor, restores it on 0x71, and replays the SYSTEM4 configuration in the direct-scene bootstrap." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x79@0x40c510 stores the position op 0x71 and each line end start from; (10, 15) at first." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2225,7 +2258,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x7a_handler@0x41eba0 fetches operands 3,2,1 and calls adv_text_set_cursor@0x4530f0 on text manager ctx+0x14940. Slot 0 resolves manager+0x4c8; manager+0x414[slot] selects the layout; text_layout_set_cursor@0x452530 writes x/y to +4/+8 of its last 0x14-byte record. SC0000 0x9d3 computes slot 1, x=75, y=47 before voiced show-text."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x7a_handler@0x41eba0 fetches operands 3,2,1 and calls adv_text_set_cursor@0x4530f0 on text manager ctx+0x14940. Slot 0 resolves manager+0x4c8; manager+0x414[slot] selects the layout; text_layout_set_cursor@0x452530 writes x/y to +4/+8 of its last 0x14-byte record. SC0000 0x9d3 computes slot 1, x=75, y=47 before voiced show-text." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7a@0x40c570 calls set_cursor@0x41c0d0: where the next cell starts." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2264,7 +2300,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra: handler FUN_0041ebf0 (dispatch ctx[0x26c93+0x7b]) = {frame_instruction_word_count[idx]=5; ctx[0x6da88+idx*4]=op1; ctx[0x6db28+idx*4]=op2}. Both operands are code PCs (handler labels)."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra: handler FUN_0041ebf0 (dispatch ctx[0x26c93+0x7b]) = {frame_instruction_word_count[idx]=5; ctx[0x6da88+idx*4]=op1; ctx[0x6db28+idx*4]=op2}. Both operands are code PCs (handler labels)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7b@0x40c5d0 stores the two offsets for the frame's depth (ctx+0x6c11c, +0x6c1bc). Action 5 at a text wait or a choice jumps to the first one with the wait kept." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2295,7 +2334,10 @@ leaves = ["falls", "jumps", "ends"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x7c_handler@0x417cb0 (dispatch ctx[0x26c93+0x7c]). Guards on (ctx[0x6dbc8] & 0x2000000)==0 → throw flags 0x10005 with 0x571498 「不正な位置でEndHWLが呼び出されました．」; compares frame_script_resource_id with ctx+0x5f6bc and throws the 0x570424 Depth message on a mismatch; else restores PC = ctx[0x53d2c-slot] = ctx[0x53d28]+ctx[0x6dbcc]*4, ctx[0xa0ce4]=ctx[0x6dbc8]&0xfdffffff, clears input state: the hotspot hits ctx+0xc6f8 and ctx+0x13bdc = -1 and their pending enters ctx+0xc6f0 and ctx+0x13bd4 = 0. Frida 2026-11-05 (SC0000 page 3 hide): the registry hit went 4 -> -1 at the op 0x7c that enters the hidden-window wait, with no WM_MOUSEMOVE, and hovered stayed 4."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x7c_handler@0x417cb0 (dispatch ctx[0x26c93+0x7c]). Guards on (ctx[0x6dbc8] & 0x2000000)==0 → throw flags 0x10005 with 0x571498 「不正な位置でEndHWLが呼び出されました．」; compares frame_script_resource_id with ctx+0x5f6bc and throws the 0x570424 Depth message on a mismatch; else restores PC = ctx[0x53d2c-slot] = ctx[0x53d28]+ctx[0x6dbcc]*4, ctx[0xa0ce4]=ctx[0x6dbc8]&0xfdffffff, clears input state: the hotspot hits ctx+0xc6f8 and ctx+0x13bdc = -1 and their pending enters ctx+0xc6f0 and ctx+0x13bd4 = 0. Frida 2026-11-05 (SC0000 page 3 hide): the registry hit went 4 -> -1 at the op 0x7c that enters the hidden-window wait, with no WM_MOUSEMOVE, and hovered stayed 4." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7c@0x40c620 goes back to the kept wait (ctx+0x6c25c, +0x6c260) without testing which script kept it, and forgets the highlighted choice (+0x6c264). After the first handler the wait comes back hidden (bit 0x4000000): any press runs the second one, whose op 0x7c shows the wait again. With nothing kept it ends the program with the box 「不正な位置でEndHWLが呼び出されました。」." },
+]
 
 [[opcode]]
 op = 0x7f
@@ -2313,7 +2355,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Complete corpus consistency across all 7 uses in 5 scripts: MAMES, ITMES, SKMES, and INFOMES save this value immediately before op 0x1b5 sets zero for retained UI-description text, then restore it on exit; CONFIG reads it for the message-speed slider, whose paired op 0x1b5 adjustments use 5-ms steps over 5..100. Native ADV traces identify the consumed text-manager field as the per-glyph charDelay (normally 50 ms)."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Complete corpus consistency across all 7 uses in 5 scripts: MAMES, ITMES, SKMES, and INFOMES save this value immediately before op 0x1b5 sets zero for retained UI-description text, then restore it on exit; CONFIG reads it for the message-speed slider, whose paired op 0x1b5 adjustments use 5-ms steps over 5..100. Native ADV traces identify the consumed text-manager field as the per-glyph charDelay (normally 50 ms)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7f@0x40ca90 gives the delay op 0x74 set." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3393,7 +3438,7 @@ confidence = "high"
 depends_on = []
 evidence = [
   { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xd5_handler@0x421090 retains the current script resource, starts the ctx+0x5f3ac timer, sorts the schedule, and keeps run-state bit 0x40 active only while cursor < last_index, making the final entry a non-dispatched look-ahead sentinel. timed_callback_sequence_tick@0x408170 waits to each deadline, compares the following entry deadline with elapsed time to select entry+8 versus entry+0xc, redirects the frame PC, and advances ctx+0x5f6a8. engine_main_tick_with_exception_policy@0x411840 bypasses its ordinary gfx_render_frame path while only run-state bit 0x40 owns the wait. Operand 1 is an optional abort/fallback PC; HISTORY and BUNKIMOVE pass 0xffffffff." },
-  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left. While messages are skipped the main loop serves no sequence and runs op 0xd5 again and again, which starts the clock anew each time until the skip ends." },
   { method = "native-re", artifact = "天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "timed_callback_sequence_tick@0x446b60 is 4.24J's: poll, abort pc, then the entry within 50 ms of its deadline, with the late target chosen by the time read before the sleep." },
 ]
 
@@ -10704,6 +10749,7 @@ confidence = "high"
 depends_on = []
 evidence = [
   { method = "native-re", artifact = "魔導巧殻 SYS4443 Ghidra /koukaku/4.43B and the complete 魔導巧殻 catalog", scope = "SYS4443 handler, and the 4.33G and 4.38D handlers it matches byte for byte", profile_ids = ["koukaku"], engine_revisions = ["SYS4433", "SYS4438", "SYS4443"], confidence = "high", text = "op_0x74_set_message_glyph_delay@0x41e5c0 stores operand 1 at ctx+0x14e9c, the text manager's +0x560, the delay the reveal (ops 0x6e, 0x196, 0x7d) and op 0x7f read; unlike op_0x1b5_handler@0x41f100 it does not call the settings' setter (IAGEService +0xc) with message:MessageSpeed. The same handler is 4.33G's op_0x74_handler@0x41caf0 and 4.38D's @0x41e240, which no script of those games uses." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x74@0x40c370 stores the delay; message:MessageSpeed gives the first one." },
 ]
 
 [[opcode.semantics.args]]
@@ -10719,14 +10765,17 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041AE00"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "show-operand-address"
+category = "adv"
+summary = "(layout_slot)(value) - show the memory address of a pointer operand, in hexadecimal, as op 0x6e shows a text."
+details = "A debug print of the engine's own memory, so it shows another number in each process. No game's scripts run it, and the port has no handler: a run stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7d@0x40c750 is op 0x6e with operand_address_text@0x40c810 in place of operand_text@0x40b9f0." },
+]
 
 [[opcode]]
 op = 0x7e
@@ -10947,24 +10996,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041BCE0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "add-text-choice"
+category = "adv"
+summary = "(text)(target) - add a choice to the list op 0x8e shows."
+details = "AGE 0.87D's own choices; the SYS4 games list theirs as hotspots. The list holds twenty; one more ends the program with the box 「選択肢が多すぎます。」. It is kept until the player takes one, across scripts and op 0x9. Port: SurfaceText.AddChoice. On a build whose text does not lie in surfaces the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x8d@0x40cb30 builds the text and calls choice_add@0x41c3a0, which copies the text (256 bytes a choice) and the target." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "choice text"
 observed_types = ["string"]
 access = ["read-string"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "dword offset the choice leads to"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -10975,18 +11029,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041BD60"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "take-text-choice"
+category = "adv"
+summary = "(layout_slot) - draw the listed choices into the layout, wait until the player takes one, and go on at its target."
+details = "Each choice is a line of its own, one font size in from the left; half a size is left above them when the layout holds text. Actions 0 and 2 move the highlight and stop at the ends, and a pointer that moves over a choice highlights it. The highlighted choice is drawn blue, six sixteenths of the colour. Action 4 takes it, or does nothing with none highlighted; action 5 runs op 0x7b's handlers. The op ends the skip and drops no presses. Port: SurfaceText.ShowChoices and VirtualMachine.OpTakeTextChoice."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls", "jumps", "calls", "ends"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x8e@0x40cdb0 clears the skip, sets wait bit 0x10000000 and calls choices_draw@0x41c410. The main loop's service (0x405fa0) polls the presses, moves the highlight (choice_keys@0x41c660, choice_highlight@0x41c6a0) and takes the choice (choice_take@0x41c800). The window procedure (0x4216d0) hit-tests a pointer move (choice_hit_test@0x41c5a0)." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "layout slot"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -11559,14 +11618,18 @@ argc = 0
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00415860"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "mark-interval-start"
+category = "control"
+summary = "() - keep the time op 0xd2 counts from."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd1@0x40f800 stores timeGetTime at ctx+0xb980." },
+]
 
 [[opcode]]
 op = 0xd2
@@ -11575,18 +11638,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041E110"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "sleep-since-mark"
+category = "control"
+summary = "(milliseconds) - sleep until that long after op 0xd1's mark, then move the mark to the present."
+details = "A loop that draws a picture and ends in this op keeps its pace whatever the drawing took. When the time is already past it goes on at once. While messages are skipped it does nothing and leaves the mark."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd2@0x40f830 stores the length at ctx+0xba80 and sets wait bit 0x20; the main loop (0x405fa0) waits out what is left since ctx+0xb980 and stores the time there." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "milliseconds since the mark"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -11690,7 +11758,8 @@ confidence = "high"
 depends_on = []
 evidence = [
   { method = "native-re", artifact = "Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G", scope = "matching ADV skip/input refresh handlers and complete Kamidori corpus", profile_ids = ["himegari", "kamidori"], engine_revisions = ["SYS4422", "SYS4433"], confidence = "high", text = "SYS4422 op_0xfa_refresh_adv_skip_input_state@0x416de0 and SYS4433 @0x417580 have the same zero-operand control flow: poll action mask 0x40, clear fast-forward and release queued voice on absence, then flush triggered actions and set run-state 0x80000000 while fast-forward is inactive. adv_interpreter_tick@0x410fb0 advances the pc by the length the op set, and adv_input_service_poll@0x411230 services 0x80000000 until a click, action 6, Auto or a callback clears it. Kamidori has one call at SHOWALLMAP@0x16a; Himegari installs the equivalent handler without a decoded corpus call." },
-  { method = "frida", artifact = "tools/drive.py native and port, Kamidori sandbox k1clean slot 011 through STAGECLEAR, SC0000 and SC0010 to SHOWALLMAP", scope = "SHOWALLMAP@0x16a after 木漏れ日の深緑地", profile_ids = ["kamidori"], engine_revisions = ["SYS4433"], confidence = "high", text = "Native 4.33G holds the world map at SHOWALLMAP@0x16b for as long as no click comes (more than 6.5 s observed) and a click moves on to SC0010; the port ran straight on to SC0010@0xd08 before it entered the poll. Replayed from slot 011 after the fix, both targets hold at SHOWALLMAP@0x16b with identical shots for 6.5 s, and one click takes both through SC0010@0xb424 to SC0010@0xd08 (2026-11-09)." }
+  { method = "frida", artifact = "tools/drive.py native and port, Kamidori sandbox k1clean slot 011 through STAGECLEAR, SC0000 and SC0010 to SHOWALLMAP", scope = "SHOWALLMAP@0x16a after 木漏れ日の深緑地", profile_ids = ["kamidori"], engine_revisions = ["SYS4433"], confidence = "high", text = "Native 4.33G holds the world map at SHOWALLMAP@0x16b for as long as no click comes (more than 6.5 s observed) and a click moves on to SC0010; the port ran straight on to SC0010@0xd08 before it entered the poll. Replayed from slot 011 after the fix, both targets hold at SHOWALLMAP@0x16b with identical shots for 6.5 s, and one click takes both through SC0010@0xb424 to SC0010@0xd08 (2026-11-09)." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xfa@0x40fdd0 drops the presses made so far and sets wait bit 0x80000000, the text wait's poll without the indicator. It does not touch the skip: while messages are skipped the bit stays set, and the main loop serves it once the skip is over, wherever the script is by then." },
 ]
 
 [[opcode]]

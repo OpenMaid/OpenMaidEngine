@@ -2,6 +2,7 @@ using Ome.Engine.Diagnostics;
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
+using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
@@ -532,6 +533,99 @@ public class NaturalBootIntegrationTests
         Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
         Assert.Equal("がありました。", reachedAdv.Text);
         Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>A new game of めいどいんばに～ (AGE 0.87D): the player holds the confirm key through the opening movie and
+    /// lets go at the title, presses it there on 初めから, and stops at the first page. The clock is the instructions'
+    /// (this engine's title and its scenes wait in loops that ask for the time) and the waits'.</summary>
+    private sealed class MaidInBunnyNewGame : RecordingWaits, IInputAndWaits, ITraceSink
+    {
+        private const int Confirm = 0x5a;   // Z, which SYSTEM3 gives action 4
+        private const int TitleLoop = 0x3ba;
+        private const int StepsInAMillisecond = 20;
+
+        private long _now, _steps, _titleLoopSince = -1;
+        public VirtualMachine Vm = null!;
+        public readonly List<string> Entered = [];
+
+        public bool TracingSteps => true;
+        public override long InputClockMilliseconds => _now;
+
+        public void Emit(in TraceEvent e)
+        {
+            if (e.Kind == TraceEventKind.FrameEnter && e.Name != null)
+            {
+                Entered.Add(e.Name);
+                Vm.UpdateKeyboardVirtualKeyState(Confirm, e.Name == "OP.BIN");
+            }
+            if (e.Kind != TraceEventKind.Step) return;
+            if (++_steps % StepsInAMillisecond == 0) _now++;
+            if (e.Ins?.Offset != TitleLoop || Vm.DebugFrame?.CurrentScript != "TITLE.BIN") return;
+            if (_titleLoopSince < 0) (_titleLoopSince, _) = (_now, Vm.UpdateKeyboardVirtualKeyState(Confirm, false));
+            if (_now - _titleLoopSince == 1000) Vm.UpdateKeyboardVirtualKeyState(Confirm, true);
+        }
+
+        public override void Sleep(long duration)
+        {
+            base.Sleep(duration);
+            _now += duration;
+        }
+
+        // Its first page ends the run.
+        bool IInputAndWaits.WaitForSurfaceText(SurfaceTextWait wait, Func<long, long?> service, bool newPage)
+        {
+            if (wait == SurfaceTextWait.Page) throw new ReachedTitleWaitException();
+            return false;       // the interpreter shows the rest of the run
+        }
+    }
+
+    [Fact]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnySystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("maidinbunny");
+        string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
+        Assert.True(File.Exists(catalogFile), $"maidinbunny install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        var scripts = new Sys4ScriptProvider(table, catalog, store);
+        EngineBuild build = EngineBuilds.ForProfile(profile);
+        var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
+                                    screenIsSurface: build.Rules.Gfx.ScreenIsSurface);
+        string saveFolder = Directory.CreateTempSubdirectory("ome-maidinbunny-boot-").FullName;
+        try
+        {
+            NativeSaveIdentity identity = profile.Persistence.ResolveNativeIdentity(
+                catalog.StartupSettings, build.Rules.Saves);
+            var saves = new SavesAndSettings(store: new DirectoryNativeDatStore(saveFolder, identity),
+                                             saveFileNames: id => catalog.ResolvePacked(id)?.Name);
+            var rig = new AudioRig(rules: build.Rules.Audio);
+            var player = new MaidInBunnyNewGame();
+            var vm = new VirtualMachine(scripts.RequireByName(profile.NaturalBootScript), table, player,
+                                        new VmOptions(MaxSteps: 20_000_000), scripts, player, build: build, saves: saves,
+                                        skipAndAuto: rig.Skip, audio: rig.Audio, tick: rig.Tick, graphics: graphics);
+            player.Vm = vm;
+            Exception? end = Record.Exception(() => vm.Run());
+            Assert.True(end is ReachedTitleWaitException,
+                        $"exception={end}; halt={vm.HaltReason}; entered={string.Join(",", player.Entered)}");
+            Assert.Null(vm.CompatibilityFailure);
+            Assert.Equal(["SYSTEM3.BIN", "TITLE.BIN", "OP.BIN", "INIT2.BIN", "S_001.BIN"], player.Entered);
+            Assert.Equal(["エレナ", "　よし・・・・・と", "　お掃除終わり"], player.Lines.Select(line => line.Text));
+            Assert.Empty(player.Warnings);
+            // The scene, Elena's portrait (an ear) and the message window over both, as native AGE has them there.
+            Assert.Equal((640, 480), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+            Assert.Equal([4, 33, 47, 255], graphics.PixelAt(0, 320, 220));
+            Assert.Equal([233, 234, 243, 255], graphics.PixelAt(0, 100, 250));
+            Assert.Equal([200, 198, 193, 255], graphics.PixelAt(0, 620, 460));
+            // S_001 has marked the shared save (0x53, 0x58).
+            Assert.Equal(["SAVEX.DAT"], Directory.EnumerateFiles(saveFolder).Select(Path.GetFileName));
+        }
+        finally
+        {
+            Directory.Delete(saveFolder, recursive: true);
+        }
     }
 
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against

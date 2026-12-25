@@ -55,6 +55,7 @@ Each selected revision currently resolves one complete observed snapshot directl
 - **control (port handler):** waits may; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x6e`; scope=Himegari SYS4422. Native op 0x6e enters adv_text_build_glyph_records@0x4576c0, which snapshots the selected layout cursor and active font/color state, rasterizes one record per CP932 glyph, advances the live cursor, and publishes records through adv_text_publish_next_glyph@0x451220 using text-manager charDelay. adv_text_layout_check_overflow@0x45efc0 returns independent horizontal/vertical bits from strict right/bottom comparisons; the builder's wrap branch excludes CP932 0x8141/0x8142/0x8176. The publisher passes record edges directly to gfx_object_bind_draw@0x47e870 and stops at layout+0x6c capacity. Native SC0000 traces show a 50-ms ordinary delay and retained layout publication; MAMES/ITMES/SKMES/INFOMES set delay zero for immediate UI descriptions.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x6e`; scope=SYS3087 handler. op_0x6e@0x40b920 builds the text with operand_text@0x40b9f0 (an integer in full-width digits). With a glyph delay of 0, or while messages are skipped, run_draw_now@0x41bea0 draws all of it as one cell and copies that to the screen. Otherwise run_prepare@0x41bce0 draws every two bytes as a cell of their own into the layout's surface (GetTextExtentPoint32A gives its size) and wait bit 0x20000000 shows a cell each delay (publish_next_cell@0x41be00). No glyph is kept and nothing wraps (TextRules.DrawsIntoSurfaces).
 
 The live 20-byte glyph record is {chain_flag,left,top,right,bottom}; rectangle members are edges. Overflow bits use strict bound<glyph-edge comparisons. With horizontal wrapping enabled, CP932 0x8141/0x8142/0x8176 (、/。/」) remain on the preceding line. Timed publication binds first_handle+reveal_index only while reveal_index is below the configured object capacity. Like ops 0x71 and 0x72 it runs the read-skip block (0x41e3b1): with message:ReadTextSkip on and the message read, it sets run-state 0x08000000 and adv_read_skip_state; an unread message clears adv_read_skip_state only while ctx+0x550fc is clear. The block never clears the run-state bit and never starts it from persistent Skip (docs/engine-re.md, 'Read skip and ctx+0x13dc'). Port: VirtualMachine.ApplyReadTextSkip.
 
@@ -67,6 +68,7 @@ The live 20-byte glyph record is {chain_flag,left,top,right,bottom}; rectangle m
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x6f`; scope=Himegari SYS4422. Ghidra /v2 newline paths at 0x456fd0/0x452970 reset x to the layout's configured line origin and advance y by text-manager line spacing at +0x560 minus the negative primary LOGFONT height. The corpus pairs op 0x6f after show-text throughout ADV and retained UI helpers; STUDY's 16-pixel font plus 9-pixel spacing yields the observed 25-pixel MAMES line step. It also appends an empty flag-8 line-break record to the History backlog (text_history_append_record_with_render_mode@0x456f30); every horizontal wrap inside op 0x6e appends the same record (2026-11-03).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x6f`; scope=SYS3087 handler. op_0x6f@0x40c080 calls line_end@0x41bfd0: the next cell starts at the reset position's left, a quarter of the font's size below the last cell's bottom. It measures from the last cell, so a second one in a row moves nothing.
 
 ### 0x70 `define-adv-text-layout` (define-adv-text-layout, argc 5)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -78,6 +80,7 @@ The live 20-byte glyph record is {chain_flag,left,top,right,bottom}; rectangle m
 - **grounding:** source=investigation, confidence=high
 - **depended on by:** 0x79, 0x1c1
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x70`; scope=Himegari SYS4422. Ghidra /v2: op_0x70_handler@0x41e4e0 forwards the five operands and ctx+0x55110 to adv_text_layout_define@0x4550e0. The worker stores width/height/origin, creates or resizes surface slot layout+0x14, appends {layout_slot,current_record_count} to the 8-byte history index unless suppression bit31 is set, and arms manager+0xd40[slot] so the next 0x48-byte record receives group-start flag bit0.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x70`; scope=SYS3087 handler. op_0x70@0x40c0d0 calls layout_define@0x41ba60: the layout's place and size, and a new surface of that size at slot layout + 20, whose pixels are left as the memory was.
 
 ### 0x71 `reset-adv-text-layout` (reset-adv-text-layout, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -89,6 +92,7 @@ The live 20-byte glyph record is {chain_flag,left,top,right,bottom}; rectangle m
 - **grounding:** source=investigation, confidence=high
 - **depended on by:** 0x79, 0x1c1
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x71`; scope=Himegari SYS4422. Corpus: T1 targets op-0x71 records, but the operand is a layout slot (SC0000 uses 1; HISTORY computes 2..6), not an anchor id. Ghidra /v2: op_0x71_handler@0x41e540 calls adv_text_layout_reset@0x455210 with ctx+0x55110; adv_text_layout_reset_cursor_and_bounds_record@0x455070 reconstructs the initial five-dword record, then reset zeroes the complete layout surface and calls gfx_object_erase_range(first,capacity). It appends {slot,current_record_count}/arms group-start unless suppressed. The handler also snapshots (frame_pc-frame_codebase)/4 and text state and calls read_text_db_commit_pending@0x46ae20. It also snapshots the surface records: memcpy of the live table ctx+0x46d14 to the page snapshot ctx+0x4bb34 (1000 x 0x14), which numbered saves write, plus resource records ctx+0x3cac to ctx+0x415c (2026-11-03).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x71`; scope=SYS3087 handler. op_0x71@0x40c140 calls layout_reset@0x41bae0: no cells, the next one at the reset position, and the layout's surface filled with the key colour. It leaves the screen alone, and no page is recorded: the build has no History and no read-text file.
 
 The reset recreates the initial {0,reset_x,reset_y,right,bottom} layout record, clears every pixel of source surface layout_slot+0x14, and erases the complete configured glyph-object range. Port status (2026-07-24): also commits the profile-owned ReadTextDB queue and records the current T1 coordinate. After the commit it runs the read-skip block shared with ops 0x6e and 0x72 (0x41e63a), so a reset outside ADV (after op 0x19b; Kamidori FIELD@0x30a) does not restart fast-forward from persistent Skip (docs/engine-re.md, 'Read skip and ctx+0x13dc'). Port: VirtualMachine.ApplyReadTextSkip (2026-11-07).
 
@@ -101,6 +105,7 @@ The reset recreates the initial {0,reset_x,reset_y,right,bottom} layout record, 
 - **control (port handler):** waits may; leaves falls, calls, ends
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x72`; scope=Himegari SYS4422. Ghidra /v2: op_0x72_handler@0x41e690 fetches operand 1 and calls FUN_00453120(text_manager, layout_slot, -1, &state), then sets the input-wait run-state flags. FUN_00453120 resolves layout slot 0 as current and consumes the indicator descriptor at layout+0x3c configured by op 0x73. SYSTEM4 layout 1 uses SO000's bat strip; the click that completes show-text is consumed before this opcode is reached. The handler also checks ctx+0x55104 (Auto enabled): when ctx+0x6dbe4 has no pending voice it arms the timer with message:AutoMessageTime1, substituting 100 ms for configuration value zero. adv_input_service_poll@0x411230 waits for an active voice to finish and then arms AutoMessageTime0, likewise with a 100-ms zero fallback. The same poll enters the frame's op-0x7b handler A on logical action 5 (Space in both games) when no click or fast-forward bit and no op-0x97 binding takes it, saving the wait's run state and the wait itself as the yield's resume: Space hides the text window (port: VirtualMachine.TryRequestAdvWaitCoroutineYield, 2026-11-05). The same click/Auto completion path calls read_text_db_queue_message@0x469340 with the current script id, resolved per-script message index, and message count; an already-skipped wait queues it directly in op 0x72. Op 0x71 later commits the pending records.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x72`; scope=SYS3087 handler. op_0x72@0x40c1b0 ends the skip when action 6 is not held. Skipping, it does nothing. Otherwise it drops the presses made so far, keeps the picture under the indicator in surface 2 (0x41c1e0 with -1) and sets wait bits 0x80000000 and 0x40000000. The main loop (0x405fa0) ends the wait at action 4 or 6; action 5 runs op 0x7b's handlers. There is no Auto.
 
 Port status (2026-07-24): after the blocking host releases this wait, the VM queues the current packed script id, T1 message index, and T1 count; the next 0x71 commits it. Already-read waits use the same queue path after immediate host release. Entry runs the read-skip block (0x41e73b), then clears run-state 0x08000000 when the message is unread and the held action mask lacks 0x40 (0x41e786). The wait polls the triggered mask, into which ctx+0x13dc injects action 6, so persistent Skip starts fast-forward again at every polling wait while ctx+0x13dc holds (docs/engine-re.md, 'Read skip and ctx+0x13dc'). Port (2026-11-07): ApplyReadTextSkip, then the script channel follows MessageSkipInjected unless the message is read.
 
@@ -113,6 +118,7 @@ Port status (2026-07-24): after the blocking host releases this wait, the VM que
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x73`; scope=Himegari SYS4422. Ghidra /v2: op_0x73_configure_wait_indicator@0x41e900 passes operands 1..9 to adv_text_configure_wait_indicator@0x44ff60 and operand 10 to adv_indicator_set_frame_period@0x44d060. The worker writes surface/source rect, layout-relative destination, enabled=1, and terminal/column values to the selected layout at +0x3c..+0x60. SYSTEM4 executes `set-texture 0x337c 0xc 0xff00` (raw id 0x337c = SO000.AGF, a decoded 360x27 strip of twelve 30x27 bat frames), then `0x73 1 385 140 12 0 0 30 27 12 48`; the value 12 is the exclusive terminal/frame count, so animation publishes frames 0..11 and wraps before 12. Layout 1 begins at y=430, placing the 30x27 marker at screen (385,570), matching the original. Op 0x72 activates this descriptor only after reveal completion.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x73`; scope=SYS3087 handler. op_0x73@0x40c2d0 calls indicator_configure@0x41c150: the pictures lie side by side in the surface, and the last operand, the time each stays, is one value for every layout (ctx+0xbae4). wait_indicator_draw@0x41c1e0 blends the next one over what surface 2 kept, a period after the wait began and then each period.
 
 ### 0x74 `set-glyph-delay` (u0041AC00, argc 1)
 - **observed by:** amayui (SYS4450), fuukan (SYS4472), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482)
@@ -123,6 +129,7 @@ Port status (2026-07-24): after the blocking host releases this wait, the VM que
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=koukaku; revisions=SYS4433, SYS4438, SYS4443; artifact=`魔導巧殻 SYS4443 Ghidra /koukaku/4.43B and the complete 魔導巧殻 catalog`; site=`vm-map/opcodes.toml opcode 0x74`; scope=SYS4443 handler, and the 4.33G and 4.38D handlers it matches byte for byte. op_0x74_set_message_glyph_delay@0x41e5c0 stores operand 1 at ctx+0x14e9c, the text manager's +0x560, the delay the reveal (ops 0x6e, 0x196, 0x7d) and op 0x7f read; unlike op_0x1b5_handler@0x41f100 it does not call the settings' setter (IAGEService +0xc) with message:MessageSpeed. The same handler is 4.33G's op_0x74_handler@0x41caf0 and 4.38D's @0x41e240, which no script of those games uses.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x74`; scope=SYS3087 handler. op_0x74@0x40c370 stores the delay; message:MessageSpeed gives the first one.
 
 The port keeps the delay (TextManager.SetMessageGlyphDelayOnly) apart from the setting, which the 設定 dialog shows and the quit writes (Natives/TextManager.cs). 魔導巧殻's scripts make it 0 for a screen of instant text (175 uses) and give it back the setting's value, global 0x211c14, after (174).
 
@@ -136,6 +143,7 @@ The port keeps the delay (TextManager.SetMessageGlyphDelayOnly) apart from the s
 - **grounding:** source=investigation, confidence=high
 - **depended on by:** 0x205
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x75`; scope=Himegari SYS4422. Ghidra /v2: op_0x75_set_font_size@0x41ea10 calls text_set_primary_font_size@0x415bd0 on ctx+0x14940. The worker writes the negated pixel height to both primary LOGFONT states, sets lfWidth to negative half the requested size, applies AGE's odd/32/33-pixel height adjustment, and rebuilds both GDI font resources plus glyph buffers. All shipped Himegari sizes are even and avoid the adjustment; HISTORY.BIN selects 22 pixels while active and restores 24 on exit.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x75`; scope=SYS3087 handler. op_0x75@0x40c3b0 stores the size negated; font_select@0x41bb70 makes the GDI font from it at each run (FontSizeRule.TensGainOne).
 
 The height depends on the build (docs/engine-re.md, "Font sizes"): 4.15D, 4.24J and 4.24N take a pixel off an odd size and 32 and make 33 31, keeping the width half the size given; 4.33G (text_set_primary_font_size@0x4163f0) and later builds (4.46E @0x417860) make the size the height. Port: TextRules.FontSizes.
 
@@ -148,6 +156,7 @@ The height depends on the build (docs/engine-re.md, "Font sizes"): 4.15D, 4.24J 
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x76`; scope=Himegari SYS4422. Ghidra /v2: op_0x76_handler@0x41ea50 byte-swaps operand RGB into text-manager+0x54c and rebuilds text raster state. Retained 0x48-byte history records copy this field to record+0x24; HISTORY.BIN uses white.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x76`; scope=SYS3087 handler. op_0x76@0x40c3f0 takes 0xRRGGBB. The first colour is white.
 
 ### 0x77 `set-text-effect-color` (set-text-effect-color, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -158,6 +167,7 @@ The height depends on the build (docs/engine-re.md, "Font sizes"): 4.15D, 4.24J 
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x77`; scope=Himegari SYS4422. Ghidra /v2: op_0x77_handler@0x41eab0 byte-swaps operand RGB into text-manager+0x550 and rebuilds text raster state. The rasterizer consumes it beside the primary color and retained history copies it to record+0x1c; HISTORY.BIN uses dark 0x333e52 while active.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x77`; scope=SYS3087 handler. op_0x77@0x40c460 takes 0xRRGGBB: the shadow's colour, black at first.
 
 ### 0x78 `set-text-render-mode` (set-text-render-mode, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -168,6 +178,7 @@ The height depends on the build (docs/engine-re.md, "Font sizes"): 4.15D, 4.24J 
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x78`; scope=Himegari SYS4422. Ghidra /v2: op_0x78_set_text_render_mode@0x41eb10 writes operand 1 to text-manager+0x558 and rebuilds font state. Himegari's DrawMode=1 path reaches text_raster_string_cached@0x45b600: mode 1 blits effect color at (+x,+y); mode 2 repeats a quarter-coverage glyph bitmap in primary color; mode 3 samples text_compute_outline_ellipse_offset@0x459860 around 360 degrees before the primary blit. The corpus uses only mode 1 (43 sites) and mode 3 (165 sites).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x78`; scope=SYS3087 handler. op_0x78@0x40c4d0 turns the shadow on or off; it is on at first. text_out@0x41bc50 draws the text two pixels right and down in op 0x77's colour, then the text over it. There is no other mode.
 
 Mode 0 draws only the primary glyph. Mode 1 draws one effect-colored copy displaced by the configured x/y offset, then the primary glyph. Mode 2 adds a reduced-coverage primary-color bitmap pass after the ordinary glyph and is unused by Himegari scripts. Mode 3 repeatedly draws the effect glyph around an ellipse whose radii are the configured x/y extents, then draws the primary glyph; Himegari's (1,1) profile produces its one-pixel outline.
 
@@ -181,6 +192,7 @@ Mode 0 draws only the primary glyph. Mode 1 draws one effect-colored copy displa
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x70, 0x71
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x79`; scope=Himegari SYS4422. Ghidra /v2: op_0x79_set_adv_text_reset_cursor@0x41eb50 reads three operands and calls adv_text_layout_set_reset_cursor@0x44fed0. Slot 0 resolves through the manager current-layout field at +0x4c8; the selected layout pointer is manager+0x414[slot], and x/y are stored at layout +0x1c/+0x20. adv_text_layout_reset_cursor_and_bounds_record@0x455070 later copies those configured values into the initial retained record on layout reset. SYSTEM4 has all nine corpus sites, paired with 0x1c1 after defining/resetting layouts 1..9; slot 1 configures (100,47), layouts 2..6 configure (45,42), layouts 7/8 (53,10), and layout 9 (10,10). Port implementation stores the configured cursor separately from the live cursor, restores it on 0x71, and replays the SYSTEM4 configuration in the direct-scene bootstrap.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x79`; scope=SYS3087 handler. op_0x79@0x40c510 stores the position op 0x71 and each line end start from; (10, 15) at first.
 
 ### 0x7a `set-adv-text-cursor` (set-adv-text-cursor, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -191,6 +203,17 @@ Mode 0 draws only the primary glyph. Mode 1 draws one effect-colored copy displa
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x7a`; scope=Himegari SYS4422. Ghidra /v2: op_0x7a_handler@0x41eba0 fetches operands 3,2,1 and calls adv_text_set_cursor@0x4530f0 on text manager ctx+0x14940. Slot 0 resolves manager+0x4c8; manager+0x414[slot] selects the layout; text_layout_set_cursor@0x452530 writes x/y to +4/+8 of its last 0x14-byte record. SC0000 0x9d3 computes slot 1, x=75, y=47 before voiced show-text.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7a`; scope=SYS3087 handler. op_0x7a@0x40c570 calls set_cursor@0x41c0d0: where the next cell starts.
+
+### 0x7d `show-operand-address` (u0041AE00, argc 2)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (layout_slot)(value) - show the memory address of a pointer operand, in hexadecimal, as op 0x6e shows a text.
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7d`; scope=SYS3087 handler. op_0x7d@0x40c750 is op 0x6e with operand_address_text@0x40c810 in place of operand_text@0x40b9f0.
+
+A debug print of the engine's own memory, so it shows another number in each process. No game's scripts run it, and the port has no handler: a run stops at it with a compatibility failure.
 
 ### 0x7f `get-message-glyph-delay` (u00414C60, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -201,6 +224,7 @@ Mode 0 draws only the primary glyph. Mode 1 draws one effect-colored copy displa
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x7f`; scope=Himegari SYS4422. Complete corpus consistency across all 7 uses in 5 scripts: MAMES, ITMES, SKMES, and INFOMES save this value immediately before op 0x1b5 sets zero for retained UI-description text, then restore it on exit; CONFIG reads it for the message-speed slider, whose paired op 0x1b5 adjustments use 5-ms steps over 5..100. Native ADV traces identify the consumed text-manager field as the per-glyph charDelay (normally 50 ms).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7f`; scope=SYS3087 handler. op_0x7f@0x40ca90 gives the delay op 0x74 set.
 
 ### 0x82 `redraw-retained-text-group` (redraw-retained-text-group, argc 5)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), fuukan (SYS4472), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482)
@@ -259,6 +283,30 @@ An empty string draws nothing. The worker has no surface test of its own: its ra
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x8b`; scope=Himegari SYS4422. Ghidra /v2: op_0x8b_set_text_line_spacing@0x41f270 stores operand 1 at text manager +0x560 (ctx+0x14ea0). adv_text_manager_initialize@0x456800 defaults it to 6. Horizontal newline/history paths at 0x456fd0/0x452970 advance y by (+0x560 - primary LOGFONT.lfHeight); lfHeight is negative, so this is font pixel height plus configured leading. Corpus arguments are 8 for 22/24px Mincho blocks and 9 for 16px Gothic blocks.
 
+### 0x8d `add-text-choice` (u0041BCE0, argc 2)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (text)(target) - add a choice to the list op 0x8e shows.
+- **operand access:** `1` read-string · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x8d`; scope=SYS3087 handler. op_0x8d@0x40cb30 builds the text and calls choice_add@0x41c3a0, which copies the text (256 bytes a choice) and the target.
+
+AGE 0.87D's own choices; the SYS4 games list theirs as hotspots. The list holds twenty; one more ends the program with the box 「選択肢が多すぎます。」. It is kept until the player takes one, across scripts and op 0x9. Port: SurfaceText.AddChoice. On a build whose text does not lie in surfaces the port stops at it with a compatibility failure.
+
+### 0x8e `take-text-choice` (u0041BD60, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (layout_slot) - draw the listed choices into the layout, wait until the player takes one, and go on at its target.
+- **operand access:** `1` read
+- **control (port handler):** waits may; leaves falls, jumps, calls, ends
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x8e`; scope=SYS3087 handler. op_0x8e@0x40cdb0 clears the skip, sets wait bit 0x10000000 and calls choices_draw@0x41c410. The main loop's service (0x405fa0) polls the presses, moves the highlight (choice_keys@0x41c660, choice_highlight@0x41c6a0) and takes the choice (choice_take@0x41c800). The window procedure (0x4216d0) hit-tests a pointer move (choice_hit_test@0x41c5a0).
+
+Each choice is a line of its own, one font size in from the left; half a size is left above them when the layout holds text. Actions 0 and 2 move the highlight and stop at the ends, and a pointer that moves over a choice highlights it. The highlighted choice is drawn blue, six sixteenths of the colour. Action 4 takes it, or does nothing with none highlighted; action 5 runs op 0x7b's handlers. The op ends the skip and drops no presses. Port: SurfaceText.ShowChoices and VirtualMachine.OpTakeTextChoice.
+
 ### 0xfa `refresh-adv-skip-input-state` (refresh-adv-skip-input-state, argc 0)
 - **observed by:** arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS4415`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4472`
@@ -268,6 +316,7 @@ An empty string draws nothing. The worker has no surface test of its own: its ra
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari, kamidori; revisions=SYS4422, SYS4433; artifact=`Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G`; site=`vm-map/opcodes.toml opcode 0xfa`; scope=matching ADV skip/input refresh handlers and complete Kamidori corpus. SYS4422 op_0xfa_refresh_adv_skip_input_state@0x416de0 and SYS4433 @0x417580 have the same zero-operand control flow: poll action mask 0x40, clear fast-forward and release queued voice on absence, then flush triggered actions and set run-state 0x80000000 while fast-forward is inactive. adv_interpreter_tick@0x410fb0 advances the pc by the length the op set, and adv_input_service_poll@0x411230 services 0x80000000 until a click, action 6, Auto or a callback clears it. Kamidori has one call at SHOWALLMAP@0x16a; Himegari installs the equivalent handler without a decoded corpus call.
 - **evidence:** method=frida; confidence=high; profiles=kamidori; revisions=SYS4433; artifact=`tools/drive.py native and port, Kamidori sandbox k1clean slot 011 through STAGECLEAR, SC0000 and SC0010 to SHOWALLMAP`; site=`vm-map/opcodes.toml opcode 0xfa`; scope=SHOWALLMAP@0x16a after 木漏れ日の深緑地. Native 4.33G holds the world map at SHOWALLMAP@0x16b for as long as no click comes (more than 6.5 s observed) and a click moves on to SC0010; the port ran straight on to SC0010@0xd08 before it entered the poll. Replayed from slot 011 after the fix, both targets hold at SHOWALLMAP@0x16b with identical shots for 6.5 s, and one click takes both through SC0010@0xb424 to SC0010@0xd08 (2026-11-09).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xfa`; scope=SYS3087 handler. op_0xfa@0x40fdd0 drops the presses made so far and sets wait bit 0x80000000, the text wait's poll without the indicator. It does not touch the skip: while messages are skipped the bit stays set, and the main loop serves it once the skip is over, wherever the script is by then.
 
 Both revisions set the frame's instruction length to 1 and clear ctx+0x5510c (op 0xae sets it after a load), then poll the held action mask, which carries no ctx+0x13dc injection. If bit 0x40 (logical action 6) is absent they clear run-state fast-forward bit 0x08000000, even on a read message, and play/clear the latest voice retained during skip. When fast-forward is then inactive they discard the input latch and set run-state bit 0x80000000. That is the wait op 0x72 enters: the engine runs adv_input_service_poll instead of the interpreter, so the script holds past this op until a click, persistent Skip's injected action 6 (which also starts fast-forward again), Auto or a hotspot callback ends it. Unlike op 0x72 it publishes no wait indicator, arms no Auto timer (Auto polls the shared timer an earlier page or sleep armed) and shows no page. Kamidori's only site, SHOWALLMAP@0x16a, holds the world map on it until the player clicks. The port enters the same poll through IInputAndWaits.WaitForAdvInputPoll, which the input and waits native runs without a page break, wait indicator or text clear (docs/engine-re.md, 'ADV skip/input-state refresh -- opcode 0xfa'; 2026-11-09).
 
@@ -2233,6 +2282,7 @@ The second set is empty until something is loaded into it. めいどいんばに
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x7b`; scope=Himegari SYS4422. Ghidra: handler FUN_0041ebf0 (dispatch ctx[0x26c93+0x7b]) = {frame_instruction_word_count[idx]=5; ctx[0x6da88+idx*4]=op1; ctx[0x6db28+idx*4]=op2}. Both operands are code PCs (handler labels).
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7b`; scope=SYS3087 handler. op_0x7b@0x40c5d0 stores the two offsets for the frame's depth (ctx+0x6c11c, +0x6c1bc). Action 5 at a text wait or a choice jumps to the first one with the wait kept.
 
 ### 0x7c `coroutine-resume` (u00416A90, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2242,6 +2292,7 @@ The second set is empty until something is loaded into it. めいどいんばに
 - **control (port handler):** waits may; leaves falls, jumps, ends
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x7c`; scope=Himegari SYS4422. Ghidra /v2: op_0x7c_handler@0x417cb0 (dispatch ctx[0x26c93+0x7c]). Guards on (ctx[0x6dbc8] & 0x2000000)==0 → throw flags 0x10005 with 0x571498 「不正な位置でEndHWLが呼び出されました．」; compares frame_script_resource_id with ctx+0x5f6bc and throws the 0x570424 Depth message on a mismatch; else restores PC = ctx[0x53d2c-slot] = ctx[0x53d28]+ctx[0x6dbcc]*4, ctx[0xa0ce4]=ctx[0x6dbc8]&0xfdffffff, clears input state: the hotspot hits ctx+0xc6f8 and ctx+0x13bdc = -1 and their pending enters ctx+0xc6f0 and ctx+0x13bd4 = 0. Frida 2026-11-05 (SC0000 page 3 hide): the registry hit went 4 -> -1 at the op 0x7c that enters the hidden-window wait, with no WM_MOUSEMOVE, and hovered stayed 4.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7c`; scope=SYS3087 handler. op_0x7c@0x40c620 goes back to the kept wait (ctx+0x6c25c, +0x6c260) without testing which script kept it, and forgets the highlighted choice (+0x6c264). After the first handler the wait comes back hidden (bit 0x4000000): any press runs the second one, whose op 0x7c shows the wait again. With nothing kept it ends the program with the box 「不正な位置でEndHWLが呼び出されました。」.
 
 The yield state is engine-wide: coroutine_runstate (+0x6dbc8), coroutine_resume_off (+0x6dbcc) and coroutine_yield_owner_script_id (+0x5f6bc), the script that op 0x199 (or an engine-armed yield) saved it from. When the running frame's script is not that owner, the handler throws flags 0x10007 "Depth が不正です <running> != <owner>" before changing anything, so 再試行 raises it again. It records no instruction length before either throw, so 無視 skips by the previous handler's length. The port keeps the yield on the VM and skips the 0x7c itself on 無視 (engine-re.md, "The other guards"). The restored run state is coroutine_runstate & ~0x2000000, so a yield still entered (bit 0x4000000: handler A ended here without a second op 0x199) leaves the frame in the hidden-window wait: engine_main_tick_with_exception_policy@0x411ec8 polls input_poll_triggered_action_mask each tick and, on the first trigger, enters handler B with a fresh yield (run state | 0x2000000, resume = the frame pc, owner = the running script). A yield entered from a text wait (adv_input_service_poll's action-5 entry) restores the wait's 0x80000000 and returns to the parked wait. Port: VirtualMachine.WaitInHiddenWindow (2026-11-05; engine-re.md, "ADV hide window: the engine's hidden-window wait"). The input state it resets is the hotspot hit: ctx+0xc6f8 (registry +0x74b0) and ctx+0x13bdc (op-0x95 choice table) become -1 and their pending enters (ctx+0xc6f0, ctx+0x13bd4) 0, while the hovered record stays. The wait's next poll then runs the hovered record's leave, and a click hits nothing until a WM_MOUSEMOVE at a new point re-tests: after a Space hide-and-restore under a resting pointer, the control loses its tooltip and a click on it advances the page (native-driven 2026-11-05). Port: HotspotRegistry.InvalidateHit (engine-re.md, "The hit and the hovered record").
 
@@ -2411,6 +2462,27 @@ The handler restarts the timer and pushes the following pc. Within two intervals
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xd0`; scope=Himegari SYS4422. Ghidra /v2: op_0xd0_handler@0x428860 calls imp_winmm_timeGetTime and writes the returned 32-bit tick count to operand 1. BTL samples it before and after its timed HP/damage presentation; MVRTN has the other two corpus calls.
 
+### 0xd1 `mark-interval-start` (u00415860, argc 0)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** () - keep the time op 0xd2 counts from.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd1`; scope=SYS3087 handler. op_0xd1@0x40f800 stores timeGetTime at ctx+0xb980.
+
+### 0xd2 `sleep-since-mark` (u0041E110, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (milliseconds) - sleep until that long after op 0xd1's mark, then move the mark to the present.
+- **operand access:** `1` read
+- **control (port handler):** waits may; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd2`; scope=SYS3087 handler. op_0xd2@0x40f830 stores the length at ctx+0xba80 and sets wait bit 0x20; the main loop (0x405fa0) waits out what is left since ctx+0xb980 and stores the time there.
+
+A loop that draws a picture and ends in this op keeps its pace whatever the drawing took. When the time is already past it goes on at once. While messages are skipped it does nothing and leaves the mark.
+
 ### 0xd3 `begin-timed-callback-sequence` (u00425960, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -2440,7 +2512,7 @@ The handler restarts the timer and pushes the following pc. Within two intervals
 - **control (port handler):** waits may; leaves falls, jumps
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=Himegari SYS4422. Ghidra /v2: op_0xd5_handler@0x421090 retains the current script resource, starts the ctx+0x5f3ac timer, sorts the schedule, and keeps run-state bit 0x40 active only while cursor < last_index, making the final entry a non-dispatched look-ahead sentinel. timed_callback_sequence_tick@0x408170 waits to each deadline, compares the following entry deadline with elapsed time to select entry+8 versus entry+0xc, redirects the frame PC, and advances ctx+0x5f6a8. engine_main_tick_with_exception_policy@0x411840 bypasses its ordinary gfx_render_frame path while only run-state bit 0x40 owns the wait. Operand 1 is an optional abort/fallback PC; HISTORY and BUNKIMOVE pass 0xffffffff.
-- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=SYS3087 handler. op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=SYS3087 handler. op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left. While messages are skipped the main loop serves no sequence and runs op 0xd5 again and again, which starts the clock anew each time until the skip ends.
 - **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=SYS4485 handler. timed_callback_sequence_tick@0x446b60 is 4.24J's: poll, abort pc, then the entry within 50 ms of its deadline, with the late target chosen by the time read before the sleep.
 
 Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 "Depth が不正です <running> != <owner>" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. Each tick polls the input first, and a trigger moves the frame to the abort pc; the tick then goes on to the entry all the same. 50 ms or more before the deadline nothing else happens, so a trigger in a long pause aborts at once. Nearer, it sleeps the rest and runs the entry's callback, whose ret then goes to the abort pc. A nested op 0xd3 instead resets the shared schedule.
@@ -5850,14 +5922,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x6b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x7d `u0041AE00` (u0041AE00, argc 2)
-- **observed by:** none in recorded corpora
-- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x7d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x81 `u0041AF30` (u0041AF30, argc 1)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5881,24 +5945,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x8d `u0041BCE0` (u0041BCE0, argc 2)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read-string · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x8e `u0041BD60` (u0041BD60, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0xaf `u00415480` (u00415480, argc 0)
 - **observed by:** none in recorded corpora
@@ -5999,23 +6045,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xcb`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xd1 `u00415860` (u00415860, argc 0)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xd1`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xd2 `u0041E110` (u0041E110, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xd2`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0xd6 `u004267D0` (u004267D0, argc 6)
 - **observed by:** none in recorded corpora

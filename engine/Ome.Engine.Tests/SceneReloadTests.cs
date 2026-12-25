@@ -54,7 +54,7 @@ public class SceneReloadTests
             "_handlers", "_floatOperands",
             // A wait's flags, set and cleared within the wait; no wait runs at a reload.
             "_advTextWaitPolling", "_advInputPollPageless", "_advWaitCoroutineYieldRequested", "_hiddenWindowWaiting",
-            "_hiddenWindowWheelTriggers",
+            "_hiddenWindowWheelTriggers", "_surfaceTextWait",
             // Input: the pointer stays where it is, and the reset polls the latch and discards it (TakeHeldTriggers).
             "_pointerX", "_pointerY", "_heldTriggers",
             // The buttons GetAsyncKeyState reads, which a reset does not change, and the one-shot click suppressor
@@ -187,7 +187,7 @@ public class SceneReloadTests
             "_turn", "_turnRequested", "_turnAbandoned", "_turnPerf", "_turnDecisions", "_turnLowering", "_published",
             "_publishedLate", "_workQueued", "_requests", "_input", "_pointerPending", "_pendingPointerX",
             "_pendingPointerY", "_advanceQueued", "_frontendModalHolds",
-            "_blockHandles", "_engineThreadId", "SleepScale",
+            "_blockHandles", "_surfaceWaitHandles", "_engineThreadId", "SleepScale",
             // What runs after the requests (the scripting console), registered once at composition.
             "_afterRequests",
             // The run's page counts (the reset posts a notice).

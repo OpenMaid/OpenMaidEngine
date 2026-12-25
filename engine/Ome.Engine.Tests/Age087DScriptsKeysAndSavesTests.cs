@@ -222,7 +222,8 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
         Assert.False(vm.Globals.ContainsKey(1));
         Assert.Equal(6, host.TimedCallbackWaitDurations.Count);
         Assert.Equal(0, vm.HeldTriggers);       // and the sequence used it up
-        Assert.False(vm.TryLatchSequenceClick());
+        Click(vm, 0, true);                     // the next one finds nothing that waits for it
+        Assert.Equal(0, vm.HeldTriggers);
     }
 
     [Theory]
@@ -235,7 +236,8 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
             : RunSequence(5, vm => Click(vm, 1, true));
         Assert.Equal(2, vm.Globals[1]);
         Assert.False(vm.Globals.ContainsKey(2));
-        Assert.False(vm.TryLatchSequenceClick());   // it ran to its end
+        Click(vm, 0, true);                     // it ran to its end, so a click now is nobody's
+        Assert.Equal(0, vm.HeldTriggers);
     }
 
     // Through the input service, which routes at once without an engine thread.

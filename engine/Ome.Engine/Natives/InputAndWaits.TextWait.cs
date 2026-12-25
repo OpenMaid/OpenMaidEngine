@@ -121,6 +121,11 @@ public sealed partial class InputAndWaits
             return;
         }
         if (TryForceActiveTransition("advance")) return;
+        if (_scene.SurfaceWait is SurfaceTextWait.Page or SurfaceTextWait.Poll or SurfaceTextWait.Choice)
+        {
+            _interpreter.HoldTriggers(1 << AdvanceAction);   // the wait's own poll takes it
+            return;
+        }
         if (_scene.Waiting && _gate.CurrentCount == 0) _gate.Release();
     }
 

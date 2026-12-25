@@ -507,7 +507,7 @@ public class InputAndWaitsTests
         public bool IsAdvTextWaitPolling => Polling;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;
-        public bool TryLatchSequenceClick() => false;
+        public bool TryRouteWaitMouseButton(int physicalButton, bool pressed) => false;
         public bool TryActivateInputActions(int actionMask)
         {
             Record($"actions 0x{actionMask:x}");

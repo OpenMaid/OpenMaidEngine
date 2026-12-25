@@ -53,6 +53,7 @@ public sealed partial class InputAndWaits : IFastForwardListener
         public volatile bool Sleeping;
         public volatile bool PresentingFrame;   // waiting for the front end to take a presented frame
         public volatile bool ModalMovieWaiting;
+        public SurfaceTextWait? SurfaceWait;   // the surface text's wait, if one runs
         public bool ModalMovieCancelled;
         public bool ModalMovieCancelPending;   // CancelNextModalMovie: a held action 4 stops the next movie
         public bool ModalMovieSkippable;       // the waiting movie is a service movie (MovieFlagBits.IsServiceMovie)
@@ -137,7 +138,8 @@ public sealed partial class InputAndWaits : IFastForwardListener
             _scene.TransitionWaiting,
             _scene.Sleeping,
             _scene.PresentingFrame,
-            _text.IsRevealing,
+            _text.IsRevealing || _scene.SurfaceWait == SurfaceTextWait.Reveal,
+            _scene.SurfaceWait == SurfaceTextWait.Choice,
             _scene.ModalMovieWaiting,
             _text.IsAdvPagePresentationSuspended,
             _skip.FastForwardActive,
@@ -229,6 +231,6 @@ public sealed partial class InputAndWaits : IFastForwardListener
 /// (op 0x20c, or a sleep's synchronized present).</summary>
 public sealed record WaitsDiagnosticSnapshot(
     bool IsInputWaiting, bool IsTransitionWaiting, bool IsSleeping, bool IsPresentingFrame,
-    bool IsTextRevealing, bool IsModalMovieWaiting, bool IsAdvPagePresentationSuspended,
+    bool IsTextRevealing, bool IsChoiceWaiting, bool IsModalMovieWaiting, bool IsAdvPagePresentationSuspended,
     bool IsMessageSkipActive, bool IsScreenTransitionActive, long TransitionStartedAtMs,
     IReadOnlyList<MovieSurfaceDiagnostic> MovieSurfaces, IReadOnlyList<long> CompletedMoviePlaybackIds);

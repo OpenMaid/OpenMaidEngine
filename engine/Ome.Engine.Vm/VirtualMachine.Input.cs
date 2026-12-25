@@ -53,6 +53,7 @@ public sealed partial class VirtualMachine : IInterpreterInput
     private StepResult OpWaitForInput(Instruction ins, int pc)
     {
         var a = ins.Args;
+        if (_text.Surface is { } surface) return WaitAtSurfaceTextPage(surface, ins);
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         EnterTextWait();
         // Faithful headless: no player => halt here rather than plow past every prompt (see VmOptions).
