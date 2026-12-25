@@ -57,9 +57,13 @@ public sealed partial class SavesAndSettings
     /// <param name="settings">SYS4REG.INI, or null when the run has none (self-test, read-only persistence).</param>
     /// <param name="playClock">The playtime clock; the system's by default.</param>
     /// <param name="noSaveDat">Native set:NoSaveDat: the clean-shutdown flush writes nothing.</param>
+    /// <param name="saveFileNames">A catalog record's file name by resource id, which names a save in a build whose saves
+    /// are files of the catalog (<c>SavesAndSettings.Banks.cs</c>); null when the build has none.</param>
     public SavesAndSettings(SharedProfile? profile = null, INativeDatStore? store = null,
-                            Sys4RegIniStore? settings = null, TimeProvider? playClock = null, bool noSaveDat = false)
+                            Sys4RegIniStore? settings = null, TimeProvider? playClock = null, bool noSaveDat = false,
+                            Func<long, string?>? saveFileNames = null)
     {
+        _saveFileNames = saveFileNames;
         _profile = profile ?? new SharedProfile();
         _store = store;
         _settings = settings;

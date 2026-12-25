@@ -184,6 +184,8 @@ public sealed partial class VirtualMachine
         public long TimedCallbackStartedAtMs;
         public int TimedCallbackAbortOffset = -1;
         public Script? TimedCallbackGuard;
+        public bool TimedCallbacksUnderWay;    // AGE 0.87D's ctx+0x78e80: from op 0xd5's first step to its last or an abort
+        public bool TimedCallbacksClicked;     // the left click its window procedure latched meanwhile
         // Op 0xd8's interval interrupt is engine state (AGE 4.72: run-state 0x1000, the frame slot at ctx+0x75dfc, its
         // timer at ctx+0x75b4c: start +0x14, interval +0x18, next tick +8). Running is native's launch flag
         // (ctx+0x86218) while the interrupt's frame runs.
@@ -1186,6 +1188,8 @@ public sealed partial class VirtualMachine
     }
 
     private sealed class RootReloadRequestedException : Exception { }
+    // Op 0x4 inside a wait's callback: the waiting frame is the one that is replaced.
+    private sealed class FrameReplacedException : Exception { }
     private sealed class NumberedRestoreRequestedException : Exception { }
     private sealed class ProcessExitRequestedException : Exception { }
     private sealed class ScriptErrorException : Exception { }
@@ -1199,7 +1203,7 @@ public sealed partial class VirtualMachine
     }
     private sealed record DebugFrameReturnRequest(ExecFrame Frame, IReadOnlyDictionary<int, long> GlobalWrites);
     private sealed record PreloadedScriptSlot(long ScriptId, ExecFrame Frame);
-    private enum FrameOutcome { Returned, DebugReturned, RootReload, ExitRequested, Halted, RanOff }
+    private enum FrameOutcome { Returned, DebugReturned, RootReload, Replaced, ExitRequested, Halted, RanOff }
 
     public void Run(int entryOffset = 0)
     {
@@ -1353,7 +1357,24 @@ public sealed partial class VirtualMachine
         }
     }
 
+    // Op 0x4's frame, from its handler until RunFrame takes it.
+    private (ExecFrame Frame, long ScriptId)? _replacementFrame;
+
+    /// <summary>Runs a frame, and each frame that replaces it (op 0x4), at one depth: the caller sees how the last one
+    /// ended.</summary>
     private FrameOutcome RunFrame(ExecFrame frame, FrameCause cause, long callId = 0)
+    {
+        while (true)
+        {
+            FrameOutcome outcome = RunOneFrame(frame, cause, callId);
+            if (outcome != FrameOutcome.Replaced) return outcome;
+            (frame, callId) = _replacementFrame
+                ?? throw new InvalidOperationException("a frame was replaced by nothing");
+            _replacementFrame = null;
+        }
+    }
+
+    private FrameOutcome RunOneFrame(ExecFrame frame, FrameCause cause, long callId)
     {
         ExecFrame? previousInteractiveFrame;
         ExecFrame? previousRawInputFrame;
@@ -1408,6 +1429,7 @@ public sealed partial class VirtualMachine
                         LoopEnd.Returned => FrameOutcome.Returned,
                         LoopEnd.DebugReturned => FrameOutcome.DebugReturned,
                         LoopEnd.RootReload => FrameOutcome.RootReload,
+                        LoopEnd.Replaced => FrameOutcome.Replaced,
                         LoopEnd.Stopped or LoopEnd.ExitRequested => FrameOutcome.ExitRequested,
                         LoopEnd.Halted => FrameOutcome.Halted,
                         _ => FrameOutcome.RanOff,   // a hotspot's ret with no wait to return to runs the frame off too
@@ -1421,6 +1443,7 @@ public sealed partial class VirtualMachine
                 }
             }
             catch (RootReloadRequestedException) { outcome = FrameOutcome.RootReload; }
+            catch (FrameReplacedException) { outcome = FrameOutcome.Replaced; }
             catch (ProcessExitRequestedException) { outcome = FrameOutcome.ExitRequested; }
             _sink.Emit(TraceEvent.FrameExit(frame.Script.Name, _depth, outcome.ToString()));
             // A hosted scene's return ends the run, as a root scene's exit did: the scene is the run's unit.
@@ -1704,6 +1727,7 @@ public sealed partial class VirtualMachine
             switch (RunInstructions(_cur, pc, waitCallback: true))
             {
                 case LoopEnd.RootReload: throw new RootReloadRequestedException();
+                case LoopEnd.Replaced: throw new FrameReplacedException();
                 case LoopEnd.ExitRequested: throw new ProcessExitRequestedException();
                 case LoopEnd.Halted: throw new VmHaltException();
             }
@@ -1724,7 +1748,10 @@ public sealed partial class VirtualMachine
                             StringComparison.Ordinal);
 
     /// <summary>How <see cref="RunInstructions"/> ended.</summary>
-    private enum LoopEnd { Returned, HotspotReturned, DebugReturned, RootReload, Stopped, ExitRequested, Halted, RanOff }
+    private enum LoopEnd
+    {
+        Returned, HotspotReturned, DebugReturned, RootReload, Replaced, Stopped, ExitRequested, Halted, RanOff,
+    }
 
     /// <summary>
     /// The one instruction loop (engine layering spec §5.4): a frame's body from <paramref name="pc"/>, or a wait's
@@ -1839,6 +1866,7 @@ public sealed partial class VirtualMachine
             {
                 case StepKind.FrameReturn: return LoopEnd.Returned;
                 case StepKind.RootReload: return LoopEnd.RootReload;
+                case StepKind.FrameReplaced: return LoopEnd.Replaced;
                 case StepKind.Halt: return LoopEnd.Halted;
             }
             if (!waitCallback && TryConsumeDebugFrameReturn(frame)) return LoopEnd.DebugReturned;
@@ -1884,9 +1912,16 @@ public sealed partial class VirtualMachine
     {
         int op = ins.Opcode;
         if ((uint)op < (uint)_handlers.Length && _handlers[op] is { } handler) return handler(this, ins, pc);
-        if (!_t.TryGetDefinition(op, out OpcodeDefinition definition))
+        return UnsupportedOpcode(ins, pc);
+    }
+
+    /// <summary>The step of an opcode this build has no handler for: a compatibility halt whose diagnostic names it, or
+    /// the next instruction in probe mode.</summary>
+    private StepResult UnsupportedOpcode(Instruction ins, int pc)
+    {
+        if (!_t.TryGetDefinition(ins.Opcode, out OpcodeDefinition definition))
         {
-            HaltReason = UnsupportedOpcodeDiagnostic.NotInAbi(_t, op);
+            HaltReason = UnsupportedOpcodeDiagnostic.NotInAbi(_t, ins.Opcode);
             return StepResult.Halt;
         }
         var diagnostic = UnsupportedOpcodeDiagnostic.For(_o.ProfileId, _t, _cur.Script, ins, definition);

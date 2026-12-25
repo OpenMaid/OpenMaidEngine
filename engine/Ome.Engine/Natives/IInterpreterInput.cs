@@ -40,6 +40,10 @@ public interface IInterpreterInput
     bool TryLatchAdvCoroutineYieldTrigger(int actionMask);
     /// <summary>Latch an action-4 click for the fast-forward click cancel.</summary>
     bool TryLatchMessageSkipCancelClick();
+
+    /// <summary>The left button went down: true while AGE 0.87D's timed sequence is under way, which takes the
+    /// click.</summary>
+    bool TryLatchSequenceClick();
     /// <summary>Queue the callback of the first armed hotspot bound to an action in the mask.</summary>
     bool TryActivateInputActions(int actionMask);
     /// <summary>Queue the activation callback of the armed hotspot under the pointer.</summary>

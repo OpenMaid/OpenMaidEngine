@@ -110,7 +110,7 @@ var table = OpcodeTableJson.Load(Paths.OpcodesJson, engineBuild.AbiId);
 // call-script execution: resolves ids -> scripts. Product paths pass this so subroutines run;
 // `trace` stays provider-less on purpose (the base-ISA offset oracle).
 var catalog = Sys4AssetCatalog.Load(sys4Ini);
-AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot);
+AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot).Under(engineBuild.Rules.Gfx);
 var assetStore = new Sys4AssetStore(catalog, gameRoot, assetOptions.LooseRoots.ToArray());
 var provider = new Sys4ScriptProvider(
     table, catalog, assetStore);
@@ -585,7 +585,8 @@ if (command == "gfx")
         catalog, assetStore, Console.Error.WriteLine, assetOptions.AllowBmpAsAgf);
     var waits = new GfxTraceWaits();
     var traced = new List<string>();
-    var graphics = new Graphics(res, new FrameClock(), catalog.LogicalCanvas)
+    var graphics = new Graphics(res, new FrameClock(), catalog.LogicalCanvas,
+                                screenIsSurface: engineBuild.Rules.Gfx.ScreenIsSurface)
     {
         OpTrace = traced.Add,
         SpriteAlphaTest = engineBuild.Rules.Gfx.SpriteAlphaTest,

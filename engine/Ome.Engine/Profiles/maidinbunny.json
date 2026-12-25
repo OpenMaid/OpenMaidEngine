@@ -16,8 +16,7 @@
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "maidinbunny",
-    "writesEnabled": false,
-    "readOnlyReason": "the port does not write AGE 0.87D's saves yet",
+    "writesEnabled": true,
     "magic": "S3SD",
     "gameId": "めいどいんばに～",
     "expectedPackedSaveVersion": 100,

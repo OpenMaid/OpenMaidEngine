@@ -20,6 +20,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(Sleep), nameof(WaitForTimedCallbackDeadline), nameof(PlayModalMovieToSurface),
         nameof(WaitForForegroundTransition), nameof(FadeSurfaceWithBlack), nameof(FadeSurfaceToWhite),
         nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(MosaicSurfaces),
+        nameof(WaitForPictureTransition),
         nameof(WaitForTextReveal),
         nameof(WaitForInput), nameof(WaitForAdvInputPoll), nameof(WaitForServiceTrigger),
     ];
@@ -34,6 +35,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(WakeInputCallbackService), nameof(EndInputWait), nameof(InputCallbackCompleted),
         nameof(InputClockMilliseconds), nameof(JoystickButtonCount),
         nameof(SetCursorResource), nameof(ClearCursorResource), nameof(WarpCursor), nameof(SetDrawnCursor),
+        nameof(SetCursorShown),
     ];
 
     private void Refuse(string member) => vm.RefuseWaitInModCall(member);
@@ -148,6 +150,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         inner.MosaicSurfaces(gfx, sourceSurface, targetSurface, intervalMilliseconds, forceEndpoint);
     }
 
+    public void WaitForPictureTransition(long intervalMilliseconds)
+    {
+        Refuse(nameof(WaitForPictureTransition));
+        inner.WaitForPictureTransition(intervalMilliseconds);
+    }
+
     // ---- text and input waits ----
     public void WaitForTextReveal(GfxState gfx, TextManager text)
     {
@@ -196,6 +204,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     public void SetCursorResource(long resourceId) => inner.SetCursorResource(resourceId);
     public void ClearCursorResource() => inner.ClearCursorResource();
     public void WarpCursor(int virtualX, int virtualY) => inner.WarpCursor(virtualX, virtualY);
+    public void SetCursorShown(bool shown) => inner.SetCursorShown(shown);
     public void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY)
         => inner.SetDrawnCursor(resourceId, hotspotX, hotspotY);
 }

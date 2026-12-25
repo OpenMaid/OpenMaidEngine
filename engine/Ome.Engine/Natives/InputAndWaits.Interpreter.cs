@@ -63,7 +63,7 @@ public sealed partial class InputAndWaits : IInputAndWaits
     void IInputAndWaits.WaitForAdvInputPoll(Func<bool> serviceInputCallback, Func<AdvAutoWaitState> autoWaitState)
         => WaitAtAdvInputPoll(serviceInputCallback, autoWaitState, textPage: false);
 
-    // ---- the AGE cursor (ops 0x86, 0x87, 0x10a and 0x1c9) ----
+    // ---- the AGE cursor (ops 0x7e, 0x86, 0x87, 0x10a and 0x1c9) ----
 
     public void SetCursorResource(long resourceId)
     {
@@ -106,6 +106,13 @@ public sealed partial class InputAndWaits : IInputAndWaits
     {
         _cursor?.ClearCursor();
         _timeline?.Event("cursor-clear", new());
+    }
+
+    // The choice outlives a scene reset, as native's does (no reset writes ctx+0x6bb18).
+    public void SetCursorShown(bool shown)
+    {
+        _cursor?.SetCursorShown(shown);
+        _timeline?.Event("cursor-shown", new() { ["shown"] = shown });
     }
 
     public void WarpCursor(int virtualX, int virtualY)

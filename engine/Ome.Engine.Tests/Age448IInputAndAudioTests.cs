@@ -166,6 +166,7 @@ public class Age448IInputAndAudioTests
         public bool IsAdvTextWaitPolling => Polling;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;
+        public bool TryLatchSequenceClick() => false;
         public bool TryActivateInputActions(int actionMask) => false;
         public bool TryActivatePointer(int x, int y) => false;
         public bool TryRequestAdvWaitCoroutineYield() => false;

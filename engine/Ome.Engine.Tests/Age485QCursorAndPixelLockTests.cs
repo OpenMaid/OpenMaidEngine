@@ -111,5 +111,6 @@ public class Age485QCursorAndPixelLockTests
 
         public void ClearCursor() => Calls.Add(nameof(ClearCursor));
         public void WarpCursor(int x, int y) => Calls.Add(nameof(WarpCursor));
+        public void SetCursorShown(bool shown) => Calls.Add(nameof(SetCursorShown));
     }
 }

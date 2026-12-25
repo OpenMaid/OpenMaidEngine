@@ -35,7 +35,8 @@ public sealed partial class Graphics
     /// guarded slot's surface, as it does any other's.
     /// </summary>
     public bool IsReleaseGuarded(int slot)
-        => slot is CompositeSurface or SecondCompositeSurface || slot == FrameSurface && GuardsFrameSurface;
+        => !ScreenIsSurface
+           && (slot is CompositeSurface or SecondCompositeSurface || slot == FrameSurface && GuardsFrameSurface);
 
     // Start-up's composite surfaces: render targets of kind 1 at pixel shader level 2 and of kind 2 below it. A native
     // with no screen (Graphics.Headless) makes none.

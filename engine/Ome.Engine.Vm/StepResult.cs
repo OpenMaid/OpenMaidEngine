@@ -25,6 +25,10 @@ internal readonly struct StepResult
     /// <summary>The frame returns: <c>ret</c> with an empty call stack, or an exit.</summary>
     public static StepResult FrameReturn => new(StepKind.FrameReturn, 0);
 
+    /// <summary>The frame ends, and the one its script put in its place (op 0x4) runs from its entry at the same
+    /// depth.</summary>
+    public static StepResult FrameReplaced => new(StepKind.FrameReplaced, 0);
+
     /// <summary>A wait's callback returns to the wait that ran it.</summary>
     public static StepResult HotspotReturn => new(StepKind.HotspotReturn, 0);
 
@@ -57,6 +61,7 @@ internal enum StepKind : byte
     Jump,
     Halt,
     FrameReturn,
+    FrameReplaced,
     HotspotReturn,
     RootReload,
 }

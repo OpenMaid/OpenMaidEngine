@@ -161,6 +161,34 @@ public sealed partial class InputAndWaits
         _timeline?.State("running", new() { ["transition_complete"] = true });
     }
 
+    /// <summary>
+    /// The picture transition the graphics native has begun (AGE 0.87D's run-state 8; ops 0x21 to 0x25 and 0x2a): the
+    /// engine thread draws a level each interval into the surfaces until the last. As native's main loop does, the
+    /// interval counts from the step before, and the time already gone when it looks, never the wait itself, takes whole
+    /// levels off.
+    /// </summary>
+    public void WaitForPictureTransition(long intervalMilliseconds)
+    {
+        long interval = System.Math.Clamp(intervalMilliseconds, 1, 60_000);
+        long last = _clock.NowMs;
+        _scene.ForegroundGfx = null;
+        Interlocked.Exchange(ref _scene.TransitionStartedAtMs, last);
+        _scene.TransitionWaiting = true;
+        _timeline?.State("picture-transition-start", new() { ["interval_ms"] = interval });
+        bool more = _graphics.PictureTransitionRunning;
+        while (more && !Stopping)
+        {
+            long late = (_clock.NowMs - last) / interval;
+            while (!Stopping && _clock.NowMs < last + interval)
+                WaitAndTick(_frameSignal, _clock.RealMillisecondsUntil(last + interval, 50));
+            last = _clock.NowMs;
+            more = _graphics.StepPictureTransition((int)System.Math.Min(late, 60_000));
+        }
+        _scene.TransitionWaiting = false;
+        Interlocked.Exchange(ref _scene.TransitionStartedAtMs, -1);
+        _timeline?.State("running", new() { ["picture_transition_complete"] = true });
+    }
+
     /// <summary>Ops 0x21, 0x22, 0x24 and 0x25 (the legacy screen transitions): scripts render whole frames into numbered
     /// surfaces, then block while the engine alpha-composites an endpoint. The engine thread blocks while the screen
     /// transition runs, then until the compositor has drawn its endpoint.</summary>

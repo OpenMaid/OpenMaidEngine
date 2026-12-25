@@ -49,6 +49,7 @@ public sealed partial class Graphics
     private sealed class Scene
     {
         public ScreenTransition? ScreenTransition;
+        public PictureTransition? PictureTransition;
         public GfxHandleRange BackbufferRange = GfxHandleRange.All;
         public bool BackbufferPublicationPreservesExistingPixels;
         public bool BackbufferClearPending;
@@ -490,7 +491,7 @@ public sealed partial class Graphics
     }
 
     /// <summary>scene_context_init_reset: the backbuffer publishes everything again over a clean frame, and a pending
-    /// screen transition goes. A render target's capture stays with its surface.</summary>
+    /// screen transition or picture transition goes. A render target's capture stays with its surface.</summary>
     public void ResetScene()
     {
         _scene = new();

@@ -247,11 +247,28 @@ public partial class Main : IWindowDevice
         }
 
         if (_menuStripShown && HostUiActive()) HideMenuStrip("a modal window");   // a modal window takes the activation
+        ApplyCursorShown();
         if (_stripDwellStartMs != null && Time.GetTicksMsec() >= _stripDwellNextTickMs)
         {
             _stripDwellNextTickMs += StripDwellTickMilliseconds;   // WM_TIMER id 1
             TickStripDwell();
         }
+    }
+
+    // Op 0x7e's choice, and whether the system's pointer is hidden for it now.
+    private bool _ageCursorShown = true;
+    private bool _pointerHidden;
+
+    public void SetAgeCursorShown(bool shown) => _ageCursorShown = shown;
+
+    /// <summary>The pointer is hidden over the game only: in full screen, with no menu strip, menu or dialog up. Native
+    /// counts ShowCursor up and down as each opens and closes; the port asks once a frame.</summary>
+    private void ApplyCursorShown()
+    {
+        bool hide = !_ageCursorShown && !Windowed && !_menuStripShown && !HostUiActive();
+        if (hide == _pointerHidden) return;
+        _pointerHidden = hide;
+        Input.MouseMode = hide ? Input.MouseModeEnum.Hidden : Input.MouseModeEnum.Visible;
     }
 
     /// <summary>AGERC host command -1: a dialog, message box or menu of the host is open.</summary>

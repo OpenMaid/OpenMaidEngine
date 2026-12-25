@@ -26,8 +26,18 @@ namespace Ome.Engine.Model;
 /// (<c>ctx+0xab5fd</c>, which the window procedure's WM_ACTIVATEAPP sets); a gated op 0x2f9 reports no pad and op 0x2fb
 /// no button. The builds before it read neither key there (docs/engine-re.md, "封緘のグラセスタ against 天冥のコンキスタ,
 /// triaged"; <see cref="InputBindings.PadsReadable"/>).</param>
+/// <param name="KeyPerAction">Whether each action has one key of its own and op 0xff's poll asks for each action's key,
+/// as AGE 0.87D's does (<c>0x41d210</c>): two actions with one key are both held by it, no mouse button makes an action,
+/// and the joystick's buttons make the actions from 4 to below the action count (<c>0x41d390</c>), slot n being button n
+/// until op 0x107 says otherwise. In every SYS4 build a key has one action, which several keys can share, and the two
+/// mouse buttons make actions (docs/engine-re.md, "ARCGameEngine 0.87D").</param>
+/// <param name="SequencesPollHeldInput">Whether op 0xd5's timed sequence asks which actions are held, as AGE 0.87D's main
+/// loop does (<c>0x405fa0</c>, <c>0x41d210</c> and <c>0x41d390</c>), and takes a left click made while it is under way
+/// (the window procedure, <c>0x4216d0</c>). Every SYS4 build's tick takes the input latch, and op 0xd5 empties that first
+/// (docs/engine-re.md, "ARCGameEngine 0.87D").</param>
 public sealed record InputRules(bool JoystickPovDirections = false, bool WheelAdvanceBits = false,
-                                bool EffectSkipBits = false, bool PadLimits = false)
+                                bool EffectSkipBits = false, bool PadLimits = false, bool KeyPerAction = false,
+                                bool SequencesPollHeldInput = false)
 {
     /// <summary>The rules of every build before AGE 4.45D.</summary>
     public static InputRules AxesOnly { get; } = new();

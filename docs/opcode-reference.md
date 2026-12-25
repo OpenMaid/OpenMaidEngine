@@ -784,6 +784,7 @@ AGE 4.48I only. When ctx+0x7796c has bits 0x10001, the batch's layout (ctx+0x777
 - **control (port handler):** waits never; leaves falls, jumps
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xb4`; scope=Himegari SYS4422. Ghidra /v2: op_0xb4_sfx_load@0x4201d0 -> sfx_channel_load@0x482500 -> asset_open_indexed_entry@0x44f390 + sound_decode_channel@0x483360. The opener indexes the base catalog directly for a zero high byte and selects mounted_aai[high_byte] otherwise. SC0000 0xc29 uses raw 0x28 = E0808.WAV. TITLE independently proves the addressing rule: raw 0x2aea = SE020.WAV is preloaded on channel 2 and started on every hover-selection change; raw 0x3321 = SE015.WAV is loaded/started on activation. The pre-fix port trace reported file=null under scene-manifest resolution; after switching Godot to ResolveSoundEffect/ResolvePacked, a synchronized TITLE->GAMESTART->TITLE trace resolves and starts SE020/SE015/SE013, confirmed audible by the user.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xb4`; scope=SYS3087 handler. Sound mode DirectSound, the default: 0x40dff0 opens operand 1 through catalog_open_file@0x41b6c0 and 0x420910 reads the RIFF file into the DirectSound buffer of channel n + 1, releasing the one there. waveOut: op_0xb4@0x40dae0 and 0x422ad0 keep the file's data for the channel. Channels past 9 are refused with a trace, and a file that does not open or is no RIFF file throws 2. With sound off (0x40e530) only the name is kept.
 
 ### 0xb5 `sfx-start` (u0041D050, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -794,6 +795,7 @@ AGE 4.48I only. When ctx+0x7796c has bits 0x10001, the batch's layout (ctx+0x777
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xb5`; scope=Himegari SYS4422. Ghidra op 0xb5 handler 0x420210 passes mode 0 to sfx_channel_start@0x4825d0; mode 1 belongs to op 0xba. sound_buffer_start@0x484270 primes four quarter-buffer notifications then calls IDirectSoundBuffer::Play with flag 1 before returning. Native trace at SC0000 0xc2e: E0808 channel 0 start enters/leaves in the same ms, preloaded 1->0 and playing 0->1.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xb5`; scope=SYS3087 handler. DirectSound (0x40e410, 0x420ea0): SetCurrentPosition(0) and Play on channel n + 1, so effects on different channels mix. waveOut (0x40def0, 0x422d20) has one device: a start resets it, and the effect before is cut. The port mixes, as the default does.
 
 ### 0xb6 `sfx-release` (u0041D080, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2155,11 +2157,12 @@ failures".
 - **semantic status:** investigated
 - **summary:** (script) - load the script of a packed id into the current frame, in place of the one that runs it.
 - **operand access:** `1` read
+- **control (port handler):** waits never; leaves ends
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x4`; scope=SYS3087 handler. op_0x4_handler@0x4073c0 fetches operand 1 (compiled in) and calls script_load_into_frame@0x4039b0 for the current frame ctx+0xae4; a zero result throws 2. With one operand all 1,537 scripts of the catalog decode; with two, SYSTEM3.BIN and TITLE.BIN do not.
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x4`; scope=SYS4422 handler, and the other twelve supported builds' (2026-12-25). 0x41bd60 sets the return index ctx+0x53d18 to the current frame less one, reads operand 1 alone (vm_operand_fetch) and loads it through 0x40e980 with ctx+0x54fe8; a zero result throws 2. Every build from 4.15D (0x417e30) to 4.85Q (0x44ff60) reads operand 1 alone, by the operand walk of tools/operand_access.py.
 
-The caller's frame is still the one below, so an exit of the new script returns there. A script that does not load throws, as op 0x3's does. The upstream catalog gives two operands, which no engine reads: the handler reads one and leaves the program counter to the load. No SYS4 game's scripts run it. The port has no handler yet.
+The caller's frame is still the one below, so an exit of the new script returns there. A script that does not load throws, as op 0x3's does. The upstream catalog gives two operands, which no engine reads: the handler reads one and leaves the program counter to the load. The new script starts with no return address, no callback and no local of the old one. No SYS4 game's scripts run it.
 
 ### 0x5 `ret` (ret, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2205,8 +2208,21 @@ Implemented by recursively executing the reusable preloaded ExecFrame while pres
 - **control (port handler):** waits never; leaves ends
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x9`; scope=Himegari SYS4422. Ghidra /v2: op_0x9_reset_scene_and_reload_root@0x418f50 clears EngineCtx+0x54ff0, disposes all 40 interpreter-frame slots with script_frame_dispose@0x40e610, zeroes every global bank (each integer global becomes ctx->anti_tamper_b, the encoded zero; the float, string, integer-pointer, float-pointer and string-pointer banks are cleared; both bank sets under set:EnableMemFlip), aborts timed/input callback state, calls scene_context_init_reset@0x40b3b0, resets hotspot/input services, releases all 1000 surfaces only when (set:CreateObject & 2) && (set:AutoFreeTex & 1), then calls script_frame_load_resource(...,0). After the hotspot resets it calls save_container_playtime_reset@0x42fa80 (SYS4433 0x430430): the save playtime base and pending value become 0 and the clock restarts, so saves made after a return to title count from there. SYS4433's op_0x9_reset_scene_and_reload_root_sys4433@0x423b50 has the same bank reset, playtime reset and gate; the registered AutoFreeTex default is 0 in both, Kamidori sets 3 and Himegari leaves it unset. The scene reset clears interpreter/ADV/input/retained-gfx state, reinitializes both surface-record tables and deletes the 1000 slots' movie objects (ctx+0x52bd4), but keeps their textures; engine configuration is untouched. A native Kamidori read (2026-11-07) at TITLE after a turn-limit game over found FIELD's G[0x428c] and SC5300's G[0x19c1]/G[0xfd435] back at zero, so INIT2 draws no field objects over the title. A native read (2026-11-07) found SC0000's slots 5 and 14 still textured at TITLE after a Himegari return to title, with record id -1. Corpus sites are terminal scene/control exits rather than ordinary local returns.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x9`; scope=SYS3087 handler. op_0x9@0x407ee0 stops the music, forgets the kept track and the effects' names, clears all 40 frames, zeroes both sets of the six banks and the run-state, drops the presses that wait, clears the op 0xfb table and ctx+0x18c0 (what op 0x130 reads), and loads script 0. It leaves the surfaces and their pixels.
 
 Implemented as a whole-stack root-reload boundary in the persistent VM. A request propagates through every nested call-script frame without resuming caller instructions, clears VM/host scene presentation and input state, keeps every surface unless VmOptions.CreateObject/AutoFreeTex ask for the release (the surface records, reload flags and movies are cleared), cancels deferred SFX starts while preserving active/process-owned audio, zeroes the global banks and restarts the playtime clock from 0 (both 2026-11-07), preserves process-owned host configuration/caches, then resolves raw resource 0 through the script provider and starts it at offset zero. The retained history backlog is deliberately preserved pending a separate proof of its native lifetime; recording suppression is reset.
+
+### 0x6d `exchange-global-banks` (u00416960, argc 0)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** () - the six global banks change places with the second set of banks.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x6d`; scope=SYS3087 handler. op_0x6d_handler@0x40b8e0 exchanges the six bank addresses at ctx+0xab4 with the six at ctx+0xacc.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x6d`; scope=SYS4422 handler, read 2026-12-25. 0x417b80 exchanges five banks in ctx+0x53c98..+0x53cc0 likewise, but only while set:EnableMemFlip is set, and throws script error 0x10005 otherwise. No SYS4 game's scripts run it.
+
+The second set is empty until something is loaded into it. めいどいんばに～'s scripts load the shared save there, so that the game in progress keeps its own values, and exchange back. Op 0x9 clears both sets. The port runs it for a build whose saves are the banks (SaveRules.BanksOnly).
 
 ### 0x7b `coroutine-save-yield-handlers` (u0041ADB0, argc 2)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2288,6 +2304,45 @@ The yield state is engine-wide: coroutine_runstate (+0x6dbc8), coroutine_resume_
 - **control (port handler):** waits never; leaves jumps
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xa3`; scope=Himegari SYS4422. Ghidra /v2: op_0xa3_handler@0x420060 formats operand 1, queries value_dispatch_lookup@0x419290, writes the matched or operand-2 default PC into the current frame, and clears the command type. Corpus pairs it with 0xa1/0xa2 in 12 generic switch sequences.
+
+### 0xaa `save-global-banks` (u0041C270, argc 2)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(file) - write the six global banks to a save file.
+- **operand access:** `1` write · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xaa`; scope=SYS3087 handler. op_0xaa_handler@0x40d570 creates the file and calls game_state_save@0x405410 with version 1.0: six counts and the six banks whole.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xaa`; scope=SYS4422 handler, read 2026-12-25. 0x4274a0 creates the file and calls context_state_serialize with set:SaveVersion1 and 2, so it writes the scene as op 0x19e does. No SYS4 game's scripts run it.
+
+Result 0 is written, 1 the file did not open, 4 the write failed and 2 no memory. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly).
+
+### 0xab `load-global-banks` (u0041C330, argc 2)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(file) - read a save file into the six global banks.
+- **operand access:** `1` write · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xab`; scope=SYS3087 handler. op_0xab_handler@0x40d610 opens the file and calls game_state_load@0x405730 with version 1.0, which checks the header (magic, game id, version) and both pairs of checksums before it copies the banks.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xab`; scope=SYS4422 handler, read 2026-12-25. 0x427560 calls save_data_deserialize_and_begin_restore, which reads a save with its scene. No SYS4 game's scripts run it.
+
+Result 0 is loaded, 1 there is no such file, 6 it is not this game's save or is damaged and 2 no memory; the result is written into the banks the load replaced. The save's playtime waits for op 0xad. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly).
+
+### 0xac `query-global-banks-save` (u0041C3E0, argc 9)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(file)(out year)(out month)(out day)(out hour)(out minute)(out second)(out playtime) - read a save file's date and playtime from its header.
+- **operand access:** `1` write · `2` read · `3` write · `4` write · `5` write · `6` write · `7` write · `8` write · `9` write
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xac`; scope=SYS3087 handler. op_0xac_handler@0x40d6c0 opens the file, reads its 0x124-byte header with 0x412650 (magic and game id) and writes the SYSTEMTIME's fields and the playtime.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xac`; scope=SYS4422 handler, read 2026-12-25. 0x427610 does the same through save_container_read_and_validate_header. No SYS4 game's scripts run it; op 0x1a0 is the form they use.
+
+Result 0 is read, 1 there is no such file and 2 its header is not this game's; only then are the other outputs left as they were. The save version is not checked. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly).
 
 ### 0xad `commit-pending-playtime` (commit-pending-playtime, argc 0)
 - **observed by:** maidinbunny (SYS3087)
@@ -2374,6 +2429,7 @@ The handler restarts the timer and pushes the following pc. Within two intervals
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xd4`; scope=Himegari SYS4422. Ghidra /v2: op_0xd4_handler@0x428890 loops operand 2 times, accumulates operand 1 onto the preceding deadline, stores operand 3 at entry+8 and operand 4 at entry+0xc, and appends each 16-byte entry. HISTORY.BIN@0xbfa/0xc03/0xc0c produces deadlines 10,20,30,40,50,51,52 ms.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd4`; scope=SYS3087 handler. op_0xd4@0x40f8d0 keeps up to 0x8000 entries in three tables of the context (deadline, on-time target, late target); one more ends the program with its box. The port's list ends at its own run limit.
 
 ### 0xd5 `run-timed-callback-sequence` (u004262C0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -2384,8 +2440,10 @@ The handler restarts the timer and pushes the following pc. Within two intervals
 - **control (port handler):** waits may; leaves falls, jumps
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=Himegari SYS4422. Ghidra /v2: op_0xd5_handler@0x421090 retains the current script resource, starts the ctx+0x5f3ac timer, sorts the schedule, and keeps run-state bit 0x40 active only while cursor < last_index, making the final entry a non-dispatched look-ahead sentinel. timed_callback_sequence_tick@0x408170 waits to each deadline, compares the following entry deadline with elapsed time to select entry+8 versus entry+0xc, redirects the frame PC, and advances ctx+0x5f6a8. engine_main_tick_with_exception_policy@0x411840 bypasses its ordinary gfx_render_frame path while only run-state bit 0x40 owns the wait. Operand 1 is an optional abort/fallback PC; HISTORY and BUNKIMOVE pass 0xffffffff.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=SYS3087 handler. op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left.
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0xd5`; scope=SYS4485 handler. timed_callback_sequence_tick@0x446b60 is 4.24J's: poll, abort pc, then the entry within 50 ms of its deadline, with the late target chosen by the time read before the sleep.
 
-Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 "Depth が不正です <running> != <owner>" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. A nested op 0xd3 instead resets the shared schedule.
+Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 "Depth が不正です <running> != <owner>" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. Each tick polls the input first, and a trigger moves the frame to the abort pc; the tick then goes on to the entry all the same. 50 ms or more before the deadline nothing else happens, so a trigger in a long pause aborts at once. Nearer, it sleeps the rest and runs the entry's callback, whose ret then goes to the abort pc. A nested op 0xd3 instead resets the shared schedule.
 
 ### 0xd8 `arm-interval-interrupt` (u0041E150, argc 2)
 - **observed by:** fuukan (SYS4472)
@@ -2701,6 +2759,161 @@ AGE 4.72 only. The keys are op 0x1a2's (type byte 0x03 and eight lowercase hex d
 
 ## draw
 
+### 0xa `load-picture` (u00424170, argc 2)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (file)(surface) - decode a picture of the catalog into a surface, which takes the picture's size.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls, jumps
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xa`; scope=SYS3087 handler. op_0xa@0x4080a0 opens operand 1 through catalog_open_file@0x41b6c0 and hands it to surface_load_picture@0x412c20 with operand 2.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xa`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41bfe0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+The surface it replaces goes. Surfaces 0 to 2 are the engine's and are refused with a trace. A file that does not open or is no picture throws the engine's box. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0xb `stretch-surface-rect` (u00418090, argc 11)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(sx)(sy)(w)(h)(dx)(dy)(dw)(dh)(opaque) - copy a rectangle of a surface into a rectangle of another at its own size.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xb`; scope=SYS3087 handler. op_0xb@0x408500 adds each size to its corner and calls surface_stretch_rect@0x414c00, a DirectDraw Blt.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xb`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c340 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0xc `present-back-surface` (u004149E0, argc 0)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** () - show the back surface: surface 1 becomes the screen's picture.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xc`; scope=SYS3087 handler. op_0xc@0x408610 calls surface_present@0x412b80 and takes no operand.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xc`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x416300 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+In full screen native flips the two, in a window it copies surface 1 to surface 0 (surface_present@0x412b80; +0x52c of the graphics object is 1 in a window). The port copies in both, so surface 1 keeps the picture it showed; after a flip it holds the one before. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0xd `create-picture-surface` (u004181A0, argc 4)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (surface)(w)(h)(memory) - make an empty surface in a slot, in place of the one there.
+- **operand access:** `1` read · `2` read · `3` read · `4` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xd`; scope=SYS3087 handler. op_0xd@0x408650 calls surface_create@0x413fc0 with its four operands.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xd`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c450 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+Memory 0 is the system's, 1 video memory and 2 either; it changes speed and nothing that shows. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0xe `stretch-surface-rect-mirrored` (u00418200, argc 12)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(sx)(sy)(w)(h)(dx)(dy)(dw)(dh)(opaque)(mirror) - op 0xb with the picture mirrored.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xe`; scope=SYS3087 handler. op_0xe@0x4086b0 calls surface_copy_rect_fx@0x4152d0, a DirectDraw Blt with DDBLTFX_MIRRORLEFTRIGHT or DDBLTFX_MIRRORUPDOWN.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xe`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c4b0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+Mirror 0 copies as op 0xb does, 1 mirrors left to right, and any other value top to bottom (0x41536f). On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0xf `release-picture-surface` (u00418300, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (surface) - free a surface; an empty slot stays empty.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xf`; scope=SYS3087 handler. op_0xf@0x4087d0 calls surface_release@0x415d50 with operand 1.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xf`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c5c0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+Nothing on the screen changes. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x11 `copy-picture-rect` (u00418330, argc 9)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(sx)(sy)(w)(h)(dx)(dy)(opaque) - copy a rectangle of a surface into another, or into itself.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x11`; scope=SYS3087 handler. op_0x11@0x408840 calls surface_copy_rect@0x414e10, a DirectDraw BltFast or Blt; the decompile loses operand 9, the machine code pushes it.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x11`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c600 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x12 `move-surface-to-video-memory` (u004183F0, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (surface) - move a surface to video memory, its pixels unchanged.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x12`; scope=SYS3087 handler. op_0x12@0x408900 calls surface_move_to_video_memory@0x413c50, which makes a surface of the same size there and copies the old one into it.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x12`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c6d0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+The port keeps every surface in one place and does nothing. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x13 `query-surface` (u00418420, argc 4)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (surface)(out w)(out h)(out memory) - a surface's size and where it lies.
+- **operand access:** `1` read · `2` write · `3` write · `4` write
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x13`; scope=SYS3087 handler. op_0x13@0x408950 reads the slot's record and writes operands 2 to 4.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x13`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x426480 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+An empty slot gives 0 for all three. The port's surfaces lie in no video memory, so it gives 0 there. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x1e `blend-color-rect` (u004185B0, argc 8)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(x)(y)(w)(h)(level)(colour) - write the source's rectangle to the same place of the destination, blended with a colour.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x1e`; scope=SYS3087 handler. op_0x1e@0x408b90 calls surface_blend_color_rect@0x417130 with the level times 16; it has a path through tables for 16-bit surfaces and one that computes for deeper ones.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x1e`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c830 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x1f `blend-two-surfaces` (u00418690, argc 12)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (first)(second)(destination)(ax)(ay)(w)(h)(dx)(dy)(dw)(dh)(level) - blend a rectangle of one surface with a rectangle of another into a third.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x1f`; scope=SYS3087 handler. op_0x1f@0x408c70 calls surface_blend_two_rects@0x417880 with the level times 16.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x1f`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c910 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x20 `fill-picture-rect` (u004187C0, argc 6)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (surface)(x)(y)(w)(h)(colour) - fill a rectangle of a surface with a colour.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x20`; scope=SYS3087 handler. op_0x20@0x408da0 calls surface_fill_rect@0x418aa0, a DirectDraw colour fill.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x20`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41ca50 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
+
+ On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
 ### 0x21 `fade-surface-in-from-black` (u00418860, argc 2)
 - **observed by:** himegari (SYS4422), kamidori (SYS4433), maidinbunny (SYS3087), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS4422`, `SYS4424`, `SYS4433`
@@ -2711,6 +2924,7 @@ AGE 4.72 only. The keys are op 0x1a2's (type byte 0x03 and eight lowercase hex d
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x20d
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x21`; scope=Himegari SYS4422. Ghidra /v2: dispatch slot 0x21 resolves to op_0x21_fade_surface_in_from_black@0x41cb00. With run_state_flags bit 0x08000000 clear, the handler sets effect-service bit 8, converts timing <=64 to interval=argument ms and alpha step=16 (otherwise interval=argument/16 and step=1), starts screen_transition_begin@0x439da0 mode 0, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 owns natural progress and, when system:EffectSkipOnClick is enabled, forces action-4 clicks through screen_transition_tick@0x43a7a0 with delta 0x10000000. If fast-forward bit 0x08000000 was already set at dispatch, the handler instead publishes the operand-surface endpoint directly; it is not a post-transition re-entry. Corpus: 3 sites in EVOLVE, SELSTAGE, and STUDY, all (1,30), approximately 480 ms.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x21`; scope=SYS3087 handler. op_0x21@0x408e40 arms transition mode 0, from black, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
 Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. An explicit empty/black source endpoint is composited beneath the captured target. An already-active ADV fast-forward channel bypasses the timed service and publishes the target endpoint; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled.
 
@@ -2724,6 +2938,7 @@ Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented throu
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x20d
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x22`; scope=Himegari SYS4422. Ghidra /v2: dispatch slot 0x22 resolves to op_0x22_fade_surface_out_to_black@0x41cbc0. With run_state_flags bit 0x08000000 clear, it uses the same timer/alpha-step conversion as 0x21/0x25, starts screen_transition_begin@0x439da0 mode 1, flushes the initiating trigger, and advances the PC. screen_transition_tick@0x43a7a0 keeps the operand surface opaque and raises black alpha 0->255; engine_main_tick_with_exception_policy@0x411840 owns natural and system:EffectSkipOnClick-forced completion. If fast-forward was already active at dispatch, the handler publishes black directly; it is not a post-transition re-entry. Corpus: 8 sites across ALCHEMY, CHMENU, EVOLVE, FORT, SELSTAGE, STUDY, and SUMMON, all (1,30), approximately 480 ms.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x22`; scope=SYS3087 handler. op_0x22@0x408f70 arms transition mode 1, to black, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
 Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. The captured source is composited beneath an explicit empty/black target endpoint. An already-active ADV fast-forward channel bypasses the timed service and publishes black; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled.
 
@@ -2731,11 +2946,15 @@ Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented throu
 - **observed by:** maidinbunny (SYS3087)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
 - **semantic status:** investigated
-- **summary:** (surface_slot)(timing_argument) — broader-AGE mode-2 sibling of 0x21: block while fading from white to a captured full-frame surface.
+- **summary:** (surface_slot)(timing_argument) — mode-2 sibling of 0x21: block while fading from white to a captured full-frame surface.
 - **operand access:** `1` read · `2` read
+- **control (port handler):** waits may; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x20d
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x23`; scope=Himegari SYS4422. Ghidra /v2: dispatch slot 0x23 resolves to op_0x23_fade_surface_in_from_white@0x41cc80 and starts screen_transition_begin@0x439da0 mode 2 with the same timing conversion as 0x21/0x22/0x25. Not observed in Himegari's script corpus.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x23`; scope=SYS3087 handler. op_0x23@0x409080 arms transition mode 2, from white, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
+
+The port runs it where the screen is a surface (GfxRules.ScreenIsSurface, AGE 0.87D); no SYS4 game's scripts run it, and a run of one stops at it with a compatibility failure.
 
 ### 0x24 `fade-surface-out-to-white` (u00418A90, argc 2)
 - **observed by:** kamidori (SYS4433), maidinbunny (SYS3087)
@@ -2747,6 +2966,7 @@ Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented throu
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x20d
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x24`; scope=Himegari SYS4422. Matching native handlers: SYS4422 op_0x24_fade_surface_out_to_white@0x41cd40 and SYS4433 @0x41adb0 start their revision's screen_transition_begin in mode 3 with the same timing conversion as 0x21/0x22/0x25. Kamidori GAMESTART.BIN@0x19dc invokes (surface 1, timing 80); Himegari's decoded corpus does not use this installed opcode.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x24`; scope=SYS3087 handler. op_0x24@0x4091b0 arms transition mode 3, to white, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
 ### 0x25 `crossfade-surfaces` (u00418B40, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), verita (SYS4424)
@@ -2758,6 +2978,7 @@ Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented throu
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x20d
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x25`; scope=Himegari SYS4422. Ghidra /v2: dispatch handler op_0x25_handler@0x41ce00 checks ADV fast-forward bit 0x08000000. Clear: it sets effect-service bit 8, converts operand 3 to timer interval/alpha step (<=64: interval=arg ms and step=16; >64: interval=arg/16 ms and step=1), starts screen_transition_begin@0x439da0 mode 4, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 polls interval_timer_poll_elapsed_steps@0x44d080 and calls screen_transition_tick@0x43a7a0; mode 4 draws source then target with progress alpha and commits target at 0x100. With system:EffectSkipOnClick enabled, logical action 4 is consumed and delta 0x10000000 forces that endpoint. If fast-forward was already set at dispatch, the handler calls screen_transition_finalize@0x4399c0 for the target directly; this is not post-transition re-entry. Thus ROOM argument 10 is about 160 ms and argument 30 about 480 ms. ROOM sites: 0x12f,0x7c6,0x856 use (1,2,10); 0x8dc uses (1,2,30). /v2 annotations corrected 2026-07-29.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x25`; scope=SYS3087 handler. op_0x25@0x4092c0 arms transition mode 4, from the source to the target, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
 The handler uses an alpha step of 16 and timer interval=argument when argument <=64. Above 64 it uses step=1 and interval=argument/16. The main loop polls that timer and does not resume ordinary script execution until the target endpoint is presented. An already-active ADV fast-forward channel publishes the target without starting the service; with system:EffectSkipOnClick enabled, logical action 4 forces an in-progress service to the same endpoint. ROOM uses (1,2,10) for button/character entry and exit fades and (1,2,30) for the final fade before returning to TITLE. The port captures retained-frame snapshots whenever op 0x20c presents to a selected offscreen render target, then reproduces the blocking and forced-endpoint lifecycle in the interactive host.
 
@@ -2797,14 +3018,19 @@ SYS4433 maps selector 0..4 to native pattern modes 4..8. Modes 4/5 divide the ac
 
 SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements modes 8/9 as staggered equal-width strips revealed from the left/right and modes 10/11 as staggered equal-height strips revealed from the top/bottom. Each strip starts one timer step after its predecessor; completion takes `(divisions - 1 + strip thickness)` timer steps. Selector 4 reaches the worker's invalid-mode error for mode 12 (SetLineFade: タイプが不正です), and a selector outside 0..4 is traced (ComEfBl2) by the handler; either way nothing starts, and the port skips with the trace, as it does for a division count the screen does not divide (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests'). ADV fast-forward or a nonpositive division count publishes the target endpoint immediately. Kamidori has 192 calls across 47 scripts; every call targets surface 2 with 64 divisions, uses a 10 or 15 ms interval, and selects one of modes 8..11. This is proven for SYS4433 only.
 
-### 0x2a `legacy-transition-black-scratch` (u00418E60, argc 4)
+### 0x2a `shake-surface` (u00418E60, argc 4)
 - **observed by:** maidinbunny (SYS3087)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
 - **semantic status:** investigated
-- **summary:** (surface_slot)(duration_ms)(parameter)(style) — start a blocking legacy screen transition in mode 5 + style; style must be 0-2, otherwise a script error. Under DRAWMODE=1 the begin creates scratch surface 0x20 and fills it black. With fast-forward set at dispatch it finalizes on the surface instead. No game the port supports calls it, and the port has no handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
+- **summary:** (surface)(interval)(count)(kind) - show a surface shaken: count + 1 pictures of it, moved a little each time, an interval of milliseconds apart.
 - **operand access:** `1` read · `2` read · `3` read · `4` read
-- **grounding:** source=investigation, confidence=med
-- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x2a`; scope=Himegari SYS4422. Ghidra SYS4433 (Kamidori): dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus.
+- **control (port handler):** waits may; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **depends on:** 0x20c, 0x20d
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x2a`; scope=SYS3087 handler. op_0x2a@0x4094a0 arms transition mode 5 + kind with operand 3 as its count and sets wait bit 8; transition_step@0x418f30 draws the moves.
+- **evidence:** method=native-re; confidence=med; profiles=kamidori; revisions=SYS4433; artifact=`Kamidori AGE.EXE Ghidra /kamidori/4.33G and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x2a`; scope=SYS4433 handler. dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus. Under DRAWMODE=1 the begin creates scratch surface 0x20 and fills it black.
+
+Kind 0 moves it up and down, 1 left and right, and 2 both; any other value is refused with a trace. The last picture is the surface in its place. While messages are skipped only that one is shown. On a build whose screen is not a surface the port stops at it with a compatibility failure.
 
 ### 0x2b `reveal-surface-in-tiles` (u00418F30, argc 5)
 - **observed by:** amayui (SYS4450)
@@ -3112,7 +3338,7 @@ The worker clips the paired source and destination rectangles against both surfa
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x223, 0x1c7, 0x1cc
-- **depended on by:** 0x21, 0x22, 0x23, 0x24, 0x25, 0x20d, 0x223
+- **depended on by:** 0x21, 0x22, 0x23, 0x24, 0x25, 0x2a, 0x20d, 0x223
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x20c`; scope=Himegari SYS4422. Ghidra /v2: dispatch table FUN_00413860 param_1[0x26e9f]=gfx_op_0x20c_present_frame; 0x26e9f-0x26c93=0x20c. The handler calls gfx_render_frame@0x4820b0, which begins a D3D scene, consumes queued surface commands, draws all visible retained objects, ends the scene, and presents the backbuffer without calling d3d_clear_render_target_black; opcode 0x20e is the separate clear. Refined 2026-07-30.
 
 Native handler gfx_op_0x20c_present_frame -> gfx_render_frame @0x4820b0. This is an explicit retained-state publication boundary, not a continuously visible object-store mutation. The renderer does not clear its selected target: opcode 0x20e owns explicit black clearing, so full-frame publication preserves preceding target pixels beneath its redraw. The read/message-skip branch resets the animation service then presents; the port publishes and snaps pending 0x223 state here. Normal playback branches to 0x21c, which owns repeated render/wait/resume. Headless hosts remain non-blocking.
@@ -3126,7 +3352,7 @@ Native handler gfx_op_0x20c_present_frame -> gfx_render_frame @0x4820b0. This is
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x20c, 0x1c7, 0x1cc
-- **depended on by:** 0x21, 0x22, 0x23, 0x24, 0x25
+- **depended on by:** 0x21, 0x22, 0x23, 0x24, 0x25, 0x2a
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x20d`; scope=Himegari SYS4422. Ghidra /v2: op_0x20d_select_render_target@0x422e10 passes operand 1 and retained-gfx owner ctx+0x46614 to retained_gfx_select_render_target@0x479660. Its D3D calls resolve texture level 0 or backbuffer 0, then invoke device vtable +0x94 SetRenderTarget and store selected slot at owner+0xb530. DATA1: 113 calls in 24 scripts.
 
 For slots below 1000 the native worker obtains that surface's level-0 D3D texture surface and calls IDirect3DDevice9::SetRenderTarget(0,...). The >=1000 path obtains backbuffer 0 and records current target -1. Himegari commonly follows a freshly created blank surface selection with 0x20e before drawing into it. The test is unsigned (/v2 retained_gfx_select_render_target@0x479660: CMP 0x3e7; JA), so slot -1, which both games' retail scripts pass, selects the backbuffer too, as in the port (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests').
@@ -4645,6 +4871,19 @@ AGE 4.82J on; read in 4.85Q, the first build whose scripts run it. Only a made d
 
 ## input
 
+### 0x7e `set-cursor-shown` (u0041AEA0, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (shown) - whether the pointer shows over the game in full screen; a window always shows it.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x7e`; scope=SYS3087 handler. op_0x7e_handler@0x40ca20 keeps 1 or -1 at ctx+0x6bb18 and in full screen sends the window message 0x1400, whose branch (0x421f66) calls ShowCursor until the pointer is in that state. The menu and dialog code tests the value for below 0.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x7e`; scope=SYS4422 handler, read 2026-12-25. 0x41ece0 is the same code: ctx+0xa0d0c and message 0x1400. No SYS4 game's scripts run it.
+
+While one of the engine's menus or dialogs is open the pointer shows whatever the choice, and a change of screen mode applies it. No reset clears it.
+
 ### 0x86 `set-cursor-resource` (u0041B210, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -4783,6 +5022,7 @@ op 0x90 (u0041BEB0, argc 7): `0x90 x y w h tgt_a tgt_b tgt_c`. Kelebek left it "
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xcc`; scope=Himegari SYS4422. Ghidra /v2: op_0xcc_register_mouse_callback@0x420f70 stores operand 2 as the callback PC at ctx+0x5f684 and the current frame_script_resource_id as its owner at ctx+0x5f6ac, then arms operand 1 as the poll interval of the timer at ctx+0x5f320. Only ops 0xcc/0xcd and scene_context_init_reset@0x40b3b0 (owner -1) touch these fields. 36 Himegari scripts register a callback, all with interval 0x32. Op 0xcd performs the timed dispatch.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xcc`; scope=SYS3087 handler. op_0xcc@0x40f3e0 keeps the interval at ctx+0xba70, the target at +0xbaec and the time at +0xb970. No owner is kept.
 
 The registration is engine-wide (target +0x5f684, owner mouse_callback_owner_script_id +0x5f6ac, interval timer +0x5f320), not per frame: a registration from any frame replaces the earlier one, and op 0xcd in another script raises the Depth error. Root reload clears the owner but keeps the target.
 
@@ -4794,6 +5034,7 @@ The registration is engine-wide (target +0x5f684, owner mouse_callback_owner_scr
 - **control (port handler):** waits never; leaves falls, jumps
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xcd`; scope=Himegari SYS4422. Ghidra /v2: op_0xcd_dispatch_mouse_callback@0x417e10 sets frame_instruction_word_count 1, compares timeGetTime minus ctx+0x5f334 against the interval at ctx+0x5f338 (or run-state 0x8000000), stores the new time, pushes the following PC, pops it again for target -1, compares frame_script_resource_id with ctx+0x5f6ac and throws the 0x570424 Depth message on a mismatch, and otherwise jumps to the registered callback target. It writes no operand, so the upstream get-input-type label was incorrect.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xcd`; scope=SYS3087 handler. op_0xcd@0x40f430 is 4.24J's without the owner check: another script's registration jumps to the same offset of the running script. The port raises the Depth error there; no script that works does it.
 
 Once due, the handler restarts the timer and pushes the following pc; a -1 target pops it again. When the running script is not the registrant it throws flags 0x10007 "Depth が不正です <running> != <owner>" with that return pc still pushed. Its recorded length is 1, so 無視 resumes at the successor, whose ret then pops the stale return pc; 再試行 re-runs it, which is not due again until the interval passes.
 
@@ -4806,6 +5047,20 @@ Once due, the handler restarts the timer and pushes the following pc; a -1 targe
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xfb`; scope=Himegari SYS4422. Ghidra /v2: op_0xfb_register_joy_callback@0x421270 bounds-checks operand 1 to 0..31 and stores operand 2 in the current script frame's 33-entry callback table. Ops 0xff/0x100 poll and dispatch this table; HISTORY.BIN and HIDEWIN.BIN register indices 0..10.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xfb`; scope=SYS3087 handler. op_0xfb@0x40fe50 keeps one table for the engine (ctx+0x6bb54, 33 entries, cleared by op 0x9), not one per frame. The port keeps one per frame: a script registers its own before it polls. An index outside 0 to 31 ends the program with a box.
+
+### 0xfd `set-action-key` (u0041E2D0, argc 2)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (action)(scan code) - give an action its key, a DirectInput scan code, in place of the one it had.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xfd`; scope=SYS3087 handler. op_0xfd_handler@0x410280 writes operand 2 to the input object's table at +0x54 + action * 4, which 0x41d210 polls; outside 0 to 31 it shows its box and throws 2.
+- **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xfd`; scope=SYS4422 handler, read 2026-12-25. 0x421300 takes the action's old key (ctx+0x818 + action * 4) out of the virtual-key map at -1, stores the new one and maps it; an action of 32 or more throws script error 0x10005. No SYS4 game's scripts run it.
+
+Seven actions have a key from the start: up, right, down, left, Enter, Space and Backspace. In AGE 0.87D each action has this one key, and two actions can share it. In 4.24J a key has one action, the old key then has none, and op 0x10c adds more keys to an action. An action outside 0 to 31 is an error.
 
 ### 0xfe `set-input-action-count` (u0041E360, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -4825,15 +5080,18 @@ Once due, the handler restarts the timer and pushes the following pc; a -1 targe
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xff`; scope=Himegari SYS4422. Ghidra /v2: op_0xff_poll_joy_callback_input@0x416eb0 clears the pending input mask, fills it through input_poll_action_mask@0x4608b0, resets EngineCtx+0x6da6c input_callback_scan_index, and copies input_action_count to +0x6da70. The poller combines configured keyboard, mouse-action, and joystick bits; the joystick button-slot loop uses input_action_count, while op 0x100 applies the final action scan bound. input_poll_mouse_action_bits@0x460240 maps VK_LBUTTON/VK_RBUTTON through mouse_button_action_map and adds 4; initialization leaves both slots zero, so left defaults to action 4, while SYSTEM4 op 0x10b remaps right to action 7.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xff`; scope=SYS3087 handler. op_0xff@0x4108e0 asks DirectInput for each action's key (0x41d210) and the joystick for its axes and buttons (0x41d390); no mouse button makes an action (InputRules.KeyPerAction).
 
 ### 0x100 `dispatch-joy-callbacks` (u00415A60, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** Dispatch each set logical action below the configured count, or callback slot count when no action is held.
+- **summary:** Dispatch each set logical action below the configured count, or callback slot count when no action is held. A set action with no callback ends the scan.
 - **control (port handler):** waits never; leaves falls, jumps
 - **grounding:** source=investigation, confidence=high
-- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x100`; scope=Himegari SYS4422. Ghidra /v2: op_0x100_dispatch_joy_callbacks@0x416f00 scans the bitmask captured by op 0xff from EngineCtx+0x6da6c up to but excluding EngineCtx+0x814 input_action_count. Each set action resumes at op 0x100 so simultaneous bits continue dispatching. If the mask is empty, it dispatches callback table slot input_action_count and resumes after op 0x100. Callback targets come from the current frame's table populated by op 0xfb; SYSTEM4's count 10 therefore makes slot 10 the native no-input/release callback rather than an eleventh action bit.
+- **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x100`; scope=Himegari SYS4422. Ghidra /v2: op_0x100_dispatch_joy_callbacks@0x416f00 scans the bitmask captured by op 0xff from EngineCtx+0x6da6c up to but excluding EngineCtx+0x814 input_action_count. Each set action resumes at op 0x100 so simultaneous bits continue dispatching. For a set action whose slot is -1 the handler pops the pc it pushed and returns with length 1, so the set actions above it are not dispatched. If the mask is empty, it dispatches callback table slot input_action_count and resumes after op 0x100. Callback targets come from the current frame's table populated by op 0xfb; SYSTEM4's count 10 therefore makes slot 10 the native no-input/release callback rather than an eleventh action bit.
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x100`; scope=SYS3087 handler. op_0x100@0x410960 does the same with the engine-wide table: a set action whose target is -1 pops the pushed pc and goes to the next instruction.
+- **evidence:** method=native-re; confidence=high; profiles=labyrinth; revisions=SYS4485; artifact=`天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q`; site=`vm-map/opcodes.toml opcode 0x100`; scope=SYS4485 handler. op_0x100_handler@0x454cd0 does the same.
 
 ### 0x101 `reset-message-skip-input` (u00415BF0, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -5421,59 +5679,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x7`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0xa `u00424170` (u00424170, argc 2)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xa`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xb `u00418090` (u00418090, argc 11)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xb`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xc `u004149E0` (u004149E0, argc 0)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xc`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xd `u004181A0` (u004181A0, argc 4)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xd`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xe `u00418200` (u00418200, argc 12)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xe`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xf `u00418300` (u00418300, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xf`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x10 `u00414A00` (u00414A00, argc 4)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5481,33 +5686,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x10`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x11 `u00418330` (u00418330, argc 9)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x11`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x12 `u004183F0` (u004183F0, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x12`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x13 `u00418420` (u00418420, argc 4)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` write · `3` write · `4` write
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x13`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x14 `u00414A20` (u00414A20, argc 0)
 - **observed by:** none in recorded corpora
@@ -5540,33 +5718,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x17`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1e `u004185B0` (u004185B0, argc 8)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1f `u00418690` (u00418690, argc 12)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1f`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x20 `u004187C0` (u004187C0, argc 6)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x20`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x2c `u00419010` (u00419010, argc 5)
 - **observed by:** none in recorded corpora
@@ -5699,14 +5850,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x6b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x6d `u00416960` (u00416960, argc 0)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x6d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x7d `u0041AE00` (u0041AE00, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5714,15 +5857,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x7d`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x7e `u0041AEA0` (u0041AEA0, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x7e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x81 `u0041AF30` (u0041AF30, argc 1)
 - **observed by:** none in recorded corpora
@@ -5765,33 +5899,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **operand access:** `1` read
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8e`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xaa `u0041C270` (u0041C270, argc 2)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xaa`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xab `u0041C330` (u0041C330, argc 2)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xab`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xac `u0041C3E0` (u0041C3E0, argc 9)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` read · `3` write · `4` write · `5` write · `6` write · `7` write · `8` write · `9` write
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xac`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0xaf `u00415480` (u00415480, argc 0)
 - **observed by:** none in recorded corpora
@@ -5941,15 +6048,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xfc`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xfd `u0041E2D0` (u0041E2D0, argc 2)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xfd`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x13b `u0041F440` (u0041F440, argc 7)
 - **observed by:** none in recorded corpora

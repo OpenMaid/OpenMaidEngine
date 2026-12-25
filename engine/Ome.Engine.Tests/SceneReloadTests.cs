@@ -48,6 +48,8 @@ public class SceneReloadTests
             // The callback scripts running (CALLBACK_SETTING.BIN and the like), counted around each call: none runs at
             // a reload.
             "_callbackScriptsRunning",
+            // Op 0x4's frame, from its handler to the loop that runs it next: no op 0x9 comes between.
+            "_replacementFrame",
             // The handler table, and which operands the ABI reads as floats.
             "_handlers", "_floatOperands",
             // A wait's flags, set and cleared within the wait; no wait runs at a reload.

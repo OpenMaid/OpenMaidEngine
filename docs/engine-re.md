@@ -4351,9 +4351,9 @@ SHA-256 is `4147af32d7545d035a52ead5c5c437ee5213c5d3b6e9aa072c0d5c054b5c9979`. I
 `0x400000`, not packed: `tools/frida/dump_engine.py --from-file` lays its sections out as the image the Python tools read,
 and nothing is run. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145 opcode handlers and the
 helpers below are named). `tools/operand_access.py` pins its dispatch and its seven accessors, and derives every operand
-contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port recognizes the game and runs
-nothing of it yet: the build is `EngineBuilds.Age087D`, and the design
-`superpowers/specs/2026-12-25-sys3-design.md`. The file formats are in `sys4-format-notes.md`, "SYS3 catalogs and scripts".
+contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port runs the game as far as its title:
+the build is `EngineBuilds.Age087D`, and the design `superpowers/specs/2026-12-25-sys3-design.md`, whose §13 has what was
+compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 catalogs and scripts".
 
 **The interpreter.**
 
@@ -4364,8 +4364,36 @@ nothing of it yet: the build is `EngineBuilds.Age087D`, and the design
   loads one.
 - The six global banks' sizes are at `+0xa9c`, their addresses at `+0xab4`, and a second set's at `+0xacc`. Op `0x6d` exchanges
   the two sets of addresses. The scripts do it around saving and loading `SAVEX.DAT`.
+- Op `0x4` (`0x4073c0`) loads a script into the current frame, in place of the one there, so its `exit` returns to that one's
+  caller. The title and the scenes go from one to the next with it.
+- Op `0x9` (`0x407ee0`) stops the music, clears all 40 frames, both sets of banks and the run-state, drops the presses that
+  wait, clears the callback table and `+0x18c0` (what op `0x130` reads), and loads script 0. The surfaces keep their pixels.
 - `engine_main_loop@0x405fa0` has no frame clock. While no wait bit is set at `+0x78e50` it dispatches one instruction per pass,
   and it looks at window messages when a pass counter meets a mask: `0x10` in full screen, 4 in a window.
+- The bits of `+0x78e50` are looked at in this order. A bit that is set is served, and the loop comes round again; below
+  `0x8000000`, nothing is served while that one is set.
+
+  | Bit | Waits for | Set by |
+  |---|---|---|
+  | `0x400000` | the menu window of full screen (dialog 4) to close, whose messages it serves | `menu_window_open@0x404180`, together with `0x1000000`; `0x404360` clears both |
+  | `0x1000000` | the program to be active again, or that menu window to close | the window procedure |
+  | `0x4000000` | a press of any action, then the frame's callback at `ctx+0x6c1bc` | action 5 in a text wait or a choice, which first runs the frame's callback at `ctx+0x6c11c` |
+  | `0x40000000` | nothing: draws the wait indicator's next picture | op `0x72` |
+  | `0x8` | a transition's next step | ops `0x21` to `0x25`, `0x2a`, `0x2e` |
+  | `0x10`, `0x80`, `0x100` | an effect's next step | op `0x26`; ops `0x2b`, `0x2f` and `0x30`; op `0x2c` |
+  | `0x8000000` | nothing: the player skips. Each pass asks for action 6 and clears the bit once it is not held, then runs an instruction | a text wait, a text reveal |
+  | `0x20000000` | a text to come out | ops `0x6e` and `0x7d` |
+  | `0x80000000` | action 4 or 6 | op `0x72` |
+  | `0x1` | a sleep | op `0xc8`, which does nothing while the player skips |
+  | `0x20` | a time after a mark | op `0xd2` |
+  | `0x40` | the next entry of a timed sequence | op `0xd5` |
+  | `0x10000000`, `0x800000` | a choice | ops `0x8e` and `0x92` |
+
+- A timed sequence (ops `0xd3` to `0xd5`) is 4.24J's, except for its poll. Each pass asks which actions are **held** (`0x41d210`,
+  `0x41d390`), where SYS4 takes the presses that wait, and the start drops no presses. So a key that is already down ends
+  a sequence at once. A left click made while it is under way ends it too, since the window procedure keeps it for the next
+  poll; the right button does nothing (driven on both 2026-12-25). The loop spins until less than 50 ms are left and sleeps the rest. No
+  owner is kept. While the player skips the sequence is not served at all.
 - `catalog_open_file@0x41b6c0` opens a file by catalog id: a loose file of that name first, then the archive. A record at
   offset `0xffffffff` with no loose file opens the archive at its start with size 0, so the script loader's magic check
   fails.
@@ -4392,7 +4420,9 @@ key colour is the green mask of its format (`surface_set_color_key@0x4157d0`), p
 | `0x20` | `surface_fill_rect@0x418aa0` | surface, x, y, width, height, colour |
 
 The blend workers have a path for 16-bit surfaces, through tables, and one for deeper ones. `surface_blend_color_rect`
-copies key pixels unblended. A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
+copies key pixels unblended. `surface_blend_two_rects` reads its second source at the destination's place; where that
+source is the destination itself, it reads the surface's first byte for every pixel, a flat grey (no script does this).
+A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
 surface 1 (a fill for a fade in, the source for the others) and presents it, with slot 32 as scratch;
 `transition_step@0x418f30` draws each step and leaves the last picture in surface 1. While bit `0x8000000` (skipping) is set,
 ops `0x22`, `0x23`, `0x25` and `0x2a` copy the end to surfaces 0 and 1 instead.
@@ -4433,9 +4463,14 @@ one again, or stops when there is none.
 - Op `0xff` polls the keys that are down. The title looks every 100 ms, so it misses a shorter press.
 - The title takes no mouse. There is no mouse wheel and no Auto mode.
 
-**Saves.** Ops `0xaa` and `0xab` take a catalog file id and use version 1.0: six dwords and the six banks whole, no script
-frames. `game_state_save@0x405410` can also write version 1.10, with the frames, and no opcode asks for it. The files are
-written beside the executable. Op `0xac` reads a save's date and one value from its header.
+- Op `0x7e` (`0x40ca20`) shows or hides the pointer, in full screen only: it keeps 1 or −1 at `ctx+0x6bb18` and sends the
+  window message `0x1400` (`0x421f66`).
+
+**Saves.** Ops `0xaa` and `0xab` take a catalog file id and use version 1.0: six dwords and the six banks whole, no
+script frames. The banks go out as they lie in memory, so a pointer cell holds an address of the process that wrote
+it and means nothing to the next run. `game_state_save@0x405410` can also write version 1.10, with the frames, and no
+opcode asks for it. The files are written beside the executable. Op `0xac` reads a save's date and one value from its
+header.
 
 **Settings** are registry values under `HKCU\Software\Eushully\めいどいんばに～`. `0x41dba0` sets the defaults, `0x41de70` loads them
 at start, and `0x41e490` writes fifteen when the program ends, in this order:
@@ -4467,7 +4502,44 @@ no reference picture there (a driven run, 2026-12-25).
 - The window procedure `0x4216d0` sets run-state `0x1000000` (`ctx+0x78e50`) when another program becomes active
   (`WM_ACTIVATEAPP`), and the main loop then only waits for messages. So the scripts stop in the background;
   SYS4 goes on there and only stops reading input.
+- It takes the mouse as follows, and nothing else in the engine reads the buttons:
+  - The left button going down puts action 4 in the trigger mask (`ctx+0x78e54`) while run-state has one of `0x94800040` (a
+    text wait, a choice, the press that `0x4000000` waits for, a timed sequence) or `ctx+0x78e80` is set, which ops `0x91`,
+    `0x92` and `0xd5` do for as long as their menu or sequence is under way, callbacks included. Any other time the click is
+    lost. No suppressor waits for the release, as SYS4's does.
+  - The right button, while run-state has one of `0x94800000` (so not in a sequence), does what `RMouseEvent`
+    (`ctx+0xa74`) says: 0 makes action 5, 1 makes action 6 until the button is up (`ctx+0x78e60`), and 2 opens the settings
+    as a popup menu at the pointer.
+  - The pointer moving at a choice (`0x10000000`) or a hotspot menu (`0x800000`) keeps what lies under it at
+    `ctx+0x6c264`.
+- In full screen, Alt or the pointer in the top five lines opens the menu window. `menu_window_open@0x404180` keeps surfaces
+  0 and 1 in 30 and 31 meanwhile, and `0x404360` puts them back.
+- ESC closes, after the question below, and F1 writes a screenshot of surface 0.
 - Closing asks first: the 終了 dialog, with a cancel button.
+
+### 0.87D's shared opcodes against the port (2026-12-25)
+
+In place of a revision diff, each opcode the port already had is read in this image against the port's handler (the
+design's §6). These are the ones the boot reaches, up to the title. The text opcodes (`0x6e` to `0x79`) are read with the
+first pages, and the rest after them.
+
+| Opcodes | Disposition |
+|---|---|
+| `0x2`, `0x3`, `0x5`, `0x8c`, `0x8f`, `0xa0`; `0x50` to `0x5f`, `0x64` | the same in practice |
+| `0x9` | the same in practice. Native drops a picture transition under way with its run-state, so the port keeps that with the scene |
+| `0x21`, `0x22`, `0x24`, `0x25` | a build rule (`GfxRules.ScreenIsSurface`): they draw into the surfaces and leave their last picture there |
+| `0xb4`, `0xb5`, `0xb6`, `0xba` | the same in practice, for the DirectSound player, the default. waveOut has one device, so there a new effect cuts the one before; the port mixes |
+| `0xb7`, `0xb8`, `0xb9` | the same rules for the kept track and track 0. What a track is comes with the CD audio |
+| `0xc8` | the same in practice. It has no branch for a sleep under 10 ms |
+| `0xcc`, `0xcd` | the same in practice. It checks no owner, where the port raises the Depth error; native would jump to that offset of the wrong script |
+| `0xd3`, `0xd4` | the same in practice. Past `0x8000` entries native shows a box and ends |
+| `0xd5` | a build rule (`InputRules.SequencesPollHeldInput`), and two corrections for every build: a trigger in a long pause aborts at once, and an entry due within 50 ms still runs |
+| `0xfb` | the same in practice. The table is the engine's and not the frame's, and a script registers its own before it polls |
+| `0xfd`, `0xfe`, `0xff`, `0x107` | a build rule (`InputRules.KeyPerAction`) |
+| `0x100` | a correction for every build: a held action with no callback ends the scan |
+| `0x101`, `0x130` | the same in practice |
+
+The corrections were read in 4.24J and in the newest build, 4.85Q, too, and those two do the same.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -11160,6 +11232,8 @@ poll/dispatch ops `0xff` and `0x100`. These calls are effectful engine configura
   throws script error `0x10005` for an invalid count. SYSTEM4 sets 10, so callback dispatch scans actions
   0 through 9. If the polled mask is empty, `op_0x100_dispatch_joy_callbacks@0x416f00` instead invokes
   callback slot 10 and resumes after itself; that slot is the native no-input/release path, not action 10.
+  A set action whose slot is -1 ends the scan: the handler pops the pc it pushed and goes on after itself, so set
+  actions above that one do not dispatch in this poll.
 - `op_0x107_map_joystick_button@0x421550` writes physical joystick button numbers into the 32-entry
   EngineCtx `+0x89c` table. Joystick axes directly emit actions 0=up, 1=right, 2=down, 3=left; table slot
   N emits action N+4. SYSTEM4 maps physical buttons 0,3,2,1,6,7 to actions 4 through 9.
@@ -11234,7 +11308,8 @@ trigger, so a click made while nothing polls is still there for the next poll.
   view. Both games set `REDRAWTEXTONKEY` 0, so it never runs.
 - `timed_callback_sequence_tick@0x408170`, the op-`0xd5` sequence (run-state `0x40`), polls on every tick. Any
   trigger moves the frame to the abort pc (op `0xd5`'s operand, recorded at cursor 0) and clears `0x40`; the cursor
-  stays. With no abort pc (-1) the trigger is dropped. 16 of Himegari's 17 sequences pass -1 (SHOWGROW passes
+  stays. The tick then looks at the entry all the same: one due within 50 ms still runs, and its callback returns to
+  the abort pc. With no abort pc (-1) the trigger is dropped. 16 of Himegari's 17 sequences pass -1 (SHOWGROW passes
   `label_9db`), and 14 of Kamidori's 15 (one passes `0x87e`).
 - Not modelled by the port, being unreachable: `input_hotspot_wait_poll` (run-state `0x800000`) and
   `adv_input_dispatch_callbacks` (`0x10000000`). Their ops (`0x91`, `0x92`, `0x95`, `0x96`) occur in neither game's

@@ -71,11 +71,13 @@ STEP_TOKENS = {
     "StepResult.Next": "falls",
     "StepResult.Jump(": "jumps",
     "StepResult.FrameReturn": "ends",
+    "StepResult.FrameReplaced": "ends",
     "StepResult.RootReload": "ends",
     "StepResult.HotspotReturn": "ends",
 }
 THROW_TOKENS = {
     "new RootReloadRequestedException(": "ends",
+    "new FrameReplacedException(": "ends",
     "new ProcessExitRequestedException(": "ends",
 }
 # The save native's entry points (VirtualMachine.Persistence.cs), each read: the numbered save's capture, a load's

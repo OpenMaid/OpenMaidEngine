@@ -45,7 +45,7 @@ public class OpcodeFlowTests
         Assert.True(Named("load-numbered-slot-and-resume").Leaves.HasFlag(OpcodeLeaves.Loads));
         Assert.True(Named("continue-save-load-stack-restore").Leaves.HasFlag(OpcodeLeaves.Restores));
         // An opcode the port does not implement has none.
-        Assert.True(Catalog.TryGetDefinition(0x4, out OpcodeDefinition unimplemented));
+        Assert.True(Catalog.TryGetDefinition(0x10, out OpcodeDefinition unimplemented));
         Assert.Equal((null, OpcodeLeaves.None), (unimplemented.Waits, unimplemented.Leaves));
     }
 

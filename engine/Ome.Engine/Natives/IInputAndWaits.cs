@@ -113,6 +113,9 @@ public interface IInputAndWaits
     void MosaicSurfaces(
         GfxState gfx, int sourceSurface, int targetSurface, long intervalMilliseconds,
         bool forceEndpoint = false) { }
+    // Ops 0x21 to 0x25 and 0x2a where the screen is a surface: block while the graphics native's picture transition runs
+    // its levels, one each interval. A stand-in with no clock leaves them to the interpreter, which then finishes it.
+    void WaitForPictureTransition(long intervalMilliseconds) { }
 
     // ---- text and input waits ----
 
@@ -166,7 +169,7 @@ public interface IInputAndWaits
     long InputClockMilliseconds => Environment.TickCount64;
     int JoystickButtonCount => 0;
 
-    // ---- the AGE cursor (ops 0x86, 0x87, 0x10a and 0x1c9) ----
+    // ---- the AGE cursor (ops 0x7e, 0x86, 0x87, 0x10a and 0x1c9) ----
 
     void SetCursorResource(long resourceId) { }
     void ClearCursorResource() { }
@@ -176,4 +179,7 @@ public interface IInputAndWaits
     /// sets or clears the cursor.</summary>
     void SetDrawnCursor(long resourceId, int hotspotX, int hotspotY) { }
     void WarpCursor(int virtualX, int virtualY) { }
+
+    /// <summary>Op 0x7e: whether the pointer shows over the game in full screen.</summary>
+    void SetCursorShown(bool shown) { }
 }

@@ -506,8 +506,8 @@ public static class EngineBuilds
                 PublisherGrowsGlyphCells: false,
                 // 0x41bb70 makes a height that is a multiple of ten a pixel taller (0x41bbac).
                 FontSizes: FontSizeRule.TensGainOne),
-            // No retained objects: its opcodes end at 0x131, so nothing reads these.
-            Gfx: new GfxRules(UnboundObjectReadsAbsent: false),
+            // No retained objects: its opcodes end at 0x131, so nothing reads the rules about them.
+            Gfx: new GfxRules(UnboundObjectReadsAbsent: false, ScreenIsSurface: true, BitmapPictures: true),
             // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
             // channel n at n + 1 of its eleven (0x40e460, 0x420510). No voices (its sounds are effects and the CD), and
             // no ops 0xbf to 0xc3, whose rules nothing reads.
@@ -529,9 +529,10 @@ public static class EngineBuilds
             Saves: SaveRules.BanksOnly("087D"),
             // No AGERC.DLL: the menu bar and the dialogs are its own, and the shell's rules do not describe them yet.
             Shell: new ShellRules(AutoMessagePage: false),
-            // The joystick is DirectInput's: its x and y axes make the directions, and no hat is read (0x41d390,
-            // 0x41d4a0). It reads no wheel.
-            Input: InputRules.AxesOnly,
+            // Op 0xfd gives each action its key, and op 0xff asks DirectInput for them (0x41d210). The joystick is
+            // DirectInput's too: its x and y axes make the directions, and no hat is read (0x41d390, 0x41d4a0). It reads
+            // no wheel. Its timed sequences poll the held keys (0x405fa0).
+            Input: new InputRules(KeyPerAction: true, SequencesPollHeldInput: true),
             // No Auto: it has no such mode, key or opcode.
             Auto: AutoRules.ZeroOnly));
 

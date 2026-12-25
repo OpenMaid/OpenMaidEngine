@@ -59,12 +59,12 @@ public class OpcodeHandlerTableTests
     [Fact]
     public void AnOpcodeWithoutAHandlerHaltsWithADiagnostic()
     {
-        // 0x4 is in the catalog and has no handler.
-        Assert.True(Catalog.TryGetDefinition(0x4, out _));
-        Assert.False(VirtualMachine.Implements(Catalog, 0x4));
+        // 0x10 is in the catalog and has no handler.
+        Assert.True(Catalog.TryGetDefinition(0x10, out _));
+        Assert.False(VirtualMachine.Implements(Catalog, 0x10));
         Script script = ScriptAssembler.Assemble(Catalog, "UNSUPPORTED.BIN", new[]
         {
-            (0x4, Enumerable.Repeat(new Operand(0, 0), Catalog.Argc(0x4)).ToArray()),
+            (0x10, Enumerable.Repeat(new Operand(0, 0), Catalog.Argc(0x10)).ToArray()),
             (0x2, Array.Empty<Operand>()),
         }, Array.Empty<string>());
         var vm = new VirtualMachine(script, Catalog, new RecordingWaits());
@@ -72,6 +72,6 @@ public class OpcodeHandlerTableTests
         vm.Run();
 
         Assert.NotNull(vm.CompatibilityFailure);
-        Assert.Equal(0x4, vm.CompatibilityFailure!.Opcode);
+        Assert.Equal(0x10, vm.CompatibilityFailure!.Opcode);
     }
 }

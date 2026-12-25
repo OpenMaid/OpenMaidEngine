@@ -150,4 +150,33 @@ public class InputBindingTests
         Assert.Equal(1, vm.Globals.GetValueOrDefault(0x701));
         Assert.Equal(1, vm.Globals.GetValueOrDefault(0x702));
     }
+
+    // Native pops the return pc it pushed for the callback and goes on after op 0x100 (4.24J @0x416f00).
+    [Fact]
+    public void AHeldActionWithoutACallbackEndsTheScan()
+    {
+        var script = ScriptAssembler.Assemble(Table, "INPUT_GAP", new List<(int, Operand[])>
+        {
+            (0xfe, new[] { I(3) }),               // offsets 0..2
+            (0xfb, new[] { I(0), I(16) }),        // offsets 3..7
+            (0xfb, new[] { I(2), I(22) }),        // offsets 8..12; action 1 keeps -1
+            (0xff, Array.Empty<Operand>()),        // offset 13
+            (0x100, Array.Empty<Operand>()),       // offset 14
+            (0x2, Array.Empty<Operand>()),         // offset 15
+            (0x55, new[] { G(0x701), I(1) }),     // offset 16
+            (0x5, Array.Empty<Operand>()),         // offset 21
+            (0x55, new[] { G(0x702), I(1) }),     // offset 22
+            (0x5, Array.Empty<Operand>()),
+        }, Array.Empty<string>());
+        var vm = new VirtualMachine(script, Table, new RecordingWaits());
+        vm.UpdateInputCallbackState(0, true);
+        vm.UpdateInputCallbackState(1, true);
+        vm.UpdateInputCallbackState(2, true);
+
+        vm.Run();
+
+        Assert.Equal(1, vm.Globals.GetValueOrDefault(0x701));
+        Assert.Equal(0, vm.Globals.GetValueOrDefault(0x702));
+        Assert.Equal("exit", vm.HaltReason);
+    }
 }

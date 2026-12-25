@@ -19,4 +19,8 @@ public interface ICursorDevice
 
     /// <summary>Move the pointer to (<paramref name="x"/>, <paramref name="y"/>) of the game's screen.</summary>
     void WarpCursor(int x, int y);
+
+    /// <summary>Whether the pointer shows over the game in full screen (op 0x7e). A window always shows it, and so does
+    /// full screen while the front end has a menu or a dialog open.</summary>
+    void SetCursorShown(bool shown);
 }

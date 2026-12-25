@@ -129,6 +129,15 @@ public sealed partial class VirtualMachine : IInterpreterInput
         return StepResult.Next;
     }
 
+    // 0x7e (shown): whether the pointer shows over the game in full screen. A window always shows it. Native keeps the
+    // choice (0.87D's op_0x7e_handler@0x40ca20, 4.24J's @0x41ece0) and brings the pointer back while a menu or a dialog
+    // of its own is open.
+    private StepResult OpSetCursorShown(Instruction ins, int pc)
+    {
+        _waits.SetCursorShown(Read(ins.Args[0]) != 0);
+        return StepResult.Next;
+    }
+
     // 0xcc (poll interval ms, local target dword offset)
     private StepResult OpRegisterMouseCallback(Instruction ins, int pc)
     {
@@ -176,6 +185,17 @@ public sealed partial class VirtualMachine : IInterpreterInput
         return StepResult.Next;
     }
 
+    // 0xfd (action, DirectInput scan code): the action's key, in place of the one it had
+    private StepResult OpSetActionKey(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        // op_0xfd_handler (4.24J @0x421300) throws SetKey's argument error with flags 0x10005 for an action of 32 or
+        // more, unsigned; 0.87D's (@0x410280) shows its own box and ends the program. No script passes one.
+        if (!InputBindings.SetActionKey(unchecked((int)Read(a[0])), unchecked((int)Read(a[1]))))
+            return YesNoScriptError(BadArgument("SetKey"), pc);
+        return StepResult.Next;
+    }
+
     // 0xfe: actions [0,count), no-input callback at count
     private StepResult OpSetInputActionCount(Instruction ins, int pc)
     {
@@ -215,9 +235,11 @@ public sealed partial class VirtualMachine : IInterpreterInput
         {
             int index = _cur.InputCallbackScanIndex++;
             if ((_cur.PendingInputCallbackMask & (1 << index)) == 0) continue;
+            // A held action without a callback ends the scan: native pops the return pc it pushed and goes on after the
+            // op, so the held actions above it do not dispatch (0.87D @0x410960, 4.24J @0x416f00, 4.85Q @0x454cd0).
             int targetOffset = _cur.InputCallbackTargets[index];
             if (targetOffset < 0 || !_cur.Script.IndexByOffset.TryGetValue(targetOffset, out int target))
-                continue;
+                return StepResult.Next;
             // Resume on op 0x100 so another simultaneously active input can dispatch.
             _cur.CallStack.Add(pc);
             return StepResult.Jump(target);

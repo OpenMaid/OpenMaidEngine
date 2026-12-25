@@ -928,17 +928,21 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
     a file, 14 of those scripts. The engine is pinned in `ENGINES` from its file, and every operand contract is derived.
-    The build `Age087D` states its own rules; writes are off. The archive is in `../extracted-maidinbunny/`.
-  - **32 opcodes have no handler, at 59,388 sites:** `0x11` (34,031, in 289 scripts), `0xb` (8,548, in 217), `0xa` (7,073,
-    in 793), `0x1f` (5,309, in 182), `0xe` (1,988, in 122), `0xd` (637), `0x12` (283), `0x20` (218), `0xc` (172), `0x6d`
-    (166), `0x1e` (139), `0x66` (134), `0x8d` and `0xab` (118 each), `0xf` (92), `0xaa` (84), `0xac` (73), `0x2a` (53), `0x8e`
-    (46), `0xd1` and `0xd2` (23 each), `0x4` (19), `0x23` (13), `0x68` and `0xfd` (8 each), `0x6a` (6), and `0x13`, `0x7e` and `0xbb`
-    to `0xbe` (one each). The spec's §5 says what each does.
+    The build `Age087D` states its own rules. The archive is in `../extracted-maidinbunny/`.
+  - **Milestone 3 is done (2026-12-25):** the port boots to the title through the opening, and both equal native's pictures in
+    every pixel (the spec's §13). The drawing opcodes, ops `0x4`, `0x6d`, `0x7e`, `0xaa` to `0xac` and `0xfd` have handlers, and
+    writes are on for the shared save.
+  - **11 opcodes have no handler:** `0x66` (134 sites), `0x8d` (118), `0x8e` (46), `0xd1` and `0xd2` (23 each), `0x68` (8), `0x6a`
+    (6), and `0xbb` to `0xbe` (one each). The spec's §5 says what each does.
   - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
-    in the install is mounted. It has no scenario yet: the opening's is written when the port can run it.
-  - **Next:** the boot to the title (milestone 3).
-  - **No revision diff:** no build the port has is near enough. The 84 opcodes that have a handler are read one by one
-    against it instead (the spec's §6), those on the boot route first.
+    in the install is mounted. It has no scenario yet: the one for P2 goes to the first page.
+  - **Next:** the first pages of a new game (milestone 4): text in surfaces, waits, choices, the mouse at both
+    (`engine-re.md`, `window_procedure@0x4216d0`: the left button acts as it goes down, `RMouseEvent` says what the right
+    one does, and no suppressor waits for a release), what the player's skipping does to a sleep and a timed sequence, and
+    how a copy that changes size is sampled.
+  - **No revision diff:** no build the port has is near enough. The 84 opcodes that had a handler are read one by one
+    against it instead (the spec's §6). Those up to the title are done (`engine-re.md`, "0.87D's shared opcodes against the
+    port").
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:

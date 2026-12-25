@@ -126,9 +126,12 @@ public sealed partial class Graphics
             frame.ScreenTransition = screen;
         }
         else
+        {
+            if (ScreenIsSurface) LowerScreenSurface(frame.Items);
             LowerObjects(_frameObjects, frame.Items, perf, decisions, sceneEffects: true,
                          walkEnd: WalkEnd(_scene.BackbufferRange.First, _scene.BackbufferRange.Count),
                          drawModels: true);
+        }
         // Native draws the 3D effects in the walk, then steps them (display_scene_effects_step_60hz@0x44f6f0).
         StepSceneEffects(nowMs);
         perf?.RecordCompositeAllocation(PerformanceFrameLog.AllocatedBytes() - allocated);

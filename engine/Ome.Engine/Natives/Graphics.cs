@@ -41,9 +41,11 @@ public sealed partial class Graphics
     /// when none is given.</param>
     /// <param name="pixelArrays">The pool of large pixel arrays (<see cref="PixelArrays"/>); a new one when none is
     /// given.</param>
+    /// <param name="screenIsSurface">The engine build's <c>GfxRules.ScreenIsSurface</c>: scripts draw into surface 0,
+    /// which is the screen, and start-up makes surfaces 0 to 2 in place of the composite ones.</param>
     public Graphics(ResourceMap? resources, FrameClock clock, Sys4LogicalCanvas canvas, TimelineLog? timeline = null,
                     Action<string>? print = null, long decodedImageBudgetBytes = DecodedImageBudgetBytes,
-                    CrtRandom? gameRandom = null, PixelArrayPool? pixelArrays = null)
+                    CrtRandom? gameRandom = null, PixelArrayPool? pixelArrays = null, bool screenIsSurface = false)
     {
         _pixels = new OwnedPixels(pixelArrays ?? new PixelArrayPool());
         GameRandom = gameRandom ?? CrtRandom.FromTickCount();
@@ -56,7 +58,9 @@ public sealed partial class Graphics
         _screenHeight = canvas.Height;
         if (_screenWidth > 0 && _screenHeight > 0) _slotDims[0] = (_screenWidth, _screenHeight);
         State.Live2DScreen = (_screenWidth, _screenHeight);
-        CreateCompositeSurfaces();
+        ScreenIsSurface = screenIsSurface;
+        if (screenIsSurface) CreateScreenSurfaces();
+        else CreateCompositeSurfaces();
     }
 
     /// <summary>A native with no catalog and no screen, for a VM run without a front end: a created surface has its

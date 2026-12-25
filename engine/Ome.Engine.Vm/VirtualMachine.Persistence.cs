@@ -108,16 +108,7 @@ public sealed partial class VirtualMachine
     {
         var a = ins.Args;
         int result = _saves.QueryNumbered(unchecked((int)Read(a[1])), out NativeSaveMetadata? metadata);
-        if (result == 0 && metadata != null)
-        {
-            Write(a[2], metadata.Timestamp.Year);
-            Write(a[3], metadata.Timestamp.Month);
-            Write(a[4], metadata.Timestamp.Day);
-            Write(a[5], metadata.Timestamp.Hour);
-            Write(a[6], metadata.Timestamp.Minute);
-            Write(a[7], metadata.Timestamp.Second);
-            Write(a[8], unchecked((int)metadata.AccumulatedPlaySeconds));
-        }
+        if (result == 0 && metadata != null) WriteSaveTime(ins, metadata);
         Write(a[0], result);
         return StepResult.Next;
     }

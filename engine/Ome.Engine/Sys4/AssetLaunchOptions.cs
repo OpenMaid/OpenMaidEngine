@@ -53,6 +53,11 @@ public sealed class AssetLaunchOptions
         return new AssetLaunchOptions(overlays.ToArray(), looseRoots.ToArray(), allowBmpAsAgf);
     }
 
+    /// <summary>These options under an engine build's rules: one whose games have BMP pictures reads them without the
+    /// option (<see cref="Model.GfxRules.BitmapPictures"/>).</summary>
+    public AssetLaunchOptions Under(Model.GfxRules rules)
+        => rules.BitmapPictures && !AllowBmpAsAgf ? new AssetLaunchOptions(_overlayRoots, _looseRoots, true) : this;
+
     private static bool ContainsPath(IEnumerable<string> paths, string candidate)
     {
         StringComparison comparison = OperatingSystem.IsWindows()

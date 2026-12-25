@@ -213,7 +213,23 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0xd5: dispatch each scheduled local callback, resuming here after ret
+    /// <summary>Within this many milliseconds of an entry's deadline the sequence's tick sleeps the rest and runs the
+    /// entry; before that it polls and comes round again (the <c>0x32</c> of timed_callback_sequence_tick).</summary>
+    private const int TimedCallbackDueMs = 50;
+
+    /// <summary>How long the port waits between two polls of an entry that is not due. Native polls about once a
+    /// millisecond (AGE 0.87D without a pause); a key or a click lasts longer than this. The SYS4 games' sequences never
+    /// come here: op 0xd4's literal intervals are 33 ms at most in all 13 games' scripts (checked 2026-12-05).</summary>
+    private const int TimedCallbackPollMs = 10;
+
+    // 0xd5: dispatch each scheduled local callback, resuming here after ret.
+    //
+    // One step of this op is one entry's ticks (timed_callback_sequence_tick, 4.24J @0x408170 and 4.85Q @0x446b60; AGE
+    // 0.87D has it inside its main loop, 0x405fa0). A tick polls the input first, and a trigger moves the frame to the
+    // abort pc. Then it looks at the entry, trigger or not: 50 ms or more before the deadline it ends there; nearer, it
+    // sleeps the rest and runs the entry's callback, whose ret goes back to the frame's pc. So an abort that comes
+    // just before an entry still runs that entry, and the callback then returns to the abort pc. Nothing polls after the
+    // short sleep, nor once only the sentinel is left.
     private StepResult OpRunTimedCallbackSequence(Instruction ins, int pc)
     {
         var a = ins.Args;
@@ -221,30 +237,42 @@ public sealed partial class VirtualMachine
         // running script as the guard (+0x5f6b8) and starts the clock.
         if (_scene.TimedCallbackCursor == 0)
         {
-            FlushActionTriggers();
+            if (!InputBindings.Rules.SequencesPollHeldInput) FlushActionTriggers();
             _scene.TimedCallbackStartedAtMs = _waits.InputClockMilliseconds;
             _scene.TimedCallbackAbortOffset = unchecked((int)Read(a[0]));
             _scene.TimedCallbackGuard = _cur.Script;
+            _scene.TimedCallbacksUnderWay = true;
         }
         // Native op 0xd5 stops at last_index rather than count. The final entry is a
         // look-ahead sentinel: it supplies the next deadline for the preceding event but
         // is not itself dispatched.
-        if (_scene.TimedCallbackCursor >= _scene.TimedCallbacks.Count - 1) return StepResult.Next;
-        if (TryAbortTimedCallbackSequence(out int abortTarget)) return StepResult.Jump(abortTarget);
-
-        var callback = _scene.TimedCallbacks[_scene.TimedCallbackCursor];
-        long elapsedMs = _waits.InputClockMilliseconds - _scene.TimedCallbackStartedAtMs;
-        if (elapsedMs < callback.DeadlineMs)
+        if (_scene.TimedCallbackCursor >= _scene.TimedCallbacks.Count - 1)
         {
-            _waits.WaitForTimedCallbackDeadline(callback.DeadlineMs - elapsedMs);
-            elapsedMs = _waits.InputClockMilliseconds - _scene.TimedCallbackStartedAtMs;
-            if (TryAbortTimedCallbackSequence(out abortTarget)) return StepResult.Jump(abortTarget);
+            _scene.TimedCallbacksUnderWay = false;
+            return StepResult.Next;
         }
 
+        var callback = _scene.TimedCallbacks[_scene.TimedCallbackCursor];
+        int resume = pc;
+        long elapsedMs = _waits.InputClockMilliseconds - _scene.TimedCallbackStartedAtMs;
+        // The polls are counted as well as timed, so that a host whose clock stands still comes to the entry too.
+        for (long left = callback.DeadlineMs - elapsedMs; ;
+             left = System.Math.Min(left - TimedCallbackPollMs, callback.DeadlineMs - elapsedMs))
+        {
+            bool aborted = TryAbortTimedCallbackSequence(out int abortTarget);
+            if (aborted) resume = abortTarget;
+            if (left < TimedCallbackDueMs) break;
+            if (aborted) return StepResult.Jump(resume);
+            _waits.WaitForTimedCallbackDeadline(TimedCallbackPollMs);
+            elapsedMs = _waits.InputClockMilliseconds - _scene.TimedCallbackStartedAtMs;
+        }
+        if (elapsedMs < callback.DeadlineMs) _waits.WaitForTimedCallbackDeadline(callback.DeadlineMs - elapsedMs);
+
+        // Native compares the following deadline with the time it read before that sleep.
         bool fellBehind = _scene.TimedCallbackCursor + 1 < _scene.TimedCallbacks.Count
             && _scene.TimedCallbacks[_scene.TimedCallbackCursor + 1].DeadlineMs < elapsedMs;
         int targetOffset = fellBehind ? callback.CatchUpOffset : callback.PrimaryOffset;
-        // timed_callback_sequence_tick@0x408170: the schedule is engine-wide, so a frame that runs op 0xd5
+        // The schedule is engine-wide, so a frame that runs op 0xd5
         // while another script's sequence is under way dispatches that script's entry. When the guard is
         // another script, AGE raises Depth before the cursor moves; op 0xd5 recorded length 0, so 再試行 and
         // 無視 both run it again and the error repeats until 中止.
@@ -252,21 +280,38 @@ public sealed partial class VirtualMachine
             return StepResult.Jump(RaiseInstructionScriptError(DepthError(guard), pc, ignoreSkipsInstruction: false));
         _scene.TimedCallbackCursor++;
         if (targetOffset < 0 || !_cur.Script.IndexByOffset.TryGetValue(targetOffset, out int target))
-            return StepResult.Jump(pc);
-        _cur.CallStack.Add(pc);
+            return StepResult.Jump(resume);
+        _cur.CallStack.Add(resume);
         return StepResult.Jump(target);
     }
 
-    /// <summary>timed_callback_sequence_tick@0x408170 polls the input latch on every tick of run-state 0x40, which op
-    /// 0xd5 sets until its last entry. Any trigger moves the frame to the abort pc (op 0xd5's operand, recorded at
-    /// cursor 0) and clears 0x40; with no abort pc (-1: 16 of Himegari's 17 sequences, 14 of Kamidori's 15) the trigger
-    /// is dropped. The cursor stays. The port polls at each op 0xd5 step, before and after the wait for the next entry
-    /// (op 0xd4's literal entry intervals are 33 ms at most in every supported game's scripts, all 13 checked
-    /// 2026-12-05).</summary>
+    /// <summary>The poll at the head of a sequence's tick: any trigger moves the frame to the abort pc (op 0xd5's
+    /// operand, recorded at cursor 0); with no abort pc (-1: 16 of Himegari's 17 sequences, 14 of Kamidori's 15) it is
+    /// dropped. The SYS4 builds take the input latch; AGE 0.87D asks which actions are held, and takes a left click made
+    /// since the last poll (<see cref="InputRules.SequencesPollHeldInput"/>, <see cref="TryLatchSequenceClick"/>).</summary>
     private bool TryAbortTimedCallbackSequence(out int target)
     {
         target = -1;
-        if (TakeHeldTriggers() == 0 || _scene.TimedCallbackAbortOffset == -1) return false;
+        bool triggered;
+        if (InputBindings.Rules.SequencesPollHeldInput)
+        {
+            triggered = _scene.TimedCallbacksClicked || InputBindings.PollActionMask() != 0;
+            _scene.TimedCallbacksClicked = false;
+        }
+        else triggered = TakeHeldTriggers() != 0;
+        if (!triggered || _scene.TimedCallbackAbortOffset == -1) return false;
+        _scene.TimedCallbacksUnderWay = false;
         return _cur.Script.IndexByOffset.TryGetValue(_scene.TimedCallbackAbortOffset, out target);
+    }
+
+    /// <summary>AGE 0.87D's window procedure (0x4216d0): while a sequence is under way, its callbacks included, the left
+    /// button going down puts action 4 in the trigger mask (ctx+0x78e54), which the sequence's next poll takes. Any other
+    /// time without a wait of its own the button does nothing, and the right button never does anything here. True means
+    /// the sequence has the click.</summary>
+    public bool TryLatchSequenceClick()
+    {
+        if (!InputBindings.Rules.SequencesPollHeldInput || !_scene.TimedCallbacksUnderWay) return false;
+        _scene.TimedCallbacksClicked = true;
+        return true;
     }
 }

@@ -26,6 +26,7 @@ public class HeadlessNativesTests
         public void SetCursor(RgbaImage image, int hotspotX, int hotspotY) => Note(nameof(SetCursor));
         public void ClearCursor() => Note(nameof(ClearCursor));
         public void WarpCursor(int x, int y) => Note(nameof(WarpCursor));
+        public void SetCursorShown(bool shown) => Note($"{nameof(SetCursorShown)} {shown}");
     }
 
     private sealed class NoGlyphs : IIdentifiedGlyphMaskRasterizer

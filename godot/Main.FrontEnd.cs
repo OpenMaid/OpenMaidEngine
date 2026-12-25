@@ -14,6 +14,7 @@ public partial class Main : ICursorDevice, IShellDialogs
         => CallDeferred(MethodName.SetAgeCursor, image.Pixels, image.Width, image.Height, hotspotX, hotspotY);
     void ICursorDevice.ClearCursor() => CallDeferred(MethodName.ClearAgeCursor);
     void ICursorDevice.WarpCursor(int x, int y) => CallDeferred(MethodName.WarpAgeCursor, x, y);
+    void ICursorDevice.SetCursorShown(bool shown) => CallDeferred(MethodName.SetAgeCursorShown, shown);
 
     // A dialog is not a Variant, so these defer a callable rather than a method name.
     void IShellDialogs.ShowDiagnostic(DiagnosticBox box) => Callable.From(() => ShowAgeDiagnostic(box)).CallDeferred();

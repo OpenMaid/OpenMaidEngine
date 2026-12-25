@@ -69,7 +69,9 @@ public class TimedCallbackOpsTests
     [Fact]
     public void SequenceUsesCatchUpTargetWhenTheFollowingDeadlineHasPassed()
     {
-        var host = new ClockHost(overshootMs: 15);
+        // The first entry's wait ends at 35 ms, past the sentinel's 30. The first entry itself is on time: AGE compares
+        // the second's deadline with the time it read before that wait.
+        var host = new ClockHost(overshootMs: 25);
         var vm = new VirtualMachine(BuildTwoEventSequence(), Table, host);
 
         vm.Run();
@@ -94,9 +96,9 @@ public class TimedCallbackOpsTests
         Assert.Empty(host.SleptDurations);
     }
 
-    /// <summary>A click arrives while the sequence waits for its first entry: the frontend holds it in the input latch,
-    /// as nothing polls but timed_callback_sequence_tick.</summary>
-    private sealed class ClickDuringFirstWaitHost : RecordingWaits
+    /// <summary>A click arrives while the sequence waits (<paramref name="clickAtWait"/>, 0 the first): the frontend holds
+    /// it in the input latch, as nothing polls but timed_callback_sequence_tick.</summary>
+    private sealed class ClickDuringWaitHost(int clickAtWait = 0) : RecordingWaits
     {
         private long _now;
         public VirtualMachine? Vm;
@@ -104,18 +106,18 @@ public class TimedCallbackOpsTests
 
         public override void WaitForTimedCallbackDeadline(long duration)
         {
-            if (TimedCallbackWaitDurations.Count == 0) Vm!.HoldTriggers(1 << VirtualMachine.AdvanceAction);
+            if (TimedCallbackWaitDurations.Count == clickAtWait) Vm!.HoldTriggers(1 << VirtualMachine.AdvanceAction);
             TimedCallbackWaitDurations.Add(duration);
             _now += duration;
         }
     }
 
-    private static Script BuildSequenceWithAbort(long abortOffset)
+    private static Script BuildSequenceWithAbort(long abortOffset, int entries = 3, int intervalMs = 10)
         => ScriptAssembler.Assemble(Table, "TIMED_CALLBACK_ABORT",
             new List<(int, Operand[])>
             {
                 (0xd3, Array.Empty<Operand>()),                  // 0
-                (0xd4, new[] { I(10), I(3), I(14), I(22) }),   // 1: two events + look-ahead sentinel
+                (0xd4, new[] { I(intervalMs), I(entries), I(14), I(22) }),   // 1: the events + look-ahead sentinel
                 (0xd5, new[] { I(abortOffset) }),               // 10
                 (0x2, Array.Empty<Operand>()),                   // 13
                 (0x50, new[] { G(0x100), G(0x100), I(1) }),    // 14: on-time callback
@@ -129,7 +131,7 @@ public class TimedCallbackOpsTests
     [Fact]
     public void ATriggerDuringASequenceWithoutAnAbortPcIsTakenAndDropped()
     {
-        var host = new ClickDuringFirstWaitHost();
+        var host = new ClickDuringWaitHost();
         var vm = new VirtualMachine(BuildSequenceWithAbort(-1), Table, host);
         host.Vm = vm;
 
@@ -141,11 +143,30 @@ public class TimedCallbackOpsTests
         Assert.Equal(0, vm.HeldTriggers);     // the sequence's poll took the click: no later reveal sees it
     }
 
+    // The tick polls before it looks at the entry, and an entry due within 50 ms runs even so: the click during the
+    // first entry's wait lets that entry and the next one run, and the second's ret goes to the abort pc.
     [Fact]
-    public void ATriggerDuringASequenceMovesTheFrameToItsAbortPc()
+    public void ATriggerDuringASequenceReturnsTheNextDueEntryToTheAbortPc()
     {
-        var host = new ClickDuringFirstWaitHost();
-        var vm = new VirtualMachine(BuildSequenceWithAbort(30), Table, host);
+        var host = new ClickDuringWaitHost();
+        var vm = new VirtualMachine(BuildSequenceWithAbort(30, entries: 6), Table, host);
+        host.Vm = vm;
+
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal(2, vm.Globals[0x100]);   // of five
+        Assert.Equal(1, vm.Globals[0x102]);
+        Assert.Equal(new long[] { 10, 10 }, host.TimedCallbackWaitDurations);
+        Assert.Equal(0, vm.HeldTriggers);
+    }
+
+    // 50 ms or more before an entry the tick only polls, so a click during a long wait aborts at once.
+    [Fact]
+    public void ATriggerDuringALongWaitAbortsAtOnce()
+    {
+        var host = new ClickDuringWaitHost(clickAtWait: 2);
+        var vm = new VirtualMachine(BuildSequenceWithAbort(30, intervalMs: 1000), Table, host);
         host.Vm = vm;
 
         vm.Run();
@@ -153,8 +174,33 @@ public class TimedCallbackOpsTests
         Assert.Equal("exit", vm.HaltReason);
         Assert.Equal(0, vm.Globals.GetValueOrDefault(0x100));   // no entry ran
         Assert.Equal(1, vm.Globals[0x102]);
-        Assert.Equal(new long[] { 10 }, host.TimedCallbackWaitDurations);
-        Assert.Equal(0, vm.HeldTriggers);
+        Assert.Equal(new long[] { 10, 10, 10 }, host.TimedCallbackWaitDurations);
+    }
+
+    [Fact]
+    public void ALongWaitEndsAtItsDeadline()
+    {
+        var host = new ClockHost();
+        var vm = new VirtualMachine(BuildSequenceWithAbort(30, intervalMs: 1003), Table, host);
+
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal(2, vm.Globals[0x100]);
+        Assert.Equal(2006, host.InputClockMilliseconds);
+        Assert.Equal(2006, host.TimedCallbackWaitDurations.Sum());
+    }
+
+    // A host whose clock stands still (a bare recording host) comes to every entry too.
+    [Fact]
+    public void ALongWaitEndsWhereTheClockStandsStill()
+    {
+        var vm = new VirtualMachine(BuildSequenceWithAbort(30, intervalMs: 1000), Table, new RecordingWaits());
+
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal(2, vm.Globals[0x100]);
     }
 
     [Fact]

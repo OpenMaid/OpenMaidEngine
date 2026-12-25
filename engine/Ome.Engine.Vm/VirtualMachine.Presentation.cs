@@ -1,5 +1,6 @@
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
+using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Vm;
@@ -68,6 +69,7 @@ public sealed partial class VirtualMachine
     // 0x21: blocking black -> captured full-frame surface
     private StepResult OpFadeSurfaceInFromBlack(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return PictureFade(ins, PictureTransitionKind.FromBlack);
         var a = ins.Args;
         // Under fast-forward the handler finishes on the surface, where a negative slot is the black endpoint.
         if ((AdvFastForwardActive ? FinishedTransitionSurfaceRefused(ins, Read(a[0]))
@@ -86,6 +88,7 @@ public sealed partial class VirtualMachine
     // 0x22: blocking captured full-frame surface -> black
     private StepResult OpFadeSurfaceOutToBlack(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return PictureFade(ins, PictureTransitionKind.ToBlack);
         var a = ins.Args;
         // Under fast-forward the handler finishes on black (finalize(-1)) and never reads the slot.
         if (!AdvFastForwardActive && TransitionSurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
@@ -102,6 +105,7 @@ public sealed partial class VirtualMachine
     // 0x24: blocking captured full-frame surface -> white
     private StepResult OpFadeSurfaceOutToWhite(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return PictureFade(ins, PictureTransitionKind.ToWhite);
         var a = ins.Args;
         // Under fast-forward the handler finishes on white (finalize(-1)) and never reads the slot.
         if (!AdvFastForwardActive && TransitionSurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
@@ -119,6 +123,7 @@ public sealed partial class VirtualMachine
     // 0x25: legacy full-frame surface alpha transition
     private StepResult OpCrossfadeSurfaces(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return PictureCrossfade(ins);
         var a = ins.Args;
         // Under fast-forward the handler finishes on the target alone, where a negative slot is the black endpoint;
         // otherwise mode 4 draws both.

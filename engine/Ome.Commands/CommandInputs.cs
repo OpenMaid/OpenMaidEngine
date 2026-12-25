@@ -146,7 +146,7 @@ public sealed class CommandInputs
         EngineBuild build = EngineBuilds.ForProfile(selected.Profile);
         OpcodeTable table = defaults.OpcodeTable(build.AbiId);
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
-        AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot);
+        AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot).Under(build.Rules.Gfx);
         var assetStore = new Sys4AssetStore(catalog, gameRoot, [.. assetOptions.LooseRoots]);
         return new CommandInputs(args, run, defaults, gameRoot, selected, build, table, catalog, assetOptions, assetStore);
     }

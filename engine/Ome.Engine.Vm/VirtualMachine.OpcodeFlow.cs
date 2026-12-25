@@ -33,9 +33,9 @@ public sealed partial class VirtualMachine
             step = Step(ins, pc);
         }
         catch (Exception error) when (error is RootReloadRequestedException or ProcessExitRequestedException
-                                               or NumberedRestoreRequestedException)
+                                               or FrameReplacedException or NumberedRestoreRequestedException)
         {
-            // An exception that ends the run or the scene is `ends`, a load's restore `loads`.
+            // An exception that ends the run, the scene or the frame is `ends`, a load's restore `loads`.
             CheckFlow(ins, (error is NumberedRestoreRequestedException ? OpcodeLeaves.Loads : OpcodeLeaves.Ends)
                            | (_loopsEntered != loopsBefore ? OpcodeLeaves.Calls : OpcodeLeaves.None));
             throw;
@@ -44,7 +44,8 @@ public sealed partial class VirtualMachine
         {
             StepKind.Next => OpcodeLeaves.Falls,
             StepKind.Jump => OpcodeLeaves.Jumps,
-            StepKind.FrameReturn or StepKind.HotspotReturn or StepKind.RootReload => OpcodeLeaves.Ends,
+            StepKind.FrameReturn or StepKind.FrameReplaced or StepKind.HotspotReturn or StepKind.RootReload
+                => OpcodeLeaves.Ends,
             _ => OpcodeLeaves.None,   // a halt ends the run whatever the opcode
         };
         CheckFlow(ins, left | (_loopsEntered != loopsBefore ? OpcodeLeaves.Calls : OpcodeLeaves.None));

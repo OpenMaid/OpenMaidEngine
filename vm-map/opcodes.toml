@@ -962,7 +962,10 @@ leaves = ["ends"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x9_reset_scene_and_reload_root@0x418f50 clears EngineCtx+0x54ff0, disposes all 40 interpreter-frame slots with script_frame_dispose@0x40e610, zeroes every global bank (each integer global becomes ctx->anti_tamper_b, the encoded zero; the float, string, integer-pointer, float-pointer and string-pointer banks are cleared; both bank sets under set:EnableMemFlip), aborts timed/input callback state, calls scene_context_init_reset@0x40b3b0, resets hotspot/input services, releases all 1000 surfaces only when (set:CreateObject & 2) && (set:AutoFreeTex & 1), then calls script_frame_load_resource(...,0). After the hotspot resets it calls save_container_playtime_reset@0x42fa80 (SYS4433 0x430430): the save playtime base and pending value become 0 and the clock restarts, so saves made after a return to title count from there. SYS4433's op_0x9_reset_scene_and_reload_root_sys4433@0x423b50 has the same bank reset, playtime reset and gate; the registered AutoFreeTex default is 0 in both, Kamidori sets 3 and Himegari leaves it unset. The scene reset clears interpreter/ADV/input/retained-gfx state, reinitializes both surface-record tables and deletes the 1000 slots' movie objects (ctx+0x52bd4), but keeps their textures; engine configuration is untouched. A native Kamidori read (2026-11-07) at TITLE after a turn-limit game over found FIELD's G[0x428c] and SC5300's G[0x19c1]/G[0xfd435] back at zero, so INIT2 draws no field objects over the title. A native read (2026-11-07) found SC0000's slots 5 and 14 still textured at TITLE after a Himegari return to title, with record id -1. Corpus sites are terminal scene/control exits rather than ordinary local returns."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x9_reset_scene_and_reload_root@0x418f50 clears EngineCtx+0x54ff0, disposes all 40 interpreter-frame slots with script_frame_dispose@0x40e610, zeroes every global bank (each integer global becomes ctx->anti_tamper_b, the encoded zero; the float, string, integer-pointer, float-pointer and string-pointer banks are cleared; both bank sets under set:EnableMemFlip), aborts timed/input callback state, calls scene_context_init_reset@0x40b3b0, resets hotspot/input services, releases all 1000 surfaces only when (set:CreateObject & 2) && (set:AutoFreeTex & 1), then calls script_frame_load_resource(...,0). After the hotspot resets it calls save_container_playtime_reset@0x42fa80 (SYS4433 0x430430): the save playtime base and pending value become 0 and the clock restarts, so saves made after a return to title count from there. SYS4433's op_0x9_reset_scene_and_reload_root_sys4433@0x423b50 has the same bank reset, playtime reset and gate; the registered AutoFreeTex default is 0 in both, Kamidori sets 3 and Himegari leaves it unset. The scene reset clears interpreter/ADV/input/retained-gfx state, reinitializes both surface-record tables and deletes the 1000 slots' movie objects (ctx+0x52bd4), but keeps their textures; engine configuration is untouched. A native Kamidori read (2026-11-07) at TITLE after a turn-limit game over found FIELD's G[0x428c] and SC5300's G[0x19c1]/G[0xfd435] back at zero, so INIT2 draws no field objects over the title. A native read (2026-11-07) found SC0000's slots 5 and 14 still textured at TITLE after a Himegari return to title, with record id -1. Corpus sites are terminal scene/control exits rather than ordinary local returns." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x9@0x407ee0 stops the music, forgets the kept track and the effects' names, clears all 40 frames, zeroes both sets of the six banks and the run-state, drops the presses that wait, clears the op 0xfb table and ctx+0x18c0 (what op 0x130 reads), and loads script 0. It leaves the surfaces and their pixels." },
+]
 details = "Implemented as a whole-stack root-reload boundary in the persistent VM. A request propagates through every nested call-script frame without resuming caller instructions, clears VM/host scene presentation and input state, keeps every surface unless VmOptions.CreateObject/AutoFreeTex ask for the release (the surface records, reload flags and movies are cleared), cancels deferred SFX starts while preserving active/process-owned audio, zeroes the global banks and restarts the playtime clock from 0 (both 2026-11-07), preserves process-owned host configuration/caches, then resolves raw resource 0 through the script provider and starts it at offset zero. The retained history backlog is deliberately preserved pending a separate proof of its native lifetime; recording suppression is reset."
 
 [[opcode]]
@@ -982,7 +985,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x20c, 0x20d]
-evidence = "Ghidra /v2: dispatch slot 0x21 resolves to op_0x21_fade_surface_in_from_black@0x41cb00. With run_state_flags bit 0x08000000 clear, the handler sets effect-service bit 8, converts timing <=64 to interval=argument ms and alpha step=16 (otherwise interval=argument/16 and step=1), starts screen_transition_begin@0x439da0 mode 0, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 owns natural progress and, when system:EffectSkipOnClick is enabled, forces action-4 clicks through screen_transition_tick@0x43a7a0 with delta 0x10000000. If fast-forward bit 0x08000000 was already set at dispatch, the handler instead publishes the operand-surface endpoint directly; it is not a post-transition re-entry. Corpus: 3 sites in EVOLVE, SELSTAGE, and STUDY, all (1,30), approximately 480 ms."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: dispatch slot 0x21 resolves to op_0x21_fade_surface_in_from_black@0x41cb00. With run_state_flags bit 0x08000000 clear, the handler sets effect-service bit 8, converts timing <=64 to interval=argument ms and alpha step=16 (otherwise interval=argument/16 and step=1), starts screen_transition_begin@0x439da0 mode 0, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 owns natural progress and, when system:EffectSkipOnClick is enabled, forces action-4 clicks through screen_transition_tick@0x43a7a0 with delta 0x10000000. If fast-forward bit 0x08000000 was already set at dispatch, the handler instead publishes the operand-surface endpoint directly; it is not a post-transition re-entry. Corpus: 3 sites in EVOLVE, SELSTAGE, and STUDY, all (1,30), approximately 480 ms." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x21@0x408e40 arms transition mode 0, from black, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1014,7 +1020,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x20c, 0x20d]
-evidence = "Ghidra /v2: dispatch slot 0x22 resolves to op_0x22_fade_surface_out_to_black@0x41cbc0. With run_state_flags bit 0x08000000 clear, it uses the same timer/alpha-step conversion as 0x21/0x25, starts screen_transition_begin@0x439da0 mode 1, flushes the initiating trigger, and advances the PC. screen_transition_tick@0x43a7a0 keeps the operand surface opaque and raises black alpha 0->255; engine_main_tick_with_exception_policy@0x411840 owns natural and system:EffectSkipOnClick-forced completion. If fast-forward was already active at dispatch, the handler publishes black directly; it is not a post-transition re-entry. Corpus: 8 sites across ALCHEMY, CHMENU, EVOLVE, FORT, SELSTAGE, STUDY, and SUMMON, all (1,30), approximately 480 ms."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: dispatch slot 0x22 resolves to op_0x22_fade_surface_out_to_black@0x41cbc0. With run_state_flags bit 0x08000000 clear, it uses the same timer/alpha-step conversion as 0x21/0x25, starts screen_transition_begin@0x439da0 mode 1, flushes the initiating trigger, and advances the PC. screen_transition_tick@0x43a7a0 keeps the operand surface opaque and raises black alpha 0->255; engine_main_tick_with_exception_policy@0x411840 owns natural and system:EffectSkipOnClick-forced completion. If fast-forward was already active at dispatch, the handler publishes black directly; it is not a post-transition re-entry. Corpus: 8 sites across ALCHEMY, CHMENU, EVOLVE, FORT, SELSTAGE, STUDY, and SUMMON, all (1,30), approximately 480 ms." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x22@0x408f70 arms transition mode 1, to black, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -1046,7 +1055,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x20c, 0x20d]
-evidence = "Ghidra /v2: dispatch handler op_0x25_handler@0x41ce00 checks ADV fast-forward bit 0x08000000. Clear: it sets effect-service bit 8, converts operand 3 to timer interval/alpha step (<=64: interval=arg ms and step=16; >64: interval=arg/16 ms and step=1), starts screen_transition_begin@0x439da0 mode 4, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 polls interval_timer_poll_elapsed_steps@0x44d080 and calls screen_transition_tick@0x43a7a0; mode 4 draws source then target with progress alpha and commits target at 0x100. With system:EffectSkipOnClick enabled, logical action 4 is consumed and delta 0x10000000 forces that endpoint. If fast-forward was already set at dispatch, the handler calls screen_transition_finalize@0x4399c0 for the target directly; this is not post-transition re-entry. Thus ROOM argument 10 is about 160 ms and argument 30 about 480 ms. ROOM sites: 0x12f,0x7c6,0x856 use (1,2,10); 0x8dc uses (1,2,30). /v2 annotations corrected 2026-07-29."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: dispatch handler op_0x25_handler@0x41ce00 checks ADV fast-forward bit 0x08000000. Clear: it sets effect-service bit 8, converts operand 3 to timer interval/alpha step (<=64: interval=arg ms and step=16; >64: interval=arg/16 ms and step=1), starts screen_transition_begin@0x439da0 mode 4, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 polls interval_timer_poll_elapsed_steps@0x44d080 and calls screen_transition_tick@0x43a7a0; mode 4 draws source then target with progress alpha and commits target at 0x100. With system:EffectSkipOnClick enabled, logical action 4 is consumed and delta 0x10000000 forces that endpoint. If fast-forward was already set at dispatch, the handler calls screen_transition_finalize@0x4399c0 for the target directly; this is not post-transition re-entry. Thus ROOM argument 10 is about 160 ms and argument 30 about 480 ms. ROOM sites: 0x12f,0x7c6,0x856 use (1,2,10); 0x8dc uses (1,2,30). /v2 annotations corrected 2026-07-29." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x25@0x4092c0 arms transition mode 4, from the source to the target, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2828,7 +2840,10 @@ leaves = ["falls", "jumps"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xb4_sfx_load@0x4201d0 -> sfx_channel_load@0x482500 -> asset_open_indexed_entry@0x44f390 + sound_decode_channel@0x483360. The opener indexes the base catalog directly for a zero high byte and selects mounted_aai[high_byte] otherwise. SC0000 0xc29 uses raw 0x28 = E0808.WAV. TITLE independently proves the addressing rule: raw 0x2aea = SE020.WAV is preloaded on channel 2 and started on every hover-selection change; raw 0x3321 = SE015.WAV is loaded/started on activation. The pre-fix port trace reported file=null under scene-manifest resolution; after switching Godot to ResolveSoundEffect/ResolvePacked, a synchronized TITLE->GAMESTART->TITLE trace resolves and starts SE020/SE015/SE013, confirmed audible by the user."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xb4_sfx_load@0x4201d0 -> sfx_channel_load@0x482500 -> asset_open_indexed_entry@0x44f390 + sound_decode_channel@0x483360. The opener indexes the base catalog directly for a zero high byte and selects mounted_aai[high_byte] otherwise. SC0000 0xc29 uses raw 0x28 = E0808.WAV. TITLE independently proves the addressing rule: raw 0x2aea = SE020.WAV is preloaded on channel 2 and started on every hover-selection change; raw 0x3321 = SE015.WAV is loaded/started on activation. The pre-fix port trace reported file=null under scene-manifest resolution; after switching Godot to ResolveSoundEffect/ResolvePacked, a synchronized TITLE->GAMESTART->TITLE trace resolves and starts SE020/SE015/SE013, confirmed audible by the user." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "Sound mode DirectSound, the default: 0x40dff0 opens operand 1 through catalog_open_file@0x41b6c0 and 0x420910 reads the RIFF file into the DirectSound buffer of channel n + 1, releasing the one there. waveOut: op_0xb4@0x40dae0 and 0x422ad0 keep the file's data for the channel. Channels past 9 are refused with a trace, and a file that does not open or is no RIFF file throws 2. With sound off (0x40e530) only the name is kept." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -2859,7 +2874,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra op 0xb5 handler 0x420210 passes mode 0 to sfx_channel_start@0x4825d0; mode 1 belongs to op 0xba. sound_buffer_start@0x484270 primes four quarter-buffer notifications then calls IDirectSoundBuffer::Play with flag 1 before returning. Native trace at SC0000 0xc2e: E0808 channel 0 start enters/leaves in the same ms, preloaded 1->0 and playing 0->1."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra op 0xb5 handler 0x420210 passes mode 0 to sfx_channel_start@0x4825d0; mode 1 belongs to op 0xba. sound_buffer_start@0x484270 primes four quarter-buffer notifications then calls IDirectSoundBuffer::Play with flag 1 before returning. Native trace at SC0000 0xc2e: E0808 channel 0 start enters/leaves in the same ms, preloaded 1->0 and playing 0->1." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "DirectSound (0x40e410, 0x420ea0): SetCurrentPosition(0) and Play on channel n + 1, so effects on different channels mix. waveOut (0x40def0, 0x422d20) has one device: a start resets it, and the effect before is cut. The port mixes, as the default does." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3226,7 +3244,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xcc_register_mouse_callback@0x420f70 stores operand 2 as the callback PC at ctx+0x5f684 and the current frame_script_resource_id as its owner at ctx+0x5f6ac, then arms operand 1 as the poll interval of the timer at ctx+0x5f320. Only ops 0xcc/0xcd and scene_context_init_reset@0x40b3b0 (owner -1) touch these fields. 36 Himegari scripts register a callback, all with interval 0x32. Op 0xcd performs the timed dispatch."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xcc_register_mouse_callback@0x420f70 stores operand 2 as the callback PC at ctx+0x5f684 and the current frame_script_resource_id as its owner at ctx+0x5f6ac, then arms operand 1 as the poll interval of the timer at ctx+0x5f320. Only ops 0xcc/0xcd and scene_context_init_reset@0x40b3b0 (owner -1) touch these fields. 36 Himegari scripts register a callback, all with interval 0x32. Op 0xcd performs the timed dispatch." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xcc@0x40f3e0 keeps the interval at ctx+0xba70, the target at +0xbaec and the time at +0xb970. No owner is kept." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3257,7 +3278,10 @@ leaves = ["falls", "jumps"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xcd_dispatch_mouse_callback@0x417e10 sets frame_instruction_word_count 1, compares timeGetTime minus ctx+0x5f334 against the interval at ctx+0x5f338 (or run-state 0x8000000), stores the new time, pushes the following PC, pops it again for target -1, compares frame_script_resource_id with ctx+0x5f6ac and throws the 0x570424 Depth message on a mismatch, and otherwise jumps to the registered callback target. It writes no operand, so the upstream get-input-type label was incorrect."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xcd_dispatch_mouse_callback@0x417e10 sets frame_instruction_word_count 1, compares timeGetTime minus ctx+0x5f334 against the interval at ctx+0x5f338 (or run-state 0x8000000), stores the new time, pushes the following PC, pops it again for target -1, compares frame_script_resource_id with ctx+0x5f6ac and throws the 0x570424 Depth message on a mismatch, and otherwise jumps to the registered callback target. It writes no operand, so the upstream get-input-type label was incorrect." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xcd@0x40f430 is 4.24J's without the owner check: another script's registration jumps to the same offset of the running script. The port raises the Depth error there; no script that works does it." },
+]
 
 [[opcode]]
 op = 0xd0
@@ -3319,7 +3343,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xd4_handler@0x428890 loops operand 2 times, accumulates operand 1 onto the preceding deadline, stores operand 3 at entry+8 and operand 4 at entry+0xc, and appends each 16-byte entry. HISTORY.BIN@0xbfa/0xc03/0xc0c produces deadlines 10,20,30,40,50,51,52 ms."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xd4_handler@0x428890 loops operand 2 times, accumulates operand 1 onto the preceding deadline, stores operand 3 at entry+8 and operand 4 at entry+0xc, and appends each 16-byte entry. HISTORY.BIN@0xbfa/0xc03/0xc0c produces deadlines 10,20,30,40,50,51,52 ms." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd4@0x40f8d0 keeps up to 0x8000 entries in three tables of the context (deadline, on-time target, late target); one more ends the program with its box. The port's list ends at its own run limit." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3357,14 +3384,18 @@ abi_source = "kelebek+decode-validated"
 name = "run-timed-callback-sequence"
 category = "control"
 summary = "Start or service the engine-wide timed sequence, dispatching scheduled local callbacks through the penultimate entry and selecting the catch-up target when the following deadline is already late. A sequence started by another script raises the Depth error."
-details = "Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 \"Depth が不正です <running> != <owner>\" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. A nested op 0xd3 instead resets the shared schedule."
+details = "Run-state bit 0x40 suppresses the outer loop's ordinary retained-frame renderer while the timed service sleeps. A scheduled callback becomes visible only through its own explicit presentation opcode; the pacing wait is not itself a retained-state publication boundary. The schedule is one engine-wide list: the op starts it when its cursor is 0, recording the abort PC and the running script as guard (+0x5f6b4/+0x5f6b8). A frame that runs op 0xd5 while another script's sequence is mid-way reaches the tick's guard, which throws flags 0x10007 \"Depth が不正です <running> != <owner>\" before the cursor moves. The op records length 0, so 再試行 and 無視 both run it again until 中止. Each tick polls the input first, and a trigger moves the frame to the abort pc; the tick then goes on to the entry all the same. 50 ms or more before the deadline nothing else happens, so a trigger in a long pause aborts at once. Nearer, it sleeps the rest and runs the entry's callback, whose ret then goes to the abort pc. A nested op 0xd3 instead resets the shared schedule."
 noop_headless = false
 waits = "may"
 leaves = ["falls", "jumps"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xd5_handler@0x421090 retains the current script resource, starts the ctx+0x5f3ac timer, sorts the schedule, and keeps run-state bit 0x40 active only while cursor < last_index, making the final entry a non-dispatched look-ahead sentinel. timed_callback_sequence_tick@0x408170 waits to each deadline, compares the following entry deadline with elapsed time to select entry+8 versus entry+0xc, redirects the frame PC, and advances ctx+0x5f6a8. engine_main_tick_with_exception_policy@0x411840 bypasses its ordinary gfx_render_frame path while only run-state bit 0x40 owns the wait. Operand 1 is an optional abort/fallback PC; HISTORY and BUNKIMOVE pass 0xffffffff."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xd5_handler@0x421090 retains the current script resource, starts the ctx+0x5f3ac timer, sorts the schedule, and keeps run-state bit 0x40 active only while cursor < last_index, making the final entry a non-dispatched look-ahead sentinel. timed_callback_sequence_tick@0x408170 waits to each deadline, compares the following entry deadline with elapsed time to select entry+8 versus entry+0xc, redirects the frame PC, and advances ctx+0x5f6a8. engine_main_tick_with_exception_policy@0x411840 bypasses its ordinary gfx_render_frame path while only run-state bit 0x40 owns the wait. Operand 1 is an optional abort/fallback PC; HISTORY and BUNKIMOVE pass 0xffffffff." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd5@0x40fd50 records the abort pc (ctx+0xbaf8) and the start (+0xb984) when the cursor is 0; it flushes no input and keeps no owner. The tick is in engine_main_loop@0x405fa0: it asks which actions are held, on the keyboard and the pad (0x41d210, 0x41d390), where SYS4 takes the latched triggers, and takes the left click that window_procedure@0x4216d0 kept while the sequence was under way (ctx+0x78e80) (InputRules.SequencesPollHeldInput), then does what 4.24J's does. It spins until less than 50 ms are left." },
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "timed_callback_sequence_tick@0x446b60 is 4.24J's: poll, abort pc, then the entry within 50 ms of its deadline, with the late target chosen by the time read before the sleep." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3412,7 +3443,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xfb_register_joy_callback@0x421270 bounds-checks operand 1 to 0..31 and stores operand 2 in the current script frame's 33-entry callback table. Ops 0xff/0x100 poll and dispatch this table; HISTORY.BIN and HIDEWIN.BIN register indices 0..10."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xfb_register_joy_callback@0x421270 bounds-checks operand 1 to 0..31 and stores operand 2 in the current script frame's 33-entry callback table. Ops 0xff/0x100 poll and dispatch this table; HISTORY.BIN and HIDEWIN.BIN register indices 0..10." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xfb@0x40fe50 keeps one table for the engine (ctx+0x6bb54, 33 entries, cleared by op 0x9), not one per frame. The port keeps one per frame: a script registers its own before it polls. An index outside 0 to 31 ends the program with a box." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -3466,7 +3500,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0xff_poll_joy_callback_input@0x416eb0 clears the pending input mask, fills it through input_poll_action_mask@0x4608b0, resets EngineCtx+0x6da6c input_callback_scan_index, and copies input_action_count to +0x6da70. The poller combines configured keyboard, mouse-action, and joystick bits; the joystick button-slot loop uses input_action_count, while op 0x100 applies the final action scan bound. input_poll_mouse_action_bits@0x460240 maps VK_LBUTTON/VK_RBUTTON through mouse_button_action_map and adds 4; initialization leaves both slots zero, so left defaults to action 4, while SYSTEM4 op 0x10b remaps right to action 7."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0xff_poll_joy_callback_input@0x416eb0 clears the pending input mask, fills it through input_poll_action_mask@0x4608b0, resets EngineCtx+0x6da6c input_callback_scan_index, and copies input_action_count to +0x6da70. The poller combines configured keyboard, mouse-action, and joystick bits; the joystick button-slot loop uses input_action_count, while op 0x100 applies the final action scan bound. input_poll_mouse_action_bits@0x460240 maps VK_LBUTTON/VK_RBUTTON through mouse_button_action_map and adds 4; initialization leaves both slots zero, so left defaults to action 4, while SYSTEM4 op 0x10b remaps right to action 7." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xff@0x4108e0 asks DirectInput for each action's key (0x41d210) and the joystick for its axes and buttons (0x41d390); no mouse button makes an action (InputRules.KeyPerAction)." },
+]
 
 [[opcode]]
 op = 0x100
@@ -3477,14 +3514,18 @@ abi_source = "kelebek+decode-validated"
 [opcode.semantics]
 name = "dispatch-joy-callbacks"
 category = "input"
-summary = "Dispatch each set logical action below the configured count, or callback slot count when no action is held."
+summary = "Dispatch each set logical action below the configured count, or callback slot count when no action is held. A set action with no callback ends the scan."
 noop_headless = false
 waits = "never"
 leaves = ["falls", "jumps"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x100_dispatch_joy_callbacks@0x416f00 scans the bitmask captured by op 0xff from EngineCtx+0x6da6c up to but excluding EngineCtx+0x814 input_action_count. Each set action resumes at op 0x100 so simultaneous bits continue dispatching. If the mask is empty, it dispatches callback table slot input_action_count and resumes after op 0x100. Callback targets come from the current frame's table populated by op 0xfb; SYSTEM4's count 10 therefore makes slot 10 the native no-input/release callback rather than an eleventh action bit."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x100_dispatch_joy_callbacks@0x416f00 scans the bitmask captured by op 0xff from EngineCtx+0x6da6c up to but excluding EngineCtx+0x814 input_action_count. Each set action resumes at op 0x100 so simultaneous bits continue dispatching. For a set action whose slot is -1 the handler pops the pc it pushed and returns with length 1, so the set actions above it are not dispatched. If the mask is empty, it dispatches callback table slot input_action_count and resumes after op 0x100. Callback targets come from the current frame's table populated by op 0xfb; SYSTEM4's count 10 therefore makes slot 10 the native no-input/release callback rather than an eleventh action bit." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x100@0x410960 does the same with the engine-wide table: a set action whose target is -1 pops the pushed pc and goes to the next instruction." },
+  { method = "native-re", artifact = "天結いラビリンスマイスター AGE.EXE Ghidra /labyrinth/4.85Q", scope = "SYS4485 handler", profile_ids = ["labyrinth"], engine_revisions = ["SYS4485"], confidence = "high", text = "op_0x100_handler@0x454cd0 does the same." },
+]
 
 [[opcode]]
 op = 0x101
@@ -8958,8 +8999,10 @@ abi_source = "native-re"
 name = "go-to-script"
 category = "control"
 summary = "(script) - load the script of a packed id into the current frame, in place of the one that runs it."
-details = "The caller's frame is still the one below, so an exit of the new script returns there. A script that does not load throws, as op 0x3's does. The upstream catalog gives two operands, which no engine reads: the handler reads one and leaves the program counter to the load. No SYS4 game's scripts run it. The port has no handler yet."
+details = "The caller's frame is still the one below, so an exit of the new script returns there. A script that does not load throws, as op 0x3's does. The upstream catalog gives two operands, which no engine reads: the handler reads one and leaves the program counter to the load. The new script starts with no return address, no callback and no local of the old one. No SYS4 game's scripts run it."
 noop_headless = false
+waits = "never"
+leaves = ["ends"]
 source = "investigation"
 confidence = "high"
 depends_on = []
@@ -8997,24 +9040,30 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00424170"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "load-picture"
+category = "draw"
+summary = "(file)(surface) - decode a picture of the catalog into a surface, which takes the picture's size."
+details = "The surface it replaces goes. Surfaces 0 to 2 are the engine's and are refused with a trace. A file that does not open or is no picture throws the engine's box. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls", "jumps"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xa@0x4080a0 opens operand 1 through catalog_open_file@0x41b6c0 and hands it to surface_load_picture@0x412c20 with operand 2." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41bfe0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the picture's packed id"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
@@ -9025,78 +9074,84 @@ argc = 11
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418090"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "stretch-surface-rect"
+category = "draw"
+summary = "(source)(destination)(sx)(sy)(w)(h)(dx)(dy)(dw)(dh)(opaque) - copy a rectangle of a surface into a rectangle of another at its own size."
+details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xb@0x408500 adds each size to its corner and calls surface_stretch_rect@0x414c00, a DirectDraw Blt." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c340 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "source left"
 observed_types = ["imm", "g-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "source top"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "width"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "height"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "destination left"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "destination top"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "destination width"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "destination height"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "nonzero copies the key colour too"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9107,14 +9162,20 @@ argc = 0
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004149E0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "present-back-surface"
+category = "draw"
+summary = "() - show the back surface: surface 1 becomes the screen's picture."
+details = "In full screen native flips the two, in a window it copies surface 1 to surface 0 (surface_present@0x412b80; +0x52c of the graphics object is 1 in a window). The port copies in both, so surface 1 keeps the picture it showed; after a flip it holds the one before. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xc@0x408610 calls surface_present@0x412b80 and takes no operand." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x416300 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode]]
 op = 0xd
@@ -9123,36 +9184,42 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004181A0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "create-picture-surface"
+category = "draw"
+summary = "(surface)(w)(h)(memory) - make an empty surface in a slot, in place of the one there."
+details = "Memory 0 is the system's, 1 video memory and 2 either; it changes speed and nothing that shows. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xd@0x408650 calls surface_create@0x413fc0 with its four operands." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c450 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "height"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "0 system memory, 1 video memory, 2 either"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9163,84 +9230,90 @@ argc = 12
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418200"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "stretch-surface-rect-mirrored"
+category = "draw"
+summary = "(source)(destination)(sx)(sy)(w)(h)(dx)(dy)(dw)(dh)(opaque)(mirror) - op 0xb with the picture mirrored."
+details = "Mirror 0 copies as op 0xb does, 1 mirrors left to right, and any other value top to bottom (0x41536f). On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xe@0x4086b0 calls surface_copy_rect_fx@0x4152d0, a DirectDraw Blt with DDBLTFX_MIRRORLEFTRIGHT or DDBLTFX_MIRRORUPDOWN." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c4b0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "source left"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "source top"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "width"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "height"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "destination left"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "destination top"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "destination width"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "destination height"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "nonzero copies the key colour too"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 12
-role = ""
+role = "0 none, 1 left to right, else top to bottom"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9251,18 +9324,24 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418300"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "release-picture-surface"
+category = "draw"
+summary = "(surface) - free a surface; an empty slot stays empty."
+details = "Nothing on the screen changes. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xf@0x4087d0 calls surface_release@0x415d50 with operand 1." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c5c0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9289,66 +9368,72 @@ argc = 9
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418330"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "copy-picture-rect"
+category = "draw"
+summary = "(source)(destination)(sx)(sy)(w)(h)(dx)(dy)(opaque) - copy a rectangle of a surface into another, or into itself."
+details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x11@0x408840 calls surface_copy_rect@0x414e10, a DirectDraw BltFast or Blt; the decompile loses operand 9, the machine code pushes it." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c600 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm", "g-int", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm", "g-ptr", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "source left"
 observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "source top"
 observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "width"
 observed_types = ["imm", "g-int", "g-ptr", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "height"
 observed_types = ["imm", "g-int", "g-ptr", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "destination left"
 observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "destination top"
 observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "nonzero copies the key colour too"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9359,18 +9444,24 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004183F0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "move-surface-to-video-memory"
+category = "draw"
+summary = "(surface) - move a surface to video memory, its pixels unchanged."
+details = "The port keeps every surface in one place and does nothing. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x12@0x408900 calls surface_move_to_video_memory@0x413c50, which makes a surface of the same size there and copies the old one into it." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c6d0 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
@@ -9381,36 +9472,42 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418420"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "query-surface"
+category = "draw"
+summary = "(surface)(out w)(out h)(out memory) - a surface's size and where it lies."
+details = "An empty slot gives 0 for all three. The port's surfaces lie in no video memory, so it gives 0 there. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x13@0x408950 reads the slot's record and writes operands 2 to 4." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x426480 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "its width"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "its height"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "1 when it is in video memory"
 observed_types = ["l-int"]
 access = ["write"]
 
@@ -9485,60 +9582,66 @@ argc = 8
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004185B0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "blend-color-rect"
+category = "draw"
+summary = "(source)(destination)(x)(y)(w)(h)(level)(colour) - write the source's rectangle to the same place of the destination, blended with a colour."
+details = "Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x1e@0x408b90 calls surface_blend_color_rect@0x417130 with the level times 16; it has a path through tables for 16-bit surfaces and one that computes for deeper ones." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c830 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "left"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "top"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "width"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "height"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "level, 0 to 16"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "colour, 0xRRGGBB"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9549,84 +9652,90 @@ argc = 12
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418690"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "blend-two-surfaces"
+category = "draw"
+summary = "(first)(second)(destination)(ax)(ay)(w)(h)(dx)(dy)(dw)(dh)(level) - blend a rectangle of one surface with a rectangle of another into a third."
+details = "Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x1f@0x408c70 calls surface_blend_two_rects@0x417880 with the level times 16." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41c910 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "first source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "second source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "left in the first source"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "top in the first source"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "width there"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "height there"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "left in the second source and the destination"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "top there"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "width there"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "height there"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 12
-role = ""
+role = "level, 0 to 16"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
@@ -9637,48 +9746,54 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004187C0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "fill-picture-rect"
+category = "draw"
+summary = "(surface)(x)(y)(w)(h)(colour) - fill a rectangle of a surface with a colour."
+details = " On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x20@0x408da0 calls surface_fill_rect@0x418aa0, a DirectDraw colour fill." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "4.24J's handler 0x41ca50 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "left"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "top"
 observed_types = ["imm", "g-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "width"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "height"
 observed_types = ["imm", "g-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "colour, 0xRRGGBB"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -9691,12 +9806,18 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "fade-surface-in-from-white"
 category = "draw"
-summary = "(surface_slot)(timing_argument) — broader-AGE mode-2 sibling of 0x21: block while fading from white to a captured full-frame surface."
+summary = "(surface_slot)(timing_argument) — mode-2 sibling of 0x21: block while fading from white to a captured full-frame surface."
+details = "The port runs it where the screen is a surface (GfxRules.ScreenIsSurface, AGE 0.87D); no SYS4 game's scripts run it, and a run of one stops at it with a compatibility failure."
 noop_headless = false
+waits = "may"
+leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x20c, 0x20d]
-evidence = "Ghidra /v2: dispatch slot 0x23 resolves to op_0x23_fade_surface_in_from_white@0x41cc80 and starts screen_transition_begin@0x439da0 mode 2 with the same timing conversion as 0x21/0x22/0x25. Not observed in Himegari's script corpus."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: dispatch slot 0x23 resolves to op_0x23_fade_surface_in_from_white@0x41cc80 and starts screen_transition_begin@0x439da0 mode 2 with the same timing conversion as 0x21/0x22/0x25. Not observed in Himegari's script corpus." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x23@0x409080 arms transition mode 2, from white, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once." },
+]
 
 [[opcode.semantics.args]]
 i = 1
@@ -9726,7 +9847,10 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x20c, 0x20d]
-evidence = "Matching native handlers: SYS4422 op_0x24_fade_surface_out_to_white@0x41cd40 and SYS4433 @0x41adb0 start their revision's screen_transition_begin in mode 3 with the same timing conversion as 0x21/0x22/0x25. Kamidori GAMESTART.BIN@0x19dc invokes (surface 1, timing 80); Himegari's decoded corpus does not use this installed opcode."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "Himegari SYS4422", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Matching native handlers: SYS4422 op_0x24_fade_surface_out_to_white@0x41cd40 and SYS4433 @0x41adb0 start their revision's screen_transition_begin in mode 3 with the same timing conversion as 0x21/0x22/0x25. Kamidori GAMESTART.BIN@0x19dc invokes (surface 1, timing 80); Himegari's decoded corpus does not use this installed opcode." },
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x24@0x4091b0 arms transition mode 3, to white, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once." },
+]
 
 [[opcode.semantics.evidence_items]]
 method = "native-re"
@@ -9895,36 +10019,42 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "legacy-transition-black-scratch"
+name = "shake-surface"
 category = "draw"
-summary = "(surface_slot)(duration_ms)(parameter)(style) — start a blocking legacy screen transition in mode 5 + style; style must be 0-2, otherwise a script error. Under DRAWMODE=1 the begin creates scratch surface 0x20 and fills it black. With fast-forward set at dispatch it finalizes on the surface instead. No game the port supports calls it, and the port has no handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+summary = "(surface)(interval)(count)(kind) - show a surface shaken: count + 1 pictures of it, moved a little each time, an interval of milliseconds apart."
+details = "Kind 0 moves it up and down, 1 left and right, and 2 both; any other value is refused with a trace. The last picture is the surface in its place. While messages are skipped only that one is shown. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
+waits = "may"
+leaves = ["falls"]
 source = "investigation"
-confidence = "med"
-depends_on = []
-evidence = "Ghidra SYS4433 (Kamidori): dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus."
+confidence = "high"
+depends_on = [0x20c, 0x20d]
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x2a@0x4094a0 arms transition mode 5 + kind with operand 3 as its count and sets wait bit 8; transition_step@0x418f30 draws the moves." },
+  { method = "native-re", artifact = "Kamidori AGE.EXE Ghidra /kamidori/4.33G and decoded script corpus", scope = "SYS4433 handler", profile_ids = ["kamidori"], engine_revisions = ["SYS4433"], confidence = "med", text = "dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus. Under DRAWMODE=1 the begin creates scratch surface 0x20 and fills it black." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "timer interval in milliseconds"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the number of moved pictures"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "0 up and down, 1 left and right, 2 both"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -10540,14 +10670,20 @@ argc = 0
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00416960"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "exchange-global-banks"
+category = "control"
+summary = "() - the six global banks change places with the second set of banks."
+details = "The second set is empty until something is loaded into it. めいどいんばに～'s scripts load the shared save there, so that the game in progress keeps its own values, and exchange back. Op 0x9 clears both sets. The port runs it for a build whose saves are the banks (SaveRules.BanksOnly)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x6d_handler@0x40b8e0 exchanges the six bank addresses at ctx+0xab4 with the six at ctx+0xacc." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x417b80 exchanges five banks in ctx+0x53c98..+0x53cc0 likewise, but only while set:EnableMemFlip is set, and throws script error 0x10005 otherwise. No SYS4 game's scripts run it." },
+]
 
 [[opcode]]
 op = 0x74
@@ -10599,18 +10735,24 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041AEA0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-cursor-shown"
+category = "input"
+summary = "(shown) - whether the pointer shows over the game in full screen; a window always shows it."
+details = "While one of the engine's menus or dialogs is open the pointer shows whatever the choice, and a change of screen mode applies it. No reset clears it."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x7e_handler@0x40ca20 keeps 1 or -1 at ctx+0x6bb18 and in full screen sends the window message 0x1400, whose branch (0x421f66) calls ShowCursor until the pointer is in that state. The menu and dialog code tests the value for below 0." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x41ece0 is the same code: ctx+0xa0d0c and message 0x1400. No SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "0 hides the pointer in full screen, anything else shows it"
 observed_types = []
 access = ["read"]
 
@@ -10923,24 +11065,30 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041C270"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "save-global-banks"
+category = "control"
+summary = "(out result)(file) - write the six global banks to a save file."
+details = "Result 0 is written, 1 the file did not open, 4 the write failed and 2 no memory. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xaa_handler@0x40d570 creates the file and calls game_state_save@0x405410 with version 1.0: six counts and the six banks whole." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x4274a0 creates the file and calls context_state_serialize with set:SaveVersion1 and 2, so it writes the scene as op 0x19e does. No SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "result"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the save file's packed id"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -10951,24 +11099,30 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041C330"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "load-global-banks"
+category = "control"
+summary = "(out result)(file) - read a save file into the six global banks."
+details = "Result 0 is loaded, 1 there is no such file, 6 it is not this game's save or is damaged and 2 no memory; the result is written into the banks the load replaced. The save's playtime waits for op 0xad. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xab_handler@0x40d610 opens the file and calls game_state_load@0x405730 with version 1.0, which checks the header (magic, game id, version) and both pairs of checksums before it copies the banks." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x427560 calls save_data_deserialize_and_begin_restore, which reads a save with its scene. No SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "result"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the save file's packed id"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -10979,66 +11133,72 @@ argc = 9
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041C3E0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "query-global-banks-save"
+category = "control"
+summary = "(out result)(file)(out year)(out month)(out day)(out hour)(out minute)(out second)(out playtime) - read a save file's date and playtime from its header."
+details = "Result 0 is read, 1 there is no such file and 2 its header is not this game's; only then are the other outputs left as they were. The save version is not checked. The scripts name the file by its catalog id, the shared save and the numbered ones alike, and it lies beside the executable (the port: in the profile's save folder). The port runs it for a build whose saves are the banks (SaveRules.BanksOnly)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xac_handler@0x40d6c0 opens the file, reads its 0x124-byte header with 0x412650 (magic and game id) and writes the SYSTEMTIME's fields and the playtime." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x427610 does the same through save_container_read_and_validate_header. No SYS4 game's scripts run it; op 0x1a0 is the form they use." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "result"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "the save file's packed id"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "year"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "month"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "day"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "hour"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "minute"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "second"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "playtime in seconds"
 observed_types = ["l-int"]
 access = ["write"]
 
@@ -11556,24 +11716,30 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041E2D0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-action-key"
+category = "input"
+summary = "(action)(scan code) - give an action its key, a DirectInput scan code, in place of the one it had."
+details = "Seven actions have a key from the start: up, right, down, left, Enter, Space and Backspace. In AGE 0.87D each action has this one key, and two actions can share it. In 4.24J a key has one action, the old key then has none, and op 0x10c adds more keys to an action. An action outside 0 to 31 is an error."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xfd_handler@0x410280 writes operand 2 to the input object's table at +0x54 + action * 4, which 0x41d210 polls; outside 0 to 31 it shows its box and throws 2." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, read 2026-12-25", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "med", text = "0x421300 takes the action's old key (ctx+0x818 + action * 4) out of the virtual-key map at -1, stores the new one and maps it; an action of 32 or more throws script error 0x10005. No SYS4 game's scripts run it." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "action, 0 to 31"
 observed_types = []
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "DirectInput scan code"
 observed_types = []
 access = ["read"]
 

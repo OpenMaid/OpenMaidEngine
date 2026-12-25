@@ -62,4 +62,15 @@ public sealed class AssetLaunchOptionsTests
         Assert.Contains("is not a directory", error.Message);
         Assert.Contains(missing, error.Message);
     }
+
+    [Fact]
+    public void ABuildWhoseGamesHaveBitmapPicturesNeedsNoOption()
+    {
+        AssetLaunchOptions plain = AssetLaunchOptions.Resolve([], Path.GetTempPath());
+        Assert.True(plain.Under(Ome.Engine.Vm.EngineBuilds.Age087D.Rules.Gfx).AllowBmpAsAgf);
+        Assert.Equal(plain.LooseRoots, plain.Under(Ome.Engine.Vm.EngineBuilds.Age087D.Rules.Gfx).LooseRoots);
+        Assert.Same(plain, plain.Under(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Gfx));
+        AssetLaunchOptions asked = AssetLaunchOptions.Resolve(["--allow-bmp-as-agf"], Path.GetTempPath());
+        Assert.True(asked.Under(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Gfx).AllowBmpAsAgf);
+    }
 }

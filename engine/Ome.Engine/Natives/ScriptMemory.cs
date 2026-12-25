@@ -42,11 +42,13 @@ public sealed partial class ScriptMemory
     // Scene-lifetime state: op 0x9's reset rebuilds it (engine layering spec §5.1, rule 5).
     private sealed class Scene
     {
-        public readonly IntegerBank Integers = new();
-        public readonly Dictionary<int, long> Floats = new();
-        public readonly Dictionary<int, string> Strings = new();
-        public readonly Dictionary<int, int> Pointers = new();
-        public readonly Dictionary<int, int> StringPointers = new();
+        public IntegerBank Integers = new();
+        public Dictionary<int, long> Floats = new();
+        public Dictionary<int, string> Strings = new();
+        public Dictionary<int, int> Pointers = new();
+        public Dictionary<int, int> StringPointers = new();
+        // Op 0x6d's second bank set, whichever of the two the scripts do not see; null until the first exchange.
+        public BankSet? OtherBanks;
         // Native constructs the queues and the stacks, empty, on every scene reset and when the engine starts
         // (scene_context_init_reset: SYS4422 0x40b689, 4.38D 0x40c962), so a queue no script has reset is empty, not
         // missing: Arterial's VISEEK uses queue 0 without resetting it.
@@ -54,6 +56,14 @@ public sealed partial class ScriptMemory
         public readonly Stack<int>[] Stacks = CreateStacks();
         // The writer record (ScriptMemory.Writers.cs), filled while it is on.
         public readonly Dictionary<GlobalCell, string> Writers = new();
+    }
+
+    private sealed record BankSet(IntegerBank Integers, Dictionary<int, long> Floats, Dictionary<int, string> Strings,
+                                  Dictionary<int, int> Pointers, Dictionary<int, int> StringPointers)
+    {
+        public BankSet() : this(new(), new(), new(), new(), new())
+        {
+        }
     }
 
     private Scene _scene = new();
@@ -282,6 +292,21 @@ public sealed partial class ScriptMemory
     }
 
     /// <summary>
+    /// Op 0x6d: the global banks change places with the second set, which is empty until the first exchange, and the
+    /// next op 0x6d brings them back. めいどいんばに～'s scripts load the shared save into the second set, so that a game in
+    /// progress keeps its own (AGE 0.87D's op_0x6d_handler@0x40b8e0; docs/engine-re.md, "ARCGameEngine 0.87D"). No cell
+    /// is written, so no watch and no journal sees it, and the writer record starts over.
+    /// </summary>
+    public void ExchangeBanks()
+    {
+        BankSet other = _scene.OtherBanks ?? new BankSet();
+        _scene.OtherBanks = new BankSet(_scene.Integers, _scene.Floats, _scene.Strings, _scene.Pointers,
+                                        _scene.StringPointers);
+        (_scene.Integers, _scene.Floats, _scene.Strings, _scene.Pointers, _scene.StringPointers) = other;
+        _scene.Writers.Clear();
+    }
+
+    /// <summary>
     /// op_0x9_reset_scene_and_reload_root, after disposing the frames and before scene_context_init_reset: every
     /// integer global becomes the encoded zero, and the float, string, integer-pointer and string-pointer banks are
     /// zeroed (both bank sets under set:EnableMemFlip). Resource 0 re-authors what it needs from the configuration and
@@ -334,6 +359,35 @@ public sealed partial class ScriptMemory
         ReplaceBank(_scene.Pointers, state.PointerGlobals, value => value != 0);
         _scene.StringPointers.Clear();
         // No script wrote what a load brings back (ScriptMemory.Writers.cs).
+        _scene.Writers.Clear();
+    }
+
+    /// <summary>The banks as a build whose saves are the six banks writes them (<see cref="SaveRules.BanksOnly"/>): each
+    /// whole, from its first cell to the game's size of it. The port has no global float pointers, so those are 0.
+    /// </summary>
+    public NativeBanks WriteBanks(NativeSaveBankDimensions dimensions)
+        => new(_scene.Integers.Prefix(dimensions.IntegerGlobals),
+               DenseValues(_scene.Floats, dimensions.FloatGlobals),
+               DenseStrings(_scene.Strings, dimensions.StringGlobals),
+               DensePointerValues(_scene.Pointers, dimensions.PointerGlobals),
+               new int[dimensions.FloatPointers],
+               DensePointerValues(_scene.StringPointers, dimensions.StringPointers));
+
+    /// <summary>
+    /// Such a save's banks in place of the live ones. A cell past the bank's saved size is one no script of the game
+    /// uses; native has none, and the port clears it. A pointer cell of a file native wrote holds an address of that
+    /// process, which means nothing in this one (nor in native's next): the port takes only a value that names a cell of
+    /// its bank, and leaves the pointer unset otherwise, which reads as the integer of its index.
+    /// </summary>
+    public void ReadBanks(NativeBanks banks)
+    {
+        _scene.Integers.Clear();
+        for (int i = 0; i < banks.Integers.Count; i++)
+            if (banks.Integers[i] != 0) _scene.Integers.Set(i, banks.Integers[i]);
+        ReplaceBank(_scene.Floats, banks.Floats.Select(value => (long)value).ToArray(), value => value != 0);
+        ReplaceBank(_scene.Strings, banks.Strings, value => value.Length != 0);
+        ReplaceBank(_scene.Pointers, banks.Pointers, value => value > 0 && value < banks.Integers.Count);
+        ReplaceBank(_scene.StringPointers, banks.StringPointers, value => value > 0 && value < banks.Strings.Count);
         _scene.Writers.Clear();
     }
 

@@ -39,6 +39,13 @@ public sealed class InputBindings
     /// fills).</summary>
     public const int TouchGestureCount = 8;
 
+    // input_manager_initialize_defaults@0x460630: Up, Right, Down, Left, Enter, Space and Backspace, before SYSTEM4
+    // extends the actions to ten. AGE 0.87D's constructor (0x41c880) sets the same seven.
+    private static readonly int[] DefaultActionKeys = [0xc8, 0xcd, 0xd0, 0xcb, 0x1c, 0x39, 0x0e];
+
+    // Each action's key as a DirectInput scan code, which op 0xfd sets (4.24J's input manager +0x410, 0.87D's +0x54).
+    private readonly int[] _actionKeys = new int[MaximumActions];
+    // SYS4: each virtual key's action. Several keys can share one.
     private readonly int[] _keyboardActions = Enumerable.Repeat(-1, 256).ToArray();
     private readonly int[] _mouseButtonSlots = new int[2];
     private readonly int[] _joystickButtons = new int[MaximumActions];
@@ -66,15 +73,14 @@ public sealed class InputBindings
     {
         ArgumentNullException.ThrowIfNull(rules);
         Rules = rules;
-        // input_manager_initialize_defaults@0x460630: seven default actions before SYSTEM4 extends
-        // the table to ten. Several physical keys may map to the same logical action.
-        MapKeyboardScanCode(0, 0xc8); // Up
-        MapKeyboardScanCode(1, 0xcd); // Right
-        MapKeyboardScanCode(2, 0xd0); // Down
-        MapKeyboardScanCode(3, 0xcb); // Left
-        MapKeyboardScanCode(4, 0x1c); // Enter
-        MapKeyboardScanCode(5, 0x39); // Space
-        MapKeyboardScanCode(6, 0x0e); // Backspace
+        for (int action = 0; action < DefaultActionKeys.Length; action++)
+        {
+            _actionKeys[action] = DefaultActionKeys[action];
+            MapKeyboardScanCode(action, DefaultActionKeys[action]);
+        }
+        // 0x41ca10 numbers a joystick's button slots as it finds the joystick.
+        if (rules.KeyPerAction)
+            for (int slot = 0; slot < _joystickButtons.Length; slot++) _joystickButtons[slot] = slot;
     }
 
     public InputRules Rules { get; }
@@ -152,6 +158,18 @@ public sealed class InputBindings
         return true;
     }
 
+    /// <summary>Op 0xfd: <paramref name="dikScanCode"/> becomes the action's key in place of the one it had. In a SYS4
+    /// build (4.24J's op_0xfd_handler@0x421300) the old key then has no action, and a key op 0x10c gave the action keeps
+    /// it. False for an action of 32 or more, unsigned, which native refuses with an argument error.</summary>
+    public bool SetActionKey(int action, int dikScanCode)
+    {
+        if ((uint)action >= MaximumActions) return false;
+        int oldKey = DikToVirtualKey(_actionKeys[action]);
+        if (oldKey != 0) _keyboardActions[oldKey] = -1;
+        _actionKeys[action] = dikScanCode;
+        return MapKeyboardScanCode(action, dikScanCode);
+    }
+
     public void MapJoystickButton(int buttonSlot, int physicalButton)
     {
         if ((uint)buttonSlot >= MaximumActions) return;
@@ -181,10 +199,15 @@ public sealed class InputBindings
         _mouseButtonSlots[physicalButton] = buttonSlot;
     }
 
+    /// <summary>The action a virtual key makes, or -1: under <see cref="InputRules.KeyPerAction"/> the first of the
+    /// actions whose key it is.</summary>
     public int KeyboardAction(int virtualKey)
     {
         if ((uint)virtualKey >= _keyboardActions.Length) return -1;
-        return _keyboardActions[virtualKey];
+        if (!Rules.KeyPerAction) return _keyboardActions[virtualKey];
+        for (int action = 0; action < _actionCount; action++)
+            if (virtualKey != 0 && DikToVirtualKey(_actionKeys[action]) == virtualKey) return action;
+        return -1;
     }
 
     public int MouseAction(int physicalButton)
@@ -289,6 +312,12 @@ public sealed class InputBindings
     public int PollActionMask()
     {
         int mask = 0;
+        if (Rules.KeyPerAction)
+        {
+            for (int action = 0; action < _actionCount; action++)
+                if (_heldVirtualKeys.Contains(DikToVirtualKey(_actionKeys[action]))) mask |= 1 << action;
+            return mask | JoystickDirections() | HeldJoystickButtonActions();
+        }
         foreach (int virtualKey in _heldVirtualKeys)
         {
             int action = _keyboardActions[virtualKey];
@@ -305,8 +334,12 @@ public sealed class InputBindings
         if ((PadMode & PadModeXInput) != 0) return mask | XInputActions();
         if ((PadMode & PadModeNoWinMM) != 0) return mask;
 
-        mask |= JoystickDirections();
+        return mask | JoystickDirections() | HeldJoystickButtonActions();
+    }
 
+    private int HeldJoystickButtonActions()
+    {
+        int mask = 0;
         for (int physicalButton = 0; physicalButton < 32; physicalButton++)
             if ((_heldJoystickButtons & (1u << physicalButton)) != 0)
                 mask |= JoystickButtonActions(physicalButton);
@@ -414,8 +447,10 @@ public sealed class InputBindings
     private int JoystickButtonActions(int physicalButton)
     {
         int mask = 0;
-        // Native loops input_action_count slots and uses x86's masked shift for slot+4.
-        for (int slot = 0; slot < _actionCount; slot++)
+        // Native loops input_action_count slots and uses x86's masked shift for slot+4. AGE 0.87D (0x41d390) stops four
+        // earlier, so that its last slot is the last action.
+        int slots = Rules.KeyPerAction ? _actionCount - 4 : _actionCount;
+        for (int slot = 0; slot < slots; slot++)
             if (_joystickButtons[slot] == physicalButton) mask |= 1 << ((slot + 4) & 31);
         return mask;
     }

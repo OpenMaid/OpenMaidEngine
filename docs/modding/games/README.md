@@ -222,7 +222,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Catalog revision | `S3IC087` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/maidinbunny/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/maidinbunny/` of the engine's data folder) |
 | OMS modules | `maidinbunny.scripts` (generated; no `maidinbunny.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |

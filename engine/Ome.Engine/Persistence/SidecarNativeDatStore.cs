@@ -46,6 +46,10 @@ public sealed class SidecarNativeDatStore : INativeDatStore
     public bool HasNumberedSave(int slot) => _inner.HasNumberedSave(slot);
     public void SaveNumberedThumbnail(int slot, ReadOnlySpan<byte> data) => _inner.SaveNumberedThumbnail(slot, data);
     public IReadOnlyList<string> SetAsideUnreadable(NativeProfileFile file) => _inner.SetAsideUnreadable(file);
+    public NativeSaveMetadata? QueryNamedMetadata(string name) => _inner.QueryNamedMetadata(name);
+    public NativeSaveDocument? LoadNamed(string name) => _inner.LoadNamed(name);
+    public void SaveNamed(string name, ReadOnlySpan<byte> payload, NativeSystemTime timestamp, uint accumulatedPlaySeconds)
+        => _inner.SaveNamed(name, payload, timestamp, accumulatedPlaySeconds);
 
     public NativeSaveDocument? LoadNumbered(int slot)
     {

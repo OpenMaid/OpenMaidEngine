@@ -29,15 +29,20 @@ public sealed record NativeSaveIdentity(
         => StringComparer.Ordinal.Equals(gameId, GameId)
            || (LegacyGameIds?.Contains(gameId, StringComparer.Ordinal) ?? false);
 
-    /// <summary>AGE's header check (<c>save_container_read_and_decode</c>): magic, game id, and the save versions.
-    /// The compatibility id is not checked.</summary>
-    public void Validate(NativeSaveMetadata metadata)
+    /// <summary>The half of the header check that says whose save it is: the magic and the game id.</summary>
+    public void ValidateOwner(NativeSaveMetadata metadata)
     {
         if (metadata.Magic != Magic)
             throw new InvalidDataException($"Native save generation mismatch: expected {Magic}, got {metadata.Magic}.");
         if (!AcceptsGameId(metadata.GameId))
             throw new InvalidDataException("Native save game id mismatch.");
+    }
 
+    /// <summary>AGE's header check (<c>save_container_read_and_decode</c>): magic, game id, and the save versions.
+    /// The compatibility id is not checked.</summary>
+    public void Validate(NativeSaveMetadata metadata)
+    {
+        ValidateOwner(metadata);
         bool versionsMatch =
             metadata.SaveVersion1 == SaveVersion1 &&
             metadata.SaveVersion2 == SaveVersion2;
@@ -101,6 +106,17 @@ public interface INativeDatStore
     /// PathFileExistsA, which a directory of the name passes too.</summary>
     bool HasNumberedSave(int slot) => QueryNumberedMetadata(slot) != null;
     void SaveNumberedThumbnail(int slot, ReadOnlySpan<byte> data);
+
+    /// <summary>The header of the save file <paramref name="name"/>, or null without one (AGE 0.87D's op 0xac, which
+    /// checks the magic and the game id and not the version). A store that keeps no named saves has none.</summary>
+    NativeSaveMetadata? QueryNamedMetadata(string name) => null;
+
+    /// <summary>The save file <paramref name="name"/>, or null without one (op 0xab).</summary>
+    NativeSaveDocument? LoadNamed(string name) => null;
+
+    /// <summary>Write the save file <paramref name="name"/> (op 0xaa).</summary>
+    void SaveNamed(string name, ReadOnlySpan<byte> payload, NativeSystemTime timestamp, uint accumulatedPlaySeconds)
+        => throw new UnauthorizedAccessException("this store keeps no named saves");
 
     /// <summary>
     /// Move a profile file set that failed to load (SAVE.DAT/SAVE.BAK or RT.DAT/RT.BAK) out of the way, so the
@@ -242,16 +258,42 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
 
     public NativeSaveMetadata? QueryNumberedMetadata(int slot)
     {
-        string path = Path.Combine(_root, NumberedFileName(slot));
+        if (ReadHeader(NumberedFileName(slot)) is not { } metadata) return null;
+        _identity.Validate(metadata);
+        return metadata;
+    }
+
+    public NativeSaveMetadata? QueryNamedMetadata(string name)
+    {
+        if (ReadHeader(name) is not { } metadata) return null;
+        _identity.ValidateOwner(metadata);
+        return metadata;
+    }
+
+    public NativeSaveDocument? LoadNamed(string name)
+    {
+        string path = Path.Combine(_root, name);
+        return File.Exists(path) ? LoadAndValidate(path) : null;
+    }
+
+    public void SaveNamed(string name, ReadOnlySpan<byte> payload, NativeSystemTime timestamp, uint accumulatedPlaySeconds)
+    {
+        byte[] encoded = NativeSaveContainerCodec.Encode(
+            payload, _identity.CreateMetadata(timestamp, accumulatedPlaySeconds));
+        Directory.CreateDirectory(_root);
+        WriteReplacing(Path.Combine(_root, name), encoded);
+    }
+
+    private NativeSaveMetadata? ReadHeader(string name)
+    {
+        string path = Path.Combine(_root, name);
         if (!File.Exists(path)) return null;
         using var stream = new FileStream(
             path, FileMode.Open, FileAccess.Read, FileShare.Read, NativeSaveContainerCodec.HeaderSize,
             FileOptions.SequentialScan);
         byte[] header = new byte[NativeSaveContainerCodec.HeaderSize];
         stream.ReadExactly(header);
-        NativeSaveMetadata metadata = NativeSaveContainerCodec.ReadMetadata(header);
-        _identity.Validate(metadata);
-        return metadata;
+        return NativeSaveContainerCodec.ReadMetadata(header);
     }
 
     public void SaveNumbered(

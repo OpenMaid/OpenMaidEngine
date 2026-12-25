@@ -180,6 +180,7 @@ public partial class Main : Godot.Control
                 GameCatalogIdentity.ReadSys4IniHeader(gameRoot.Sys4IniPath);
             selectedProfile = GameProfileSelection.Resolve(userArgs, detectedIdentity);
             engineBuild = EngineBuilds.ForProfile(selectedProfile.Profile);
+            assetOptions = assetOptions.Under(engineBuild.Rules.Gfx);
             catalog = Sys4AssetCatalog.Load(gameRoot.Sys4IniPath);
             profilePersistence = ResolvedGamePersistence.Resolve(
                 selectedProfile,
@@ -468,13 +469,17 @@ public partial class Main : Godot.Control
         INativeDatStore? nativeSaveStore = null;
         Sys4RegIniStore? settingsStore = null;
         var sharedProfile = new SharedProfile();
+        // A build whose saves are its global banks has no SAVE.DAT or RT.DAT: its scripts write a save of their own for
+        // what the games after it keep there.
+        bool keepsSharedProfile = engineBuild.Rules.Saves.HoldsScene;
         _audioMixerSettings = new AudioMixerSettings();
         if (!_selftest && profilePersistence.WritesEnabled)
         {
             nativeSaveStore = StampSaves(profilePersistence.CreateNativeDatStore()
                 ?? throw new InvalidOperationException(
                     "write-enabled profile did not construct a native persistence store"), profilePersistence);
-            foreach (SharedProfileLoadFailure failure in sharedProfile.LoadRecovering(nativeSaveStore))
+            foreach (SharedProfileLoadFailure failure in
+                     keepsSharedProfile ? sharedProfile.LoadRecovering(nativeSaveStore) : [])
             {
                 // Keep the damaged files: the next shared-profile write would otherwise replace them.
                 string asideNote;
@@ -510,7 +515,8 @@ public partial class Main : Godot.Control
         // The save and settings native and the shell-services native (engine layering milestone 9). A self-test writes
         // no shared profile at shutdown (set:NoSaveDat). This node is the shell's window and shows its dialogs.
         _saves = new SavesAndSettings(sharedProfile, nativeSaveStore, settingsStore,
-                                      noSaveDat: GodotVmOptions.NoSaveDat(_selftest));
+                                      noSaveDat: GodotVmOptions.NoSaveDat(_selftest) || !keepsSharedProfile,
+                                      saveFileNames: id => catalog.ResolvePacked(id)?.Name);
         // Warnings go through Godot's logger, which writes UTF-8 beside the print lines; standard error from .NET would
         // take the console's code page. Not GD.PushWarning: the VM's warnings can repeat, and it adds a backtrace each.
         _shell = new ShellServices(settingsStore, window: this, dialogs: this, print: message => GD.Print(message),
@@ -681,7 +687,8 @@ public partial class Main : Godot.Control
         // The graphics native (milestone 7) owns the surfaces and what each frame publishes; the movie native and the
         // host's text part draw into it, and the host's waits block on it. The movie native (milestone 8) plays movies
         // with the FFmpeg decoder, their sound through this node's stream players, and runs in _Process.
-        _graphics = new Graphics(resources, _clock, logicalCanvas, _timeline, message => GD.Print(message))
+        _graphics = new Graphics(resources, _clock, logicalCanvas, _timeline, message => GD.Print(message),
+                                 screenIsSurface: engineBuild.Rules.Gfx.ScreenIsSurface)
         {
             DrawingGlyphs = () => presentedRasterizer.Value,
             TraceOps = _gfxLogPath != null,

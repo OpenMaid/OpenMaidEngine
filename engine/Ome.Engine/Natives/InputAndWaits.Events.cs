@@ -230,6 +230,8 @@ public sealed partial class InputAndWaits
         _interpreter.UpdatePointer(x, y);
         _interpreter.UpdateMouseButtonState(physicalButton == 0 ? 0x1 : 0x2, pressed);
         int action = _interpreter.UpdatePhysicalMouseButtonState(physicalButton, pressed);
+        // AGE 0.87D's sequences take the left click themselves, as the button goes down.
+        if (physicalButton == 0 && pressed && _interpreter.TryLatchSequenceClick()) return true;
         // Native AGE latches the click that every trigger below consumes on button-up under CLICKONUP (Himegari), on
         // button-down otherwise. Menus read the polled state above, so a menu opened by this click starts with the
         // button already up, as natively.
@@ -416,6 +418,7 @@ public sealed partial class InputAndWaits
         public bool IsAdvTextWaitPolling => false;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;
+        public bool TryLatchSequenceClick() => false;
         public bool TryActivateInputActions(int actionMask) => false;
         public bool TryActivatePointer(int x, int y) => false;
         public bool TryRequestAdvWaitCoroutineYield() => false;

@@ -1235,7 +1235,8 @@ section. In every SYS4 picture of the installs, and bg2's, the two are equal. `A
 
 **Saves** use the `S3SD` container described above with version 1.0, so without the LZSS layer. The payload is six
 dwords and then the six banks whole: `SAVEX.DAT`, written by native 0.87D with the compatibility id `087D`, has
-30,368 bytes, 6 + 7,586 dwords.
+30,368 bytes, 6 + 7,586 dwords. The pointer banks hold addresses of the process that wrote them, so they mean nothing to
+a reader. The port writes the same payload and header for the same cells, and native reads the port's file (2026-12-25).
 
 ## Patch-override caveat (re-confirmed)
 

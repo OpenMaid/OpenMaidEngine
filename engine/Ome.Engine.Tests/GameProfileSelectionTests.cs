@@ -389,7 +389,7 @@ public sealed class GameProfileSelectionTests
         Assert.True(bunny.Matches(new GameCatalogIdentity("S3IC087", "めいどいんばに～")));
         Assert.Equal(("P1", "none"), (bunny.Support.PlayId, bunny.Support.ModdingId));
         Assert.False(bunny.Support.IsPlayable);
-        Assert.False(bunny.PersistenceWritesEnabled);
+        Assert.True(bunny.PersistenceWritesEnabled);
         Assert.False(bunny.Persistence.CatalogStatesSaveVersion);
         Assert.Equal(100, bunny.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([7557, 1, 1, 25, 1, 1], bunny.Persistence.BankDimensions.ToArray());

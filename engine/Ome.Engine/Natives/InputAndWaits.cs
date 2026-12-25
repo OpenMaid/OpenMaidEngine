@@ -141,7 +141,7 @@ public sealed partial class InputAndWaits : IFastForwardListener
             _scene.ModalMovieWaiting,
             _text.IsAdvPagePresentationSuspended,
             _skip.FastForwardActive,
-            _graphics.ScreenTransitionPending,
+            _graphics.ScreenTransitionPending || _graphics.PictureTransitionRunning,
             TransitionStartedAtMs,
             _movies.SurfaceDiagnostics(),
             _movies.CompletedPlaybackIds());

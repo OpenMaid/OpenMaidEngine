@@ -71,6 +71,26 @@ public sealed partial class VirtualMachine
         return StepResult.Next;                                      // Returned / RanOff: resume caller
     }
 
+    // 0x4 (script_id): the script takes the running one's place in its frame, at its entry: new locals, no return
+    // addresses and none of the frame's callbacks, and the script that called this frame stays its caller. Native frees
+    // the old script and loads the new one where it was (0.87D's op_0x4_handler@0x4073c0 through 0x4039b0; 4.24J's
+    // op_0x4_handler@0x41bd60), so scripts can follow one another without end, which op 0x3's 40 frames do not allow.
+    private StepResult OpGoToScript(Instruction ins, int pc)
+    {
+        long id = Read(ins.Args[0]);
+        CallScriptDispatches++;
+        if (_provider == null)
+        {
+            _sink.Emit(TraceEvent.CallScript(id, null));   // stub mode: the script it names is not run, so this one ends
+            return StepResult.FrameReturn;
+        }
+        var next = LoadScript(id, pc);
+        _sink.Emit(TraceEvent.CallScript(id, next?.Name));
+        if (next == null) { HaltReason ??= $"gotoscript-unresolved:0x{id:x}"; return StepResult.Halt; }
+        _replacementFrame = (new ExecFrame(next, EntryIndex(next)), id);
+        return StepResult.FrameReplaced;
+    }
+
     // 0x143: selector slots 1..255, packed record zero
     private StepResult OpRunMountedAppendAutoruns(Instruction ins, int pc)
     {

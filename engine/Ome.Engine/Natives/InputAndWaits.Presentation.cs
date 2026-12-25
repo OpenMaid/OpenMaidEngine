@@ -18,8 +18,9 @@ public sealed partial class InputAndWaits
     private static readonly long FastForwardPresentationInterval = System.Diagnostics.Stopwatch.Frequency / 20;
     private bool _presentationWithheldByStatementBlock;   // brackets the timeline's withheld stretches
 
-    /// <summary>A frame turn may present: no script runs, or a wait has suspended its burst.</summary>
-    private bool Presentable => _scriptDepth == 0 || _burstSuspended;
+    /// <summary>A frame turn may present: no script runs, a wait has suspended its burst, or the screen is a surface the
+    /// script draws into, where native shows every write at once.</summary>
+    private bool Presentable => _scriptDepth == 0 || _burstSuspended || _graphics.ScreenIsSurface;
 
     /// <summary>The interpreter enters a script's frame: a burst is running, and --timeline-log records it. The VM's
     /// frames are the script stack; the waits keep no copy (engine layering plan §3.3).</summary>
