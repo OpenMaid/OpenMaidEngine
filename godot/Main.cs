@@ -669,7 +669,9 @@ public partial class Main : Godot.Control
         // native over this node's players with the engine tick that runs it (milestone 6). The audio native applies the
         // mixer settings now and on every change; their Changed event persists them.
         SkipAndAuto skipAndAuto = SkipAndAuto.WithSystemClock(GodotVmOptions.CreateSkipAndAuto(_catalog.StartupSettings));
-        _audio = new Audio(this, new ResourceAudioAssets(resources, message => GD.Print(message)), _clock, skipAndAuto,
+        DiscMusic? disc = engineBuild.Rules.Audio.MusicFromDisc ? DiscMusic.Open(gameRoot.Root) : null;
+        if (disc != null) GD.Print($"[audio] {disc.Summary}");
+        _audio = new Audio(this, new ResourceAudioAssets(resources, message => GD.Print(message), disc), _clock, skipAndAuto,
                            _audioMixerSettings, SettingsStore, _timeline, rules: engineBuild.Rules.Audio,
                            volumeLimits: _catalog.StartupSettings.VolumeLimits);
         var tick = new EngineTick(_audio, _timeline);

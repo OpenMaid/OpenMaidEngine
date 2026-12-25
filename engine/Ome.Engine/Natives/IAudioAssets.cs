@@ -32,6 +32,10 @@ public interface IAudioAssets
 
     /// <summary>A BGM file by its packed resource id: an entry of <see cref="BgmTrackFiles"/> or of a sound list.</summary>
     AudioSource? BgmFile(long resourceId) => null;
+
+    /// <summary>A track of the game's compact disc by its number there, for a build whose music is the disc's
+    /// (<see cref="AudioRules.MusicFromDisc"/>). Null without the disc's tracks.</summary>
+    AudioSource? DiscTrack(long trackId) => null;
 }
 
 /// <summary>No sounds: every lookup answers null.</summary>
@@ -44,9 +48,11 @@ public sealed class NoAudioAssets : IAudioAssets
     public AudioClip? SoundEffect(long resourceId) => null;
 }
 
-/// <summary>A game's sounds through its <see cref="ResourceMap"/>. A file that cannot be read is reported through
-/// <paramref name="warn"/> and answers null.</summary>
-public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? warn = null) : IAudioAssets
+/// <summary>A game's sounds through its <see cref="ResourceMap"/>, and its music through <paramref name="disc"/> where that
+/// is on the game's disc. A file that cannot be read is reported through <paramref name="warn"/> and answers
+/// null.</summary>
+public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? warn = null, DiscMusic? disc = null)
+    : IAudioAssets
 {
     public AudioSource? Bgm(long trackId) => Find(resources.ResolveBgm(trackId));
 
@@ -57,6 +63,8 @@ public sealed class ResourceAudioAssets(ResourceMap resources, Action<string>? w
     public IReadOnlyList<int> BgmTrackFiles => resources.BgmTrackFiles;
 
     public AudioSource? BgmFile(long resourceId) => Find(resources.ResolveBgmFile(resourceId));
+
+    public AudioSource? DiscTrack(long trackId) => disc?.Track(trackId, warn);
 
     // The catalog's record, with the version of the file the store would read for it now.
     private AudioSource? Find(AssetEntry? asset)
