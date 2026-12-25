@@ -1,0 +1,4 @@
+**/bin/
+**/obj/
+/godot/android/
+/godot/export_presets.cfg
