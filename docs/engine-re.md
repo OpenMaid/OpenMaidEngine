@@ -4344,6 +4344,66 @@ a ring's lines meet may be covered twice. The effects' sine is .NET's, which may
 place; the rest of their arithmetic is native's single precision ("The x87 runs at single precision"). Point and spot
 lights, a screen transition's source and a movie mask's capture draw no effect (`backlog.md`, "The 3D scene's other cases are not drawn").
 
+## ARCGameEngine 0.87D: めいどいんばに～, the first SYS3 engine read (2026-12-25)
+
+`games/maidinbunny/MAIN.EXE` is the engine of めいどいんばに～ (2000). Its version resource says `ARCGameEngine`, `0.87D`; its
+SHA-256 is `4147af32d7545d035a52ead5c5c437ee5213c5d3b6e9aa072c0d5c054b5c9979`. It is a plain MSVC 6 executable at base
+`0x400000`, not packed, so it needs no dump. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145
+opcode handlers and the helpers below are named). It is not pinned in `tools/operand_access.py` yet, and the port runs
+nothing of it: the design is `superpowers/specs/2026-12-25-sys3-design.md`. The file formats are in
+`sys4-format-notes.md`, "SYS3 catalogs and scripts".
+
+**The interpreter.**
+
+- `engine_context_ctor@0x401e10` fills the opcode table at `ctx+0x77520`: 512 slots of 12 bytes, 145 of them with a handler
+  (`0x1` to `0x131`), the rest `opcode_unsupported@0x406ee0`.
+- `ctx+0xae4` is the current frame and `+0xae8` the one it returns to. Frame records are `0x58` bytes from `+0xaf8`: code base,
+  pc (`+0xafc`), local integers (`+0xb18`), strings (`+0xb20`) and pointers (`+0xb24`). `script_load_into_frame@0x4039b0`
+  loads one.
+- The six global banks' sizes are at `+0xa9c`, their addresses at `+0xab4`, and a second set's at `+0xacc`. Op `0x6d` exchanges
+  the two sets of addresses. The scripts do it around saving and loading `SAVEX.DAT`.
+- `engine_main_loop@0x405fa0` has no frame clock. While no wait bit is set at `+0x78e50` it dispatches one instruction per pass,
+  and it looks at window messages when a pass counter meets a mask: `0x10` in full screen, 4 in a window.
+- `catalog_open_file@0x41b6c0` opens a file by catalog id: a loose file of that name first, then the archive.
+
+**Drawing** is immediate, through DirectDraw. There are 40 surface slots: 0 is the screen, 1 the back surface, and text
+layout *n* has slot *n* + 20. Start-up also makes slot 2 at the screen's size, and slot 30 in a window. Every surface's
+key colour is the green mask of its format (`surface_set_color_key@0x4157d0`), pure green.
+
+| Op | Handler's worker | Operands |
+|---|---|---|
+| `0xa` | `surface_load_picture@0x412c20` | file, surface (0 to 2 refused) |
+| `0xb` | `surface_stretch_rect@0x414c00` | source, destination, source rectangle, destination rectangle, opaque (0 skips the key colour, tested at `0x414d11`) |
+| `0xc` | `surface_present@0x412b80` | none. Full screen: `Flip`. Windowed (`+0x52c` of the graphics object): surface 1 copied to 0 |
+| `0xd` | `surface_create@0x413fc0` | index, width, height, memory (0 system, 1 video, 2 either) |
+| `0xe` | `surface_copy_rect_fx@0x4152d0` | as `0xb`, then mirroring (0 none, 1 left to right, else top to bottom; `0x41536f`) |
+| `0xf` | `surface_release@0x415d50` | index |
+| `0x11` | `surface_copy_rect@0x414e10` | source, destination, source left, top, right, bottom, destination x, y, opaque (0 skips the key colour, tested at `0x41500b`; the decompile loses this argument) |
+| `0x12` | `surface_move_to_video_memory@0x413c50` | index; the pixels stay |
+| `0x1e` | `surface_blend_color_rect@0x417130` | source, destination, x, y, width, height, level, colour |
+| `0x1f` | `surface_blend_two_rects@0x417880` | two sources, destination, two rectangles, level |
+| `0x20` | `surface_fill_rect@0x418aa0` | surface, x, y, width, height, colour |
+
+The blend workers have a path for 16-bit surfaces, through tables, and one for deeper ones. `surface_blend_color_rect`
+copies key pixels unblended. A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
+surface 1 (a fill for a fade in, the source for the others) and presents it, with slot 32 as scratch;
+`transition_step@0x418f30` draws each step and leaves the last picture in surface 1. While bit `0x8000000` (skipping) is set,
+ops `0x22`, `0x23`, `0x25` and `0x2a` copy the end to surfaces 0 and 1 instead.
+
+**Music** is a mode at `ctx+0x51c`: −1 off, 0 the CD, 1 MIDI. `bind_music_opcode_handlers@0x405330` puts the mode's own handlers
+in ops `0xb7` to `0xb9`. `cd_play_track@0x41d960` plays (MCI `cdaudio`, with notify) from the track the operand numbers to the
+start of the next; the last track plays to the disc's end. Op `0xb7` starts it again at its end, and `0xb9` does not. In
+MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbb` to `0xbe` set and read
+the screen mode and the music mode (plus 1).
+
+**Saves.** Ops `0xaa` and `0xab` take a catalog file id and use version 1.0: six dwords and the six banks whole, no script
+frames. `game_state_save@0x405410` can also write version 1.10, with the frames, and no opcode asks for it. The files are
+written beside the executable. Op `0xac` reads a save's date and one value from its header.
+
+**Settings** are registry values under `HKCU\Software\Eushully\めいどいんばに～`: `ScreenMode`, `Music`, `Sound`, `MessageSpeed`,
+`MesWinAlpha`, `RMouseEvent`, `Font`, `FullScreenBit` and others. The menu bar (menu 110) and six dialogs are in the executable.
+At start it looks for a disc whose volume name is the catalog's `CHECKVOLUME`.
+
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
 This image is the English fan translation's 4.33F build (see "Kamidori engine builds" above), and the addresses

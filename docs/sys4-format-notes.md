@@ -1191,6 +1191,47 @@ The most widely shared Himegari bodies form the ADV include present in about 300
 - the eight-layer refresh;
 - the line helpers.
 
+## SYS3 catalogs and scripts — OBSERVED (2026-12-25)
+
+Read from two installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000)
+and 戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C). What native does with them is in `engine-re.md`,
+"ARCGameEngine 0.87D".
+
+**The catalog**, `SYS3INI.BIN`, has `SYS4INI.BIN`'s layout: the title at `+0x8`, the bank dimensions at `+0xf0`, the sizes
+at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the settings trailer.
+`tools/parse_sys4ini.py` reads both unchanged. In めいどいんばに～'s:
+
+- the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2 has
+  both sets, as SYS4 does;
+- the default screen is 640×480 at 16 bits, as in every SYS4 header read, and no setting overrides it;
+- 3,150 records: 1,551 `.BIN`, 1,515 `.AGF`, 63 `.WAV`, 19 `.DAT` and two others. 38 of them have offset `0xffffffff` and
+  size 0, the `.DAT` save files among them: names without a file in the archive;
+- the music list between the directory and the settings is empty;
+- the settings are `REGROOTPATH`, `GAMEVERSION`, `SCREENWARNING`, `BITWARNING`, `NOSETMUSIC`, `CHECKVOLUME` (the disc's
+  volume name), `CHECKFILENAME`, `COPYRIGHT`, `MENU_SAVE`, `MENU_MESWINA` and `MENU_RCLICK`.
+
+**The script header** has the length field that SYS4's F6 is (`+0x20`), and it differs between the two games:
+
+| Field at `+0x20` | Header | Tables | Seen in |
+|---|---|---|---|
+| `0x14` | 52 bytes (`0x34`) | T1 and T2 | `SYS3087` |
+| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, every SYS4 script |
+
+T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The local counts at `+0x8`,
+the instruction encoding, the inline strings and the inline arrays are SYS4's. With op `0x4` taking one operand instead of
+the registry's two, all 1,537 of めいどいんばに～'s scripts decode (423,596 instructions, 116 opcodes); bg2's 567 decode with
+the registry's counts.
+
+**Pictures.** An AGF section starts with three sizes: expanded, packed, stored. A section is stored raw when the first
+equals the third (0.87D `lzss_expand_or_copy@0x411860`). In seven of めいどいんばに～'s 1,512 pictures the packed size is
+smaller than the stored one, and the bytes are raw: the packed size is what compression would have needed. The port's
+`AgfDecoder` takes the packed size for the expanded one in the pixel section, and fails on those seven. One picture,
+`GSCR.AGF`, is 1 bit deep, and `INOKI.AGF` is a plain BMP.
+
+**Saves** use the `S3SD` container described above with version 1.0, so without the LZSS layer. The payload is six
+dwords and then the six banks whole: `SAVEX.DAT`, written by native 0.87D with the compatibility id `087D`, has
+30,368 bytes, 6 + 7,586 dwords.
+
 ## Patch-override caveat (re-confirmed)
 
 49 loose script `.BIN` files in the game root shadow DATA1 copies at runtime and differ slightly in size;

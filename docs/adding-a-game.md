@@ -9,6 +9,7 @@ install layout come before Arterial, the other tooling gaps as Arterial meets th
 This is the checklist for bringing a game into OME, and the levels that say how far a game has come. It assumes the
 game's SYS generation is one the engine already runs, which today means SYS4. §2 says how to tell. The first game of
 another generation (SYS3, SYS5) needs a design of its own before these steps apply.
+SYS3's is `superpowers/specs/2026-12-25-sys3-design.md`, a draft; its §7 says how these steps change for its first game.
 
 The engine part of the work (dump, compare, triage, declare the build) is the engine layering spec's §7.8
 (`superpowers/specs/2026-11-12-engine-layering-design.md`). This document puts it in order with everything else a

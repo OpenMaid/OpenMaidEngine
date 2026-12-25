@@ -13,7 +13,7 @@ Eushully built their own engine, called **AGE**, with three major generations di
 
 | Generation | Index file | ALF magic | Era (rough) |
 |---|---|---|---|
-| SYS3 | `sys3ini.bin` | `S3IC` / `S3IN` | mid-2000s |
+| SYS3 | `sys3ini.bin` | `S3IC` / `S3IN` | 2000 (めいどいんばに～, AGE 0.87D) to mid-2000s |
 | SYS4 | `sys4ini.bin` / `.AAI` | `S4AC` / `S4IC` | late-2000s — early-2010s |
 | SYS5 | `sys5ini.bin` | `S5IN` / `S5IC` / `S5A` | ~2013+ |
 
