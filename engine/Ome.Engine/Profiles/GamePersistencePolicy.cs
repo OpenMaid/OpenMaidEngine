@@ -19,7 +19,8 @@ public sealed record GamePersistencePolicy
         string gameId,
         int expectedPackedSaveVersion,
         NativeSaveBankDimensions bankDimensions,
-        IReadOnlyList<string>? legacyGameIds = null)
+        IReadOnlyList<string>? legacyGameIds = null,
+        bool catalogStatesSaveVersion = true)
     {
         GameProfileManifest.RequireStableId(storageNamespace, nameof(storageNamespace));
         ArgumentException.ThrowIfNullOrWhiteSpace(gameId);
@@ -38,6 +39,7 @@ public sealed record GamePersistencePolicy
         LegacyGameIds = legacyGameIds?.ToArray() ?? [];
         ExpectedPackedSaveVersion = expectedPackedSaveVersion;
         BankDimensions = bankDimensions;
+        CatalogStatesSaveVersion = catalogStatesSaveVersion;
     }
 
     public string StorageNamespace { get; }
@@ -49,8 +51,12 @@ public sealed record GamePersistencePolicy
     public IReadOnlyList<string> LegacyGameIds { get; }
     /// <summary>SYS4INI's SAVEVERSION for this game (310, 320): the game's own value, which AGE reads from SYS4INI and
     /// splits into set:SaveVersion1/2 (docs/engine-re.md, "SYS4INI startup-settings catalog"); checked here against the
-    /// install.</summary>
+    /// install. Without <see cref="CatalogStatesSaveVersion"/> it is the version the engine writes into this game's
+    /// saves.</summary>
     public int ExpectedPackedSaveVersion { get; }
+    /// <summary>Whether the game's catalog has a SAVEVERSION. AGE 0.87D's has none: the version is a constant in its save
+    /// handler (1.0), and an install that states one is not the game this policy describes.</summary>
+    public bool CatalogStatesSaveVersion { get; }
     public NativeSaveBankDimensions BankDimensions { get; }
 
     public NativeSaveIdentity ResolveNativeIdentity(Sys4StartupSettings startupSettings, SaveRules engineSaves)
@@ -58,6 +64,11 @@ public sealed record GamePersistencePolicy
         ArgumentNullException.ThrowIfNull(startupSettings);
         ArgumentNullException.ThrowIfNull(engineSaves);
         string? raw = startupSettings.GetValueOrDefault("SAVEVERSION");
+        if (!CatalogStatesSaveVersion)
+            return raw == null
+                ? CreateExpectedNativeIdentity(engineSaves)
+                : throw new InvalidDataException(
+                    $"the catalog has SAVEVERSION '{raw}', and the profile says this game's has none");
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out int packed)
             || packed < 0)
             throw new InvalidDataException(

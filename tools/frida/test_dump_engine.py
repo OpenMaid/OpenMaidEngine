@@ -11,7 +11,9 @@ import struct
 from dump_engine import (
     PROFILE_LANDMARK_RVAS,
     build_manifest,
+    capture_from_file,
     pe_base_relocations,
+    pe_loaded_image,
     read_catalog_identity,
     rebase_module,
     sha256_file,
@@ -150,7 +152,49 @@ def test_a_module_at_its_preferred_base_is_left_as_dumped() -> None:
               "a module at its preferred base is kept as dumped, its relocation table unread")
 
 
+def unpacked_executable() -> bytes:
+    """A PE32 file with a code section and a data section larger in memory than in the file."""
+    pe = bytearray(0x600)
+    pe[:2] = b"MZ"
+    struct.pack_into("<I", pe, 0x3C, 0x80)
+    pe[0x80:0x84] = b"PE\0\0"
+    struct.pack_into("<HH", pe, 0x84, 0x14C, 2)
+    struct.pack_into("<H", pe, 0x94, 0xE0)
+    optional = 0x98
+    struct.pack_into("<H", pe, optional, 0x10B)
+    struct.pack_into("<I", pe, optional + 28, 0x400000)
+    struct.pack_into("<II", pe, optional + 56, 0x4000, 0x200)
+    for index, (name, size, address, raw_size, raw) in enumerate((
+            (b".text", 0x10, 0x1000, 0x200, 0x200), (b".data", 0x1800, 0x2000, 0x200, 0x400))):
+        at = optional + 0xE0 + 40 * index
+        pe[at:at + len(name)] = name
+        struct.pack_into("<IIII", pe, at + 8, size, address, raw_size, raw)
+    pe[0x200:0x400] = b"\x90" * 0x200
+    pe[0x400:0x600] = b"\x55" * 0x200
+    return bytes(pe)
+
+
+def test_an_unpacked_executable_is_laid_out_from_its_file() -> None:
+    image = pe_loaded_image(unpacked_executable())
+    check(len(image) == 0x4000 and image[:2] == b"MZ", "the image is as large as loaded and starts with the headers")
+    check(image[0x1000:0x1010] == b"\x90" * 0x10 and not any(image[0x1010:0x2000]),
+          "a section holds its own bytes and not the file's padding")
+    check(image[0x2000:0x2200] == b"\x55" * 0x200 and not any(image[0x2200:]), "data the file does not hold is zero")
+    with tempfile.TemporaryDirectory() as directory:
+        executable, outdir = Path(directory) / "MAIN.EXE", Path(directory) / "engine-dump"
+        executable.write_bytes(unpacked_executable())
+        check(capture_from_file(executable, {}, outdir) == 0
+              and (outdir / "range_00400000.bin").read_bytes() == image and (outdir / "manifest.json").is_file(),
+              "the dump is written under the image's base, with a manifest")
+        (outdir / "range_00400000.bin").write_bytes(b"kept")
+        check(capture_from_file(executable, {}, outdir) == 2
+              and (outdir / "range_00400000.bin").read_bytes() == b"kept", "an existing dump is not overwritten")
+        check(capture_from_file(executable, {}, outdir, overwrite=True) == 0
+              and (outdir / "range_00400000.bin").read_bytes() == image, "unless asked to")
+
+
 def main() -> int:
+    test_an_unpacked_executable_is_laid_out_from_its_file()
     test_hash_and_catalog_identity()
     test_a_relocated_module_is_taken_back_to_its_preferred_base()
     test_a_module_at_its_preferred_base_is_left_as_dumped()

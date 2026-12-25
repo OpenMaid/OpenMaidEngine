@@ -4348,10 +4348,12 @@ lights, a screen transition's source and a movie mask's capture draw no effect (
 
 `games/maidinbunny/MAIN.EXE` is the engine of めいどいんばに～ (2000). Its version resource says `ARCGameEngine`, `0.87D`; its
 SHA-256 is `4147af32d7545d035a52ead5c5c437ee5213c5d3b6e9aa072c0d5c054b5c9979`. It is a plain MSVC 6 executable at base
-`0x400000`, not packed, so it needs no dump. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145
-opcode handlers and the helpers below are named). It is not pinned in `tools/operand_access.py` yet, and the port runs
-nothing of it: the design is `superpowers/specs/2026-12-25-sys3-design.md`. The file formats are in
-`sys4-format-notes.md`, "SYS3 catalogs and scripts".
+`0x400000`, not packed: `tools/frida/dump_engine.py --from-file` lays its sections out as the image the Python tools read,
+and nothing is run. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145 opcode handlers and the
+helpers below are named). `tools/operand_access.py` pins its dispatch and its seven accessors, and derives every operand
+contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port recognizes the game and runs
+nothing of it yet: the build is `EngineBuilds.Age087D`, and the design
+`superpowers/specs/2026-12-25-sys3-design.md`. The file formats are in `sys4-format-notes.md`, "SYS3 catalogs and scripts".
 
 **The interpreter.**
 
@@ -4364,7 +4366,12 @@ nothing of it: the design is `superpowers/specs/2026-12-25-sys3-design.md`. The 
   the two sets of addresses. The scripts do it around saving and loading `SAVEX.DAT`.
 - `engine_main_loop@0x405fa0` has no frame clock. While no wait bit is set at `+0x78e50` it dispatches one instruction per pass,
   and it looks at window messages when a pass counter meets a mask: `0x10` in full screen, 4 in a window.
-- `catalog_open_file@0x41b6c0` opens a file by catalog id: a loose file of that name first, then the archive.
+- `catalog_open_file@0x41b6c0` opens a file by catalog id: a loose file of that name first, then the archive. A record at
+  offset `0xffffffff` with no loose file opens the archive at its start with size 0, so the script loader's magic check
+  fails.
+- The seven operand accessors: read `0x407a50`, write `0x4089e0`, address `0x40b2a0`, write through a pointer `0x40b3f0`,
+  reference slot `0x40b610`, and two that make an operand's text, `0x40b9f0` and `0x40c810`. Op `0x26` has three operands
+  here and passes a constant 5 as the wipe's type, which SYS4 takes from a fourth. No script here uses it.
 
 **Drawing** is immediate, through DirectDraw. There are 40 surface slots: 0 is the screen, 1 the back surface, and text
 layout *n* has slot *n* + 20. Start-up also makes slot 2 at the screen's size, and slot 30 in a window. Every surface's
@@ -4394,14 +4401,50 @@ ops `0x22`, `0x23`, `0x25` and `0x2a` copy the end to surfaces 0 and 1 instead.
 in ops `0xb7` to `0xb9`. `cd_play_track@0x41d960` plays (MCI `cdaudio`, with notify) from the track the operand numbers to the
 start of the next; the last track plays to the disc's end. Op `0xb7` starts it again at its end, and `0xb9` does not. In
 MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbb` to `0xbe` set and read
-the screen mode and the music mode (plus 1).
+the screen mode and the music mode (plus 1). Ops `0xb7` and `0xb9` keep their track at `ctx+0x6c26c`; track 0 plays the kept
+one again, or stops when there is none.
+
+**Sound effects** have ten channels. The sound mode picks the player at start-up (`0x405190` puts its handlers in ops `0xb4`,
+`0xb5`, `0xb6` and `0xba`): waveOut, which refuses a channel past 9 (`0x422ad0`), or DirectSound, which keeps channel *n* at
+*n* + 1 of its eleven (`0x40e460`, `0x420510`). There are no voices.
+
+**Text** is GDI's `TextOutA` into the layout's surface.
+
+- `0x41bc50` draws a run twice: the shadow two pixels right and down in the effect colour, then the text over it.
+  `0x41bce0` hands it the text two bytes at a time. A run never wraps.
+- There are ten layouts of `0x7d44` bytes. A line feed (`0x41bfd0`) moves down by the font's height and a quarter of it.
+- `0x41bb70` creates the font: height `-size`, width `-size / 2`, and one pixel taller when the size is a multiple of ten
+  (`0x41bbac`). The defaults are ＭＳ ゴシック and size 24.
+- Op `0x6e` draws the whole text at once when the message speed is 0 or the player skips. Otherwise it sets wait bit
+  `0x20000000`, and the text comes out over time.
+- Up to 20 choices are stored by `0x41c3a0` and drawn by `0x41c410`.
+
+**Input.** DirectInput: a joystick's x and y axes are the directions, and its buttons are read; no hat is
+(`0x41d390`, `0x41d4a0`). There is no mouse wheel and no Auto mode.
 
 **Saves.** Ops `0xaa` and `0xab` take a catalog file id and use version 1.0: six dwords and the six banks whole, no script
 frames. `game_state_save@0x405410` can also write version 1.10, with the frames, and no opcode asks for it. The files are
 written beside the executable. Op `0xac` reads a save's date and one value from its header.
 
-**Settings** are registry values under `HKCU\Software\Eushully\めいどいんばに～`: `ScreenMode`, `Music`, `Sound`, `MessageSpeed`,
-`MesWinAlpha`, `RMouseEvent`, `Font`, `FullScreenBit` and others. The menu bar (menu 110) and six dialogs are in the executable.
+**Settings** are registry values under `HKCU\Software\Eushully\めいどいんばに～`. `0x41dba0` sets the defaults, `0x41de70` loads them
+at start, and `0x41e490` writes fifteen when the program ends, in this order:
+
+| Value | Default | Value | Default | Value | Default |
+|---|---|---|---|---|---|
+| `SaveBMPPath` | empty | `UseWideSurface` | 0 | `MessageSpeed` | 5 |
+| `Music` | 0 | `UseDirectSound` | 1 | `MesWinAlpha` | 8 |
+| `Sound` | 1 | `UseDirectSoundEmuration` | 1 | `ScreenMode` | 0 |
+| `Font` | ＭＳ ゴシック | `DirectSoundCooperativeLevel` | 1 | `FullScreenBit` | 16 |
+| `UseDirectDrawEmuration` | 0 | `RMouseEvent` | 0 | `OutErrorLog` | 0 |
+
+It reads and never writes `Directory`, `FunclstPath`, `Debug` and the other debug values. It reads `Directory` a second time
+into `SaveBMPPath`'s field, so a saved `SaveBMPPath` is never read back. `NOSETMUSIC` of the catalog is stored and never read.
+
+**The menu bar** (menu 110) and six dialogs are in the executable. `0x41e760` removes items by the catalog's `MENU_SAVE`,
+`MENU_RCLICK` and `MENU_MESWINA`, `0x41e7f0` checks the ones in force, and `0x41ea00` runs a command: message speeds 0, 5, 15
+and 30 (`0x9c4d` to `0x9c50`), music on and off (`0x9c56`, `0x9c57`: `Music` 0 and −1), sound on and off (`0x9c58`, `0x9c59`).
+A screenshot is a 24-bit `CG_nnnnnn.BMP` in `SaveBMPPath` (`0x404c10`, `0x412f90`).
+
 At start it looks for a disc whose volume name is the catalog's `CHECKVOLUME`.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)

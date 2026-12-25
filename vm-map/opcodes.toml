@@ -11,7 +11,7 @@
 # converted (docs/engine-re.md, "Kamidori engine builds").
 [meta]
 instruction_model = "code = seq of <opcode:u32> then argc*(<argtype:u32><value:u32>); len_dwords = 1 + 2*argc"
-profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth"]
+profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth", "maidinbunny"]
 inline_array_opcode = 0x64
 
 # Compact defaults resolve the existing semantic evidence text into structured records. They state
@@ -556,6 +556,28 @@ opcodes = [
   0x392, 0x393, 0x396, 0x398, 0x399, 0x39b,
 ]
 
+[[observation]]
+profile_id = "maidinbunny"
+catalog_revision = "S3IC087"
+script_revision = "SYS3087"
+engine_abi_id = "SYS3087"
+method = "catalog-corpus"
+artifact = "build/games/maidinbunny/catalog-opcode-coverage.json"
+script_count = 1537
+instruction_count = 423613
+opcodes = [
+  0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x8, 0x9, 0xa, 0xb, 0xc, 0xd,
+  0xe, 0xf, 0x11, 0x12, 0x13, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24,
+  0x25, 0x2a, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
+  0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x63, 0x64, 0x66, 0x68,
+  0x6a, 0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76,
+  0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7e, 0x7f, 0x8c, 0x8d, 0x8e, 0x8f,
+  0xa0, 0xaa, 0xab, 0xac, 0xad, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xbb,
+  0xbc, 0xbd, 0xbe, 0xc8, 0xcc, 0xcd, 0xce, 0xcf, 0xd0, 0xd1, 0xd2, 0xd3,
+  0xd4, 0xd5, 0xfa, 0xfb, 0xfd, 0xfe, 0xff, 0x100, 0x101, 0x102, 0x103, 0x104,
+  0x105, 0x106, 0x107, 0x12c, 0x12d, 0x12e, 0x12f, 0x130,
+]
+
 [[abi_layer]]
 id = "SYS4422"
 kind = "complete-observed-snapshot"
@@ -709,6 +731,18 @@ evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/labyrinth/catalog-opcode-coverage.json"
 evidence_scope = "S4IC485 / SYS4485 complete decoded corpus snapshot, and the ten Live2D ops its corpus does not run, which AGE.EXE 4.85Q's dispatch table handles (Ghidra /labyrinth/4.85Q, docs/engine-re.md, '4.85Q's Live2D')"
 members = [0x343, 0x346, 0x347, 0x348, 0x34a, 0x34b, 0x34c, 0x34f, 0x350, 0x351]
+contracts = []
+removes = []
+
+[[abi_layer]]
+id = "SYS3087"
+kind = "complete-observed-snapshot"
+composes = []
+observation_profile_id = "maidinbunny"
+evidence_method = "catalog-corpus"
+evidence_artifact = "build/games/maidinbunny/catalog-opcode-coverage.json"
+evidence_scope = "S3IC087 / SYS3087 complete decoded corpus snapshot"
+members = []
 contracts = []
 removes = []
 
@@ -8917,18 +8951,28 @@ access = ["read"]
 [[opcode]]
 op = 0x4
 label = "u00417E30"
-argc = 2
-abi_source = "kelebek"
+argc = 1
+abi_source = "native-re"
 
 [opcode.semantics]
-name = "u00417E30"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "go-to-script"
+category = "control"
+summary = "(script) - load the script of a packed id into the current frame, in place of the one that runs it."
+details = "The caller's frame is still the one below, so an exit of the new script returns there. A script that does not load throws, as op 0x3's does. The upstream catalog gives two operands, which no engine reads: the handler reads one and leaves the program counter to the load. No SYS4 game's scripts run it. The port has no handler yet."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x4_handler@0x4073c0 fetches operand 1 (compiled in) and calls script_load_into_frame@0x4039b0 for the current frame ctx+0xae4; a zero result throws 2. With one operand all 1,537 scripts of the catalog decode; with two, SYSTEM3.BIN and TITLE.BIN do not." },
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2", scope = "SYS4422 handler, and the other twelve supported builds' (2026-12-25)", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "0x41bd60 sets the return index ctx+0x53d18 to the current frame less one, reads operand 1 alone (vm_operand_fetch) and loads it through 0x40e980 with ctx+0x54fe8; a zero result throws 2. Every build from 4.15D (0x417e30) to 4.85Q (0x44ff60) reads operand 1 alone, by the operand walk of tools/operand_access.py." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "the script's packed id"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x7
@@ -8962,6 +9006,18 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
 [[opcode]]
 op = 0xb
 label = "u00418090"
@@ -8977,6 +9033,72 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm", "g-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 9
+role = ""
+observed_types = ["imm", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 10
+role = ""
+observed_types = ["imm", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 11
+role = ""
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0xc
@@ -9010,6 +9132,30 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0xe
 label = "u00418200"
@@ -9026,6 +9172,78 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 9
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 10
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 11
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 12
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0xf
 label = "u00418300"
@@ -9041,6 +9259,12 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x10
@@ -9074,6 +9298,60 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "g-int", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm", "g-ptr", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["imm", "g-int", "g-ptr", "l-int", "l-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 9
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0x12
 label = "u004183F0"
@@ -9090,6 +9368,12 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
 [[opcode]]
 op = 0x13
 label = "u00418420"
@@ -9105,6 +9389,30 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
 
 [[opcode]]
 op = 0x14
@@ -9186,6 +9494,54 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0x1f
 label = "u00418690"
@@ -9202,6 +9558,78 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 9
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 10
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 11
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 12
+role = ""
+observed_types = ["imm", "g-int", "l-int"]
+access = ["read"]
+
 [[opcode]]
 op = 0x20
 label = "u004187C0"
@@ -9217,6 +9645,42 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm", "g-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["imm", "g-ptr"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x23
@@ -9238,11 +9702,13 @@ evidence = "Ghidra /v2: dispatch slot 0x23 resolves to op_0x23_fade_surface_in_f
 i = 1
 role = "captured full-frame surface slot"
 observed_types = []
+access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
 role = "transition timer interval / accelerated duration argument"
 observed_types = []
+access = ["read"]
 
 [[opcode]]
 op = 0x24
@@ -9437,6 +9903,30 @@ source = "investigation"
 confidence = "med"
 depends_on = []
 evidence = "Ghidra SYS4433 (Kamidori): dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x2b
@@ -9909,6 +10399,24 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["g-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["g-ptr"]
+access = ["address"]
+
 [[opcode]]
 op = 0x67
 label = "u00414B20"
@@ -9941,6 +10449,24 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["g-ptr"]
+access = ["address"]
+
 [[opcode]]
 op = 0x69
 label = "u00414BA0"
@@ -9972,6 +10498,24 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["l-int"]
+access = ["address"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["g-ptr"]
+access = ["address"]
 
 [[opcode]]
 op = 0x6b
@@ -10063,6 +10607,12 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = []
+access = ["read"]
 
 [[opcode]]
 op = 0x81
@@ -10264,6 +10814,18 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["string"]
+access = ["read-string"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0x8e
 label = "u0041BD60"
@@ -10279,6 +10841,12 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x91
@@ -10364,6 +10932,18 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0xab
 label = "u0041C330"
@@ -10380,6 +10960,18 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0xac
 label = "u0041C3E0"
@@ -10395,6 +10987,60 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 4
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 5
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 6
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 7
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 8
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
+[[opcode.semantics.args]]
+i = 9
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
 
 [[opcode]]
 op = 0xad
@@ -10515,6 +11161,12 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["read"]
+
 [[opcode]]
 op = 0xbc
 label = "u0041D280"
@@ -10530,6 +11182,12 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["read"]
 
 [[opcode]]
 op = 0xbd
@@ -10547,6 +11205,12 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
+
 [[opcode]]
 op = 0xbe
 label = "u004155E0"
@@ -10562,6 +11226,12 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["l-int"]
+access = ["write"]
 
 [[opcode]]
 op = 0xc1
@@ -10754,6 +11424,12 @@ confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
 
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = ["imm"]
+access = ["read"]
+
 [[opcode]]
 op = 0xd6
 label = "u004267D0"
@@ -10888,6 +11564,18 @@ source = "kelebek"
 confidence = "low"
 depends_on = []
 evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+
+[[opcode.semantics.args]]
+i = 1
+role = ""
+observed_types = []
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = ""
+observed_types = []
+access = ["read"]
 
 [[opcode]]
 op = 0x102

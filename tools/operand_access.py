@@ -36,7 +36,7 @@ import difflib
 import hashlib
 import json
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import opcodes_model as M
@@ -46,6 +46,7 @@ IMAGE_BASE = 0x400000
 TABLE_SLOTS = 0x400
 CALL_WINDOW = 16          # instructions searched backwards for one call's argument pushes
 WALK_LIMIT = 6000         # instructions per walked function
+TABLE_LIMIT = 512          # jump-table entries read without a bound check
 MAX_DEPTH = 2             # callee levels followed below a handler
 
 # Access kinds are the registry vocabulary (opcodes_model.ACCESS_KINDS); "ignored" is never derived.
@@ -130,6 +131,14 @@ EMPTY_HANDLERS = {
     # reads both operands again.
     ("labyrinth", 0x89): "0x464760",
 }
+# Opcodes whose instruction is shorter in one build than the registry's, which is the length every game that uses the
+# opcode has. {(profile, op): (that build's operand count, its handler)}. Only for a build whose scripts do not use the
+# opcode: a used one would need the build's own entry in the opcode table.
+SHORTER_INSTRUCTIONS = {
+    # 0.87D's reveal-surface-wiped adds 0x1c to the instruction pointer, three operands, and passes the wipe's type as
+    # a constant 5; SYS4 reads the type from a fourth. Read by hand 2026-12-25.
+    ("maidinbunny", 0x26): (3, "0x409400"),
+}
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
               0xb: "l-str", 0xc: "l-ptr", 0xd: "l-float-ptr", 0xe: "l-str-ptr"}
@@ -156,6 +165,19 @@ class EngineFacts:
     # tools read each such jump as the function it goes to, so the build reads like the others; its accessors,
     # handlers and runtime_start are the functions' own addresses.
     jumps: tuple[int, int] | None = None
+    # What 0.87D, built with an older compiler, needs read differently. A table entry is a pointer to a member function,
+    # 12 bytes with the handler first, there are 512, and its constructor stores handlers through registers, so the
+    # handler every unused opcode gets is named here.
+    table_stride: int = 4
+    table_slots: int = TABLE_SLOTS
+    default_handler: int | None = None
+    # Functions that never return (its _CxxThrowException): the bytes after a call to one are another function's.
+    no_return: tuple[int, ...] = ()
+    # Whether the walk follows a switch's jump table to its cases.
+    switches: bool = False
+    # An accessor compiled into a handler leaves no call. Each accessor keeps the address of the operand it reads in a
+    # static of its own, and so does its copy: {the static: the accessor's address}.
+    inline_statics: dict[int, int] = field(default_factory=dict)
 
 
 # Himegari SYS4422 (/v2 image). Each accessor reads frame_pc (ctx+0x53d2c) and indexes the current
@@ -431,6 +453,19 @@ _LABYRINTH_ACCESSORS = {
     0x468FF0: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# めいどいんばに～'s ARCGameEngine 0.87D, read from the bodies in Ghidra (/maidinbunny/0.87D/MAIN.EXE). Each switches on the
+# operand's type and throws on one it does not take: there are no float or string pointers (types 8, 0xd and 0xe), the
+# integer read and write convert a float cell, and the string form of a number is in full-width digits.
+_MAIDINBUNNY_ACCESSORS = {
+    0x407A50: Accessor("read", 1, "vm_operand_fetch"),
+    0x4089E0: Accessor("write", 1, "vm_operand_write"),
+    0x40B2A0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x40B3F0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x40B610: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40B9F0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x40C810: Accessor("read", 1, "vm_pointer_operand_format_address"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -498,6 +533,15 @@ ENGINES: dict[str, EngineFacts] = {
     # 0x520cef with its calls' targets masked.
     "labyrinth": EngineFacts(0x4315A0, 0xA6BDC, _LABYRINTH_ACCESSORS, runtime_start=0x58CBCF, version="4.85Q",
                              jumps=(0x401005, 0x40F876)),
+    # めいどいんばに～, ARCGameEngine 0.87D (SYS3), laid out from its MAIN.EXE 2026-12-25, which is not packed. The ctx
+    # constructor at 0x401e10 fills 512 entries of 12 bytes at ctx+0x77520 with the default handler 0x406ee0, then stores
+    # 145 handlers. The C runtime starts at operator delete 0x4242b0, before operator new; _CxxThrowException is
+    # 0x424a3f.
+    "maidinbunny": EngineFacts(0x401E10, 0x77520, _MAIDINBUNNY_ACCESSORS, runtime_start=0x4242B0, version="0.87D",
+                               table_stride=12, table_slots=0x200, default_handler=0x406EE0,
+                               no_return=(0x424A3F,), switches=True,
+                               inline_statics={0x436EA0: 0x407A50, 0x436E94: 0x4089E0, 0x436E90: 0x40B2A0,
+                                               0x436E8C: 0x40B3F0}),
 }
 
 
@@ -522,12 +566,15 @@ def dump_path(engine_id: str) -> Path:
 class Image:
     """Capstone view over one flat dump based at IMAGE_BASE."""
 
-    def __init__(self, data: bytes, jumps: tuple[int, int] | None = None):
+    def __init__(self, data: bytes, jumps: tuple[int, int] | None = None, no_return: tuple[int, ...] = (),
+                 switches: bool = False):
         import capstone
         from capstone import x86
         self.x86 = x86
         self.data = data
         self.jumps = jumps
+        self.no_return = frozenset(no_return)
+        self.switches = switches
         self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.md.detail = True
         self._insns: dict = {}
@@ -548,26 +595,82 @@ class Image:
         return self._walks[entry]
 
     def walk(self, entry: int) -> list:
-        """Recursive descent over one function body: follow branches, not calls; stop at ret."""
+        """Recursive descent over one function body: follow branches, not calls; stop at ret. A switch's cases are
+        followed only in a build pinned so (EngineFacts.switches)."""
         seen: dict = {}
         work = [entry]
         while work and len(seen) < WALK_LIMIT:
             va = work.pop()
+            run: list = []
             while va not in seen and self.contains(va):
                 i = self.insn(va)
                 if i is None:
                     break
                 seen[va] = i
-                if i.mnemonic in ("ret", "int3"):
+                run.append(i)
+                if i.mnemonic in ("ret", "int3") or self.never_returns(i):
                     break
                 if i.mnemonic.startswith("j"):
                     target = i.operands[0]
                     if target.type == self.x86.X86_OP_IMM:
                         work.append(target.imm)
+                    elif self.switches and i.mnemonic == "jmp" and target.type == self.x86.X86_OP_MEM:
+                        work += self.jump_table(i, run)
                     if i.mnemonic == "jmp":
                         break
                 va = self.next_address(i)
         return [seen[key] for key in sorted(seen)]
+
+    def never_returns(self, i) -> bool:
+        return bool(self.no_return) and self.call_target(i) in self.no_return
+
+    def jump_table(self, jmp, run: list, tables: list | None = None) -> list[int]:
+        """Targets of ``jmp [index*4 + table]``, bounded by the run's ``cmp index, N`` when one guards it. Each table
+        read (and the byte index table in front of a two-level switch) is appended to ``tables`` as [start, end)."""
+        x86 = self.x86
+        mem = jmp.operands[0].mem
+        if mem.base != 0 or mem.index == 0 or mem.scale != 4 or not self.contains(mem.disp & 0xFFFFFFFF):
+            return []
+        index, count = mem.index, None
+        recent = run[-8:-1][::-1]
+        for k, i in enumerate(recent):
+            ops = i.operands
+            if (i.mnemonic == "movzx" and ops[0].type == x86.X86_OP_REG and ops[0].reg == index
+                    and ops[1].type == x86.X86_OP_MEM and ops[1].mem.base != 0 and ops[1].size == 1
+                    and self.contains(ops[1].mem.disp & 0xFFFFFFFF)):
+                bound = self._bound(recent[k + 1:], ops[1].mem.base)
+                if bound is not None:
+                    start = (ops[1].mem.disp & 0xFFFFFFFF) - IMAGE_BASE
+                    count = max(self.data[start:start + bound]) + 1
+                    if tables is not None:
+                        tables.append((start + IMAGE_BASE, start + IMAGE_BASE + bound))
+                break
+            if i.mnemonic == "cmp" and ops[0].type == x86.X86_OP_REG and ops[0].reg == index:
+                count = self._bound(recent[k:], index)
+                break
+        start = (mem.disp & 0xFFFFFFFF) - IMAGE_BASE
+        targets, read = [], 0
+        for n in range(count if count is not None else TABLE_LIMIT):
+            if start + 4 * n + 4 > len(self.data):
+                break
+            target = struct.unpack_from("<I", self.data, start + 4 * n)[0]
+            if count is None and not abs(target - jmp.address) < 0x10000:
+                break
+            read = n + 1
+            if self.contains(target):
+                targets.append(target)
+        if tables is not None and read:
+            tables.append((mem.disp & 0xFFFFFFFF, (mem.disp & 0xFFFFFFFF) + 4 * read))
+        return targets
+
+    def _bound(self, recent: list, reg: int) -> int | None:
+        x86 = self.x86
+        for i in recent:
+            ops = i.operands
+            if (i.mnemonic == "cmp" and ops[0].type == x86.X86_OP_REG and ops[0].reg == reg
+                    and ops[1].type == x86.X86_OP_IMM):
+                return ops[1].imm + 1
+        return None
 
     def resolve(self, va: int) -> int:
         """The function an incremental-link jump at va goes to (EngineFacts.jumps), else va."""
@@ -594,6 +697,10 @@ class Image:
         return i.address + i.size + junk
 
 
+def load_image(engine_id: str, facts: EngineFacts) -> Image:
+    return Image(dump_path(engine_id).read_bytes(), facts.jumps, facts.no_return, facts.switches)
+
+
 class Body:
     """One walked function in address order, with branch predecessors for backward scans."""
 
@@ -615,7 +722,8 @@ class Body:
         if k > 0:
             prior = self.insns[k - 1]
             falls_through = (self.image.next_address(prior) == i.address
-                             and prior.mnemonic not in ("jmp", "ret", "int3"))
+                             and prior.mnemonic not in ("jmp", "ret", "int3")
+                             and not self.image.never_returns(prior))
             if falls_through:
                 return k - 1
         sources = self.preds.get(i.address)
@@ -671,6 +779,8 @@ def stack_arguments(image: Image, body: Body, k: int) -> list[int | None]:
 
 def dispatch_table(image: Image, facts: EngineFacts) -> dict[int, int]:
     """Opcode -> handler from the constructor's immediate stores into the dispatch table."""
+    if facts.table_stride != 4:
+        return member_pointer_table(image, facts)
     x86 = image.x86
     table: dict[int, int] = {}
     default = None
@@ -696,13 +806,78 @@ def dispatch_table(image: Image, facts: EngineFacts) -> dict[int, int]:
     return {op: handler for op, handler in table.items() if handler != default}
 
 
+def member_pointer_table(image: Image, facts: EngineFacts) -> dict[int, int]:
+    """Opcode -> handler where the constructor stores member pointers through registers (0.87D): it takes an entry's
+    address with `lea` and a handler with `mov reg, imm`, then stores one through the other, in a straight line after
+    the loop that fills the table with the default handler."""
+    x86 = image.x86
+    registers: dict[int, tuple[str, int]] = {}        # register -> ("this", offset) or ("value", immediate)
+    table: dict[int, int] = {}
+    for i in image.walk(facts.constructor):
+        ops = i.operands
+        if i.mnemonic == "mov" and ops[0].type == x86.X86_OP_MEM and ops[0].size == 4 and not ops[0].mem.index:
+            kind, base = registers.get(ops[0].mem.base, ("this", 0))
+            source = ("value", ops[1].imm) if ops[1].type == x86.X86_OP_IMM else registers.get(ops[1].reg)
+            offset = base + ops[0].mem.disp - facts.table_offset
+            if (kind == "this" and source is not None and source[0] == "value" and image.contains(source[1])
+                    and 0 <= offset < facts.table_slots * facts.table_stride and offset % facts.table_stride == 0):
+                table[offset // facts.table_stride] = image.resolve(source[1])
+            continue
+        value = None
+        if i.mnemonic == "mov" and ops[1].type == x86.X86_OP_IMM:
+            value = ("value", ops[1].imm)
+        elif i.mnemonic == "lea" and not ops[1].mem.index and ops[1].mem.base not in registers:
+            value = ("this", ops[1].mem.disp)
+        for register in i.regs_access()[1]:
+            registers.pop(register, None)
+        if i.mnemonic == "call":
+            for register in (x86.X86_REG_EAX, x86.X86_REG_ECX, x86.X86_REG_EDX):
+                registers.pop(register, None)
+        if value is not None:
+            registers[ops[0].reg] = value
+    return {op: handler for op, handler in table.items() if handler != facts.default_handler}
+
+
+def inline_access(image: Image, facts: EngineFacts, body: Body, k: int) -> dict | None:
+    """The operand access of an accessor compiled into the function at instruction k, which stores the operand's
+    address (the pc plus 8 for each operand) in the accessor's static, or None."""
+    x86 = image.x86
+    i = body.insns[k]
+    if not facts.inline_statics or i.mnemonic != "mov" or i.operands[0].type != x86.X86_OP_MEM:
+        return None
+    memory, source = i.operands[0].mem, i.operands[1]
+    accessor = facts.accessors.get(facts.inline_statics.get(memory.disp & 0xFFFFFFFF, 0))
+    if accessor is None or memory.base or memory.index or source.type != x86.X86_OP_REG:
+        return None
+    index = None
+    for j in body.backwards(k):
+        written = body.insns[j]
+        if source.reg not in written.regs_access()[1]:
+            continue
+        offset = None
+        if written.mnemonic == "add" and written.operands[1].type == x86.X86_OP_IMM:
+            offset = written.operands[1].imm
+        elif written.mnemonic == "lea" and not written.operands[1].mem.index:
+            offset = written.operands[1].mem.disp
+        if offset is not None and offset > 0 and offset % 8 == 0:
+            index = offset // 8
+        break
+    return {"arg": index, "access": accessor.access, "accessor": accessor.name + " (inline)", "site": f"0x{i.address:x}"}
+
+
 def accesses(image: Image, accessors: dict[int, Accessor], entry: int,
-             depth: int = 0, visiting: frozenset = frozenset()) -> list[dict]:
-    """Every accessor call reachable from ``entry`` (up to MAX_DEPTH callee levels)."""
+             depth: int = 0, visiting: frozenset = frozenset(), facts: EngineFacts | None = None) -> list[dict]:
+    """Every accessor call reachable from ``entry`` (up to MAX_DEPTH callee levels), and every copy of an accessor
+    compiled into a function on the way when ``facts`` names their statics."""
     found: list[dict] = []
     body = image.body(entry)
     insns = body.insns
     for k, i in enumerate(insns):
+        if facts is not None:
+            copy = inline_access(image, facts, body, k)
+            if copy is not None:
+                found.append({**copy, "depth": depth, "via": None if depth == 0 else f"0x{entry:x}"})
+                continue
         target = image.call_target(i)
         if target is None:
             continue
@@ -714,7 +889,7 @@ def accesses(image: Image, accessors: dict[int, Accessor], entry: int,
                           "site": f"0x{i.address:x}", "depth": depth,
                           "via": None if depth == 0 else f"0x{entry:x}"})
         elif depth < MAX_DEPTH and image.contains(target) and target not in visiting:
-            found += accesses(image, accessors, target, depth + 1, visiting | {entry})
+            found += accesses(image, accessors, target, depth + 1, visiting | {entry}, facts)
     return found
 
 
@@ -783,8 +958,7 @@ def corpus_findings(opcodes: dict[int, dict], census: dict[int, list[dict[int, i
 def align_accessors(profile_id: str, reference: str = REFERENCE_PROFILE) -> dict[int, collections.Counter]:
     """Map a revision's accessor VAs by aligning its handlers with the reference image's."""
     ref_facts, facts = ENGINES[reference], ENGINES[profile_id]
-    ref = Image(dump_path(reference).read_bytes(), ref_facts.jumps)
-    image = Image(dump_path(profile_id).read_bytes(), facts.jumps)
+    ref, image = load_image(reference, ref_facts), load_image(profile_id, facts)
     ref_table, table = dispatch_table(ref, ref_facts), dispatch_table(image, facts)
 
     def calls(img: Image, entry: int) -> list[tuple[int, tuple]]:
@@ -816,11 +990,20 @@ def registry_contracts(model: M.Model, reports: dict[str, dict]) -> dict[int, di
         for profile_id, report in sorted(reports.items()):
             abi = model.observations[profile_id].engine_abi_id
             record = report["opcodes"].get(f"0x{op:x}")
+            used = profile_id in oc.observed_by
             if record is None:
-                if profile_id in oc.observed_by:
+                if used:
                     missing.append(f"0x{op:x}: no {abi} handler")
                 continue
-            for index in range(1, oc.argc + 1):
+            if not used and not (record["args"] or record["calls"] or record["unresolved_calls"]
+                                 or (profile_id, op) in EMPTY_HANDLERS):
+                continue        # the build emptied the handler and its scripts never use it: no contract to state
+            argc = oc.argc
+            if (profile_id, op) in SHORTER_INSTRUCTIONS:
+                if used:
+                    raise SystemExit(f"{profile_id} 0x{op:x}: SHORTER_INSTRUCTIONS names an opcode its scripts use")
+                argc = SHORTER_INSTRUCTIONS[(profile_id, op)][0]
+            for index in range(1, argc + 1):
                 kinds = record["args"].get(str(index))
                 if kinds is None and (op, index) in VERIFIED_IGNORED:
                     kinds = ["ignored"]
@@ -932,12 +1115,12 @@ def build(profile_id: str) -> dict:
         raise SystemExit(f"{profile_id}: accessors not pinned; run --align-accessors and record them")
     path = dump_path(profile_id)
     data = path.read_bytes()
-    image = Image(data, facts.jumps)
+    image = Image(data, facts.jumps, facts.no_return, facts.switches)
     argc = load_opcode_argc()
     table = dispatch_table(image, facts)
     opcodes = {}
     for op, handler in sorted(table.items()):
-        found = accesses(image, facts.accessors, handler)
+        found = accesses(image, facts.accessors, handler, facts=facts if facts.inline_statics else None)
         by_arg, unresolved = contracts(found, argc.get(op))
         loop = LOOP_INDEXED.get((profile_id, op))
         if loop is not None:

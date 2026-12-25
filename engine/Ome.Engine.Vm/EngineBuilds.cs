@@ -20,7 +20,8 @@ public sealed record EngineBuild(string Id, string AbiId, EngineRules Rules);
 
 /// <summary>
 /// The engine builds the port reproduces, each declared as its parent plus changes (spec §7.4). A change names the
-/// behaviour, never the build, and its comment points to the evidence. Adding a game: spec §7.8.
+/// behaviour, never the build, and its comment points to the evidence. Adding a game: spec §7.8. The first build of a
+/// generation has no parent and states every rule (<see cref="Age087D"/>).
 /// </summary>
 public static class EngineBuilds
 {
@@ -479,10 +480,65 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>
+    /// AGE 0.87D, めいどいんばに～'s (its version resource, which names the program ARCGameEngine; docs/engine-re.md,
+    /// "ARCGameEngine 0.87D"). The first SYS3 build read, and a root of its own: no build the port has is near enough
+    /// for a list of changes, and an inherited rule would claim what nobody has read
+    /// (docs/superpowers/specs/2026-12-25-sys3-design.md §5.1). Where a rule is about an opcode this engine does not
+    /// have, its value is the one that adds nothing, and the comment says so.
+    /// </summary>
+    public static EngineBuild Age087D { get; } = new(
+        Id: "0.87D",
+        AbiId: "SYS3087",
+        Rules: new EngineRules(
+            // Its text is GDI's TextOutA into the layout's surface, the shadow two pixels right and down and the text
+            // over it (0x41bc50), and a run never wraps (0x41bce0). No GlyphCoverage and no LineEnd says that yet: the two
+            // below are placeholders until its text is drawn. It has no ruby (op 0x196), History (0x1d1 to 0x1d4),
+            // substring (0x2c7), aspect mode or UseAntiFont, so nothing reads the rules about them.
+            Text: new TextRules(
+                GlyphCoverage: GlyphCoverageAlpha.Sixteenths,
+                Ruby: RubyRule.FixedOffsets,
+                FuriganaArmsGlyphTimer: false,
+                HistoryLookupTestsSign: false,
+                LineEnd: LineEndRule.FixedThree,
+                ExtendedGlyphFace: null,
+                AspectCalibration: AspectCalibration.BlackBoxOverCellIncrement,
+                PublisherGrowsGlyphCells: false,
+                // 0x41bb70 makes a height that is a multiple of ten a pixel taller (0x41bbac).
+                FontSizes: FontSizeRule.TensGainOne),
+            // No retained objects: its opcodes end at 0x131, so nothing reads these.
+            Gfx: new GfxRules(UnboundObjectReadsAbsent: false),
+            // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
+            // channel n at n + 1 of its eleven (0x40e460, 0x420510). No voices (its sounds are effects and the CD), and
+            // no ops 0xbf to 0xc3, whose rules nothing reads.
+            Audio: new AudioRules(PlayComparesStartMode: false),
+            // The registry values 0x41e490 writes when the program ends, in its order, with the defaults of 0x41dba0.
+            // The sections are the port's: the registry key has none, and SYS4's natives look for these names in them.
+            // The loader (0x41de70) reads eight more (Directory, Debug and its kin), which are never written.
+            Settings: SettingsRules.Of(
+                new("system", "SaveBMPPath", ""), new("sound", "Music", "0"), new("sound", "Sound", "1"),
+                new("message", "Font", "ＭＳ ゴシック"), new("display", "UseDirectDrawEmuration", "0"),
+                new("display", "UseWideSurface", "0"), new("sound", "UseDirectSound", "1"),
+                new("sound", "UseDirectSoundEmuration", "1"), new("sound", "DirectSoundCooperativeLevel", "1"),
+                new("message", "RMouseEvent", "0"), new("message", "MessageSpeed", "5"),
+                new("message", "MesWinAlpha", "8"), new("display", "ScreenMode", "0"),
+                new("display", "FullScreenBit", "16"), new("system", "OutErrorLog", "0")),
+            // Ops 0xaa and 0xab: the six banks whole, in save version 1.0 (0x405410). SAVEX.DAT, which native wrote,
+            // has the stamp and nothing after the banks (docs/sys4-format-notes.md, "SYS3 catalogs and scripts"). Its
+            // screenshot is a 24-bit BMP (0x412f90).
+            Saves: SaveRules.BanksOnly("087D"),
+            // No AGERC.DLL: the menu bar and the dialogs are its own, and the shell's rules do not describe them yet.
+            Shell: new ShellRules(AutoMessagePage: false),
+            // The joystick is DirectInput's: its x and y axes make the directions, and no hat is read (0x41d390,
+            // 0x41d4a0). It reads no wheel.
+            Input: InputRules.AxesOnly,
+            // No Auto: it has no such mode, key or opcode.
+            Auto: AutoRules.ZeroOnly));
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
-         Age485Q];
+         Age485Q, Age087D];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

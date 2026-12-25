@@ -1,0 +1,34 @@
+{
+  "id": "maidinbunny",
+  "displayTitle": "Maid in Bunny",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S3IC087",
+      "title": "めいどいんばに～"
+    }
+  ],
+  "scriptRevisions": ["SYS3087"],
+  "sysGenerationId": "SYS3",
+  "engineBuild": "0.87D",
+  "engineAbiId": "SYS3087",
+  "naturalBootScript": "SYSTEM3.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "maidinbunny",
+    "writesEnabled": false,
+    "readOnlyReason": "the port does not write AGE 0.87D's saves yet",
+    "magic": "S3SD",
+    "gameId": "めいどいんばに～",
+    "expectedPackedSaveVersion": 100,
+    "catalogStatesSaveVersion": false,
+    "bankDimensions": {
+      "integerGlobals": 7557,
+      "floatGlobals": 1,
+      "stringGlobals": 1,
+      "pointerGlobals": 25,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

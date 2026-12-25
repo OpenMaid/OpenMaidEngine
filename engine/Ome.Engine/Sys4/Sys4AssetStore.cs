@@ -6,6 +6,10 @@ public interface IAssetStore
     Stream Open(AssetEntry entry);
     byte[] ReadAll(AssetEntry entry);
 
+    /// <summary>Whether there is a file for <paramref name="entry"/>: its archive's, or for a record that only names one
+    /// (<see cref="AssetEntry.InArchive"/>) a file the store serves in its place. It opens nothing.</summary>
+    bool Holds(AssetEntry entry) => entry is { IsPlaceholder: false, InArchive: true };
+
     /// <summary>An image record's bytes, and whether they are a PNG that a language package supplied for it
     /// (localization spec §12; <see cref="LanguageAssetStore"/>). Every other image goes to the AGF decoder.</summary>
     (byte[] Bytes, bool Png) ReadImage(AssetEntry entry) => (ReadAll(entry), false);
@@ -124,6 +128,8 @@ public sealed class Sys4AssetStore : IAssetStore
             catch (UnauthorizedAccessException) { }
         }
 
+        if (!entry.InArchive)
+            throw new FileNotFoundException($"{entry.Name}: no archive holds this file, and there is none beside the game", entry.Name);
         string archivePath = ArchivePath(entry);
         var file = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read,
                                   64 * 1024, FileOptions.SequentialScan);
@@ -140,6 +146,8 @@ public sealed class Sys4AssetStore : IAssetStore
             throw;
         }
     }
+
+    public bool Holds(AssetEntry entry) => !entry.IsPlaceholder && (entry.InArchive || Locate(entry).Loose);
 
     /// <summary>Which root or archive would serve <paramref name="entry"/>, without opening it for reading (spec §6.5
     /// layer attribution). A loose file is reported when it exists; otherwise the archive range.</summary>

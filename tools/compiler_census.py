@@ -5,7 +5,7 @@ Read-only over the selected profile's script corpus (`paths.scripts()`). Every n
 docs/sys4-format-notes.md "Compiler-emitted structure and layout regularities" comes from this report.
 
 Sections:
-  tables     T1/T2/T3 equal the 0x71/0x03/0x8f instructions in code order
+  tables     T1/T2/T3 equal the 0x71/0x03/0x8f instructions in code order (a SYS3087 script has no T3)
   data       string sharing, duplicated text, data order versus first reference, unreferenced data
   control    jcc lowering shapes (if, if-else, for, while, conditional goto, ...)
   blocks     statement blocks (0x1f4/0x1f5): balance, nesting, branch edges crossing a boundary
@@ -213,6 +213,9 @@ def census(scripts: dict[str, object]) -> dict:
         index = {i.offset: k for k, i in enumerate(ins)}
         # tables
         for table, op in (("t1", OP_T1), ("t2", OP_CALL_SCRIPT), ("t3", OP_CALL)):
+            if table == "t3" and not script.has_t3:      # SYS3087's header has two tables
+                out["tables"]["without_t3"] += 1
+                continue
             derived = [i.offset for i in ins if i.opcode == op]
             out["tables"][f"{table}_derivable"] += list(script.table_entries(table)) == derived
         # data layout

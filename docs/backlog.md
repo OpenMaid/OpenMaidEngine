@@ -920,6 +920,25 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think
+  it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
+  integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
+  milestones and §13 what each built. The generation's work is on `feature/sys3` and the game's on `feature/maidinbunny`,
+  neither merged into `develop` until the user says so. It stands at **P1** since 2026-12-25 (its manifest's `support`).
+  - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
+    423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
+    a file, 14 of those scripts. The engine is pinned in `ENGINES` from its file, and every operand contract is derived.
+    The build `Age087D` states its own rules; writes are off. The archive is in `../extracted-maidinbunny/`.
+  - **32 opcodes have no handler, at 59,388 sites:** `0x11` (34,031, in 289 scripts), `0xb` (8,548, in 217), `0xa` (7,073,
+    in 793), `0x1f` (5,309, in 182), `0xe` (1,988, in 122), `0xd` (637), `0x12` (283), `0x20` (218), `0xc` (172), `0x6d`
+    (166), `0x1e` (139), `0x66` (134), `0x8d` and `0xab` (118 each), `0xf` (92), `0xaa` (84), `0xac` (73), `0x2a` (53), `0x8e`
+    (46), `0xd1` and `0xd2` (23 each), `0x4` (19), `0x23` (13), `0x68` and `0xfd` (8 each), `0x6a` (6), and `0x13`, `0x7e` and `0xbb`
+    to `0xbe` (one each). The spec's §5 says what each does.
+  - **Next:** the native driver for `MAIN.EXE` (milestone 2), then the boot to the title (3).
+  - **No revision diff:** no build the port has is near enough. The 84 opcodes that have a handler are read one by one
+    against it instead (the spec's §6), those on the boot route first.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:
   "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
   compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest

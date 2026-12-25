@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 SEMANTICS: dict[int, dict] = {
+    0x4: dict(name='go-to-script', category='control', noop=False, confidence='high', source='investigation', summary='(script) - load the script of a packed id into the current frame, in place of the one that runs it.'),
     0x21: dict(name='fade-surface-in-from-black', category='draw', noop=False, confidence='high', source='investigation', summary='(surface_slot)(timing_argument) — block while fading from black to a captured full-frame surface. The captured surface remains the terminal frame.'),
     0x22: dict(name='fade-surface-out-to-black', category='draw', noop=False, confidence='high', source='investigation', summary='(surface_slot)(timing_argument) — block while fading a captured full-frame surface to black. Black remains the terminal frame.'),
     0x23: dict(name='fade-surface-in-from-white', category='draw', noop=False, confidence='high', source='investigation', summary='(surface_slot)(timing_argument) — broader-AGE mode-2 sibling of 0x21: block while fading from white to a captured full-frame surface.'),

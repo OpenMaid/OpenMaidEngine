@@ -4,7 +4,7 @@ import struct
 from pathlib import Path
 
 from sys4load import (RAW_BASE, Instruction, Sys4Script, _decode_string, decode_text, encode_text,
-                      is_single_byte_unit, render_listing)
+                      is_single_byte_unit, load_bytes, render_listing, render_summary)
 
 
 def test_semantic_annotation_uses_generated_registry() -> None:
@@ -47,7 +47,36 @@ def test_every_unit_round_trips_as_windows_encodes() -> None:
     assert decode_text(b"A\x82") == "A" + chr(RAW_BASE + 0x82)
 
 
+def _script(magic: bytes, tables: int, length: int | None = None) -> bytes:
+    """`exit` twice, a read-message entry and a call-script entry; a T3 entry too when the header has three tables."""
+    code = [2, 2]
+    body = code + [0, 1] + ([1] if tables == 3 else [])
+    fields = [0] * 6 + [length if length is not None else 4 + 8 * tables, 1, 2, 1, 3]
+    if tables == 3:
+        fields += [1, 4]
+    return magic + struct.pack(f"<{len(fields)}I", *fields) + struct.pack(f"<{len(body)}I", *body)
+
+
+def test_both_script_headers_read() -> None:
+    three, two = load_bytes(_script(b"SYS4422 ", 3)), load_bytes(_script(b"SYS3087 ", 2))
+    assert (three.body_off, two.body_off) == (0x3C, 0x34)
+    assert [ins.opcode for ins in two.instructions] == [2, 2] == [ins.opcode for ins in three.instructions]
+    assert three.table_entries("T3") == (1,) and three.t2 == (1, 3, 4)
+    assert two.table_entries("T3") == () and two.t2 == (1, 3, 4) and two.fields[11:] == (0, 0)
+    assert two.dword_to_file_off(2) == 0x34 + 8
+    assert "table T3    none" in render_summary(two)
+
+    for data, wanted in ((_script(b"SYS4422 ", 3, length=0), "header length"), (_script(b"SYS5000 ", 3), "bad magic")):
+        try:
+            load_bytes(data)
+        except ValueError as error:
+            assert wanted in str(error), error
+        else:
+            raise AssertionError(f"a script with {wanted} was read")
+
+
 if __name__ == "__main__":
+    test_both_script_headers_read()
     test_semantic_annotation_uses_generated_registry()
     test_strings_keep_every_byte()
     test_every_unit_round_trips_as_windows_encodes()

@@ -24,6 +24,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
+| Maid in Bunny | `maidinbunny` | `SYS3087` | P1 (recognized) | none | [the guide](maidinbunny.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -208,6 +209,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `ladea.boot.data_layered`, `ladea.boot.data_ready`, `ladea.floor.after_object_loaders`, `ladea.town.after_spot_loaders`, `ladea.experience.before_add` ([reference](../../patch-point-reference-ladea.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Tenbin no La DEA's guide](ladea.md) |
+
+## Maid in Bunny
+
+| Fact | Value |
+|---|---|
+| Game id | `maidinbunny` (`--game maidinbunny`) |
+| Title | Maid in Bunny (めいどいんばに～) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `0.87D` |
+| Engine ABI | `SYS3087` |
+| Catalog revision | `S3IC087` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/maidinbunny/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `maidinbunny.scripts` (generated; no `maidinbunny.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Maid in Bunny's guide](maidinbunny.md) |
 
 ## Kami no Rhapsody
 

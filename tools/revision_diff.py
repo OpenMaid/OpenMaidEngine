@@ -57,7 +57,6 @@ import paths
 DEFAULT_DEPTH = 3
 MIN_BLOCK = 3              # instructions in an aligned run before its operand pairs vote
 DISPATCH_VOTES = 1000      # weight of a same-opcode handler pair in the function correspondence
-TABLE_LIMIT = 512          # jump-table entries read without a bound check
 SHOWN_SITES = 6            # sites listed per differing fact
 INLINE_SLACK = 2           # callee levels below a paired function searched for a fact the other build inlined
 HELPER_FANIN = 8           # opcode trees that reach a function before it is compared once as a shared helper
@@ -168,54 +167,6 @@ class FlowImage(OA.Image):
                         break
                 va = self.next_address(i)
         return [seen[key] for key in sorted(seen)]
-
-    def jump_table(self, jmp, run: list, tables: list | None = None) -> list[int]:
-        """Targets of ``jmp [index*4 + table]``, bounded by the run's ``cmp index, N`` when one guards it. Each table
-        read (and the byte index table in front of a two-level switch) is appended to ``tables`` as [start, end)."""
-        x86 = self.x86
-        mem = jmp.operands[0].mem
-        if mem.base != 0 or mem.index == 0 or mem.scale != 4 or not self.contains(mem.disp & 0xFFFFFFFF):
-            return []
-        index, count = mem.index, None
-        recent = run[-8:-1][::-1]
-        for k, i in enumerate(recent):
-            ops = i.operands
-            if (i.mnemonic == "movzx" and ops[0].type == x86.X86_OP_REG and ops[0].reg == index
-                    and ops[1].type == x86.X86_OP_MEM and ops[1].mem.base != 0 and ops[1].size == 1
-                    and self.contains(ops[1].mem.disp & 0xFFFFFFFF)):
-                bound = self._bound(recent[k + 1:], ops[1].mem.base)
-                if bound is not None:
-                    start = (ops[1].mem.disp & 0xFFFFFFFF) - OA.IMAGE_BASE
-                    count = max(self.data[start:start + bound]) + 1
-                    if tables is not None:
-                        tables.append((start + OA.IMAGE_BASE, start + OA.IMAGE_BASE + bound))
-                break
-            if i.mnemonic == "cmp" and ops[0].type == x86.X86_OP_REG and ops[0].reg == index:
-                count = self._bound(recent[k:], index)
-                break
-        start = (mem.disp & 0xFFFFFFFF) - OA.IMAGE_BASE
-        targets, read = [], 0
-        for n in range(count if count is not None else TABLE_LIMIT):
-            if start + 4 * n + 4 > len(self.data):
-                break
-            target = struct.unpack_from("<I", self.data, start + 4 * n)[0]
-            if count is None and not abs(target - jmp.address) < 0x10000:
-                break
-            read = n + 1
-            if self.contains(target):
-                targets.append(target)
-        if tables is not None and read:
-            tables.append((mem.disp & 0xFFFFFFFF, (mem.disp & 0xFFFFFFFF) + 4 * read))
-        return targets
-
-    def _bound(self, recent: list, reg: int) -> int | None:
-        x86 = self.x86
-        for i in recent:
-            ops = i.operands
-            if (i.mnemonic == "cmp" and ops[0].type == x86.X86_OP_REG and ops[0].reg == reg
-                    and ops[1].type == x86.X86_OP_IMM):
-                return ops[1].imm + 1
-        return None
 
 
 def pe_sections(data: bytes) -> list[tuple[int, int]]:

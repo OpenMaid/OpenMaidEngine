@@ -13,10 +13,14 @@ Usage:
   py -3.11 -u -X utf8 tools/frida/dump_engine.py --game kamidori --game-root PATH PID
   py -3.11 -u -X utf8 tools/frida/dump_engine.py --reference ID PID
   py -3.11 -u -X utf8 tools/frida/dump_engine.py --reference ID --spawn
+  py -3.11 -X utf8 tools/frida/dump_engine.py --game ID --from-file
 
 ``--spawn`` starts the native_scratch.py copy itself instead of attaching: SHGetFolderPathA (save root, SYS4REG.INI,
 screenshots) points into a disposable ``dump-sandbox/`` beside the copy, so the real save folders are never touched.
 After ``--wait`` seconds (AGE has unpacked itself by then) it dumps and ends the process.
+
+``--from-file`` starts nothing: it lays the install's executable out as Windows would load it. That is the engine's code
+only when the executable is not packed, as めいどいんばに～'s MAIN.EXE is not; its data is the file's, not a running game's.
 """
 from __future__ import annotations
 
@@ -194,7 +198,7 @@ def spawn_sandboxed(exe: Path, sandbox: Path):
 def reference_provenance(reference_id: str) -> dict[str, object]:
     """Provenance of a reference-only install: no profile, so no generation or ABI id."""
     install = paths.reference_install(reference_id)
-    executable = install / "AGE.EXE"
+    executable = paths.engine_file(install)
     if not executable.is_file():
         raise ValueError(f"reference install executable does not exist: {executable}")
     return {
@@ -218,6 +222,26 @@ def pe_image_base(pe: bytes) -> int:
     if struct.unpack_from("<H", pe, optional)[0] != 0x10B:
         raise ValueError("not a PE32 executable")
     return struct.unpack_from("<I", pe, optional + 28)[0]
+
+
+def pe_loaded_image(pe: bytes) -> bytes:
+    """A PE32 executable as Windows maps it: the headers, then each section at its address, zeros past what the file
+    holds. Imports stay unresolved."""
+    pe_image_base(pe)                                        # refuses anything that is not a PE32 executable
+    pe_at = struct.unpack_from("<I", pe, 0x3C)[0]
+    sections = struct.unpack_from("<H", pe, pe_at + 6)[0]
+    optional_size = struct.unpack_from("<H", pe, pe_at + 20)[0]
+    optional = pe_at + 24
+    image_size, headers_size = struct.unpack_from("<II", pe, optional + 56)
+    image = bytearray(image_size)
+    image[:headers_size] = pe[:headers_size]
+    for index in range(sections):
+        virtual_size, address, raw_size, raw = struct.unpack_from("<IIII", pe, optional + optional_size + 40 * index + 8)
+        held = pe[raw:raw + min(raw_size, virtual_size or raw_size)]
+        if address + len(held) > image_size:
+            raise ValueError(f"section {index} (RVA 0x{address:x}) lies past the image")
+        image[address:address + len(held)] = held
+    return bytes(image)
 
 
 def pe_base_relocations(pe: bytes) -> tuple[int, list[int]]:
@@ -323,6 +347,29 @@ def build_manifest(
         "executable_ranges": runtime.get("rx", []),
         "writable_ranges": runtime.get("rw", []),
     }
+
+
+def capture_from_file(executable: Path, provenance: dict[str, object], outdir: Path, *, overwrite: bool = False) -> int:
+    """Write an unpacked executable's loaded image and its manifest, as a capture from a process would."""
+    existing = [path for path in (outdir / "manifest.json", *outdir.glob("range_*.bin")) if path.exists()]
+    if existing and not overwrite:
+        print(f"[file] refusing to overwrite {outdir}; use --overwrite for a deliberate recapture")
+        return 2
+    pe = executable.read_bytes()
+    base, image = pe_image_base(pe), pe_loaded_image(pe)
+    for path in existing:
+        path.unlink()
+    outdir.mkdir(parents=True, exist_ok=True)
+    name = f"range_{base:08x}.bin"
+    (outdir / name).write_bytes(image)
+    entry = {"base": f"0x{base:x}", "tag": "age-module", "file": name, "declared_size": len(image),
+             "captured_bytes": len(image), "gaps": [], "file_size": len(image), "sha256": hashlib.sha256(image).hexdigest()}
+    runtime = {"age_path": str(executable), "age_base": f"0x{base:x}", "age_size": len(image)}
+    captured_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    manifest = build_manifest(provenance, runtime, [entry], "file", captured_at)
+    (outdir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[file] laid out {executable.name} at 0x{base:x} (0x{len(image):x} bytes) -> {outdir}")
+    return 0
 
 
 def capture(proc: str, *, overwrite: bool = False, reference: str | None = None) -> int:
@@ -460,12 +507,18 @@ def main() -> int:
     )
     parser.add_argument("--spawn", action="store_true",
                         help="start the native_scratch.py copy with sandboxed shell folders instead of attaching")
+    parser.add_argument("--from-file", action="store_true",
+                        help="lay out the install's unpacked executable from its file; no process is started")
     parser.add_argument("--wait", type=float, default=20.0, help="seconds between --spawn and the dump")
     arguments = parser.parse_args()
     global OUTDIR
     build_root = paths.ENGINES_BUILD / arguments.reference if arguments.reference else paths.BUILD
     OUTDIR = build_root / "engine-dump"
     try:
+        if arguments.from_file:
+            install = paths.reference_install(arguments.reference) if arguments.reference else paths.GAME_DIR
+            provenance = reference_provenance(arguments.reference) if arguments.reference else profile_provenance()
+            return capture_from_file(paths.engine_file(install), provenance, OUTDIR, overwrite=arguments.overwrite)
         if not arguments.spawn:
             return capture(arguments.target, overwrite=arguments.overwrite, reference=arguments.reference)
         exe = build_root / "native-scratch" / "AGE.EXE"

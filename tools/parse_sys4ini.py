@@ -33,8 +33,13 @@ driver derives the save root from USEAPPDATAFOLDER/REGFILEPATH).
 
 Entries whose name is "@" are placeholders and skipped (matches GARbro/exs4alf).
 
-Usage: py -3.11 -X utf8 tools/parse_sys4ini.py [--check]
-  --check  cross-validate against the extracted/ ground truth and .ALF sizes
+A record at offset 0xffffffff only names a file: no archive holds it (docs/sys4-format-notes.md, "SYS3 catalogs and
+scripts").
+
+Usage: py -3.11 -X utf8 tools/parse_sys4ini.py [--check] [--extract]
+  --check    cross-validate against the extracted/ ground truth and .ALF sizes
+  --extract  write every archived record to <extracted root>/<archive>/<name>, from the install's own archives
+             (bin/BinExtractALF.exe does not read a SYS3 catalog). A file already there with the record's size is kept.
 """
 from __future__ import annotations
 import json
@@ -55,6 +60,7 @@ ARC_NAME_LEN = 256
 FILE_NAME_LEN = 64
 FILE_ENTRY_FMT = "<64s4I"           # name[64], arc_id, file_number, offset, size
 FILE_ENTRY_LEN = struct.calcsize(FILE_ENTRY_FMT)   # 80
+NO_FILE = 0xFFFFFFFF                # a record's offset when no archive holds the file it names
 
 
 def lzss_decompress(src: bytes) -> bytes:
@@ -204,6 +210,9 @@ def check(index: dict) -> int:
     print("per-archive entry counts (from SYS4INI):")
     for a in index["archives"]:
         print(f"  {a:<16} {per_arc.get(a, 0)}")
+    named = [f["name"] for f in index["files"] if f["offset"] == NO_FILE]
+    if named:
+        print(f"  {len(named)} records only name a file: {', '.join(named[:5])}{', …' if len(named) > 5 else ''}")
 
     # 1) offset+size must fit inside the real archive on disk.
     for a in index["archives"]:
@@ -213,7 +222,7 @@ def check(index: dict) -> int:
             continue
         asize = alf.stat().st_size
         over = [f for f in index["files"]
-                if f["archive"] == a and f["offset"] + f["size"] > asize]
+                if f["archive"] == a and f["offset"] != NO_FILE and f["offset"] + f["size"] > asize]
         if over:
             problems += len(over)
             print(f"  ! {a}: {len(over)} entries run past EOF ({asize} bytes); "
@@ -224,8 +233,8 @@ def check(index: dict) -> int:
     # 2) spot-check extracted-folder file sizes against the index (name -> size).
     by_name = {f["name"].upper(): f for f in index["files"]}
     checked = mismatch = 0
-    for d in ("DATA1", "DATA2", "DATA3", "DATA4", "DATA5"):
-        folder = paths.EXTRACTED / d
+    for a in index["archives"]:
+        folder = paths.EXTRACTED / Path(a).stem
         if not folder.is_dir():
             continue
         for fp in list(folder.glob("*"))[:200]:
@@ -244,6 +253,40 @@ def check(index: dict) -> int:
     problems += mismatch
     print("CHECK OK" if problems == 0 else f"CHECK: {problems} problems")
     return problems
+
+
+def extract(index: dict, game_dir: Path, target: Path) -> tuple[int, int]:
+    """Writes the archived records of ``index`` to ``target/<archive>/<name>`` and returns (written, kept). A name that
+    would leave its folder, or that two records of one archive share, is refused before anything is written."""
+    plan: dict[Path, tuple[str, int, int]] = {}
+    for f in index["files"]:
+        if f["offset"] == NO_FILE:
+            continue
+        if f["archive"] is None or Path(f["name"]).name != f["name"] or ":" in f["name"] or "\\" in f["name"]:
+            raise SystemExit(f"record {f['raw_index']} names no file of an archive: {f['name']!r}")
+        path = target / Path(f["archive"]).stem / f["name"]
+        if path in plan:
+            raise SystemExit(f"two records are {path}")
+        plan[path] = (f["archive"], f["offset"], f["size"])
+    written = kept = 0
+    archives = {name: (game_dir / name).open("rb") for name in {archive for archive, _, _ in plan.values()}}
+    try:
+        for path, (archive, offset, size) in plan.items():
+            if path.is_file() and path.stat().st_size == size:
+                kept += 1
+                continue
+            source = archives[archive]
+            source.seek(offset)
+            data = source.read(size)
+            if len(data) != size:
+                raise SystemExit(f"{path.name}: {archive} ends inside it")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            written += 1
+    finally:
+        for source in archives.values():
+            source.close()
+    return written, kept
 
 
 def main() -> int:
@@ -288,6 +331,10 @@ def main() -> int:
     cs_out = paths.BUILD / "callscript-names.json"
     cs_out.write_text(json.dumps(cs, ensure_ascii=False, indent=0), encoding="utf-8")
     print(f"-> {cs_out.relative_to(paths.REPO)} ({len(cs)} ids)")
+
+    if "--extract" in sys.argv[1:]:
+        written, kept = extract(index, paths.GAME_DIR, paths.EXTRACTED)
+        print(f"-> {paths.EXTRACTED} ({written} files written, {kept} already there)")
 
     if do_check:
         print("--- validation ---")

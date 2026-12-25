@@ -73,7 +73,7 @@ internal static class ScriptIndexCommand
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (PackedAssetEntry packed in catalog.EnumerateScripts())
         {
-            if (packed.Asset.IsPlaceholder) continue;
+            if (!provider.Holds(packed)) continue;
             if (!names.Add(packed.Asset.Name))
             {
                 problems.Add($"{packed.Asset.Name} (id {packed.PackedId}) repeats an earlier script's name; the first is indexed");

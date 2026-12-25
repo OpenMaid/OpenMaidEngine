@@ -309,7 +309,7 @@ public static class InstallIntake
     {
         var store = new Sys4AssetStore(catalog, root, root);
         foreach (PackedAssetEntry packed in catalog.EnumerateScripts())
-            if (packed.Asset.InArchive || store.Locate(packed.Asset).Loose)
+            if (store.Holds(packed.Asset))
                 yield return (packed.Asset.Name, checked((uint)packed.PackedId), () => store.ReadAll(packed.Asset));
     }
 

@@ -95,6 +95,8 @@ public sealed class LanguageAssetStore : IAssetStore
                                         && !entry.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             : _inner.ReadImage(entry);
 
+    public bool Holds(AssetEntry entry) => Resolve(entry) != null || _inner.Holds(entry);
+
     /// <summary>The language file that serves the entry now, or the store's below: a switch of language gives another
     /// version to every entry it serves from another file. It reads nothing, so <see cref="Served"/> is not raised.
     /// </summary>

@@ -12,6 +12,18 @@ public sealed record SettingsRules
 {
     private SettingsRules(IReadOnlyList<Sys4RegIniKey> boundKeys) => BoundKeys = boundKeys;
 
+    /// <summary>The rules of a build that names its keys itself, in its writer's order, and does not start from
+    /// <see cref="LoaderKeys"/>.</summary>
+    public static SettingsRules Of(params Sys4RegIniKey[] boundKeys)
+    {
+        ArgumentNullException.ThrowIfNull(boundKeys);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Sys4RegIniKey key in boundKeys)
+            if (!names.Add($"{key.Section}:{key.Key}"))
+                throw new ArgumentException($"{key.Section}:{key.Key} is bound twice", nameof(boundKeys));
+        return new SettingsRules([.. boundKeys]);
+    }
+
     /// <summary>The keys in load and write order.</summary>
     public IReadOnlyList<Sys4RegIniKey> BoundKeys { get; }
 

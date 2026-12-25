@@ -106,11 +106,12 @@ def display_label(op: int) -> str:
         return SEMANTICS[op]["name"]
     return lbl
 
-MAGIC = b"SYS4422 "         # canonical; also seen: SYS4424 (patch scripts). Both 0x3C headers.
-MAGIC_PREFIX = b"SYS4"      # accept the whole SYS4 script family (SYS4422 / SYS4424 / ...)
-HEADER_SIZE = 0x3C          # 8 magic + 13*4
+MAGIC = b"SYS4422 "         # canonical; also seen: SYS4424 (patch scripts)
+MAGIC_FAMILIES = (b"SYS4", b"SYS3")   # the script family of each SYS generation (the runtime's SysGeneration.All)
 NUM_FIELDS = 13
-BODY_OFF = HEADER_SIZE
+# F6 counts the bytes from itself to the body: a count and an offset for each table. AGE 0.87D's scripts have no T3.
+LENGTH_FIELD_AT = 0x20
+HEADER_LENGTHS = {0x14: "two tables", 0x1C: "three tables"}
 
 # Tag dword found at the target of each pointer table (100% pure across corpus).
 TABLE_TAGS = {"T1": 0x71, "T2": 0x03, "T3": 0x8F}
@@ -138,7 +139,7 @@ class Instruction:
 @dataclass
 class Sys4Script:
     path: Path
-    fields: tuple           # 13 header u32s (F0..F12)
+    fields: tuple           # 13 header u32s (F0..F12); a header without T3 has 0 for F11 and F12
     dwords: tuple           # body as tuple[int], length = nbody
     magic: str = "SYS4422 " # actual 8-byte magic (SYS4422 / SYS4424 / ...)
     strings: dict = field(default_factory=dict)   # start_dword -> (text, ndwords)
@@ -161,20 +162,28 @@ class Sys4Script:
 
     @property
     def t2(self):
-        return (self.fields[9], self.fields[10], self.fields[12])
+        return (self.fields[9], self.fields[10], self.fields[12] if self.has_t3 else self.nbody)
 
     @property
     def t3(self):
-        return (self.fields[11], self.fields[12], self.nbody)
+        return (self.fields[11], self.fields[12], self.nbody) if self.has_t3 else (0, self.nbody, self.nbody)
+
+    @property
+    def has_t3(self):
+        return self.fields[6] == 0x1C
+
+    @property
+    def body_off(self):
+        """The body's byte offset in the file."""
+        return LENGTH_FIELD_AT + self.fields[6]
 
     def table_entries(self, which):
         count, off, _ = getattr(self, which.lower())
         return self.dwords[off:off + count]
 
     # ---- byte offsets for reporting ----
-    @staticmethod
-    def dword_to_file_off(idx):
-        return BODY_OFF + idx * 4
+    def dword_to_file_off(self, idx):
+        return self.body_off + idx * 4
 
 
 # --------------------------------------------------------------------------- #
@@ -285,17 +294,24 @@ def _decode_string(dwords, start, limit=4096):
 
 
 def load_bytes(data: bytes, name: str | Path = "<memory>.BIN") -> Sys4Script:
-    """Parse one SYS4 script payload already read from an archive or other byte source."""
+    """Parse one script payload already read from an archive or other byte source."""
     path = Path(name)
-    if len(data) < HEADER_SIZE:
+    if len(data) < LENGTH_FIELD_AT + 4:
         raise Sys4Error(f"{path.name}: too small ({len(data)} bytes)")
-    if data[:4] != MAGIC_PREFIX:
+    if data[:4] not in MAGIC_FAMILIES:
         raise Sys4Error(f"{path.name}: bad magic {data[:8]!r}")
     if len(data) % 4:
         raise Sys4Error(f"{path.name}: length {len(data)} not dword-aligned")
-    fields = struct.unpack_from(f"<{NUM_FIELDS}I", data, 8)
-    nbody = (len(data) - BODY_OFF) // 4
-    dwords = struct.unpack_from(f"<{nbody}I", data, BODY_OFF)
+    header_length = struct.unpack_from("<I", data, LENGTH_FIELD_AT)[0]
+    if header_length not in HEADER_LENGTHS:
+        raise Sys4Error(f"{path.name}: F6={header_length:#x} is no known header length")
+    body_off = LENGTH_FIELD_AT + header_length
+    if len(data) < body_off:
+        raise Sys4Error(f"{path.name}: too small ({len(data)} bytes)")
+    held = (body_off - 8) // 4
+    fields = struct.unpack_from(f"<{held}I", data, 8) + (0,) * (NUM_FIELDS - held)
+    nbody = (len(data) - body_off) // 4
+    dwords = struct.unpack_from(f"<{nbody}I", data, body_off)
 
     scr = Sys4Script(path=path, fields=fields, dwords=dwords,
                      magic=data[:8].decode("ascii", "replace"))
@@ -361,10 +377,9 @@ def decode_code(scr: Sys4Script):
 def _check_invariants(scr: Sys4Script):
     f = scr.fields
     nbody = scr.nbody
-    F7, F8, F9, F10, F11, F12 = f[7], f[8], f[9], f[10], f[11], f[12]
+    F7, F8, F9, F10, F11 = f[7], f[8], f[9], f[10], f[11]
+    F12 = f[12] if scr.has_t3 else nbody
     problems = []
-    if f[6] != 0x1C:
-        problems.append(f"F6={f[6]:#x} != 0x1C")
     if not (0 <= F8 <= F10 <= F12 <= nbody):
         problems.append(f"section ordering 0<=F8({F8})<=F10({F10})<=F12({F12})<=nbody({nbody})")
     else:
@@ -428,7 +443,7 @@ def render_summary(scr: Sys4Script) -> str:
         f"table T2    off 0x{f[10]:05x}  count {f[9]:<6} tag 0x03  "
         f"purity {tags['T2'][0]}/{tags['T2'][1]}",
         f"table T3    off 0x{f[12]:05x}  count {f[11]:<6} tag 0x8f  "
-        f"purity {tags['T3'][0]}/{tags['T3'][1]}",
+        f"purity {tags['T3'][0]}/{tags['T3'][1]}" if scr.has_t3 else "table T3    none",
         f"strings     {len(scr.strings)} inline, {len(scr.string_refs)} references",
     ]
     return "\n".join(lines)

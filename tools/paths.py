@@ -87,7 +87,9 @@ class ToolContext:
 
     @property
     def data1(self) -> Path:
-        return self.extracted_root / "DATA1"
+        """The extracted archive that holds the scripts: DATA1.ALF's folder, or DA.ALF's (めいどいんばに～'s one archive)."""
+        folders = [self.extracted_root / name for name in ("DATA1", "DA")]
+        return next((folder for folder in folders if folder.is_dir()), folders[0])
 
     @property
     def globals_toml(self) -> Path:
@@ -120,7 +122,8 @@ class ToolContext:
 
     @property
     def age_exe(self) -> Path:
-        return self.game_root / "AGE.EXE"
+        """The install's engine (engine_file)."""
+        return engine_file(self.game_root)
 
     def subprocess_environment(self) -> dict[str, str]:
         """Environment that preserves this exact context in child Python tools."""
@@ -171,6 +174,15 @@ CATALOG_FILES = ("SYS4INI.BIN", "SYS3INI.BIN")
 def catalog_file(root: Path) -> Path:
     """The catalog in an install's root: the first generation's that is there, else where SYS4's would be."""
     return next((root / name for name in CATALOG_FILES if (root / name).is_file()), root / CATALOG_FILES[0])
+
+
+# The engine's executable, in the order it is looked for (the runtime's InstallIntake): 0.87D's is the second.
+ENGINE_FILES = ("AGE.EXE", "MAIN.EXE")
+
+
+def engine_file(root: Path) -> Path:
+    """The engine in an install's root: the first name that is there, else where AGE.EXE would be."""
+    return next((root / name for name in ENGINE_FILES if (root / name).is_file()), root / ENGINE_FILES[0])
 
 
 PROFILE_OPTION = "--profile"

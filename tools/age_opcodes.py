@@ -8,7 +8,7 @@ OPCODES: dict[int, tuple[str, int]] = {
     0x0001: ('throw-exit-request', 0),
     0x0002: ('exit', 0),
     0x0003: ('call-script', 1),
-    0x0004: ('u00417E30', 2),
+    0x0004: ('u00417E30', 1),
     0x0005: ('ret', 0),
     0x0006: ('preload-script-slot', 2),
     0x0007: ('u00417F90', 1),

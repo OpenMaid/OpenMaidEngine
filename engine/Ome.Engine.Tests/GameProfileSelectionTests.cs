@@ -375,6 +375,29 @@ public sealed class GameProfileSelectionTests
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv020.png", tenmei.Launcher.Cover!.Url.ToString());
     }
 
+    /// <summary>めいどいんばに～, the first SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1), its
+    /// saves are not written yet, and its build has no parent.</summary>
+    [Fact]
+    public void MaidInBunnyIsAddedWithItsOwnGeneration()
+    {
+        GameProfileManifest bunny =
+            Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("maidinbunny"));
+
+        Assert.Equal(("SYS3", "0.87D", "SYS3087", "SYSTEM3.BIN"),
+                     (bunny.SysGenerationId, bunny.EngineBuildId, bunny.EngineAbiId, bunny.NaturalBootScript));
+        Assert.Equal(["SYS3087"], bunny.ScriptRevisions);
+        Assert.True(bunny.Matches(new GameCatalogIdentity("S3IC087", "めいどいんばに～")));
+        Assert.Equal(("P1", "none"), (bunny.Support.PlayId, bunny.Support.ModdingId));
+        Assert.False(bunny.Support.IsPlayable);
+        Assert.False(bunny.PersistenceWritesEnabled);
+        Assert.False(bunny.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(100, bunny.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([7557, 1, 1, 25, 1, 1], bunny.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age087D, Ome.Engine.Vm.EngineBuilds.ForProfile(bunny));
+        Assert.All(GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.SysGenerationId == "SYS4"),
+                   profile => Assert.True(profile.Persistence.CatalogStatesSaveVersion));
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -546,7 +569,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("koukaku")]
     public void InstalledCatalogAutoSelectsExpectedProfile(string expectedProfile)
     {
-        string path = Path.Combine(Paths.GameInstall(expectedProfile), "SYS4INI.BIN");
+        string path = InstallFileNames.CatalogPath(Paths.GameInstall(expectedProfile));
         Assert.True(File.Exists(path), $"installed-data profile gate requires {path}");
 
         GameCatalogIdentity identity = GameCatalogIdentity.ReadSys4IniHeader(path);
@@ -568,7 +591,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("koukaku")]
     public void InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions(string game)
     {
-        string path = Path.Combine(Paths.GameInstall(game), "SYS4INI.BIN");
+        string path = InstallFileNames.CatalogPath(Paths.GameInstall(game));
         Assert.True(File.Exists(path), $"installed-data profile gate requires {path}");
         byte[] header = File.ReadAllBytes(path).AsSpan(0, 0x12c).ToArray();
         int[] savedPrefix = Enumerable.Range(0, 6)
@@ -579,6 +602,8 @@ public sealed class GameProfileSelectionTests
         SelectedGameProfile selected = GameProfileSelection.Resolve(
             [], GameCatalogIdentity.ReadSys4IniHeader(path));
 
+        // AGE 0.87D's saves hold the banks whole, and its header's prefix counts are 0.
+        if (savedPrefix.All(count => count == 0)) savedPrefix = fullBanks;
         Assert.Equal(selected.Profile.Persistence.BankDimensions.ToArray(), savedPrefix);
         Assert.All(Enumerable.Range(0, 6), k => Assert.True(fullBanks[k] >= savedPrefix[k]));
     }
@@ -682,6 +707,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("labyrinth");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("labyrinth");
+    }
+
+    /// <summary>めいどいんばに～'s workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    public void InstalledMaidInBunnySelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("maidinbunny");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("maidinbunny");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)

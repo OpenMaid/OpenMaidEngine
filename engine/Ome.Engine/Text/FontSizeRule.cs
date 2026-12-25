@@ -17,6 +17,11 @@ public enum FontSizeRule
     /// builds after it (4.46E's @0x417860 and @0x4178f0). 神のラプソディ's text is 32 pixels, and native 4.46E creates
     /// ＭＳ 明朝 at -32 by -16 (a capture of its CreateFontIndirectA calls, 2026-11-28).</summary>
     AsWritten,
+
+    /// <summary>A size that is a multiple of ten gains a pixel, and any other is the height: 0.87D takes one from the
+    /// negative <c>lfHeight</c> when the size and half of it are multiples of five (0x41bbac), so its 20 draws as -21
+    /// by -10.</summary>
+    TensGainOne,
 }
 
 public static class FontSizes
@@ -30,6 +35,7 @@ public static class FontSizes
     {
         if (size <= 0) return Unset;
         if (rule == FontSizeRule.AsWritten) return size;
+        if (rule == FontSizeRule.TensGainOne) return size % 10 == 0 ? size + 1 : size;
         if (size is 32 or 33) return 31;
         return (size & 1) != 0 ? size - 1 : size;
     }

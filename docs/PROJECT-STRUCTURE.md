@@ -16,7 +16,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-kamidori/`, Arterial's `extracted-arterial/`, Verita's `extracted-verita/`, 戦女神ZERO's
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
-`extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/` and 天結いラビリンスマイスター's `extracted-labyrinth/` (needed by
+`extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/` and
+めいどいんばに～'s `extracted-maidinbunny/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -92,7 +93,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                             `APPEND03.AAI` and `APPEND11.AAI`; `APPEND03.AAI`'s records are in
 │                                             `APPEND03_01.ALF` and `APPEND03_02.ALF`). Its `AGE.EXE` is not packed.
 │   ├── maidinbunny/                          めいどいんばに～ (AGE 0.87D of 2000, catalog `S3IC087`), the first SYS3
-│   │                                         game, with no profile yet (docs/superpowers/specs/2026-12-25-sys3-design.md).
+│   │                                         game, the `maidinbunny` profile's install, being added (backlog
+│   │                                         "Onboard めいどいんばに～").
 │   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
 │   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
 │   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), a second SYS3 install to check the
@@ -159,6 +161,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                          same way
 │   ├── DATA1/ … DATA5/                         DATA1 = the 458 base .BIN scripts
 │   └── APPEND01/, APPEND02/                    append catalogs, records moved up flat as amayui's are
+├── extracted-maidinbunny/                   ← DERIVED — めいどいんばに～'s archive (164 MB), regenerable with
+│   │                                          `tools/parse_sys4ini.py --game maidinbunny --extract` (BinExtractALF
+│   │                                          does not read a SYS3 catalog)
+│   └── DA/                                     every record of `DA.ALF`, the 1,537 .BIN scripts among them
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

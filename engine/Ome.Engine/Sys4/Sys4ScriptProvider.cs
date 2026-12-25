@@ -34,16 +34,24 @@ public sealed class Sys4ScriptProvider : IScriptProvider
         if (_cache.TryGetValue(id, out var cached)) return cached;
         var entry = Catalog.ResolvePacked(id);
         Script? script = entry is { IsPlaceholder: false }
-                        && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)
+                        && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase) && _store.Holds(entry)
             ? Parse(entry) : null;
         if (script != null) _cache[id] = script;
         return script;
     }
 
     /// <summary>What asset_open_indexed_entry@0x44f390 says for an id <see cref="GetById"/> found nothing for
-    /// (<see cref="Sys4AssetCatalog.OpenFailure"/>). Null too for a record that opens but is not a script: it fails the
-    /// loader's header check, whose message goes through the host.</summary>
-    public AgeBoxMessage? LoadFailure(long id) => Catalog.OpenFailure(id);
+    /// (<see cref="Sys4AssetCatalog.OpenFailure"/>), and the same for a record that names a script no file holds. Null too
+    /// for a record that opens but is not a script: it fails the loader's header check, whose message goes through the
+    /// host.</summary>
+    public AgeBoxMessage? LoadFailure(long id)
+        => Catalog.OpenFailure(id)
+           ?? (Catalog.ResolvePacked(id) is { } entry && !_store.Holds(entry)
+                   ? AgeBoxMessage.Keyed(AgeBoxText.FileOpenFailed, entry.Name, "2") : null);
+
+    /// <summary>Whether there is a script to read for a record of <see cref="Sys4AssetCatalog.EnumerateScripts"/>: a
+    /// catalog may name one that no file holds.</summary>
+    public bool Holds(PackedAssetEntry script) => _store.Holds(script.Asset);
 
     public string? EntryName(long id) => Catalog.ResolvePacked(id)?.Name;
 
@@ -52,7 +60,7 @@ public sealed class Sys4ScriptProvider : IScriptProvider
         string key = name;
         if (_nameCache.TryGetValue(key, out var cached)) return cached;
         var entry = Catalog.ResolveName(key);
-        Script? script = entry != null && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)
+        Script? script = entry != null && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase) && _store.Holds(entry)
             ? Parse(entry) : null;
         _nameCache[key] = script;
         return script;

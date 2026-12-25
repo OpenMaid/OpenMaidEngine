@@ -258,6 +258,13 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "labyrinth")]
     public void InstalledLabyrinthReadsAsItsObservationRecordsIt() => AssertInstalled("labyrinth");
 
+    /// <summary>The first SYS3 game. Its scripts still use 32 opcodes the port has no handler for (docs/backlog.md,
+    /// "Onboard めいどいんばに～").</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    public void InstalledMaidInBunnyReadsAsItsObservationRecordsIt() => AssertInstalled("maidinbunny", complete: false);
+
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still
     /// use opcodes the port has no handler for passes <paramref name="complete"/> false: the intake must then list
@@ -265,7 +272,7 @@ public sealed class InstallIntakeTests : IDisposable
     private static void AssertInstalled(string game, bool complete = true)
     {
         string install = Paths.GameInstall(game);
-        Assert.True(File.Exists(Path.Combine(install, "SYS4INI.BIN")), $"{game} install not found at {install}");
+        Assert.True(InstallFileNames.HasCatalog(install), $"{game} install not found at {install}");
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson);
         OpcodeCorpusObservation observation = table.Observations[game];
 
@@ -280,6 +287,8 @@ public sealed class InstallIntakeTests : IDisposable
         else Assert.NotEmpty(report.WithoutHandler);
         Assert.Equal((observation.ScriptCount, observation.InstructionCount), (report.Scripts, report.Instructions));
         Assert.Equal(observation.Opcodes.Order().Select(opcode => $"0x{opcode:x}"), report.OpcodeOccurrences.Keys);
-        Assert.Equal(GameProfileRegistry.BuiltIn.Find(game)!.Persistence.BankDimensions.ToArray(), report.SavedPrefix);
+        // A header whose prefix counts are 0 is of an engine whose saves hold the banks whole (AGE 0.87D).
+        Assert.Equal(GameProfileRegistry.BuiltIn.Find(game)!.Persistence.BankDimensions.ToArray(),
+                     report.SavedPrefix.All(count => count == 0) ? report.BankSizes : report.SavedPrefix);
     }
 }

@@ -1219,9 +1219,12 @@ at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the s
 | `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), every SYS4 script |
 
 T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The local counts at `+0x8`,
-the instruction encoding, the inline strings and the inline arrays are SYS4's. With op `0x4` taking one operand instead of
-the registry's two, all 1,537 of めいどいんばに～'s scripts decode (423,596 instructions, 116 opcodes); bg2's 567 decode with
-the registry's counts.
+the instruction encoding, the inline strings and the inline arrays are SYS4's. All 1,537 of めいどいんばに～'s scripts decode
+with the registry's operand counts (423,613 instructions, 116 opcodes, its five loose scripts read in place of the
+archive's), and bg2's 567 do. `compiler_census.py` finds SYS4's compiler already in them: T1 and T2 follow the code, and
+every conditional jump has one of its shapes. It has no statement blocks (`0x1f4`, `0x1f5`) and no routine shared across
+50 scripts. Op `0x4` was the one count these scripts corrected: it takes one operand, where the registry
+had the upstream catalog's two, and no SYS4 script read so far uses it.
 
 **Pictures.** An AGF section starts with three sizes: expanded, packed, stored. A section is stored raw when the first
 equals the third (0.87D `lzss_expand_or_copy@0x411860`). In seven of めいどいんばに～'s 1,512 pictures the packed size is

@@ -31,7 +31,7 @@ public sealed class EngineBuildTests
     [Fact]
     public void ANumberedSaveHoldsOneSoundEffectIdPerChannel()
     {
-        foreach (EngineBuild build in EngineBuilds.All)
+        foreach (EngineBuild build in EngineBuilds.All.Where(build => build.Rules.Saves.HoldsScene))
             Assert.Equal(build.Rules.Audio.SoundEffectChannels, build.Rules.Saves.NumberedSoundEffects);
         Assert.Equal(10, EngineBuilds.Age460B.Rules.Audio.SoundEffectChannels);
         Assert.Equal(32, EngineBuilds.Age472.Rules.Audio.SoundEffectChannels);
@@ -244,6 +244,60 @@ public sealed class EngineBuildTests
             names.Skip(names.IndexOf("message:MessageSpeed=5")).Take(3));
         Assert.Equal("443B", child.Saves.VersionStamp);
     }
+
+    /// <summary>0.87D, the first SYS3 build, has no parent (docs/superpowers/specs/2026-12-25-sys3-design.md §5.1): it
+    /// writes the fifteen registry values its writer (0x41e490) does, in that order, and its saves are the six banks
+    /// (0x405410).</summary>
+    [Fact]
+    public void ZeroEightySevenDStatesItsOwnRules()
+    {
+        EngineRules rules = EngineBuilds.Age087D.Rules;
+        Assert.Equal(("0.87D", "SYS3087"), (EngineBuilds.Age087D.Id, EngineBuilds.Age087D.AbiId));
+        Assert.Equal(
+            ["system:SaveBMPPath=", "sound:Music=0", "sound:Sound=1", "message:Font=ＭＳ ゴシック",
+             "display:UseDirectDrawEmuration=0", "display:UseWideSurface=0", "sound:UseDirectSound=1",
+             "sound:UseDirectSoundEmuration=1", "sound:DirectSoundCooperativeLevel=1", "message:RMouseEvent=0",
+             "message:MessageSpeed=5", "message:MesWinAlpha=8", "display:ScreenMode=0", "display:FullScreenBit=16",
+             "system:OutErrorLog=0"],
+            rules.Settings.BoundKeys.Select(key => $"{key.Section}:{key.Key}={key.Default}"));
+        Assert.False(rules.Saves.HoldsScene);
+        Assert.Equal(FontSizeRule.TensGainOne, rules.Text.FontSizes);
+        Assert.Equal(10, rules.Audio.SoundEffectChannels);
+    }
+
+    [Fact]
+    public void ABanksOnlySaveKeepsEveryBankAndHasNoSceneToLayOut()
+    {
+        SaveRules saves = SaveRules.BanksOnly("087D");
+        Assert.Equal((false, 0, 0, 24), (saves.HoldsScene, saves.NumberedGfxRecordSize, saves.NumberedSoundEffects,
+                                         saves.ThumbnailBitsPerPixel));
+        Assert.Equal("087D", saves.VersionStamp);
+        Assert.True(saves.KeepsFloatSections(0));   // its version is 1.0
+        Assert.True(EngineBuilds.Age424J.Rules.Saves.HoldsScene);
+        Assert.Throws<ArgumentException>(() => SaveRules.BanksOnly("87D"));
+    }
+
+    [Fact]
+    public void SettingsThatNameTheirOwnKeysBindEachOnce()
+    {
+        SettingsRules rules = SettingsRules.Of(new("sound", "Music", "0"), new("sound", "Sound", "1"));
+        Assert.Equal(["Music", "Sound"], rules.BoundKeys.Select(key => key.Key));
+        Assert.True(rules.Binds("sound", "Music"));
+        Assert.False(rules.Binds("message", "MessageSpeed"));
+        Assert.Throws<ArgumentException>(() => SettingsRules.Of(new("sound", "Music", "0"), new("Sound", "music", "1")));
+    }
+
+    /// <summary>0.87D's font (0x41bb70, 0x41bbac): a multiple of ten draws a pixel taller, and the width stays half the
+    /// size as written.</summary>
+    [Theory]
+    [InlineData(20, 21)]
+    [InlineData(30, 31)]
+    [InlineData(24, 24)]
+    [InlineData(15, 15)]
+    [InlineData(32, 32)]
+    [InlineData(0, 24)]
+    public void AMultipleOfTenGainsAPixel(int size, int height)
+        => Assert.Equal(height, FontSizeRule.TensGainOne.PixelHeight(size));
 
     [Fact]
     public void AVmGivenNoBuildRunsTheBuildOfItsTablesAbi()

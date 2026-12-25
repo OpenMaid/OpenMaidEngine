@@ -1,7 +1,9 @@
+using System.Buffers.Binary;
 using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Diagnostics;
+using Ome.Engine.Model;
 using Ome.Engine.Sys4;
 using Xunit;
 
@@ -363,6 +365,55 @@ public class Sys4AssetStoreTests
         {
             Directory.Delete(temp, recursive: true);
         }
+    }
+
+    /// <summary>A record at offset 0xffffffff only names a file (めいどいんばに～'s catalog has 38). It is there when a
+    /// loose file has the name, and every reader says so before it opens an archive.</summary>
+    [Fact]
+    public void ARecordThatOnlyNamesAFileIsHeldOnlyByALooseFile()
+    {
+        string temp = Directory.CreateTempSubdirectory("ome-named-").FullName;
+        try
+        {
+            byte[] expanded = SyntheticCatalog.Expanded([], includeTrailer: true, ["LOOSE.BIN", "ABSENT.BIN", "PACKED.BIN"]);
+            for (int k = 0; k < 2; k++)
+                BinaryPrimitives.WriteUInt32LittleEndian(expanded.AsSpan(4 + 256 + 4 + 80 * k + 72, 4), 0xffffffff);
+            Sys4AssetCatalog catalog = Sys4AssetCatalog.Parse(SyntheticCatalog.Wrap(expanded));
+            File.WriteAllBytes(Path.Combine(temp, "DATA.ALF"), []);
+            File.WriteAllBytes(Path.Combine(temp, "LOOSE.BIN"), ScriptAssembler.AssembleBytes([], [], "SYS4422"));
+            var store = new Sys4AssetStore(catalog, temp, temp);
+
+            Assert.Equal([true, false, true], catalog.Files.Select(store.Holds));
+            Assert.Equal([false, false, true], catalog.Files.Select(((IAssetStore)new Unanswering()).Holds));
+            Assert.Contains("ABSENT.BIN",
+                Assert.Throws<FileNotFoundException>(() => store.ReadAll(catalog.Files[1])).Message);
+
+            // The provider finds no script there, and says what AGE does of a file that will not open.
+            var provider = new Sys4ScriptProvider(OpcodeTableJson.LoadEmbedded(), catalog, store);
+            Assert.NotNull(provider.GetById(0));
+            Assert.Null(provider.GetById(1));
+            Assert.Null(provider.GetByName("ABSENT.BIN"));
+            Assert.Null(provider.LoadFailure(0));
+            AgeBoxMessage failure = Assert.IsType<AgeBoxMessage>(provider.LoadFailure(1));
+            Assert.Equal(AgeBoxText.FileOpenFailed, failure.Key);
+            Assert.Equal(["ABSENT.BIN", "2"], failure.Args);
+
+            // The corpus is what can be read: PACKED.BIN is empty, so it fails, and ABSENT.BIN is not counted.
+            Sys4CorpusScanResult scan = Sys4CorpusScanner.Scan(catalog, provider);
+            Assert.Equal(2, scan.ScriptCount);
+            Assert.Equal("PACKED.BIN", Assert.Single(scan.Failures).Name);
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    /// <summary>A store that states nothing of its own.</summary>
+    private sealed class Unanswering : IAssetStore
+    {
+        public Stream Open(AssetEntry entry) => throw new NotSupportedException();
+        public byte[] ReadAll(AssetEntry entry) => throw new NotSupportedException();
     }
 
     // On Linux these are the case-sensitive file system the store meets there: core CI runs them on ubuntu-24.04.

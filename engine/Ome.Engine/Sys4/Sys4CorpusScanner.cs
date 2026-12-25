@@ -35,6 +35,7 @@ public static class Sys4CorpusScanner
         var failures = new List<Sys4CorpusScanFailure>();
         foreach (PackedAssetEntry packed in catalog.EnumerateScripts())
         {
+            if (!provider.Holds(packed)) continue;
             scripts++;
             if ((packed.PackedId >> 24) == 0) baseScripts++;
             else appendScripts++;

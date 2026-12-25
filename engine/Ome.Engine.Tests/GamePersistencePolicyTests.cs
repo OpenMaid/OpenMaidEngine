@@ -139,6 +139,30 @@ public sealed class GamePersistencePolicyTests
         }
     }
 
+    /// <summary>AGE 0.87D's catalog states no SAVEVERSION; the version is the profile's. One that states one is another
+    /// game's, and a profile that expects one needs it.</summary>
+    [Fact]
+    public void ACatalogWithoutASaveVersionTakesTheProfiles()
+    {
+        SaveRules saves = SaveRules.BanksOnly("087D");
+        GamePersistencePolicy constant = Policy(catalogStatesSaveVersion: false);
+        NativeSaveIdentity identity = constant.ResolveNativeIdentity(Sys4StartupSettings.Empty, saves);
+        Assert.Equal((1, 0), (identity.SaveVersion1, identity.SaveVersion2));
+        Assert.Equal([7, 1, 1, 2, 1, 1], identity.BankDimensions!.ToArray());
+
+        Sys4StartupSettings stated = Sys4StartupSettings.FromPairs([new("SAVEVERSION", "100")]);
+        Assert.Contains("SAVEVERSION '100'",
+            Assert.Throws<InvalidDataException>(() => constant.ResolveNativeIdentity(stated, saves)).Message);
+        GamePersistencePolicy usual = Policy(catalogStatesSaveVersion: true);
+        Assert.Equal(1, usual.ResolveNativeIdentity(stated, saves).SaveVersion1);
+        Assert.Throws<InvalidDataException>(() => usual.ResolveNativeIdentity(Sys4StartupSettings.Empty, saves));
+
+        static GamePersistencePolicy Policy(bool catalogStatesSaveVersion)
+            => new("third", writesEnabled: false, readOnlyReason: "synthetic", NativeSaveMagic.S3SD, gameId: "Third",
+                   expectedPackedSaveVersion: 100, new NativeSaveBankDimensions(7, 1, 1, 2, 1, 1),
+                   catalogStatesSaveVersion: catalogStatesSaveVersion);
+    }
+
     private static Sys4StartupSettings Settings(string saveVersion, string productPath)
         => Sys4AssetCatalog.Parse(Sys4StartupSettingsTests.BuildCatalog(
             ("SAVEVERSION", saveVersion),
