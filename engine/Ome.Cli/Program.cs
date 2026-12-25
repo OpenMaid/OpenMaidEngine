@@ -551,7 +551,8 @@ if (command == "audio")
     var sceneKey = Path.GetFileNameWithoutExtension(sceneName).ToUpperInvariant();
     var res = new ResourceMap(
         catalog, assetStore, Console.Error.WriteLine, assetOptions.AllowBmpAsAgf);
-    var trace = new AudioTrace(res, engineBuild.Rules.Audio.SoundEffectChannels + 1);
+    DiscMusic? disc = engineBuild.Rules.Audio.MusicFromDisc ? DiscMusic.Open(gameRoot) : null;
+    var trace = new AudioTrace(res, engineBuild.Rules.Audio.SoundEffectChannels + 1, disc);
     var skip = SkipAndAuto.WithSystemClock();
     var audio = new Audio(trace, trace, new FrameClock(), skip, new AudioMixerSettings(), settleFadesAtOnce: true,
                           rules: engineBuild.Rules.Audio);
@@ -974,10 +975,10 @@ sealed class TraceSetup : IDisposable
 /// <summary>The `audio` diagnostic: the audio native's lookups and BGM commands, in order. A lookup is a start the
 /// native made (it looks a sound up only to start it); the BGM channel's play gives its mode, and its unload a stop or
 /// a release. Sound effects are not traced. <paramref name="bgmChannel"/> is the build's BGM channel
-/// (<see cref="Audio.BgmChannel"/>).</summary>
-sealed class AudioTrace(ResourceMap res, int bgmChannel) : IAudioAssets, IAudioDevice
+/// (<see cref="Audio.BgmChannel"/>), and <paramref name="disc"/> the music of a build that plays its disc's.</summary>
+sealed class AudioTrace(ResourceMap res, int bgmChannel, DiscMusic? disc) : IAudioAssets, IAudioDevice
 {
-    private readonly ResourceAudioAssets _assets = new(res, Console.Error.WriteLine);
+    private readonly ResourceAudioAssets _assets = new(res, Console.Error.WriteLine, disc);
     private readonly Queue<AudioChannelEnded> _ended = new();
     public List<(string Kind, long Id, string Resolved)> Events { get; } = new();
 
@@ -986,6 +987,13 @@ sealed class AudioTrace(ResourceMap res, int bgmChannel) : IAudioAssets, IAudioD
         var entry = res.ResolveBgm(trackId);
         Events.Add(("play-bgm", trackId, entry != null ? $"{entry.Archive} {entry.Name}" : $"BGM{trackId:D3}.OGG <missing>"));
         return _assets.Bgm(trackId);
+    }
+
+    public AudioSource? DiscTrack(long trackId)         // BGM: a track of the game's disc
+    {
+        AudioSource? track = _assets.DiscTrack(trackId);
+        Events.Add(("play-bgm", trackId, $"disc track {trackId}{(track == null ? " <missing>" : "")}"));
+        return track;
     }
 
     public AudioClip? Voice(long voiceId)               // voice: universal packed catalog id

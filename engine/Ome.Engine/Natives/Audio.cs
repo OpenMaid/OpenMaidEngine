@@ -135,6 +135,7 @@ public sealed partial class Audio : IFastForwardListener
         _linearMovieVolume = rules?.LinearMovieVolume ?? false;
         _volumeLimits = rules?.VolumeLimits == true ? volumeLimits ?? AudioVolumeLimits.None : AudioVolumeLimits.None;
         _bgmTrackList = rules?.BgmTrackList ?? false;
+        _musicFromDisc = rules?.MusicFromDisc ?? false;
         _channelFades = rules?.ChannelFades ?? false;
         _fades = new ChannelFade?[MaxChannelCount];
         _fadeSteppedAt = new long[MaxChannelCount];

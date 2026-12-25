@@ -4,8 +4,9 @@ namespace Ome.Engine.Devices;
 public enum AudioBus { Master, Music, SoundEffect, Voice, Movie }
 
 /// <summary>How a clip's bytes are encoded. <see cref="Wave"/> is a RIFF wave of PCM; <see cref="Wma"/> is xWMA (WMA
-/// version 2), in an XWMA RIFF or a wave whose format is WMA (AGE 4.72's <c>.XWM</c> files).</summary>
-public enum AudioEncoding { OggVorbis, Wave, Wma }
+/// version 2), in an XWMA RIFF or a wave whose format is WMA (AGE 4.72's <c>.XWM</c> files); <see cref="DiscAudio"/> is
+/// a compact disc's samples with no header: 44.1 kHz stereo, 16-bit and little-endian.</summary>
+public enum AudioEncoding { OggVorbis, Wave, Wma, DiscAudio }
 
 /// <summary>Where a play of a PCM wave runs (AGE 4.72's ops 0x35c and 0x35d, in milliseconds): its first pass from
 /// <see cref="StartMs"/> for <see cref="LengthMs"/>, then, looping, from <see cref="LoopStartMs"/> for

@@ -21,6 +21,7 @@ public sealed partial class Audio
     private sealed record ChannelFade(bool Out, long DurationMs, long EndMs);
 
     private readonly bool _bgmTrackList;
+    private readonly bool _musicFromDisc;
     private readonly bool _channelFades;
     private readonly ChannelFade?[] _fades;
     // The last step of each channel's fade: a fade's begin leaves it, so its first step waits out the 101 ms.
@@ -32,9 +33,11 @@ public sealed partial class Audio
 
     // xa2_bgm_route_play@0x4eabb0: a track below 0x1000000 is the catalog list's entry n − 2; track l << 24 | k is entry
     // k of sound list l, which must hold a file. Native's bound lets k be one past the list's end, which reads beyond
-    // it; the port takes only an entry the list has. The file is found, not read (BgmSoundOf).
+    // it; the port takes only an entry the list has. The file is found, not read (BgmSoundOf). On a build whose music is
+    // the disc's (AudioRules.MusicFromDisc) a track is the disc's of that number.
     private AudioSource? BgmSource(long trackId)
     {
+        if (_musicFromDisc) return _assets.DiscTrack(trackId);
         if (!_bgmTrackList) return _assets.Bgm(trackId);
         int track = unchecked((int)trackId);
         if ((track & unchecked((int)0xff000000)) == 0)

@@ -182,6 +182,7 @@ public partial class Main : IAudioDevice
         {
             AudioEncoding.OggVorbis => AudioStreamOggVorbis.LoadFromBuffer(clip.Bytes),
             AudioEncoding.Wma => DecodedWma(clip),
+            AudioEncoding.DiscAudio => SamplesOf(clip.Bytes, sampleRate: 44100, stereo: true),
             _ => LoadWave(RiffWaveSanitizer.PrepareForGodot(clip.Bytes)),
         };
         if (stream == null) GD.Print($"{clip.Encoding} load failed {clip.Name}");
@@ -220,14 +221,18 @@ public partial class Main : IAudioDevice
             GD.Print($"WMA decode failed {clip.Name}: {error}");
             return null;
         }
-        return new AudioStreamWav
-        {
-            Format = AudioStreamWav.FormatEnum.Format16Bits,
-            MixRate = pcm.SampleRate,
-            Stereo = pcm.Channels == 2,
-            Data = pcm.Bytes,
-        };
+        return SamplesOf(pcm.Bytes, pcm.SampleRate, stereo: pcm.Channels == 2);
     }
+
+    // A stream of 16-bit samples as they are. Godot's wave loader would take them through a buffer of floats, twice
+    // their size, which a disc's track of 58 MB can do without.
+    private static AudioStreamWav SamplesOf(byte[] samples, int sampleRate, bool stereo) => new()
+    {
+        Format = AudioStreamWav.FormatEnum.Format16Bits,
+        MixRate = sampleRate,
+        Stereo = stereo,
+        Data = samples,
+    };
 
     private void PlayAudioChannel(int channel, bool loop, float volumeDb, int playId, AudioPlayRange? range = null)
     {

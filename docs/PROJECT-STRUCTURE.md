@@ -889,7 +889,9 @@ partials own the retained BGM track and envelope, the op `0xc2` fade, the voice 
 sounds the device keeps decoded for a later start (`Bgm`: at most `KeptBgmSounds`, each for one version of its file),
 the voice that fast-forward holds back, the mute request and the delayed voice (`Voice`), the sound effect channels
 and their delayed starts (`SoundEffects`), and the mixer levels, routes and a numbered load's audio (`Mixer`). It
-finds sounds through `IAudioAssets.cs` (`ResourceAudioAssets` reads the catalog) and drives an `IAudioDevice`
+finds sounds through `IAudioAssets.cs` (`ResourceAudioAssets` reads the catalog, and `DiscMusic` the disc's tracks of a
+build whose music they are, from ripped files or a disc image, whose sheet `engine/Ome.Engine/Sys4/DiscImage.cs` reads)
+and drives an `IAudioDevice`
 (`engine/Ome.Engine.Devices/Audio/`, with the headless `SilentAudioDevice`). `engine/Ome.Engine/Natives/EngineTick.cs`
 is the engine tick: it runs the natives' timed work at each instruction boundary and inside the host's waits, and
 owns the statement block of ops `0x1f4`/`0x1f5`.

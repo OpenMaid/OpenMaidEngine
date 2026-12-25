@@ -46,6 +46,9 @@ namespace Ome.Engine.Natives;
 /// voice: AGE 4.45D's tick (0x4a9dc0) loops it, pauses it while another voice plays and starts it again its delay
 /// after they end, and voice_any_playing@0x404c70 does not count it. The tick of 4.43B and before (4.43B 0x4a9110,
 /// 4.24J voice_tick_delayed_playback@0x4884d0) starts it as any other (<see cref="Audio.BackgroundVoices"/>).</param>
+/// <param name="MusicFromDisc">Whether a BGM track is a track of the game's compact disc, by its number there, as in AGE
+/// 0.87D (cd_play_track@0x41d960): from its start to the next track's. The port takes it from the disc's image or from
+/// files ripped from it, beside the game, and never from a drive (<see cref="DiscMusic"/>).</param>
 public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsTrack = false, int Voices = 1,
                                 bool BackgroundVoices = false,
                                 int SoundEffectChannels = AudioRules.ClassicSoundEffectChannels,
@@ -53,7 +56,8 @@ public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsT
                                 bool BgmTrackList = false,
                                 bool ChannelFades = false,
                                 bool LinearMovieVolume = false,
-                                bool VolumeLimits = false)
+                                bool VolumeLimits = false,
+                                bool MusicFromDisc = false)
 {
     /// <summary>The sound-effect channels of every build through 4.60B.</summary>
     public const int ClassicSoundEffectChannels = 10;
