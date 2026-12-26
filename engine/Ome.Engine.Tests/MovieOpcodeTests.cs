@@ -66,7 +66,7 @@ public class MovieOpcodeTests
         }
 
         public bool WaitForDeadline(long elapsedMilliseconds) =>
-            SpinWait.SpinUntil(() => Interlocked.Read(ref _waitingFor) == elapsedMilliseconds, 1000);
+            SpinWait.SpinUntil(() => Interlocked.Read(ref _waitingFor) == elapsedMilliseconds, VmRunThread.HangGuard);
 
         public void Dispose() => _advanced.Dispose();
     }
@@ -162,7 +162,7 @@ public class MovieOpcodeTests
             if (!decoder.TryTakeFrame(out var frame)) return false;
             first = frame;
             return true;
-        }, 1000));
+        }, VmRunThread.HangGuard));
         Assert.Equal((byte)1, first!.Pixels[0]);
         Assert.True(clock.WaitForDeadline(50));
         Assert.False(decoder.TryTakeFrame(out _));
@@ -176,14 +176,14 @@ public class MovieOpcodeTests
             if (!decoder.TryTakeFrame(out var frame)) return false;
             second = frame;
             return true;
-        }, 1000));
+        }, VmRunThread.HangGuard));
         Assert.Equal((byte)2, second!.Pixels[0]);
 
         Assert.True(clock.WaitForDeadline(100));
         clock.AdvanceTo(99);
         Assert.False(decoder.IsCompleted);
         clock.AdvanceTo(100);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
         Assert.Null(decoder.Failure);
     }
 
@@ -210,7 +210,7 @@ public class MovieOpcodeTests
         using var decoder = new FfmpegMovieDecoder(source, clock, pixelArrays: pool);
         Assert.Equal(handsOver, decoder.HandsOverFrames);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(50));
         clock.AdvanceTo(50);            // the second frame is shown, and no one takes it
         Assert.True(clock.WaitForDeadline(100));
@@ -227,7 +227,7 @@ public class MovieOpcodeTests
         Assert.All(taken.Pixels, value => Assert.Equal(3, value));
 
         clock.AdvanceTo(150);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
         Assert.Equal(handsOver ? 1 : 0, pool.Use.Returns);
     }
 
@@ -241,13 +241,13 @@ public class MovieOpcodeTests
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
         decoder.SetPlaybackRate(2.0);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(50));
         clock.AdvanceTo(50);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(100));
         clock.AdvanceTo(100);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -260,15 +260,15 @@ public class MovieOpcodeTests
         using var decoder = new FfmpegMovieDecoder(
             source, clock, presentationDurationMs: 500);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(150)); // (900 - 600) * 500 / 1000
         clock.AdvanceTo(150);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(500));
         clock.AdvanceTo(499);
         Assert.False(decoder.IsCompleted);
         clock.AdvanceTo(500);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -281,15 +281,15 @@ public class MovieOpcodeTests
         clock.AdvanceTo(1000);
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
-        Assert.True(SpinWait.SpinUntil(() => source.DecodeCalls == 1, 1000));
+        Assert.True(SpinWait.SpinUntil(() => source.DecodeCalls == 1, VmRunThread.HangGuard));
         Thread.Sleep(20);
         Assert.Equal(1, source.DecodeCalls);
         Assert.Equal(600, decoder.FirstFramePresentationTimeMs);
         Assert.True(decoder.TryTakeFrame(out var first));
         Assert.Equal((byte)1, first.Pixels[0]);
 
-        Assert.True(SpinWait.SpinUntil(() => source.DecodeCalls >= 2, 1000));
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => source.DecodeCalls >= 2, VmRunThread.HangGuard));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -301,12 +301,12 @@ public class MovieOpcodeTests
         using var clock = new ManualMoviePacingClock();
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(34));
         clock.AdvanceTo(33);
         Assert.False(decoder.TryTakeFrame(out _));
         clock.AdvanceTo(34);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -318,16 +318,16 @@ public class MovieOpcodeTests
         using var clock = new ManualMoviePacingClock();
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(34));
         clock.AdvanceTo(33);
         Assert.False(decoder.TryTakeFrame(out _));
         clock.AdvanceTo(34);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
 
         Assert.True(clock.WaitForDeadline(100));
         clock.AdvanceTo(100);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public class MovieOpcodeTests
 
         Assert.Equal(60, source.SeekPositionMs);
         Assert.Equal(60, decoder.InitialPositionMs);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.Equal(40, decoder.FirstFramePresentationTimeMs);
         Assert.True(clock.WaitForDeadline(40));
         clock.AdvanceTo(39);
@@ -355,7 +355,7 @@ public class MovieOpcodeTests
             if (!decoder.TryTakeFrame(out var frame)) return false;
             next = frame;
             return true;
-        }, 1000));
+        }, VmRunThread.HangGuard));
         Assert.Equal((byte)3, next!.Pixels[0]);
     }
 
@@ -376,7 +376,7 @@ public class MovieOpcodeTests
             if (!decoder.TryTakeFrame(out var frame)) return false;
             terminal = frame;
             return true;
-        }, 1000));
+        }, VmRunThread.HangGuard));
 
         Assert.Equal((byte)3, terminal!.Pixels[0]);
         Assert.Equal(80, decoder.FirstFramePresentationTimeMs);
@@ -423,7 +423,7 @@ public class MovieOpcodeTests
         {
             while (decoder.TryTakeAudioChunk(out var chunk)) chunks.Add(chunk);
             return decoder.AudioDecodingCompleted && chunks.Count == 2;
-        }, 1000));
+        }, VmRunThread.HangGuard));
 
         Assert.Equal(new[] { 25, 50 }, chunks.Select(chunk => chunk.FrameCount));
         Assert.Equal(new long[] { 0, 25 }, chunks.Select(chunk => chunk.PresentationTimeMs));
@@ -438,13 +438,12 @@ public class MovieOpcodeTests
             SyntheticMovieFrame(1, 0), SyntheticMovieFrame(2, 60000));
         using var clock = new ManualMoviePacingClock();
         var decoder = new FfmpegMovieDecoder(source, clock);
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         Assert.True(clock.WaitForDeadline(60000));
 
-        var elapsed = Stopwatch.StartNew();
-        decoder.Dispose();
-
-        Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(1));
+        // The clock never reaches the frame, and Dispose joins the thread that waits for it: it returns only if it ends
+        // that wait.
+        VmRunThread.Ends(decoder.Dispose, "the disposal waits for the frame");
         Assert.True(source.Disposed);
     }
 
@@ -459,8 +458,8 @@ public class MovieOpcodeTests
         using var clock = new ManualMoviePacingClock();
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
         Assert.Equal("synthetic decode failure", decoder.Failure);
     }
 
@@ -481,16 +480,16 @@ public class MovieOpcodeTests
         {
             while (decoder.TryTakeAudioChunk(out var chunk)) chunks.Add(chunk);
             return decoder.AudioDecodingCompleted && chunks.Count == 2;
-        }, 1000));
+        }, VmRunThread.HangGuard));
         Assert.Equal(new long[] { 0, 50 }, chunks.Select(chunk => chunk.PresentationTimeMs));
         Assert.Equal(100, chunks.Sum(chunk => chunk.FrameCount));
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
         decoder.MarkAudioSubmitted();
         clock.AdvanceTo(99);
         Assert.False(decoder.IsCompleted);
         clock.AdvanceTo(100);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
         Assert.Null(decoder.Failure);
     }
 
@@ -504,16 +503,16 @@ public class MovieOpcodeTests
         using var clock = new ManualMoviePacingClock();
         using var decoder = new FfmpegMovieDecoder(source, clock);
 
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), 1000));
-        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeAudioChunk(out _), 1000));
-        Assert.True(SpinWait.SpinUntil(() => decoder.AudioDecodingCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeFrame(out _), VmRunThread.HangGuard));
+        Assert.True(SpinWait.SpinUntil(() => decoder.TryTakeAudioChunk(out _), VmRunThread.HangGuard));
+        Assert.True(SpinWait.SpinUntil(() => decoder.AudioDecodingCompleted, VmRunThread.HangGuard));
         decoder.MarkAudioSubmitted();
 
         clock.AdvanceTo(699);
         Assert.True(clock.WaitForDeadline(700));
         Assert.False(decoder.IsCompleted);
         clock.AdvanceTo(700);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 1000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
     }
 
     [Fact]
@@ -1176,11 +1175,10 @@ public class MovieOpcodeTests
             if (!decoder.TryTakeFrame(out var frame)) return false;
             first = frame;
             return true;
-        }, 2000));
+        }, VmRunThread.HangGuard));
         Assert.Equal(expectedWidth, first!.Width);
         Assert.Equal(expectedStopTimeMs, decoder.StopTimeMs);
-        Assert.False(decoder.IsCompleted);
-        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, 2000));
+        Assert.True(SpinWait.SpinUntil(() => decoder.IsCompleted, VmRunThread.HangGuard));
         Assert.True(elapsed.ElapsedMilliseconds >= minimumElapsedMs,
             $"{expectedStopTimeMs} ms movie completed after only {elapsed.ElapsedMilliseconds} ms");
         Assert.Null(decoder.Failure);

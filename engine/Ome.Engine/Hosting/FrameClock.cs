@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Ome.Engine.Hosting;
 
 /// <summary>Host-owned virtual clock. Presentation-service waits, sleeps, and retained graphics consume this
@@ -13,7 +11,7 @@ namespace Ome.Engine.Hosting;
 /// </summary>
 public sealed class FrameClock
 {
-    private readonly bool _realTime;
+    private readonly TimeProvider? _time;   // the real-time clock's timer; null when frames step the clock
     private readonly object _speedLock = new();
     private long _nowMs;            // frame-stepped: the time; real-time: the latest value returned (monotonic floor)
     private double _fractionalMs;
@@ -23,25 +21,26 @@ public sealed class FrameClock
 
     public FrameClock() { }
 
-    private FrameClock(bool realTime)
+    private FrameClock(TimeProvider time)
     {
-        _realTime = realTime;
-        _anchorTicks = Stopwatch.GetTimestamp();
+        _time = time;
+        _anchorTicks = time.GetTimestamp();
     }
 
-    /// <summary>A clock that runs on the high-resolution timer between frames, starting at 0.</summary>
-    public static FrameClock StartRealTime() => new(realTime: true);
+    /// <summary>A clock that runs on the high-resolution timer between frames, starting at 0. A test gives its own
+    /// <paramref name="time"/>.</summary>
+    public static FrameClock StartRealTime(TimeProvider? time = null) => new(time ?? TimeProvider.System);
 
-    public bool IsRealTime => _realTime;
+    public bool IsRealTime => _time != null;
 
     /// <summary>Monotonic virtual time in milliseconds (scaled by Speed).</summary>
     public long NowMs
     {
         get
         {
-            if (!_realTime) return Interlocked.Read(ref _nowMs);
+            if (_time is not { } time) return Interlocked.Read(ref _nowMs);
             long sample;
-            lock (_speedLock) sample = (long)Math.Floor(VirtualMsAt(Stopwatch.GetTimestamp()));
+            lock (_speedLock) sample = (long)Math.Floor(VirtualMsAt(time, time.GetTimestamp()));
             long previous;
             do
             {
@@ -61,10 +60,10 @@ public sealed class FrameClock
         {
             lock (_speedLock)
             {
-                if (_realTime)
+                if (_time is { } time)
                 {
-                    long ticks = Stopwatch.GetTimestamp();
-                    _anchorMs = VirtualMsAt(ticks);
+                    long ticks = time.GetTimestamp();
+                    _anchorMs = VirtualMsAt(time, ticks);
                     _anchorTicks = ticks;
                 }
                 _speed = value;
@@ -83,7 +82,7 @@ public sealed class FrameClock
     {
         long remaining = deadlineMs - NowMs;
         if (remaining <= 0) return 0;
-        if (!_realTime) return maximum;
+        if (_time == null) return maximum;
         double real = remaining / Math.Max(0.05, Speed);
         return (int)Math.Clamp(Math.Ceiling(real), 1, maximum);
     }
@@ -92,14 +91,15 @@ public sealed class FrameClock
     /// A real-time clock ignores it.</summary>
     public void Advance(double realDeltaSeconds)
     {
-        if (_realTime) return;
+        if (_time != null) return;
         double scaled = realDeltaSeconds * 1000.0 * Speed + _fractionalMs;
         long whole = (long)Math.Floor(scaled);
         _fractionalMs = scaled - whole;
         if (whole > 0) Interlocked.Add(ref _nowMs, whole);
     }
 
-    private double VirtualMsAt(long ticks) => _anchorMs + (ticks - _anchorTicks) * 1000.0 / Stopwatch.Frequency * _speed;
+    private double VirtualMsAt(TimeProvider time, long ticks)
+        => _anchorMs + (ticks - _anchorTicks) * 1000.0 / time.TimestampFrequency * _speed;
 }
 
 /// <summary>Legacy isolated rate-limiter utility. It is not used by production hosts; ordinary native opcode

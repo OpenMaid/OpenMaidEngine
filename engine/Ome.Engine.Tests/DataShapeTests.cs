@@ -244,6 +244,24 @@ public sealed class DataShapeTests
                      picked.Problems.Select(problem => problem.Describe(File)));
     }
 
+    /// <summary>A problem past the kept ones, and one inside a form of oneOf, builds no reason: a file whose 400,000 keys
+    /// were all unknown took 22 s to refuse while each did (plan §12.5). An unknown key's reason compares the key with
+    /// every name there, so among 2,000 names the reasons of 100,000 keys take many minutes, and the check without them
+    /// a second or two.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AProblemThatIsNotKeptBuildsNoReason(bool insideOneOf)
+    {
+        const int Keys = 100_000;
+        string names = string.Join(", ", Enumerable.Range(0, 2000).Select(k => $"\"some_field_name_{k:D4}\": {{ \"type\": \"integer\" }}"));
+        string record = $$"""{ "type": "object", "properties": { {{names}} }, "additionalProperties": false }""";
+        string shape = insideOneOf ? $$"""{ "oneOf": [ {{record}}, { "type": "string" } ] }""" : record;
+        string text = string.Concat(Enumerable.Range(0, Keys).Select(k => $"some_field_nane_{k:D6} = 1\n"));
+        VmRunThread.Ends(() => Assert.Equal(insideOneOf ? 1 : Keys, Check(shape, text).ProblemCount),
+                         "a reason is built for each problem", TimeSpan.FromMinutes(2));
+    }
+
     [Fact]
     public void EnumOneOfItemsAndTheRangeAreChecked()
     {
@@ -316,10 +334,10 @@ public sealed class DataShapeTests
               "items": { "type": "object", "additionalProperties": false } } }
             """;
         string text = string.Concat(Enumerable.Range(0, 160_000).Select(k => $"[[a{k}]]\n")) + "[[a159999]]\nx = 1\n";
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        Assert.Equal(["data/a.toml:160002: a159999[2].x: no key is taken here"], Problems(shape, text));
-        // Far above the second or two the read, the check and the lines take; the old finder took minutes.
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"{watch.Elapsed.TotalSeconds:F1} s");
+        // The read, the check and the lines take a second, and eight on a machine busy with other tests; the old finder
+        // took more than two minutes on an idle one.
+        VmRunThread.Ends(() => Assert.Equal(["data/a.toml:160002: a159999[2].x: no key is taken here"], Problems(shape, text)),
+                         "the lines' cost grows with the headers squared", TimeSpan.FromMinutes(2));
     }
 
     [Fact]

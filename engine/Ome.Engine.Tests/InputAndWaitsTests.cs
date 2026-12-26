@@ -107,7 +107,7 @@ public class InputAndWaitsTests
         Assert.False(held.IsCompleted);
         Assert.Empty(rig.Device.Commands);           // the modal wait ran no tick: the level held
         waits.SetFrontendModalHold(false);
-        Assert.True(held.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(held.Wait(VmRunThread.HangGuard));
 
         rig.Tick.Service();                          // the first tick after the hold makes up the time
         Assert.Contains("unload 11", rig.Device.Commands);
@@ -173,7 +173,7 @@ public class InputAndWaitsTests
                 Waits.RunFrameTurn(null, null, null, 4, out _);
                 Thread.Sleep(1);
             }
-            Assert.True(engine.Wait(TimeSpan.FromSeconds(10)), "the wait did not end");
+            Assert.True(engine.Wait(VmRunThread.HangGuard), "the wait did not end");
         }
 
         public void Dispose() => _locator.Dispose();
@@ -238,12 +238,12 @@ public class InputAndWaitsTests
         InputAndWaits waits = RoutedWaits(interpreter, clickOnUp: false);
         Task wait = Task.Run(() => waits.RunEngine(
             () => waits.WaitAtAdvInputPoll(static () => false, static () => default, textPage: true)));
-        Assert.True(SpinWait.SpinUntil(() => waits.IsWaiting, TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => waits.IsWaiting, VmRunThread.HangGuard));
 
         waits.Key(0x0d, pressed: false);   // a release raises nothing
         Assert.False(wait.Wait(50));
         waits.Key(0x0d, pressed: true);    // the advance reaches the wait on the engine thread
-        Assert.True(wait.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(wait.Wait(VmRunThread.HangGuard));
         Assert.Equal(1, waits.Pages);
     }
 
@@ -307,7 +307,7 @@ public class InputAndWaitsTests
             busy.Wait();          // inside an instruction: nothing pumps
             waits.FrameYield();   // the instruction boundary takes the front end's messages
         }));
-        Assert.True(started.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(started.Wait(VmRunThread.HangGuard));
 
         waits.PointerMoved(1, 1);
         waits.PointerMoved(2, 2);
@@ -315,7 +315,7 @@ public class InputAndWaitsTests
         waits.PointerMoved(3, 3);
         waits.PointerMoved(4, 4);
         busy.Set();
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
 
         Assert.Equal(["pointer 2,2", "pointer 2,2", "button 1 down", "physical 0 down", "hold 0x10", "pointer 4,4"],
                      interpreter.Calls);
@@ -345,11 +345,11 @@ public class InputAndWaitsTests
             started.Set();
             stalled.Wait();   // an engine thread stuck outside its waits
         }));
-        Assert.True(started.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(started.Wait(VmRunThread.HangGuard));
         bool ran = false;
         Assert.False(waits.TryInvoke(() => ran = true, 50, out bool _));
         stalled.Set();
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
         Assert.False(ran);   // given up, it never runs: not even when the engine thread drains its requests
     }
 
@@ -376,12 +376,12 @@ public class InputAndWaitsTests
 
         // At an instruction boundary the turn is answered at once, and the frame due is not drawn: the burst's state
         // is not the screen's yet.
-        Assert.True(inBurst.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(inBurst.Wait(VmRunThread.HangGuard));
         Assert.Null(waits.RunFrameTurn(null, null, null, 10_000, out bool late));
         Assert.False(late);
 
         Volatile.Write(ref burstRuns, false);
-        Assert.True(waiting.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(waiting.Wait(VmRunThread.HangGuard));
         var lowered = new List<int>();
         Assert.NotNull(waits.RunFrameTurn(null, null, () => lowered.Add(Environment.CurrentManagedThreadId), 10_000,
                                           out late));
@@ -390,7 +390,7 @@ public class InputAndWaitsTests
         Assert.NotEqual(Environment.CurrentManagedThreadId, lowered[0]);   // lowered on the engine thread
 
         Volatile.Write(ref waitEnds, true);
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
         // With no engine thread the front end's turn runs where it is.
         graphics.RequestPresentation();
         Assert.NotNull(waits.RunFrameTurn(null, null, null, 0, out late));
@@ -403,7 +403,7 @@ public class InputAndWaitsTests
         Task engine = Task.Run(() => waits.RunEngine(() => waits.WaitForServiceTrigger(static () => false)));
         Assert.False(engine.Wait(100));
         waits.Stop();
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
         Assert.True(waits.StopAndReload.StopRequested);
     }
 
@@ -477,7 +477,7 @@ public class InputAndWaitsTests
                 started.Set();
                 waits.WaitForServiceTrigger(() => _stop);
             }));
-            Assert.True(started.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(started.Wait(VmRunThread.HangGuard));
         }
 
         public int ThreadId => _threadId;
@@ -488,7 +488,7 @@ public class InputAndWaitsTests
         {
             _stop = true;
             _waits.PulseFrame();
-            Assert.True(_task.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(_task.Wait(VmRunThread.HangGuard));
         }
     }
 

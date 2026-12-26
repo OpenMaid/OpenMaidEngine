@@ -292,10 +292,10 @@ public class ShellServicesTests
         InputAndWaits stopped = HeadlessNativesTests.Waits(locator2, new FrameClock(),
                                                            shell: new ShellServices(dialogs: silent));
         var waiting = Task.Run(() => stopped.ShowScriptError(Box));
-        SpinWait.SpinUntil(() => silent.Shown.Count == 1, TimeSpan.FromSeconds(10));
+        SpinWait.SpinUntil(() => silent.Shown.Count == 1, VmRunThread.HangGuard);
         stopped.Stop();
 
-        Assert.True(waiting.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(waiting.Wait(VmRunThread.HangGuard));
         Assert.Equal(ScriptErrorChoice.Abort, waiting.Result);
         Assert.True(silent.Shown[0].IsCancelled);
     }
@@ -343,10 +343,10 @@ public class ShellServicesTests
         InputAndWaits stopped = HeadlessNativesTests.Waits(locator, new FrameClock(),
                                                            shell: new ShellServices(dialogs: silent));
         var waiting = Task.Run(() => stopped.ConfirmSaveNeeds(MissingMods));
-        SpinWait.SpinUntil(() => silent.Shown.Count == 1, TimeSpan.FromSeconds(10));
+        SpinWait.SpinUntil(() => silent.Shown.Count == 1, VmRunThread.HangGuard);
         stopped.Stop();
 
-        Assert.True(waiting.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(waiting.Wait(VmRunThread.HangGuard));
         Assert.False(waiting.Result);
         Assert.True(silent.Shown[0].IsCancelled);
 

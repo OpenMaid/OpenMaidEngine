@@ -430,6 +430,11 @@ The `engine/` .NET solution (`OmeEngine.sln`) is the runtime VM; `godot/` is the
 Python, but listed here as the things you *run*. Build: `dotnet build engine/OmeEngine.sln`; test:
 `dotnet test engine/OmeEngine.sln`. Run a CLI command: `dotnet run --project engine/Ome.Cli -- <cmd>`.
 
+**No test fails because the machine is busy.** CI runs the core tests on a small shared runner. A wait for something that has to
+happen takes `VmRunThread.HangGuard`, and no test asserts that work took less than some time: it checks what the load does not
+change (instructions, counts, a clock the test moves), or, where the fault would take minutes or never end,
+`VmRunThread.Ends` (`engine/Ome.Engine.Tests/TestSupport.cs`).
+
 `Ome.Engine` embeds the generated `build/opcodes.json` (`OpcodeTableJson.LoadEmbedded`,
 `OpcodeContracts.LoadEmbedded`), so every engine build needs it: run `opcodes_build.py --build` first, as
 `validate.py` and the release scripts do. Every linker of an install builds its link base from that copy through

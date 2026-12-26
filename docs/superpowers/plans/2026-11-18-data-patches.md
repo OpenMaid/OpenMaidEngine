@@ -1554,3 +1554,19 @@ the stage list's own event and the decision on Tomlyn's faults.
   NativeAOT publish (`publish_engine.py --runtime win-x64`), with no trim or AOT warning but GodotSharp's own (IL2104,
   IL3053). Driven: the list scenario (item 5). Not run: the workspace, runtime and full levels of `validate.py`, and
   the other driven scenarios.
+
+### 12.7 No time fails gate 10's test any more (2026-12-26)
+
+The item file took more than §4.3's ten seconds once (3.98 s to link and 6.56 s to boot), while the rest of the suite ran
+in four more processes and another project's tests beside it. Alone, minutes later, it took 1.36 s and 1.64 s, and in a
+later full run 5.97 s and 9.71 s, always with the same 31,029,000 instructions. So the time said how busy the machine was.
+CI never ran the test (it needs the installed Kamidori), but a full local level did.
+
+- The test is `TheLargestFilesCostLessThanHalfTheAllowance` now. It fails on the instructions for each unit of size, as before,
+  and prints the times for whoever compares them with §10.1 and the ceiling, which stands as what was measured.
+- What the ceiling guarded beside the instructions, the C# work of a link, has checks of its own in the core tests, which CI
+  runs: `DataShapeTests.AProblemThatIsNotKeptBuildsNoReason` (§12.5's 22 seconds) and
+  `TheLineAfter160000ArraysOfTablesIsFoundInTimeLinearInTheText` (§12.6's 157 seconds). Each has to end within two minutes,
+  which it does in one to three seconds, on a file where the old fault takes longer than that.
+- **The gap:** a link or a delivery that becomes slower in another way, without more instructions, fails nothing. The printed
+  times show it.

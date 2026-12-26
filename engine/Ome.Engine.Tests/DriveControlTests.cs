@@ -744,7 +744,7 @@ public class DriveControlTests
 
     private static Client Connect(int port)
     {
-        var tcp = new TcpClient("127.0.0.1", port) { ReceiveTimeout = 5000 };
+        var tcp = new TcpClient("127.0.0.1", port) { ReceiveTimeout = (int)VmRunThread.HangGuard.TotalMilliseconds };
         return new Client(tcp);
     }
 

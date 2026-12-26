@@ -29,35 +29,55 @@ public class FrameClockTests
 
     // ---- Real-time mode: the Godot host's clock, read between frames as native reads timeGetTime. ----
 
+    /// <summary>A timer of 1,000,000 ticks a second that moves only when a test moves it: no pause of the machine
+    /// between two reads can change a result.</summary>
+    private sealed class ManualTime : TimeProvider
+    {
+        private long _ticks = 123_456_789;
+        public override long TimestampFrequency => 1_000_000;
+        public override long GetTimestamp() => _ticks;
+        public void Pass(double milliseconds) => _ticks += (long)(milliseconds * 1000);
+    }
+
     [Fact]
     public void RealTime_AdvancesWithoutFrames()
     {
         var c = FrameClock.StartRealTime();
         Assert.True(c.IsRealTime);
         System.Threading.Thread.Sleep(30);
-        Assert.InRange(c.NowMs, 20, 5_000);
+        Assert.True(c.NowMs >= 20);
+    }
+
+    [Fact]
+    public void RealTime_CountsTheTimersMilliseconds()
+    {
+        var time = new ManualTime();
+        var c = FrameClock.StartRealTime(time);
+        Assert.Equal(0, c.NowMs);
+        time.Pass(30.75);
+        Assert.Equal(30, c.NowMs);
+        time.Pass(0.25);
+        Assert.Equal(31, c.NowMs);
     }
 
     [Fact]
     public void RealTime_IgnoresAdvance()
     {
-        var c = FrameClock.StartRealTime();
-        long before = c.NowMs;
-        c.Advance(10.0);                         // ten seconds of frames would be 10 000 ms
-        Assert.InRange(c.NowMs - before, 0, 1_000);
+        var c = FrameClock.StartRealTime(new ManualTime());
+        c.Advance(10.0);
+        Assert.Equal(0, c.NowMs);
     }
 
     [Fact]
     public void RealTime_SpeedChangeKeepsTheTimeContinuous()
     {
-        var c = FrameClock.StartRealTime();
-        System.Threading.Thread.Sleep(20);
-        long before = c.NowMs;
+        var time = new ManualTime();
+        var c = FrameClock.StartRealTime(time);
+        time.Pass(20);
         c.Speed = 8.0;
-        long after = c.NowMs;
-        Assert.InRange(after - before, 0, 100); // no jump: the anchor is rebased, not rescaled
-        System.Threading.Thread.Sleep(20);
-        Assert.InRange(c.NowMs - after, 100, 40_000); // 20 real ms at 8x
+        Assert.Equal(20, c.NowMs);    // no jump: the anchor is rebased, not rescaled
+        time.Pass(20);
+        Assert.Equal(180, c.NowMs);   // 20 real ms at 8x
     }
 
     [Fact]
@@ -86,12 +106,18 @@ public class FrameClockTests
     [Fact]
     public void RealMillisecondsUntil_RealTimeWakesAtTheDeadline()
     {
-        var c = FrameClock.StartRealTime();
-        long now = c.NowMs;
-        Assert.Equal(0, c.RealMillisecondsUntil(now - 1, 50));
-        Assert.Equal(50, c.RealMillisecondsUntil(now + 10_000, 50));
+        var time = new ManualTime();
+        var c = FrameClock.StartRealTime(time);
+        time.Pass(100);
+        Assert.Equal(0, c.RealMillisecondsUntil(99, 50));
+        Assert.Equal(0, c.RealMillisecondsUntil(100, 50));
+        Assert.Equal(50, c.RealMillisecondsUntil(10_100, 50));
         c.Speed = 4.0;
-        Assert.InRange(c.RealMillisecondsUntil(c.NowMs + 40, 50), 1, 10);   // 40 virtual ms = 10 real
+        Assert.Equal(10, c.RealMillisecondsUntil(140, 50));   // 40 virtual ms = 10 real
+        time.Pass(9);
+        Assert.Equal(1, c.RealMillisecondsUntil(140, 50));
+        time.Pass(1);
+        Assert.Equal(0, c.RealMillisecondsUntil(140, 50));
     }
 
     [Fact]

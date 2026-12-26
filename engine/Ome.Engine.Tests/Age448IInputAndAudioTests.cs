@@ -263,7 +263,7 @@ public class Age448IInputAndAudioTests
         gfx.BindDraw(100, 4, 0, 0, 800, 600, 0, 0);
         gfx.SetAnimatedObjectColorResolved(100, 0, 100_000, 0, 0xffffff);
         Task engine = Task.Run(() => waits.RunEngine(() => waits.WaitForForegroundTransition(gfx)));
-        Assert.True(SpinWait.SpinUntil(() => waits.IsTransitionWaiting, TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => waits.IsTransitionWaiting, VmRunThread.HangGuard));
 
         bool skipped = waits.Invoke(() =>
         {
@@ -276,7 +276,7 @@ public class Age448IInputAndAudioTests
             Assert.True(waits.IsTransitionWaiting);
             waits.Stop();
         }
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
         calls = interpreter.Calls;
         return skipped;
     }

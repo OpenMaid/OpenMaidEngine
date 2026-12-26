@@ -308,7 +308,26 @@ internal sealed class RecordingTraceSink : ITraceSink
 /// out meanwhile. Every timeout here is <see cref="HangGuard"/>, which only turns a hang into a failure.</summary>
 internal sealed class VmRunThread
 {
+    /// <summary>How long any test waits for what has to happen. It is far above what the wait takes, because a busy
+    /// machine or CI runner can hold a thread for seconds: a test must not fail for that. For the same reason no test
+    /// asserts that work took less than some time. What work costs is checked by something the machine's load does not
+    /// change (instructions, counts, a clock the test moves), or by <see cref="Ends"/>.</summary>
     public static readonly TimeSpan HangGuard = TimeSpan.FromSeconds(30);
+
+    /// <summary>Runs <paramref name="work"/> on a thread of its own and fails when it does not end within
+    /// <paramref name="limit"/> (<see cref="HangGuard"/>): for work that, done wrong, would never end or take minutes.</summary>
+    public static void Ends(Action work, string otherwise, TimeSpan? limit = null)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? error = null;
+        var thread = new Thread(() =>
+        {
+            try { work(); }
+            catch (Exception thrown) { error = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(thrown); }
+        }) { IsBackground = true, Name = "test work" };
+        thread.Start();
+        Assert.True(thread.Join(limit ?? HangGuard), otherwise);
+        error?.Throw();
+    }
 
     private readonly Thread _thread;
     private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _error;

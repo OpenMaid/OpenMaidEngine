@@ -51,13 +51,14 @@ public class TextPatternTests
     public void MatchingStaysLinearOnAPathologicalPattern()
     {
         // Both anchored literals match, so only the full search can reject it: a backtracking matcher would try every
-        // split of the run of a's among 40 placeholders before the number fails.
+        // split of the run of a's among 40 placeholders before the number fails, and would never end.
         string pattern = "x" + string.Concat(Enumerable.Range(0, 40).Select(k => $"{{p{k}}}a")) + "{n:num}b";
         string text = "x" + new string('a', 4000) + "b";
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        Assert.Null(Match(pattern, text));
-        Assert.NotNull(Match(pattern, "x" + new string('a', 4000) + "7b"));
-        Assert.True(watch.ElapsedMilliseconds < 2000, $"took {watch.ElapsedMilliseconds} ms");
+        VmRunThread.Ends(() =>
+        {
+            Assert.Null(Match(pattern, text));
+            Assert.NotNull(Match(pattern, "x" + new string('a', 4000) + "7b"));
+        }, "the matcher tries every split");
     }
 
     [Fact]

@@ -139,7 +139,7 @@ public class HeadlessNativesTests
             Thread.Sleep(1);
         }
 
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)), "the engine thread did not end");
+        Assert.True(engine.Wait(VmRunThread.HangGuard), "the engine thread did not end");
         Assert.True(clicked, "no drawn frame showed the surface at the wait");
         Assert.Equal("exit", vm.HaltReason);
         Assert.Equal(1, waits.Pages);
@@ -186,7 +186,7 @@ public class HeadlessNativesTests
             waits.RunFrameTurn(null, null, null, 4, out _);
             Thread.Sleep(1);
         }
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)), "the engine thread did not end");
+        Assert.True(engine.Wait(VmRunThread.HangGuard), "the engine thread did not end");
         Assert.Equal("exit", vm.HaltReason);
         Assert.False(waits.CaptureDiagnosticSnapshot().IsPresentingFrame);
     }

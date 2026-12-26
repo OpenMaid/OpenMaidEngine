@@ -368,7 +368,7 @@ public sealed class LuaReloadTests : IDisposable
 
         File.WriteAllText(Path.Combine(folder, "lua", "hooks.lua"), "function on_point(ctx) maid.log.info('v2') end\n");
 
-        Assert.True(delivered.TryTake(out var first, TimeSpan.FromSeconds(10)), "no delivery within 10 s");
+        Assert.True(delivered.TryTake(out var first, VmRunThread.HangGuard), "no delivery");
         Assert.Equal("mod.r", first.Mod);
         Assert.True(first.Check.Passed, string.Join("; ", first.Check.Problems));
         Assert.Contains("v2", Assert.Single(first.Check.Files).Text);
