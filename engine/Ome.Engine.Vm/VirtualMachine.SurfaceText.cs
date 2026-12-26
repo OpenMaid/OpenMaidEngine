@@ -27,7 +27,7 @@ public sealed partial class VirtualMachine
         int layout = (int)Read(a[0]);
         Operand operand = a[1];
         int offset = operand.Type == T_STR ? (int)operand.Value : ins.Offset;
-        string text = IsStr(operand) ? ReadStr(operand) : FullWidthInteger(unchecked((int)Read(operand)));
+        string text = ReadStr(operand);   // an integer in full-width digits (0x40b9f0)
         if (AuthoredLineRepeats(operand, offset)) return StepResult.Halt;
         bool atOnce = _text.MessageGlyphDelayMilliseconds == 0 || AdvFastForwardActive;
         if (atOnce) surface.ShowRunAtOnce(layout, text);
@@ -36,10 +36,6 @@ public sealed partial class VirtualMachine
         if (reveals) RevealSurfaceText(surface, layout);
         return StepResult.Next;
     }
-
-    /// <summary>An integer as op 0x6e writes it (0x40b9f0): in full-width digits.</summary>
-    private static string FullWidthInteger(int value)
-        => string.Concat(value.ToString(CultureInfo.InvariantCulture).Select(digit => (char)(digit + 0xfee0)));
 
     // Run-state 0x20000000: a cell each glyph delay, the first one a delay after the run began. Native sleeps the delay
     // before each cell, and the pass that serves it comes round on top; the port keeps to the delay on its own clock.

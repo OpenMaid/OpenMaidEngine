@@ -34,7 +34,7 @@ public class WaitForInputTests
     public void WaitForInputFiresOncePerPage()
     {
         var t = OpcodeTableJson.Load(Paths.OpcodesJson);
-        (int, Operand[]) ShowText(int s) => (0x6e, new[] { new Operand(2, s), new Operand(0, 0) });
+        (int, Operand[]) ShowText(int s) => (0x6e, new[] { new Operand(0, 0), new Operand(2, s) });
         (int, Operand[]) Wait() => (0x72, new[] { new Operand(0, 0) });
         (int, Operand[]) Exit() => (0x2, System.Array.Empty<Operand>());
 
@@ -57,7 +57,7 @@ public class WaitForInputTests
         var t = OpcodeTableJson.Load(Paths.OpcodesJson);
         var child = ScriptAssembler.Assemble(t, "CHILD", new List<(int, Operand[])>
         {
-            (0x6e, new[] { new Operand(2, 0), new Operand(0, 0) }),
+            (0x6e, new[] { new Operand(0, 0), new Operand(2, 0) }),
             (0x72, new[] { new Operand(0, 0) }),
             (0x2, System.Array.Empty<Operand>()),
         }, new[] { "nested dialogue" });

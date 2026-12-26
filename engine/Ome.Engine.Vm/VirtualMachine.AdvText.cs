@@ -187,12 +187,8 @@ public sealed partial class VirtualMachine
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         // AGE 4.48I's op 0x6e tests no ReadTextSkip in a batch: op 0x305 does.
         if (!_text.TextBatchOpen) ApplyReadTextSkip();
-        foreach (var o in a)
-        {
-            if (!IsStr(o)) continue;
-            if (!ShowTextRun(ins, pc, a, o, ruby: null)) return StepResult.Halt;
-        }
-        return StepResult.Next;
+        // An integer is a text too, in full-width digits (vm_operand_read_string_buffer; 戦女神2's SHOP writes a price so).
+        return ShowTextRun(ins, pc, a, a[1], ruby: null) ? StepResult.Next : StepResult.Halt;
     }
 
     // 0x196 (layout slot, base text, ruby)

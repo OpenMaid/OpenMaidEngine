@@ -146,6 +146,27 @@ public class BattleFrontierOpsTests
     }
 
     [Fact]
+    public void ShowTextWritesANumberInFullWidthDigits()
+    {
+        // 戦女神2's SHOP ends 「価格　」 with show-text 0x0 (local-ptr 0x1), the item's price (SHOP@0xbb2).
+        var table = Table();
+        var script = ScriptAssembler.Assemble(table, "NUMBER_LINE", new List<(int, Operand[])>
+        {
+            (0x6e, new[] { I(0), new Operand(InlineString, 0) }),
+            (0x6e, new[] { I(0), G(0x100) }),
+            (0x6e, new[] { I(0), I(-7) }),
+            (0x2, Array.Empty<Operand>()),
+        }, new[] { "価格　" });
+        var host = new RecordingWaits();
+        var vm = new VirtualMachine(script, table, host);
+        vm.SeedGlobal(0x100, 500);
+
+        vm.Run();
+
+        Assert.Equal(["価格　", "５００", "－７"], host.Lines.Select(line => line.Text));
+    }
+
+    [Fact]
     public void MonotonicAndFrameTimeOps_StoreNativeLowDwordSamples()
     {
         var table = Table();

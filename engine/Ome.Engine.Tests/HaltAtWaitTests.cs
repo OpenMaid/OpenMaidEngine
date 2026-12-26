@@ -13,9 +13,9 @@ public class HaltAtWaitTests
     private static Ome.Engine.Model.Script TwoPage(OpcodeTable t) => ScriptAssembler.Assemble(t, "TWOPAGE",
         new List<(int, Operand[])>
         {
-            (0x6e, new[] { new Operand(2, 0), new Operand(0, 0) }),   // show-text A
+            (0x6e, new[] { new Operand(0, 0), new Operand(2, 0) }),   // show-text A
             (0x72, new[] { new Operand(0, 0) }),                       // wait-for-input
-            (0x6e, new[] { new Operand(2, 1), new Operand(0, 0) }),   // show-text B
+            (0x6e, new[] { new Operand(0, 0), new Operand(2, 1) }),   // show-text B
             (0x2, Array.Empty<Operand>()),                            // exit
         }, new[] { "A", "B" });
 

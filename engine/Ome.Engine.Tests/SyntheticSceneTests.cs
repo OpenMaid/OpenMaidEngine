@@ -13,7 +13,7 @@ public class SyntheticSceneTests
 {
     // Opcodes: show-text=0x6e(argc2), end-text-line=0x6f, wait-for-input=0x72(argc1),
     // call-script=0x3(argc1), mov=0x55(argc2), exit=0x2. Operand types: imm=0, string=2, global-int=3.
-    private static (int, Operand[]) ShowText(int strIndex) => (0x6e, new[] { new Operand(2, strIndex), new Operand(0, 0) });
+    private static (int, Operand[]) ShowText(int strIndex) => (0x6e, new[] { new Operand(0, 0), new Operand(2, strIndex) });
     private static (int, Operand[]) Wait() => (0x72, new[] { new Operand(0, 0) });
     private static (int, Operand[]) CallScript(long id) => (0x3, new[] { new Operand(0, id) });
     private static (int, Operand[]) MovGG(int dst, int src) => (0x55, new[] { new Operand(3, dst), new Operand(3, src) });

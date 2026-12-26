@@ -11,7 +11,7 @@ public class SleepDispatchTests
     {
         var table = OpcodeTableJson.Load(Paths.OpcodesJson);
         (int, Operand[]) Sleep(long ms) => (0xc8, new[] { new Operand(0, ms) });
-        (int, Operand[]) Show(int s) => (0x6e, new[] { new Operand(2, s), new Operand(0, 0) });
+        (int, Operand[]) Show(int s) => (0x6e, new[] { new Operand(0, 0), new Operand(2, s) });
         (int, Operand[]) Exit() => (0x2, System.Array.Empty<Operand>());
 
         var script = ScriptAssembler.Assemble(table, "SLEEPTEST",
