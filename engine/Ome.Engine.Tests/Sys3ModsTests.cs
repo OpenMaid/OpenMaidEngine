@@ -5,8 +5,10 @@ using Ome.Engine.Modding;
 using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
+using Ome.Mods.Launch;
 using Ome.Mods.Linking;
 using Ome.Mods.Packages;
+using Ome.Mods.Tools;
 using Ome.Script.Abi;
 using Ome.Script.Compile;
 using Ome.Script.Ir;
@@ -16,6 +18,7 @@ using Ome.Scripting.Lua;
 
 /// <summary>Mods for the games of a generation before SYS4 (docs/superpowers/specs/2026-12-26-sys3-mods-design.md): one
 /// toolchain, which differs in how the game's engine build takes new files, and what each build refuses.</summary>
+/// <remarks>めいどいんばに～'s files here are synthetic, and so is the install's list, of <see cref="ListFiles"/>.</remarks>
 public sealed class Sys3ModsTests : IDisposable
 {
     private const string Installed = "sha256:1111111111111111111111111111111111111111111111111111111111111111";
@@ -36,6 +39,7 @@ public sealed class Sys3ModsTests : IDisposable
     private ModLinkBase Base(string game, params (string Name, byte[] Bytes)[] scripts)
     {
         EngineModding engine = TestEngine.Of(game);
+        byte[] list = SyntheticCatalog.Build(ListFiles, "S3IC087 ");
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, engine.AbiId);
         return new ModLinkBase
         {
@@ -44,8 +48,13 @@ public sealed class Sys3ModsTests : IDisposable
             ReadScript = name => scripts.FirstOrDefault(script => script.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Bytes,
             InstalledScripts = scripts.Select(script => (script.Name, (Func<byte[]>)(() => script.Bytes))).ToList(),
             AppendMagic = "S3AC" + engine.AbiId[4..] + " ", CatalogTitle = "Synthetic",
+            HasAsset = name => ListFiles.Contains(name, StringComparer.OrdinalIgnoreCase),
+            FileList = engine.NewFiles != NewFiles.LongerList ? null
+                : new GameFileList("Sys3ini.bin", list, ["DATA.ALF"], ListFiles.Length, 0xffff),
         };
     }
+
+    private static readonly string[] ListFiles = ["TITLE.BIN", "ROOM.AGF", "@"];
 
     private ModPackage Mod(string id, string manifest, params (string Path, string Text)[] files)
     {
@@ -103,12 +112,146 @@ public sealed class Sys3ModsTests : IDisposable
         Assert.Equal((7L, 8L, "exit"), (vm.Globals[0x100], vm.Globals[0x101], vm.HaltReason));
     }
 
-    /// <summary>AGE 0.87D takes no file its list does not have: such a mod is refused by name, its problems besides are still
-    /// reported, and <c>--skip-failed-mods</c> goes on without it. A mod that changes a script links.</summary>
+    private ModPackage Room(string id = "example.room", string version = "", string names = "\"ROOM\", \"DOOR\"")
+        => Mod(id + version, Game("maidinbunny").Replace("[game]", $"[scripts]\nnames = [{names}]\n\n[assets]\nnames = [\"WALL.AGF\"]\n\n[game]"),
+            names.Split(", ").Select(name => name.Trim('"')).Select(name => ($"scripts/{name}.oms", name == "ROOM"
+                ? "oms 1\nscript \"ROOM.BIN\"\n\nG[0x100] = 7\nload_picture(asset \"WALL.AGF\", 0x3)\nrun DOOR\nexit\n"
+                : $"oms 1\nscript \"{name}.BIN\"\n\nG[0x101] = 8\nexit\n")).Append(("assets/WALL.AGF", "a wall")).ToArray());
+
+    private ModPackage RoomPatch(byte[] title) => Mod("example.way", Game("maidinbunny") + "\n[[requires]]\nid = \"example.room\"",
+        ("patches/title.oms", $"oms 1\npatch \"TITLE.BIN\" fingerprint \"{OmsPatchPlan.FingerprintOf(title)}\"\n\n"
+                              + "before site 0x0 {\n    run \"example.room:ROOM\"\n}\n"));
+
+    /// <summary>AGE 0.87D has one list, so a mod's files go after the game's in a longer one, each at a number of its own, and
+    /// the port runs the very files an export holds (SYS3 mods design §5.2).</summary>
+    [Fact]
+    public void AnEngineWithOneListGetsAModsFilesAfterTheGamesOwn()
+    {
+        byte[] title = Compiled(Base("maidinbunny"), "oms 1\nscript \"TITLE.BIN\"\n\n    G[0x102] = 9\n    exit\n");
+        ModLinkBase linkBase = Base("maidinbunny", ("TITLE.BIN", title));
+        string mods = Path.Combine(_root, "mods");
+        ModPackage room = Room();
+        ModPackage way = RoomPatch(title);
+        ModStackResult prepared = ModStack.Prepare(linkBase, [way, room], [], mods);
+        Assert.True(prepared.Succeeded, prepared.Report.Render());
+        MountedModLayer layer = prepared.Layer!;
+
+        // Numbers in the order of the manifest; nothing is generated, and nothing is said of a boot script.
+        Assert.Equal([("DOOR.BIN", 4), ("ROOM.BIN", 3), ("WALL.AGF", 5)],
+                     layer.Manifest.Numbers!["example.room"].Select(pair => (pair.Key, pair.Value)).Order());
+        Assert.Equal(["APPEND01.ALF", "Sys3ini.bin"], Directory.GetFiles(layer.CatalogDirectory).Select(path => Path.GetFileName(path)).Order());
+        Assert.Equal("new file of example.room", layer.Explain("$1$ROOM.BIN"));
+        Assert.Equal("catalog from example.room (the game's list of 3 files with 3 new ones)", layer.Explain("Sys3ini.bin"));
+        Assert.Equal("catalog from example.room (3 new files)", layer.Explain("APPEND01.ALF"));
+        Assert.DoesNotContain(prepared.Report.Lines, line => line.Message.Contains("record 0", StringComparison.Ordinal));
+
+        // Mounted as the port mounts it.
+        string game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        string ini = Path.Combine(game, "Sys3ini.bin");
+        File.WriteAllBytes(ini, linkBase.FileList!.Bytes);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(ini, linkBase.Engine.NewFiles, [layer.CatalogDirectory]);
+        var store = new Sys4AssetStore(catalog, game, layer.LooseRoot, game);
+        var provider = new Sys4ScriptProvider(linkBase.Table, catalog, store);
+        Script linked = provider.GetById(0)!;
+        Assert.Equal("a wall", Encoding.ASCII.GetString(store.ReadAll(catalog.ResolvePacked(5)!)));
+        Assert.Contains(provider.GetById(3)!.Instructions, instruction => instruction.Args.Any(operand => operand.Value == 5));
+        // load_picture has no surface to draw into here, so the scripts run without it.
+        Script plain = ScriptAssembler.Assemble(linkBase.Table, "TITLE.BIN", [(0x3, [new Operand(0, 4)]), (0x2, [])], []);
+        var vm = new VirtualMachine(plain, linkBase.Table, new RecordingWaits(), provider: provider);
+        vm.Run();
+        Assert.Equal((8L, "exit"), (vm.Globals[0x101], vm.HaltReason));
+        Assert.Equal(3, linked.Instructions[0].Args[0].Value);
+
+        // The export writes the same bytes, and says where they belong.
+        string output = Path.Combine(_root, "export");
+        var console = new StringWriter();
+        Assert.Equal(0, OmpCommands.Export(linkBase, null, [way.Location, room.Location], output, console));
+        Assert.Equal(["APPEND01.ALF", "Sys3ini.bin", "TITLE.BIN"], Directory.GetFiles(output).Select(path => Path.GetFileName(path)).Order());
+        foreach (string file in Directory.GetFiles(layer.CatalogDirectory).Concat(Directory.GetFiles(layer.LooseRoot)))
+            Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(Path.Combine(output, Path.GetFileName(file))));
+        Assert.Contains("Sys3ini.bin takes the place of the game's own, so this export goes into a copy of the game", console.ToString());
+
+        // omp check and explain show a number as a decompiled script does.
+        console = new StringWriter();
+        Assert.Equal(0, OmpCommands.Check(linkBase, null, [way.Location, room.Location], false, console));
+        Assert.Contains("new files: example.room in APPEND01.ALF: 0x3 $1$ROOM.BIN, 0x4 $1$DOOR.BIN, 0x5 $1$WALL.AGF", console.ToString());
+        console = new StringWriter();
+        Assert.Equal(0, OmpCommands.Explain(linkBase, catalog, store, null, [way.Location, room.Location], "example.room:DOOR", console));
+        Assert.Contains("$1$DOOR.BIN: a new file of example.room, number 0x4 in Sys3ini.bin, in APPEND01.ALF", console.ToString());
+    }
+
+    /// <summary>A mod keeps its files' numbers beside another, in a later version of itself, and through a cache hit; the
+    /// list has an empty record where a number is held by a file that is gone.</summary>
+    [Fact]
+    public void AModsNumbersStayWhenTheStackChanges()
+    {
+        ModLinkBase linkBase = Base("maidinbunny");
+        string mods = Path.Combine(_root, "mods");
+        ModStackResult Prepare(params ModPackage[] stack) => ModStack.Prepare(linkBase, stack, [], mods);
+        IReadOnlyDictionary<string, int> Numbers(ModStackResult result, string id)
+        {
+            Assert.True(result.Succeeded, result.Report.Render());
+            return result.Layer!.Manifest.Numbers![id];
+        }
+        ModPackage first = Room(), other = Room("another.room");
+        Assert.Equal(3, Numbers(Prepare(first), "example.room")["ROOM.BIN"]);
+        ModStackResult both = Prepare(other, first);
+        Assert.Equal((3, 6), (Numbers(both, "example.room")["ROOM.BIN"], Numbers(both, "another.room")["ROOM.BIN"]));
+        Assert.True(Prepare(other, first).FromCache);
+
+        // Alone, the second one's numbers begin after three that the profile holds for the first.
+        ModStackResult alone = Prepare(other);
+        Assert.Equal(6, Numbers(alone, "another.room")["ROOM.BIN"]);
+        Sys4AssetCatalog list = Sys4AssetCatalog.Parse(File.ReadAllBytes(Path.Combine(alone.Layer!.CatalogDirectory, "Sys3ini.bin")));
+        Assert.Equal(["@", "@", "@", "$2$ROOM.BIN", "$2$DOOR.BIN", "$2$WALL.AGF"], list.RawSlots.Skip(3).Select(entry => entry.Name));
+
+        // A release gives its numbers to the next.
+        Assert.Equal(new ReleasedSelector("example.room", 1, 3), Assert.Single(SelectorRelease.Release(_root, ["example.room"])));
+        Assert.Equal(3, Numbers(Prepare(Room("third.room"), other), "third.room")["ROOM.BIN"]);
+    }
+
+    /// <summary>An export's list names a mod's archive. A mod linked onto it would build on changed scripts, and two lists
+    /// would each claim to be the game's.</summary>
+    [Fact]
+    public void AnInstallThatHoldsAnExportIsNotLinkedOnto()
+    {
+        ModLinkBase linkBase = Base("maidinbunny");
+        ModLinkBase exported = linkBase with { FileList = linkBase.FileList! with { Archives = ["DATA.ALF", "APPEND01.ALF"] } };
+        ModReportLine line = Stop(ModLinker.Link(exported, [Room()], [], skipFailedMods: true), "already names APPEND01.ALF");
+        Assert.Empty(line.Mods);
+        Assert.Contains("point the profile at an install without the export", line.Message);
+    }
+
+    [Fact]
+    public void AFileWithNoNumberLeftDropsItsModAlone()
+    {
+        ModLinkBase linkBase = Base("maidinbunny");
+        linkBase = linkBase with { FileList = linkBase.FileList! with { HighestNumber = 5 } };
+        ModPackage first = Room("a.room"), second = Room("b.room");
+        Assert.Equal(["b.room"], Stop(ModLinker.Link(linkBase, [first, second], []), "no number is left for its ROOM.BIN").Mods);
+        ModLinkResult skipped = ModLinker.Link(linkBase, [first, second], [], skipFailedMods: true);
+        Assert.True(skipped.Succeeded, skipped.Report.Render());
+        Assert.Equal(["b.room"], skipped.Report.Dropped);
+        Assert.Equal(["a.room"], skipped.Numbers.Store.Files.Keys);
+    }
+
+    [Fact]
+    public void ACommandThatNumbersFilesByASelectorIsForAppendCatalogsAlone()
+    {
+        NewFileNumbers.RequireAppendCatalogs("oms-append", TestEngine.Of("bg2"));
+        string message = Assert.Throws<ArgumentException>(
+            () => NewFileNumbers.RequireAppendCatalogs("oms-append", TestEngine.Of("maidinbunny"))).Message;
+        Assert.Contains("(AGE 0.87D) mounts no append catalogs", message);
+        Assert.Contains("omp build", message);
+    }
+
+    /// <summary>An engine that could take no file its list does not have: such a mod is refused by name, its problems besides
+    /// are still reported, and <c>--skip-failed-mods</c> goes on without it. A mod that changes a script links.</summary>
     [Fact]
     public void AnEngineThatTakesNoNewFilesRefusesAModThatAddsSome()
     {
         ModLinkBase linkBase = Base("maidinbunny", ("T.BIN", [1]));
+        linkBase = linkBase with { Engine = linkBase.Engine with { NewFiles = NewFiles.None }, FileList = null };
         ModPackage adds = NewScripts("maidinbunny");
         ModPackage changes = Mod("changes", Game("maidinbunny"), ("replace/T.BIN", "other"));
 

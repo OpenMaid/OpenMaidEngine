@@ -986,8 +986,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think
   it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
   integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
-  milestones and §13 what each built. The generation's work is on `feature/sys3` and the game's on `feature/maidinbunny`,
-  neither merged into `develop` until the user says so. It stands at **P3** since 2026-12-25 (its manifest's `support`), and has
+  milestones and §13 what each built. The generation's work is on `feature/sys3`, the game's on `feature/maidinbunny` and its
+  mods' on `feature/maidinbunny-mods` (over `feature/bg2`), none merged into `develop` until the user says so. It stands at **P3** since 2026-12-25 (its manifest's `support`), and has
   no modding level.
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
@@ -1033,10 +1033,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     names and 7 record tables, and there are the script index and notes for 51 scripts
     (`vm-map/scripts-maidinbunny.toml`). The level stays unset, because M2 comes after M1 (below). Nothing is declared for the project's site:
     the names of items and places are pictures, and no table of the game holds a text.
-  - **Mods wait for milestones 4 and 5 of their design.** The toolchain reads and writes this game's scripts, so a package can
-    change them. AGE 0.87D mounts no append catalog, so one that adds files is refused. In the design, accepted
-    2026-12-26 (`superpowers/specs/2026-12-26-sys3-mods-design.md`), new files continue the game's list, and milestones 4
-    and 5 bring this game to M3, after bg2.
+  - **Mods wait for milestone 5 of their design** (`superpowers/specs/2026-12-26-sys3-mods-design.md`, accepted 2026-12-26): the
+    base mod, the guide and an example, which bring this game to M3. Milestone 4 is done (2026-12-26): a package can change and
+    add files, which continue the game's list, in the port and in an export for the original; and a save carries the mod
+    list. The design's §7 leaves two things open for such saves, which hold no scene: `maid.state`, and with it the question
+    before a save that needs a mod which is not enabled. A save made in a mod's room warns today, and then the room's number
+    opens nothing. Done when a design says when a session's state changes where the banks are replaced in the middle of a
+    script, and both are built, or the user leaves them out.
   - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog
     removes them, so the port draws them grayed for a catalog that keeps them. bg2's may.
   - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)

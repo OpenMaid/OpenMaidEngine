@@ -273,7 +273,7 @@ public static class ModLaunch
         var report = new ModLinkReport();
         foreach (ReleasedSelector released in SelectorRelease.Release(profileRoot, options.ForgetMods))
             report.Add(ModReportClass.Note, released.Id, null,
-                released.Held ? "--forget-mod released its selector" : "--forget-mod: it had no selector");
+                released.Held ? $"--forget-mod released {released.What}" : "--forget-mod: it had no selector");
         if (options.NoMods) return ModLaunchResult.None(report);
         linkBase = linkBase with { LuaDev = options.LuaDev };
 

@@ -11,11 +11,15 @@ namespace Ome.Mods.Launch;
 /// stack; the loader warns with it and never blocks. A package that only presents text is marked (localization spec
 /// §8), and a change to one is reported as presentation only.
 /// </summary>
-public sealed record ModSaveStamp(IReadOnlyList<ModStackEntry> Mods, IReadOnlyDictionary<string, int> Selectors, string Key)
+/// <param name="Numbers">For a game with one longer list, the number of each new file (SYS3 mods design §7): its saves hold
+/// such numbers in the scripts' own cells. Null for append catalogs, whose files the selectors number.</param>
+public sealed record ModSaveStamp(IReadOnlyList<ModStackEntry> Mods, IReadOnlyDictionary<string, int> Selectors, string Key,
+                                  IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? Numbers = null)
 {
     public const string Suffix = ".mods.toml";
 
-    public static ModSaveStamp Of(MountedModLayer layer) => new(layer.Manifest.Order, layer.Manifest.Selectors, layer.Key);
+    public static ModSaveStamp Of(MountedModLayer layer)
+        => new(layer.Manifest.Order, layer.Manifest.Selectors, layer.Key, layer.Manifest.Numbers);
 
     public string ToToml()
     {
@@ -31,8 +35,17 @@ public sealed record ModSaveStamp(IReadOnlyList<ModStackEntry> Mods, IReadOnlyDi
         text.Append("\n[selectors]\n");
         foreach (var (id, selector) in Selectors.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             text.Append('"').Append(id).Append("\" = ").Append(selector).Append('\n');
+        foreach (var (id, files) in (Numbers ?? NoNumbers).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            text.Append("\n[numbers.\"").Append(id).Append("\"]\n");
+            foreach (var (name, number) in files.OrderBy(pair => pair.Value))
+                text.Append('"').Append(name).Append("\" = ").Append(number).Append('\n');
+        }
         return text.ToString();
     }
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> NoNumbers
+        = new Dictionary<string, IReadOnlyDictionary<string, int>>();
 
     /// <summary>The stamp of a sidecar, or null when it cannot be read (reported by the caller as unreadable).</summary>
     public static ModSaveStamp? TryParse(string text)
@@ -48,7 +61,15 @@ public sealed record ModSaveStamp(IReadOnlyList<ModStackEntry> Mods, IReadOnlyDi
             var selectors = new Dictionary<string, int>(StringComparer.Ordinal);
             if (table.TryGetValue("selectors", out object? raw) && raw is TomlTable selectorTable)
                 foreach (var (id, value) in selectorTable) selectors[id] = checked((int)(long)value);
-            return new ModSaveStamp(mods, selectors, table.TryGetValue("key", out object? key) ? (string)key : "");
+            Dictionary<string, IReadOnlyDictionary<string, int>>? numbers = null;
+            if (table.TryGetValue("numbers", out object? listed) && listed is TomlTable numberTable)
+            {
+                numbers = new(StringComparer.Ordinal);
+                foreach (var (id, files) in numberTable)
+                    numbers[id] = ((TomlTable)files).ToDictionary(pair => pair.Key, pair => checked((int)(long)pair.Value),
+                                                                  StringComparer.OrdinalIgnoreCase);
+            }
+            return new ModSaveStamp(mods, selectors, table.TryGetValue("key", out object? key) ? (string)key : "", numbers);
         }
         catch (Exception error) when (error is TomlException or InvalidCastException or KeyNotFoundException
                                           or OverflowException)
@@ -82,6 +103,16 @@ public sealed record ModSaveStamp(IReadOnlyList<ModStackEntry> Mods, IReadOnlyDi
         var commonBefore = savedMods.Select(mod => mod.Id).Where(now.ContainsKey).ToList();
         if (!common.SequenceEqual(commonBefore))
             differences.Add($"reordered: {string.Join(" -> ", commonBefore)} became {string.Join(" -> ", common)}");
+        if (saved?.Numbers != null || current?.Numbers != null)
+        {
+            // A selector only names the mod's archive here; the files' numbers are what a save can hold.
+            foreach (var (id, files) in saved?.Numbers ?? NoNumbers)
+                if ((current?.Numbers ?? NoNumbers).TryGetValue(id, out var filesNow))
+                    foreach (var (name, number) in files)
+                        if (filesNow.TryGetValue(name, out int moved) && moved != number)
+                            differences.Add($"{id}'s {name} was file {number} and is {moved}: what the save holds of it will not resolve");
+            return differences;
+        }
         var selectorsBefore = saved?.Selectors ?? new Dictionary<string, int>();
         var selectorsNow = current?.Selectors ?? new Dictionary<string, int>();
         foreach (var (id, selector) in selectorsBefore)

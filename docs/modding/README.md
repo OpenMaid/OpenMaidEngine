@@ -32,7 +32,8 @@ A mod is one package with a `manifest.toml`. Version 1 supports four kinds of co
   as long as their edits do not overlap ([patching](patching.md)).
 - **New scripts:** whole scripts written in OMS. They live in the mod's own *append catalog*, as the games' own
   DLC does. The first one runs at boot, which is how a mod edits data tables. A new script can also be a full scene
-  the player saves in ([new scenes](new-scenes.md)).
+  the player saves in ([new scenes](new-scenes.md)). A few old games have no append catalogs: there the files go after
+  the game's own, and nothing runs at boot (the same page, "Games with one file list").
 - **Script replacements:** a whole compiled `.BIN` that replaces an original script. Two mods replacing the same
   script conflict, so prefer patches ([packages](packages.md)).
 - **Assets:** files that override an original asset by name, or new assets that a mod's scripts use.
@@ -58,8 +59,8 @@ Every version 1 mod targets **native** AGE bytecode. The port and the original e
 - **In the port,** mods load at startup: those the profile has installed, which the launcher's Mods page sets, and
   those `OME-Tool start` names with `--mod PATH`. The port links them, caches the result and stamps each save with the
   mod list ([commands and installing mods](cli.md)).
-- **In native `AGE.EXE`,** `omp export` writes the linked result as plain game files: loose scripts and
-  `APPENDnn.AAI`/`.ALF` catalogs. You copy those into a copy of the install. Native AGE has no mod loader of its
+- **In native `AGE.EXE`,** `omp export` writes the linked result as plain game files: loose scripts and the catalogs of
+  the new files. You copy those into a copy of the install. Native AGE has no mod loader of its
   own, so it does not check versions or stamp saves.
 
 Test a mod in the port first: its link report names every conflict, while native AGE fails less helpfully.

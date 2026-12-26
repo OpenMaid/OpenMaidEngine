@@ -18,7 +18,7 @@ namespace Ome.Engine.Sys4;
 /// </summary>
 public static class Sys4AppendCatalogWriter
 {
-    private const int HeaderSize = 0x118, TitleSize = 256, ArchiveNameSize = 256, RecordSize = 80, NameSize = 64;
+    private const int HeaderSize = 0x118;
 
     public sealed record File(string Name, byte[] Bytes);
 
@@ -29,54 +29,31 @@ public static class Sys4AppendCatalogWriter
     {
         if (selector is <= 0 or >= 0x80) throw new ArgumentOutOfRangeException(nameof(selector), "selector must be 1..127");
         if (files.Count == 0) throw new ArgumentException("an append catalog needs at least one file", nameof(files));
-        Encoding cp932 = Cp932();
 
-        var archive = new MemoryStream();
-        var directory = new byte[4 + ArchiveNameSize + 4 + files.Count * RecordSize];
+        var (archive, offsets) = Sys4CatalogFields.Archive(files.Select(file => file.Bytes));
+        var directory = new byte[4 + Sys4CatalogFields.ArchiveNameSize + 4 + files.Count * Sys4CatalogFields.RecordSize];
         BinaryPrimitives.WriteUInt32LittleEndian(directory, 1);
-        Put(directory.AsSpan(4, ArchiveNameSize), cp932.GetBytes(archiveName), "archive name");
-        int p = 4 + ArchiveNameSize;
+        Sys4CatalogFields.Text(directory.AsSpan(4, Sys4CatalogFields.ArchiveNameSize), archiveName, "archive name");
+        int p = 4 + Sys4CatalogFields.ArchiveNameSize;
         BinaryPrimitives.WriteUInt32LittleEndian(directory.AsSpan(p), (uint)files.Count);
         p += 4;
-        for (int k = 0; k < files.Count; k++, p += RecordSize)
-        {
-            Span<byte> row = directory.AsSpan(p, RecordSize);
-            Put(row[..NameSize], cp932.GetBytes(files[k].Name), $"record name {files[k].Name}");
-            BinaryPrimitives.WriteUInt32LittleEndian(row[64..], 0);
-            BinaryPrimitives.WriteUInt32LittleEndian(row[68..], (uint)k);
-            BinaryPrimitives.WriteUInt32LittleEndian(row[72..], checked((uint)archive.Length));
-            BinaryPrimitives.WriteUInt32LittleEndian(row[76..], checked((uint)files[k].Bytes.Length));
-            archive.Write(files[k].Bytes);
-        }
+        for (int k = 0; k < files.Count; k++, p += Sys4CatalogFields.RecordSize)
+            Sys4CatalogFields.Record(directory.AsSpan(p, Sys4CatalogFields.RecordSize), files[k].Name, 0, k, offsets[k],
+                                     files[k].Bytes.Length);
 
-        byte[] packed = LzssEncoder.EncodeOrVerbatim(directory);
-        if (packed.Length >= directory.Length)
-            throw new InvalidOperationException("the catalog directory did not compress; AGE expects an LZSS stream");
+        byte[] packed = Sys4CatalogFields.Pack(directory);
         var catalog = new byte[HeaderSize + packed.Length];
         byte[] magicBytes = Encoding.ASCII.GetBytes(magic);
         if (magicBytes.Length != 8 || SysGeneration.OfAppendCatalog(magicBytes) == null)
             throw new ArgumentException("append magic must be eight bytes starting with "
                 + string.Join(" or ", SysGeneration.All.Select(generation => generation.AppendMagic)), nameof(magic));
         magicBytes.CopyTo(catalog, 0);
-        Put(catalog.AsSpan(8, TitleSize), cp932.GetBytes(title), "title");
+        Sys4CatalogFields.Text(catalog.AsSpan(8, Sys4CatalogFields.TitleSize), title, "title");
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x108), (uint)selector);
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x10c), (uint)directory.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x110), (uint)directory.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x114), (uint)packed.Length);
         packed.CopyTo(catalog, HeaderSize);
-        return (catalog, archive.ToArray());
-    }
-
-    /// <summary>A NUL-terminated field; the text must leave room for the terminator.</summary>
-    private static void Put(Span<byte> field, byte[] text, string what)
-    {
-        if (text.Length >= field.Length) throw new ArgumentException($"{what} is too long for its {field.Length}-byte field");
-        text.CopyTo(field);
-    }
-
-    private static Encoding Cp932()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+        return (catalog, archive);
     }
 }

@@ -133,6 +133,13 @@ public static class ModLinker
                 }
                 replacements[script] = (mod, bytes);
             }
+        // New files continue the game's own list only as it was installed (SYS3 mods design §5.2). An export's list already has
+        // some, and its scripts are changed too.
+        if (linkBase.FileList is { } gameList
+            && gameList.Archives.Where(ModCatalogBuilder.IsModArchive).ToList() is { Count: > 0 } exported)
+            report.Add(ModReportClass.Error, [], gameList.FileName,
+                $"the install's list already names {string.Join(", ", exported)}, so an export was copied into it: mods link onto "
+                + "the game as it was installed, so point the profile at an install without the export");
         // An engine that takes no new files (SYS3 mods design §8). The rest is still linked, for its own reports: a link that
         // stops is mounted nowhere, and its numbers are not kept.
         if (linkBase.Engine.NewFiles == NewFiles.None)

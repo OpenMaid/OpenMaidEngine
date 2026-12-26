@@ -1,3 +1,4 @@
+using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Modding;
@@ -16,4 +17,19 @@ public sealed record EngineModding(string Version, string AbiId, NewFiles NewFil
 {
     /// <summary>The engine as a message names it.</summary>
     public string Name => $"AGE {Version}";
+
+    /// <summary>What the engine leaves out of a game's modding, in the order a manifest lists it
+    /// (<see cref="GameSupport.Limits"/>). A link refuses each of them by name, except a startup script: it is a new script
+    /// like any other, which something in the game then has to run.</summary>
+    public IReadOnlyList<string> Limits =>
+    [
+        .. SavesHoldScene ? Array.Empty<string>() : [ModdingLimit.ModState],
+        .. NewFiles switch
+        {
+            NewFiles.None => [ModdingLimit.NewFiles],
+            NewFiles.LongerList => [ModdingLimit.StartupScripts],
+            _ => Array.Empty<string>(),
+        },
+        .. DrawsText ? Array.Empty<string>() : [ModdingLimit.Translation],
+    ];
 }

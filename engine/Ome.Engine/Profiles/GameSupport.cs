@@ -28,12 +28,37 @@ public enum ModdingLevel
 }
 
 /// <summary>
-/// A game's two support levels, the manifest's <c>support</c> entry (<c>{ "play": "P3", "modding": "M3" }</c>). The
-/// manifest is their one home: the generated games page shows them (tools/modding_games_build.py), and the tests
-/// that hold a complete game to its promises read them.
+/// What a modder does not get in a game, whatever its modding level: a level means everything the game and its engine allow
+/// (docs/adding-a-game.md §1). The first four follow from the engine build (<see cref="Modding.EngineModding.Limits"/>), the
+/// last from the game's base mod.
+/// </summary>
+public static class ModdingLimit
+{
+    /// <summary>The engine cannot load a file its list does not have, so a mod only changes files.</summary>
+    public const string NewFiles = "new-files";
+    /// <summary>Nothing runs a mod's first script when the game starts.</summary>
+    public const string StartupScripts = "startup-scripts";
+    /// <summary>A save holds no scene, so nothing a mod keeps beside one could come back with it.</summary>
+    public const string ModState = "mod-state";
+    /// <summary>The game's scripts draw its text themselves, so no text package translates it.</summary>
+    public const string Translation = "translation";
+    /// <summary>The base mod takes no data files: the game has no tables to change with one.</summary>
+    public const string DataFiles = "data-files";
+
+    public static IReadOnlyList<string> All { get; } = [DataFiles, ModState, NewFiles, StartupScripts, Translation];
+}
+
+/// <summary>
+/// A game's two support levels, the manifest's <c>support</c> entry (<c>{ "play": "P3", "modding": "M3" }</c>), and what
+/// the modding level leaves out for it (<c>"limits"</c>, <see cref="ModdingLimit"/>). The manifest is their one home: the
+/// generated games page shows them (tools/modding_games_build.py), and the tests that hold a complete game to its promises
+/// read them.
 /// </summary>
 public sealed record GameSupport(PlayLevel Play, ModdingLevel Modding)
 {
+    /// <summary>In the order of their ids; empty for a game that allows everything.</summary>
+    public IReadOnlyList<string> Limits { get; init; } = [];
+
     /// <summary>P3 and M3: what "supported" means.</summary>
     public static GameSupport Supported { get; } = new(PlayLevel.Complete, ModdingLevel.BaseMod);
 
@@ -43,7 +68,7 @@ public sealed record GameSupport(PlayLevel Play, ModdingLevel Modding)
     public string PlayId => $"P{(int)Play}";
     public string ModdingId => Modding == ModdingLevel.None ? "none" : $"M{(int)Modding}";
 
-    public static GameSupport Parse(string? play, string? modding)
+    public static GameSupport Parse(string? play, string? modding, IReadOnlyList<string>? limits = null)
     {
         PlayLevel playLevel = play switch
         {
@@ -61,6 +86,11 @@ public sealed record GameSupport(PlayLevel Play, ModdingLevel Modding)
             "M3" => ModdingLevel.BaseMod,
             _ => throw new InvalidOperationException($"support.modding is '{modding}', not none, M1, M2 or M3"),
         };
-        return new GameSupport(playLevel, moddingLevel);
+        if (limits is not { Count: > 0 }) return new GameSupport(playLevel, moddingLevel);
+        if (limits.FirstOrDefault(limit => !ModdingLimit.All.Contains(limit)) is { } unknown)
+            throw new InvalidOperationException($"support.limits has '{unknown}'; it takes {string.Join(", ", ModdingLimit.All)}");
+        if (!limits.SequenceEqual(limits.Distinct().Order(StringComparer.Ordinal)))
+            throw new InvalidOperationException("support.limits is not in order, or has one twice");
+        return new GameSupport(playLevel, moddingLevel) { Limits = limits };
     }
 }

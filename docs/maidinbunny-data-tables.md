@@ -91,6 +91,24 @@ when the time is up, and `FIELD` then runs the script at the same place of `0x10
 An event that moves Elena into a room sets `0x9fd` while it does (`room_events_off`): 245 room scripts read it and
 then leave their entrance cells free, so that arriving does not start the event again.
 
+## File numbers
+
+A script names a file, its own kind included, by its number in `Sys3ini.bin`: 0 to 3,149. How large a number may be matters
+to mods, whose files go behind the game's (the profile's `highestFileNumber`). All 1,537 scripts were read for this on
+2026-12-26:
+
+- **A script's number is cut to 16 bits wherever a flag shares its cell.** The high word of an entrance (`0x102`) is the
+  place to arrive at, and of a death script (`0x84f`, `0x8b3`) it is the flag `0x10000`. So 15 scripts keep the low word of
+  such a cell and run it: `FIELD`, `FIELDEVA`, `FIELDEVC`, `FIELDEVD`, `FIELDEVE`, `FIELDEVK`, `FIELDEVL`, `FIELDEVN`,
+  `FIELDEVR`, `FIELDEVS`, `FIELDEVU`, `DA1_G05E`, `S_002`, `S_003` and `TOUKA`. `FIELDEVC` cuts the room itself (`0x0`) in
+  the same way. **65,535 is therefore the highest number that works everywhere.**
+- **A picture's number is never cut.** `load_picture` takes a cell at 311 of its 7,073 places, always whole: `0x1`, `0x2`,
+  `0xa06` to `0xa0a`, `0xda4`, `0xe09`, `0xe0a`, `0x1714` and `0x1715`. The scripts write constants there, up to 3,149, or a
+  copy (`MAP_C03N` keeps `0xe09` in `0x1ccd` for a while).
+- **A sound's number is always a constant**, at each of the 510 places that load one, and so is that of a script loaded into a
+  slot, at 1,521 places. The slots' own numbers (`0x4cb`) are not file numbers.
+- **A save holds such numbers:** the room (`0x0`), its entrances and the death scripts are in the bank.
+
 ## The room's objects
 
 Object 0 is Elena; the others are enemies, things to pick up or push, doors, and scenery. The object table is a set

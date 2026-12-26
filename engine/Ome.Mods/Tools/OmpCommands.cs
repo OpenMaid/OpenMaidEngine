@@ -117,20 +117,25 @@ public static class OmpCommands
         return inspection.Link is { Succeeded: true } ? 0 : 1;
     }
 
-    /// <summary>What <c>omp check</c> prints for an inspection: the discovery's lines, the link report, each append
-    /// catalog and the verdict. The launcher's link check shows the same text (launcher spec §8.5, gate 8).</summary>
+    /// <summary>What <c>omp check</c> prints for an inspection: the discovery's lines, the link report, each mod's new files
+    /// with their numbers and the verdict. The launcher's link check shows the same text (launcher spec §8.5, gate 8).</summary>
     public static string CheckReport(ModInspection inspection)
     {
         var text = new StringWriter();
         foreach (ModReportLine line in inspection.Discovery.Lines) text.WriteLine(line);
         if (inspection.Link is not { } result) return text.ToString();
         text.Write(result.Report.Render());
+        bool longerList = result.Numbers.Positions != null;
         foreach (LinkedCatalog catalog in result.Catalogs)
-            text.WriteLine($"catalog: {catalog.ModId} selector {catalog.Selector}: "
-                           + string.Join(", ", catalog.Records.Select(record => $"0x{record.Number:x8} {record.CatalogName}")));
+            text.WriteLine((longerList ? $"new files: {catalog.ModId} in {catalog.ArchiveFile}: " : $"catalog: {catalog.ModId} selector {catalog.Selector}: ")
+                           + string.Join(", ", catalog.Records.Select(record => $"{NumberText(record.Number, longerList)} {record.CatalogName}")));
         text.WriteLine($"omp check: {(result.Succeeded ? "links" : "does not link")}: {result.Report.Summary()}");
         return text.ToString();
     }
+
+    /// <summary>A file's number as a decompiled script shows it: a position in the game's one list, or an append catalog's
+    /// packed id with its selector in the top byte.</summary>
+    private static string NumberText(uint number, bool longerList) => longerList ? $"0x{number:x}" : $"0x{number:x8}";
 
     /// <summary><c>omp explain NAME</c>: which layer and mod supplies a script or asset, and every plan applied to a
     /// script.</summary>
@@ -163,9 +168,12 @@ public static class OmpCommands
                     if (!record.CatalogName.Equals(name, StringComparison.OrdinalIgnoreCase)
                         && !$"{modCatalog.ModId}:{record.Name}".Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
                     found = true;
-                    console.WriteLine($"{record.CatalogName}: {modCatalog.ModId}'s append catalog {modCatalog.CatalogFile}, "
-                                      + $"record {k}, packed id 0x{record.Number:x8}"
-                                      + (record.Stub ? " (generated record-0 stub)" : ""));
+                    console.WriteLine(linkBase.FileList is { } list
+                        ? $"{record.CatalogName}: a new file of {modCatalog.ModId}, number {NumberText(record.Number, true)} in "
+                          + $"{list.FileName}, in {modCatalog.ArchiveFile}"
+                        : $"{record.CatalogName}: {modCatalog.ModId}'s append catalog {modCatalog.CatalogFile}, "
+                          + $"record {k}, packed id {NumberText(record.Number, false)}"
+                          + (record.Stub ? " (generated record-0 stub)" : ""));
                 }
             if (!found && catalog.ResolveMountedName(name) is { IsPlaceholder: false } entry)
             {
@@ -199,8 +207,9 @@ public static class OmpCommands
 
     /// <summary>
     /// <c>omp export --output-dir DIR</c> (spec §10.1): links the stack, then writes what native AGE loads into
-    /// <paramref name="outputDirectory"/> only: patched and replaced scripts and asset overrides as loose files, and one
-    /// <c>APPENDnn.AAI</c>/<c>.ALF</c> pair per mod catalog. Refused when a mod's target is not <c>native</c>. The data
+    /// <paramref name="outputDirectory"/> only: patched and replaced scripts and asset overrides as loose files, and the
+    /// mods' new files (<see cref="ModCatalogBuilder.Write"/>): an <c>APPENDnn.AAI</c>/<c>.ALF</c> pair per mod, or an
+    /// archive per mod and the game's file list made longer. Refused when a mod's target is not <c>native</c>. The data
     /// root's kept selectors are used, so an export matches the port's saves; installing the files is the user's step.
     /// </summary>
     public static int Export(ModLinkBase linkBase, string? profileRoot, IReadOnlyList<string> extraPackages,
@@ -238,6 +247,9 @@ public static class OmpCommands
                 Put(asset.Name, asset.Bytes);
             foreach (WrittenCatalogFile file in ModCatalogBuilder.Write(result.Catalogs, linkBase)) Put(file.Name, file.Bytes);
             foreach (string name in written) console.WriteLine($"  {name}");
+            if (linkBase.FileList is { } list && result.Catalogs.Count > 0)
+                console.WriteLine($"note: {list.FileName} takes the place of the game's own, so this export goes into a copy of the "
+                                  + "game, and two exports cannot be used together: export the mods as one stack");
             // Localization spec §9.4: native AGE has no presenter, so text, fonts and language assets stay with the port.
             var presenting = result.Order.Where(mod => mod.Layout.Text.Count > 0 || mod.Layout.Fonts.Count > 0
                                                        || mod.Layout.LanguageAssets.Count > 0

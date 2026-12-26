@@ -273,14 +273,15 @@ public sealed class EngineBuildTests
         Assert.Equal(10, rules.Audio.SoundEffectChannels);
     }
 
-    /// <summary>What a mod may do in a game follows from its engine build (SYS3 mods design §3, §8): 0.87D mounts no append
-    /// catalog, its saves hold no scene and its scripts draw the text; every other build is as SYS4's are.</summary>
+    /// <summary>What a mod may do in a game follows from its engine build (SYS3 mods design §3, §8): 0.87D takes new
+    /// files in its one list, its saves hold no scene and its scripts draw the text; every other build is as SYS4's
+    /// are.</summary>
     [Fact]
     public void EachBuildSaysWhatALinkMayDo()
     {
         foreach (EngineBuild build in EngineBuilds.All)
             Assert.Equal(build == EngineBuilds.Age087D
-                    ? new EngineModding("0.87D", "SYS3087", NewFiles.None, SavesHoldScene: false, DrawsText: false)
+                    ? new EngineModding("0.87D", "SYS3087", NewFiles.LongerList, SavesHoldScene: false, DrawsText: false)
                     : new EngineModding(build.Id, build.AbiId, NewFiles.AppendCatalogs, SavesHoldScene: true, DrawsText: true),
                 build.Modding);
     }

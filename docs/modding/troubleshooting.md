@@ -85,6 +85,8 @@ most emoji and many accented letters are not in CP932, while straight quotes and
   ([packages](packages.md)). Otherwise turn your replacement into patches.
 - **No free selector:** every selector up to `0x7f` is allocated. Release removed mods on the launcher's Mods page,
   or with `--forget-mod ID`.
+- **"no number is left for its FILE":** only in a game with one file list, whose scripts can use numbers up to a limit.
+  Release removed mods in the same way.
 
 ## What a game's engine does not do
 
@@ -93,6 +95,14 @@ engine's version, and the game's page under [games](games/README.md) lists what 
 
 **"it adds new files (…), which this game's engine (AGE …) cannot load".** The engine knows only the files of its own
 list. Change the scripts and files the game has: `patches/`, `replace/`, and `assets/` files with the game's names.
+
+**"the install's list already names APPENDnn.ALF, so an export was copied into it".** In a game with one file list, an
+export replaces the list the port links onto, and its patched scripts lie beside it. Export into a copy of the game,
+and point the profile at the install without the export.
+
+**"this game's engine (AGE …) mounts no append catalogs"** from `oms-append` or `oms-patch --selector`. Both write for a
+catalog of a number you choose. Put the files in a mod instead: the link numbers them
+([new scenes](new-scenes.md), "Games with one file list").
 
 **"ome.save.writing is never raised in this game"** (or `ome.session.resumed`). The game's saves hold its variables
 and no scene, so there is no point at which the engine saves or goes on with a mod's session. Hook the script that
@@ -228,9 +238,9 @@ message to its console.
 values. Make the edit somewhere the save does not store, or repeat it at a point that runs after loading
 ([new scenes](new-scenes.md), "Data edits at boot").
 
-**Save-stamp warnings when loading.** The save was made with different mods, versions or selectors. The port warns
-and loads anyway. A save made on a page that a removed mod added, or inside a removed mod's scripts, may not resume
-correctly. Reinstall the mod to recover such a save, since its selector is kept.
+**Save-stamp warnings when loading.** The save was made with different mods, versions, selectors or file numbers. The
+port warns and loads anyway. A save made on a page that a removed mod added, or inside a removed mod's scripts, may not resume
+correctly. Reinstall the mod to recover such a save, since its selector and its files' numbers are kept.
 
 **"必要なMODが有効になっていません" ("A mod this save needs is not enabled") when loading a save.** A mod marked the
 save as needing it, and that mod is not enabled in this profile. The dialog names the mod, its id, the version

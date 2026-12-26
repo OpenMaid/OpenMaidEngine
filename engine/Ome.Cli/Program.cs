@@ -166,6 +166,7 @@ if (command == "oms-append")
     // Spec §9.3: compile OMS scripts into a new append catalog, of the selected profile's own mark. Each --script is one
     // record, in order; record 0 is the script native op 0x143 runs at INIT2. A script's name is its `script "..."`
     // name, conventionally `$<selector>$NAME.BIN`; record n is packed id (selector << 24) | n.
+    Ome.Mods.Linking.NewFileNumbers.RequireAppendCatalogs("oms-append", engineBuild.Modding);
     int selector = int.TryParse(OptionValue("--selector"), out int chosen) ? chosen
         : throw new ArgumentException("--selector N (1..127, not a mounted selector) is required");
     if (catalog.AppendPacks.ContainsKey(selector))

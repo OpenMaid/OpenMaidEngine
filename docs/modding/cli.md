@@ -32,7 +32,7 @@ link.
 |---|---|
 | `omp check [--mod PATH …] [--skip-failed-mods]` | Links the mods and prints the link report, each mod catalog's records with their packed ids, and a summary. It writes nothing. It exits non-zero if the stack does not link. |
 | `omp build DIR [--output FILE.omp] [--mod DEP …]` | Validates and links the mod folder `DIR`, compiles every fragment, and writes a reproducible `.omp` with the plans stored inside (default `<id>-<version>.omp` beside the folder; the output's folder is made if it is missing). The folder is not changed. Pass the mod's dependencies with `--mod`. It refuses a Lua mod whose source writes a base mod's name its `[lua] writes` list lacks ([the Lua guide](lua.md), "Game names"), and a mod whose data files do not link ([data files](data-files.md)). |
-| `omp export --output-dir DIR [--mod PATH …]` | Links the mods and writes what native AGE loads: patched and replaced scripts and asset overrides as loose files, and one `APPENDnn.AAI`/`.ALF` pair per mod catalog. It refuses a stack that does not link, and a mod whose target is not `native` (a Lua mod targets `extended`). It leaves out `text/`, `fonts/`, language assets (`assets/<language>/`) and `[[language]]`, and a Lua library's `lua/`, with a note, since native AGE cannot use them. |
+| `omp export --output-dir DIR [--mod PATH …]` | Links the mods and writes what native AGE loads: patched and replaced scripts and asset overrides as loose files, and one `APPENDnn.AAI`/`.ALF` pair per mod catalog (in a game with one file list, one longer list and an `APPENDnn.ALF` per mod: [new scenes](new-scenes.md), "Games with one file list"). It refuses a stack that does not link, and a mod whose target is not `native` (a Lua mod targets `extended`). It leaves out `text/`, `fonts/`, language assets (`assets/<language>/`) and `[[language]]`, and a Lua library's `lua/`, with a note, since native AGE cannot use them. |
 | `omp explain NAME [--mod PATH …]` | Says which layer and mod supplies a script or asset, such as `SC0000.BIN`, `$2$SCENE.BIN` or `my.mod:NAME`, and lists every plan applied to a script. A base entry shows its loose file or its range in the ALF archive. An asset with language versions (`assets/<language>/`) also lists each one, the language it shows in, and whether a later package's plain asset hides it. |
 | `omp lua-stubs --output DIR [--mod PATH …]` | Links the mods as `omp check` does and writes lua-language-server definitions into `DIR`: `maid.lua`, `events.lua` and one `<base mod id>.lua` per base mod, with its helpers, the game's included when no mod mounts it. It prints the `.luarc.json` line that points an editor at them. Beside them it copies each accepted kind's shape as `<kind>.schema.json` (the game's `<game>.tables` included, as its base mod ships it) and prints, for each, the `#:schema` line that points a data file at it ([data files](data-files.md), "Shapes"). It writes nothing if the stack does not link ([the Lua guide](lua.md), "Editor definitions"). |
 
@@ -43,7 +43,7 @@ the `--mod` packages link, and selectors are allocated fresh.
 
 **Exports and saves.** A mod catalog's selector is part of every packed id in a save. To export a stack whose
 native saves must match saves made in the port, export with the profile the saves were made in, so the export uses
-the same selectors.
+the same selectors. The numbers of new files in a game with one file list work the same way.
 
 ## `omp text`: translations
 
@@ -156,8 +156,9 @@ folder:
 |---|---|
 | `profile.toml` | What the profile is: its game, install, overlays, mode and mods. The launcher writes it; the engine only reads it. |
 | `mods/selectors.toml` | Written by the engine: the selector each mod with new scripts or assets was given. Do not edit it. |
+| `mods/files.toml` | The same, only for a game with one file list: the number each new file was given ([new scenes](new-scenes.md), "Games with one file list"). |
 | `mods/.cache/` | The linked results, each reused while nothing changes, and only on the machine that linked it: a copied profile links once again. An entry is linked again when a base script its link read is not the install's any more (a fan patch's loose files, say) or its kept data files no longer read as the link read them, with a `[mods] link cache entry cannot be used` line in the log. A link keeps the 8 most recent and removes older ones, but none younger than an hour. Safe to delete at any time. |
-| `SAVE/` | Saves. A game whose own settings name no save folder keeps them in the profile's folder itself. With mods loaded, each `SAVEnn.DAT` gets a `SAVEnn.mods.toml` stamp beside it. A save made while a mod ships Lua, or after loading a save that had one, gets `SAVEnn.modstate.json`: the mods' `maid.state` ([the Lua guide](lua.md), "State"), and a mod's mark that the save needs it ("A save that needs your mod"). Copy a save with every `SAVEnn.*` file. |
+| `SAVE/` | Saves. A game whose own settings name no save folder keeps them in the profile's folder itself. With mods loaded, each `SAVEnn.DAT` gets a `SAVEnn.mods.toml` stamp beside it. A game that names its saves itself has the stamp beside each named save (`SAVEA.DAT`, `SAVEA.mods.toml`), and none beside the save every play shares. A save made while a mod ships Lua, or after loading a save that had one, gets `SAVEnn.modstate.json`: the mods' `maid.state` ([the Lua guide](lua.md), "State"), and a mod's mark that the save needs it ("A save that needs your mod"). Copy a save with every `SAVEnn.*` file. |
 | `diagnostics/` | `mod-link.txt` (the last link report), `mod-save-stamps.txt` (save-stamp warnings), `engine.log` (the engine's output in the last run that Play or `OME-Tool start` began), `page-maps/` (the page locator's maps), `lua.log` and, with their flags, `lua-trace.jsonl` and `text-misses.jsonl`. The launcher's Advanced page has "Open the diagnostics folder". |
 
 `profile.toml`'s `[mods]` table names the profile's mods, as the Mods page sets them:
@@ -167,8 +168,8 @@ folder:
 - **`order`** lists the mods that load: an id loads, `-ID` keeps a place without loading. A mod in a folder that
   `order` does not enable is never opened, so a broken file in a shared folder stops no profile that leaves it off.
 - **The engine's base mods** are not listed. A game's base mod joins when an enabled mod requires it.
-- **`selectors.toml` and `.cache/`** stay in this profile's `mods/`, so profiles that share a folder keep their own
-  selectors.
+- **`selectors.toml`, `files.toml` and `.cache/`** stay in this profile's `mods/`, so profiles that share a folder keep
+  their own selectors and numbers.
 - **The profile's `mode`**: `native` (Compatibility) refuses a mod that targets `extended`, ships Lua, or requires
   such a mod, the base mod included. `extended` takes every mod.
 
@@ -176,12 +177,14 @@ The errors it can raise are in [troubleshooting](troubleshooting.md), "Startup r
 
 **Selectors.** Removing a mod leaves its selector reserved, so reinstalling it later restores saves made inside its
 scripts. When you are sure it is gone for good, release it on the Mods page (**Release**, under "Advanced"), or
-start once with `--forget-mod ID`.
+start once with `--forget-mod ID`. In a game with one file list, the numbers of the mod's files stay reserved and are
+released with it.
 
 **Save stamps.** When you load a save, the engine compares the save's stamp with the current mods. It reports added,
-removed, reordered and re-versioned mods and changed selectors, in its output and in
+removed, reordered and re-versioned mods and changed selectors (or changed numbers of new files), in its output and in
 `diagnostics/mod-save-stamps.txt`. It warns and never blocks. A save without a stamp was made without mods, or by
-native AGE.
+native AGE. In a game that names its saves itself, the comparison is made once the game goes on from the save you
+chose, not when its menu reads the others to list them.
 
 **A save that needs a mod.** A mod may mark a save as needing it, on a floor that only the mod builds, say. When
 such a save is loaded and the mod is not enabled, the port asks first: its dialog names the mod and the mod's
@@ -204,7 +207,9 @@ OME-Tool omp export --output-dir my-export --mod path/to/my.mod --profile <profi
 
 Copy the install's folder, put every file the export wrote into the copy's folder beside `AGE.EXE`, and run the
 copy's `AGE.EXE`. Native AGE reads loose `.BIN` files before its archives, and mounts every `APPENDnn` catalog beside
-it (`nn` is the mod catalog's selector). Native AGE does not check versions, conflicts or save stamps; the export
+it (`nn` is the mod catalog's selector). For a game with one file list, the export holds that list too, under the name
+the game's own has: let it replace the copy's. It lists the mods of this one export, so two exports cannot go into one
+copy; export the mods as one stack. Native AGE does not check versions, conflicts or save stamps; the export
 already resolved those.
 
 ## Automated testing

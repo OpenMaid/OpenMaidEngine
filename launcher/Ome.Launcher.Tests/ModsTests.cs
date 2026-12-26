@@ -401,6 +401,16 @@ public sealed class ModsTests : IDisposable
             Assert.Equal("The selector of test.gone was released.", mods.Result);
             Assert.Equal(["test.doc · selector 2"], mods.Selectors.Select(line => line.Text));
 
+            // A game whose new files go into its one list has a number for each, which go with the selector.
+            File.WriteAllText(Path.Combine(SelectorRelease.FolderFor(_profile.Root), NumberStore.SelectorsFile),
+                              "[selectors]\n\"test.numbered\" = 4\n");
+            File.WriteAllText(Path.Combine(SelectorRelease.FolderFor(_profile.Root), NumberStore.FilesFile),
+                              "[files.\"test.numbered\"]\n\"A.BIN\" = 3150\n\"B.BIN\" = 3151\n");
+            await mods.ReleaseAsync("test.none");
+            Assert.Equal(["test.numbered · selector 4 · file numbers: 2 · the package is gone"], mods.Selectors.Select(line => line.Text));
+            await mods.ReleaseAsync("test.numbered");
+            Assert.Equal("The selector of test.numbered was released, with its file numbers (2).", mods.Result);
+
             Assert.True(RunLock.TryAcquire(_profile.Root, markStart: true, out RunLock? engine, out _));
             using (engine)
             {

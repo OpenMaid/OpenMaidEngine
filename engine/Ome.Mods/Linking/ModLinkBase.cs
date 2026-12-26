@@ -1,5 +1,6 @@
 using Ome.Engine.Model;
 using Ome.Engine.Modding;
+using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Script.Abi;
 using Ome.Script.Compile;
@@ -9,6 +10,21 @@ using Ome.Script.Syntax;
 using Ome.Script.Text;
 
 namespace Ome.Mods.Linking;
+
+/// <summary>The game's one file list, for an engine whose new files go after the game's own in it
+/// (<see cref="NewFiles.LongerList"/>, SYS3 mods design §5.2).</summary>
+/// <param name="FileName">The list's file name as the install has it, which a longer one must have too.</param>
+/// <param name="Bytes">The installed list, which a longer one is made from.</param>
+/// <param name="Archives">The archives it names.</param>
+/// <param name="Count">How many files it has: the first number a new file can get.</param>
+/// <param name="HighestNumber">The highest number the game's scripts can use for a file, from its profile's manifest
+/// (<c>highestFileNumber</c>), or the highest one a script word holds beside an append catalog's selector.</param>
+public sealed record GameFileList(string FileName, byte[] Bytes, IReadOnlyList<string> Archives, int Count, int HighestNumber)
+{
+    /// <summary>The highest number without a manifest's: <c>0xffffff</c>, since the byte above it means an append catalog
+    /// to every tool that reads a number.</summary>
+    public const int HighestByDefault = 0xffffff;
+}
 
 /// <summary>
 /// The base a stack links against (spec §2): the selected profile, the catalog's fingerprint, the scripts the
@@ -66,6 +82,8 @@ public sealed record ModLinkBase
     public string CatalogFile { get; init; } = SysGeneration.Sys4.CatalogFile;
     /// <summary>The append magic of the base catalog, such as <c>"S4AC422 "</c>.</summary>
     public string AppendMagic { get; init; } = "S4AC422 ";
+    /// <summary>The game's one file list, or null for an engine that takes no new files in it.</summary>
+    public GameFileList? FileList { get; init; }
     /// <summary>The selectors the install's own <c>*.AAI</c> catalogs use; mods never receive them.</summary>
     public IReadOnlySet<int> InstallSelectors { get; init; } = new HashSet<int>();
     /// <summary>Whether the base catalog, or an append catalog the install mounts, has a real (non-placeholder)
@@ -108,10 +126,10 @@ public sealed record ModLinkBase
     /// <c>Ome.Engine</c>, and the toolchain is the profile's shipped base mod (<see cref="GameToolchain.Shipped"/>), so a
     /// build inside a checkout links as a release does (modding from a release spec §3.2).
     /// </summary>
-    public static ModLinkBase ForGame(string profile, EngineModding engine, string sys4IniPath, Sys4AssetCatalog catalog,
-                                      IAssetStore store)
-        => ForInstall(profile, engine, sys4IniPath, catalog, store, OpcodeTableJson.LoadEmbedded(engine.AbiId),
-                      OpcodeContracts.LoadEmbedded(), GameToolchain.Shipped(profile));
+    public static ModLinkBase ForGame(GameProfileManifest game, EngineModding engine, string sys4IniPath,
+                                      Sys4AssetCatalog catalog, IAssetStore store)
+        => ForInstall(game.Id, engine, sys4IniPath, catalog, store, OpcodeTableJson.LoadEmbedded(engine.AbiId),
+                      OpcodeContracts.LoadEmbedded(), GameToolchain.Shipped(game.Id), game.HighestFileNumber);
 
     /// <summary>
     /// The base of an installed game: the mounted catalog and its asset store (overlay roots included), with the
@@ -119,10 +137,12 @@ public sealed record ModLinkBase
     /// and its patch points. A toolchain that does not load or build is kept as <see cref="ToolchainError"/>, not
     /// thrown (modding from a release spec §5.3).
     /// </summary>
+    /// <param name="highestFileNumber">The manifest's <c>highestFileNumber</c> (<see cref="GameFileList"/>).</param>
     public static ModLinkBase ForInstall(string profile, EngineModding engine, string sys4IniPath, Sys4AssetCatalog catalog,
                                          IAssetStore store, OpcodeTable table, OpcodeContracts contracts,
-                                         GameToolchain? toolchain = null)
+                                         GameToolchain? toolchain = null, int? highestFileNumber = null)
     {
+        byte[] catalogBytes = File.ReadAllBytes(sys4IniPath);
         var intrinsics = new IntrinsicCatalog(table, contracts);
         var stamp = new List<string>
         {
@@ -165,7 +185,7 @@ public sealed record ModLinkBase
         return new ModLinkBase
         {
             Profile = profile,
-            CatalogFingerprint = OmsPatchPlan.FingerprintOf(File.ReadAllBytes(sys4IniPath)),
+            CatalogFingerprint = OmsPatchPlan.FingerprintOf(catalogBytes),
             ReadScript = name => catalog.ResolveName(name) is { IsPlaceholder: false } entry
                                  && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase) && store.Holds(entry)
                 ? store.ReadAll(entry) : null,
@@ -183,6 +203,9 @@ public sealed record ModLinkBase
             CatalogTitle = catalog.Title,
             CatalogFile = catalog.SysGeneration.CatalogFile,
             AppendMagic = catalog.AppendMagic,
+            FileList = engine.NewFiles != NewFiles.LongerList ? null
+                : new GameFileList(Path.GetFileName(sys4IniPath), catalogBytes, catalog.Archives, catalog.RawSlots.Count,
+                                   highestFileNumber ?? GameFileList.HighestByDefault),
             InstallSelectors = catalog.AppendPacks.Keys.ToHashSet(),
             HasAsset = name => catalog.ResolveMountedName(name) is { IsPlaceholder: false },
             ToolchainStamp = string.Join("\n", stamp),

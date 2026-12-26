@@ -1,7 +1,7 @@
 # Mods for SYS3 games — design
 
-**Status: accepted by the user 2026-12-26. Milestones 0 to 3 are built (§14). The user asked for milestones 1 to 3 in one go the
-same day; 4 and 5 start at their word.**
+**Status: accepted by the user 2026-12-26. Milestones 0 to 4 are built (§14). The user asked for milestones 1 to 3 in one go and
+then for 4, the same day; 5 starts at their word.**
 Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
 decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
 Paths are relative to `age-reimpl/`, and the code named is `feature/bg2` at `e12ed1a9`, before milestone 0.
@@ -447,3 +447,32 @@ scenario `bg2-base-events.steps` runs three examples in the port through a new g
 load, a purchase and a fusion, and `bg2-map-battle.steps` a fourth, with a map's part and a battle whose enemies it chose. A play after the ending was started in the port from the console, with the save it offers
 and that save's load. The test start was exported and ran in the original: the same map, the same picture to the pixel.
 No difference from the original was added.
+
+**Milestone 4 (2026-12-26): one longer list, and named saves.**
+
+- **The original loads a longer list.** This was tried first, as §10 asks: a `SYS3INI.BIN` of 3,154 records with a second
+  archive and an unused record started 0.87D, and a changed title ran a new script there, which drew a new picture
+  (`engine-re.md`, "ARCGameEngine 0.87D"). The compressed body may be literals only.
+- **§12's scan is done.** No picture's or sound's number is ever cut. A script's is, in 15 scripts, not the five that the notes
+  named, and always to 16 bits, so 65,535 stands (`maidinbunny-data-tables.md`, "File numbers").
+- **`Sys4LongerListWriter`** makes the list from the installed file's bytes, and shares the fields of a record and an archive
+  with the append writer (`Sys4CatalogFields`). The linker gets the installed list as `ModLinkBase.FileList`: its name, bytes,
+  archives, length and highest number. It is there only for a build with `NewFiles.LongerList`, and what asks for it asks that.
+- **The port checks the layer's list** before it takes the install's place: it has to begin with everything the install's
+  has. A cached layer of another install would otherwise shift every file.
+- **`ModSaveStamp` has `[numbers."<mod>"]`** beside the selectors. On a longer list it compares the numbers and leaves the
+  selectors out, because no save holds one there. A file that is new or gone is not reported: the mod's version says that.
+- **When a named save is compared:** the save native remembers the name that op `0xab` loaded last, and op `0xad` hands it to
+  the store (`INativeDatStore.NamedTaken`), once.
+- **`oms-append` and `oms-patch --selector` refuse** on a longer list. Both write an append catalog's file for a selector the
+  caller picks, which nothing there could mount.
+- **Two departures from §8.** The limits a build causes are in the manifest already, though the game's modding level is still
+  `none`, so that the test holds them from the start; the games page shows them only beside a level. `data-files` waits for
+  the base mod, since it is that one's.
+
+*Checked:* a test mod with two scripts, a picture, a sound and a change to the title was linked, launched and exported. The
+port's linked list, archive and script are the export's, byte for byte. The export ran in the original, in a copy of the game: the same
+script positions as the port, and the new picture equal in every pixel. Its second script opened the game's own save page, and a
+save was made on both. In the port `SAVEA.mods.toml` lies beside `SAVEA.DAT`, and `SAVEX.DAT` has none. Loaded with the mod the save says
+nothing. Loaded without it, the engine warns once, at the load, and not when the page lists the saves. The 78 example mods of the
+other games were exported with the build before and after: the same files and the same reports.

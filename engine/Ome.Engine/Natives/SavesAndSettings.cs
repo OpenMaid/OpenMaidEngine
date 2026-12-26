@@ -48,6 +48,8 @@ public sealed partial class SavesAndSettings
         public uint PlayBaseSeconds;
         public long PlayStartSeconds = startSeconds;
         public uint PendingPlaySeconds;
+        /// <summary>The save op 0xab read last, until op 0xad commits it.</summary>
+        public string? PendingNamedSave;
     }
 
     private Scene _scene;
@@ -119,6 +121,9 @@ public sealed partial class SavesAndSettings
     {
         _scene.PlayBaseSeconds = _scene.PendingPlaySeconds;
         _scene.PlayStartSeconds = PlayClockSeconds();
+        if (_scene.PendingNamedSave is not { } name) return;
+        _scene.PendingNamedSave = null;
+        _store?.NamedTaken(name);
     }
 
     /// <summary>

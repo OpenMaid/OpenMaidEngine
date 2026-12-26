@@ -48,9 +48,12 @@ public sealed class Sys4AssetCatalog
     public IReadOnlyList<AssetEntry> Files { get; }
     public IReadOnlyDictionary<int, Sys4AssetCatalog> AppendPacks => _appendPacks;
     /// <summary>For an append catalog mounted from outside the game root (a mod layer): the directory its archive is
-    /// opened from. Null for the base catalog and the install's own append catalogs, whose archives sit in the
-    /// store's archive root.</summary>
+    /// opened from; for a mod layer's longer list, that of the archives it adds. Null for the install's own catalogs,
+    /// whose archives sit in the store's archive root. <see cref="ArchiveDirectoryOf"/> answers for a record.</summary>
     public string? ArchiveDirectory { get; private set; }
+    /// <summary>How many of <see cref="Archives"/> are the install's: all of them, except in a mod layer's longer list,
+    /// where the layer's archives follow.</summary>
+    private int _installArchives;
     public Sys4StartupSettings StartupSettings { get; }
     /// <summary>The font files the game ships in its catalog, with the face each provides (the trailer's font list,
     /// AGE 4.38D). Empty for a catalog without the list.</summary>
@@ -75,6 +78,7 @@ public sealed class Sys4AssetCatalog
         Title = title;
         PackId = packId;
         Archives = archives;
+        _installArchives = archives.Count;
         RawSlots = rawSlots;
         Files = rawSlots.Where(r => !r.IsPlaceholder).ToArray();
         _byName = Files.ToDictionary(r => r.Name, StringComparer.OrdinalIgnoreCase);
@@ -86,11 +90,13 @@ public sealed class Sys4AssetCatalog
 
     /// <param name="newFiles">How the game's engine build takes new files (<c>EngineBuild.NewFiles</c>): only a build that
     /// mounts append catalogs gets the install's <c>*.AAI</c>, and any other ignores such a file, as it does.</param>
-    /// <param name="extraAppendDirectories">Directories of further <c>*.AAI</c> catalogs (the linked mod layer's
-    /// <c>catalogs/</c>, mod loader spec §6.5), mounted after the install's own. Each one's archive is opened from its
-    /// own directory. A selector the install or an earlier extra catalog already mounts is an error here, not the
-    /// native silent replace: mod selectors are allocated to avoid them.</param>
-    public static Sys4AssetCatalog Load(string path, NewFiles newFiles, IEnumerable<string>? extraAppendDirectories = null)
+    /// <param name="layerDirectories">Directories of new files' catalogs from outside the install (the linked mod layer's
+    /// <c>catalogs/</c>, mod loader spec §6.5). For a build that mounts append catalogs, further <c>*.AAI</c>, mounted after
+    /// the install's own; a selector the install or an earlier one already mounts is an error here, not the native silent
+    /// replace: mod selectors are allocated to avoid them. For one with a longer list (SYS3 mods design §5.2), the list that
+    /// takes the install's place, if the directory has one. Either way a new file's archive is opened from the directory its
+    /// catalog is in.</param>
+    public static Sys4AssetCatalog Load(string path, NewFiles newFiles, IEnumerable<string>? layerDirectories = null)
     {
         var catalog = Parse(File.ReadAllBytes(path), Path.GetFileName(path));
         if (catalog.PackId != 0) return catalog;
@@ -101,9 +107,18 @@ public sealed class Sys4AssetCatalog
         if (newFiles == NewFiles.AppendCatalogs)
             foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
                 catalog.MountAppend(Parse(File.ReadAllBytes(appendPath), Path.GetFileName(appendPath)));
-        foreach (string directory in extraAppendDirectories ?? [])
+        Sys4AssetCatalog install = catalog;
+        foreach (string directory in layerDirectories ?? [])
         {
             string full = Path.GetFullPath(directory);
+            if (newFiles == NewFiles.LongerList && InstallFileNames.Find(full, Path.GetFileName(path)) is { } longer)
+            {
+                if (catalog != install)
+                    throw new InvalidDataException($"{longer}: the game has one file list, and {catalog.ArchiveDirectory} "
+                                                   + "already replaces it");
+                catalog = Parse(File.ReadAllBytes(longer), longer);
+                catalog.ContinueList(install, full, longer);
+            }
             foreach (string appendPath in InstallFileNames.Enumerate(full, "*.AAI"))
             {
                 if (newFiles != NewFiles.AppendCatalogs)
@@ -118,6 +133,25 @@ public sealed class Sys4AssetCatalog
         }
         return catalog;
     }
+
+    /// <summary>Marks this list as <paramref name="install"/>'s made longer, whose further archives lie in
+    /// <paramref name="directory"/>. It is refused unless it starts with everything the install's has: the game's scripts
+    /// know its files by their positions.</summary>
+    private void ContinueList(Sys4AssetCatalog install, string directory, string name)
+    {
+        if (Magic != install.Magic || Title != install.Title
+            || !Archives.Take(install.Archives.Count).SequenceEqual(install.Archives)
+            || !RawSlots.Take(install.RawSlots.Count).SequenceEqual(install.RawSlots))
+            throw new InvalidDataException($"{name}: it does not continue the install's list");
+        ArchiveDirectory = directory;
+        _installArchives = install.Archives.Count;
+    }
+
+    /// <summary>The directory <paramref name="entry"/>'s archive is opened from when a mod layer supplies it, or null for an
+    /// archive of the install, which sits in the store's archive root.</summary>
+    public string? ArchiveDirectoryOf(AssetEntry entry)
+        => entry.PackId != 0 ? _appendPacks.TryGetValue(entry.PackId, out Sys4AssetCatalog? pack) ? pack.ArchiveDirectory : null
+            : entry.ArchiveId >= _installArchives ? ArchiveDirectory : null;
 
     public static Sys4AssetCatalog Parse(byte[] data, string name = "SYS4INI.BIN")
         => Parse(data, name, lenient: false, out _, out _);

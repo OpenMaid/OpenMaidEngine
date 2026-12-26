@@ -273,7 +273,7 @@ public static class LocateCommand
         public IEnumerable<string> Notes(int offset)
         {
             if (_linkNote != null) yield return _linkNote;
-            if (_newIn != null) yield return $"script: {Name} is {_newIn}'s, from its append catalog";
+            if (_newIn != null) yield return $"script: {Name} is {_newIn}'s, one of its new files";
             if (_linked == null) yield break;
             if (_linked.ReplacedBy != null)
             {

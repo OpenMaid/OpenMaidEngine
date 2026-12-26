@@ -12,7 +12,8 @@
   "engineBuild": "0.87D",
   "engineAbiId": "SYS3087",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P3", "modding": "none" },
+  "support": { "play": "P3", "modding": "none", "limits": ["mod-state", "startup-scripts", "translation"] },
+  "highestFileNumber": 65535,
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "maidinbunny",

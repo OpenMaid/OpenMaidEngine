@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
 using Ome.Mods.Packages;
@@ -8,16 +9,18 @@ using Ome.Script.Syntax;
 
 namespace Ome.Mods.Linking;
 
-/// <summary>One record of a mod's append catalog: the number the game's scripts use for it (<see cref="NewFileNumbers"/>),
-/// its catalog name, the manifest name scripts reach it by, and its bytes. <see cref="Stub"/> marks the generated record 0
-/// of a mod without scripts.</summary>
+/// <summary>One new file of a mod: the number the game's scripts use for it (<see cref="NewFileNumbers"/>), its record's
+/// name, the manifest name scripts reach it by, and its bytes. <see cref="Stub"/> marks the generated record 0 of an append
+/// catalog without scripts.</summary>
 public sealed record LinkedRecord(uint Number, string CatalogName, string Name, bool IsScript, bool Stub, byte[] Bytes);
 
-/// <summary>A file that holds new files of a mod, as the game's folder has it.</summary>
-public sealed record WrittenCatalogFile(string Name, byte[] Bytes, LinkedCatalog Catalog);
+/// <summary>A file that holds new files of the <paramref name="Mods"/>, as the game's folder has it, and what is in it in
+/// words.</summary>
+public sealed record WrittenCatalogFile(string Name, byte[] Bytes, IReadOnlyList<string> Mods, string Detail);
 
-/// <summary>A mod's append catalog (spec §6.2): its selector, its records in packed-id order, and the
-/// <c>APPENDnn.AAI</c>/<c>APPENDnn.ALF</c> pair that holds them.</summary>
+/// <summary>A mod's new files (spec §6.2): its selector, its records in the order its archive holds them, and that archive,
+/// <c>APPENDnn.ALF</c>. The game finds them through the mod's append catalog, <c>APPENDnn.AAI</c>, or through its own list
+/// made longer (SYS3 mods design §5).</summary>
 public sealed record LinkedCatalog(string ModId, int Selector, IReadOnlyList<LinkedRecord> Records)
 {
     public string CatalogFile => $"APPEND{Selector:00}.AAI";
@@ -30,12 +33,13 @@ public sealed record LinkedCatalog(string ModId, int Selector, IReadOnlyList<Lin
 }
 
 /// <summary>
-/// Builds a mod's append catalog: its new scripts in <c>[scripts].names</c> order, then its new assets in
-/// <c>[assets].names</c> order. Record 0 is what op 0x143 runs at the game's start, so a mod without scripts gets a generated
-/// stub there. Records are named <c>$selector$NAME</c> (as <c>oms-append</c> names them), which keeps their basenames
-/// apart from the base's and from other mods' for loose lookup.
+/// Builds a mod's new files: its new scripts in <c>[scripts].names</c> order, then its new assets in <c>[assets].names</c>
+/// order. In an append catalog, record 0 is what op 0x143 runs at the game's start, so a mod without scripts gets a
+/// generated stub there; a game with one longer list runs none of them by itself. Records are named <c>$selector$NAME</c>
+/// (as <c>oms-append</c> names them), which keeps their basenames apart from the base's and from other mods' for loose
+/// lookup.
 /// </summary>
-public static class ModCatalogBuilder
+public static partial class ModCatalogBuilder
 {
     public const string StubName = "OMPSTUB";
 
@@ -58,26 +62,51 @@ public static class ModCatalogBuilder
             .ToList();
 
     /// <summary>The files that hold a link's new files, which the link cache mounts and an export copies into the game: each
-    /// mod's <c>APPENDnn.AAI</c> and <c>APPENDnn.ALF</c>, in load order.</summary>
-    public static IEnumerable<WrittenCatalogFile> Write(IEnumerable<LinkedCatalog> catalogs, ModLinkBase linkBase)
+    /// mod's archive, <c>APPENDnn.ALF</c>, and what the game's engine finds them through. That is an <c>APPENDnn.AAI</c>
+    /// beside each, or the game's one list made longer (SYS3 mods design §5.2).</summary>
+    public static IReadOnlyList<WrittenCatalogFile> Write(IReadOnlyList<LinkedCatalog> catalogs, ModLinkBase linkBase)
+        => catalogs.Count == 0 ? [] : linkBase.FileList is { } list ? WriteLongerList(catalogs, list)
+            : catalogs.SelectMany(catalog =>
+            {
+                var (aai, alf) = catalog.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
+                string detail = $"selector {catalog.Selector}, {catalog.Records.Count} records";
+                return new[]
+                {
+                    new WrittenCatalogFile(catalog.CatalogFile, aai, [catalog.ModId], detail),
+                    new WrittenCatalogFile(catalog.ArchiveFile, alf, [catalog.ModId], detail),
+                };
+            }).ToList();
+
+    private static IReadOnlyList<WrittenCatalogFile> WriteLongerList(IReadOnlyList<LinkedCatalog> catalogs, GameFileList list)
     {
-        foreach (LinkedCatalog catalog in catalogs)
-        {
-            var (aai, alf) = catalog.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
-            yield return new WrittenCatalogFile(catalog.CatalogFile, aai, catalog);
-            yield return new WrittenCatalogFile(catalog.ArchiveFile, alf, catalog);
-        }
+        var (bytes, archives) = Sys4LongerListWriter.Write(list.Bytes, catalogs.Select(catalog =>
+            new Sys4LongerListWriter.Archive(catalog.ArchiveFile, catalog.Records.Select(record =>
+                new Sys4LongerListWriter.File((int)record.Number, record.CatalogName, record.Bytes)).ToList())).ToList(), list.FileName);
+        return
+        [
+            new WrittenCatalogFile(list.FileName, bytes, catalogs.Select(catalog => catalog.ModId).ToList(),
+                $"the game's list of {list.Count} files with {catalogs.Sum(catalog => catalog.Records.Count)} new ones"),
+            .. catalogs.Zip(archives, (catalog, archive) => new WrittenCatalogFile(catalog.ArchiveFile, archive, [catalog.ModId],
+                $"{catalog.Records.Count} new files")),
+        ];
     }
 
+    /// <summary>Whether an archive in a game's list is one a mod's new files were exported in (<see cref="LinkedCatalog.ArchiveFile"/>).</summary>
+    public static bool IsModArchive(string name) => ModArchive().IsMatch(name);
+
+    [GeneratedRegex(@"^APPEND[0-9]{2,3}\.ALF$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ModArchive();
+
     public static string CatalogName(int selector, string name, bool isScript)
-        => $"${selector}${name}" + (isScript ? ".BIN" : "");
+        => $"${selector}${NewFileNumbers.FileNameOf(name, isScript)}";
 
     /// <summary>Compiles the mod's scripts with <paramref name="numbers"/> binding every resource reference, and
-    /// gathers its new assets. Errors go to <paramref name="report"/>; the catalog is null when any record failed.</summary>
+    /// gathers its new assets. Errors go to <paramref name="report"/>; the result is null when any file failed.</summary>
     public static LinkedCatalog? Build(ModPackage mod, NewFileNumbers numbers, OmsResourceScope scope, ModLinkBase linkBase,
                                        ModLinkReport report)
     {
         int selector = numbers.Selectors[mod.Id];
+        bool startsAtBoot = linkBase.FileList == null;   // an append catalog's record 0
         IReadOnlyList<NewFile> files = numbers.FilesOf(mod.Id);
         var records = new List<LinkedRecord>();
         // The records are added in the files' order. Once one failed the rest are only checked, and the catalog is null.
@@ -108,7 +137,7 @@ public static class ModCatalogBuilder
                     Module, warnings, scope);
                 compiled = compiled.ResolveResources(numbers.Of);
                 foreach (OmsWarning warning in warnings) report.Add(ModReportClass.Note, mod.Id, catalogName, warning.ToString());
-                if (ReferenceEquals(script, mod.Layout.Scripts[0]) && SceneOpsUsed(compiled, linkBase.Table) is { Count: > 0 } sceneOps)
+                if (startsAtBoot && ReferenceEquals(script, mod.Layout.Scripts[0]) && SceneOpsUsed(compiled, linkBase.Table) is { Count: > 0 } sceneOps)
                     report.Add(ModReportClass.Note, mod.Id, catalogName,
                         $"warning: record 0 runs at boot, before the title, but scripts/{script.Name}.oms uses "
                         + $"{string.Join(", ", sceneOps)}; native AGE hangs at boot on a record 0 that shows text or "
@@ -123,7 +152,7 @@ public static class ModCatalogBuilder
                 failed = true;
             }
         }
-        if (mod.Manifest.ScriptNames.Count == 0)
+        if (startsAtBoot && mod.Manifest.ScriptNames.Count == 0)
         {
             string stubName = CatalogName(selector, StubName, true);
             ScriptUnit stub = Parser.ParseScript($"oms 1\nscript \"{stubName}\"\n\n    exit\n", "(generated record 0)");
@@ -134,7 +163,7 @@ public static class ModCatalogBuilder
             if (CatalogName(selector, file.Name, file.IsScript).Length >= 64)
             {
                 report.Add(ModReportClass.Error, mod.Id, file.Name,
-                    $"the record name {CatalogName(selector, file.Name, file.IsScript)} does not fit an append record's 63 bytes");
+                    $"the record name {CatalogName(selector, file.Name, file.IsScript)} does not fit a record's 63 bytes");
                 failed = true;
             }
         if (failed) return null;

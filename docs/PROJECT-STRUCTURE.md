@@ -537,8 +537,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       TomlDocument), and the linker:
     │                                       stack resolution and load order, replacements, plan composition, the
     │                                       spec §7 report, the numbers of the mods' new files (NewFileNumbers)
-    │                                       and what a profile remembers of them (NumberStore, selectors.toml),
-    │                                       per-mod append catalogs, asset
+    │                                       and what a profile remembers of them (NumberStore, selectors.toml and
+    │                                       files.toml),
+    │                                       per-mod append catalogs or one longer file list, asset
     │                                       overrides, the stack's text, fonts, languages and language assets, the
     │                                       Lua link (each mod's checked sources, handlers, events and the hook
     │                                       plan, ModLuaLinker), offset
@@ -983,7 +984,8 @@ implements, `maid.vm.call` included: spec §10), and checks a call's list and wh
 VM calls the waits through `engine/Ome.Engine.Vm/ModCallWaits.cs`, which refuses each member that waits; `Console` queues the driver's `lua` chunks and runs them at an instruction boundary or inside a wait
 (`ServiceRequests`, which `InputAndWaits.ServiceAfterRequests` calls after each batch of requests); `State` is the
 mods' state and the session's life across loads: the save record the save native asks for at op `0x19e`
-(`SAVEnn.modstate.json`, which the port's `SidecarNativeDatStore` writes beside the save), the load's report, each
+(`SAVEnn.modstate.json`, which the port's `SidecarNativeDatStore` writes beside the save, as it does the stack's stamp, also for the
+saves a game's scripts name), the load's report, each
 mod's last good block, `maid.session.restoring`, and the build and `ome.session.resumed` the interpreter asks for at
 a boundary (`BoundaryPending`, `ServiceBoundary`); `Reload` is `--lua-reload`'s rebuild (spec §13): the files the front
 end hands over (`RequestReload`, `RefuseReload`) and the session rebuilt at a boundary outside any wait
@@ -1016,12 +1018,14 @@ a held lock means running, and the file stays after a crash), and, for a player 
 A copy of a data root leaves `run.lock` out, as the driver's seed does.
 
 A profile's `mods/` folder in its data root (`user://games/<game>/mods/`, or the `--data-root` sandbox) holds
-the user's packages, `selectors.toml` (mod id → append-catalog selector, kept until `--forget-mod`), and `.cache/<key>/`,
+the user's packages, `selectors.toml` (mod id → append-catalog selector, kept until `--forget-mod`), for a game whose engine
+has one file list `files.toml` (mod id and file name → number in that list, kept as long), and `.cache/<key>/`,
 the disposable link result: `loose/` (patched and replaced scripts, asset overrides; first loose root),
-`catalogs/APPENDnn.AAI`/`.ALF` (one per mod with new scripts or assets, mounted after the install's own), `link.json`
-(order, selectors, which mod supplied each file and record) and `mod-link.txt` (the report). See the mod loader
+`catalogs/APPENDnn.AAI`/`.ALF` (one per mod with new scripts or assets, mounted after the install's own; for a game with one
+file list a longer list, read in place of the install's, and an `APPENDnn.ALF` per mod), `link.json`
+(order, selectors, numbers, which mod supplied each file and record) and `mod-link.txt` (the report). See the mod loader
 spec §6.2–§6.5. With a profile file's `[mods]` table the packages come from the table's folders instead, and
-`selectors.toml` and `.cache/` stay in the root's `mods/` (launcher spec §5.3).
+`selectors.toml`, `files.toml` and `.cache/` stay in the root's `mods/` (launcher spec §5.3).
 
 ## Conventions
 

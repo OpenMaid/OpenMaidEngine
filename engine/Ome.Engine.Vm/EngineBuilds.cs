@@ -505,8 +505,9 @@ public static class EngineBuilds
     public static EngineBuild Age087D { get; } = new(
         Id: "0.87D",
         AbiId: "SYS3087",
-        // It reads SYS3INI.BIN and mounts no other catalog (docs/engine-re.md, "ARCGameEngine 0.87D").
-        NewFiles: NewFiles.None,
+        // It reads SYS3INI.BIN and mounts no other catalog, and sizes its table by what that list says
+        // (docs/engine-re.md, "ARCGameEngine 0.87D").
+        NewFiles: NewFiles.LongerList,
         Rules: new EngineRules(
             // Its text is GDI's TextOutA into the layout's surface, the shadow two pixels right and down and the text
             // over it (0x41bc50), and a run never wraps (0x41bce0): SurfaceText, which reads FontSizes and nothing else

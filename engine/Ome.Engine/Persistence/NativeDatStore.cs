@@ -118,6 +118,11 @@ public interface INativeDatStore
     void SaveNamed(string name, ReadOnlySpan<byte> payload, NativeSystemTime timestamp, uint accumulatedPlaySeconds)
         => throw new UnauthorizedAccessException("this store keeps no named saves");
 
+    /// <summary>The game goes on from the save file <paramref name="name"/>, which it loaded before: op 0xad after op 0xab.
+    /// Reading one says nothing yet, since a menu may read a save only to show it. A store that keeps something beside the
+    /// saves compares it here (<see cref="SidecarNativeDatStore"/>).</summary>
+    void NamedTaken(string name) { }
+
     /// <summary>
     /// Move a profile file set that failed to load (SAVE.DAT/SAVE.BAK or RT.DAT/RT.BAK) out of the way, so the
     /// next save cannot overwrite it. Returns the names it now has, or none when the store keeps no files.

@@ -90,8 +90,8 @@ public sealed class CatalogTrackingAssetStore : IAssetStore
 /// <summary>Where a store finds an entry's bytes: a loose file in one of its roots, or a range of an archive.</summary>
 public sealed record AssetLocation(string Path, bool Loose, long Offset = 0, long Size = -1);
 
-/// <summary>Native base-game precedence: exact-basename loose roots first, indexed ALF range second. An append
-/// catalog mounted from outside the game root opens its archive from its own directory. A loose file or an archive
+/// <summary>Native base-game precedence: exact-basename loose roots first, indexed ALF range second. A mod layer's
+/// archive is opened from the layer (<see cref="Sys4AssetCatalog.ArchiveDirectoryOf"/>). A loose file or an archive
 /// matches its name whatever the case, as on Windows (<see cref="InstallFileNames"/>).</summary>
 public sealed class Sys4AssetStore : IAssetStore
 {
@@ -185,8 +185,7 @@ public sealed class Sys4AssetStore : IAssetStore
     private string ArchivePath(AssetEntry entry)
     {
         ValidateBasename(entry.Archive, "archive");
-        string root = entry.PackId != 0 && Catalog.AppendPacks.TryGetValue(entry.PackId, out var pack)
-                      && pack.ArchiveDirectory is { } own ? own : _archiveRoot;
+        string root = Catalog.ArchiveDirectoryOf(entry) ?? _archiveRoot;
         string archivePath = Path.GetFullPath(InstallFileNames.Find(root, entry.Archive) ?? Path.Combine(root, entry.Archive));
         if (!IsDirectChild(root, archivePath))
             throw new InvalidDataException($"unsafe archive name: {entry.Archive}");

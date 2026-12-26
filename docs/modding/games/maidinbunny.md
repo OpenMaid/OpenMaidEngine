@@ -3,9 +3,9 @@
 めいどいんばに～-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#maid-in-bunny).
 
-The engine runs the whole game: it has every instruction the scripts use, plays the music, and saves and loads. Nothing here
-can be modded yet. It is the first game of SYS3, the generation of Eushully's engine before SYS4, and the mod tools do not
-write that generation's files so far.
+The engine runs the whole game: it has every instruction the scripts use, plays the music, and saves and loads. It is the
+first game of SYS3, the generation of Eushully's engine before SYS4. The mod tools link and export mods for it, but it has no
+base mod, no example and no walkthrough yet, so its modding level is still "none". "Mods so far" below has what is known.
 
 ## Install and options
 
@@ -53,6 +53,22 @@ game runs without music. The engine's log has a line `[audio]` that says what wa
   page can change them.
 - **It stops while another program is in front**, as the original does.
 
+## Mods so far
+
+- **It is a game with one file list** ([new scenes](../new-scenes.md), "Games with one file list"): AGE 0.87D reads
+  `Sys3ini.bin` and no append catalogs. New scripts, pictures and sounds go after its 3,150 files, from number 3,150
+  (`0xc4e`) on. The highest number is 65,535, because 15 of the
+  game's scripts keep a script's number in 16 bits.
+- **Nothing runs at boot.** A patch of one of the game's scripts has to run yours, such as one of `TITLE.BIN`'s entries.
+- **An export** is a new `SYS3INI.BIN`, one `APPENDnn.ALF` per mod and the changed scripts. Put them into a copy of the game,
+  beside `MAIN.EXE`, over its `Sys3ini.bin`. The original has loaded one with a changed title, two new scripts, a picture and
+  a sound (2026-12-26).
+- **Saves carry the mod list** as in other games: `SAVEA.mods.toml` beside `SAVEA.DAT`. `SAVEX.DAT`, which every play shares,
+  has none.
+- **What its engine leaves out:** a save holds the game's variables and no scene, so `maid.state` and the events around a
+  save do not exist here. The scripts draw the text themselves, so no language package translates it. There are no data
+  tables, so a mod has no data files to change them with.
+
 ## Where the game's data is
 
 For whoever wants to read the game: [Maid in Bunny's data](../../maidinbunny-data-tables.md) says how a room, its objects,
@@ -63,5 +79,6 @@ places are pictures.
 ## Differences from the original
 
 The port differs from the original engine on purpose in a few places: the letters' edges, what a skip shows, the pace of some
-effects, where the music comes from, where the settings are kept, and some of the menus. [The engine's reverse engineering](../../engine-re.md), "Where the port differs from
-0.87D on purpose", lists each with the reason.
+effects, where the music comes from, where the settings are kept, how mods are loaded, and some of the menus.
+[The engine's reverse engineering](../../engine-re.md), "Where the port differs from 0.87D on purpose", lists each with the
+reason.

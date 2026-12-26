@@ -164,14 +164,67 @@ public sealed class ModLaunchTests : IDisposable
         Assert.Null(ModSaveStamp.TryParse("[[mods]]\nid = 3\n"));
     }
 
+    /// <summary>SYS3 mods design §7: for a game with one longer list, a save may hold the number of any new file, so the stamp has
+    /// them all. A selector says nothing there.</summary>
+    [Fact]
+    public void AStampComparesTheNumbersOfAGamesNewFiles()
+    {
+        static ModSaveStamp Stamp(int selector, params (string Name, int Number)[] files) => new([new ModStackEntry("a", "1.0.0", "sha256:aa")],
+            new Dictionary<string, int> { ["a"] = selector }, "key", new Dictionary<string, IReadOnlyDictionary<string, int>>
+            {
+                ["a"] = files.ToDictionary(file => file.Name, file => file.Number),
+            });
+        ModSaveStamp saved = Stamp(1, ("ROOM.BIN", 3150), ("DOOR.BIN", 3151), ("OLD.BIN", 3152));
+        ModSaveStamp reread = ModSaveStamp.TryParse(saved.ToToml())!;
+        Assert.Equal(3151, reread.Numbers!["a"]["door.bin"]);
+        Assert.Empty(ModSaveStamp.Compare(saved, reread));
+        Assert.Empty(ModSaveStamp.Compare(reread, Stamp(2, ("ROOM.BIN", 3150), ("DOOR.BIN", 3151), ("NEW.BIN", 3153))));
+        Assert.Equal("a's DOOR.BIN was file 3151 and is 3160: what the save holds of it will not resolve",
+                     Assert.Single(ModSaveStamp.Compare(reread, Stamp(1, ("ROOM.BIN", 3150), ("DOOR.BIN", 3160)))));
+        Assert.Equal(["removed a 1.0.0"], ModSaveStamp.Compare(reread, null));
+        Assert.DoesNotContain("numbers", new ModSaveStamp([], new Dictionary<string, int>(), "key").ToToml());
+    }
+
+    /// <summary>The saves that a game's scripts name have a stamp beside them too. A read of one says nothing, since a menu
+    /// reads them to show them; the game going on from it does.</summary>
+    [Fact]
+    public void ANamedSaveCarriesItsStampAndReportsItOnceItIsTaken()
+    {
+        string saves = Path.Combine(_root, "named");
+        var identity = new NativeSaveIdentity(NativeSaveMagic.S3SD, 1, "test", 3, 10);
+        var inner = new DirectoryNativeDatStore(saves, identity);
+        var loads = new List<(string Save, string? Text)>();
+        INativeDatStore Store(string? stamp) => new SidecarNativeDatStore(
+            new SidecarNativeDatStore(inner, saves, ".mods.toml", stamp, (save, text) => loads.Add((save, text)), "SAVEX.DAT"),
+            saves, ".modstate.json", null, sharedSave: "SAVEX.DAT");
+        var time = new NativeSystemTime(2026, 12, 6, 26, 12, 0, 0, 0);
+
+        INativeDatStore stamped = Store("stack A");
+        stamped.SaveNamed("SAVEA.DAT", new byte[16], time, 0);
+        stamped.SaveNamed("SaveX.dat", new byte[16], time, 0);   // what every play shares
+        Assert.Equal(["SAVEA.mods.toml"], Directory.GetFiles(saves, "*.toml").Select(path => Path.GetFileName(path)));
+        Assert.NotNull(stamped.LoadNamed("SAVEA.DAT"));
+        Assert.Empty(loads);
+        stamped.NamedTaken("SAVEX.DAT");
+        Assert.Empty(loads);
+        stamped.NamedTaken("SAVEA.DAT");
+        Assert.Equal(("SAVEA.DAT", "stack A"), Assert.Single(loads));
+
+        INativeDatStore plain = Store(null);
+        plain.SaveNamed("SAVEA.DAT", new byte[16], time, 0);
+        Assert.Empty(Directory.GetFiles(saves, "*.toml"));
+        plain.NamedTaken("SAVEA.DAT");
+        Assert.Equal(("SAVEA.DAT", null), loads[^1]);
+    }
+
     [Fact]
     public void TheSidecarStoreWritesCarriesAndReportsTheStamp()
     {
         string saves = Path.Combine(_root, "SAVE");
         var identity = new NativeSaveIdentity(NativeSaveMagic.S4SD, 1, "test", 3, 10);
         var inner = new DirectoryNativeDatStore(saves, identity);
-        var loads = new List<(int Slot, string? Text)>();
-        var stamped = new SidecarNativeDatStore(inner, saves, ".mods.toml", "stack A", (slot, text) => loads.Add((slot, text)));
+        var loads = new List<(string Save, string? Text)>();
+        var stamped = new SidecarNativeDatStore(inner, saves, ".mods.toml", "stack A", (save, text) => loads.Add((save, text)));
         var time = new NativeSystemTime(2026, 11, 3, 2, 12, 0, 0, 0);
 
         stamped.SaveNumberedFile(3, new byte[16], [], time, 0);
@@ -179,14 +232,14 @@ public sealed class ModLaunchTests : IDisposable
         stamped.CopyNumberedPair(3, 4);
         Assert.True(File.Exists(Path.Combine(saves, "SAVE04.mods.toml")));
         stamped.LoadNumberedFile(4);
-        Assert.Equal((4, "stack A"), Assert.Single(loads));
+        Assert.Equal(("save slot 4", "stack A"), Assert.Single(loads));
 
         // Without a stack a save clears the stale stamp, and a load reports none.
-        var plain = new SidecarNativeDatStore(inner, saves, ".mods.toml", null, (slot, text) => loads.Add((slot, text)));
+        var plain = new SidecarNativeDatStore(inner, saves, ".mods.toml", null, (save, text) => loads.Add((save, text)));
         plain.SaveNumberedFile(4, new byte[16], [], time, 0);
         Assert.False(File.Exists(Path.Combine(saves, "SAVE04.mods.toml")));
         plain.LoadNumberedFile(4);
-        Assert.Equal((4, null), loads[^1]);
+        Assert.Equal(("save slot 4", null), loads[^1]);
         plain.DeleteNumberedPair(3);
         Assert.False(File.Exists(Path.Combine(saves, "SAVE03.mods.toml")));
     }

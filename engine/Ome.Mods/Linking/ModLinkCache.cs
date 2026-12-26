@@ -336,9 +336,13 @@ public sealed record ModLinkManifest
     [JsonPropertyName("profile")] public required string Profile { get; init; }
     [JsonPropertyName("order")] public required IReadOnlyList<ModStackEntry> Order { get; init; }
     [JsonPropertyName("selectors")] public required IReadOnlyDictionary<string, int> Selectors { get; init; }
+    /// <summary>For a game with one longer list, the number of each new file, by mod id and file name
+    /// (<see cref="NewFileNumbers.Positions"/>); absent for append catalogs.</summary>
+    [JsonPropertyName("numbers"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? Numbers { get; init; }
     /// <summary>Files of <c>loose/</c> and <c>catalogs/</c>, by name, and what supplied them.</summary>
     [JsonPropertyName("files")] public required IReadOnlyDictionary<string, ModLayerSource> Files { get; init; }
-    /// <summary>Every record a mod catalog holds, by its catalog name (<c>$sel$NAME</c>).</summary>
+    /// <summary>The record of every new file, by its name there (<c>$sel$NAME</c>), and the mod whose it is.</summary>
     [JsonPropertyName("records")] public required IReadOnlyDictionary<string, string> Records { get; init; }
     /// <summary>The languages the stack defines (localization spec §9.2).</summary>
     [JsonPropertyName("languages")] public IReadOnlyList<LinkedLanguageEntry> Languages { get; init; } = [];
@@ -366,7 +370,8 @@ public sealed record ModLinkManifest
 }
 
 /// <summary>A linked stack as mounted (spec §6.4–§6.5): the cache directory, its <c>loose/</c> root (first in the
-/// loose-root list) and its <c>catalogs/</c> directory (mounted after the install's own <c>*.AAI</c>).</summary>
+/// loose-root list) and its <c>catalogs/</c> directory (mounted after the install's own <c>*.AAI</c>, or holding the longer
+/// list that takes the place of the install's).</summary>
 public sealed record MountedModLayer(string Directory, ModLinkManifest Manifest, string ReportText)
 {
     public const string LooseFolder = "loose", CatalogFolder = "catalogs", ManifestFile = "link.json", ReportFile = "mod-link.txt";
@@ -448,7 +453,8 @@ public sealed record MountedModLayer(string Directory, ModLinkManifest Manifest,
         if (Manifest.Files.TryGetValue(name, out ModLayerSource? file))
             return $"{file.Kind} from {(file.Mods.Count > 0 ? string.Join(", ", file.Mods) : "the link")}" + (file.Detail.Length > 0 ? $" ({file.Detail})" : "")
                    + languages;
-        if (Manifest.Records.TryGetValue(name, out string? mod)) return $"record of {mod}'s append catalog" + languages;
+        if (Manifest.Records.TryGetValue(name, out string? mod))
+            return (Manifest.Numbers == null ? $"record of {mod}'s append catalog" : $"new file of {mod}") + languages;
         return languages == null ? null : "the base" + languages;
     }
 }
@@ -708,8 +714,7 @@ public static class ModLinkCache
             foreach (WrittenCatalogFile file in ModCatalogBuilder.Write(result.Catalogs, linkBase))
             {
                 File.WriteAllBytes(Path.Combine(catalogs, file.Name), file.Bytes);
-                files[file.Name] = new ModLayerSource("catalog", [file.Catalog.ModId],
-                    $"selector {file.Catalog.Selector}, {file.Catalog.Records.Count} records");
+                files[file.Name] = new ModLayerSource("catalog", file.Mods, file.Detail);
             }
             foreach (LinkedCatalog catalog in result.Catalogs)
                 foreach (LinkedRecord record in catalog.Records) records[record.CatalogName] = catalog.ModId;
@@ -744,6 +749,7 @@ public static class ModLinkCache
                 Order = result.Order.Select(mod => new ModStackEntry(mod.Id, mod.Manifest.Version.ToString(), mod.Hash,
                     mod.PresentationOnly)).ToList(),
                 Selectors = result.Numbers.Selectors,
+                Numbers = result.Numbers.Positions,
                 Files = files,
                 Records = records,
                 Languages = result.Text.Languages.Select(LinkedLanguageEntry.Of).ToList(),

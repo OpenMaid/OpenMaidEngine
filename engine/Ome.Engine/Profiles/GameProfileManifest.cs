@@ -84,7 +84,8 @@ public sealed record GameProfileManifest
         GameLauncherArt? launcher = null,
         GameSupport? support = null,
         GameTextEntry? textEntry = null,
-        IEnumerable<string>? installerKeys = null)
+        IEnumerable<string>? installerKeys = null,
+        int? highestFileNumber = null)
     {
         RequireStableId(id, nameof(id));
         ArgumentException.ThrowIfNullOrWhiteSpace(displayTitle);
@@ -135,6 +136,8 @@ public sealed record GameProfileManifest
         InstallerKeys = (installerKeys ?? []).ToImmutableArray();
         if (InstallerKeys.FirstOrDefault(key => !Guid.TryParseExact(key, "D", out _)) is { } malformed)
             throw new ArgumentException($"installerKeys: '{malformed}' is not a GUID", nameof(installerKeys));
+        HighestFileNumber = highestFileNumber is null or > 0 and < 0x1000000 ? highestFileNumber
+            : throw new ArgumentException($"highestFileNumber is {highestFileNumber}, not 1 to {0xffffff}", nameof(highestFileNumber));
     }
 
     public string Id { get; }
@@ -164,6 +167,10 @@ public sealed record GameProfileManifest
     /// <summary>The <c>installerKeys</c> entry: the GUIDs of installers the catalog's <c>VERREGPOS</c> does not name, a
     /// reissue's for one, whose version 情報 and the launcher show (<c>GameVersionRule</c>).</summary>
     public ImmutableArray<string> InstallerKeys { get; }
+    /// <summary>The <c>highestFileNumber</c> entry: the highest number the game's scripts can use for one of its files, where
+    /// they keep such numbers in less than a whole cell. めいどいんばに～'s keep a script's in 16 bits
+    /// (docs/maidinbunny-data-tables.md). Null for a game nobody found a limit in.</summary>
+    public int? HighestFileNumber { get; }
     public string PersistenceNamespace => Persistence.StorageNamespace;
     public bool PersistenceWritesEnabled => Persistence.WritesEnabled;
 

@@ -704,7 +704,8 @@ public sealed class ModsViewModel : ViewModel
         try
         {
             return ProfileSelectors.List(_page.Entry, view).Select(held => new SelectorLine(
-                S.Format("mods.selector-line", held.Id, held.Selector) + (held.Gone ? " · " + S["mods.gone"] : ""),
+                S.Format("mods.selector-line", held.Id, held.Selector)
+                + (held.Files > 0 ? " · " + S.Format("mods.file-numbers", held.Files) : "") + (held.Gone ? " · " + S["mods.gone"] : ""),
                 held.Gone, new Command(() => _ = ReleaseAsync(held.Id), () => held.Gone && CanWrite))).ToList();
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -718,11 +719,12 @@ public sealed class ModsViewModel : ViewModel
     public async Task ReleaseAsync(string id)
     {
         if (!CanWrite) return;
+        int files = 0;
         if (await _page.WriteAsync(entry =>
             {
-                ProfileSelectors.Release(entry, [id]);
+                files = ProfileSelectors.Release(entry, [id]).Sum(released => released.Files);
                 return null;
             }, Failed))
-            Say(S.Format("mods.released", id));
+            Say(files > 0 ? S.Format("mods.released-numbers", id, files) : S.Format("mods.released", id));
     }
 }

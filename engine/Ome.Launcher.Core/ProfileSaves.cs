@@ -13,7 +13,7 @@ namespace Ome.Launcher.Core;
 public sealed record SaveCounts(int Saves, DateTime? LastWrittenUtc);
 
 /// <summary>Where saves are copied from (spec §8.3, §8.4): a save folder, the <c>mods/</c> folder whose number store
-/// (<see cref="NumberStore"/>, the <c>selectors.toml</c>) goes with it, the <c>SYS4REG.INI</c> that may go with it, and the
+/// (<see cref="NumberStore"/>) goes with it, the <c>SYS4REG.INI</c> that may go with it, and the
 /// profile root to hold the lock of while copying.</summary>
 public sealed record SaveSource(string SaveDirectory, string? NumberFolder, string? Sys4RegIni, string? ProfileRoot)
 {
@@ -47,11 +47,12 @@ public sealed class SaveCopyRefusedException(string message, IReadOnlyList<strin
 }
 
 /// <summary>
-/// A profile's saves (launcher spec §8.3, §8.4). Saves travel with <c>mods/selectors.toml</c>: a save made inside a
-/// mod's script holds that mod's selector (mod loader §6.2). Copying into a profile that has selectors of its own
-/// merges the two files when they agree and is refused, with the ids named, when they clash. A numbered save moves as
-/// a whole: <c>SAVEnn.DAT</c> with its thumbnail and its sidecars (the stack stamp and the mods' state), so a replaced
-/// slot keeps none of the old one's files. Only the files a save folder holds move: the numbered saves, the game's
+/// A profile's saves (launcher spec §8.3, §8.4). Saves travel with the profile's number store (<see cref="NumberStore"/>):
+/// a save made inside a mod's script holds that mod's selector (mod loader §6.2), or for a game with one longer list the
+/// numbers of the mods' files. Copying into a profile that has a store of its own merges the two when they agree and is
+/// refused, with the ids named, when they clash. A save moves as a whole: <c>SAVEnn.DAT</c> with its thumbnail and its
+/// sidecars (the stack stamp and the mods' state), <c>SAVEA.DAT</c> with its sidecars, so a replaced save leaves none of
+/// its files beside the new one. Only the files a save folder holds move: the numbered saves, the game's
 /// shared <c>SAVE.DAT</c> and <c>RT.DAT</c>, and the saves a game's scripts name themselves (AGE 0.87D), which are told by
 /// what is in them. A game with an empty <c>SAVEPATH</c> saves into the profile's root
 /// (and native AGE into the install), and nothing else there is a save. The launcher copies nothing out of a
@@ -118,8 +119,8 @@ public static partial class ProfileSaves
             merged = NumberStore.Merge(NumberStore.Load(numberFolder), NumberStore.Load(sourceNumbers), clashes);
             if (merged == null)
                 throw new SaveCopyRefusedException(
-                    $"the saves are not copied: their {NumberStore.SelectorsFile} and the profile's clash ("
-                    + string.Join("; ", clashes) + "), and a save made inside a mod's script needs its own selector",
+                    $"the saves are not copied: their mods' numbers ({string.Join(", ", NumberStore.FileNames)}) and the "
+                    + $"profile's clash ({string.Join("; ", clashes)}), and a save needs those it was made with",
                     clashes);
         }
         var from = Units(source.SaveDirectory);
@@ -162,8 +163,8 @@ public static partial class ProfileSaves
     }
 
     /// <summary><c>SAVEnn</c> for a numbered save's files (its thumbnail, its sidecars, their temporaries);
-    /// <c>SAVE.DAT</c> and <c>RT.DAT</c> with their backups and temporaries (<c>DirectoryNativeDatStore</c>); null for
-    /// a file that is none of them.</summary>
+    /// <c>SAVE.DAT</c> and <c>RT.DAT</c> with their backups and temporaries (<c>DirectoryNativeDatStore</c>);
+    /// <c>SAVEA.DAT</c> for the sidecars of a save the game's scripts named; null for a file that is none of them.</summary>
     private static string? UnitOf(string name)
     {
         string upper = name.ToUpperInvariant();
@@ -175,6 +176,10 @@ public static partial class ProfileSaves
         if (upper is DirectoryNativeDatStore.ReadTextFileName or DirectoryNativeDatStore.ReadTextBackupFileName
                   or DirectoryNativeDatStore.ReadTextTemporaryFileName)
             return DirectoryNativeDatStore.ReadTextFileName;
+        string written = upper.EndsWith(".TMP", StringComparison.Ordinal) ? upper[..^4] : upper;
+        foreach (string suffix in new[] { ModSaveStamp.Suffix, Ome.Engine.Natives.Scripting.StateFileSuffix })
+            if (written.Length > suffix.Length && written.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return written[..^suffix.Length] + ".DAT";
         return null;
     }
 

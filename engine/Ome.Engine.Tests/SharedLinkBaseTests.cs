@@ -1,3 +1,4 @@
+using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Mods.Linking;
 using Ome.Mods.Packages;
@@ -66,7 +67,7 @@ public sealed class SharedLinkBaseTests : IDisposable
         Assert.NotEmpty(scripts);
         (string sys4Ini, Sys4AssetCatalog catalog, Sys4AssetStore store) = Install(scripts);
 
-        ModLinkBase shared = ModLinkBase.ForGame(profile, TestEngine.Of(profile), sys4Ini, catalog, store);
+        ModLinkBase shared = ModLinkBase.ForGame(GameProfileRegistry.BuiltIn.Find(profile)!, TestEngine.Of(profile), sys4Ini, catalog, store);
         ModLinkBase fromFiles = ModLinkBase.ForInstall(profile, TestEngine.Of(profile), sys4Ini, catalog, store,
             OpcodeTableJson.Load(Paths.OpcodesJson, abiId), OpcodeContracts.Load(Paths.OpcodesJson),
             GameToolchain.Shipped(profile));

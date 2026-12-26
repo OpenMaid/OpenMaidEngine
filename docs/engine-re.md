@@ -4403,7 +4403,12 @@ compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 cata
   fails.
 - `sys3ini_load@0x4033a0` reads `SYS3INI.BIN` once, at the start: packed (`S3IC`) or plain (`S3IN`), and no append catalog.
   `catalog_parse_directory@0x41b540` allocates the archive names, the records and the music list from the counts in the file,
-  so the engine sets no limit of its own on their number (read 2026-12-26, not tried).
+  so the engine sets no limit of its own on their number. **A longer list loads** (2026-12-26): in a scratch copy, one of
+  3,154 records with a second archive and an unused record started the game, and one with a mod's files ran two new scripts,
+  drew a new picture and loaded a new sound, by the numbers 3,150 and up. Its compressed body may be literals only.
+- **A file number is an index into that table and is not checked** (`id * 0x50`). A number past the list takes what lies
+  behind the table for a record: `run` of 3,168 with the game's own list ended with the box このコマンドはサポートされていません
+  (`COMMAND=0 DEPTH=1 ADDRESS=0`), as if an empty script had been read (seen 2026-12-26).
 - The seven operand accessors: read `0x407a50`, write `0x4089e0`, address `0x40b2a0`, write through a pointer `0x40b3f0`,
   reference slot `0x40b610`, and two that make an operand's text, `0x40b9f0` and `0x40c810`. Op `0x26` has three operands
   here and passes a constant 5 as the wipe's type, which SYS4 takes from a fourth. No script here uses it.
@@ -4775,6 +4780,10 @@ the change that makes it. "Read" means the original's side is from its code alon
 | A fill straight to the window (op `0x20` on surface 0, step 8) | Shows red as blue and blue as red on Windows 10 | Shows the colour the script asks for | A fault of that Windows' DirectDraw, not of the game |
 | Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
 | A repeated callback (ops `0xcc` to `0xcf`) that another script registered (milestones 3 and 6) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
+| Where a mod's files are read from (mods, milestone 4) | Has the one list beside the program, so the files of an export replace it, in a copy of the game: one longer `SYS3INI.BIN`, an `APPENDnn.ALF` for each mod, and the changed scripts | Reads the same files, to the byte, from the player's profile, in place of the install's list. The install is not written | One install can be played with and without mods, and by several profiles. `omp export` still makes what the original reads |
+| An install that holds an export (mods, milestone 4) | Runs it as its own game | Runs it too, without mods. With mods it refuses to start and names the archive | The mods would be linked onto scripts another link changed, and their numbers could be taken already |
+| A save made with mods (mods, milestone 4) | Says nothing. A save that holds the number of a file that is gone is loaded all the same | Writes the mod list beside each save of a place (`SAVEA.mods.toml`), and says once, when the game goes on from such a save, what changed since. The save file itself is the original's | A player could not tell why such a save goes wrong. `SAVEX.DAT`, which every play shares, has no list |
+| A file number past the list (mods, milestone 4) | Takes what lies behind its table for a record. `run` of such a number ends the program with "command not supported" | Shows the later engine's box, ファイル番号 n は不正な値です, and ends or tries again as the player answers | What lies there is chance. A save made with a mod's room can hold such a number once the mod is gone |
 | A global pointer that no script has set (step 8) | Reads address 0 and ends with an access violation. Its 25 pointers (`ctx+0xac0`) lie apart from the integers and start empty. Seen by starting S_010 and S_010B without the scenes before them (FIELDEVL and FIELDEVR `@0xba`) | Reads the integer cell of the same number, SYS4's rule, where the two banks overlap | One rule for every game, and going on is better than a crash. The scenes set their pointers when they are reached in play |
 
 ## AGE 3.37C: 戦女神2, the second SYS3 engine read (2026-12-26)
@@ -4806,7 +4815,8 @@ none, so this is read and not seen running. Once the reader of `SYS3INI.BIN` (`0
 the digits after it, and refuses a file whose title, at `+0x8`, is not the base catalog's. The high byte of an id selects the catalog
 (`asset_catalog_get_entry_name@0x438410`), and op `0x143` (`0x410cc0`) queues record 0 of every mounted one. No script of
 the game runs that op. The port mounts the packed form for this engine, as for SYS4's. 0.87D has no code for
-append catalogs, so for that game the port leaves an `*.AAI` alone (`EngineBuild.NewFiles`). The plain form, which no known game ships,
+append catalogs, so for that game the port leaves an `*.AAI` alone and puts a mod's files into a longer list
+(`EngineBuild.NewFiles`). The plain form, which no known game ships,
 stops the port's start as any unknown mark does.
 
 **Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor

@@ -161,9 +161,6 @@ one site appear ([patching](patching.md)).
 
 ### `[scripts]` and `[assets]`
 
-A few old games have an engine that loads no append catalogs. A mod for one of them can change the scripts and files
-the game has, and a mod that lists new ones is refused. The game's page under [games](games/README.md) says so.
-
 These lists fix the order of the mod's **append catalog** records:
 
 - the records are the scripts in `[scripts].names` order, then the new assets in `[assets].names` order;
@@ -175,6 +172,10 @@ These lists fix the order of the mod's **append catalog** records:
 
 Keep the order stable across versions. Saves store scripts by record number, so reordering the list breaks saves
 made inside the mod's scripts.
+
+A few old games have no append catalogs. There the files go after the game's own in its one list, no script of a mod
+runs at boot, and a file's number goes by its name, not by its place in these lists
+([new scenes](new-scenes.md), "Games with one file list"). The game's page under [games](games/README.md) says so.
 
 ### `[replace]`
 
@@ -202,10 +203,11 @@ One OMS script unit per file, named like its `[scripts].names` entry (`scripts/D
 
 ### Record 0 runs at boot
 
-The first name in `[scripts].names` is record 0 of the mod's append catalog. When the engine starts (in most games in
-INIT2, after the game's data tables are built; in one that has no such call, where the link puts it), it runs record 0 of every mounted catalog once, in selector order, before the title
-screen. Record 0 is the mod's entry point, for a data edit at boot for example ([new scenes](new-scenes.md), "Data edits
-at boot"), and whatever script is listed first runs then:
+The first name in `[scripts].names` is record 0 of the mod's append catalog. When the engine starts, it runs record 0 of
+every mounted catalog once, in selector order, before the title screen: in most games in INIT2, after the game's data
+tables are built, and in one that has no such call where the link puts it. (In a game with one file list nothing runs.)
+Record 0 is the mod's entry point, for a data edit at boot for example ([new scenes](new-scenes.md), "Data edits at
+boot"), and whatever script is listed first runs then:
 
 - **Make record 0 a short script that ends with `exit`.** A record 0 that shows text or waits for the player hangs
   native AGE at boot. `omp build`, `omp check` and the port's link report warn when record 0 itself does either (a

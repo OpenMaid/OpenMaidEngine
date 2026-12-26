@@ -92,6 +92,7 @@ internal static class OmsPatchCommand
         OmsResourceScope? scope = modId == null ? null
             : new OmsResourceScope(modId, names.Where(name => !Path.HasExtension(name)), names.Where(Path.HasExtension));
         int? selector = int.TryParse(inputs.Option("--selector"), out int boundSelector) ? boundSelector : null;
+        if (selector != null) Ome.Mods.Linking.NewFileNumbers.RequireAppendCatalogs("oms-patch --selector", inputs.Build.Modding);
         // The patch points the linker resolves with: the shipped base mod's layout/points.json (modding from a release
         // spec §5.1).
         OmsPatchPoints? points = Ome.Mods.Linking.GameToolchain.Shipped(inputs.GameId)?.Points;

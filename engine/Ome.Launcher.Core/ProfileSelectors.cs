@@ -1,12 +1,14 @@
 using Ome.Mods.Launch;
+using Ome.Mods.Linking;
 using Ome.Mods.Packages;
 
 namespace Ome.Launcher.Core;
 
 /// <summary>A selector a profile holds (launcher spec §8.4 Mods, under "Advanced"). <see cref="Gone"/> when none of the
 /// profile's folders holds the package and the engine does not carry it: only then does the page offer to release
-/// it.</summary>
-public sealed record HeldSelector(string Id, int Selector, bool Gone);
+/// it. <paramref name="Files"/> is how many of its files hold a number of the game's list, which go with the selector
+/// (<see cref="NumberStore"/>); none for a game that mounts append catalogs.</summary>
+public sealed record HeldSelector(string Id, int Selector, bool Gone, int Files = 0);
 
 /// <summary>The selectors a profile holds, and releasing one (spec §5.9, §8.4): one action, done at once under the
 /// profile's lock; nothing is stored for the next start.</summary>
@@ -17,9 +19,11 @@ public static class ProfileSelectors
     {
         var present = view.Packages.Where(package => package.Entry != null).Select(package => package.Id)
             .ToHashSet(StringComparer.Ordinal);
-        return SelectorRelease.Held(profile.Root).Selectors
+        NumberStore store = SelectorRelease.Held(profile.Root);
+        return store.Selectors
             .Select(pair => new HeldSelector(pair.Key, pair.Value,
-                                             !present.Contains(pair.Key) && !ShippedPackages.Ids.Contains(pair.Key)))
+                                             !present.Contains(pair.Key) && !ShippedPackages.Ids.Contains(pair.Key),
+                                             store.FileCount(pair.Key)))
             .ToList();
     }
 

@@ -49,7 +49,7 @@ internal static class LinkComposition
         AssetLaunchOptions assets = AssetLaunchOptions.Resolve(arguments, gameRoot);
         var store = new Sys4AssetStore(catalog, gameRoot, assets.LooseRoots.ToArray());
         using LazyModRuntime lua = LuaModRuntime.Lazy();
-        ModLinkBase linkBase = ModLinkBase.ForGame(game.Profile.Id, build.Modding, sys4Ini, catalog, store)
+        ModLinkBase linkBase = ModLinkBase.ForGame(game.Profile, build.Modding, sys4Ini, catalog, store)
             with { Lua = lua, ProfileMode = run.ProfileFile?.ModeName };
         using ModInspection inspection = ModInspection.Inspect(linkBase, run.DataRoot, mods.Select(Path.GetFullPath).ToList(),
                                                                arguments.Contains(ModLaunchOptions.SkipFailedOption), run.Mods);

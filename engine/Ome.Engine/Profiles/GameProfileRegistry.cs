@@ -103,6 +103,7 @@ public sealed partial class GameProfileRegistry
         public SupportDocument? Support { get; init; }
         public TextEntryDocument? TextEntry { get; init; }
         public string[]? InstallerKeys { get; init; }
+        public int? HighestFileNumber { get; init; }
 
         public GameProfileManifest ToManifest()
         {
@@ -123,7 +124,8 @@ public sealed partial class GameProfileRegistry
                 Launcher?.ToArt(),
                 (Support ?? throw new InvalidOperationException("support is required")).ToSupport(),
                 TextEntry?.ToEntry(),
-                InstallerKeys);
+                InstallerKeys,
+                HighestFileNumber);
         }
     }
 
@@ -155,14 +157,16 @@ public sealed partial class GameProfileRegistry
         }
     }
 
-    /// <summary>The <c>support</c> entry: the game's play and modding levels (docs/adding-a-game.md §1).</summary>
+    /// <summary>The <c>support</c> entry: the game's play and modding levels, and the latter's limits
+    /// (docs/adding-a-game.md §1).</summary>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     private sealed class SupportDocument
     {
         public string? Play { get; init; }
         public string? Modding { get; init; }
+        public string[]? Limits { get; init; }
 
-        public GameSupport ToSupport() => GameSupport.Parse(Play, Modding);
+        public GameSupport ToSupport() => GameSupport.Parse(Play, Modding, Limits);
     }
 
     /// <summary>The <c>launcher</c> entry, read strictly (launcher plan §5.13): an unknown key is an error, and

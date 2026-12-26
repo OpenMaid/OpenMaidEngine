@@ -294,7 +294,10 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
     // ---- the saves ----
 
     private SavesAndSettings Saves(string? folder = null)
-        => new(store: new DirectoryNativeDatStore(folder ?? _folder, Identity),
+        => Saves(new DirectoryNativeDatStore(folder ?? _folder, Identity));
+
+    private static SavesAndSettings Saves(INativeDatStore store)
+        => new(store: store,
                saveFileNames: id => id switch { 42 => "SAVEX.DAT", 43 => "SAVE00.DAT", 44 => "../OUT.DAT", _ => null });
 
     [Fact]
@@ -380,6 +383,26 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
         saves = Saves();
         Run(new Scripts(restore), restore, saves: saves);
         Assert.InRange(saves.AccumulatedPlaySeconds, 3661u, 3700u);
+    }
+
+    /// <summary>A save a mod stack is compared for is the one the game goes on from: the one op 0xab read last, once, when op
+    /// 0xad commits it. A menu reads others only to show them.</summary>
+    [Fact]
+    public void TheStoreHearsOfASaveWhenTheGameGoesOnFromIt()
+    {
+        var taken = new List<string>();
+        SavesAndSettings Stamped() => Saves(new SidecarNativeDatStore(new DirectoryNativeDatStore(_folder, Identity), _folder,
+            ".mods.toml", "stack", (save, _) => taken.Add(save), "SAVEX.DAT"));
+        Script save = Assemble("SAVE", (SaveBanks, [G(1), I(42)]), (SaveBanks, [G(1), I(43)]), (Exit, []));
+        Run(new Scripts(save), save, saves: Stamped());
+
+        Script menu = Assemble("MENU", (LoadBanks, [G(1), I(43)]), (LoadBanks, [G(1), I(42)]), (RestorePlaytime, []), (Exit, []));
+        Run(new Scripts(menu), menu, saves: Stamped());
+        Assert.Empty(taken);                                             // the shared save last
+        Script load = Assemble("LOAD", (LoadBanks, [G(1), I(42)]), (LoadBanks, [G(1), I(43)]), (RestorePlaytime, []),
+                               (RestorePlaytime, []), (Exit, []));
+        Run(new Scripts(load), load, saves: Stamped());
+        Assert.Equal(["SAVE00.DAT"], taken);
     }
 
     private static NativeBanks Whole() => new(

@@ -130,7 +130,7 @@ internal static partial class OmpTextCommand
         // Launcher spec §5.9: the engine's link base (the embedded opcode metadata). The Lua runtime is omp check's: a
         // stack whose mods ship Lua links here as it does there, so a content mod's own catalogs can be checked.
         using Ome.Engine.Modding.LazyModRuntime luaRuntime = Ome.Scripting.Lua.LuaModRuntime.Lazy();
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForGame(inputs.GameId, inputs.Build.Modding,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForGame(inputs.Selected.Profile, inputs.Build.Modding,
             InstallFileNames.CatalogPath(baseRoot), baseCatalog, store)
             with { Lua = luaRuntime, ProfileMode = run.ProfileFile?.ModeName };
         ScriptTextCorpus? corpus = stats || !args.Contains("--no-scripts") ? Corpus(inputs) : null;

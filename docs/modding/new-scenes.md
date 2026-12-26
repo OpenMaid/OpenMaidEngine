@@ -18,6 +18,22 @@ with new scripts or new assets gets a catalog of its own, built when the mods li
 - **Packed ids.** The engine addresses record `n` of catalog `s` as `(s << 24) | n`. Write `run NAME` and
   `asset "NAME"` and the linker fills these in, so a mod never hard-codes its own ids.
 
+### Games with one file list
+
+A few old games run on an engine that reads one list of files and no append catalogs. Your game guide says when a game is
+one of them. You write the mod in the same way: `[scripts]`, `[assets]`, `run NAME` and `asset "NAME"`. The link puts it
+together differently:
+
+- **Your files go after the game's own,** in a longer copy of its list, with the data in `APPENDnn.ALF`. The engine
+  addresses a file by its place in that list, its *number*.
+- **The port allocates the numbers** and keeps them in `mods/files.toml`, for as long as the mod is installed: each new
+  file gets the lowest number that no other has. `omp check` prints them.
+- **A file keeps its number by its name.** Here you may reorder `[scripts].names`, or take a name out. A file you rename
+  is a new file.
+- **Nothing runs at boot.** Such a game calls no scripts of an add-on, so the first name in `[scripts].names` is a script
+  like the others, and nothing below about record 0 applies. Have a patch run your script ([patching](patching.md)), or
+  a Lua mod call it ([the Lua guide](lua.md), "Calling a script").
+
 ## Data edits at boot
 
 Record 0, the first name in `[scripts].names`, runs once at boot, after the game's own init scripts fill its data
@@ -125,3 +141,6 @@ scripts:
 
 - do not reorder or remove `[scripts].names` entries; add new ones at the end;
 - do not change the mod's `id`, because that makes it a different mod with a different selector.
+
+In a game with one file list, a save may hold the number of any of your files: a picture's too, in a cell your script
+wrote. Do not rename a file or change the `id`; the order of the names does not matter there.

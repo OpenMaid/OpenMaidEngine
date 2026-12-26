@@ -109,7 +109,7 @@ public sealed class CommandInputs
     /// catalog and the store with the profile's overlays. A toolchain that does not build is its
     /// <see cref="ModLinkBase.ToolchainError"/>, which each compile reports (modding from a release spec §5.3).</summary>
     public ModLinkBase LinkBase(Ome.Engine.Modding.LazyModRuntime lua)
-        => ModLinkBase.ForGame(GameId, Build.Modding, Sys4Ini, Catalog, AssetStore)
+        => ModLinkBase.ForGame(Selected.Profile, Build.Modding, Sys4Ini, Catalog, AssetStore)
             with { Lua = lua, ProfileMode = Run.ProfileFile?.ModeName };
 
     /// <summary>Opens the inputs, printing the resolver's and the selection's warnings to <paramref name="error"/>.

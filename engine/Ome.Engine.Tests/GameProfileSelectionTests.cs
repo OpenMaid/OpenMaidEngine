@@ -64,6 +64,37 @@ public sealed class GameProfileSelectionTests
         Assert.True(kamidori.Matches(KamidoriIdentity));
     }
 
+    /// <summary>What a game's modding level leaves out is what its engine cannot do, and data files where its base mod takes
+    /// none (docs/adding-a-game.md §1): a manifest that says more or less would tell a modder wrong.</summary>
+    [Fact]
+    public void AManifestsLimitsAreItsEnginesAndItsBaseMods()
+    {
+        foreach (GameProfileManifest game in GameProfileRegistry.BuiltIn.Profiles)
+        {
+            IReadOnlyList<string> limits = TestEngine.Of(game.Id).Limits;
+            using Ome.Mods.Packages.ModPackage? baseMod = Ome.Mods.Packages.ShippedPackages.Open($"{game.Id}-base");
+            if (game.Support.Modding == ModdingLevel.BaseMod && baseMod!.Manifest.Accepts.Count == 0)
+                limits = [ModdingLimit.DataFiles, .. limits];
+            Assert.Equal((game.Id, string.Join(", ", limits)), (game.Id, string.Join(", ", game.Support.Limits)));
+        }
+        Assert.Equal(["mod-state", "startup-scripts", "translation"], TestEngine.Of("maidinbunny").Limits);
+        Assert.Empty(TestEngine.Of("bg2").Limits);
+    }
+
+    /// <summary>15 of めいどいんばに～'s scripts run a cell's lower 16 bits, so a script past 65,535 would open another
+    /// (docs/maidinbunny-data-tables.md).</summary>
+    [Fact]
+    public void TheHighestFileNumberIsWhatTheGamesScriptsLeaveOfIt()
+    {
+        Assert.Equal([("maidinbunny", 65535)], GameProfileRegistry.BuiltIn.Profiles.Where(game => game.HighestFileNumber != null)
+            .Select(game => (game.Id, game.HighestFileNumber!.Value)));
+        GameProfileManifest bunny = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
+        foreach (int refused in new[] { 0, 0x1000000 })
+            Assert.Throws<ArgumentException>(() => new GameProfileManifest(bunny.Id, bunny.DisplayTitle, bunny.CatalogIdentities,
+                bunny.ScriptRevisions, bunny.SysGenerationId, bunny.EngineBuildId, bunny.EngineAbiId, bunny.NaturalBootScript, null,
+                bunny.Persistence, highestFileNumber: refused));
+    }
+
     /// <summary>創刻のアテリアル is at P3 and M2 (docs/adding-a-game.md): the engine names its install, reads all
     /// of it, has a handler for every opcode its scripts use and saves; its build is declared from 4.33G; script
     /// mods and text packages work for it, and its data tables are decoded and named. Its base mod is not built
@@ -90,6 +121,9 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(GameSupport.Supported, GameProfileRegistry.BuiltIn.Find("kamidori")!.Support);
         Assert.Throws<InvalidOperationException>(() => GameSupport.Parse("P0", "none"));
         Assert.Throws<InvalidOperationException>(() => GameSupport.Parse("P3", null));
+        Assert.Contains("'sound'; it takes data-files, mod-state,",
+                        Assert.Throws<InvalidOperationException>(() => GameSupport.Parse("P3", "M3", ["sound"])).Message);
+        Assert.Throws<InvalidOperationException>(() => GameSupport.Parse("P3", "M3", ["translation", "mod-state"]));
         // Its saves are on since a native save was read and loaded both ways (2026-11-19).
         Assert.True(arterial.PersistenceWritesEnabled);
         Assert.Null(arterial.Persistence.ReadOnlyReason);

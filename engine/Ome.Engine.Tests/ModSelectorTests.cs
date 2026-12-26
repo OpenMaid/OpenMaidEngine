@@ -115,9 +115,103 @@ public sealed class ModSelectorTests : IDisposable
         store.Save(mods);
 
         Assert.True(NumberStore.ExistsIn(mods));
-        Assert.Equal(NumberStore.FileNames.Order(), Directory.GetFiles(mods).Select(path => Path.GetFileName(path)).Order());
+        // files.toml is only for a game with one longer list.
+        Assert.Equal([NumberStore.SelectorsFile], Directory.GetFiles(mods).Select(path => Path.GetFileName(path)));
         Assert.Equal(store.Selectors, NumberStore.Load(mods).Selectors);
         Assert.Equal("selector a.mod 2\nselector b.mod 1\n", NumberStore.Load(mods).KeyText);
+    }
+
+    /// <summary>A game whose list has 10 files, and whose scripts can use numbers up to <paramref name="highest"/>.</summary>
+    private static GameFileList FileList(int highest = 0xffff, int count = 10) => new("SYS3INI.BIN", [], ["DATA.ALF"], count, highest);
+
+    /// <summary>SYS3 mods design §5.2: a number per file, the lowest free after the game's own, kept whatever the load order
+    /// and whether or not its file is still there.</summary>
+    [Fact]
+    public void AFileKeepsItsNumberAndANewOneGetsTheLowestFree()
+    {
+        var store = new NumberStore();
+        var report = new ModLinkReport();
+        var first = store.AllocateFiles([("b.mod", ["ROOM.BIN", "ROOM.AGF"]), ("a.mod", ["HAT.BIN"])], FileList(), report);
+        Assert.Equal((10, 11, 12), (first["b.mod"]["ROOM.BIN"], first["b.mod"]["ROOM.AGF"], first["a.mod"]["HAT.BIN"]));
+
+        // The next version of b.mod drops a file and adds one, and a.mod is first now.
+        var second = store.AllocateFiles([("a.mod", ["HAT.BIN"]), ("b.mod", ["room.bin", "NEW.BIN"])], FileList(), report);
+        Assert.Equal((12, 10, 13), (second["a.mod"]["HAT.BIN"], second["b.mod"]["ROOM.BIN"], second["b.mod"]["NEW.BIN"]));
+        Assert.Equal(3, store.FileCount("b.mod"));    // ROOM.AGF's stays its own
+        Assert.Empty(report.Lines);
+
+        NumberStore reread = NumberStore.ParseFiles(store.FilesToml());
+        Assert.Equal(store.KeyText, reread.KeyText);
+        Assert.Equal("file a.mod HAT.BIN 12\nfile b.mod NEW.BIN 13\nfile b.mod ROOM.AGF 11\nfile b.mod ROOM.BIN 10\n", store.KeyText);
+        Assert.True(reread.Release("b.mod"));
+        Assert.Equal(10, reread.AllocateFiles([("c.mod", ["C.BIN"])], FileList(), report)["c.mod"]["C.BIN"]);
+        Assert.False(reread.Release("b.mod"));
+    }
+
+    [Fact]
+    public void ANumberTheGameHasOrCannotUseIsAnErrorThatNamesTheWayOut()
+    {
+        var store = new NumberStore();
+        var report = new ModLinkReport();
+        Assert.Equal(["full"], store.AllocateFiles([("full", ["A.BIN", "B.BIN"]), ("late", ["C.BIN", "D.BIN"])],
+                                                   FileList(highest: 12), report).Keys);
+        ModReportLine none = Assert.Single(report.Lines);
+        Assert.Equal(["late"], none.Mods);
+        Assert.Contains("no number is left for its D.BIN: the game's list has 10 files, the highest number its scripts can use is 12", none.Message);
+        Assert.Contains("--forget-mod", none.Message);
+
+        string Problem(GameFileList list)
+        {
+            var problems = new ModLinkReport();
+            Assert.Empty(store.Clone().AllocateFiles([("full", ["A.BIN", "B.BIN"])], list, problems));
+            return Assert.Single(problems.Lines).Message;
+        }
+        Assert.Contains("its A.BIN has number 10 (mods/files.toml), which the install's own SYS3INI.BIN now uses (11 files)", Problem(FileList(count: 11)));
+        Assert.Contains("its B.BIN has number 11 (mods/files.toml), and the highest this game's scripts can use is 10", Problem(FileList(highest: 10)));
+    }
+
+    [Theory]
+    [InlineData("[files.\"a\"]\n\"A.BIN\" = 0\n", "must be an integer 1..16777215")]
+    [InlineData("[files.\"a\"]\n\"A.BIN\" = 9\n[files.\"b\"]\n\"B.BIN\" = 9\n", "number 9 is given to both a:A.BIN and b:B.BIN")]
+    [InlineData("[files.\"a\"]\n\"A.BIN\" = 9\n\"a.bin\" = 10\n", "has a.bin twice")]
+    [InlineData("[files]\na = 1\n", "table for each mod")]
+    [InlineData("other = 1\n", "table for each mod")]
+    public void MalformedFileNumbersAreRejected(string text, string reason)
+        => Assert.Contains(reason, Assert.Throws<InvalidDataException>(() => NumberStore.ParseFiles(text)).Message);
+
+    [Fact]
+    public void TheNumbersOfTwoProfilesMergeUnlessTheyClash()
+    {
+        const string alpha = "[files.\"alpha\"]\n\"A.BIN\" = 10\n";
+        NumberStore first = NumberStore.ParseFiles(alpha + "\"B.BIN\" = 11\n");
+        var clashes = new List<string>();
+        NumberStore merged = NumberStore.Merge(first, NumberStore.ParseFiles(alpha + "\"C.BIN\" = 13\n[files.\"beta\"]\n\"A.BIN\" = 12\n"), clashes)!;
+        Assert.Empty(clashes);
+        Assert.Equal("file alpha A.BIN 10\nfile alpha B.BIN 11\nfile alpha C.BIN 13\nfile beta A.BIN 12\n", merged.KeyText);
+        Assert.Equal(2, first.FileCount("alpha"));    // the inputs stay as they were
+
+        Assert.Null(NumberStore.Merge(first, NumberStore.ParseFiles(
+            "[files.\"alpha\"]\n\"a.bin\" = 12\n[files.\"beta\"]\n\"X.BIN\" = 11\n"), clashes));
+        Assert.Equal(["alpha's a.bin has number 10 in one and 12 in the other",
+                      "number 11 is alpha's B.BIN in one and beta's X.BIN in the other"], clashes);
+    }
+
+    [Fact]
+    public void FileNumbersAreKeptBesideTheSelectors()
+    {
+        string mods = Path.Combine(_root, "mods");
+        var store = new NumberStore();
+        store.AllocateSelectors(["a.mod"], new HashSet<int>(), new ModLinkReport());
+        store.AllocateFiles([("a.mod", ["HAT.BIN"])], FileList(), new ModLinkReport());
+        store.Save(mods);
+        Assert.Equal(NumberStore.FileNames.Order(), Directory.GetFiles(mods).Select(path => Path.GetFileName(path)).Order());
+        NumberStore reread = NumberStore.Load(mods);
+        Assert.Equal("selector a.mod 1\nfile a.mod HAT.BIN 10\n", reread.KeyText);
+
+        // The last one released leaves the file, empty: a numbered store never goes back to being without one.
+        reread.Release("a.mod");
+        reread.Save(mods);
+        Assert.Equal("", NumberStore.Load(mods).KeyText);
     }
 
     // ------------------------------------------------------------------------------------------- the numbers of a link
@@ -161,7 +255,7 @@ public sealed class ModSelectorTests : IDisposable
         NewFileNumbers numbers = NewFileNumbers.Allocate([ScriptMod("example.x")], new NumberStore(), SyntheticBase(),
                                                          new ModLinkReport());
 
-        Assert.Equal("'example.y:AUTO' names a mod that has no append catalog in this stack",
+        Assert.Equal("'example.y:AUTO' names a mod that has no new files in this stack",
                      Assert.Throws<InvalidDataException>(() => numbers.Of("example.y:AUTO")).Message);
         Assert.Equal("'example.x:GONE': example.x has no script or asset GONE",
                      Assert.Throws<InvalidDataException>(() => numbers.Of("example.x:GONE")).Message);

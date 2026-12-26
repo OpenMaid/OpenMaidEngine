@@ -1252,6 +1252,13 @@ at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the s
 - the settings are `REGROOTPATH`, `GAMEVERSION`, `SCREENWARNING`, `BITWARNING`, `NOSETMUSIC`, `CHECKVOLUME` (the disc's
   volume name), `CHECKFILENAME`, `COPYRIGHT`, `MENU_SAVE`, `MENU_MESWINA` and `MENU_RCLICK`.
 
+**A longer list.** The archive count, the record count and the music list's size come before what they count, so a list is
+made longer by adding an archive name after the last, records after the last, and the two counts. Nothing else in the file
+moves with it but the three sizes at `+0x12c`. AGE 0.87D loads such a list (`engine-re.md`, "ARCGameEngine 0.87D").
+`Sys4LongerListWriter` writes one: a mod's record is `$n$NAME`, its archive `APPENDnn.ALF`, and a number that no file has is a
+record `@` at offset `0xffffffff`. Every installed list of either generation has the expanded size twice, at `+0x12c` and
+`+0x130`.
+
 **The script header** has the length field that SYS4's F6 is (`+0x20`), and it differs between the two games:
 
 | Field at `+0x20` | Header | Tables | Seen in |

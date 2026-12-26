@@ -73,6 +73,8 @@ internal static class SyntheticCatalog
         Encoding.GetEncoding(932).GetBytes(title).CopyTo(catalog, 8);
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x12c, 4),
                                                   checked((uint)expanded.Length));
+        BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x130, 4),   // the installed lists have the size twice
+                                                  checked((uint)expanded.Length));
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x134, 4),
                                                   checked((uint)packed.Length));
         packed.CopyTo(catalog, 0x138);

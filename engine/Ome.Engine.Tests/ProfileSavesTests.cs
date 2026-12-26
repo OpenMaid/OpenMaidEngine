@@ -257,6 +257,36 @@ public sealed class ProfileSavesTests : IDisposable
         Assert.False(File.Exists(Path.Combine(target, "OTHER.DAT")));
         Directory.Delete(install, recursive: true);
         Assert.False(ProfileSaves.HasAny(install));
+
+        // A save's stamp moves with it, and a replaced save leaves none beside the new one.
+        string modded = Profile("modded", ("SAVEA.DAT", "S3SD modded"), ("SAVEA.mods.toml", "stamp"), ("other.toml", "mine"));
+        Assert.Equal(["SAVEA.DAT"], ProfileSaves.CopyIn(target, bare, SaveSource.FromProfile(modded, bare), false, true).Copied);
+        Assert.Equal(("S3SD modded", "stamp"), (File.ReadAllText(Path.Combine(target, "SAVEA.DAT")),
+                                                File.ReadAllText(Path.Combine(target, "SAVEA.mods.toml"))));
+        Assert.False(File.Exists(Path.Combine(target, "other.toml")));
+        string plain = Profile("plain", ("SAVEA.DAT", "S3SD plain"));
+        ProfileSaves.CopyIn(target, bare, SaveSource.FromProfile(plain, bare), withSettings: false, replace: true);
+        Assert.False(File.Exists(Path.Combine(target, "SAVEA.mods.toml")));
+    }
+
+    /// <summary>For a game with one longer list the numbers of the mods' files go with the saves, as its selectors do
+    /// (SYS3 mods design §5.2).</summary>
+    [Fact]
+    public void AgreeingFileNumbersMergeAndClashingOnesAreRefused()
+    {
+        Sys4StartupSettings bare = Sys4StartupSettings.FromPairs([]).Of(SysGeneration.Sys3);
+        (string, string)[] Numbers(string mod, string file, int number) =>
+        [
+            ("SAVE" + file[0] + ".DAT", "S3SD"), ("mods/files.toml", $"[files.\"{mod}\"]\n\"{file}\" = {number}\n"),
+        ];
+        string target = Profile("target", Numbers("alpha", "A.BIN", 3150));
+        ProfileSaves.CopyIn(target, bare, SaveSource.FromProfile(Profile("agrees", Numbers("alpha", "B.BIN", 3151)), bare), false, false);
+        Assert.Equal("file alpha A.BIN 3150\nfile alpha B.BIN 3151\n", NumberStore.Load(Path.Combine(target, "mods")).KeyText);
+
+        var refused = Assert.Throws<SaveCopyRefusedException>(() => ProfileSaves.CopyIn(
+            target, bare, SaveSource.FromProfile(Profile("clashes", Numbers("beta", "C.BIN", 3150)), bare), false, false));
+        Assert.Contains("number 3150 is alpha's A.BIN in one and beta's C.BIN in the other", refused.Message);
+        Assert.False(File.Exists(Path.Combine(target, "SAVEC.DAT")));
     }
 
     [Fact]

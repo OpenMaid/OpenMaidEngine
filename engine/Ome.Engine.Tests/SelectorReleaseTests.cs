@@ -38,6 +38,13 @@ public sealed class SelectorReleaseTests : IDisposable
         Assert.False(Assert.Single(SelectorRelease.Release(root, ["example.c"])).Held);
         Assert.Equal(written.AddHours(-1), File.GetLastWriteTimeUtc(StoreFile(root)));
 
+        // For a game with one longer list, the numbers of the mod's files go with its selector.
+        File.WriteAllText(Path.Combine(SelectorRelease.FolderFor(root), NumberStore.FilesFile),
+                          "[files.\"example.b\"]\n\"A.BIN\" = 3150\n\"B.BIN\" = 3151\n[files.\"example.d\"]\n\"D.BIN\" = 3152\n");
+        ReleasedSelector released = Assert.Single(SelectorRelease.Release(root, ["example.b"]));
+        Assert.Equal((3, 2, "its selector and the numbers of 2 files"), (released.Selector, released.Files, released.What));
+        Assert.Equal(["example.d"], SelectorRelease.Held(root).Files.Keys);
+
         // A root with no selectors gains no file.
         string empty = Path.Combine(_root, "empty");
         Assert.False(Assert.Single(SelectorRelease.Release(empty, ["example.a"])).Held);

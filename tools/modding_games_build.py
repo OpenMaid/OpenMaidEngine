@@ -82,11 +82,22 @@ PLAY_LEVELS = {"P1": "recognized", "P2": "boots", "P3": "complete", "P4": "verif
 MODDING_LEVELS = {"none": "none", "M1": "scripts", "M2": "data", "M3": "base mod"}
 
 
+# What a modding level leaves out in a game whose engine or tables have no way to it (ModdingLimit in GameSupport.cs), in
+# a modder's words.
+LIMITS = {"data-files": "data files", "mod-state": "Lua state kept with a save", "new-files": "new files",
+          "startup-scripts": "scripts that run when the game starts", "translation": "text packages for the game's text"}
+
+
 def support(data: dict) -> tuple[str, str]:
-    """The manifest's play and modding levels (docs/adding-a-game.md, section 1), each with its name."""
+    """The manifest's play and modding levels (docs/adding-a-game.md, section 1), each with its name, and the limits of the
+    modding level in words."""
     levels = data["support"]
     play, modding = levels["play"], levels["modding"]
-    return f"{play} ({PLAY_LEVELS[play]})", modding if modding == "none" else f"{modding} ({MODDING_LEVELS[modding]})"
+    limits = [LIMITS[limit] for limit in levels.get("limits", [])]
+    named = modding if modding == "none" else f"{modding} ({MODDING_LEVELS[modding]})"
+    if limits and modding != "none":
+        named += ", without " + " or ".join(filter(None, [", ".join(limits[:-1]), limits[-1]]))
+    return f"{play} ({PLAY_LEVELS[play]})", named
 
 
 def identity(profile_id: str) -> list[str]:

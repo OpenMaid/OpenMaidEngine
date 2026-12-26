@@ -28,8 +28,8 @@ public sealed partial class SavesAndSettings
     }
 
     /// <summary>Op 0xab: save <paramref name="resourceId"/>'s banks in place of the live ones, and its playtime pending
-    /// until op 0xad. 0 when loaded, 1 when there is no such file, 6 when it cannot be read as this game's save, which
-    /// changes nothing.</summary>
+    /// until op 0xad, which also tells the store that the game goes on from it. 0 when loaded, 1 when there is no such file,
+    /// 6 when it cannot be read as this game's save, which changes nothing.</summary>
     public int LoadBanks(long resourceId, ScriptMemory memory)
     {
         if (_store is not { Identity.BankDimensions: { } dimensions } store || SaveFileName(resourceId) is not { } name)
@@ -39,6 +39,7 @@ public sealed partial class SavesAndSettings
             if (store.LoadNamed(name) is not { } document) return 1;
             memory.ReadBanks(NativeBanksSaveCodec.Decode(document.Payload, dimensions));
             _scene.PendingPlaySeconds = document.Metadata.AccumulatedPlaySeconds;
+            _scene.PendingNamedSave = name;
             return 0;
         }
         catch (Exception error) when (error is InvalidDataException or EndOfStreamException) { return 6; }

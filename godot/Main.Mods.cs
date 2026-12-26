@@ -51,7 +51,7 @@ public partial class Main
         // Launcher spec §5.9: the link base Ome.Cli's omp commands and the launcher build too.
         // Modding from a release spec §5.3: the toolchain is the shipped base mod's; one that does not build is reported
         // by each compile that needs it, not here.
-        ModLinkBase shared = ModLinkBase.ForGame(selected.Profile.Id, EngineBuilds.ForProfile(selected.Profile).Modding,
+        ModLinkBase shared = ModLinkBase.ForGame(selected.Profile, EngineBuilds.ForProfile(selected.Profile).Modding,
                                                  sys4IniPath, catalog, baseStore);
         // The Lua runtime checks each lua/ file; it is created only when a mod ships Lua (Lua scripting spec §14.2).
         // Launcher spec §5.3: this machine's value joins every cache key, so an entry another machine wrote is not used.
@@ -94,15 +94,15 @@ public partial class Main
         return true;
     }
 
-    /// <summary>Wraps the numbered-save store so each save carries the stack stamp, which each load compares, and the
-    /// mods' state, whose text the scripting native gives at each save (Lua scripting spec §11).</summary>
+    /// <summary>Wraps the save store so each save of a player's place carries the stack stamp, which each load compares,
+    /// and the mods' state, whose text the scripting native gives at each save (Lua scripting spec §11).</summary>
     private INativeDatStore StampSaves(INativeDatStore inner, ResolvedGamePersistence persistence)
     {
         ModSaveStamp? current = _modLayer == null ? null : ModSaveStamp.Of(_modLayer);
-        string saves = persistence.NativePaths.SaveDirectory;
+        string saves = persistence.NativePaths.SaveDirectory, sharedSave = _selectedProfile.Profile.Persistence.SharedSave;
         var stamped = new SidecarNativeDatStore(inner, saves, ModSaveStamp.Suffix,
-            current?.ToToml(), (slot, text) => CheckSaveStamp(slot, text, current, persistence.DiagnosticsDirectory));
-        return new SidecarNativeDatStore(stamped, saves, Scripting.StateFileSuffix, currentSidecar: null);
+            current?.ToToml(), (save, text) => CheckSaveStamp(save, text, current, persistence.DiagnosticsDirectory), sharedSave);
+        return new SidecarNativeDatStore(stamped, saves, Scripting.StateFileSuffix, currentSidecar: null, sharedSave: sharedSave);
     }
 
     /// <summary>The mod ids the stamp beside a loaded save names, for the scripting native's missing-state report.</summary>
@@ -111,14 +111,14 @@ public partial class Main
             ? ModSaveStamp.TryParse(text)?.Mods.Select(mod => mod.Id).ToArray()
             : null;
 
-    private static void CheckSaveStamp(int slot, string? text, ModSaveStamp? current, string diagnosticsDirectory)
+    private static void CheckSaveStamp(string save, string? text, ModSaveStamp? current, string diagnosticsDirectory)
     {
         ModSaveStamp? saved = text == null ? null : ModSaveStamp.TryParse(text);
         IReadOnlyList<string> differences = text != null && saved == null
             ? ["its mod stamp is unreadable"]
             : ModSaveStamp.Compare(saved, current);
         if (differences.Count == 0) return;
-        string message = $"save slot {slot} was made with a different mod stack: {string.Join("; ", differences)}";
+        string message = $"{save} was made with a different mod stack: {string.Join("; ", differences)}";
         GD.PushWarning($"[mods] {message}");
         try
         {
