@@ -19,6 +19,7 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x259, and 0xb3 of AGE 3.37C, whose records have no second field to clear
     private StepResult OpScriptEntry(Instruction ins, int pc)
     {
         Gfx.ClearSurfaceReloadPolicies();
@@ -31,6 +32,16 @@ public sealed partial class VirtualMachine
         var a = ins.Args;
         if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         Gfx.SetSurfacePersistenceFlags(unchecked((int)Read(a[0])), Read(a[1]));
+        return StepResult.Next;
+    }
+
+    // 0xb2 (slot)(flag): op 0x258's bit 0 by itself, in the build whose surfaces are pictures. Its handler tests nothing.
+    private StepResult OpSetSurfaceReload(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int slots = _rules.Gfx.Pictures?.SurfaceCount ?? GfxState.SurfaceRecordCount;
+        if (IndexRefused(ins, "surface slot", Read(a[0]), slots, IndexTest.Unchecked) is { } refused) return refused;
+        Gfx.SetSurfacePersistenceFlags(unchecked((int)Read(a[0])), Read(a[1]) & 1);
         return StepResult.Next;
     }
 

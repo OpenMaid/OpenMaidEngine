@@ -462,12 +462,29 @@ public sealed partial class GfxState
 
         NumericGlyphStyle style = _scene.NumericGlyphStyles[styleIndex];
         EraseRange(baseHandle, digitCapacity);
+        int handleOffset = 0;
+        foreach ((int srcX, int drawX) in DecimalGlyphCells(style, value, x, digitCapacity, flags))
+            BindDraw(baseHandle + handleOffset++, style.SurfaceSlot, srcX, style.AtlasY, style.DigitWidth,
+                     style.DigitHeight, drawX, y);
+        return true;
+    }
+
+    /// <summary>The style ops 0x13a and 0x2da registered at an index, or null.</summary>
+    public NumericGlyphStyle? RegisteredNumericGlyphStyle(int styleIndex)
+        => (uint)styleIndex < (uint)_scene.NumericGlyphStyles.Length && _scene.NumericGlyphStyles[styleIndex].Registered
+            ? _scene.NumericGlyphStyles[styleIndex] : null;
+
+    /// <summary>The digits ops 0x13b and 0x23b draw of a value, the last first: where each lies in the style's surface and
+    /// where it goes. Flag 1 pads with zeros, 2 centres the digits in the field and 4 puts them at its left; without
+    /// either they end at its right.</summary>
+    public static IEnumerable<(int SourceX, int DrawX)> DecimalGlyphCells(NumericGlyphStyle style, int value, int x,
+                                                                          int digitCapacity, int flags)
+    {
         int sourceCellAdvance = unchecked(style.DigitWidth + style.SourceCellSpacing);
         int destinationCellAdvance =
             unchecked(style.DigitWidth + style.DestinationCellSpacing);
 
         int remaining = value;
-        int handleOffset = 0;
         int digitCount = 1;
         for (int n = remaining / 10; n != 0; n /= 10) digitCount++;
 
@@ -495,16 +512,9 @@ public sealed partial class GfxState
                 drawX = unchecked(x + destinationCellAdvance * slot);
             }
 
-            if (draw)
-            {
-                int srcX = unchecked(style.AtlasX + digit * sourceCellAdvance);
-                BindDraw(baseHandle + handleOffset, style.SurfaceSlot,
-                         srcX, style.AtlasY, style.DigitWidth, style.DigitHeight, drawX, y);
-                handleOffset++;
-            }
+            if (draw) yield return (unchecked(style.AtlasX + digit * sourceCellAdvance), drawX);
             remaining /= 10;
         }
-        return true;
     }
 
     private void InsertOrderedHandle(long handle)

@@ -275,6 +275,18 @@ The first result is the native direct-history redraw direction/state (-1, 0, or 
 
 An empty string draws nothing. The worker has no surface test of its own: its rasterizers size the slot first (gfx_surface_get_size), so an empty slot draws nothing and one outside 0..999 draws nothing with the trace 関数：GetTextureSize エラー：不正なtexture %d, unlike draw-string, which reads the surface table unchecked. Surface 0 becomes surface 30 with a dirty-rectangle report when the draw-mode-0 backend's +0x1f7c is set and its +0x1f88 is 1; only that backend's setup and the screen-mode switch write them, Verita read 0 and 0 at its first field under DrawMode 1, and the port never redirects (docs/engine-re.md, Op 0x89, a string drawn as the ADV text is).
 
+### 0x8a `draw-adv-integer` (u0041B330, argc 6)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (surface_slot)(x)(y)(value)(field_width)(flags) - draw an integer into a surface with the ADV font, as op 0x89 draws a string.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x8a`; scope=SYS3288 handler and all 237 sites. op_0x8a_handler@0x416470 builds the text on the stack, places it by the primary LOGFONT height (ctx+0x1449c), widens it with 0x4124a0 unless flag 0x10000 is set, and draws it with 0x439640, as op 0x89's handler 0x416420 does.
+
+The digits and their place are op 0x205's: flag 1 pads with zeros, 2 centres, 4 puts them at the left, 8 shows a plus, 0x10 and 0x20 a sign for zero, and 0x10000 uses half-width characters. Full-width ones have no plus and no number sign: both show as a question mark.
+
 ### 0x8b `set-text-line-spacing` (u0041B3D0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), bg2 (SYS3288), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -3356,6 +3368,29 @@ The handler sets run-state 8, arms the interval timer with operand 3 and begins 
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x80`; scope=Himegari SYS4422. Ghidra /v2: op_0x80_select_adv_current_layout@0x41ed40 writes operand 1 to EngineCtx+0x14e08 (adv_current_layout_slot, text_manager+0x4c8). Every layout worker that takes slot 0 resolves it through that field (adv_text_layout_define, adv_text_layout_reset, adv_text_set_cursor, adv_text_build_glyph_records, adv_text_publish_layout and the rest), and only this op and adv_text_manager_initialize write it (2026-11-17 scan of both images): defining or resetting a layout does not select it. op_0x1d9_handler@0x420a30 writes layout+0x70 of its slot, or of this layout when its slot is zero. MENU-family scripts select working layouts 7/8/9 on entry and restore 1 during teardown; Kamidori CONFIG2/CONFIG4 select 7 and draw text with slot 0 into it. Reset (2026-11-13): scene_context_init_reset@0x40b3b0 calls adv_text_manager_initialize@0x456800 with ECX = the text manager at ctx+0x14940, which writes +0x4c8 (ctx+0x14e08) = 1; SYS4433 text_manager_initialize@0x458c10 (ECX = ctx+0x14938) writes +0x4cc (ctx+0x14e04, which SYS4433 op_0x80@0x41ce60 writes) = 1. Construction runs the same reset, so the slot is 1 at boot and after op 0x9.
 
+### 0xb2 `set-surface-reload` (u0041C590, argc 2)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (surface_slot)(flag) - whether loading a numbered save brings the slot's picture back from its resource.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xb2`; scope=SYS3288 handler and all 870 sites. op_0xb2_handler@0x4177e0 stores operand 2 at ctx+0x3c9c and ctx+0x414c, 12 bytes a slot (graphics object ctx+0x1c38, +0x2064 and +0x2514), with no test of the slot. A picture's load (0x4087c0) writes the dword before it, and the drawing methods of 0x451c20's class the one after.
+
+AGE 3.37C keeps a record of three dwords for each of its hundred surfaces: the resource id a load gave it, this flag, and whether something was drawn into it since. The op writes the flag into the live table and into the page's copy that op 0x71 makes and a save holds. SYS4 has it as 0x258, whose bit 0 is this flag. A create, a load or a release leaves the flag alone. Every script passes 1.
+
+### 0xb3 `clear-surface-reloads` (u004154B0, argc 0)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** Clears the flag of op 0xb2 for every surface, in both tables. SYSTEM3 and each scene begin with it.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xb3`; scope=SYS3288 handler and all 147 sites. op_0xb3_handler@0x4105a0 zeroes the second dword of all 100 records of both tables.
+
+SYS4 has it as 0x259.
+
 ### 0x131 `get-message-window-alpha` (get-message-window-alpha, argc 1)
 - **observed by:** arterial (SYS4438), bg0 (SYS4415), bg2 (SYS3288), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`
@@ -3380,6 +3415,18 @@ Port status (2026-11-03): the text native (TextManager) seeds the value from SYS
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x13a`; scope=Himegari SYS4422. Ghidra /v2: op_0x13a_register_numeric_glyph_style@0x421ab0 writes operands 2..6 to EngineCtx+0x55180+style_index*0x14 after enforcing style_index<11. scene_context_init_reset@0x40b560 clears 200 bytes at +0x55180, exactly ten records; record 10 therefore overlaps ret_stack_a at +0x55248. Corpus: 74 sites in 24 scripts; all literal style registrations are 0..9.
 
 SYS4422 stores the five-dword definition at EngineCtx+0x55180+style_index*0x14. SYS4433 stores the same five fields in a seven-dword record at EngineCtx+0x5940c+style_index*0x1c and clears the two cell-spacing fields to zero; opcode 0x2da is its extended writer for all seven fields. Opcode 0x23b consumes the selected revision's record to turn an integer into retained draw objects, one atlas cell per decimal digit. SYS4422 scene reset clears only ten physical records (200 bytes, indices 0..9); the admitted index 10 begins at EngineCtx+0x55248 and aliases the return-stack table. Himegari's literal registrations use only 0..9. The port keeps the ten records: style 10 halts the run, and a larger style is traced as CGNumberの引数が不正です． and skipped (2026-11-17). The same reset first zeroes the return-stack table (+0x55248, 0xa0 bytes), so after a reset all eleven records are zero; SYS4433 likewise zeroes 0x118 bytes at +0x5940c and 0xa0 bytes at +0x59524 (scene_context_init_reset_sys4433@0x40c2b0). The port clears its ten at op 0x9 (2026-11-13).
+
+### 0x13b `draw-number-pictures` (u0041F440, argc 7)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (style)(value)(surface_slot)(x)(y)(field_width)(flags) - copy a number's digits from the pictures of a style of op 0x13a into a surface.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x13b`; scope=SYS3288 handler and all 102 sites. op_0x13b_handler@0x41a770 walks the digits from the last and copies each with the graphics object's method +0x10 (0x451980), the style at (style*5+0xb973)*4 of the context. A bad style leaves a trace and draws nothing.
+
+The digits and their places are op 0x23b's: flag 1 pads with zeros, 2 centres and 4 puts them at the left. Flag 0x10000 copies the key colour's pixels too. A style whose surface is 0 counts as one that was never set.
 
 ### 0x141 `set-message-window-alpha` (set-message-window-alpha, argc 1)
 - **observed by:** arterial (SYS4438), bg0 (SYS4415), bg2 (SYS3288), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), verita (SYS4424)
@@ -6036,15 +6083,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x84`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x8a `u0041B330` (u0041B330, argc 6)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x8a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0xaf `u00415480` (u00415480, argc 0)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -6068,23 +6106,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xb1`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xb2 `u0041C590` (u0041C590, argc 2)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xb2`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xb3 `u004154B0` (u004154B0, argc 0)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xb3`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0xc9 `u00415770` (u00415770, argc 0)
 - **observed by:** none in recorded corpora
@@ -6133,15 +6154,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xfc`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x13b `u0041F440` (u0041F440, argc 7)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x13b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x13c `u0041F7E0` (u0041F7E0, argc 1)
 - **observed by:** bg2 (SYS3288)

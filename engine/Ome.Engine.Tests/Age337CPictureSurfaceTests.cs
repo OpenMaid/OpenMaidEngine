@@ -15,7 +15,7 @@ public class Age337CPictureSurfaceTests
     private const int Exit = 0x2, Load = 0xa, Stretch = 0xb, Create = 0xd, Copy = 0x11,
                       Query = 0x13, ReleaseScene = 0x14, SetClip = 0x15, SetKey = 0x16, BlendColour = 0x1e, BlendTwo = 0x1f,
                       Fill = 0x20, FromBlack = 0x21, Wiped = 0x26, Staggered = 0x28, Scale = 0x32, Grey = 0x33, Add = 0x34,
-                      Mosaic = 0x35;
+                      Mosaic = 0x35, Reload = 0xb2, ClearReloads = 0xb3, NumberStyle = 0x13a, Number = 0x13b;
     private const int Key = 0x00ff00, Red = 0xff0000, Blue = 0x0000ff, White = 0xffffff;
     private const int Width = 8, Height = 6;
 
@@ -353,4 +353,64 @@ public class Age337CPictureSurfaceTests
             waits.PulseFrame();
         }
     }
+
+    // ---- ops 0x13a and 0x13b: numbers of pictures ----
+
+    // The ten digits as columns of a pixel, digit n in the colour n + 1, but for the 3 in the key colour.
+    private static readonly (int, Operand[])[] Digits =
+    [
+        Op(Create, 12, 10, 1, 0),
+        .. Enumerable.Range(0, 10).Select(n => Op(Fill, 12, n, 0, 1, 1, n == 3 ? Key : n + 1)),
+        Op(NumberStyle, 2, 12, 0, 0, 1, 1),
+    ];
+
+    [Theory]
+    [InlineData(205, 0, new[] { 0, 0, 0, 3, 1, 6, 0, 0 })]
+    [InlineData(205, 1, new[] { 0, 1, 1, 3, 1, 6, 0, 0 })]             // padded with zeros
+    [InlineData(205, 2, new[] { 0, 0, 3, 1, 6, 0, 0, 0 })]             // in the middle
+    [InlineData(205, 4, new[] { 0, 3, 1, 6, 0, 0, 0, 0 })]             // at the left
+    [InlineData(0, 0, new[] { 0, 0, 0, 0, 0, 1, 0, 0 })]
+    [InlineData(234, 0, new[] { 0, 0, 0, 3, 0, 5, 0, 0 })]             // the 3 is in the key colour
+    [InlineData(234, 0x10000, new[] { 0, 0, 0, 3, Key, 5, 0, 0 })]
+    public void ANumbersDigitsAreCopiedFromTheStylesPicture(int value, int flags, int[] row)
+    {
+        Graphics graphics = Screen();
+        var (_, host) = Run(graphics, [.. Digits, Op(Number, 2, value, 1, 1, 2, 5, flags)]);
+        Assert.Empty(host.Warnings);
+        Assert.Equal(row, Row(graphics, 1, 2));
+    }
+
+    [Fact]
+    public void ANumberInAStyleThatWasNeverSetIsTraced()
+    {
+        // AGE tells an unset style by its surface, 0, so one whose digits lie on the screen counts as unset too.
+        Graphics graphics = Screen();
+        var (_, host) = Run(graphics, [.. Digits, Op(NumberStyle, 4, 0, 0, 0, 1, 1),
+                                       Op(Number, 3, 1, 1, 0, 0, 1, 0), Op(Number, 4, 1, 1, 0, 0, 1, 0)]);
+        Assert.Equal(2, host.Warnings.Count);
+        Assert.All(host.Warnings, warning => Assert.Contains("CGNumberの引数が不正です．", warning));
+        Assert.Equal(new int[Width], Row(graphics, 1, 0));
+    }
+
+    // ---- ops 0xb2 and 0xb3: which pictures a loaded save brings back ----
+
+    [Fact]
+    public void ASurfacesReloadFlagLastsUntilTheNextSceneClearsIt()
+    {
+        Graphics graphics = Screen();
+        Run(graphics, Op(Reload, 60, 1), Op(Reload, 61, 1), Op(Create, 60, 4, 4, 0), Op(Reload, 61, 0));
+        Assert.Equal([60], Reloaded(graphics));
+        // Both tables have it at once: the live one, and the copy op 0x71 makes for a save.
+        Assert.Equal((1, 0), (SavedReload(graphics, 60), SavedReload(graphics, 61)));
+
+        Run(graphics, Op(ClearReloads));
+        Assert.Empty(Reloaded(graphics));
+        Assert.Equal(0, SavedReload(graphics, 60));
+    }
+
+    private static int[] Reloaded(Graphics graphics)
+        => [.. graphics.State.CapturePersistenceSnapshot().Surfaces.Where(surface => surface.ReloadOnRestore).Select(surface => surface.Slot)];
+
+    private static int SavedReload(Graphics graphics, int slot)
+        => BitConverter.ToInt32(graphics.State.CaptureNativeSurfaceRecords(), slot * 20 + 8);
 }

@@ -16,7 +16,7 @@ public class Age337CTextTests
     private const int Exit = 0x2, Return = 0x5, Copy = 0x11, Fill = 0x20, Create = 0xd, Mov = 0x55,
                       Show = 0x6e, EndLine = 0x6f, Define = 0x70, Reset = 0x71, Wait = 0x72, Indicator = 0x73, Delay = 0x74,
                       Size = 0x75, Colour = 0x76, EffectColour = 0x77, Mode = 0x78, ResetCursor = 0x79, Cursor = 0x7a,
-                      Handlers = 0x7b, EndHandler = 0x7c, Redraw = 0x82, Hotspot = 0x90, ArmHotspots = 0x94,
+                      Handlers = 0x7b, EndHandler = 0x7c, Redraw = 0x82, Integer = 0x8a, Hotspot = 0x90, ArmHotspots = 0x94,
                       EffectOffset = 0x1a4;
     private const int Key = 0x00ff00, Red = 0xff0000, Blue = 0x0000ff, White = 0xffffff, Grey = 0x505050,
                       Ground = 0x102030, Window = 0x304050;
@@ -222,6 +222,28 @@ public class Age337CTextTests
     {
         Player played = Play(new Player(), ["あいう"], Op(Delay, 10), Text(0));
         Assert.Equal(["...", "...", "#..", "##.", "###"], played.Reveal);
+    }
+
+    // ---- op 0x8a ----
+
+    [Theory]
+    [InlineData(0x10001, "##########")]                                // half-width, "00042"
+    [InlineData(0x10000, "......####")]                                // "42" at the right of five cells of 2 pixels
+    [InlineData(0x10002, "...####...")]                                // in their middle
+    [InlineData(0x10004, "####......")]
+    public void AnIntegerIsDrawnInItsField(int flags, string row)
+    {
+        Player played = Play(new Player(), [], Op(Integer, 0, 2, 0, 42, 5, flags));
+        Assert.Equal(row, string.Concat(Enumerable.Range(2, 10).Select(x => played.Screen(x, 0) == Ground ? '.' : '#')));
+        Assert.Empty(played.Warnings);
+    }
+
+    [Fact]
+    public void AFullWidthIntegerTakesTheFontsWholeSize()
+    {
+        Player played = Play(new Player(), [], Op(Integer, 0, 2, 0, 42, 3, 0));
+        Assert.Equal((Ground, Red, Red, Ground),
+                     (played.Screen(5, 0), played.Screen(6, 0), played.Screen(13, 3), played.Screen(14, 0)));
     }
 
     // ---- op 0x82 ----

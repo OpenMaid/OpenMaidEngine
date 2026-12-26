@@ -11312,51 +11312,56 @@ access_by_abi = { SYS3288 = ["read-string"], SYS4415 = ["read-string"], SYS4422 
 op = 0x8a
 label = "u0041B330"
 argc = 6
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u0041B330"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "draw-adv-integer"
+category = "adv"
+summary = "(surface_slot)(x)(y)(value)(field_width)(flags) - draw an integer into a surface with the ADV font, as op 0x89 draws a string."
+details = "The digits and their place are op 0x205's: flag 1 pads with zeros, 2 centres, 4 puts them at the left, 8 shows a plus, 0x10 and 0x20 a sign for zero, and 0x10000 uses half-width characters. Full-width ones have no plus and no number sign: both show as a question mark."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and all 237 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x8a_handler@0x416470 builds the text on the stack, places it by the primary LOGFONT height (ctx+0x1449c), widens it with 0x4124a0 unless flag 0x10000 is set, and draws it with 0x439640, as op 0x89's handler 0x416420 does." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "x of the field"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "y"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "value"
 observed_types = ["imm", "g-int", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "field width in characters"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "flags"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -11707,27 +11712,32 @@ evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this
 op = 0xb2
 label = "u0041C590"
 argc = 2
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u0041C590"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-surface-reload"
+category = "draw"
+summary = "(surface_slot)(flag) - whether loading a numbered save brings the slot's picture back from its resource."
+details = "AGE 3.37C keeps a record of three dwords for each of its hundred surfaces: the resource id a load gave it, this flag, and whether something was drawn into it since. The op writes the flag into the live table and into the page's copy that op 0x71 makes and a save holds. SYS4 has it as 0x258, whose bit 0 is this flag. A create, a load or a release leaves the flag alone. Every script passes 1."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and all 870 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0xb2_handler@0x4177e0 stores operand 2 at ctx+0x3c9c and ctx+0x414c, 12 bytes a slot (graphics object ctx+0x1c38, +0x2064 and +0x2514), with no test of the slot. A picture's load (0x4087c0) writes the dword before it, and the drawing methods of 0x451c20's class the one after." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "1 to reload it"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -11735,17 +11745,22 @@ access = ["read"]
 op = 0xb3
 label = "u004154B0"
 argc = 0
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u004154B0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "clear-surface-reloads"
+category = "draw"
+summary = "Clears the flag of op 0xb2 for every surface, in both tables. SYSTEM3 and each scene begin with it."
+details = "SYS4 has it as 0x259."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and all 147 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0xb3_handler@0x4105a0 zeroes the second dword of all 100 records of both tables." },
+]
 
 [[opcode]]
 op = 0xbb
@@ -12594,57 +12609,62 @@ observed_types = []
 op = 0x13b
 label = "u0041F440"
 argc = 7
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u0041F440"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "draw-number-pictures"
+category = "draw"
+summary = "(style)(value)(surface_slot)(x)(y)(field_width)(flags) - copy a number's digits from the pictures of a style of op 0x13a into a surface."
+details = "The digits and their places are op 0x23b's: flag 1 pads with zeros, 2 centres and 4 puts them at the left. Flag 0x10000 copies the key colour's pixels too. A style whose surface is 0 counts as one that was never set."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and all 102 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x13b_handler@0x41a770 walks the digits from the last and copies each with the graphics object's method +0x10 (0x451980), the style at (style*5+0xb973)*4 of the context. A bad style leaves a trace and draws nothing." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "style of op 0x13a"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "value"
 observed_types = ["g-int", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "destination surface slot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "x of the field"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "y"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "field width in digits"
 observed_types = ["imm", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "flags"
 observed_types = ["imm"]
 access = ["read"]
 

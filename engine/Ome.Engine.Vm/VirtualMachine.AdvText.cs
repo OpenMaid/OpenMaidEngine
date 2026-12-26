@@ -389,8 +389,22 @@ public sealed partial class VirtualMachine
     private StepResult OpDrawAdvString(Instruction ins, int pc)
     {
         var a = ins.Args;
-        long slot = Read(a[0]);
         string text = ReadStr(a[3]);
+        return DrawAdvString(ins, Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), text, () => Present(text, ins, a[3]));
+    }
+
+    // 0x8a (op_0x8a_draw_adv_integer, 3.37C 0x416470): (surface slot, x, y, value, field width, flags). Op 0x205's text
+    // and place, drawn as op 0x89's string is.
+    private StepResult OpDrawAdvInteger(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int x = (int)Read(a[1]);
+        string text = FormatIntegerForSurface(ref x, unchecked((int)Read(a[3])), (int)Read(a[4]), (int)Read(a[5]));
+        return DrawAdvString(ins, Read(a[0]), x, (int)Read(a[2]), text, static () => null);
+    }
+
+    private StepResult DrawAdvString(Instruction ins, long slot, int x, int y, string text, Func<PresentedText?> present)
+    {
         if (text.Length == 0) return StepResult.Next;
         if (TextureSizeRefuses(slot))
         {
@@ -399,14 +413,13 @@ public sealed partial class VirtualMachine
             return StepResult.Next;
         }
         if (!_graphics.TryGetSurfaceSize((int)slot, out var size) || size.W <= 0 || size.H <= 0) return StepResult.Next;
-        int x = (int)Read(a[1]), y = (int)Read(a[2]);
         AdvTextStyle style = _text.Style;
         if (!_text.TextAntialias && style.RenderMode != 0 && _rules.Text.GlyphCoverage.AliasedEffectStartsAtOffsets())
         {
             x = unchecked(x + style.EffectOffsetX);
             y = unchecked(y + style.EffectOffsetY);
         }
-        _text.DrawStringToSurface((int)slot, x, y, text, style, Present(text, ins, a[3]));
+        _text.DrawStringToSurface((int)slot, x, y, text, style, present());
         return StepResult.Next;
     }
 
@@ -715,6 +728,29 @@ public sealed partial class VirtualMachine
             unchecked((int)Read(a[2])), unchecked((int)Read(a[3])),
             unchecked((int)Read(a[4])), unchecked((int)Read(a[5])),
             unchecked((int)Read(a[6])), unchecked((int)Read(a[7])));
+        return StepResult.Next;
+    }
+
+    // 0x13b (op_0x13b_draw_number_pictures, 3.37C 0x41a770): (style, value, destination slot, x, y, field width, flags).
+    // Op 0x23b's digits, copied into a surface; flag 0x10000 copies the key colour's pixels too.
+    private StepResult OpDrawNumberPictures(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int styleIndex = unchecked((int)Read(a[0]));
+        if (GlyphStyleRefused(ins, styleIndex) is { } refused) return refused;
+        // Native takes a style of surface 0 for one that was never set, with the same trace.
+        if (Gfx.RegisteredNumericGlyphStyle(styleIndex) is not { SurfaceSlot: not 0 } style)
+        {
+            ReportPictureTrace(ins, "CGNumberの引数が不正です．");
+            return StepResult.Next;
+        }
+        int destination = unchecked((int)Read(a[2])), y = unchecked((int)Read(a[4])), flags = unchecked((int)Read(a[6]));
+        foreach ((int sourceX, int drawX) in GfxState.DecimalGlyphCells(
+                     style, unchecked((int)Read(a[1])), unchecked((int)Read(a[3])), unchecked((int)Read(a[5])), flags))
+            if (_graphics.CopyPictureRect(new PictureCopy(
+                    style.SurfaceSlot, destination, sourceX, style.AtlasY, style.DigitWidth, style.DigitHeight, drawX, y,
+                    style.DigitWidth, style.DigitHeight, Opaque: (flags & 0x10000) != 0)) is { } trace)
+                ReportPictureTrace(ins, trace);
         return StepResult.Next;
     }
 
