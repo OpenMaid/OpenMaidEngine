@@ -90,10 +90,10 @@ def sandbox_folders(root: Path) -> dict[int, Path]:
 
 
 def saves_beside_exe(settings: Iterable[tuple[str, str]]) -> bool:
-    """Whether the engine writes its saves beside its executable and keeps its settings in the registry, as SYS3's
-    first does: its catalog names a registry root (REGROOTPATH) and neither folder."""
+    """Whether the engine writes its saves beside its executable: a SYS3 game's catalog names neither folder, and the
+    engine's own defaults are there (0.87D's saves by bare names, 3.37C's SAVE folder and SYS3REG.INI)."""
     keys = {key.upper() for key, _ in settings}
-    return "REGROOTPATH" in keys and not keys & {"REGFILEPATH", "SAVEPATH"}
+    return bool(keys) and not keys & {"REGFILEPATH", "SAVEPATH"}
 
 
 def live_profile_root(settings: Iterable[tuple[str, str]], local_app_data: Path, game_root: Path) -> Path:
@@ -226,6 +226,8 @@ def prepare_sandbox(target: str, name: str, seed: str | None, sound: bool, profi
         for path in sandbox_folders(sandbox).values():
             path.mkdir(parents=True, exist_ok=True)
     profile_root.mkdir(parents=True, exist_ok=True)
+    if target == "native" and profile.local_saves_folder:
+        (profile_root / profile.local_saves_folder).mkdir(exist_ok=True)    # the game's installer makes it, not AGE
     if seed:
         if created:
             source = resolve_seed(seed, context)
@@ -431,7 +433,13 @@ class Profile:
     unsmoothed_text: bool = False               # it draws its text over a key colour, which font smoothing would mix in
     agerc: bool = True                          # its 設定 is AGERC.DLL's, which `option` knows
     local_saves: str | None = None              # the suffix of the save files it keeps beside its executable
+    local_saves_folder: str | None = None       # or the folder there that it keeps them in
     registry: RegistrySettings | None = None    # its settings are registry values
+
+    @property
+    def saves_beside_program(self) -> bool:
+        """Whether it writes its saves beside its executable, and not in the user's folders."""
+        return self.local_saves is not None or self.local_saves_folder is not None
 
     def for_build(self, sha256: str) -> tuple["Profile", str | None]:
         """The profile for the AGE.EXE whose file hashes to `sha256`, with its build's values, and the build's name.
@@ -465,7 +473,7 @@ NATIVE_HOOK_TABLES = {
 }
 # The [native] keys that are no table.
 NATIVE_KEYS = {"exe": str, "needs_disc": bool, "topmost": bool, "unsmoothed_text": bool, "agerc": bool,
-               "local_saves": str}
+               "local_saves": str, "local_saves_folder": str}
 
 
 def parse_profile(text: str) -> Profile:
@@ -504,6 +512,8 @@ def parse_profile(text: str) -> Profile:
     for key, kind in NATIVE_KEYS.items():
         if key in native and (not isinstance(native[key], kind) or native[key] == ""):
             raise DriveError(f"[native] {key} takes {'a name' if kind is str else 'true or false'}")
+    if "local_saves" in native and "local_saves_folder" in native:
+        raise DriveError("[native] takes local_saves or local_saves_folder, not both")
     registry = _registry(native["registry"]) if "registry" in native else None
     if registry is not None and not sandbox.get("settings_file"):
         raise DriveError("[native.registry] needs [sandbox] settings_file, which holds the values")

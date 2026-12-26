@@ -571,7 +571,8 @@ def test_sys3_profile():
           "it has a window procedure to keep active and no polling gate")
     check(config["direct_input"]["key_table"] == 0x54 and len(config["direct_input"]) == 6,
           "the agent gets the input object's functions and key table")
-    check(config["local_files"] == {"folder": str(root), "saves": ".DAT"}, "its save files go to the sandbox")
+    check(config["local_files"] == {"folder": str(root), "saves": ".DAT", "saves_folder": None},
+          "its save files go to the sandbox")
     check(config["registry"]["key"] == list("Software\\Eushully\\めいどいんばに～".encode("cp932")),
           "the key reaches the agent as cp932 bytes")
     check(config["registry"]["values"] == [
@@ -592,6 +593,14 @@ def test_sys3_profile():
           "such a game is not driven without a sandbox")
     check(raises(native.agent_config, bunny, {}, engine_ctx, profile_root=Path("C:/箱"), contains="ASCII"),
           "its folder must be ASCII too")
+    bg2 = core.parse_profile((HERE / "drive" / "bg2.toml").read_text(encoding="utf-8"))
+    check((bg2.exe, bg2.agerc, bg2.registry, bg2.local_saves, bg2.local_saves_folder) == ("AGE.EXE", True, None, None, "SAVE")
+          and native.agent_config(bg2, {}, None, profile_root=root)["local_files"]
+          == {"folder": str(root), "saves": None, "saves_folder": "SAVE"},
+          "戦女神2 keeps its saves in a folder beside its program, and that folder goes to the sandbox")
+    check(raises(native.agent_config, bg2, None, None, contains="sandbox folder"), "it needs a sandbox too")
+    check(raises(core.parse_profile, '[native]\nlocal_saves = ".DAT"\nlocal_saves_folder = "SAVE"\n', contains="not both"),
+          "its saves are found by suffix or by folder")
     check(raises(core.parse_profile, '[native]\nexe = 1\n', contains="exe takes a name"), "[native] keys are typed")
     check(raises(core.parse_profile, '[native]\nagerc = "no"\n', contains="agerc takes true or false"),
           "a switch is no string")

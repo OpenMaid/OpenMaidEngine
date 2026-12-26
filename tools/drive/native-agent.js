@@ -458,6 +458,8 @@ function hookCombase(module) {
 // An engine that keeps its saves beside its executable opens them by their bare names, as it does its scripts and
 // archives. A bare name goes to the sandbox when the game writes it or it is a save (config.local_files.saves, a
 // suffix), whether or not the sandbox has it; any other is read from there only when an earlier write put it there.
+// With a folder for its saves (config.local_files.saves_folder), every path below that folder goes to the sandbox's folder
+// of the same name, in each call that takes a path.
 const GENERIC_WRITE = 0x40000000;
 const INVALID_FILE_ATTRIBUTES = 0xffffffff;
 
@@ -483,24 +485,69 @@ function hookKernel32(module) {
     if (files === null || files === undefined) return;
     const attributes = new NativeFunction(module.getExportByName('GetFileAttributesA'), 'uint', ['pointer'], 'stdcall');
     const upper = bytes => bytes.map(value => value >= 0x61 && value <= 0x7a ? value - 0x20 : value);
-    const suffix = upper(Array.from(files.saves, character => character.charCodeAt(0)));
-    const folder = Array.from(files.folder + '\\', character => character.charCodeAt(0));
+    const ascii = text => Array.from(text, character => character.charCodeAt(0));
+    const suffix = files.saves === null ? null : upper(ascii(files.saves));
+    const below = files.saves_folder === null ? null : upper(ascii(files.saves_folder));
+    const folder = ascii(files.folder + '\\');
+    // SAVE, SAVE\x and .\SAVE\x; an absolute path is another file's.
+    const inSaves = name => {
+        const at = name.length > 1 && name[0] === 0x2e && name[1] === 0x5c ? 2 : 0;
+        if (below === null || !upper(name.slice(at, at + below.length)).every((value, index) => value === below[index])
+            || name.length < at + below.length) return null;
+        const rest = name.slice(at + below.length);
+        return rest.length === 0 || rest[0] === 0x5c ? name.slice(at) : null;
+    };
+    const sandboxed = name => {
+        const path = Memory.alloc(folder.length + name.length + 1);
+        path.writeByteArray(folder.concat(name, [0]));
+        return path;
+    };
     Interceptor.attach(module.getExportByName('CreateFileA'), {
         onEnter(args) {
-            if (!calledByGame(this.returnAddress)) return;
-            const name = cstring(args[0], 260);
-            if (!isBareName(name)) return;
-            const tail = upper(name.slice(-suffix.length));
-            const save = tail.length === suffix.length && tail.every((value, index) => value === suffix[index]);
+            let name = cstring(args[0], 260);
+            const inFolder = inSaves(name);
+            if (inFolder !== null) name = inFolder;
+            else if (!calledByGame(this.returnAddress) || !isBareName(name)) return;
+            const tail = suffix === null ? [] : upper(name.slice(-suffix.length));
+            const save = inFolder !== null || suffix !== null && tail.length === suffix.length
+                && tail.every((value, index) => value === suffix[index]);
             const write = (args[1].toUInt32() & GENERIC_WRITE) !== 0;
-            const path = Memory.alloc(folder.length + name.length + 1);
-            path.writeByteArray(folder.concat(name, [0]));
+            const path = sandboxed(name);
             if (!save && !write && attributes(path) === INVALID_FILE_ATTRIBUTES) return;
             this.path = path;                       // keeps it alive for the call
             args[0] = path;
             if (write) report('file-written', { name: hex(name) });
         },
     });
+    // A file it wrote by its bare name is deleted by that name too (3.37C's $$AGE.TMP, which says the program runs).
+    Interceptor.attach(module.getExportByName('DeleteFileA'), {
+        onEnter(args) {
+            const name = cstring(args[0], 260);
+            if (!isBareName(name)) return;
+            const path = sandboxed(name);
+            if (attributes(path) === INVALID_FILE_ATTRIBUTES) return;
+            this.path = path;                       // keeps it alive for the call
+            args[0] = path;
+        },
+    });
+    if (below === null) return;
+    // The engine makes the folder, writes a save under another name, and moves the old one aside.
+    const paths = { CreateDirectoryA: 1, DeleteFileA: 1, FindFirstFileA: 1, GetFileAttributesA: 1, SetFileAttributesA: 1,
+                    MoveFileA: 2, CopyFileA: 2 };
+    for (const [call, count] of Object.entries(paths)) {
+        Interceptor.attach(module.getExportByName(call), {
+            onEnter(args) {
+                this.paths = [];                    // keeps the allocations alive for the call: args[k] reads as a plain pointer
+                for (let k = 0; k < count; k++) {
+                    const name = inSaves(cstring(args[k], 260));
+                    if (name === null) continue;
+                    const path = sandboxed(name);
+                    this.paths.push(path);
+                    args[k] = path;
+                }
+            },
+        });
+    }
 }
 
 const HKEY_CURRENT_USER = 0x80000001;

@@ -77,10 +77,10 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
     spends the foreground permission it inherits inside its own thread, and a restore does not activate
     (native-agent.js, keepInBackground). `profile_root` is the sandbox's folder for an engine that writes beside its
     executable, and `settings` the text of the settings file its registry key is answered from."""
-    if (profile.local_saves or profile.registry) and profile_root is None:
+    if (profile.saves_beside_program or profile.registry) and profile_root is None:
         raise DriveError("this game's saves and settings need a sandbox folder")
     if folders is not None:
-        for path in (*folders.values(), *([profile_root] if profile.local_saves else [])):
+        for path in (*folders.values(), *([profile_root] if profile.saves_beside_program else [])):
             text = str(path)
             if not text.isascii() or len(text) > 180:
                 raise DriveError(f"sandbox path must be ASCII and short enough for AGE's buffers: {text}")
@@ -110,8 +110,8 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
         "unsmoothed_text": profile.unsmoothed_text,
         "keep_active": profile.keep_active,
         "direct_input": profile.direct_input,
-        "local_files": None if profile.local_saves is None else {"folder": str(profile_root),
-                                                                 "saves": profile.local_saves},
+        "local_files": None if not profile.saves_beside_program else {
+            "folder": str(profile_root), "saves": profile.local_saves, "saves_folder": profile.local_saves_folder},
         "registry": None if profile.registry is None else {
             "key": list(profile.registry.key.encode("cp932")),
             "values": [{"name": list(name.encode("cp932")), "type": kind, "data": list(data)}
@@ -683,7 +683,7 @@ class Daemon:
         arguments = self.arguments
         live = core.live_root()
         if arguments.attach is not None or arguments.live_saves:
-            if self.profile.local_saves or self.profile.registry:
+            if self.profile.saves_beside_program or self.profile.registry:
                 raise DriveError(f"{self.profile.exe} writes its saves beside itself and its settings to the registry; "
                                  "only a sandbox keeps those apart, so it is not driven attached or with live saves")
             self.saves = {"mode": "live", "root": str(live)}
