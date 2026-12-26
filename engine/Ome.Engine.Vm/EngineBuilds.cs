@@ -543,10 +543,24 @@ public static class EngineBuilds
             // No Auto: it has no such mode, key or opcode.
             Auto: AutoRules.ZeroOnly));
 
+    /// <summary>AGE 3.37C, 戦女神2's (its version resource; docs/engine-re.md, "AGE 3.37C"), a SYS3 build. It is a child of
+    /// 4.15D, whose opcodes include every one of its own, and not of <see cref="Age087D"/>. Its changes are the real rows
+    /// of the revision diff's triage.</summary>
+    public static EngineBuild Age337C { get; } = Age415D with
+    {
+        Id = "3.37C",
+        AbiId = "SYS3288",
+        Rules = Age415D.Rules with
+        {
+            // The stamp follows the version: a SAVE.DAT and a RT.DAT that native 3.37C wrote have it.
+            Saves = new SaveRules(versionStamp: "337C", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
-         Age485Q, Age087D];
+         Age485Q, Age087D, Age337C];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

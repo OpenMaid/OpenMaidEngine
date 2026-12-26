@@ -18,6 +18,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | M3 (base mod) | [the guide](amayui.md) |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
+| Ikusa Megami 2 | `bg2` | `SYS3288` | P1 (recognized) | none | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
@@ -89,6 +90,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `bg0.boot.data_layered`, `bg0.boot.data_ready`, `bg0.world.after_area_loaders`, `bg0.world.after_shown_area_loaders`, `bg0.town.after_site_loaders`, `bg0.map.after_block_loaders`, `bg0.experience.before_add` ([reference](../../patch-point-reference-bg0.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Ikusa Megami ZERO's guide](bg0.md) |
+
+## Ikusa Megami 2
+
+| Fact | Value |
+|---|---|
+| Game id | `bg2` (`--game bg2`) |
+| Title | Ikusa Megami 2 (戦女神2) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.37C` |
+| Engine ABI | `SYS3288` |
+| Catalog revision | `S3IC288` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/bg2/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `bg2.scripts` (generated; no `bg2.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Ikusa Megami 2's guide](bg2.md) |
 
 ## Fuukan no Grasesta
 

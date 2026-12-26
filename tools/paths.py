@@ -45,7 +45,7 @@ _CONVENTIONAL_EXTRACTED_ROOTS = {
 # Installs kept only for native-engine RE, with no port profile: reference id -> pristine install. Their scratch
 # copies and engine dumps live in ENGINES_BUILD/<id>/ (tools/native_scratch.py and tools/frida/dump_engine.py
 # take ``--reference ID``).
-REFERENCE_INSTALLS: dict[str, Path] = {"bg2": GAMES / "bg2"}
+REFERENCE_INSTALLS: dict[str, Path] = {}   # none now: every install has a profile
 ENGINES_BUILD = SHARED_BUILD / "engines"
 
 

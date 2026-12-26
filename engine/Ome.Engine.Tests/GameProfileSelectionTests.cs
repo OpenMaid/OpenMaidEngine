@@ -399,6 +399,26 @@ public sealed class GameProfileSelectionTests
                    profile => Assert.True(profile.Persistence.CatalogStatesSaveVersion));
     }
 
+    /// <summary>戦女神2, the second SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
+    /// are not written yet. Its scripts have two revisions, and its build is 4.15D's child, of another generation.</summary>
+    [Fact]
+    public void IkusaMegami2IsAddedBesideMaidInBunny()
+    {
+        GameProfileManifest bg2 = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("bg2"));
+
+        Assert.Equal(("SYS3", "3.37C", "SYS3288", "SYSTEM3.BIN"),
+                     (bg2.SysGenerationId, bg2.EngineBuildId, bg2.EngineAbiId, bg2.NaturalBootScript));
+        Assert.Equal(["SYS3288", "SYS3290"], bg2.ScriptRevisions);
+        Assert.True(bg2.Matches(new GameCatalogIdentity("S3IC288", "戦女神2")));
+        Assert.Equal(("P1", "none"), (bg2.Support.PlayId, bg2.Support.ModdingId));
+        Assert.False(bg2.Support.IsPlayable);
+        Assert.False(bg2.PersistenceWritesEnabled);
+        Assert.True(bg2.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(200, bg2.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([163370, 1, 903, 1, 1, 1], bg2.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age337C, Ome.Engine.Vm.EngineBuilds.ForProfile(bg2));
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
@@ -718,6 +738,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("maidinbunny");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("maidinbunny");
+    }
+
+    /// <summary>戦女神2's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    public void InstalledIkusaMegami2SelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("bg2");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("bg2");
     }
 
     private static GameProfileManifest SyntheticProfile(string id, GameCatalogIdentity identity)
