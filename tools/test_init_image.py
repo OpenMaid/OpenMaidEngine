@@ -59,6 +59,15 @@ class InitImageTests(unittest.TestCase):
                 init_image.boot_sequence(),
             )
 
+    def test_boot_sequence_is_the_root_scripts_where_init2_calls_no_table(self) -> None:
+        names = {0x15c: "ITINIT.BIN", 0x1e2: "INIT2.BIN"}
+        calls = {"INIT2.BIN": [], "SYSTEM3.BIN": ["ITINIT.BIN", "INIT2.BIN"]}
+        scripts = {name: Path(name) for name in calls}
+        with mock.patch.object(init_image, "_callscript_names", return_value=names), \
+                mock.patch.object(init_image.paths, "scripts", return_value=scripts), \
+                mock.patch.object(init_image, "_called_tables",
+                                  side_effect=lambda path, _: calls[path.name]):
+            self.assertEqual(["ITINIT.BIN", "INIT2.BIN"], init_image.boot_sequence())
 
     def test_projection_uses_base_layout_and_records_layer_provenance(self) -> None:
         image = {"scripts": [

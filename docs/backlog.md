@@ -946,13 +946,27 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     the turning wait mark. The drawing, the text and the timed callbacks of 3.37C are written up in `engine-re.md`,
     "AGE 3.37C".
   - **Every opcode the scripts use has a handler (2026-12-26).** The last five were `0x84` (the text view), `0x2d` (SELMOVE),
-    `0x13d` and `0x13c` (FIELD) and `0x7` (MOVECH). The text view is checked against native; the other four wait for
-    the play to reach the map and a battle.
+    `0x13d` and `0x13c` (FIELD) and `0x7` (MOVECH). All but MOVECH's were compared with
+    native in step 8.
   - **Steps 4 and 7 are done (2026-12-26), P3:** every row of the revision diff against 4.15D has a disposition, each engine
     loads the other's save, and the settings, the menu bar and the dialogs are 3.37C's (`engine-re.md`, "AGE 3.37C", whose
     last section lists the deliberate differences). `bg2-options.steps` leaves the same `SYS3REG.INI` on both targets.
-  - **Next:** step 8. Scenarios for the four opcodes above and for the strips and the picture blends the opening does not
-    use, then the sweep; and step 9, the data tables.
+  - **Step 9 is done (2026-12-26):** `bg2-data-tables.md` covers the tables, `vm-map/globals-bg2.toml` names 436 globals and
+    declares ten tables, and the script index and the script notes are there. As with めいどいんばに～, M2 without M1 is not
+    a level, so the manifest's `modding` stays `none`. Not declared: what the project site would publish
+    (`vm-map/entities-bg2.toml`). The exporter reads the tables at a patch point of the boot, which this game gets with
+    step 10.
+  - **Step 8 is under way (2026-12-26).** Both targets were driven alike with `rand-seed 13`, and every page compared to
+    the pixel. What differs is only the phase of a turning mark.
+    - The new game, page by page with its choices: SC2990, then SC1000 and the towns after it, up to SC0110's RITE. The
+      three runs from SC1000 on are 721 pages, none different.
+    - The rest by hand: the field's walk and an encounter, a battle with every command, won and lost, the characters'
+      pages, the formation, the store, saves, the shops, and the world map. One fault found and fixed: a number in
+      `show-text` was left out, so the shops showed no prices.
+    - **Not compared yet:** a pushed object (op `0x7`, MOVECH), the world map a scene moves on (op `0x33`, ALLMAPMV), the
+      teleport circles (WARPU, WARPD), the slide of BUNKI's and SBUNKI's windows, the effects of a battle beyond the first
+      ones (op `0x35`), and selling, copying, moving and deleting a save. The story past SC0110 is not played.
+  - **Next:** the list above, then the story to its ending.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think

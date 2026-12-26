@@ -347,7 +347,7 @@ does not replace the sweep. What each method can settle:
 
 ## 7. What differs for a SYS3 game
 
-Written from めいどいんばに～ (AGE 0.87D), the first one. A step that is not named here applies as written.
+Written from めいどいんばに～ (AGE 0.87D), the first one, with what 戦女神2 (AGE 3.37C) added. A step that is not named here applies as written.
 
 | Step | What differs |
 |---|---|
@@ -359,5 +359,5 @@ Written from めいどいんばに～ (AGE 0.87D), the first one. A step that is
 | 7, settings and menu | The settings may be in the menu bar and not in a dialog. There is no `AGERC.DLL`; the menu and the dialogs are in the engine's own resources |
 | 7, music | It may be the disc's audio tracks. `DiscMusic` finds them in an image or in files ripped from it, and never in a drive |
 | 8, verify | A field that runs in real time cannot be driven step by step on two targets: a key arrives a frame early or late, and the two part. Compare it inside both engines instead. Give each the same start (its integer bank), keys, random numbers and clock, and compare the whole bank and the drawing opcodes' operands at the top of the script's own frame. On native a Frida `CModule` replaces the entries of the opcode table for this, so thousands of frames a second run. Reset what the start does not set (the pointer bank), or a case sees the one before it. How far that went is in めいどいんばに～'s backlog item |
-| 9, data | A game of this age may have no table scripts at all, so there is nothing to extract, lay out or run at boot. Decode what each kind of script writes instead (a room, its objects, what is saved) and check the rule over all of them, as `maidinbunny-data-tables.md` does. Names that are pictures give a kind no text, so nothing is declared for the site. `global_map.py`, the registry, the script index and the script notes work as written. M2 without M1 is not a level: the manifest's `modding` stays `none`, and the backlog item says that step 9 is done |
+| 9, data | 戦女神2 has `*INIT` tables as the SYS4 games do, and the step applies as written, but `SYSTEM3` calls them itself: `init_image.py` takes its calls where INIT2 makes none. A game may also have no table scripts at all (めいどいんばに～), so that there is nothing to extract, lay out or run at boot. Decode what each kind of script writes instead (a room, its objects, what is saved) and check the rule over all of them, as `maidinbunny-data-tables.md` does. Names that are pictures give a kind no text, so nothing is declared for the site. `global_map.py`, the registry, the script index and the script notes work as written. M2 without M1 is not a level: the manifest's `modding` stays `none`, and the backlog item says that step 9 is done |
 | 10, modding | Not possible yet: the assembler writes SYS4's three-table header, and no append catalog of SYS3 is known. It needs a design first (`backlog.md`, "Onboard めいどいんばに～") |

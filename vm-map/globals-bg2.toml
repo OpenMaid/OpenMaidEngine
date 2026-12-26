@@ -1,0 +1,4315 @@
+# vm-map/globals-bg2.toml -- CANONICAL living global-variable registry for 戦女神2
+# (bg2, AGE 3.37C, a SYS3 game; hand-edited). Global addresses are per game, so this is separate from the
+# other games' registries; the schema is identical (the type implies the bank: `string...` entries are
+# string-bank cells, everything else integer cells).
+# Generated artifacts (build/games/bg2/globals.json, docs/global-reference-bg2.md) come from this file via
+# `tools/globals_build.py --game bg2 --build`. Do not edit those.
+# Layouts and evidence: docs/bg2-data-tables.md. Only what is understood has a name here.
+[meta]
+note = "Curated 戦女神2 global addresses. Names started 2026-12-26 from the table layouts of tools/init_layout.py and the scripts that write and read each cell."
+
+# ---- The root loop and the options (docs/bg2-data-tables.md, "The start", "The options") ----
+
+[[global]]
+address = "0x0"
+name = "system_mode"
+category = "index-pointer"
+type = "int"
+usage = "The mode SYSTEM3 runs next, once a pass of its loop. Set by ALLMAP@0x16b4, SC0550@0xd3e, MPEV710@0x3cc, MPEV054@0x54f and 183 more scripts; read by CHMODE2@0x24d, CHMODE4@0x1e2, SYSTEM3@0x251, BUNKI@0x546 and 305 more scripts."
+values = { "1" = "Scene", "2" = "World map", "3" = "Field", "4" = "Battle" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1"
+name = "mode_after_battle"
+category = "index-pointer"
+type = "int"
+usage = "The mode BTL puts back in system_mode when a battle ends (3 after a field encounter). Set by MPEV054@0x554, MPEV111@0x83c, SC0550@0x6ad4, MPEV318@0x129 and 72 more scripts; read by BTL@0xd058."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x20c"
+name = "current_scene_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the scene SYSTEM3 runs in mode 1. A scene that ends sets the next one. Set by ALLMAP@0x16b9, SC0000@0x1f7d, SC1370@0x111bb, SC0210@0x3e15 and 63 more scripts; read by TITLE@0x311, SYSTEM3@0x2e1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3"
+name = "options_initialized"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the options were stored in the shared profile: SYSTEM3 writes their defaults on the first run (SYSTEM3@0xd1) and reads them back on every other (SYSTEM3@0x7a). Set by SYSTEM3@0x70, CALLBACK_LOAD@0x6f, EUSHULLY@0x0; read by SYSTEM3@0x73, CALLBACK_LOAD@0x72, EUSHULLY@0x3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc"
+name = "pad_button_action_0"
+category = "index-pointer"
+type = "int"
+usage = "The joystick button of input action 0, which SYSTEM3 maps with op 0x107. An option of CONFIG, kept in the shared profile. Set by SYSTEM3@0xc2, CONFIG@0x12b7; read by CONFIG@0x19e3, SYSTEM3@0x186."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xd"
+name = "pad_button_action_1"
+category = "index-pointer"
+type = "int"
+usage = "The joystick button of input action 1. An option of CONFIG, kept in the shared profile. Set by SYSTEM3@0xc5, CONFIG@0x1341; read by CONFIG@0x1a01, SYSTEM3@0x189."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xe"
+name = "pad_button_action_2"
+category = "index-pointer"
+type = "int"
+usage = "The joystick button of input action 2. An option of CONFIG, kept in the shared profile. Set by SYSTEM3@0xc8, CONFIG@0x1313; read by CONFIG@0x19f7, SYSTEM3@0x18c."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xf"
+name = "pad_button_action_3"
+category = "index-pointer"
+type = "int"
+usage = "The joystick button of input action 3. An option of CONFIG, kept in the shared profile. Set by SYSTEM3@0xcb, CONFIG@0x12e5; read by CONFIG@0x19ed, SYSTEM3@0x18f."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x16"
+name = "minimap_shows_chips"
+category = "ui-toggle"
+type = "int"
+usage = "1 draws the minimap with each chip kind's own picture, 0 with one plain tile (FIELD@0x2c74). Stored in the shared profile at 0; no page of CONFIG sets it. Set by SYSTEM3@0x83; read by FIELD@0x2c74, DRAWMAP@0x783, DRAWMAP2@0x5cb, DRAWMAP3@0x830 and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x17"
+name = "config_window_style"
+category = "index-pointer"
+type = "int"
+usage = "The window colours chosen in CONFIG, 0 to 2. CONFIG sets the six window pictures below with it. Set by CONFIG@0xa8f, SYSTEM3@0x86; read by CONFIG@0xa94, SYSTEM3@0xf6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x20d"
+name = "scene_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of a scene's windows, by config_window_style (0x1b, 0x41 or 0x46). Set by CONFIG@0xa97, SYSTEM3@0x95, CALLBACK_LOAD@0x79, EUSHULLY@0xa; read by SC0110@0x1a32, SC1050@0x1466, SC1370@0x1358, SC0120@0x1923 and 71 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x20e"
+name = "message_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The message window's picture, which SYSTEM3 loads into surface 0x11 (0x1e, 0x42 or 0x47). Set by CONFIG@0xa9c, SYSTEM3@0x98, CALLBACK_LOAD@0x7c, EUSHULLY@0xd; read by CONFIG@0xab8, SYSTEM3@0x120, CALLBACK_LOAD@0xdf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xec0"
+name = "field_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the field's windows (0x3f, 0x44 or 0x49). Set by CONFIG@0xaa1, SYSTEM3@0x9e; read by CONFIG@0xabe, FIELD@0xa0, SYSTEM3@0x126."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4de"
+name = "world_map_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the world map's windows (0x56, 0x58 or 0x59). Set by CONFIG@0xaa6, SYSTEM3@0xa1, ALLMAP@0xf, ALLMAPMV@0x4; read by CONFIG@0xac1, ALLMAP@0x183, ALLMAPMV@0xc0, SYSTEM3@0x129."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26bf8"
+name = "battle_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the battle's and the formation page's windows (0x8ce, 0x8dc or 0x8de). Set by CONFIG@0xaab, SYSTEM3@0xa4; read by CONFIG@0xac4, BTL@0x40c, DIVPART@0xee, DRAWFORM@0x18 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26bf9"
+name = "field_minimap_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the field's minimap window (0x8cf, 0x8dd or 0x8df). Set by CONFIG@0xab0, SYSTEM3@0xa7; read by CONFIG@0xac7, FIELD@0xd2, SYSTEM3@0x12f."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x225"
+name = "window_side_buttons_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 shows the buttons at the message window's sides and lets them be pressed. Set by CONFIG@0xd16, SYSTEM3@0x7a; read by CONFIG@0xd20, SC0000@0x39, SC0060@0x39, SC0110@0x39 and 300 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x226"
+name = "window_frame_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 draws the message window's frame. CONFIG sets it with window_side_buttons_shown: frame and buttons, frame alone, or neither. Set by CONFIG@0xd1b, SYSTEM3@0x7d; read by CONFIG@0xd23, BTL@0xd473, BUNKI@0xab1, CALLBACK_LOAD@0x2d3 and 301 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x227"
+name = "message_window_y"
+category = "index-pointer"
+type = "int"
+usage = "Where the message window stands: 0x1b2 at the bottom, 10 at the top. Set by MPEV054@0x1ba, MPEV053@0x21a, MPEV030@0x455, MPEV130@0x4c2 and 290 more scripts; read by SC0110@0x28, SC0000@0x28, SC1050@0x28, SC0120@0x28 and 305 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x228"
+name = "effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "1 shows a scene's pictures at once instead of fading them. Set by CONFIG@0xb82, SYSTEM3@0x92; read by SC0000@0x218d, SC0110@0xc30, SC1050@0x14a9, SC0550@0xe5a and 159 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26bfa"
+name = "save_questions_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes SAVE ask before it saves, loads, deletes, moves or copies. Set by CONFIG@0xce4, SYSTEM3@0x89; read by CONFIG@0xce9, SAVE@0x6d8, SYSTEM3@0xf9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26bfb"
+name = "battle_effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "1 leaves out the pictures of a unit about to act (BTL@0x3725) and the ring menu's opening and closing (BTLMENU@0x27, @0xde8). Set by CONFIG@0xbb4, SYSTEM3@0x8c; read by BTL@0x3710, CONFIG@0xbb9, BTLMENU@0x20."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4d3"
+name = "field_frame_time"
+category = "counter"
+type = "int"
+usage = "Milliseconds between two frames of the field: 50, 40, 33, 25, 20 or 1. A 0 becomes 40 at the start (SYSTEM3@0x19a). Set by CONFIG@0xa48, FIELD@0x602, SYSTEM3@0x8f; read by CONFIG@0xa4d, SYSTEM3@0xfc."
+source = "investigation"
+confidence = "high"
+
+
+# ---- What a scene keeps while it runs ----
+
+[[global]]
+address = "0x220"
+name = "scene_background_picture"
+category = "index-pointer"
+type = "int"
+usage = "The background a scene shows, 0 for none; SYSTEM3 clears it around each scene. Set by SC0110@0xbb6, SC0550@0xe21, SC0730@0xf87, SC0120@0xe0c and 144 more scripts; read by BTL@0xd3b3, BUNKI@0x9f1, CALLBACK_LOAD@0x213, CALLBACK_MESWINA@0xf0 and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x21d"
+name = "scene_portrait_1_shown"
+category = "ui-toggle"
+type = "int"
+usage = "Not 0 while a portrait stands on surface 6. Set by SC0000@0x2727, SC0110@0xbc8, SC0550@0x12d9, SC1050@0x18ab and 144 more scripts; read by BTL@0xd40f, BUNKI@0xa4d, CALLBACK_LOAD@0x26f, CALLBACK_MESWINA@0x14c and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x21e"
+name = "scene_portrait_2_shown"
+category = "ui-toggle"
+type = "int"
+usage = "Not 0 while a portrait stands on surface 7. Set by SC0000@0x2121, SC0550@0x1038, SC0730@0x132d, SC0120@0xe2e and 143 more scripts; read by BTL@0xd3cd, BUNKI@0xa0b, CALLBACK_LOAD@0x22d, CALLBACK_MESWINA@0x10a and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x21f"
+name = "scene_portrait_3_shown"
+category = "ui-toggle"
+type = "int"
+usage = "Not 0 while a portrait stands on surface 8. Set by SC0000@0x2142, SC0550@0x1059, SC0730@0x134e, SC1050@0x18bb and 143 more scripts; read by BTL@0xd3ee, BUNKI@0xa2c, CALLBACK_LOAD@0x24e, CALLBACK_MESWINA@0x12b and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x222"
+name = "scene_top_picture_shown"
+category = "ui-toggle"
+type = "int"
+usage = "Not 0 while a picture stands on surface 10, drawn from the top of the screen. Set by SC0110@0xbe0, SC0550@0x1584, SC0000@0x25e6, SC1050@0x18c3 and 142 more scripts; read by BTL@0xd430, BUNKI@0xa6e, CALLBACK_LOAD@0x290, CALLBACK_MESWINA@0x16d and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x210"
+name = "scene_portrait_1_x"
+category = "counter"
+type = "int"
+usage = "Where portrait 1 (surface 6) stands: its left edge. It stands on the screen's bottom. Set by SC0000@0x2741, SC0110@0x396e, SC1050@0x2860, SC1370@0x199b and 59 more scripts; read by BTL@0xd41d, BUNKI@0xa5b, CALLBACK_LOAD@0x27d, CALLBACK_MESWINA@0x15a and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x211"
+name = "scene_portrait_1_width"
+category = "counter"
+type = "int"
+usage = "The width of portrait 1. Read by SC0000@0x2731, SC0110@0x395e, SC1050@0x2850, SC1370@0x198b and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27263"
+name = "scene_portrait_1_height"
+category = "counter"
+type = "int"
+usage = "The height of portrait 1. Read by SC0000@0x2731, SC0110@0x395e, SC1050@0x2850, SC1370@0x198b and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x212"
+name = "scene_portrait_2_x"
+category = "counter"
+type = "int"
+usage = "Where portrait 2 (surface 7) stands: its left edge. It stands on the screen's bottom. Set by SC0000@0x213b, SC1650@0x1122, SC1050@0x3212, SC0120@0x46b5 and 56 more scripts; read by BTL@0xd3db, BUNKI@0xa19, CALLBACK_LOAD@0x23b, CALLBACK_MESWINA@0x118 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x213"
+name = "scene_portrait_2_width"
+category = "counter"
+type = "int"
+usage = "The width of portrait 2. Read by SC0000@0x212b, SC1650@0x1112, SC1050@0x3202, SC0120@0x46a5 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27264"
+name = "scene_portrait_2_height"
+category = "counter"
+type = "int"
+usage = "The height of portrait 2. Read by SC0000@0x212b, SC1650@0x1112, SC1050@0x3202, SC0120@0x46a5 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x214"
+name = "scene_portrait_3_x"
+category = "counter"
+type = "int"
+usage = "Where portrait 3 (surface 8) stands: its left edge. It stands on the screen's bottom. Set by SC0000@0x215c, SC1050@0x3233, SC1650@0x1143, SC0120@0x46d6 and 56 more scripts; read by BTL@0xd3fc, BUNKI@0xa3a, CALLBACK_LOAD@0x25c, CALLBACK_MESWINA@0x139 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x215"
+name = "scene_portrait_3_width"
+category = "counter"
+type = "int"
+usage = "The width of portrait 3. Read by SC0000@0x214c, SC1050@0x3223, SC1650@0x1133, SC0120@0x46c6 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27265"
+name = "scene_portrait_3_height"
+category = "counter"
+type = "int"
+usage = "The height of portrait 3. Read by SC0000@0x214c, SC1050@0x3223, SC1650@0x1133, SC0120@0x46c6 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x216"
+name = "scene_top_picture_x"
+category = "counter"
+type = "int"
+usage = "The left edge of the picture on surface 10. Set by SC0000@0x25f9, SC1050@0x5b3f, SC0110@0x1b71, SC1000@0x5aaa and 51 more scripts; read by BTL@0xd437, BUNKI@0xa75, CALLBACK_LOAD@0x297, CALLBACK_MESWINA@0x174 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x217"
+name = "scene_top_picture_width"
+category = "counter"
+type = "int"
+usage = "The width of the picture on surface 10. Read by SC0000@0x25f0, SC1050@0x5b36, SC0110@0x1b68, SC1000@0x5aa1 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x218"
+name = "scene_top_picture_height"
+category = "counter"
+type = "int"
+usage = "The height of the picture on surface 10. Read by SC0000@0x25f0, SC1050@0x5b36, SC0110@0x1b68, SC1000@0x5aa1 and 298 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x861b3"
+name = "scene_background_offset_y"
+category = "counter"
+type = "int"
+usage = "How far down in the background's picture the screen begins, for one taller than the screen. Set by SC0110@0xc01, SC0120@0x1157, SC0730@0x9f65, SC0550@0x10a7a and 118 more scripts; read by CGMODE@0x1840, HIDEWIN@0x10c, SCROLL@0x3, BTL@0xd374 and 299 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x22f"
+name = "window_left_button_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the button at the message window's left side. Set by SC0000@0x186, SC0060@0x186, SC0110@0x186, SC0120@0x186 and 143 more scripts; read by BTL@0xd4a9, BUNKI@0xae7, CALLBACK_LOAD@0x309, CALLBACK_MESWINA@0x1e6 and 299 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x230"
+name = "window_right_button_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the button at its right side, which turns the skipping of messages on and off. Set by SC0000@0x268, SC0060@0x268, SC0110@0x268, SC0120@0x268 and 143 more scripts; read by BTL@0xd4d1, BUNKI@0xb0f, CALLBACK_LOAD@0x331, CALLBACK_MESWINA@0x20e and 299 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x231"
+name = "window_lower_button_1_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the first of the two small buttons under the right one. Set by SC0000@0x34e, SC0060@0x34e, SC0110@0x34e, SC0120@0x34e and 143 more scripts; read by BTL@0xd528, BUNKI@0xb66, CALLBACK_LOAD@0x388, CALLBACK_MESWINA@0x265 and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x232"
+name = "window_lower_button_2_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the second of them. Set by SC0000@0x40c, SC0060@0x40c, SC0110@0x40c, SC0120@0x40c and 143 more scripts; read by BTL@0xd549, BUNKI@0xb87, CALLBACK_LOAD@0x3a9, CALLBACK_MESWINA@0x286 and 298 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x22b"
+name = "message_skip_on"
+category = "ui-toggle"
+type = "int"
+usage = "Whether messages are being skipped, as op get-message-skip-enabled gives it to the window's button. Set by SC0000@0x2cd, SC0060@0x2cd, SC0110@0x2cd, SC0120@0x2cd and 143 more scripts; read by SC0000@0x2d0, SC0060@0x2d0, SC0110@0x2d0, SC0120@0x2d0 and 141 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x27e22"
+name = "scene_keep_voice"
+category = "ui-toggle"
+type = "int"
+usage = "1 keeps the voice playing when the next page comes; a page that finds 0 stops it. Set by SC0000@0x2172, SC0110@0xc15, SC1050@0x148e, SC0120@0xe5e and 285 more scripts; read by SC0000@0x2163, SC0110@0xc06, SC1050@0x147f, SC0120@0xe4f and 285 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x860e8"
+name = "developer_start"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the title's test entry started the scene. The player cannot reach that entry. Set by SC0000@0x919, SC0060@0x919, SC0110@0x919, SC0120@0x919 and 61 more scripts; read by SC0000@0x88b, SC0060@0x88b, SC0110@0x88b, SC0120@0x88b and 60 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x224"
+name = "message_window_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the message window is on the screen: a redraw draws it too. Set by SC0110@0x792, SC0000@0x792, SC1370@0x792, SC0120@0x792 and 290 more scripts; read by SAVE@0x1c1, BUNKI@0x46, CALLBACK_MESWINA@0x5, CALLBACK_TEXT@0x14 and 300 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x229"
+name = "message_window_alpha"
+category = "counter"
+type = "int"
+usage = "The message window's transparency, 0 to 16, as op get-message-window-alpha gives it. Set by CONFIG@0xa50, BTL@0xbba, BUNKI@0x15f, SBUNKI@0x158 and 302 more scripts; read by SC0000@0x13c, SC0060@0x13c, SC0110@0x13c, SC0120@0x13c and 302 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x235"
+name = "story_flags"
+category = "story-flag"
+type = "int[3000]"
+usage = "The story's flags, one cell each. SC2990 clears all of them for a new game (@0xbcf); a scene sets its own once and the hubs read them to offer the next one. Set by SC0000@0x20fc, SC0110@0xf84, SC1370@0x134c, SC0550@0xa27f and 70 more scripts; indexed by SC0000@0x964, SC1370@0x9e8, SC2180@0x11577, SC0120@0x9ac and 16 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xded"
+name = "scene_flags"
+category = "story-flag"
+type = "int[100]"
+usage = "Flags of the scene in play alone. A town's script clears all 100 as it starts. Set by SC0000@0x886, SC1050@0x886, SC1370@0x886, SC1200@0x886 and 61 more scripts; indexed by SC1000@0xab2, SC1200@0xb14, SC1150@0x1121, SC1050@0xced and 47 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xe51"
+name = "scene_first_pass"
+category = "ui-toggle"
+type = "int"
+usage = "1 when SYSTEM3 starts a scene; the hub clears it once it has set itself up. Set by ALLMAP@0x16be, SC0550@0xd8f, SC0450@0xbc4, SC0730@0xc38 and 64 more scripts; read by SC0000@0x8a3, SC0060@0x8a3, SC0110@0x8a3, SC0120@0x8a3 and 60 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xe52"
+name = "place_entry_labels"
+category = "choice-output"
+type = "int[51]"
+usage = "The place chooser's rows: which of the hub's 50 labels each shown place goes to. Set by SC0000@0x8aa, SC1370@0x8aa, SC1050@0x8aa, SC1000@0x8aa and 60 more scripts; indexed by SC0000@0x1f6b, SC1370@0x128f, SC1050@0x1379, SC1000@0x1211 and 61 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xe85"
+name = "place_entry_shown"
+category = "choice-output"
+type = "int[50]"
+usage = "For each of a hub's 50 labels whether its place is offered now. The hub sets them from the story flags before SELMOVE. Set by SC1370@0x92c, SC1850@0x92c, SC1050@0x92c, SC2180@0x92c and 60 more scripts; indexed by SC0000@0x869, SC0060@0x869, SC0110@0x869, SC0120@0x869 and 60 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x27e2b"
+name = "choice_count"
+category = "choice-output"
+type = "int"
+usage = "How many rows the next question or place chooser has. The caller adds the rows, SELMOVE and BUNKI read it, and BUNKI sets it back to 0. Set by MPEV054@0x41b, EUSHULLY@0x9b2, MPEV511@0x18e8, BTLRES@0x953 and 58 more scripts; read by MPEV054@0x40f, EUSHULLY@0x9a6, SC0470@0x9d5, MPEV511@0x18dc and 61 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27e2c"
+name = "choice_result"
+category = "choice-output"
+type = "int"
+usage = "The row the player chose, from 0. Set by MPEV030@0x9ee, RITE@0x7c2, MPEV130@0x640, MPEV040@0xf1 and 58 more scripts; read by SC0110@0x8e7, MPEV030@0xa71, SC0730@0x8e7, SC0550@0x8e7 and 201 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27e2d"
+name = "choice_values"
+category = "choice-output"
+type = "int[10]"
+usage = "A number a caller keeps for each row of its question, read back with choice_result: in a dungeon's entrance -1 enters it, -2 goes to the formation page, -3 leaves, and a number above 0 is the teleport circle to start from (SC0350@0xa32..0xb00). Indexed by SC0810@0x9ec, SC0550@0xb58, SC0650@0xa78, SC0720@0x9d0 and 24 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x397"
+name = "choice_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The text of each row of the question that BUNKI shows. Indexed by MPEV054@0x40f, EUSHULLY@0x9a6, MPEV511@0x18dc, BTLRES@0x947 and 59 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2655"
+name = "save_question_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The text of each row of the question that SBUNKI shows on the save pages. Indexed by SAVE@0x81b, SBUNKI@0x71, SBUNKIMOVE@0x5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8cf37"
+name = "save_question_count"
+category = "choice-output"
+type = "int"
+usage = "How many rows SBUNKI's question has. Set by SAVE@0x827, SBUNKI@0x971; read by SAVE@0x81b, SBUNKI@0x67, SBUNKIMOVE@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8cf38"
+name = "save_question_result"
+category = "choice-output"
+type = "int"
+usage = "The row chosen in SBUNKI, from 0; -1 while none is. Set by SBUNKI@0x60; read by SAVE@0x8ba, SBUNKI@0x926."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2bc"
+name = "chapter_title"
+category = "string-table"
+type = "string"
+usage = "The chapter's name, shown with a save (序章　ふたたび). Set by SC1370@0x627b, SC1000@0x1342, SC2990@0x85e, SC0130@0xfcf9 and 6 more scripts; read by SAVE@0xf3f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2bd"
+name = "place_title"
+category = "string-table"
+type = "string"
+usage = "The name of the place in play, in the field's corner and with a save. A map script and each scene set it. Set by SC1050@0x927, SC0550@0x927, SC0730@0x927, SC1370@0x927 and 222 more scripts; read by FIELD@0x560, MP630@0xeba, MP631@0xffa, MP632@0x119e and 37 more scripts."
+source = "investigation"
+confidence = "high"
+
+
+# ---- The save pages (kept in the shared profile, by save slot) ----
+
+[[global]]
+address = "0x0"
+name = "save_chapter_titles"
+category = "string-table"
+type = "string[100]"
+usage = "chapter_title of each of the 100 save slots. Indexed by SAVE@0xae3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x64"
+name = "save_place_titles"
+category = "string-table"
+type = "string[100]"
+usage = "place_title of each save slot. Indexed by SAVE@0xb15."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc8"
+name = "save_party_names"
+category = "string-table"
+type = "string[100][5]"
+usage = "The names of the up to five characters in the formation of each save slot. Indexed by SAVE@0xb5a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18"
+name = "save_party_levels"
+category = "counter"
+type = "int[100][5]"
+usage = "The levels that go with save_party_names. Indexed by SAVE@0xb94."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26848"
+name = "save_page"
+category = "index-pointer"
+type = "int"
+usage = "The page of ten slots that SAVE shows, 0 to 9; kept in the shared profile. Set by SAVE@0x1fc; read by SAVE@0x75c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27e2a"
+name = "save_page_mode"
+category = "ui-toggle"
+type = "int"
+usage = "What SAVE does with a clicked slot. It is the first cell past the saved prefix. Set by MENU@0xc4d, TITLE@0x266; read by SAVE@0x6e6."
+values = { "0" = "Save", "1" = "Load" }
+source = "investigation"
+confidence = "high"
+
+
+# ---- A new game ----
+
+[[global]]
+address = "0x8cf34"
+name = "game_cleared"
+category = "ui-toggle"
+type = "int"
+usage = "1 when SC2990 runs after the ending (SC0730@0xa189): it offers to save, and asks the two questions below for the next play. Set by SC0730@0xa189, SC2990@0xd0a; read by SC2990@0x857."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27267"
+name = "encounters_off"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the player chose, after the ending, to meet no enemies on the maps in the next play (SC2990@0xa93); FIELD then rolls none (FIELD@0x104f). Set by SC2990@0xaa4; read by FIELD@0x104f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27e24"
+name = "ending_reached"
+category = "story-flag"
+type = "int"
+usage = "1 once the ending was seen; five hub scripts read it. Set by SC0730@0xa184; read by SC1370@0x1117b, SC0000@0x10843, SC2180@0x115ad, SC0120@0x8d11 and 1 more script."
+source = "investigation"
+confidence = "med"
+
+
+# ---- Items, equipment, magic and techniques: ITINIT (docs/bg2-data-tables.md, "Items") ----
+
+[[global]]
+address = "0x3dd"
+name = "item_names"
+category = "string-table"
+type = "string[6000]"
+usage = "The item's name. INIT2 sets item 0 to なし. Set by ITINIT@0x0, INIT2@0xbe; indexed by CHMODE2@0x818, SHOP@0x47f, CHMODE5@0xe3, CHMODE@0x255e and 9 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x265f"
+name = "item_effect_texts"
+category = "string-table"
+type = "string[6000]"
+usage = "One line that says what the item does (ＨＰを回復), shown in the lists of the battle and the character pages. Set by ITINIT@0x50; indexed by CHMODE4@0xd23."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2cb11"
+name = "item_ranks"
+category = "data-table"
+type = "int[6000]"
+usage = "The skill rank needed to use it, 1 to 6 for E, D, C, B, A, S; 0 for none. Set by ITINIT@0x25ad; indexed by CHMODE2@0xa84, CHMODE4@0x7cd, SHOP@0x872, CHMODE5@0x77a and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e281"
+name = "item_mp_costs"
+category = "data-table"
+type = "int[6000]"
+usage = "MP it takes to use. Set by ITINIT@0xb6e3; indexed by BTL@0x299a, CHMODE4@0x80a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f9f1"
+name = "item_tp_costs"
+category = "data-table"
+type = "int[6000]"
+usage = "TP it takes to use. Set by ITINIT@0x11196; indexed by BTL@0x2a30, CHMODE4@0x826."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x31161"
+name = "item_elements"
+category = "data-table"
+type = "int[6000]"
+usage = "The element of its attack, a row of affinity_percents. Set by ITINIT@0x1531; indexed by CHMODE@0x24dc, BTL@0x25de, CHMODE2@0x2839, CHMODE4@0xb8d and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x328d1"
+name = "item_targets"
+category = "data-table"
+type = "int[6000]"
+usage = "Whom it is used on. Set by ITINIT@0x14, BTL@0x17b4; indexed by BTL@0x1b34, CHMODE4@0xbb9, SHOP@0x970, SHOPI@0x22c4."
+values = { "1" = "Enemies", "2" = "Allies", "3" = "The user" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x34041"
+name = "item_area_widths"
+category = "data-table"
+type = "int[6000]"
+usage = "How many columns of the 5 x 7 battle grid it reaches. On allies 1 means one of them, more all of them. Set by ITINIT@0x19, BTL@0x17aa; indexed by BTLRTN@0x9e, BTL@0xf63, CHMODE2@0x3476, CHMODE4@0xbf3 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x357b1"
+name = "item_area_heights"
+category = "data-table"
+type = "int[6000]"
+usage = "How many rows of the battle grid it reaches. Set by ITINIT@0x1e, BTL@0x17af; indexed by BTLRTN@0xaa, BTL@0xf76, CHMODE2@0x81cf, CHMODE4@0xc91 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x36f21"
+name = "item_charge_times"
+category = "data-table"
+type = "int[6000]"
+usage = "The wait before the action takes place; the user's speed is taken off. Set by ITINIT@0x23; indexed by BTL@0xf3a, CHMODE4@0xcba."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x38691"
+name = "item_min_charge_times"
+category = "data-table"
+type = "int[6000]"
+usage = "The least the wait before the action can be. Set by ITINIT@0x28; indexed by BTL@0xf4d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39e01"
+name = "item_recovery_times"
+category = "data-table"
+type = "int[6000]"
+usage = "The wait after the action; the user's speed is taken off. Set by ITINIT@0x2d; indexed by BTL@0x3292, CHMODE4@0xcfa."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3b571"
+name = "item_min_recovery_times"
+category = "data-table"
+type = "int[6000]"
+usage = "The least the wait after the action can be. Set by ITINIT@0x32; indexed by BTL@0x32a5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3cce1"
+name = "item_conditions"
+category = "data-table"
+type = "int[6000]"
+usage = "The condition it gives (1 to 39), or 100 to 107 for one of the cures of a group. Set by ITINIT@0x389; indexed by BTL@0x19f6, CHMODE4@0x1971, CHMODE2@0x8392."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e451"
+name = "item_condition_levels"
+category = "data-table"
+type = "int[6000]"
+usage = "The level of that condition; 0 cures it. Set by ITINIT@0x38e; indexed by CHMODE4@0x1cd8, CHMODE2@0x83bd, BTL@0x646e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3fbc1"
+name = "item_classes"
+category = "data-table"
+type = "int[6000]"
+usage = "The item's class, 1 to 74, for its icon and the item book's order. Set by ITINIT@0x5; indexed by CHMODE2@0x730, SHOP@0x40a, CHMODE@0x2eb8, CHMODE5@0x49a and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x41331"
+name = "item_equip_slots"
+category = "data-table"
+type = "int[6000]"
+usage = "Which hand a piece of equipment takes. Set by ITINIT@0x2594; indexed by CHMODE2@0xe30, SHOP@0x1c98."
+values = { "0" = "Body", "1" = "Attacking hand", "2" = "Both hands", "3" = "Other hand" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x42aa1"
+name = "item_reach"
+category = "data-table"
+type = "int[6000]"
+usage = "1 for a close attack, which loses strength with each row between, 2 for one that does not. Set by ITINIT@0x2599; indexed by BTL@0x54ce."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44211"
+name = "item_experience_parameters"
+category = "data-table"
+type = "int[6000]"
+usage = "Which parameter (1 to 7) is added to the skill experience when it is used. Set by ITINIT@0x259e; indexed by BTL@0x2b45, CHMODE4@0x16c6."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x45981"
+name = "item_use_flags"
+category = "data-table"
+type = "int[6000]"
+usage = "Where the item can be used. Bits: 0x1 in the field, 0x2 in battle, 0x4 equipped. Set by ITINIT@0xa; indexed by CHMODE2@0xa41, CHMODE5@0x737, ITMODE@0xc42, SHOP@0x299e and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x470f1"
+name = "item_user_masks"
+category = "data-table"
+type = "int[6000]"
+usage = "A bit for each character who can use it (bit 0 for character 0). Set by ITINIT@0xf; indexed by CHMODE2@0xa56, SHOP@0x828, CHMODE5@0x74c, SHOPI@0x2237 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x48861"
+name = "item_hit"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the chance to hit. Set by ITINIT@0x25df; indexed by BTL@0x5342."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x49fd1"
+name = "item_evasion"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the chance to dodge. Set by ITINIT@0x8d58; indexed by BTL@0x5373."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4b741"
+name = "item_critical"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the chance of a critical hit. Set by ITINIT@0x2657; indexed by BTL@0x541d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4ceb1"
+name = "item_powers"
+category = "data-table"
+type = "int[6000]"
+usage = "The attack strength of a magic or a technique. Set by ITINIT@0x1559; indexed by BTL@0x5fcb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4e621"
+name = "item_power_rates"
+category = "data-table"
+type = "int[6000]"
+usage = "What the difference of magic attack and magic defense is multiplied by. Set by ITINIT@0xb6de; indexed by BTL@0x6137."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4fd91"
+name = "item_heal_hp"
+category = "data-table"
+type = "int[6000]"
+usage = "HP it gives back. Set by ITINIT@0x37; indexed by CHMODE2@0x81ac, BTL@0x6368, CHMODE4@0x17c1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x51501"
+name = "item_heal_mp"
+category = "data-table"
+type = "int[6000]"
+usage = "MP it gives back. Set by ITINIT@0x48d; indexed by BTL@0x63b1, CHMODE2@0x82c4, CHMODE4@0x1851."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x52c71"
+name = "item_heal_tp"
+category = "data-table"
+type = "int[6000]"
+usage = "TP it gives back. Set by ITINIT@0x587; indexed by BTL@0x63fa, CHMODE2@0x832b, CHMODE4@0x18e1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x543e1"
+name = "item_consumed_flags"
+category = "data-table"
+type = "int[6000]"
+usage = "1 on every consumable; no script reads it. Set by ITINIT@0x3c."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x55b51"
+name = "item_condition_turns"
+category = "data-table"
+type = "int[6000]"
+usage = "How long the condition lasts: battle frames in a battle, steps in the field. Set by ITINIT@0x384; indexed by BTL@0x6a81, CHMODE4@0x1cff, CHMODE2@0x85fd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x572c1"
+name = "item_random_amounts"
+category = "data-table"
+type = "int[6000]"
+usage = "How much chance adds to the attack, from 0 up to this. Set by ITINIT@0x41; indexed by BTL@0x55f9, CHMODE4@0x17d6, CHMODE2@0x8183."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x58a31"
+name = "item_cursed_flags"
+category = "data-table"
+type = "int[6000]"
+usage = "1 when the item is cursed: DETOXIFY takes the curse off. Set by ITINIT@0x2beb; indexed by CHMODE2@0x7ba, DETOXIFY@0x2e5, SHOPT@0xca2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5a1a1"
+name = "item_max_hp_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to max HP while equipped. Set by ITINIT@0xa911; indexed by CALCBATP@0x6b0, CALCBATP2@0x65b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5b911"
+name = "item_max_mp_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to max MP while equipped. Set by ITINIT@0xa943; indexed by CALCBATP@0x6cc, CALCBATP2@0x669."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5d081"
+name = "item_max_tp_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to max TP while equipped. Set by ITINIT@0xa970; indexed by CALCBATP@0x6e8, CALCBATP2@0x677."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5e7f1"
+name = "item_attack_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the attack while equipped. Set by ITINIT@0x8d9; indexed by BTL@0x52cb, CALCBATP@0x6f6, CALCBATP2@0x685."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5ff61"
+name = "item_defense_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the defense while equipped. Set by ITINIT@0xbd1; indexed by BTL@0x6afd, CALCBATP@0x719, CALCBATP2@0x69a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x616d1"
+name = "item_magic_attack_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the magic attack while equipped. Set by ITINIT@0xa55; indexed by BTL@0x6b97, CALCBATP@0x73c, CALCBATP2@0x6af."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x62e41"
+name = "item_magic_defense_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the magic defense while equipped. Set by ITINIT@0xc8f; indexed by BTL@0x6c31, CALCBATP@0x75f, CALCBATP2@0x6c4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x645b1"
+name = "item_attack_count_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the number of attacks while equipped. Set by ITINIT@0xe6a; indexed by BTL@0x5c30, CALCBATP@0x782, CALCBATP2@0x6d9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x65d21"
+name = "item_defense_count_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the number of blocks while equipped. Set by ITINIT@0xfe6; indexed by BTL@0x6d65, CALCBATP@0x7a5, CALCBATP2@0x6ee."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x67491"
+name = "item_physical_resistance_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the resistance of the body (肉体抵抗) while equipped. Set by ITINIT@0x1162; indexed by BTL@0x6dff, CALCBATP@0x7c8, CALCBATP2@0x703."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x68c01"
+name = "item_mental_resistance_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the resistance of the mind (精神抵抗) while equipped. Set by ITINIT@0x1220; indexed by BTL@0x6e99, CALCBATP@0x7eb, CALCBATP2@0x718."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6a371"
+name = "item_physical_speed_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the speed of the body (肉体速度) while equipped. Set by ITINIT@0x12de; indexed by BTL@0x6f33, CALCBATP@0x80e, CALCBATP2@0x72d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6bae1"
+name = "item_mental_speed_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the speed of the mind (精神速度) while equipped. Set by ITINIT@0x139c; indexed by BTL@0x6fcd, CALCBATP@0x831, CALCBATP2@0x742."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6d251"
+name = "item_luck_bonuses"
+category = "data-table"
+type = "int[6000]"
+usage = "Added to the luck while equipped. Set by ITINIT@0x8d78; indexed by CALCBATP@0x854, CALCBATP2@0x757."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6e9c1"
+name = "item_max_hp_rates"
+category = "data-table"
+type = "int[6000]"
+usage = "What max HP is multiplied by while equipped, in tenths. Set by ITINIT@0xaace; indexed by CALCBATP@0x877, CALCBATP2@0x76c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x70131"
+name = "item_buy_prices"
+category = "data-table"
+type = "int[6000]"
+usage = "The price in a shop. Set by ITINIT@0x46; indexed by SHOP@0x7e5, SHOPI@0x14c6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x718a1"
+name = "item_sell_prices"
+category = "data-table"
+type = "int[6000]"
+usage = "What a shop pays for it. Set by ITINIT@0x4b; indexed by SHOPT@0xbe5, CHMODE2@0x167b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x87f42"
+name = "item_equip_conditions"
+category = "data-table"
+type = "int[6000]"
+usage = "The condition the wearer has as long as it is equipped. Set by ITINIT@0x2be1; indexed by DETOXIFY@0x13e3, CALCBATP@0x8a8, CALCBATP2@0x78f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x896b2"
+name = "item_equip_condition_levels"
+category = "data-table"
+type = "int[6000]"
+usage = "The level of that condition. Set by ITINIT@0x2be6; indexed by CALCBATP@0x8df, CALCBATP2@0x7b7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae63"
+name = "item_required_items"
+category = "data-table"
+type = "int[6000]"
+usage = "An item that must be equipped to use this one: the first id of its hundred, and any of that hundred will do. 0 for none. Set by ITINIT@0x83e9; indexed by CHMODE4@0x89b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25b0c"
+name = "item_counts"
+category = "counter"
+type = "int[3000]"
+usage = "How many of the item the common store holds, up to 99; -1 while the party never had one. INIT sets all 3000 to -1. Set by CALLBACK_LOAD@0x100, SYSTEM3@0x22a, SC2590@0x7569; indexed by SC1050@0x90fb, SC0370@0x5c0e, CHMODE5@0x983, INIT@0x18 and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27269"
+name = "item_found_flags"
+category = "story-flag"
+type = "int[3000]"
+usage = "1 once the item was had. ADDITEM and the shops store it in the shared profile, so it outlives a new game. Indexed by SC1050@0x911c, ITMODE@0x5a, SC0370@0x5c2f, INIT@0x62 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c637"
+name = "item_arg_id"
+category = "index-pointer"
+type = "int"
+usage = "The item ADDITEM puts away. The caller sets it before the call. Set by MPEV030@0x4e5, SC1050@0x90f6, MPEV412@0x1e0, MPEV130@0x197 and 141 more scripts; read by SC1050@0x90fb, SC0370@0x5c0e, INIT@0x41, SC0000@0x19171 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25aeb"
+name = "team_items"
+category = "data-table"
+type = "int[32]"
+usage = "The party's own bag, with the key items 300 to 398. A new game starts with 300, 301, 321 and 322. Set by SC2990@0xc13, INIT@0x146; indexed by MPEV130@0x658, MPEV040@0x109, MPEV602@0x684, SC0550@0x4cea and 36 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25b0b"
+name = "team_item_count"
+category = "counter"
+type = "int"
+usage = "How many cells of team_items are used. Set by SC0550@0x4d38, ADDITEM@0x71, CALLBACK_LOAD@0x196, INIT@0x15a and 5 more scripts; read by MPEV130@0x64a, CHMODE2@0x5061, SC0550@0x4cdc, MPEV040@0xfb and 36 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1b4d"
+name = "skill_names"
+category = "string-table"
+type = "string[600]"
+usage = "The skill's name. Set by ITINIT@0x1640f; indexed by BTLRES@0x95a, CHMODE4@0x1ec5, CHMODE3@0x2dd, SHOP@0xb7f and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1da5"
+name = "skill_descriptions"
+category = "string-table"
+type = "string[2][600]"
+usage = "The skill's text, line by line: the first index is the line, the second the skill. Set by ITINIT@0x16414; indexed by CHMODE3@0xc31."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73011"
+name = "affinity_percents"
+category = "data-table"
+type = "int[20][20]"
+usage = "How much of an attack's strength gets through, in percent: the row is the attack's element, the column the target's. In rows 11 to 13 it is how well the target resists conditions of that kind. Set by ITINIT@0x16775; indexed by BTL@0x4c7e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2255"
+name = "element_names"
+category = "string-table"
+type = "string[20]"
+usage = "The elements, 1 to 19 (物理, 万能1, …). INIT2 writes them. Set by INIT2@0x50; indexed by BTL@0x57ab, CHMODE@0x2505, CHMODE4@0xb94, CHMODE2@0x8d5b and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2269"
+name = "target_names"
+category = "string-table"
+type = "string[4]"
+usage = "The words for item_targets: 敵, 味方, 自分. INIT2 writes them. Set by INIT2@0xaf; indexed by CHMODE4@0xbc0."
+source = "investigation"
+confidence = "high"
+
+
+# ---- Characters: CHINIT2, CHINIT, INIT, CALCBATP (docs/bg2-data-tables.md, "Characters") ----
+
+[[global]]
+address = "0x3c9"
+name = "character_short_names"
+category = "string-table"
+type = "string[20]"
+usage = "The name the lists use. CHINIT2 writes it. Set by CHINIT@0x0, CHINIT2@0x0; indexed by BTLRES@0x939, CHMODE4@0x1ea4, RITE@0x901, BTL@0x1338."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x387"
+name = "character_display_names"
+category = "string-table"
+type = "string[16]"
+usage = "The name the status and the save pages show. INIT2 writes it. It is the first string past the saved prefix. Set by INIT2@0x0; indexed by SAVE@0xffb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2cabc"
+name = "character_battle_portraits"
+category = "data-table"
+type = "int[20]"
+usage = "The face shown in the battle's corner (resource id). Set by CHINIT2@0x5; indexed by BTL@0x8e4."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2cad0"
+name = "character_battle_pictures"
+category = "data-table"
+type = "int[3][20]"
+usage = "The picture shown as the character acts: the first index is 0 for an attack, 1 for magic, 2 for a technique, the second the character. Set by CHINIT2@0xa; indexed by BTL@0x14fa."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1f531"
+name = "character_flags"
+category = "data-table"
+type = "int[20]"
+usage = "Whether the character is with the party. A scene that lets one join or leave writes 3, 1 or 0; セリカ starts with 15. Bits: 0x1 has joined once, 0x2 with the party now, 0x8 cannot be left out of the formation. Set by MPEV706@0x1898, SC1370@0x146ed, SC0450@0xbfd5, SC1050@0x2806c and 35 more scripts; indexed by SC0000@0x95d, SC1200@0x976, SC1370@0x96fe, SC1320@0x94c and 174 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f545"
+name = "team_character_flags"
+category = "data-table"
+type = "int[2][20]"
+usage = "character_flags as each of the two teams has them, while the party is split in two (DIVPART, MPEV700 to MPEV706). Set by SC0470@0x39cc, DIVPART@0x9e8, SC2990@0xc35; indexed by MPEV706@0x15aa, SC1370@0xc861, SC0730@0xcb1, SC0470@0x5528 and 16 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f56d"
+name = "character_parameters"
+category = "data-table"
+type = "int[7][20]"
+usage = "The seven parameters the player raises: the first index is the parameter (0 筋力 strength, 1 体力 vitality, 2 敏捷性 agility, 3 器用度 dexterity, 4 知性 intelligence, 5 精神力 spirit, 6 魅力 charm), the second the character. CHINIT writes their start. Set by CHINIT@0x5; indexed by CALCBATP@0x0, CALCBATP2@0x18, CHMODE2@0x2c3a, CHMODE1@0x6b8 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f5f9"
+name = "character_levels"
+category = "data-table"
+type = "int[20]"
+usage = "The level: the sum of the seven parameters / 20 + 1 (CALCBATP@0x85). It is worked out, never set. Indexed by CALCBATP@0x7e, RITE@0x187, CHMODE@0x21b0, CHMODE2@0x8684 and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f60d"
+name = "character_hp"
+category = "data-table"
+type = "int[20]"
+usage = "HP now. Indexed by CHMODE2@0x29a4, FIELD@0xc17, CHMODE4@0x17ff, BTL@0x2453 and 96 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f621"
+name = "character_max_hp"
+category = "data-table"
+type = "int[20]"
+usage = "Max HP. CALCBATP works it out from the level and the parameters, then adds the equipment. Indexed by CALCBATP@0x101, CHMODE2@0x29ab, CHMODE4@0x1829, CHMODE@0x21f9 and 97 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f635"
+name = "character_mp"
+category = "data-table"
+type = "int[20]"
+usage = "MP now. Indexed by CHMODE4@0x811, CHMODE2@0x29e1, CHMODE@0x225b, BTL@0x184c and 96 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f649"
+name = "character_max_mp"
+category = "data-table"
+type = "int[20]"
+usage = "Max MP, worked out by CALCBATP. It stays 0 for the characters who have none. Indexed by CALCBATP@0x17d, CHMODE2@0x29e8, CHMODE@0x2278, CHMODE4@0x18b9 and 97 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f65d"
+name = "character_tp"
+category = "data-table"
+type = "int[20]"
+usage = "TP now. Indexed by CHMODE4@0x82d, CHMODE2@0x2a1e, CHMODE@0x22f0, BTL@0x18e4 and 96 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f671"
+name = "character_max_tp"
+category = "data-table"
+type = "int[20]"
+usage = "Max TP, worked out by CALCBATP. It stays 0 for the characters who have none. Indexed by CALCBATP@0x1f9, CHMODE2@0x2a25, CHMODE@0x230d, CHMODE4@0x1949 and 97 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f685"
+name = "character_physical_speeds"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the speed of the body (肉体速度). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x4d8, CHMODE2@0x25de, CHMODE@0x246f, BTL@0x258a and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f699"
+name = "character_mental_speeds"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the speed of the mind (精神速度). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x53f, CHMODE2@0x25ea, CHMODE@0x248a, BTL@0x259f and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f6ad"
+name = "character_attacks"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the attack (物理攻撃力). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x240, CHMODE2@0x257e, CHMODE1@0x225, CHMODE@0x2385 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f6c1"
+name = "character_defenses"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the defense (物理防御力). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x2a7, CHMODE2@0x258a, CHMODE1@0x240, CHMODE@0x23c4 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f6d5"
+name = "character_attack_counts"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the number of attacks (攻撃回数). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x39c, CHMODE2@0x25ae, CHMODE1@0x2c7, CHMODE@0x23a9 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f6e9"
+name = "character_defense_counts"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the number of blocks (防御回数). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x3e3, CHMODE2@0x25ba, CHMODE1@0x2e2, CHMODE@0x23e8 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f6fd"
+name = "character_magic_attacks"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the magic attack (魔法攻撃力). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x2ee, CHMODE2@0x2596, CHMODE1@0x25b, CHMODE@0x2439 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f711"
+name = "character_magic_defenses"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the magic defense (魔法防御力). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x355, CHMODE2@0x25a2, CHMODE1@0x2fd, CHMODE@0x2454 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f725"
+name = "character_physical_resistances"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the resistance of the body (肉体抵抗). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x42a, CHMODE2@0x25c6, CHMODE1@0x276, CHMODE@0x2403 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f739"
+name = "character_mental_resistances"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the resistance of the mind (精神抵抗). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x471, CHMODE2@0x25d2, CHMODE1@0x291, CHMODE@0x241e and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f74d"
+name = "character_luck"
+category = "data-table"
+type = "int[20]"
+usage = "In hundredths: the luck (運). CALCBATP works it out from the parameters and adds the equipment. Indexed by CALCBATP@0x586, CHMODE2@0x25f6, CHMODE1@0x2ac, CHMODE@0x24a5 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f761"
+name = "character_ex"
+category = "counter"
+type = "int[20]"
+usage = "EX, what a battle gives and what raising a parameter costs; up to 999999. Set by SC0110@0x1345, SC0650@0xc388, MPEV318@0x6bf, SC1800@0x8449 and 12 more scripts; indexed by SC0110@0x1345, SC0650@0xc388, CHMODE1@0x318, BTLRES@0x13d and 21 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f775"
+name = "character_hp_rates"
+category = "data-table"
+type = "int[20]"
+usage = "What the worked-out max HP is multiplied by, in tenths: 10 for most, 12 for two and 20 for one. CHINIT writes it. Set by CHINIT@0xb4; indexed by CALCBATP@0xf3, CALCBATP2@0xc5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f789"
+name = "character_accessories"
+category = "data-table"
+type = "int[20]"
+usage = "The item worn as 装飾. Set by CHINIT@0xc8; indexed by CHMODE2@0x797, SC1050@0x91b8, INIT@0x22d, SC0370@0x5ccb and 20 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f79d"
+name = "character_bodies"
+category = "data-table"
+type = "int[20]"
+usage = "The item worn as 胴体. Set by CHINIT@0xc3, SC2590@0x6706; indexed by CHMODE2@0x831, SC1050@0x9175, BTL@0x25c2, CHMODE@0x2521 and 21 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f7b1"
+name = "character_right_hands"
+category = "data-table"
+type = "int[20]"
+usage = "The item in the right hand. Set by CHINIT@0xbe; indexed by CHMODE2@0x8cb, SHOPI@0x1bca, BTL@0xf27, DETOXIFY@0x317 and 20 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f7c5"
+name = "character_left_hands"
+category = "data-table"
+type = "int[20]"
+usage = "The item in the left hand; the same id as in the right for one that takes both. Set by CHINIT@0x2b2; indexed by CHMODE2@0x923, SHOPI@0x1be6, BTL@0xf11, DETOXIFY@0x336 and 20 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f7d9"
+name = "character_attacking_hands"
+category = "data-table"
+type = "int[20]"
+usage = "The hand the character attacks with. Set by CHINIT@0xb9; indexed by BTL@0xef5, CHMODE2@0xe7a, SHOPI@0x1c13, DETOXIFY@0x1486 and 5 more scripts."
+values = { "1" = "Right", "2" = "Left" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f7ed"
+name = "character_bags"
+category = "data-table"
+type = "int[20][32]"
+usage = "The items each character carries, filled from the front. Indexed by MPEV030@0xa35, CHMODE2@0x720, SC2590@0x65e4, SHOPI@0x4bd and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1fa6d"
+name = "character_bag_counts"
+category = "counter"
+type = "int[20]"
+usage = "How many cells of character_bags are used. Indexed by CHMODE2@0x446, MPEV030@0xa20, CHMODE5@0x475, SHOPI@0x4a8 and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1fa81"
+name = "character_skill_ranks"
+category = "data-table"
+type = "int[20][600]"
+usage = "The rank in each skill, 1 to 6 for E, D, C, B, A, S; 0 for a skill the character does not have. CHINIT writes the start. Set by CHINIT@0xcd, SC0650@0xf1df, SC1370@0x16c85, SC0110@0xf684 and 4 more scripts; indexed by CHMODE3@0x274, CHMODE4@0x7a6, BTLRES@0x8d3, CHMODE2@0xa79 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x22961"
+name = "character_skill_experience"
+category = "counter"
+type = "int[20][600]"
+usage = "The experience toward the skill's next rank. Indexed by CHMODE4@0xe82, BTLRES@0x8ec, CHMODE3@0x2ed, BTL@0x2b2e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25841"
+name = "character_strength_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise strength (CHMODE1@0x1336). CHINIT writes it. Set by CHINIT@0x28; indexed by CHMODE1@0x1344, CHMODE2@0x8ee9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25855"
+name = "character_strength_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise strength (CHMODE1@0x1336). CHINIT writes it. Set by CHINIT@0x2d; indexed by CHMODE1@0x1359, CHMODE2@0x8efe."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25869"
+name = "character_strength_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise strength (CHMODE1@0x1336). CHINIT writes it. Set by CHINIT@0x32; indexed by CHMODE1@0x1375, CHMODE2@0x8f1a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2587d"
+name = "character_vitality_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise vitality (CHMODE1@0x137c). CHINIT writes it. Set by CHINIT@0x37; indexed by CHMODE1@0x138a, CHMODE2@0x8f2f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25891"
+name = "character_vitality_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise vitality (CHMODE1@0x137c). CHINIT writes it. Set by CHINIT@0x3c; indexed by CHMODE1@0x139f, CHMODE2@0x8f44."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x258a5"
+name = "character_vitality_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise vitality (CHMODE1@0x137c). CHINIT writes it. Set by CHINIT@0x41; indexed by CHMODE1@0x13bb, CHMODE2@0x8f60."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x258b9"
+name = "character_agility_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise agility (CHMODE1@0x13c2). CHINIT writes it. Set by CHINIT@0x46; indexed by CHMODE1@0x13d0, CHMODE2@0x8f75."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x258cd"
+name = "character_agility_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise agility (CHMODE1@0x13c2). CHINIT writes it. Set by CHINIT@0x4b; indexed by CHMODE1@0x13e5, CHMODE2@0x8f8a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x258e1"
+name = "character_agility_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise agility (CHMODE1@0x13c2). CHINIT writes it. Set by CHINIT@0x50; indexed by CHMODE1@0x1401, CHMODE2@0x8fa6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x258f5"
+name = "character_dexterity_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise dexterity (CHMODE1@0x1408). CHINIT writes it. Set by CHINIT@0x55; indexed by CHMODE1@0x1416, CHMODE2@0x8fbb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25909"
+name = "character_dexterity_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise dexterity (CHMODE1@0x1408). CHINIT writes it. Set by CHINIT@0x5a; indexed by CHMODE1@0x142b, CHMODE2@0x8fd0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2591d"
+name = "character_dexterity_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise dexterity (CHMODE1@0x1408). CHINIT writes it. Set by CHINIT@0x5f; indexed by CHMODE1@0x1447, CHMODE2@0x8fec."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25931"
+name = "character_intelligence_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise intelligence (CHMODE1@0x144e). CHINIT writes it. Set by CHINIT@0x64; indexed by CHMODE1@0x145c, CHMODE2@0x9001."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25945"
+name = "character_intelligence_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise intelligence (CHMODE1@0x144e). CHINIT writes it. Set by CHINIT@0x69; indexed by CHMODE1@0x1471, CHMODE2@0x9016."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25959"
+name = "character_intelligence_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise intelligence (CHMODE1@0x144e). CHINIT writes it. Set by CHINIT@0x6e; indexed by CHMODE1@0x148d, CHMODE2@0x9032."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2596d"
+name = "character_spirit_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise spirit (CHMODE1@0x1494). CHINIT writes it. Set by CHINIT@0x73; indexed by CHMODE1@0x14a2, CHMODE2@0x9047."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25981"
+name = "character_spirit_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise spirit (CHMODE1@0x1494). CHINIT writes it. Set by CHINIT@0x78; indexed by CHMODE1@0x14b7, CHMODE2@0x905c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25995"
+name = "character_spirit_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise spirit (CHMODE1@0x1494). CHINIT writes it. Set by CHINIT@0x7d; indexed by CHMODE1@0x14d3, CHMODE2@0x9078."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x259a9"
+name = "character_charm_limit_level_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The level divided by this is one part of how high the player can raise charm (CHMODE1@0x14da). CHINIT writes it. Set by CHINIT@0x82; indexed by CHMODE1@0x14e8, CHMODE2@0x908d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x259bd"
+name = "character_charm_limit_sum_divisors"
+category = "data-table"
+type = "int[20]"
+usage = "The parameters' sum divided by this is one part of how high the player can raise charm (CHMODE1@0x14da). CHINIT writes it. Set by CHINIT@0x87; indexed by CHMODE1@0x14fd, CHMODE2@0x90a2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x259d1"
+name = "character_charm_limit_bases"
+category = "data-table"
+type = "int[20]"
+usage = "What is added at the end to how high the player can raise charm (CHMODE1@0x14da). CHINIT writes it. Set by CHINIT@0x8c; indexed by CHMODE1@0x1519, CHMODE2@0x90be."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x259e5"
+name = "character_parameter_costs"
+category = "data-table"
+type = "int[7][20]"
+usage = "How dear it is to raise each parameter: a factor of its price in EX, by parameter and character. CHINIT writes it. Set by CHINIT@0x91; indexed by CHMODE1@0xaa3."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x25a71"
+name = "character_affection"
+category = "data-table"
+type = "int[20]"
+usage = "愛情度, without the part the level adds: the pages show this + 10 x level. INIT writes the start (180, 130, 150, 120 and 20 for characters 1 to 5), scenes add to it, and RITE reads it. Set by SC0000@0x4c8b4, SC1200@0xea86, SC1050@0x1bf13, SC1650@0xf223 and 15 more scripts; indexed by SC0000@0x4c8b4, SC1200@0xea86, SC1050@0x1bf13, SC1650@0xf223 and 19 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25a86"
+name = "character_rite_flags"
+category = "story-flag"
+type = "int[20][5]"
+usage = "Which of a character's five rites were done (RITE@0x127f). Set by RITE@0x12b5, SC2990@0xc1f; indexed by RITE@0x1fc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x268d8"
+name = "character_condition_levels"
+category = "data-table"
+type = "int[20][40]"
+usage = "The level of each of the 39 conditions; the second index is the condition. Indexed by FIELD@0xa86, CHMODE4@0x19ce, MPEV115@0x13c, MPEV620@0x1c0 and 91 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26c10"
+name = "character_condition_turns"
+category = "counter"
+type = "int[20][40]"
+usage = "How many steps each condition still lasts. Indexed by CHMODE4@0x19a5, FIELD@0xa3e, CHMODE2@0x28e2, MPEV115@0x12c and 92 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f39"
+name = "character_condition_from_equipment"
+category = "data-table"
+type = "int[20][40]"
+usage = "Not 0 where the condition comes from something the character wears, so that it stays. Indexed by MPEV115@0x113, MPEV620@0x197, SC0120@0xf10, MPEV003@0xd9a and 89 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x25aea"
+name = "character_arg_id"
+category = "index-pointer"
+type = "int"
+usage = "The character the shared scripts work on: CALCBATP, CALCBATP2, DRAWCHPA, MLINIT and the character pages. The caller sets it. Set by BTL@0xfb3, CHMODE2@0x1312, CHMODE4@0x13eb, SHOPI@0x2a1 and 13 more scripts; read by CHMODE2@0x446, CALCBATP@0x0, CHMODE@0x1949, CHMODE1@0x117 and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x878f5"
+name = "skill_arg_id"
+category = "index-pointer"
+type = "int"
+usage = "The skill MLINIT gives the thresholds of. Set by CHMODE3@0x28d, CHMODE4@0xe06, BTLRES@0x8cb; read by MLINIT@0x27."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2cb0c"
+name = "skill_rank_thresholds"
+category = "data-table"
+type = "int[5]"
+usage = "The experience it takes to reach rank D, C, B, A and S in skill_arg_id for character_arg_id. MLINIT writes them (0x7fffffff where that rank is out of reach). Set by MLINIT@0x0; indexed by CHMODE3@0x381, CHMODE4@0xe76, BTLRES@0x8f7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x731a1"
+name = "preview_item_id"
+category = "index-pointer"
+type = "int"
+usage = "The item whose text the lists of the character pages, the shops and the battle menu show. Set by CHMODE2@0xde5, SHOPI@0x8ef, CHMODE5@0x141a, CHMODE4@0x1087 and 3 more scripts; read by ITMES@0x0, CHMODE2@0xe1a, SHOP@0x7e5, SHOPI@0xd61 and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8cf44"
+name = "preview_stats"
+category = "data-table"
+type = "int[14]"
+usage = "What the character's values would be with the change being looked at; CALCBATP2 works them out as CALCBATP does. Set by CALCBATP2@0xd3; indexed by CHMODE2@0x7625, CALCBATP2@0x9a6, CHMODE1@0x891, SHOP@0x1daa."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8cf52"
+name = "preview_parameter_steps"
+category = "data-table"
+type = "int[7]"
+usage = "How much each parameter is being raised on the page. Set by CHMODE1@0x422, CHMODE2@0x75d1, SHOP@0x1d78; indexed by CALCBATP2@0x2a, CHMODE1@0x6c3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8cf59"
+name = "preview_equipment"
+category = "data-table"
+type = "int[4]"
+usage = "The four pieces of equipment CALCBATP2 counts. Set by CHMODE2@0xd59, SHOP@0x1c59, CHMODE1@0x679; indexed by CALCBATP2@0x5f7, CHMODE2@0xe62, SHOP@0x1cca."
+source = "investigation"
+confidence = "med"
+
+
+# ---- The party ----
+
+[[global]]
+address = "0x266c4"
+name = "formation"
+category = "data-table"
+type = "int[5]"
+usage = "The characters in the five places of the formation, -1 for an empty one, the front row first. MPEV700 to MPEV706 swap it with the other team's. Set by FORM@0x108c, SC0450@0xed9c, MPEV706@0x171d, SC0130@0xe65a and 22 more scripts; indexed by MPEV706@0x15e9, FORM@0x1d9, SETCHPOS@0x9a, SC0450@0x1ace and 33 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x266c9"
+name = "formation_front_size"
+category = "counter"
+type = "int"
+usage = "How many of the five places are in front: 3 (three in front, two behind) or 2. FORM sets it. Set by FORM@0x10a5, INIT@0x5, SC2990@0xc5d; read by FORM@0x19f, DRAWFORM@0x6f, DRAWMAP3@0xba9, FIELD@0x3269 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27259"
+name = "team_formations"
+category = "data-table"
+type = "int[2][5]"
+usage = "formation of each of the two teams while the party is split. Set by SC0470@0x39ef; indexed by MPEV706@0x15de, SC1370@0xc895, SC0520@0x9317, SC0450@0xeac6 and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f38"
+name = "team_in_play"
+category = "index-pointer"
+type = "int"
+usage = "Which of the two teams the player leads. Set by MPEV706@0x1606, MPEV700@0x263e, MPEV701@0x1c80, MPEV702@0x12c7 and 4 more scripts; read by MPEV706@0x1567, MPEV700@0x259f, MPEV701@0x1be1, MPEV702@0x1228 and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f30"
+name = "team_x"
+category = "data-table"
+type = "int[2]"
+usage = "Where each team stands: the column on its map. Set by SC0730@0xefa; indexed by MPEV706@0x1567, MP700@0x141d, MP701@0x14a4, MP702@0x15df and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f32"
+name = "team_y"
+category = "data-table"
+type = "int[2]"
+usage = "Where each team stands: the row on its map. Set by SC0730@0xeff; indexed by MPEV706@0x1573, MP700@0x1437, MP701@0x14be, MP702@0x15f9 and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f34"
+name = "team_facing"
+category = "data-table"
+type = "int[2]"
+usage = "The way each team faces. Set by SC0730@0xf04; indexed by MPEV706@0x157f, MPEV700@0x25b7, MPEV701@0x1bf9, MPEV702@0x1240 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26f36"
+name = "team_map_scripts"
+category = "index-pointer"
+type = "int[2]"
+usage = "The script of the map each team is on. Set by SC0730@0xf09; indexed by SC0730@0xdc2, MPEV706@0x158b, MP700@0x1451, MP701@0x14d8 and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f530"
+name = "money"
+category = "counter"
+type = "int"
+usage = "The party's money, up to 999999. A new game starts with 3000. Set by BTLRES@0xd66, MPEV633@0x9b4, SHOPT@0x1217, DETOXIFY@0x1369 and 3 more scripts; read by SHOPI@0x907, BTLRES@0x208, MPEV633@0x8ab, DETOXIFY@0xf58 and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x268b9"
+name = "ex_gain_rows"
+category = "data-table"
+type = "int[3][10]"
+usage = "What EXPUP is to tell: up to ten gains, each a row (kind, character or item, amount) read down the columns. Indexed by SC0110@0x130e, SC0000@0x256df, SC1200@0x2923, SC1050@0x1b81a and 25 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x268d7"
+name = "ex_gain_count"
+category = "counter"
+type = "int"
+usage = "How many of ex_gain_rows are filled. EXPUP sets it back to 0. Set by SC0110@0x133e, SC0000@0x2570f, SC1200@0x2953, SC1050@0x1b84a and 25 more scripts; read by SC0110@0x130e, SC0000@0x256df, SC1200@0x2923, SC1050@0x1b81a and 25 more scripts."
+source = "investigation"
+confidence = "high"
+
+
+# ---- Enemies: EPINIT (docs/bg2-data-tables.md, "Enemies") ----
+
+[[global]]
+address = "0x226d"
+name = "enemy_names"
+category = "string-table"
+type = "string[1000]"
+usage = "The enemy's name. Set by EPINIT@0x0; indexed by BTL@0xa58a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733cd"
+name = "enemy_action_pictures"
+category = "data-table"
+type = "int[1000]"
+usage = "The picture shown as it acts (BTL@0xbfd7), a resource id. Set by EPINIT@0xeb; indexed by BTL@0xbfc2."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x737b5"
+name = "enemy_battle_pictures"
+category = "data-table"
+type = "int[1000]"
+usage = "Its picture in the battle (resource id). Set by EPINIT@0xf0; indexed by BTL@0x340a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73b9d"
+name = "enemy_base_levels"
+category = "data-table"
+type = "int[1000]"
+usage = "Its lowest level. Set by EPINIT@0x5; indexed by BTL@0x7728, SETENPOS@0xa7e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73f85"
+name = "enemy_max_levels"
+category = "data-table"
+type = "int[1000]"
+usage = "Its highest level. Set by EPINIT@0xa; indexed by BTL@0x775c, SETENPOS@0xaab."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7436d"
+name = "enemy_unread_flags"
+category = "data-table"
+type = "int[1000]"
+usage = "1 on every enemy; no script reads it. Set by EPINIT@0xf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x74755"
+name = "enemy_ranks"
+category = "data-table"
+type = "int[1000]"
+usage = "0 to 5; 4 and 5 are bosses. Set by EPINIT@0x14; indexed by BTL@0x72b9."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x74b3d"
+name = "enemy_elements"
+category = "data-table"
+type = "int[1000]"
+usage = "The element it defends with, a column of affinity_percents. Set by EPINIT@0x19; indexed by BTL@0x7990, SETENPOS@0xf32."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x74f25"
+name = "enemy_sizes"
+category = "data-table"
+type = "int[1000]"
+usage = "How much of the battle grid it takes up: 1, 2, 3 or 5. Set by EPINIT@0x1e; indexed by SETENPOS@0x92, BTL@0x797d."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x7530d"
+name = "enemy_hp"
+category = "data-table"
+type = "int[1000]"
+usage = "HP at the base level. Set by EPINIT@0x23; indexed by SETENPOS@0xb0c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x756f5"
+name = "enemy_max_hp"
+category = "data-table"
+type = "int[1000]"
+usage = "Max HP at the base level; the same number as enemy_hp. Set by EPINIT@0x28; indexed by SETENPOS@0xb2f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75add"
+name = "enemy_hp_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "HP each level adds. Set by EPINIT@0x2d; indexed by SETENPOS@0xaf7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75ec5"
+name = "enemy_mp"
+category = "data-table"
+type = "int[1000]"
+usage = "MP at the base level. Set by EPINIT@0x32; indexed by SETENPOS@0xb59."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x762ad"
+name = "enemy_max_mp"
+category = "data-table"
+type = "int[1000]"
+usage = "Max MP at the base level. Set by EPINIT@0x37; indexed by SETENPOS@0xb83."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x76695"
+name = "enemy_mp_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "MP each level adds, in tenths. Set by EPINIT@0x3c; indexed by SETENPOS@0xb3d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x76a7d"
+name = "enemy_tp"
+category = "data-table"
+type = "int[1000]"
+usage = "TP at the base level. Set by EPINIT@0x41; indexed by SETENPOS@0xbad."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x76e65"
+name = "enemy_max_tp"
+category = "data-table"
+type = "int[1000]"
+usage = "Max TP at the base level. Set by EPINIT@0x46; indexed by SETENPOS@0xbd7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7724d"
+name = "enemy_tp_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "TP each level adds, in tenths. Set by EPINIT@0x4b; indexed by SETENPOS@0xb91."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x77635"
+name = "enemy_attacks"
+category = "data-table"
+type = "int[1000]"
+usage = "Its attack at the base level, in hundredths. Set by EPINIT@0x50; indexed by BTL@0x77b6, SETENPOS@0xbf3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x77a1d"
+name = "enemy_attack_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its attack, in hundredths. Set by EPINIT@0x55; indexed by BTL@0x77a8, SETENPOS@0xbe5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x77e05"
+name = "enemy_defenses"
+category = "data-table"
+type = "int[1000]"
+usage = "Its defense at the base level, in hundredths. Set by EPINIT@0x5a; indexed by BTL@0x77e0, SETENPOS@0xc1d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x781ed"
+name = "enemy_defense_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its defense, in hundredths. Set by EPINIT@0x5f; indexed by BTL@0x77d2, SETENPOS@0xc0f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x785d5"
+name = "enemy_magic_attacks"
+category = "data-table"
+type = "int[1000]"
+usage = "Its magic attack at the base level, in hundredths. Set by EPINIT@0x988; indexed by BTL@0x780a, SETENPOS@0xc47."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x789bd"
+name = "enemy_magic_attack_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its magic attack, in hundredths. Set by EPINIT@0xa4f; indexed by BTL@0x77fc, SETENPOS@0xc39."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x78da5"
+name = "enemy_magic_defenses"
+category = "data-table"
+type = "int[1000]"
+usage = "Its magic defense at the base level, in hundredths. Set by EPINIT@0x64; indexed by BTL@0x7834, SETENPOS@0xc71."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7918d"
+name = "enemy_magic_defense_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its magic defense, in hundredths. Set by EPINIT@0x69; indexed by BTL@0x7826, SETENPOS@0xc63."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x79575"
+name = "enemy_attack_counts"
+category = "data-table"
+type = "int[1000]"
+usage = "Its number of attacks at the base level, in hundredths. Set by EPINIT@0x6e; indexed by BTL@0x785e, SETENPOS@0xc9b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7995d"
+name = "enemy_attack_count_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its number of attacks, in hundredths. Set by EPINIT@0x73; indexed by BTL@0x7850, SETENPOS@0xc8d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x79d45"
+name = "enemy_defense_counts"
+category = "data-table"
+type = "int[1000]"
+usage = "Its number of blocks at the base level, in hundredths. Set by EPINIT@0x78; indexed by BTL@0x7888, SETENPOS@0xcc5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a12d"
+name = "enemy_defense_count_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its number of blocks, in hundredths. Set by EPINIT@0x7d; indexed by BTL@0x787a, SETENPOS@0xcb7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a515"
+name = "enemy_physical_resistances"
+category = "data-table"
+type = "int[1000]"
+usage = "Its resistance of the body at the base level, in hundredths. Set by EPINIT@0x82; indexed by BTL@0x78b2, SETENPOS@0xcef."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a8fd"
+name = "enemy_physical_resistance_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its resistance of the body, in hundredths. Set by EPINIT@0x220a; indexed by BTL@0x78a4, SETENPOS@0xce1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7ace5"
+name = "enemy_mental_resistances"
+category = "data-table"
+type = "int[1000]"
+usage = "Its resistance of the mind at the base level, in hundredths. Set by EPINIT@0x87; indexed by BTL@0x78dc, SETENPOS@0xd19."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7b0cd"
+name = "enemy_mental_resistance_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its resistance of the mind, in hundredths. Set by EPINIT@0x2214; indexed by BTL@0x78ce, SETENPOS@0xd0b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7b4b5"
+name = "enemy_physical_speeds"
+category = "data-table"
+type = "int[1000]"
+usage = "Its speed of the body at the base level, in hundredths. Set by EPINIT@0x8c; indexed by BTL@0x7906, SETENPOS@0xd43."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7b89d"
+name = "enemy_physical_speed_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its speed of the body, in hundredths. Set by EPINIT@0x91; indexed by BTL@0x78f8, SETENPOS@0xd35."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7bc85"
+name = "enemy_mental_speeds"
+category = "data-table"
+type = "int[1000]"
+usage = "Its speed of the mind at the base level, in hundredths. Set by EPINIT@0x96; indexed by BTL@0x7930, SETENPOS@0xd6d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7c06d"
+name = "enemy_mental_speed_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its speed of the mind, in hundredths. Set by EPINIT@0x9b; indexed by BTL@0x7922, SETENPOS@0xd5f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7c455"
+name = "enemy_luck"
+category = "data-table"
+type = "int[1000]"
+usage = "Its luck at the base level, in hundredths. Set by EPINIT@0xa0; indexed by BTL@0x795a, SETENPOS@0xd97."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7c83d"
+name = "enemy_luck_growth"
+category = "data-table"
+type = "int[1000]"
+usage = "What each level adds to its luck, in hundredths. Set by EPINIT@0xa5; indexed by BTL@0x794c, SETENPOS@0xd89."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7cc25"
+name = "enemy_action_chances"
+category = "data-table"
+type = "int[1000][10]"
+usage = "Columns 1 to 9: how likely each of its actions is, out of 100, added up from column to column. Set by EPINIT@0xaa; indexed by BTL@0x43e6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7f335"
+name = "enemy_action_targets"
+category = "data-table"
+type = "int[1000][10]"
+usage = "The target rule of the action in the same column, which BTLRTN carries out: 1 one of the party, 2 one of its own side, and 15 rules more. Set by EPINIT@0xaf; indexed by BTLRTN@0x13."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x81a45"
+name = "enemy_action_items"
+category = "data-table"
+type = "int[1000][10]"
+usage = "The item id of the action in the same column: a magic, a technique, a summons or an attack of the enemies (5000 and up). Set by EPINIT@0xb4; indexed by BTL@0x440b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x84155"
+name = "enemy_ex"
+category = "data-table"
+type = "int[1000]"
+usage = "EX it gives. Set by EPINIT@0xd7; indexed by BTL@0x8472, SETENPOS@0xf45."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8453d"
+name = "enemy_money"
+category = "data-table"
+type = "int[1000]"
+usage = "Money it gives. Set by EPINIT@0xdc; indexed by BTL@0x84a6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x84925"
+name = "enemy_drop_chances"
+category = "data-table"
+type = "int[1000][3]"
+usage = "The chance, out of 100, that it leaves the item of the same column. Set by EPINIT@0xe1; indexed by BTL@0x84e7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x854dd"
+name = "enemy_drop_items"
+category = "data-table"
+type = "int[1000][3]"
+usage = "The items it may leave. Set by EPINIT@0xe6; indexed by BTL@0x8500."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f182"
+name = "enemy_strength_level"
+category = "counter"
+type = "int"
+usage = "How much stronger every enemy is in the play after the ending: SETENPOS multiplies all their values by this + 1 (0 normal, 1 to 4 for 2 to 5 times). It lies inside warp_circle_flags, at map 180, which does not exist. Set by SC2990@0xbc5; read by SETENPOS@0x993."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x266ca"
+name = "demon_formation_enemies"
+category = "data-table"
+type = "int[5][25]"
+usage = "The enemies of the four demons' battles (281 to 284 魔神), which come one after another: the first index is demons_beaten. EEINIT writes them. Set by EEINIT@0x25; indexed by ELSEL@0x35f3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26747"
+name = "demon_formation_x"
+category = "data-table"
+type = "int[5][25]"
+usage = "The columns of demon_formation_enemies. Set by EEINIT@0x2a; indexed by ELSEL@0x360a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x267c4"
+name = "demon_formation_y"
+category = "data-table"
+type = "int[5][25]"
+usage = "The rows of demon_formation_enemies. Set by EEINIT@0x2f; indexed by ELSEL@0x3621."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26841"
+name = "demon_formation_counts"
+category = "counter"
+type = "int[5]"
+usage = "How many of demon_formation_enemies each battle has. Set by EEINIT@0x34; indexed by ELSEL@0x35de."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26846"
+name = "demons_beaten"
+category = "counter"
+type = "int"
+usage = "How many of the four demons that roam the maps were beaten; BTL adds one for enemies 281 to 284 (BTL@0xcfaf), and at 4 no more come. Set by BTL@0xcfe7, SC2990@0xc4e; read by ELSEL@0x35de, SETENPTY@0xc, BTL@0xcfe7."
+source = "investigation"
+confidence = "high"
+
+
+# ---- A battle (docs/bg2-data-tables.md, "A battle"); slots 0 to 4 the party, 5 and 6 what it summoned, 7 to 19 the enemies ----
+
+[[global]]
+address = "0x733cb"
+name = "battle_roll"
+category = "counter"
+type = "int"
+usage = "The number from 0 to 99 the encounter was drawn with; EEINIT picks the set by it. Set by SETENPTY@0x0, FIELD@0x106b; read by EEINIT@0xcd, FIELD@0x1070, SETENPTY@0xb5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733cc"
+name = "battle_set_id"
+category = "index-pointer"
+type = "int"
+usage = "The set of enemies of the encounter: EEINIT picks it by map_id and battle_roll, an event sets it itself, and ELSEL turns it into enemies. 0 is a meeting with one of the four demons. Set by EEINIT@0xe2, MPEV054@0x559, MPEV111@0x841, MPEV318@0x12e and 71 more scripts; read by ELSEL@0xe, SETENPOS@0x19d, FIELD@0x1112, SETENPTY@0x29 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733a2"
+name = "battle_formation_enemies"
+category = "data-table"
+type = "int[13]"
+usage = "The enemies of the set. Set by ELSEL@0x1c; indexed by ELSEL@0x35fe, SETENPOS@0x86, BTL@0xcfaf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733af"
+name = "battle_formation_x"
+category = "data-table"
+type = "int[13]"
+usage = "Their columns, 0 to 4. Set by ELSEL@0x21; indexed by ELSEL@0x3615, SETENPOS@0xd2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733bc"
+name = "battle_formation_y"
+category = "data-table"
+type = "int[13]"
+usage = "Their rows, 0 to 4. Set by ELSEL@0x26; indexed by ELSEL@0x362c, SETENPOS@0xde."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733c9"
+name = "battle_enemy_count"
+category = "counter"
+type = "int"
+usage = "How many enemies stand. Set by ELSEL@0x2b, BTL@0x7511; read by BTL@0x586, BTLRTN@0x15d, SETENPOS@0x78."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733ca"
+name = "battle_party_count"
+category = "counter"
+type = "int"
+usage = "How many of the party stand. Set by BTL@0x743c, SETCHPOS@0x4a5, SETENPOS@0x98e; read by BTL@0x586, BTLRTN@0x31."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae61"
+name = "battle_enemy_count_at_start"
+category = "counter"
+type = "int"
+usage = "How many enemies the battle started with: the rules that call one back compare with it. Set by BTL@0x9a5; read by BTLRTN@0xa87, BTL@0xcb4e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae62"
+name = "battle_party_count_at_start"
+category = "counter"
+type = "int"
+usage = "How many of the party the battle started with. Set by BTL@0x9aa; read by BTLRTN@0x100c, BTL@0xcb47."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x861b1"
+name = "battle_background_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture behind the battle; the field sets it from the chip under the party. Set by SC0550@0x92c, FIELD@0x110a, SC0450@0x92c, SC0730@0x92c and 29 more scripts; read by BTL@0x411, DRAWFORM@0x27, FORM@0xe6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x861b5"
+name = "battle_start_kind"
+category = "ui-toggle"
+type = "int"
+usage = "How the battle opens and what follows it: 2 from the field or an event of a map, 1 from a scene. Set by MPEV054@0x55e, MPEV111@0x846, MPEV318@0x133, MPEV112@0x455 and 73 more scripts; read by BTL@0x1b9, FIELD@0x7dc."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x731c5"
+name = "battle_unit_ids"
+category = "data-table"
+type = "int[20]"
+usage = "Who is in the slot: a character id with bit 0x20000 set, or an enemy id. Set by BTL@0x8016, SETENPOS@0x1c; indexed by BTL@0xded, BTLRTN@0xc, BTLMENU@0x5b, SETCHPOS@0x5e and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x731d9"
+name = "battle_x"
+category = "data-table"
+type = "int[20]"
+usage = "The column of the slot's unit in the 5 x 7 grid. Set by SETENPOS@0x21; indexed by BTLRTN@0xe4, BTL@0x1bca, SETCHPOS@0x6a, DT001@0xe and 19 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x731ed"
+name = "battle_y"
+category = "data-table"
+type = "int[20]"
+usage = "Its row; 0 to 4 are the enemies', 5 and 6 the party's front and back. Set by SETENPOS@0x26; indexed by BTL@0x1bd6, BTLRTN@0x10c, SETCHPOS@0x76, DT001@0x1a and 19 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x731a2"
+name = "battle_unit_grid"
+category = "data-table"
+type = "int[7][5]"
+usage = "The 7 rows of 5 cells, with the unit that stands in each. Set by SETCHPOS@0xa8, SETENPOS@0xb; indexed by BTL@0x240d, SETENPOS@0x17c, SETCHPOS@0x21."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73201"
+name = "battle_slot_grid"
+category = "data-table"
+type = "int[7][5]"
+usage = "The same grid with the slot + 1. Set by SETENPOS@0x17; indexed by BTL@0x4c6, SETCHPOS@0x31, SETENPOS@0xa67."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73224"
+name = "battle_hp"
+category = "data-table"
+type = "int[20]"
+usage = "HP now. Set by BTL@0x8011; indexed by BTL@0xdfb, BTLRTN@0x49, SETENPOS@0xb05, SETCHPOS@0x20a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73238"
+name = "battle_max_hp"
+category = "data-table"
+type = "int[20]"
+usage = "Max HP. Indexed by BTL@0x245f, BTLRTN@0x2e2, SETENPOS@0xb28, SETCHPOS@0x21d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7324c"
+name = "battle_mp"
+category = "data-table"
+type = "int[20]"
+usage = "MP now. Indexed by BTL@0x1853, SETENPOS@0xb52, SETCHPOS@0x230."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73260"
+name = "battle_max_mp"
+category = "data-table"
+type = "int[20]"
+usage = "Max MP. Indexed by BTL@0x2485, SETENPOS@0xb7c, SETCHPOS@0x243."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73274"
+name = "battle_tp"
+category = "data-table"
+type = "int[20]"
+usage = "TP now. Indexed by BTL@0x18eb, SETENPOS@0xba6, SETCHPOS@0x256."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73288"
+name = "battle_max_tp"
+category = "data-table"
+type = "int[20]"
+usage = "Max TP. Indexed by BTL@0x24ab, SETENPOS@0xbd0, SETCHPOS@0x269."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7329c"
+name = "battle_attacks"
+category = "data-table"
+type = "int[20]"
+usage = "The attack. Indexed by BTL@0x24db, CHMODE2@0x26d2, SETENPOS@0xc01, SETCHPOS@0x2a3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x732b0"
+name = "battle_defenses"
+category = "data-table"
+type = "int[20]"
+usage = "The defense. Indexed by BTL@0x24f0, SETENPOS@0xc2b, CHMODE2@0x26ee, SETCHPOS@0x2b8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x732c4"
+name = "battle_magic_attacks"
+category = "data-table"
+type = "int[20]"
+usage = "The magic attack. Indexed by BTL@0x2505, SETENPOS@0xc55, CHMODE2@0x270a, SETCHPOS@0x2cd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x732d8"
+name = "battle_magic_defenses"
+category = "data-table"
+type = "int[20]"
+usage = "The magic defense. Indexed by BTL@0x251a, SETENPOS@0xc7f, CHMODE2@0x2726, SETCHPOS@0x2e2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x732ec"
+name = "battle_attack_counts"
+category = "data-table"
+type = "int[20]"
+usage = "The number of attacks. Indexed by BTL@0x252f, SETENPOS@0xca9, CHMODE2@0x2742, SETCHPOS@0x2f7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73300"
+name = "battle_defense_counts"
+category = "data-table"
+type = "int[20]"
+usage = "The number of blocks. Indexed by BTL@0x2544, SETENPOS@0xcd3, CHMODE2@0x275e, SETCHPOS@0x30c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73314"
+name = "battle_physical_resistances"
+category = "data-table"
+type = "int[20]"
+usage = "The resistance of the body. Indexed by BTL@0x2559, SETENPOS@0xcfd, CHMODE2@0x277a, SETCHPOS@0x321."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73328"
+name = "battle_mental_resistances"
+category = "data-table"
+type = "int[20]"
+usage = "The resistance of the mind. Indexed by BTL@0x256e, SETENPOS@0xd27, CHMODE2@0x2796, SETCHPOS@0x336."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7333c"
+name = "battle_physical_speeds"
+category = "data-table"
+type = "int[20]"
+usage = "The speed of the body. Indexed by BTL@0x613, SETENPOS@0xd51, CHMODE2@0x27b2, SETCHPOS@0x34b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73350"
+name = "battle_mental_speeds"
+category = "data-table"
+type = "int[20]"
+usage = "The speed of the mind. Indexed by BTL@0x61a, SETENPOS@0xd7b, CHMODE2@0x27ce, SETCHPOS@0x360."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73364"
+name = "battle_luck"
+category = "data-table"
+type = "int[20]"
+usage = "The luck. Indexed by BTL@0x650, SETENPOS@0xda5, CHMODE2@0x27ea, SETCHPOS@0x375."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x73378"
+name = "battle_elements"
+category = "data-table"
+type = "int[20]"
+usage = "The element it defends with. Indexed by BTL@0x25d0, CHMODE2@0x282b, SETCHPOS@0x3a4, SETENPOS@0xf2b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7338c"
+name = "battle_ex"
+category = "data-table"
+type = "int[20]"
+usage = "EX it gives when beaten. Indexed by BTL@0x5760, SETENPOS@0xf3e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733a0"
+name = "battle_ex_won"
+category = "counter"
+type = "int"
+usage = "EX won by all; shared out at the end. Set by BTL@0x8480, BTLRES@0x178, SETENPOS@0x9c0; read by BTLRES@0x16a, BTL@0x8479."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x733a1"
+name = "battle_money_won"
+category = "counter"
+type = "int"
+usage = "Money won. Set by BTL@0x84b4, BTLRES@0x21b, SETENPOS@0x9c5; read by BTLRES@0x20d, BTL@0x84ad."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x861b6"
+name = "battle_character_ex_won"
+category = "data-table"
+type = "int[16]"
+usage = "EX each character earned alone by acting. Set by BTL@0x1a5; indexed by BTL@0x5775, BTLRES@0x149."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x86095"
+name = "battle_actor_slot"
+category = "index-pointer"
+type = "int"
+usage = "The slot whose turn it is. Set by BTL@0x4e3; read by BTL@0x4ed, BTLRTN@0x0, CHMODE2@0x1412, DT001@0xe and 21 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x86096"
+name = "battle_action_column"
+category = "index-pointer"
+type = "int"
+usage = "The column of the enemy's action in enemy_action_items; -1 when the target rule finds nobody. Set by BTLRTN@0x3c3, BTL@0x43ff; read by BTLRTN@0x13, BTL@0x4508."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x86097"
+name = "battle_action_items"
+category = "data-table"
+type = "int[20]"
+usage = "The item id of the action each slot is about to carry out; -1 none, -3 defending. Indexed by BTL@0x82e, BTLRTN@0x92, CHMODE2@0x1412, CHMODE4@0x14ce and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26bfc"
+name = "battle_attack_item_overrides"
+category = "data-table"
+type = "int[20]"
+usage = "The item each character would attack with while battle_attack_override_on is set, stepped by 1, 10 and 100 in BTLMENU. It looks like the developers' own aid. Indexed by BTLMENU@0x892, BTL@0xee6."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8ae5f"
+name = "battle_attack_override_on"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes the attack use battle_attack_item_overrides in place of the weapon in the attacking hand. Set by BTLMENU@0xdf2; read by BTL@0xed8."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x860ab"
+name = "battle_waits"
+category = "counter"
+type = "int[20]"
+usage = "How long until the slot acts. Set by BTL@0x816; indexed by BTL@0x8ad."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x860bf"
+name = "battle_wait_starts"
+category = "data-table"
+type = "int[20]"
+usage = "What the wait started from, for its bar. Indexed by BTL@0x8b9."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x860d3"
+name = "battle_target_masks"
+category = "data-table"
+type = "int[20]"
+usage = "A bit for each slot the action reaches. Set by BTL@0x811; indexed by BTL@0x220f, BTLRTN@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x866de"
+name = "battle_target_slot"
+category = "index-pointer"
+type = "int"
+usage = "The slot being hit. Set by BTL@0x2265, CHMODE2@0x8179; read by BTL@0x226a, CHMODE2@0x8272, DT001@0x8a, DT003@0x6f and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x866dc"
+name = "battle_cursor_x"
+category = "counter"
+type = "int"
+usage = "The column of the cell being chosen, or that the action is carried out on. Set by BTL@0xd1b; read by BTL@0x1b0e, DT002@0x162, DT014@0x162, DT001@0x188 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x866dd"
+name = "battle_cursor_y"
+category = "counter"
+type = "int"
+usage = "The row of that cell. Set by BTL@0xd20; read by BTL@0x1b49, DT016@0x15f, DT001@0x196, DT003@0x157 and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae23"
+name = "battle_aim_x"
+category = "data-table"
+type = "int[20]"
+usage = "The column the action is aimed at. Indexed by BTLRTN@0x134, BTL@0x1026."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae37"
+name = "battle_aim_y"
+category = "data-table"
+type = "int[20]"
+usage = "The row the action is aimed at. Indexed by BTLRTN@0x140, BTL@0x1032."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae4b"
+name = "battle_levels"
+category = "data-table"
+type = "int[20]"
+usage = "The unit's level. Indexed by BTL@0x268a, SETENPOS@0xad5, SETCHPOS@0x46e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x872a1"
+name = "battle_sizes"
+category = "data-table"
+type = "int[20]"
+usage = "enemy_sizes of the slot; 1 for a character. Indexed by BTL@0x4f4, DT001@0x11f, DT003@0xd9, DT005@0xdd and 2 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x872b5"
+name = "battle_condition_turns"
+category = "data-table"
+type = "int[20][40]"
+usage = "How long each condition still lasts. The second index is the condition. Set by SETENPOS@0x32; indexed by BTL@0x2617, BTLRTN@0xc38, CHMODE2@0x28a9, BTLMENU@0xa9 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x875d5"
+name = "battle_condition_levels"
+category = "data-table"
+type = "int[20][40]"
+usage = "The level of each condition. The second index is the condition. Set by SETENPOS@0x3e; indexed by BTL@0x2632, CHMODE2@0x28b9, SETCHPOS@0x406."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x87902"
+name = "battle_condition_sources"
+category = "data-table"
+type = "int[20][40]"
+usage = "The item each condition came from. The second index is the condition. Indexed by BTL@0x6a45."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x87c22"
+name = "battle_condition_from_equipment"
+category = "data-table"
+type = "int[20][40]"
+usage = "Not 0 where the condition comes from equipment. The second index is the condition. Set by SETENPOS@0x6e; indexed by BTL@0x6688, CHMODE2@0x2867, SETCHPOS@0x454."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8c5d4"
+name = "battle_condition_recoveries"
+category = "data-table"
+type = "int[20][40]"
+usage = "How far a condition that fades step by step has come, 0 to 10. The second index is the condition. Set by SETENPOS@0x4a; indexed by BTL@0x27f5."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8c8f4"
+name = "battle_condition_ticks"
+category = "data-table"
+type = "int[20][40]"
+usage = "Frames until such a condition is looked at again. The second index is the condition. Set by SETENPOS@0x56; indexed by BTL@0x2810."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8cc14"
+name = "battle_condition_strengths"
+category = "data-table"
+type = "int[20][40]"
+usage = "The strength behind each condition: the giver's resistance or speed, which the later rolls to shake it off use. The second index is the condition. Set by SETENPOS@0x62; indexed by BTL@0x2669, CHMODE2@0x292d, SETCHPOS@0x43d."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8729f"
+name = "battle_early_end_scene"
+category = "index-pointer"
+type = "int"
+usage = "Where an event's battle is to end before the last enemy falls: put into battle_outcome once battle_early_end_time has passed. Set by SC0430@0xb0c7, SC0450@0x14610, SC0550@0x2391a; read by BTL@0x1151."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x872a0"
+name = "battle_early_end_time"
+category = "counter"
+type = "int"
+usage = "After how many turns of the clock an event's battle ends by itself; 0 never. Set by BTL@0x114c, SC0430@0xb0cc, SC0450@0x14617, SC0550@0x23921; read by BTL@0x1130."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c63c"
+name = "battle_outcome"
+category = "choice-output"
+type = "int"
+usage = "What an event is told of a battle: BTL writes it, the scenes and map events that started the battle read it to go on. Set by ALLMAP@0x16a1, SC0550@0xd94, MPEV710@0x3d1, SC0450@0xbc9 and 157 more scripts; read by SC0550@0x892, SC0450@0x892, SC0730@0x892, SC0350@0x892 and 60 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x27e25"
+name = "control"
+category = "counter"
+type = "int"
+usage = "支配力, -30 to 30: how far セリカ rules the body. Each fifty steps in the field raise it by one; it shifts the damage and the hits and, above 0, the encounter rolls. 支配の杖 lowers it by 10, and a dungeon's entrance sets it to 0. Set by CHMODE4@0x173c, CHMODE2@0x35a8, SC0450@0xbce, SC0550@0xd99 and 28 more scripts; read by BTL@0x683, CHMODE4@0x173c, CHMODE2@0x2db3, FIELD@0x1035 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27e26"
+name = "control_steps"
+category = "counter"
+type = "int"
+usage = "Steps since control last rose. Set by FIELD@0x101b; read by FIELD@0x101b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8cf35"
+name = "control_step_limit"
+category = "counter"
+type = "int"
+usage = "Steps it takes for control to rise by one (50). EEINIT writes it. Set by EEINIT@0x83; read by FIELD@0x1022."
+source = "investigation"
+confidence = "med"
+
+
+# ---- Effects of an action: DTINIT writes them for the action, DT001 to DT030 play them ----
+
+[[global]]
+address = "0x861df"
+name = "effect_pictures"
+category = "index-pointer"
+type = "int[2]"
+usage = "The first picture of each of the action's two effects. The cells up to 0x86611 hold the rest of what DTINIT says of them and are not read one by one here. Set by DTINIT@0x48; indexed by DTINIT@0x53bd, BTL@0x3540."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x861e7"
+name = "effect_frames"
+category = "data-table"
+type = "int[2][100]"
+usage = "The frames each effect goes through. Set by DTINIT@0xc; indexed by DTINIT@0x53f2, BTL@0x927e."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x86379"
+name = "effect_frame_times"
+category = "counter"
+type = "int[2]"
+usage = "How long each frame of the effect stays. Set by DTINIT@0x2a; indexed by DTINIT@0x53d5, BTL@0x9623."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x8660b"
+name = "effect_scripts"
+category = "index-pointer"
+type = "int[2]"
+usage = "A DT script that plays the effect in place of the frames. Set by DTINIT@0xed; indexed by DTINIT@0x11d0a, BTL@0x3b74."
+source = "investigation"
+confidence = "med"
+
+
+# ---- Places and towns: AMINIT, SHINIT, CIINIT ----
+
+[[global]]
+address = "0x3a1"
+name = "place_names"
+category = "string-table"
+type = "string[40]"
+usage = "The places of the world map, 1 to 39. AMINIT writes them. Set by AMINIT@0x0; indexed by SC0000@0x927, SC0060@0x927, SC0110@0x927, SC0120@0x927 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ca08"
+name = "place_up_neighbors"
+category = "index-pointer"
+type = "int[40]"
+usage = "The place the up key goes to on the world map, 0 for none. AMINIT writes it. Set by AMINIT@0x5; indexed by ALLMAP@0x158b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ca30"
+name = "place_down_neighbors"
+category = "index-pointer"
+type = "int[40]"
+usage = "The place the down key goes to on the world map, 0 for none. AMINIT writes it. Set by AMINIT@0xa; indexed by ALLMAP@0x15d1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ca58"
+name = "place_left_neighbors"
+category = "index-pointer"
+type = "int[40]"
+usage = "The place the left key goes to on the world map, 0 for none. AMINIT writes it. Set by AMINIT@0x1e; indexed by ALLMAP@0x1617."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ca80"
+name = "place_right_neighbors"
+category = "index-pointer"
+type = "int[40]"
+usage = "The place the right key goes to on the world map, 0 for none. AMINIT writes it. Set by AMINIT@0xf; indexed by ALLMAP@0x165d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4df"
+name = "place_states"
+category = "story-flag"
+type = "int[40]"
+usage = "Whether a place can be travelled to: 0 not on the map yet, 1 or 2 open. The scenes open and close them. Set by SC1370@0x110c4, SC2180@0x7614, SC0000@0x107af, SC1050@0x281e1 and 21 more scripts; indexed by ALLMAP@0x3aa, ALLMAPMV@0x443."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f507"
+name = "current_place_id"
+category = "index-pointer"
+type = "int"
+usage = "The place the party is at: its shops sell by it and the world map starts from it. Set by SC0570@0xa608, SC1800@0xb3e, SC0550@0x952b, ALLMAP@0x43e and 19 more scripts; read by SC0000@0x927, SC0110@0x927, ALLMAP@0x1df, SC0210@0x92c and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x861b2"
+name = "travel_target_place_id"
+category = "index-pointer"
+type = "int"
+usage = "The place a scene sends the party to; ALLMAPMV walks there on the world map. Set by SC0000@0x62fc, SC1050@0x1789d, SC2180@0x1547, SC1370@0x229f and 14 more scripts; read by ALLMAPMV@0x12e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x863a1"
+name = "shop_kind"
+category = "index-pointer"
+type = "int"
+usage = "Which shop SHINIT fills. Set by SC0140@0x927, SC0210@0x927, SC0280@0x927; read by SHINIT@0xa."
+values = { "0" = "General store (SC0140)", "1" = "Armory with the lifting of curses (SC0210)", "2" = "Shop with fusion (SC0280)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x86381"
+name = "shop_items"
+category = "data-table"
+type = "int[3][8]"
+usage = "What the shop in play sells: three pages of eight item ids. SHINIT writes them by shop_kind and current_place_id. Set by SHINIT@0x0; indexed by SHOP@0x3a2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x86399"
+name = "shop_item_story_flags"
+category = "index-pointer"
+type = "int[8]"
+usage = "For each row of the third page the number of the story flag (story_flags) that must be 1 for it to be on sale; 0 for a row that always is (SHOP@0x3f3). Set by SHINIT@0x5; indexed by SHOP@0x3bb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x87297"
+name = "fusion_crystal_id"
+category = "index-pointer"
+type = "int"
+usage = "The crystal (210 to 239) that SHOPI fuses with an item. Set by SHOPI@0xdea; read by CIINIT@0x5, SHOPI@0x1b8f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x866df"
+name = "fusion_results"
+category = "data-table"
+type = "int[3000]"
+usage = "For the chosen crystal, the item each item id turns into; 0 where they do not go together. CIINIT writes it. Set by CIINIT@0x0; indexed by SHOPI@0x10ad."
+source = "investigation"
+confidence = "high"
+
+
+# ---- The field: FIELD and a map's script (docs/bg2-data-tables.md, "A map") ----
+
+[[global]]
+address = "0xeba"
+name = "map_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script of the map in play (MP...). FIELD calls it to build the map; an event sets the next one. Set by MPEV603@0x223, MPEV011@0xd3, MPEV631@0xda, MPEV500@0x54b and 181 more scripts; read by MP700@0x1464, MP701@0x14eb, MP702@0x1626, MP703@0x18d3 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xeb7"
+name = "field_x"
+category = "counter"
+type = "int"
+usage = "The party's column on the map. Set by FIELD@0x3fd, SC0450@0xb99, SC0550@0xd64, SC0570@0xaab and 26 more scripts; read by FIELD@0x3d8, DRAWMAP@0x153, DRAWMAP2@0x148, DRAWMAP3@0x200 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xeb8"
+name = "field_y"
+category = "counter"
+type = "int"
+usage = "The party's row on the map. Set by FIELD@0x402, SC0450@0xbac, SC0550@0xd77, SC0570@0xabe and 26 more scripts; read by FIELD@0x3d8, DRAWMAP@0x168, DRAWMAP2@0x15d, DRAWMAP3@0x215 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4bc"
+name = "field_facing"
+category = "index-pointer"
+type = "int"
+usage = "The way the party faces. Set by FIELD@0x15b7, SC0450@0xbbf, SC0550@0xd8a, SC0570@0xad1 and 27 more scripts; read by MPEV514@0x765, MPEV053@0x1ff, FIELD@0x11cc, MPEV052@0x14b and 32 more scripts."
+values = { "0" = "Down (y + 1)", "1" = "Left (x - 1)", "2" = "Up (y - 1)", "3" = "Right (x + 1)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xeb9"
+name = "map_script_self"
+category = "index-pointer"
+type = "int"
+usage = "The map script's own id, which it writes first; nobody reads it. Set by MP000@0x0, MP001@0x0, MP002@0x0, MP003@0x0 and 155 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xebb"
+name = "map_chip_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture its chips are cut from (surface 44). Set by MP000@0xf, MP001@0xf, MP002@0xf, MP003@0xf and 155 more scripts; read by FIELD@0x407."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xebc"
+name = "map_backdrop_picture"
+category = "index-pointer"
+type = "int"
+usage = "A picture behind the map, 0 for none. Set by MP000@0x14, MP001@0x14, MP002@0x14, MP003@0x14 and 155 more scripts; read by FIELD@0x427."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xebd"
+name = "map_party_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture loaded into surface 46; the same on nearly every map. Set by MP000@0x19, MP001@0x19, MP002@0x19, MP003@0x19 and 155 more scripts; read by FIELD@0x40f."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xebe"
+name = "map_minimap_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture loaded into surface 52, one a map: the minimap's. Set by MP000@0x23, MP001@0x23, MP002@0x23, MP003@0x23 and 155 more scripts; read by FIELD@0x417."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xebf"
+name = "map_object_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture its objects are cut from (surface 49). Set by MP000@0x1e, MP001@0x1e, MP002@0x1e, MP003@0x1e and 155 more scripts; read by FIELD@0x41f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xec2"
+name = "map_event_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script FIELD calls for the map's events (MPEV...). Set by MP000@0x28, MP001@0x28, MP002@0x28, MP003@0x28 and 155 more scripts; read by FIELD@0x134b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xec3"
+name = "map_id"
+category = "index-pointer"
+type = "int"
+usage = "The map's number, 0 to 199: the first index of everything a save keeps by map, and what EEINIT and ELSEL pick the enemies by. Set by SC0730@0xdd0, MPEV633@0x3f4, MP000@0xa, MP001@0xa and 160 more scripts; read by EEINIT@0x75, ELSEL@0x0, MPEV514@0x74c, MPEV710@0x381 and 154 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xec4"
+name = "map_backdrop_frames"
+category = "counter"
+type = "int"
+usage = "How many frames the backdrop has (0 to 9 and more). Set by MP000@0x1824, MP001@0x1829, MP002@0x181f, MP003@0x1824 and 155 more scripts; read by FIELD@0x433, DRAWMAP@0x33f, DRAWMAP2@0x334, DRAWMAP3@0x3ec."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1f4b6"
+name = "field_sprite"
+category = "data-table"
+type = "int[6]"
+usage = "Where the party's picture is drawn and which part of it: x, y, width, height and the corner of the frame. FINIT writes the start. Set by FINIT@0x11; indexed by FIELD@0x2898, DRAWMAP@0x4b9, DRAWMAP3@0x566, WARPD@0x32 and 2 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1f4be"
+name = "encounter_step_limits"
+category = "data-table"
+type = "int[10]"
+usage = "Cells 1 to 6: steps since the last battle. The first cell not under the steps walked gives the chance to use. EEINIT writes them by map. Set by EEINIT@0x1b; indexed by FIELD@0x1094."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4c8"
+name = "encounter_chances"
+category = "data-table"
+type = "int[10]"
+usage = "Cells 1 to 6: the chance out of 100 that a step meets enemies, beside encounter_step_limits. Set by EEINIT@0x20; indexed by FIELD@0x10a9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4d5"
+name = "menu_entries_enabled"
+category = "ui-toggle"
+type = "int[9]"
+usage = "Which entries of the menu (MENU) can be used now; each mode copies its own set. Set by ALLMAP@0xa, FIELD@0x2a5, HMODE@0x1049, MP000@0x1bcb and 40 more scripts; indexed by MENU@0x216, FIELD@0x20cb."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x27266"
+name = "field_music_track"
+category = "index-pointer"
+type = "int"
+usage = "The CD track that played when FIELD started, to start it again after a battle. Set by SC0550@0x3845, SC0450@0x368e, SC0730@0xbdbc, SC0350@0x3e4b and 19 more scripts; read by SC0550@0x383e, SC0450@0x3687, SC0730@0xbdb5, SC0350@0x3e44 and 17 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x27e37"
+name = "map_chips"
+category = "data-table"
+type = "int[58][58]"
+usage = "The chip kind of every cell, row by row. Set by MP000@0x15e0, MP001@0x15e5, MP002@0x15db, MP003@0x15e0 and 155 more scripts; indexed by FIELD@0x338, DRAWMAP@0x383, DRAWMAP3@0x430, APFIELD@0xe0 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x28b5b"
+name = "map_chips_as_loaded"
+category = "data-table"
+type = "int[58][58]"
+usage = "map_chips as the map's script wrote them, before the saved changes. Indexed by APFIELD@0x106, FIELD@0x343."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2987f"
+name = "map_upper_chips"
+category = "data-table"
+type = "int[58][58]"
+usage = "The chip kind drawn over the cell, 0 for none. Set by MP000@0x1702, MP001@0x1707, MP002@0x16fd, MP003@0x1702 and 155 more scripts; indexed by DRAWMAP@0x1cd, DRAWMAP2@0x1c2, DRAWMAP3@0x27a, FIELD@0x2590."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2a5a3"
+name = "map_events"
+category = "data-table"
+type = "int[58][58]"
+usage = "The event number of every cell, 0 for none. Set by MP000@0x1a68, MP001@0x19cd, MP002@0x1a13, MP003@0x1ec8 and 155 more scripts; indexed by FIELD@0x9d8, APFIELD@0xa7, DRAWMAP@0x5d3, DRAWMAP2@0x41b and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2b2c7"
+name = "map_objects"
+category = "data-table"
+type = "int[58][58]"
+usage = "The object kind that stands on every cell, 0 for none. Set by MP000@0x1829, MP001@0x182e, MP002@0x1824, MP003@0x1829 and 155 more scripts; indexed by MOVECH@0x0, FIELD@0x353, MPEV113@0x4c0, MPEV205@0x22a and 24 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2bfeb"
+name = "chip_source_x"
+category = "data-table"
+type = "int[200]"
+usage = "Where the chip's picture is in map_chip_picture: x. Set by MP314@0x2d, MP022@0x2d, MP023@0x2d, MP130@0x2d and 155 more scripts; indexed by DRAWMAP@0x3a8, DRAWMAP2@0x39d, DRAWMAP3@0x455, FIELD@0x276b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c0b3"
+name = "chip_source_y"
+category = "data-table"
+type = "int[200]"
+usage = "Where the chip's picture is in map_chip_picture: y. Set by MP314@0x32, MP022@0x32, MP023@0x32, MP130@0x32 and 155 more scripts; indexed by DRAWMAP@0x3af, DRAWMAP2@0x3a4, DRAWMAP3@0x45c, FIELD@0x2772."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c17b"
+name = "chip_minimap_x"
+category = "data-table"
+type = "int[200]"
+usage = "Where its little picture for the minimap is: x. Set by MP314@0x4b, MP022@0x4b, MP023@0x4b, MP130@0x4b and 155 more scripts; indexed by FIELD@0x2c7b, DRAWMAP@0x78a, DRAWMAP2@0x5d2, DRAWMAP3@0x837."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c243"
+name = "chip_minimap_y"
+category = "data-table"
+type = "int[200]"
+usage = "Where its little picture for the minimap is: y. Set by MP314@0x50, MP022@0x50, MP023@0x50, MP130@0x50 and 155 more scripts; indexed by FIELD@0x2c82, DRAWMAP@0x791, DRAWMAP2@0x5d9, DRAWMAP3@0x83e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c30b"
+name = "chip_flags"
+category = "data-table"
+type = "int[200]"
+usage = "What the chip kind allows. Bits: 0x1 the party can stand on it, 0x4 not drawn. Set by MP314@0x37, MP022@0x37, MP023@0x37, MP130@0x37 and 156 more scripts; indexed by FIELD@0x39b, DRAWMAP@0x393, DRAWMAP3@0x440, DRAWMAP2@0x388 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c3d3"
+name = "chip_widths"
+category = "data-table"
+type = "int[200]"
+usage = "The picture's width. Set by MP314@0x3c, MP022@0x3c, MP023@0x3c, MP130@0x3c and 155 more scripts; indexed by DRAWMAP@0x3b6, DRAWMAP2@0x3ab, DRAWMAP3@0x463, FIELD@0x2779."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c49b"
+name = "chip_heights"
+category = "data-table"
+type = "int[200]"
+usage = "The picture's height. Set by MP314@0x41, MP022@0x41, MP023@0x41, MP130@0x41 and 155 more scripts; indexed by DRAWMAP@0x3bd, DRAWMAP2@0x3b2, DRAWMAP3@0x46a, FIELD@0x2780."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c563"
+name = "chip_offsets"
+category = "data-table"
+type = "int[200]"
+usage = "How far above its cell the picture stands. Set by MP314@0x46, MP022@0x46, MP023@0x46, MP130@0x46 and 155 more scripts; indexed by DRAWMAP@0x3c4, DRAWMAP2@0x3b9, DRAWMAP3@0x471, FIELD@0x2787."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x860e9"
+name = "chip_battle_backgrounds"
+category = "data-table"
+type = "int[200]"
+usage = "The battle's background when a fight starts on this chip. Set by MP206@0x55, MP040@0x55, MP516@0x55, MP512@0x55 and 156 more scripts; indexed by FIELD@0x1103."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c63e"
+name = "map_object_widths"
+category = "data-table"
+type = "int[100]"
+usage = "The object picture's width. Set by MP612@0xb7c, MP611@0xb4f, MP613@0xb7c, MP054@0x1941 and 155 more scripts; indexed by DRAWMAP@0x608, DRAWMAP2@0x450, DRAWMAP3@0x6b5, FIELD@0x2af9 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c6a2"
+name = "map_object_heights"
+category = "data-table"
+type = "int[100]"
+usage = "The object picture's height. Set by MP612@0xb81, MP611@0xb54, MP613@0xb81, MP054@0x1946 and 155 more scripts; indexed by MOVECH@0x5b, DRAWMAP@0x60f, DRAWMAP2@0x457, DRAWMAP3@0x6bc and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c706"
+name = "map_object_source_x"
+category = "data-table"
+type = "int[100]"
+usage = "Where it is in map_object_picture: x. Set by MP612@0xb72, MP611@0xb45, MP613@0xb72, MP054@0x1937 and 155 more scripts; indexed by MOVECH@0x37, DRAWMAP@0x5fa, DRAWMAP2@0x442, DRAWMAP3@0x6a7 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c76a"
+name = "map_object_source_y"
+category = "data-table"
+type = "int[100]"
+usage = "Where it is in map_object_picture: y. Set by MP612@0xb77, MP611@0xb4a, MP613@0xb77, MP054@0x193c and 155 more scripts; indexed by MOVECH@0x43, DRAWMAP@0x601, DRAWMAP2@0x449, DRAWMAP3@0x6ae and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c7ce"
+name = "map_object_offsets"
+category = "data-table"
+type = "int[100]"
+usage = "How far above its cell it stands. Set by MP612@0xb86, MP611@0xb59, MP613@0xb86, MP054@0x194b and 155 more scripts; indexed by MOVECH@0x67, DRAWMAP@0x632, DRAWMAP2@0x47a, DRAWMAP3@0x6df and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c832"
+name = "map_object_flags"
+category = "data-table"
+type = "int[100]"
+usage = "What is special about the object kind. Bits: 0x1 gone once its event is done, 0x2 has frames. Set by MP612@0xb8b, MP611@0xb5e, MP613@0xb8b, MP054@0x1950 and 155 more scripts; indexed by APFIELD@0xd1, FIELD@0x363, DRAWMAP@0x5be, DRAWMAP2@0x406 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c896"
+name = "map_object_next_kinds"
+category = "data-table"
+type = "int[100]"
+usage = "The object kind that is its next frame. Set by MP612@0xb90, MP611@0xb63, MP613@0xb90, MP054@0x1955 and 155 more scripts; indexed by MPEV113@0x4d0, MPEV205@0x23a, MPEV412@0x26f, MPEV710@0xb6 and 19 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c8fa"
+name = "map_object_frame_times"
+category = "data-table"
+type = "int[100]"
+usage = "How long the frame stays. Set by MP612@0xb95, MP611@0xb68, MP613@0xb95, MP054@0x195a and 155 more scripts; indexed by FIELD@0x2f93."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c95e"
+name = "map_moving_object_widths"
+category = "counter"
+type = "int[10]"
+usage = "The width of its picture. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x56; indexed by DRAWMAP@0x679, DRAWMAP2@0x4c1, DRAWMAP3@0x726, FIELD@0x2b6a."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c968"
+name = "map_moving_object_heights"
+category = "counter"
+type = "int[10]"
+usage = "The height of its picture. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x62; indexed by DRAWMAP@0x680, DRAWMAP2@0x4c8, DRAWMAP3@0x72d, FIELD@0x2b71."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c972"
+name = "map_moving_object_offset_x"
+category = "counter"
+type = "int[10]"
+usage = "How far to the right of its cell it is drawn. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x2b5; indexed by DRAWMAP@0x687, DRAWMAP2@0x4cf, DRAWMAP3@0x734, FIELD@0x2b78."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c97c"
+name = "map_moving_object_offset_y"
+category = "counter"
+type = "int[10]"
+usage = "How far below its cell it is drawn, as it moves. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x2c3; indexed by DRAWMAP@0x6aa, DRAWMAP2@0x4f2, DRAWMAP3@0x757, FIELD@0x2b9b."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c986"
+name = "map_moving_object_source_x"
+category = "counter"
+type = "int[10]"
+usage = "Where it is in map_object_picture: x. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x3e; indexed by DRAWMAP@0x66b, DRAWMAP2@0x4b3, DRAWMAP3@0x718, FIELD@0x2b5c."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c990"
+name = "map_moving_object_source_y"
+category = "counter"
+type = "int[10]"
+usage = "Where it is in map_object_picture: y. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x4a; indexed by DRAWMAP@0x672, DRAWMAP2@0x4ba, DRAWMAP3@0x71f, FIELD@0x2b63."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c99a"
+name = "map_moving_object_offsets"
+category = "counter"
+type = "int[10]"
+usage = "How far above its cell it stands. A cell of map_objects that holds -n stands for moving object n, which MOVECH pushes a cell on. Set by MOVECH@0x6e; indexed by DRAWMAP@0x695, DRAWMAP2@0x4dd, DRAWMAP3@0x742, FIELD@0x2b86."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2c9a4"
+name = "map_event_flags"
+category = "data-table"
+type = "int[100]"
+usage = "What starts each event of the map. Bits: 0x1 marked as done once it ran, 0x2 by stepping on its cell, 0x4 by the talk key on its cell, 0x10 by the talk key in front of its cell. Set by MP514@0x1a0e, MP603@0xd0c, MP030@0x1e28, MP113@0x1d0b and 155 more scripts; indexed by FIELD@0x9f9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6966"
+name = "map_event_done_flags"
+category = "story-flag"
+type = "int[200][100]"
+usage = "1 once the event ran: the map by map_id, then the event. An event with flag 0x1 sets it. Set by MPEV706@0x17ce, MPEV633@0x976, MPEV000@0x2e0, SC2990@0xbec; indexed by MPEV514@0x74c, MPEV710@0x381, MPEV701@0x661, MPEV053@0x1e6 and 135 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xec6"
+name = "map_explored_bits"
+category = "data-table"
+type = "int[200][116]"
+usage = "Which cells of each map were seen, a bit a cell: two words of 32 a row. Set by SC2990@0xbe0; indexed by FIELD@0x2c10, DRAWMAP@0x71f, DRAWMAP2@0x567, DRAWMAP3@0x7cc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb786"
+name = "map_change_cells"
+category = "data-table"
+type = "int[200][200]"
+usage = "The changes that stay on each map: the cell of each, as column << 16 | row, or the new flags for a change of an object kind. REGFIELD adds one, APFIELD carries them out. Set by SC2990@0xbf8; indexed by APFIELD@0x15, REGFIELD@0x74."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x153c6"
+name = "map_change_values"
+category = "data-table"
+type = "int[200][200]"
+usage = "What each change puts there, with its kind in the top three bits: 0x80000000 an object, 0x40000000 an event, 0x20000000 the flags of an object kind, none a chip (0x1fffffff puts back the one the map was loaded with). Set by SC2990@0xc04; indexed by APFIELD@0x39, REGFIELD@0x8d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f006"
+name = "map_change_counts"
+category = "counter"
+type = "int[200]"
+usage = "How many changes each map has. Set by SC2990@0xc09; indexed by REGFIELD@0x5f, APFIELD@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c62b"
+name = "map_event_id"
+category = "index-pointer"
+type = "int"
+usage = "The event FIELD calls the map's event script for. Set by FIELD@0x9e3; read by MPEV514@0x0, MPEV603@0x0, MPEV030@0x0, MPEV113@0x0 and 156 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c62e"
+name = "map_event_x"
+category = "counter"
+type = "int"
+usage = "The column of the event's cell. Set by FIELD@0x9e8, MOVECH@0x349; read by MOVECH@0x0, MPEV113@0x4c0, MPEV205@0x22a, MPEV412@0x25f and 19 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c62f"
+name = "map_event_y"
+category = "counter"
+type = "int"
+usage = "The row of the event's cell. Set by FIELD@0x9ed, MOVECH@0x334; read by MOVECH@0x0, MPEV113@0x4c0, MPEV205@0x22a, MPEV412@0x25f and 19 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c62c"
+name = "map_reload_request"
+category = "ui-toggle"
+type = "int"
+usage = "An event sets it to have the map built again: 1 to go to map_script_id, 2 to start FIELD from its beginning. Set by MPEV603@0x237, MPEV011@0xef, MPEV500@0x567, MPEV513@0x90d and 152 more scripts; read by FIELD@0x6c9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c62d"
+name = "field_leave_request"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes FIELD end, for a battle, a scene or the world map in system_mode. Set by MPEV710@0x3d6, MPEV054@0x563, MPEV111@0x84b, MPEV318@0x138 and 110 more scripts; read by FIELD@0x6e1, MENU@0xe65."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c632"
+name = "map_event_stay_undone"
+category = "ui-toggle"
+type = "int"
+usage = "An event sets it so that it is not marked as done this time. Set by MPEV514@0x78d, MPEV700@0x63d, MPEV030@0xb1b, MPEV053@0x2a9 and 56 more scripts; read by FIELD@0x1399."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c633"
+name = "field_enter_kind"
+category = "index-pointer"
+type = "int"
+usage = "How the next map appears. Set by MPEV603@0x23c, MPEV011@0xf4, MPEV500@0x56c, MPEV513@0x912 and 182 more scripts; read by FIELD@0x2f1."
+values = { "0" = "From black", "1" = "As it is", "2" = "Fading over", "3" = "At once", "4" = "Out of a teleport circle" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c634"
+name = "next_field_facing"
+category = "index-pointer"
+type = "int"
+usage = "The way the party faces on the next map; -1 as before. Set by MPEV603@0x228, MPEV053@0x148, MPEV011@0xd8, MPEV052@0xd8 and 152 more scripts; read by MOVECH@0x73, FIELD@0x15a9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c635"
+name = "next_field_x"
+category = "counter"
+type = "int"
+usage = "The column the party starts at on the next map; -1 as before. Set by MPEV603@0x22d, MPEV011@0xdd, MPEV500@0x555, MPEV323@0x15b and 152 more scripts; read by FIELD@0x15bc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c636"
+name = "next_field_y"
+category = "counter"
+type = "int"
+usage = "The row the party starts at on the next map; -1 as before. Set by MPEV603@0x232, MPEV011@0xe2, MPEV500@0x55a, MPEV323@0x160 and 152 more scripts; read by FIELD@0x15cf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c630"
+name = "change_arg_value"
+category = "index-pointer"
+type = "int"
+usage = "What REGFIELD is to put there. Set by MPEV052@0x25c, MPEV054@0x68c, MP512@0x1a1d, MPEV512@0x3f0 and 163 more scripts; read by REGFIELD@0x102."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c631"
+name = "change_arg_kind"
+category = "index-pointer"
+type = "int"
+usage = "What REGFIELD is to change. Set by MPEV052@0x257, MPEV054@0x687, MP512@0x1a18, MPEV512@0x3eb and 163 more scripts; read by REGFIELD@0x0."
+values = { "0" = "A chip", "1" = "An object", "2" = "An event", "3" = "The flags of an object kind" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c63a"
+name = "change_arg_x"
+category = "counter"
+type = "int"
+usage = "The column REGFIELD changes. Set by MPEV052@0x261, MPEV054@0x691, MP512@0x1a22, MPEV512@0x3f7 and 161 more scripts; read by REGFIELD@0x51."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c63b"
+name = "change_arg_y"
+category = "counter"
+type = "int"
+usage = "The row REGFIELD changes. Set by MPEV052@0x266, MPEV054@0x696, MP512@0x1a27, MPEV512@0x3fc and 161 more scripts; read by REGFIELD@0x58."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f4d4"
+name = "map_draw_surface"
+category = "index-pointer"
+type = "int"
+usage = "The surface DRAWMAP, DRAWMAP2 and DRAWMAP3 draw on. Set by MPEV054@0x1ad, MPEV701@0x3a9, MPEV053@0x20d, MPEV511@0x27f and 140 more scripts; read by DRAWMAP@0x0, DRAWMAP3@0x0, DRAWMAP2@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c638"
+name = "field_talk_request"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the talk key (or 話す・調べる in the menu) was pressed: FIELD then looks for an event under the party and in front of it. Set by MENU@0x34, FIELD@0x20be; read by FIELD@0x22f6, MENU@0xe5e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c639"
+name = "map_changed"
+category = "ui-toggle"
+type = "int"
+usage = "1 after REGFIELD, so that FIELD runs APFIELD. Set by FIELD@0x2d8, REGFIELD@0x11e; read by FIELD@0x13b6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2be"
+name = "warp_circle_names"
+category = "string-table"
+type = "string[200]"
+usage = "The name of each map's teleport circle, as the dungeons' entrances and the circles list it. Indexed by SC0350@0xa6d, SC0790@0x9e1, MPEV003@0xcf4, MPEV005@0xf2b and 33 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f0ce"
+name = "warp_circle_flags"
+category = "story-flag"
+type = "int[200]"
+usage = "1 once the teleport circle of the map was stepped on, by map_id. Set by SC2990@0x9bb; indexed by MPEV633@0x432, SC0350@0xa53, SC0790@0x9c7, MPEV003@0xce8 and 33 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f196"
+name = "warp_circle_x"
+category = "counter"
+type = "int[200]"
+usage = "The column the map's circle brings the party to. Indexed by MPEV003@0xd00, MPEV005@0xf37, MPEV052@0x31ca, MPEV054@0x8391 and 57 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f25e"
+name = "warp_circle_y"
+category = "counter"
+type = "int[200]"
+usage = "The row the map's circle brings the party to. Indexed by MPEV003@0xd0c, MPEV005@0xf43, MPEV052@0x31d6, MPEV054@0x839d and 57 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f326"
+name = "warp_circle_facing"
+category = "index-pointer"
+type = "int[200]"
+usage = "The way the party faces there. Indexed by MPEV003@0xd18, MPEV005@0xf4f, MPEV052@0x31e2, MPEV054@0x83a9 and 57 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1f3ee"
+name = "warp_circle_map_scripts"
+category = "index-pointer"
+type = "int[200]"
+usage = "The script of the map, for the travel by circles. Indexed by MPEV003@0xd24, MPEV005@0xf5b, MPEV052@0x31ee, MPEV054@0x83b5 and 57 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26847"
+name = "warp_circles_explained"
+category = "story-flag"
+type = "int"
+usage = "1 once the first teleport circle has explained what it is for. Set by MPEV003@0xace, MPEV005@0xd05, MPEV052@0x2f98, MPEV054@0x815f and 29 more scripts; read by MPEV003@0xab2, MPEV005@0xce9, MPEV052@0x2f7c, MPEV054@0x8143 and 29 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x26849"
+name = "tower_floor"
+category = "counter"
+type = "int"
+usage = "The floor of the hundred-floor tower (maps 630 to 634); its battles are the sets tower_floor + 100. Set by SC0810@0xb9f, MPEV631@0xc5, MPEV632@0xb7, MPEV633@0xb7 and 3 more scripts; read by MPEV631@0xc5, MPEV633@0xb7, MP633@0x13e9, MP631@0x1001 and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26854"
+name = "tower_floor_beaten_flags"
+category = "story-flag"
+type = "int[101]"
+usage = "1 once the floor's enemies were beaten. Set by SC2990@0xc49; indexed by MP631@0x100f, MPEV631@0x279."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2684a"
+name = "tower_first_shop_flags"
+category = "story-flag"
+type = "int[5]"
+usage = "1 once the first of the two things a merchant on floors 20, 40, 60 and 80 sells was bought (the floor / 20); it costs 500 x the floor. Set by SC2990@0xc3f; indexed by MP633@0x13fe, MPEV633@0x95c."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2684f"
+name = "tower_second_shop_flags"
+category = "story-flag"
+type = "int[5]"
+usage = "The same for the second, at 1000 x the floor. Set by SC2990@0xc44; indexed by MP633@0x1436, MPEV633@0xda3."
+source = "investigation"
+confidence = "med"
+
+
+# ---- The galleries ----
+
+[[global]]
+address = "0x8ae60"
+name = "scene_replay"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a scene runs from the gallery instead of the story: it then has no menu, and ends back in the gallery. Set by HMODE@0x0; read by SC0000@0xae, SC0060@0xae, SC0110@0xae, SC0120@0xae and 141 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8ae22"
+name = "store_open"
+category = "ui-toggle"
+type = "int"
+usage = "1 while CHMODE5 is the store of セリカ's house (YAKATA) and not the bags of a character page. Set by YAKATA@0x43; read by CHMODE5@0x89."
+source = "investigation"
+confidence = "high"
+
+# ==== Tables ====
+
+[[table]]
+name = "item"
+records = 6000
+built_by = "boot"
+usage = "ITINIT's records keyed by item id (1,016 written, 100 to 5184): consumables 100 to 187, materials 200 to 247, key items 300 to 331, weapons 1000 to 1999, armor, shields and accessories 2000 to 2999, magic 3000 to 3999, techniques 4000 to 4105, and the enemies' own attacks 5000 to 5184. The counts and the found flags cover the ids below 3000 alone and are no field here."
+
+[table.fields]
+name = "item_names"
+effect_text = "item_effect_texts"
+rank = "item_ranks"
+mp_cost = "item_mp_costs"
+tp_cost = "item_tp_costs"
+element = "item_elements"
+target = "item_targets"
+area_width = "item_area_widths"
+area_height = "item_area_heights"
+charge_time = "item_charge_times"
+min_charge_time = "item_min_charge_times"
+recovery_time = "item_recovery_times"
+min_recovery_time = "item_min_recovery_times"
+condition = "item_conditions"
+condition_level = "item_condition_levels"
+class = "item_classes"
+equip_slot = "item_equip_slots"
+reach = "item_reach"
+experience_parameter = "item_experience_parameters"
+use_flags = "item_use_flags"
+user_mask = "item_user_masks"
+hit = "item_hit"
+evasion = "item_evasion"
+critical = "item_critical"
+power = "item_powers"
+power_rate = "item_power_rates"
+heal_hp = "item_heal_hp"
+heal_mp = "item_heal_mp"
+heal_tp = "item_heal_tp"
+consumed_flag = "item_consumed_flags"
+condition_turns = "item_condition_turns"
+random_amount = "item_random_amounts"
+cursed = "item_cursed_flags"
+max_hp = "item_max_hp_bonuses"
+max_mp = "item_max_mp_bonuses"
+max_tp = "item_max_tp_bonuses"
+attack = "item_attack_bonuses"
+defense = "item_defense_bonuses"
+magic_attack = "item_magic_attack_bonuses"
+magic_defense = "item_magic_defense_bonuses"
+attack_count = "item_attack_count_bonuses"
+defense_count = "item_defense_count_bonuses"
+physical_resistance = "item_physical_resistance_bonuses"
+mental_resistance = "item_mental_resistance_bonuses"
+physical_speed = "item_physical_speed_bonuses"
+mental_speed = "item_mental_speed_bonuses"
+luck = "item_luck_bonuses"
+max_hp_rate = "item_max_hp_rates"
+buy_price = "item_buy_prices"
+sell_price = "item_sell_prices"
+equip_condition = "item_equip_conditions"
+equip_condition_level = "item_equip_condition_levels"
+required_item = "item_required_items"
+
+[table.refs]
+element = "element"
+required_item = { table = "item", zero = true }
+
+[[table]]
+name = "skill"
+records = 600
+built_by = "boot"
+usage = "The skills, keyed by skill id: the hundred of a piece of equipment x 10 (1000 to 1099 is skill 100), and the id / 10 of a magic or a technique (3000 to 3009 is skill 300). ITINIT writes the names and, in skill_descriptions, two lines of text."
+
+[table.fields]
+name = "skill_names"
+
+[[table]]
+name = "element"
+records = 20
+built_by = "boot"
+usage = "The elements 1 to 19. INIT2 writes the names, ITINIT the affinities, whose row is the attack's element."
+
+[table.fields]
+name = "element_names"
+affinity_percents = "affinity_percents"
+
+[[table]]
+name = "enemy"
+records = 1000
+built_by = "boot"
+usage = "EPINIT's records keyed by enemy id (353 written, 21 to 467), the creatures セリカ summons (50 to 61) among them. SETENPOS turns one into a battle slot: the level is the higher of the base level and the average of everyone with the party, up to the highest, and every value is the base + the growth x the levels above it."
+
+[table.fields]
+name = "enemy_names"
+action_picture = "enemy_action_pictures"
+battle_picture = "enemy_battle_pictures"
+base_level = "enemy_base_levels"
+max_level = "enemy_max_levels"
+rank = "enemy_ranks"
+element = "enemy_elements"
+size = "enemy_sizes"
+hp = "enemy_hp"
+max_hp = "enemy_max_hp"
+hp_growth = "enemy_hp_growth"
+mp = "enemy_mp"
+max_mp = "enemy_max_mp"
+mp_growth = "enemy_mp_growth"
+tp = "enemy_tp"
+max_tp = "enemy_max_tp"
+tp_growth = "enemy_tp_growth"
+attack = "enemy_attacks"
+attack_growth = "enemy_attack_growth"
+defense = "enemy_defenses"
+defense_growth = "enemy_defense_growth"
+magic_attack = "enemy_magic_attacks"
+magic_attack_growth = "enemy_magic_attack_growth"
+magic_defense = "enemy_magic_defenses"
+magic_defense_growth = "enemy_magic_defense_growth"
+attack_count = "enemy_attack_counts"
+attack_count_growth = "enemy_attack_count_growth"
+defense_count = "enemy_defense_counts"
+defense_count_growth = "enemy_defense_count_growth"
+physical_resistance = "enemy_physical_resistances"
+physical_resistance_growth = "enemy_physical_resistance_growth"
+mental_resistance = "enemy_mental_resistances"
+mental_resistance_growth = "enemy_mental_resistance_growth"
+physical_speed = "enemy_physical_speeds"
+physical_speed_growth = "enemy_physical_speed_growth"
+mental_speed = "enemy_mental_speeds"
+mental_speed_growth = "enemy_mental_speed_growth"
+luck = "enemy_luck"
+luck_growth = "enemy_luck_growth"
+action_chances = "enemy_action_chances"
+action_targets = "enemy_action_targets"
+action_items = "enemy_action_items"
+ex = "enemy_ex"
+money = "enemy_money"
+drop_chances = "enemy_drop_chances"
+drop_items = "enemy_drop_items"
+
+[table.refs]
+action_picture = "picture"
+battle_picture = "picture"
+element = "element"
+action_items = "item"
+drop_items = "item"
+
+[[table]]
+name = "place"
+records = 40
+built_by = "boot"
+usage = "The places of the world map, 1 to 39. AMINIT writes the names and what the arrow keys go to; the states are the save's."
+
+[table.fields]
+name = "place_names"
+up = "place_up_neighbors"
+down = "place_down_neighbors"
+left = "place_left_neighbors"
+right = "place_right_neighbors"
+state = "place_states"
+
+[table.refs]
+up = { table = "place", zero = true }
+down = { table = "place", zero = true }
+left = { table = "place", zero = true }
+right = { table = "place", zero = true }
+
+[[table]]
+name = "character"
+records = 20
+built_by = "play"
+usage = "What a save keeps of the 16 characters, keyed by character id. CHINIT and INIT write its start before the title, scenes and the player change it, and CALCBATP works out the values that follow from the parameters and the equipment. The arrays whose first index is not the character (character_parameters, character_parameter_costs) are no field here."
+
+[table.fields]
+short_name = "character_short_names"
+flags = "character_flags"
+level = "character_levels"
+hp = "character_hp"
+max_hp = "character_max_hp"
+mp = "character_mp"
+max_mp = "character_max_mp"
+tp = "character_tp"
+max_tp = "character_max_tp"
+physical_speed = "character_physical_speeds"
+mental_speed = "character_mental_speeds"
+attack = "character_attacks"
+defense = "character_defenses"
+attack_count = "character_attack_counts"
+defense_count = "character_defense_counts"
+magic_attack = "character_magic_attacks"
+magic_defense = "character_magic_defenses"
+physical_resistance = "character_physical_resistances"
+mental_resistance = "character_mental_resistances"
+luck = "character_luck"
+ex = "character_ex"
+hp_rate = "character_hp_rates"
+accessory = "character_accessories"
+body = "character_bodies"
+right_hand = "character_right_hands"
+left_hand = "character_left_hands"
+attacking_hand = "character_attacking_hands"
+bags = "character_bags"
+bag_count = "character_bag_counts"
+skill_ranks = "character_skill_ranks"
+skill_experience = "character_skill_experience"
+strength_limit_level_divisor = "character_strength_limit_level_divisors"
+strength_limit_sum_divisor = "character_strength_limit_sum_divisors"
+strength_limit_base = "character_strength_limit_bases"
+vitality_limit_level_divisor = "character_vitality_limit_level_divisors"
+vitality_limit_sum_divisor = "character_vitality_limit_sum_divisors"
+vitality_limit_base = "character_vitality_limit_bases"
+agility_limit_level_divisor = "character_agility_limit_level_divisors"
+agility_limit_sum_divisor = "character_agility_limit_sum_divisors"
+agility_limit_base = "character_agility_limit_bases"
+dexterity_limit_level_divisor = "character_dexterity_limit_level_divisors"
+dexterity_limit_sum_divisor = "character_dexterity_limit_sum_divisors"
+dexterity_limit_base = "character_dexterity_limit_bases"
+intelligence_limit_level_divisor = "character_intelligence_limit_level_divisors"
+intelligence_limit_sum_divisor = "character_intelligence_limit_sum_divisors"
+intelligence_limit_base = "character_intelligence_limit_bases"
+spirit_limit_level_divisor = "character_spirit_limit_level_divisors"
+spirit_limit_sum_divisor = "character_spirit_limit_sum_divisors"
+spirit_limit_base = "character_spirit_limit_bases"
+charm_limit_level_divisor = "character_charm_limit_level_divisors"
+charm_limit_sum_divisor = "character_charm_limit_sum_divisors"
+charm_limit_base = "character_charm_limit_bases"
+affection = "character_affection"
+rite_flags = "character_rite_flags"
+condition_levels = "character_condition_levels"
+condition_turns = "character_condition_turns"
+condition_from_equipment = "character_condition_from_equipment"
+
+[table.refs]
+accessory = "item"
+body = "item"
+right_hand = "item"
+left_hand = "item"
+
+[[table]]
+name = "map"
+records = 200
+built_by = "play"
+usage = "What a save keeps of each map, keyed by map_id."
+
+[table.fields]
+event_done_flags = "map_event_done_flags"
+explored_bits = "map_explored_bits"
+change_cells = "map_change_cells"
+change_values = "map_change_values"
+change_count = "map_change_counts"
+warp_circle_name = "warp_circle_names"
+warp_circle_flag = "warp_circle_flags"
+warp_circle_x = "warp_circle_x"
+warp_circle_y = "warp_circle_y"
+warp_circle_facing = "warp_circle_facing"
+warp_circle_map_script = "warp_circle_map_scripts"
+
+[[table]]
+name = "chip"
+records = 200
+built_by = "field"
+usage = "The chip kinds of the map in play: its script writes them each time the map is entered."
+
+[table.fields]
+source_x = "chip_source_x"
+source_y = "chip_source_y"
+minimap_x = "chip_minimap_x"
+minimap_y = "chip_minimap_y"
+flags = "chip_flags"
+width = "chip_widths"
+height = "chip_heights"
+offset = "chip_offsets"
+battle_background = "chip_battle_backgrounds"
+
+[[table]]
+name = "map_object"
+records = 100
+built_by = "field"
+usage = "The object kinds of the map in play, which its script writes too."
+
+[table.fields]
+width = "map_object_widths"
+height = "map_object_heights"
+source_x = "map_object_source_x"
+source_y = "map_object_source_y"
+offset = "map_object_offsets"
+flags = "map_object_flags"
+next_kind = "map_object_next_kinds"
+frame_time = "map_object_frame_times"
+
+[[table]]
+name = "battle_slot"
+records = 20
+built_by = "battle"
+usage = "The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summoned, 7 to 19 the enemies. SETCHPOS and SETENPOS fill them."
+
+[table.fields]
+unit_id = "battle_unit_ids"
+x = "battle_x"
+y = "battle_y"
+hp = "battle_hp"
+max_hp = "battle_max_hp"
+mp = "battle_mp"
+max_mp = "battle_max_mp"
+tp = "battle_tp"
+max_tp = "battle_max_tp"
+attack = "battle_attacks"
+defense = "battle_defenses"
+magic_attack = "battle_magic_attacks"
+magic_defense = "battle_magic_defenses"
+attack_count = "battle_attack_counts"
+defense_count = "battle_defense_counts"
+physical_resistance = "battle_physical_resistances"
+mental_resistance = "battle_mental_resistances"
+physical_speed = "battle_physical_speeds"
+mental_speed = "battle_mental_speeds"
+luck = "battle_luck"
+element = "battle_elements"
+ex = "battle_ex"
+action_item = "battle_action_items"
+wait = "battle_waits"
+wait_start = "battle_wait_starts"
+target_mask = "battle_target_masks"
+aim_x = "battle_aim_x"
+aim_y = "battle_aim_y"
+level = "battle_levels"
+size = "battle_sizes"
+condition_turns = "battle_condition_turns"
+condition_levels = "battle_condition_levels"
+condition_sources = "battle_condition_sources"
+condition_from_equipment = "battle_condition_from_equipment"
+condition_recoveries = "battle_condition_recoveries"
+condition_ticks = "battle_condition_ticks"
+condition_strengths = "battle_condition_strengths"

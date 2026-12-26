@@ -772,10 +772,20 @@ LABYRINTH: dict[str, Leader] = {
         ("G", 0x4aa00e, 6), ("G", 0x4ab77e, 1))),   # strings; 328 base, 7 from $1$, 13 from $2$; arrays back to back
 }
 
+# 戦女神2's boot tables (docs/bg2-data-tables.md), in SYSTEM3's order; its INIT2 is a table and calls none. INIT2, FINIT
+# and INIT set single cells.
+BG2: dict[str, Leader] = {
+    "ITINIT": Leader("GS", 0x3dd, 6000),   # item 0 is なし, INIT2's
+    "AMINIT": Leader("GS", 0x3a1, 40),   # the world map's places, from 1
+    "EPINIT": Leader("GS", 0x226d, 1000),   # enemies
+    "CHINIT2": Leader("GS", 0x3c9, 20),   # party characters, from 0 (セリカ)
+    "CHINIT": Leader("GS", 0x3c9, 20),
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
-                               "labyrinth": LABYRINTH}.get(paths.CONTEXT.profile_id, {})
+                               "labyrinth": LABYRINTH, "bg2": BG2}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

@@ -1,0 +1,354 @@
+# What 戦女神2's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-bg2.json, into the
+# reference bundle's games/bg2/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/bg2-data-tables.md. The scenes (SC…, SP…), the maps (MP…), their events (MPEV…) and the effects
+# (DT…) have none: that document says what each kind is, and its lists name the chapters and the places.
+
+# -------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the options and the keys, runs the five tables of the boot, shows LOGO once, and then FINIT, CHINIT, INIT and TITLE. After that it runs what system_mode says: a scene, the world map, a map or a battle."
+source = "docs/bg2-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "The maker's logo, once a run of the program."
+source = "docs/bg2-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new game (the scene SC2990), a load, the options and the extras. Its test entry cannot be reached."
+source = "docs/bg2-data-tables.md (The start)"
+
+[[script]]
+name = "DBINIT"
+summary = "The developers' own start, with all characters, from the title's test entry."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "SC2990"
+summary = "The new game: it clears the story, the maps' memory and the bags, gives the party its start and plays the prologue. After the ending it asks first how hard the next play is."
+source = "docs/bg2-data-tables.md (The start; Story)"
+
+# ------------------------------------------------------------------------------------------------- the tables
+
+[[script]]
+name = "ITINIT"
+summary = "Everything that can be used, worn or cast, in one id space: items, equipment, magic, techniques and the enemies' attacks, with the skills and the affinities of the elements."
+source = "docs/bg2-data-tables.md (Items)"
+
+[[script]]
+name = "AMINIT"
+summary = "The world map's 35 places and which one each arrow key leads to."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "EPINIT"
+summary = "The enemies: their values, how these grow with the level, their actions and what they drop."
+source = "docs/bg2-data-tables.md (Enemies)"
+
+[[script]]
+name = "CHINIT2"
+summary = "The characters' short names and battle pictures."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "INIT2"
+summary = "Words the pages use: the names of the elements, the targets and the displays. It also marks four items as found."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "FINIT"
+summary = "Where a map starts when nothing else says so."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "CHINIT"
+summary = "The characters' start: parameters, equipment, skill ranks, prices and limits."
+source = "docs/bg2-data-tables.md (Characters)"
+
+[[script]]
+name = "INIT"
+summary = "The rest of a new game's start: the bags, the money and the affection, and the values worked out from the parameters."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "EEINIT"
+summary = "The encounters of the map in play: after how many steps, how likely, and which set of enemies."
+source = "docs/bg2-data-tables.md (Which enemies)"
+
+[[script]]
+name = "ELSEL"
+summary = "The enemies of the set drawn and where each stands."
+source = "docs/bg2-data-tables.md (Which enemies)"
+
+[[script]]
+name = "MLINIT"
+summary = "How much experience each rank takes, for one character and one skill."
+source = "docs/bg2-data-tables.md (Skills)"
+
+[[script]]
+name = "SHINIT"
+summary = "What the shop in play sells, on three pages."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "CIINIT"
+summary = "What an item becomes when it is fused with the chosen crystal."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "DTINIT"
+summary = "The pictures and frames of an action's effects."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "ITMES"
+summary = "The two lines of description of an item."
+source = "docs/bg2-data-tables.md (Where the data is)"
+
+# --------------------------------------------------------------------------------------------------- the maps
+
+[[script]]
+name = "FIELD"
+summary = "Runs a map: it calls the map's script, walks the party, starts the events and counts the steps to an encounter."
+source = "docs/bg2-data-tables.md (A map)"
+
+[[script]]
+name = "REGFIELD"
+summary = "Remembers a lasting change of a map: a chip, an object, an event or an object kind."
+source = "docs/bg2-data-tables.md (A map)"
+
+[[script]]
+name = "APFIELD"
+summary = "Carries out the remembered changes when the party enters the map again."
+source = "docs/bg2-data-tables.md (A map)"
+
+[[script]]
+name = "OPENBOX"
+summary = "Opens a chest: its object changes and what was in it goes to the bags."
+source = "docs/bg2-data-tables.md (A map)"
+
+[[script]]
+name = "DRAWMAP"
+summary = "Draws the map."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "MOVECH"
+summary = "Moves an object one cell."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "WARPU"
+summary = "The party goes up in a teleport circle."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "WARPD"
+summary = "The party comes out of a teleport circle."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "DIVPART"
+summary = "Splits the party into the two teams of 古神七魔神's 中央封鎖地."
+source = "docs/bg2-data-tables.md (A map)"
+
+[[script]]
+name = "ALLMAP"
+summary = "The world map, where the player goes from place to place."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "ALLMAPMV"
+summary = "The world map when a scene moves the party."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+# --------------------------------------------------------------------------------------------------- a battle
+
+[[script]]
+name = "BTL"
+summary = "Runs a battle: the waits, the commands, the hits and the damage, the conditions, and the end."
+source = "docs/bg2-data-tables.md (A battle)"
+
+[[script]]
+name = "SETENPTY"
+summary = "Rolls for the set of enemies. Once the four demons are beaten it rolls again where their set comes up."
+source = "docs/bg2-data-tables.md (Which enemies)"
+
+[[script]]
+name = "SETENPOS"
+summary = "Builds each enemy of the set for the battle, at the party's average level."
+source = "docs/bg2-data-tables.md (Enemies)"
+
+[[script]]
+name = "SETCHPOS"
+summary = "Puts the party on the battle's grid."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "MAJINSUB"
+summary = "The meeting with one of the four demons: it asks whether to fight."
+source = "docs/bg2-data-tables.md (Which enemies)"
+
+[[script]]
+name = "BTLRTN"
+summary = "Finds whom an enemy's action is for, by the action's rule, or that there is nobody."
+source = "docs/bg2-data-tables.md (Enemies)"
+
+[[script]]
+name = "BTLMENU"
+summary = "The ring of commands."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "BTLCHANGE"
+summary = "Swaps a fighter for a character who waits."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "BTLRES"
+summary = "The end of a battle won: experience for everyone, skills that rise in rank, and what the enemies dropped."
+source = "docs/bg2-data-tables.md (A battle)"
+
+[[script]]
+name = "GAMEOVER"
+summary = "The end of a battle lost."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+# -------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "MENU"
+summary = "The menu that a right click opens."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHMODE"
+summary = "The characters' pages, with their status."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHMODE1"
+summary = "Raises a parameter for experience, up to the character's limit."
+source = "docs/bg2-data-tables.md (Characters; Pages and helpers)"
+
+[[script]]
+name = "CHMODE2"
+summary = "A character's items and equipment."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHMODE3"
+summary = "A character's skills and their ranks."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHMODE4"
+summary = "A character's magic and techniques."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHMODE5"
+summary = "The common store."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "YAKATA"
+summary = "Opens the common store from a scene."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "FORM"
+summary = "The formation."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "SAVE"
+summary = "The save and load pages, 100 slots."
+source = "docs/bg2-data-tables.md (What is saved)"
+
+[[script]]
+name = "CONFIG"
+summary = "The options."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "EUSHULLY"
+summary = "The extras."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+# ------------------------------------------------------------------------------------ towns, shops and scenes
+
+[[script]]
+name = "SELMOVE"
+summary = "Offers a town's places, those its scene script has set as shown."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "SHOP"
+summary = "Buys from a shop."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "SHOPT"
+summary = "Sells to a shop."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "SHOPI"
+summary = "Fuses an item with a crystal."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "DETOXIFY"
+summary = "Lifts the curses of a character for money: each thing worn that holds one is lost, and its condition with it."
+source = "docs/bg2-data-tables.md (Places and towns)"
+
+[[script]]
+name = "RITE"
+summary = "セリカ takes strength from a companion: five rites a character, by the affection."
+source = "docs/bg2-data-tables.md (Story)"
+
+[[script]]
+name = "BUNKI"
+summary = "Asks a question and gives back the row chosen."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "MES"
+summary = "Shows a box with a few lines."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "EXPUP"
+summary = "Shows what a scene has raised."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+# ---------------------------------------------------------------------------------------------------- helpers
+
+[[script]]
+name = "ADDITEM"
+summary = "Puts an item in a character's bag, in the party's or in the common store."
+source = "docs/bg2-data-tables.md (Characters)"
+
+[[script]]
+name = "CALCBATP"
+summary = "Works a character's values out from the parameters and the equipment, and sets the story flags that wait for a level."
+source = "docs/bg2-data-tables.md (Characters)"
+
+[[script]]
+name = "CALCBATP2"
+summary = "The same values for a page's preview."
+source = "docs/bg2-data-tables.md (Characters)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "The engine runs it after a load: it draws the scene's picture again and leaves one of item 300 in the party's bag."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "The engine runs it when the player steps back through the text."
+source = "docs/bg2-data-tables.md (Pages and helpers)"
