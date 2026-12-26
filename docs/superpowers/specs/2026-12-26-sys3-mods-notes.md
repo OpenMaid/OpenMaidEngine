@@ -4,7 +4,7 @@
 **Status:** notes from a discussion with the user of that day. This is not a design: nothing here is accepted, and nothing
 is built. The user proposed to log the thoughts here, bring up 戦女神2 (bg2) as the second SYS3 game, and come back to mods
 once two games show what belongs to the generation and what to one game or engine revision. A design would start from these
-notes and settle §6.
+notes and settle §6. bg2 has run since, and §5 has what it showed; the talk with the user is still to come.
 **Checked against:** `feature/maidinbunny` at `16c2b184`, the five SYS3 installs in `games/` (§2), and the decompile of
 0.87D (`docs/engine-re.md`, "ARCGameEngine 0.87D"). Of the other four only the files were read, not the engines. Paths are relative to `age-reimpl/`.
 **The question:** what do the differences between SYS3 and SYS4 mean for the mod loader and the script toolchain
@@ -15,8 +15,8 @@ notes and settle §6.
 - The script toolchain carries over: it only refuses 0.87D's shorter header.
 - Three things need an answer of their own for めいどいんばに～: the ids of new files, the mod stamp and mod state of its
   saves, and data mods, since it has no record tables.
-- These three look like めいどいんばに～'s own, or 0.87D's. The files of the four later SYS3 games look like SYS4 (§2), and one
-  of them ships an append catalog.
+- These three are めいどいんばに～'s own, or 0.87D's. bg2 answers them as SYS4 does (§5). The files of the other three later
+  SYS3 games look like SYS4 too (§2), and one of them ships an append catalog.
 
 ## 2. The five installs, measured
 
@@ -96,19 +96,30 @@ applied right after a room's script ran, would be the counterpart.
 - Rooms start scenes by story flags; there is no scene registry to add to.
 - Translation does not reach this text (`docs/backlog.md`, the game's item).
 
-## 5. What bg2 should answer
+## 5. What bg2 answered
 
-Collect these while bringing it up, in this section:
+Collected on 2026-12-26 while bringing it up (`feature/bg2`). The questions are the ones these notes set before.
 
-1. Does 3.37C mount append catalogs as pg2's 3.09H seems to, and what runs their record 0 without op `0x143`? (Its
-   unpacked executable. pg2 is the game to check it on, since it has one.)
-2. Do its scripts cut or pack ids anywhere?
-3. Are its saves numbered, and do they hold script positions?
-4. Do its `*INIT` scripts fit the record tables and base mod as SYS4's do?
-5. Is its text the retained layer of SYS4, so that the ADV module and the text catalogs reach it?
-6. Do its executable's facts hold for the other three, which lie between it and pg2?
+| Question | bg2 (AGE 3.37C) | Next to SYS4 |
+|---|---|---|
+| 1. Does it mount append catalogs, and what runs their record 0? | Yes: `*.AAI` beside the program, the magic `S3AC`, the selector in an id's high byte (`docs/engine-re.md`, "AGE 3.37C", "Append catalogs"; read, not run). Op `0x143` exists and would run every record 0, but no script of the game calls it | The mechanism is the same. The call is missing, so `SYSTEM3`, the first script, has to be patched to make it |
+| 2. Do its scripts cut or pack ids? | No. Five of its script calls are computed: the scene (`SYSTEM3@0x2e1`), the map (`FIELD@0x30c`), the map's events (`FIELD@0x134b`), the effects of a battle's action (`BTL@0x3b7b`, a preload) and `HMODE@0x1120`. Their cells and tables hold whole ids. The 16-bit masks in seven scripts split other values: an enemy's number in a battle place, a position, flags | The same |
+| 3. Are its saves numbered, and do they hold script positions? | Both (layout 2, `docs/sys4-format-notes.md`). The map in play is saved as a script id too | The same: stamps, mod state and the rule about patched scripts apply |
+| 4. Do its `*INIT` scripts fit the record tables? | Yes: ten tables are declared in `vm-map/globals-bg2.toml`. But `SYSTEM3` calls the scripts one by one; there is no `INIT2` with its chain of hooks | The tables fit. A base mod's "data is ready" event needs a patch point in `SYSTEM3` |
+| 5. Is its text SYS4's retained layer? | Yes: layouts, message records, groups and the backlog, drawn into surfaces | The same in kind. The ADV module and the text catalogs were not tried on it |
+| 6. Do its facts hold for the other three? | Not known: the executables of pg2, kuutei and tayuuta are not read | |
 
-If the answers match SYS4's, mods for bg2 are SYS4's design with a few names changed, and §4 is めいどいんばに～'s alone.
+**What this says about generation and revision.** On every point answered, 3.37C is SYS4 with another magic. What §4 lists is
+めいどいんばに～'s own, or 0.87D's. Between the two engines the line is the revision, not the generation: 0.87D has no
+appends, no numbered saves and no retained text, and 3.37C has all three. So a design would probably be:
+
+- For bg2, SYS4's mods with the generation's magic, a patch of `SYSTEM3` that runs the appends' record 0, and a base mod whose
+  events start there.
+- For めいどいんばに～, the answers of §4, or patches and replaced files only.
+
+What the port lacks for the first: `SysGeneration.Sys3.AppendMagic` is still null, the append writer takes `S4AC` only, and the
+toolchain takes the script magic `SYS4` only (§3). Whether an engine mounts appends is the build's to say, since 0.87D
+must not.
 
 ## 6. Open for the user
 

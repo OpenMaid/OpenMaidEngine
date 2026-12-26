@@ -4794,8 +4794,15 @@ labelled (`imp_<dll>_<name>`, 197 slots). At 163 calls into the packer's stubs t
 with a comment, so the code after them reads. Which API each of those calls is stays open.
 
 **Files.** It looks for `SYS3INI.BIN`, `SYS3REG.INI` (its settings, beside the program), `SAVE\SAVE%2.2d.DAT`,
-`SAVE\SAVE.DAT` and `SAVE\RT.DAT` (its saves, beside the program too), `AGERC.DLL` and `AGEHELP.DLL`. The strings `*.AAI`
-(`0x480db0`) and `S3AC` (`0x479384`) say that it mounts append catalogs; the game ships none.
+`SAVE\SAVE.DAT` and `SAVE\RT.DAT` (its saves, beside the program too), `AGERC.DLL` and `AGEHELP.DLL`.
+
+**Append catalogs** work as in SYS4 ("S4AC append catalogs and packed resource ids" has that mechanism); the game ships
+none, so this is read and not seen running. Once the reader of `SYS3INI.BIN` (`0x4072f0`) has applied the settings, it calls
+`asset_mount_append_catalogs@0x438930` (at `0x40794b`), which hands each `*.AAI` beside the program to
+`aai_catalog_load@0x401070`. That one takes the magic `S3AC` with a packed body or `S3AI` with a plain one, does not compare
+the digits after it, and refuses a file whose title, at `+0x8`, is not the base catalog's. The high byte of an id selects the catalog
+(`asset_catalog_get_entry_name@0x438410`), and op `0x143` (`0x410cc0`) queues record 0 of every mounted one. No script of
+the game runs that op. The port mounts no SYS3 append yet (`backlog.md`, the bg2 item).
 
 **Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor
 fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart. The triage is below.

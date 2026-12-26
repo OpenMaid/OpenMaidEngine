@@ -11,7 +11,8 @@ namespace Ome.Engine.Sys4;
 /// <param name="Id">The profile manifest's <c>sysGenerationId</c>.</param>
 /// <param name="CatalogFile">The catalog in the install's root, which marks the root.</param>
 /// <param name="CatalogMagic">The first four bytes of the catalog; a revision follows them.</param>
-/// <param name="AppendMagic">The same of an append catalog (<c>*.AAI</c>), or null: no SYS3 one is known.</param>
+/// <param name="AppendMagic">The same of an append catalog (<c>*.AAI</c>), or null for a generation whose appends the
+/// port does not mount. SYS3's is <c>S3AC</c>, but AGE 0.87D has no code for one (docs/backlog.md, the bg2 item).</param>
 /// <param name="ScriptFamily">The first four bytes of a script; a revision follows them.</param>
 /// <param name="SettingsFile">The file a profile keeps the engine's settings in. AGE 0.87D, a SYS3 build, has none and
 /// keeps them in the registry, which the port does not write.</param>

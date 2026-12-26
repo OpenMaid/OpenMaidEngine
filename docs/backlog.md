@@ -931,7 +931,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed
-  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has the questions it should answer). Work is on `feature/bg2`,
+  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). Work is on `feature/bg2`,
   over `feature/maidinbunny`, and stays off `develop` until the user says so. It stands at **P3** since 2026-12-26 (its
   manifest's `support`), and has no modding level.
   - **Steps 1 to 3 are done (2026-12-26).** Every intake check passes (`build/games/bg2/intake.json`): 567 scripts, 85 of
@@ -975,6 +975,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       failed ("ADV skip/input-state refresh" there).
     - **Not compared:** the story past SC0110 as one play, and the two galleries and the scenes not to be shown, which alone
       use op `0x19d` and play a message's voice again from the history.
+  - **Append catalogs are not mounted.** AGE 3.37C mounts `*.AAI` files of the magic `S3AC` as SYS4 does (`engine-re.md`,
+    "AGE 3.37C"), and AGE 0.87D has no code for them. The port mounts none in either (`SysGeneration.Sys3.AppendMagic` is null).
+    bg2 ships none, so only a mod or 幻燐の姫将軍2 needs them. Done when the build says whether its engine mounts them and an
+    `S3AC` catalog's records are found by their ids.
   - **Next:** the mods (step 10), once the notes on them were gone over with the user. Playing the story to its ending is what
     P4 asks for beyond the list above.
 
