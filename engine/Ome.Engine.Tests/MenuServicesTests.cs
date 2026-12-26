@@ -94,6 +94,32 @@ public class MenuServicesTests
     }
 
     [Fact]
+    public void Age337CsTogglesLaunchNoSettingCallbackAndTheDialogsOkDoes()
+    {
+        // Its AGERC.DLL (0x10002890) returns after the service call where 4.15D's launches CALLBACK_SETTING.BIN.
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288");
+        long Run(Action<VirtualMachine> command)
+        {
+            Script callback = ScriptAssembler.Assemble(table, "CALLBACK_SETTING",
+                [(0x55, [G(CallbackRan), I(1)]), (0x2, [])], []);
+            var body = Enumerable.Range(0, 8).Select(i => (0x55, new[] { G(Probe + i), I(1) })).ToList();
+            var host = new MenuHost();
+            var vm = new VirtualMachine(
+                ScriptAssembler.Assemble(table, "MENU_337C", [.. body, (0x19a, [G(SkipOut)]), (0x2, [])], []), table, host,
+                new VmOptions(),
+                new MapProvider(new Dictionary<long, Script>(), new Dictionary<string, Script> { ["CALLBACK_SETTING.BIN"] = callback }),
+                build: EngineBuilds.Age337C);
+            host.Vm = vm;
+            host.AtYield[3] = command;
+            vm.Run();
+            return vm.Globals.GetValueOrDefault(CallbackRan) * 10 + vm.Globals.GetValueOrDefault(SkipOut);
+        }
+
+        Assert.Equal(1, Run(vm => vm.Shell.RequestMessageSkipToggle()));
+        Assert.Equal(10, Run(vm => vm.Shell.RequestMessageSettings(new MessageSettings(20, 3, 1500, 4000))));
+    }
+
+    [Fact]
     public void CoexistMesSkipKeepsAutoOnWithSkip()
     {
         var (vm, host) = Start(Build("MENU_COEXIST", [(0x1b7, new[] { I(1) }), .. Probes(0, 4)]),

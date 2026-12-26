@@ -157,6 +157,13 @@ public sealed class InstallsTests : IDisposable
         Assert.Equal(GameVersionRule.InstallerDefault, GameVersionRule.Of(installer, NoRegistry));
         Assert.Equal("1.03.0008", GameVersionRule.Of(installer, (_, _) => "1.03.0008"));
         Assert.Equal("", GameVersionRule.Of(Sys4StartupSettings.Empty, NoRegistry));
+        // A reissue's installer (AGE 3.37C's ﾊﾞｰｼﾞｮﾝ情報, whose AGERC.DLL names it) comes before the catalog's.
+        const string Reissue = "00000000-0000-0000-0000-000000000002";
+        string? Both(string key, string name) => key == GameVersionRule.UninstallKey(Reissue) ? "1.03.0014" : "1.01.0000";
+        string? First(string key, string name) => key == GameVersionRule.UninstallKey(Guid) ? "1.01.0000" : null;
+        Assert.Equal("1.03.0014", GameVersionRule.Of(installer, Both, [Reissue]));
+        Assert.Equal("1.01.0000", GameVersionRule.Of(installer, First, [Reissue]));
+        Assert.Equal(GameVersionRule.InstallerDefault, GameVersionRule.Of(installer, NoRegistry, [Reissue]));
         if (!OperatingSystem.IsWindows()) Assert.Null(GameVersionRule.ReadMachine32(GameVersionRule.UninstallKey(Guid), "x"));
     }
 }

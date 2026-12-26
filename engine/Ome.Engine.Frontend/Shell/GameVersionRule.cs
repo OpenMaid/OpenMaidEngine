@@ -14,18 +14,26 @@ public delegate string? MachineRegistryReader(string subKey, string name);
 /// 32-bit process, so the WOW6432Node view), and "1.00.0000" when there is none; without it, SYS4INI
 /// <c>GAMEVERSION</c>. Off Windows there is no registry, so the installer default.
 /// </summary>
+/// <remarks>AGE 3.37C's ﾊﾞｰｼﾞｮﾝ情報 does not ask for <c>set:GameVersion</c>: its AGERC.DLL has an installer's GUID of its
+/// own (0x10001260). A reissue of a game has another installer than its catalog names, so a profile lists such GUIDs
+/// (<c>installerKeys</c>) and they are looked for before the catalog's.</remarks>
 public static class GameVersionRule
 {
     public const string InstallerDefault = "1.00.0000";
     public const string DisplayVersion = "DisplayVersion";
 
     /// <param name="registry">The registry read; the machine's own (<see cref="ReadMachine32"/>) when null.</param>
-    public static string Of(Sys4StartupSettings settings, MachineRegistryReader? registry = null)
+    /// <param name="installerKeys">The profile's <c>installerKeys</c>, for the version a player is shown.</param>
+    public static string Of(Sys4StartupSettings settings, MachineRegistryReader? registry = null,
+                            IEnumerable<string>? installerKeys = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        MachineRegistryReader read = registry ?? ReadMachine32;
+        foreach (string key in installerKeys ?? [])
+            if (read(UninstallKey(key), DisplayVersion) is { } installed) return installed;
         string guid = settings.GetValueOrDefault("VERREGPOS") ?? "";
         if (guid.Length == 0) return settings.GetValueOrDefault("GAMEVERSION") ?? "";
-        return (registry ?? ReadMachine32)(UninstallKey(guid), DisplayVersion) ?? InstallerDefault;
+        return read(UninstallKey(guid), DisplayVersion) ?? InstallerDefault;
     }
 
     /// <summary>The installer's uninstall key for <c>VERREGPOS</c>'s GUID.</summary>

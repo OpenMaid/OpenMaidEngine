@@ -87,6 +87,17 @@ public sealed class ShellMenu
         Tree[4],
     ];
 
+    /// <summary>Menu 110 as AGE 3.37C's AGERC.DLL holds it (戦女神2's file, read 2026-12-26): <see cref="Tree"/> without
+    /// 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ, pruned as it is.</summary>
+    public static IReadOnlyList<ShellMenuNode> TreeWithoutReadSkip { get; } =
+    [
+        Tree[0],
+        Tree[1],
+        new ShellMenuPopup("menu.message", [C("skip"), C("hide"), C("auto"), Sep, C("message-settings")]),
+        Tree[3],
+        Tree[4],
+    ];
+
     /// <summary>Menu 110 as AGE 4.72's AGERC.DLL holds it (封緘のグラセスタ's file, read 2026-11-30): a 画面 popup, second
     /// on the bar where 画像の保存 was, holds 画面表示, ウインドウサイズ初期化, ウインドウサイズ固定 and 画像の保存; 設定
     /// holds neither 画面表示 nor the separator before BGMの設定. <see cref="PruneInOrder"/> prunes it.</summary>
@@ -151,10 +162,11 @@ public sealed class ShellMenu
     }
 
     /// <summary>The build's menu 110: <see cref="TreeWithSettingsItems"/>, <see cref="TreeWithScreenMenu"/>,
-    /// <see cref="TreeWithAutoPage"/> or <see cref="Tree"/>.</summary>
+    /// <see cref="TreeWithAutoPage"/>, <see cref="TreeWithoutReadSkip"/> or <see cref="Tree"/>.</summary>
     public static IReadOnlyList<ShellMenuNode> TreeFor(ShellRules rules)
         => rules.SettingsInMenu ? TreeWithSettingsItems
-           : rules.ScreenMenu ? TreeWithScreenMenu : rules.AutoMessagePage ? TreeWithAutoPage : Tree;
+           : rules.ScreenMenu ? TreeWithScreenMenu : rules.AutoMessagePage ? TreeWithAutoPage
+           : rules.ReadSkipCommand ? Tree : TreeWithoutReadSkip;
 
     public ShellStrings Strings => _strings;
 

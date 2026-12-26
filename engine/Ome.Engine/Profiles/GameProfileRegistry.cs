@@ -102,6 +102,7 @@ public sealed partial class GameProfileRegistry
         public LauncherDocument? Launcher { get; init; }
         public SupportDocument? Support { get; init; }
         public TextEntryDocument? TextEntry { get; init; }
+        public string[]? InstallerKeys { get; init; }
 
         public GameProfileManifest ToManifest()
         {
@@ -121,7 +122,8 @@ public sealed partial class GameProfileRegistry
                 DebugSceneLaunch?.ToPolicy(),
                 Launcher?.ToArt(),
                 (Support ?? throw new InvalidOperationException("support is required")).ToSupport(),
-                TextEntry?.ToEntry());
+                TextEntry?.ToEntry(),
+                InstallerKeys);
         }
     }
 

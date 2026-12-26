@@ -174,6 +174,7 @@ public class Age448IInputAndAudioTests
         public bool TryRequestAdvWaitCoroutineYield() => false;
         public void HoldTriggers(int actionMask) => Record($"hold 0x{actionMask:x}");
         public bool TryConsumeClickSuppressor() => false;
+        public void ApplyMenuRequests() { }
     }
 
     // The input and waits native over headless natives, with the build's input rules as the front end gives them

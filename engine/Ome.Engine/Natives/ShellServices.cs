@@ -55,6 +55,16 @@ namespace Ome.Engine.Natives;
 /// picture and the player's input.</param>
 /// <param name="StopsInBackground">Whether the scripts stop while another program is active: AGE 0.87D's window procedure
 /// (0x4216d0) sets run-state 0x1000000 at WM_ACTIVATEAPP. The later engines go on and only stop reading input.</param>
+/// <param name="ReadSkipCommand">Whether the ﾒｯｾｰｼﾞ popup has 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ (<c>0x9c6f</c>): every AGERC read from
+/// 4.15D on does. AGE 3.37C's menu 110 has none, and its refresh and command handler do not know the id
+/// (docs/engine-re.md, "The menu bar and the dialogs of 3.37C").</param>
+/// <param name="TogglesLaunchCallback">Whether ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾒｯｾｰｼﾞ launch CALLBACK_SETTING.BIN, as 4.15D's AGERC
+/// and the later ones do. 3.37C's (0x10002890) launches it only from 設定's OK.</param>
+/// <param name="HiddenWindowKeepsCommand">Whether ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する stays enabled whenever the window is hidden, as
+/// 4.15D's refresh and the later ones leave it. 3.37C's (0x10002400) asks for the text wait there too, as for 消す: a
+/// window that op 0x199 hid leaves the item grayed, and one that Space hid does not.</param>
+/// <param name="ScreenshotKeyShown">Whether 表示画面を保存 names its key, F1, beside it: AGE 0.87D's and 3.37C's menus
+/// do. The key does the same in every build.</param>
 /// <param name="Map">What AGERC.DLL's map functions are (<see cref="AgercMapRules"/>); null is
 /// <see cref="AgercMapRules.Classic"/>, the 17 functions of every DLL before AGE 4.72's.</param>
 public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true,
@@ -63,6 +73,8 @@ public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoice
                                 bool SystemInfoGated = false, bool ScreenMenu = false,
                                 bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false,
                                 bool SettingsInMenu = false, bool StripHoldsGame = false, bool StopsInBackground = false,
+                                bool ReadSkipCommand = true, bool TogglesLaunchCallback = true,
+                                bool HiddenWindowKeepsCommand = true, bool ScreenshotKeyShown = false,
                                 AgercMapRules? Map = null);
 
 /// <summary>message:MessageSpeed, MesWinAlpha and AutoMessageTime0/1, as the 設定 dialog reads and commits them, and
@@ -204,7 +216,7 @@ public sealed partial class ShellServices
     public static ShellServices Headless(DiagnosticOutputState? diagnostics = null, AgercMap? agercMap = null)
         => new(diagnostics: diagnostics, agercMap: agercMap);
 
-    /// <summary>What to call when a menu request is queued: the waits' wake, so a text wait takes it at once.</summary>
+    /// <summary>What to call when a menu request is queued: the waits' wake, so any wait takes it at once.</summary>
     public void WakeWaitsWith(Action wake) => _wake = wake ?? throw new ArgumentNullException(nameof(wake));
 
     // ---- the system menu ----
@@ -331,8 +343,9 @@ public sealed partial class ShellServices
 
     // ---- scene reset ----
 
-    /// <summary>scene_context_init_reset (op 0x9): the system-menu fields return to their defaults, and queued menu
-    /// commands and callbacks go with the frames they were for; an open dialog is cancelled.</summary>
+    /// <summary>scene_context_init_reset (op 0x9): the system-menu fields return to their defaults, and the queued
+    /// callbacks go with the frames they were for; an open dialog is cancelled. The interpreter has applied the queued
+    /// menu commands before.</summary>
     public void ResetScene()
     {
         _scene = new();

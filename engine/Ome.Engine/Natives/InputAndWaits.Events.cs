@@ -441,5 +441,6 @@ public sealed partial class InputAndWaits
         public bool TryRequestAdvWaitCoroutineYield() => false;
         public void HoldTriggers(int actionMask) { }
         public bool TryConsumeClickSuppressor() => false;
+        public void ApplyMenuRequests() { }
     }
 }

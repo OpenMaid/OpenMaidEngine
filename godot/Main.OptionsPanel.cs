@@ -323,8 +323,9 @@ public partial class Main
         return EngineIdentity.DisplayVersion(null);
     }
 
-    /// <summary>set:GameVersion, by the rule the launcher shares (GameVersionRule).</summary>
-    private string GameVersion() => GameVersionRule.Of(_catalog.StartupSettings);
+    /// <summary>The version ﾊﾞｰｼﾞｮﾝ情報 shows, by the rule the launcher shares (GameVersionRule).</summary>
+    private string GameVersion()
+        => GameVersionRule.Of(_catalog.StartupSettings, installerKeys: _selectedProfile.Profile.InstallerKeys);
 
     /// <summary>The engine side of the panel's draft: AGE:IAGEService on the audio mixer, the VM and SYS4REG.INI. What
     /// it reads and changes of the natives runs on the engine thread (InputAndWaits.Invoke); SYS4REG.INI's store is

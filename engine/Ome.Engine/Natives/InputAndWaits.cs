@@ -111,7 +111,12 @@ public sealed partial class InputAndWaits : IFastForwardListener
         _stopAndReload.WakeWith(() => Post(WakeAllWaits));   // the front end asks; the engine thread ends its waits
         _skip.Listen(this);
         _movies.WakeWaitsWith(QueueWork);   // its frame service's frames and completions wait for the engine thread
-        _shell.WakeWaitsWith(WakeInputCallbackService);   // a menu request reaches a text wait at once
+        // A menu request is taken at once, in whatever wait the scripts are, and ends a text wait's block.
+        _shell.WakeWaitsWith(() =>
+        {
+            QueueWork();
+            WakeInputCallbackService();
+        });
         _text.ReadInputWaitFrom(() => _scene.Waiting);           // the wait indicator shows only in an input wait
     }
 

@@ -538,7 +538,7 @@ public static class EngineBuilds
             // No AGERC.DLL: the menu bar and the dialogs are its own (menu_bar_command@0x41ea00), and the settings are the
             // menu's items.
             Shell: new ShellRules(AutoMessagePage: false, SettingsInMenu: true, StripHoldsGame: true,
-                                  StopsInBackground: true),
+                                  StopsInBackground: true, ScreenshotKeyShown: true),
             // Op 0xfd gives each action its key, and op 0xff asks DirectInput for them (0x41d210). The joystick is
             // DirectInput's too: its x and y axes make the directions, and no hat is read (0x41d390, 0x41d4a0). It reads
             // no wheel. Its timed sequences poll the held keys (0x405fa0), and a mouse button is the wait's or the
@@ -570,6 +570,13 @@ public static class EngineBuilds
                 SurfaceCount: 100, ClipsBlends: true, Transitions: PictureTransitionSteps.Fine)),
             // The window procedure has no case for the wheel.
             Input = Age415D.Rules.Input with { ReadsWheel = false },
+            // Its AGERC.DLL is 4.15D's without the read-skip command and the map functions, which its scripts do not ask
+            // for ("The menu bar and the dialogs of 3.37C").
+            Shell = Age415D.Rules.Shell with
+            {
+                ReadSkipCommand = false, TogglesLaunchCallback = false, HiddenWindowKeepsCommand = false,
+                ScreenshotKeyShown = true,
+            },
             // The stamp follows the version. A numbered save is written by 0x40d8c0 and read by 0x40ba10; a native save
             // of SC2990's fourth page has this layout.
             Saves = SaveRules.PictureScene("337C"),

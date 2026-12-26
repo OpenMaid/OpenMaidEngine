@@ -292,6 +292,33 @@ public class ShellModelTests
     }
 
     [Fact]
+    public void Age337CsMenuHasNoReadSkipAndGraysTheHiddenWindowItem()
+    {
+        ShellRules rules = EngineBuilds.Age337C.Rules.Shell;
+        var menu = new ShellMenu(Ja, Settings(ShippedMenuKeys), rules);
+        List<MenuItem> bar = menu.CreateBar();
+
+        // 戦女神2's AGERC.DLL, menu 110, pruned by its catalog's keys, which are the other games' (2026-12-26).
+        Assert.Equal(["ｹﾞｰﾑ(&G)", "画像の保存(&C)", "ﾒｯｾｰｼﾞ(&M)", "設定(&O)", "ﾍﾙﾌﾟ(&H)"], Labels(bar));
+        Assert.Equal(["表示画面を保存(&S)\tF1", "画像の保存場所(&P)..."], Labels(bar[1].Children));
+        Assert.Equal(["ﾒｯｾｰｼﾞｽｷｯﾌﾟ(&S)", "ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを消す(&H)", "ｵｰﾄﾒｯｾｰｼﾞ(&A)", "-", "ﾒｯｾｰｼﾞの設定(&M)..."],
+                     Labels(bar[2].Children));
+        Assert.Equal(["画面表示(&W)", "-", "ｻｳﾝﾄﾞ設定(&S)...", "その他の設定(&X)..."], Labels(bar[3].Children));
+
+        MenuItem hide = MenuItem.Find(bar, ShellCommands.HideWindow)!;
+        var hidden = new ShellState(Windowed: true, TextWaitWithHandler with { HiddenWindow = true }, Rules: rules);
+        menu.Refresh(bar, hidden);   // Space hid it: the text wait's state stays
+        Assert.Equal("ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する(&O)", hide.Text);
+        Assert.True(hide.Enabled);
+        ShellState byControl = hidden with { Vm = hidden.Vm with { TextWait = false } };
+        menu.Refresh(bar, byControl);   // op 0x199 hid it
+        Assert.Equal("ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する(&O)", hide.Text);
+        Assert.False(hide.Enabled);
+        menu.Refresh(bar, byControl with { Rules = EngineBuilds.Age415D.Rules.Shell });
+        Assert.True(hide.Enabled);
+    }
+
+    [Fact]
     public void Op142GraysTheNativeSetAndNothingElse()
     {
         // 4.38D's tree holds every command: the other builds' and ｵｰﾄﾒｯｾｰｼﾞの設定.

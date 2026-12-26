@@ -4998,7 +4998,45 @@ Read 2026-12-26, and checked against files native wrote.
 - **Op `0x9`** releases no surface. It empties both surface tables and gives surfaces 0 to 2 their whole clip rectangle
   again (`0x40b630`).
 
+### The menu bar and the dialogs of 3.37C
+
+Read 2026-12-26 in `/bg2/3.37C/AGERC.DLL` (dated 2007-10-20, base `0x10000000`, not packed), against 4.15D's
+(`/bg0/4.15D/AGERC.DLL`), and checked against the running game. It exports only the shell's three entries: `_GetInstance@0`,
+`_ShowDialog@12` and `_OperateMenu@16`. The map functions ("Native menu bar — AGERC menu 110" has the shell itself) came later.
+
+**The code** of the prune (`0x10002290`), the settings' OK (`0x100052f0`), the in-game 設定 (`0x10005af0`) and its pages is
+4.15D's, and so are the services it calls (`AGE:IAGEService`, table `0x481070` at `0x498ce8`). The menu differs in five things. Each is a rule
+of `ShellRules` in the build `Age337C`, but for the last:
+
+| What | 4.15D | 3.37C |
+|---|---|---|
+| 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ (`0x9c6f`) | an item under ﾒｯｾｰｼﾞ | none, though `SYS3REG.INI` keeps `message:ReadTextSkip` (`ReadSkipCommand`) |
+| ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾒｯｾｰｼﾞ | launch `CALLBACK_SETTING.BIN` after the change | launch nothing; 設定's OK launches it (`TogglesLaunchCallback`). bg2 has no such script |
+| ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する, while the window is hidden | always enabled | enabled where Space or the menu hid the window at a text wait, and grayed where a script's op `0x199` did (`HiddenWindowKeepsCommand`) |
+| 表示画面を保存 | names no key | shows F1 beside it, which saves the picture in both (`ScreenshotKeyShown`) |
+| ﾊﾞｰｼﾞｮﾝ情報's game version | `set:GameVersion` | the `DisplayVersion` of an installer whose GUID is in the DLL (`0x10001260`), and `1.00.0000` when it is not installed |
+
+**The version.** The DLL's GUID is `E5BF6040-BE4F-4E2D-B1B9-705D159241E0`, a cheaper reissue's installer, whose version is
+1.03.0014 (the one in this machine's registry). The catalog's `VERREGPOS` names another. `set:GameVersion` therefore says something else than the dialog, but no
+script of the game asks for it. The profile lists the GUID (`installerKeys`), and `GameVersionRule` looks there before
+the catalog's.
+
+**The dialogs' resources** differ from 4.15D's in dialog 2's copyright years, in the start-up dialog's page 103 (DirectDraw's
+settings in place of Direct3D's) and in dialog 10, op `0x144`'s editor: 名前の入力, with two edits, the family name and the
+name, of four characters each. No script of the game uses the op. Page 100 has no wheel check, as 4.15D's has none.
+
+**The bar as shown.** With the catalog's `MENU_*` settings (all 0 but `MENU_MESSAGE`) the live bar, read with `GetMenuString`,
+has the port's items and labels: ｹﾞｰﾑ (終了), 画像の保存 (two), ﾒｯｾｰｼﾞ (ｽｷｯﾌﾟ, ｳｲﾝﾄﾞｳを消す, ｵｰﾄ, ﾒｯｾｰｼﾞの設定), 設定 (画面表示, ｻｳﾝﾄﾞ設定,
+その他の設定) and ﾍﾙﾌﾟ (動作環境, ﾊﾞｰｼﾞｮﾝ情報).
+
+**Checked** with `tools/drive/scenarios/bg2-options.steps` on fresh sandboxes (2026-12-26): the 終了 dialog's texts, the fifteen
+options and their values, the hidden window, the title after タイトルに戻る and the title's Option page (CONFIG) with
+the changed values are the same on both targets, the pictures to the pixel but for the turning wait mark, and the `SYS3REG.INI` each wrote
+is the same file byte for byte.
+
 ### Where the port differs from AGE 3.37C on purpose
+
+"Read" means the original's side is from its code alone.
 
 | What | The original | The port | Why |
 |---|---|---|---|
@@ -5009,6 +5047,9 @@ Read 2026-12-26, and checked against files native wrote.
 | Op `0x84` with 0 while no message is viewed | Runs the instruction for ever, and the game hangs (read) | Stops the run and says so | No script passes it, and a hang helps nobody |
 | Op `0x13d` behind the queue's last value | Writes a number that is no value of the queue, its context's address, into operand 3 (read) | Leaves operand 3 as it is, as op `0x134` does | There is nothing to reproduce; the scripts read operand 2 first |
 | A click during a reveal in strips (ops `0x26` to `0x28`), with system:EffectSkipOnClick on | Overflows for some widths: the strip then grows backwards and the game stands still for hours (read) | Ends the reveal | The click is meant to |
+| ﾊﾞｰｼﾞｮﾝ情報 and 設定 | Two dialogs of `AGERC.DLL`; ﾊﾞｰｼﾞｮﾝ情報 shows the game's version, the engine's and the copy's product ID | Both open the port's own panel, with 設定's options, the game's name, version and copyright, and the port's own data and options | The program is the port, and its options need a place. Every game has the panel |
+| The version ﾊﾞｰｼﾞｮﾝ情報 shows | Looks for the reissue's installer only, and shows 1.00.0000 for any other copy | Looks for the reissue's installer, then for the one the catalog names | A copy from the first edition shows its real version too |
+| The start-up settings (page 103) | With `SETTING` as its argument, Ctrl held at the start, or a Yes after a start that failed, shows a dialog in place of the game: full screen or a window, the colour depth, DirectDraw's emulation, sound and MMX (read; "The start-up settings dialog") | Has no such dialog. The launcher and the panel set the screen mode; the other values stay in the settings file and change nothing | They choose between ways of drawing and playing that the port does not have |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -6826,7 +6867,7 @@ control, as the shell design leaves them (engine shell design §5.3).
 - **Commands.** `ShellCommands` names each command id and runs it through `IShellHost`, the shell-services native
   (`ShellServices`) and `IVmMenuServices`. 終了 sends the asking close. Three ﾒｯｾｰｼﾞ items queue requests at the shell
   native (`RequestMessageSkipToggle`, `…AutoMessageToggle`, `…ReadMessageSkipToggle`); the VM applies them at its next
-  instruction boundary or text-wait service, then runs `CALLBACK_SETTING.BIN`. The fourth asks the VM at once
+  instruction boundary or where any wait takes the front end's messages, then runs `CALLBACK_SETTING.BIN`. The fourth asks the VM at once
   (`RequestMenuHideWindow`). Ending a text wait from Auto goes
   through `IInputAndWaits.EndInputWait`. 設定's section commands, 動作環境 and ﾊﾞｰｼﾞｮﾝ情報 open the shell's options panel
   (below), so every install has them; the port reads nothing from AGERC.DLL.
@@ -6845,8 +6886,10 @@ control, as the shell design leaves them (engine shell design §5.3).
   write), 画面 (the screen mode and the window size), OME (the port options in `OME.INI`) and 情報 (about and
   diagnostics). It keeps 設定's commit model in `ShellOptionsDraft` (`engine/Ome.Engine.Frontend/Shell`): the ｻｳﾝﾄﾞ
   volumes and routes apply live and ｷｬﾝｾﾙ restores them (routes, then volumes); 決定 applies the draft in
-  `agerc_settings_apply`'s order above and hands the message settings to `VirtualMachine.RequestMessageSettings`,
-  which applies them at the next safe point and runs `CALLBACK_SETTING.BIN`. 設定's OK applies even when nothing
+  `agerc_settings_apply`'s order above and hands the message settings to `ShellServices.RequestMessageSettings`. The VM
+  applies them at its next instruction boundary or where any wait takes the front end's messages, and in any case before a
+  scene reset, then runs `CALLBACK_SETTING.BIN`. (Until 2026-12-26 a fade or a sleep held them back, and タイトルに戻る during one
+  lost them.) 設定's OK applies even when nothing
   changed and ﾊﾞｰｼﾞｮﾝ情報's never does, so the panel opened from ﾊﾞｰｼﾞｮﾝ情報 applies only an edit. While op `0x142`'s
   gate is 0 (Kamidori's CONFIG), when native 設定 cannot open, the ﾒｯｾｰｼﾞ, ｻｳﾝﾄﾞ and その他 sections are read-only and
   nothing of theirs commits. The driver's `dialogs` lists the panel by its Japanese texts (title 設定, the section

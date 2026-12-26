@@ -96,7 +96,8 @@ public static class Installs
             fingerprint = OmsPatchPlan.FingerprintOf(bytes);
             Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(path);
             return new InstallRecognition(root, InstallKind.Supported, null, identity, game, fingerprint,
-                                          GameVersionRule.Of(catalog.StartupSettings, registry), catalog);
+                                          GameVersionRule.Of(catalog.StartupSettings, registry, game.InstallerKeys),
+                                          catalog);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {

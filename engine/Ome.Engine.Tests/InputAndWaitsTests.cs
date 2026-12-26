@@ -571,6 +571,7 @@ public class InputAndWaitsTests
             Record("suppressed");
             return true;
         }
+        public void ApplyMenuRequests() { }
     }
 
     // Frames as the front end makes them: move the clock 16 ms and wake the engine thread, until disposed.

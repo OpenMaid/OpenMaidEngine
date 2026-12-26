@@ -190,6 +190,31 @@ public class HiddenWindowWaitTests
     }
 
     [Fact]
+    public void TheMenuStateTellsAWindowSpaceHidFromOneAControlHid()
+    {
+        // Run-state 0x80000000, which AGE 3.37C's menu asks for while the window is hidden, stays from the text wait.
+        static VmMenuState WhileHidden(RecordingWaits host, Script script, Action<VirtualMachine>? attach = null)
+        {
+            var vm = new VirtualMachine(script, Table, host);
+            attach?.Invoke(vm);
+            VmMenuState state = default;
+            host.ServiceTriggerWaitStarted = () =>
+            {
+                state = vm.MenuState;
+                vm.TryLatchAdvCoroutineYieldTrigger(Click);
+            };
+            vm.Run();
+            return state;
+        }
+
+        var space = new YieldHost { RequestYieldAtWait = true };
+        VmMenuState bySpace = WhileHidden(space, TextWaitYield(), vm => space.Vm = vm);
+        Assert.Equal((true, true), (bySpace.HiddenWindow, bySpace.TextWait));
+        VmMenuState byControl = WhileHidden(new RecordingWaits(), ControlYield());
+        Assert.Equal((true, false), (byControl.HiddenWindow, byControl.TextWait));
+    }
+
+    [Fact]
     public void SpaceAtATextWaitHidesThePageAndTheTriggerReturnsToTheSameWait()
     {
         var host = new YieldHost { RequestYieldAtWait = true };

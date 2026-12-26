@@ -5,6 +5,7 @@ using Ome.Engine.Devices;
 using Ome.Engine.Frontend.Shell;
 using Ome.Engine.Localization;
 using Ome.Engine.Model;
+using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
 using Ome.Export;
@@ -131,7 +132,10 @@ internal static class DataExportCommand
         }
         TimeSpan read = clock.Elapsed;
         var manifest = new ExportManifest(DateTimeOffset.UtcNow, "Ome.Cli " + string.Join(" ", args),
-                                          gameVersion ?? GameVersionRule.Of(catalog.StartupSettings), OmeVersion(),
+                                          gameVersion
+                                          ?? GameVersionRule.Of(catalog.StartupSettings, installerKeys:
+                                                                GameProfileRegistry.BuiltIn.Find(gameId)?.InstallerKeys),
+                                          OmeVersion(),
                                           OmeCommit());
         ExportFiles files = ExportWriter.Write(result, output, revision, manifest);
         Print(result, output, files, read, clock.Elapsed);

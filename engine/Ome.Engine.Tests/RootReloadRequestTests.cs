@@ -77,6 +77,72 @@ public class RootReloadRequestTests
         Assert.Equal("exit", vm.HaltReason);
     }
 
+    [Fact]
+    public void AMenuCommandActsInWhateverWaitTheScriptsAre()
+    {
+        // Native's window procedure runs a menu command and 設定's OK as they come. The script sleeps on a clock nothing
+        // moves, so no instruction boundary comes before the values are read.
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        Script sleeper = ScriptAssembler.Assemble(table, "SLEEPER", [(0xc8, [I(1000)]), (0x2, [])], []);
+        using var locator = new PageLocatorState("SLEEPER", null);
+        HeadlessNativesTests.NativeSet natives = HeadlessNativesTests.Natives(locator, new FrameClock());
+        VirtualMachine vm = natives.Vm(sleeper, table);
+
+        Task run = Task.Run(() => natives.Waits.RunEngine(() => vm.Run()));
+        AwaitState(() => natives.Waits.IsSleeping, run, "slept");
+        natives.Shell.RequestMessageSettings(new MessageSettings(20, 3, 1500, 4000));
+        natives.Shell.RequestMessageSkipToggle();
+        (MessageSettings settings, bool skip) = natives.Waits.Invoke(
+            () => (vm.MessageSettings, natives.Skip.MessageSkipEnabled));
+        natives.Waits.Stop();
+        if (!run.Wait(VmRunThread.HangGuard)) throw new TimeoutException("the VM run did not end");
+
+        Assert.Equal(new MessageSettings(20, 3, 1500, 4000), settings);
+        Assert.True(skip);
+    }
+
+    [Fact]
+    public void SettingsGivenJustBeforeAReturnToTitleAreKept()
+    {
+        // Both requests come while the instruction boundary looks up a callback script, so nothing takes the settings
+        // before the reload: native had already written them when タイトルに戻る came.
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        Script first = ScriptAssembler.Assemble(table, "FIRST", [(0x2, [])], []);
+        Script callback = ScriptAssembler.Assemble(table, "CALLBACK", [(0x2, [])], []);
+        Script root = ScriptAssembler.Assemble(table, "SYSTEM4.BIN", [(0xfa, []), (0x2, [])], []);
+        var provider = new HeldCallbackProvider(new Dictionary<long, Script> { [0] = root }, callback);
+        using var locator = new PageLocatorState("FIRST", null);
+        HeadlessNativesTests.NativeSet natives = HeadlessNativesTests.Natives(locator, new FrameClock());
+        VirtualMachine vm = natives.Vm(first, table, provider: provider);
+        natives.Shell.RequestSettingCallback();
+
+        Task run = Task.Run(() => natives.Waits.RunEngine(() => vm.Run()));
+        VmRunThread.AwaitSignal(provider.CallbackRequested, "looked up the callback");
+        natives.Shell.RequestMessageSettings(new MessageSettings(20, 3, 1500, 4000));
+        vm.RequestRootReload();
+        provider.ReleaseCallback.Set();
+        AwaitState(() => natives.Waits.IsWaiting, run, "waited in the new root");
+        (MessageSettings settings, bool pending) = natives.Waits.Invoke(
+            () => (vm.MessageSettings, natives.Shell.CallbackPending));
+        natives.Waits.Stop();
+        if (!run.Wait(VmRunThread.HangGuard)) throw new TimeoutException("the VM run did not end");
+
+        Assert.Equal(new MessageSettings(20, 3, 1500, 4000), settings);
+        Assert.False(pending);   // 設定's callback goes with the frames it was for
+    }
+
+    private static void AwaitState(Func<bool> reached, Task run, string what)
+    {
+        var guard = System.Diagnostics.Stopwatch.StartNew();
+        while (!reached())
+        {
+            if (run.IsCompleted) run.GetAwaiter().GetResult();
+            if (run.IsCompleted || guard.Elapsed > VmRunThread.HangGuard)
+                throw new TimeoutException($"the VM never {what}");
+            Thread.Sleep(1);
+        }
+    }
+
     /// <summary>The first callback script asked for by name is held at its lookup until the test lets it go; ids
     /// resolve at once.</summary>
     private sealed class HeldCallbackProvider(Dictionary<long, Script> scripts, Script callback) : IScriptProvider

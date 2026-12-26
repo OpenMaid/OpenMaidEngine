@@ -1375,6 +1375,9 @@ public sealed partial class VirtualMachine
     private void ResetSceneContextForRootReload()
     {
         _stopAndReload.ReloadTaken();
+        // Native ran each menu command as it came, so one given before タイトルに戻る counts: 設定's values outlive the
+        // reset. The callback it launches goes with the launch queue below.
+        ApplyMenuToggles();
         // op_0x9_reset_scene_and_reload_root zeroes the banks (with the string stores' origins, the text native's) and
         // scene_context_init_reset constructs the stacks (ScriptMemory.ResetScene).
         _memory.ResetScene();
@@ -1388,7 +1391,7 @@ public sealed partial class VirtualMachine
         FlushActionTriggers();   // scene_context_init_reset flushes the input latch as input_flush_action_triggers does
         _audio.ResetScene();
         _tick.ResetScene();   // a root reload abandons every open block with its frames
-        _shell.ResetScene();   // the system-menu fields, queued menu commands and callbacks; an open dialog is cancelled
+        _shell.ResetScene();   // the system-menu fields and queued callbacks; an open dialog is cancelled
         _text.ResetScene();    // the layouts, the reveal, the indicator and the string stores go; the style starts over
         _skip.ResetScene();   // Skip, Auto and read skip start over; run-state 0x08000000 is zeroed
         _movies.ResetScene();   // every surface's movie object goes; the surfaces stay

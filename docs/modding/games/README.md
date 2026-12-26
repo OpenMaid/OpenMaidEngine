@@ -18,7 +18,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | M3 (base mod) | [the guide](amayui.md) |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
-| Ikusa Megami 2 | `bg2` | `SYS3288` | P2 (boots) | none | [the guide](bg2.md) |
+| Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | none | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
@@ -97,7 +97,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `bg2` (`--game bg2`) |
 | Title | Ikusa Megami 2 (戦女神2) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `3.37C` |
 | Engine ABI | `SYS3288` |
 | Catalog revision | `S3IC288` |

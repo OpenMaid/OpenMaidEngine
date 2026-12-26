@@ -61,6 +61,10 @@ public interface IInterpreterInput
     /// <summary>input_latch_mouse_click: a flush that found a mouse button down armed a one-shot suppressor, and the
     /// next click clears it instead of latching. True means this click is that one.</summary>
     bool TryConsumeClickSuppressor();
+    /// <summary>Apply the menu commands and the 設定 values the shell native has queued. Native's window procedure runs
+    /// them as they come, whatever the scripts wait for, so the engine thread asks for this wherever it takes the front
+    /// end's messages.</summary>
+    void ApplyMenuRequests();
 }
 
 /// <summary>Where <see cref="IInterpreterInput.ApplyMouseWheel"/> sent one wheel delta.</summary>

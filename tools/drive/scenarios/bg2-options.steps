@@ -1,0 +1,53 @@
+# 戦女神2's menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.37C"): 終了 over the title cancels;
+# on SC2990's first page the menu hides the window and shows it again, ﾊﾞｰｼﾞｮﾝ情報 opens, and `option` steps set
+# controls of 設定's three pages; 終了's タイトルに戻る then resets the scene at once, and the title's Option page (CONFIG)
+# shows the values the ﾒｯｾｰｼﾞ page set. Natively AGERC's dialogs, on the port the engine shell.
+#
+# Compare the CONFIG shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port start
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port run tools/drive/scenarios/bg2-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+close-request                              # 終了 over the title
+wait 1
+dialogs text=終了
+answer ｷｬﾝｾﾙ
+wait 1
+click title.start
+wait-state top=SC2990@0x1014 timeout=90    # page 1
+settle timeout=20
+shot options-page
+menu hide
+wait 1.5
+shot options-hidden
+menu hide
+wait 1.5
+shot options-shown
+
+options                                    # the sandbox's values
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+expect top=SC2990@0x1014
+
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+settle timeout=20
+shot options-title
+move title.option
+wait 0.4                                   # the title takes a click only on the item under the pointer
+click title.option
+wait-state script=CONFIG timeout=30
+settle timeout=20
+shot options-config

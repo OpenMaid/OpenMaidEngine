@@ -225,6 +225,8 @@ The driver is needed before the port boots: it shows what native does, and it ma
   dialogs with the shell the port draws: the bar the window shows, menu 110 unpruned, and each 設定 page's
   controls. What the build's shell has that the others' lack goes into its `ShellRules`, and the driver's `option`
   steps get its controls on both targets (`engine-re.md`, "4.38D's menu bar and 設定 dialog", is the worked case).
+  Compare ﾊﾞｰｼﾞｮﾝ情報's game version too: an `AGERC.DLL` that reads it from an installer the catalog's `VERREGPOS` does not
+  name gets that installer's GUID into the manifest's `installerKeys` (戦女神2's does).
 - Saves: make a native save with the driver. Read its identity, version stamp and record sizes, and round-trip it
   through the save codec: `Ome.Cli save-info <file> --game <id>` does both and says where the file differs from
   the profile and the engine build. The port reads no save while `writesEnabled` is false, so turn it on in the

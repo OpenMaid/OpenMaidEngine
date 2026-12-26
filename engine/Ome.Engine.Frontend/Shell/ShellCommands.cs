@@ -92,9 +92,9 @@ public static class ShellCommands
         },
         new()
         {
-            // Only AGE 0.87D's menu names the key beside it.
             Name = "save-screen", Id = SaveScreen, Kind = ShellCommandKind.Action, LabelKey = "command.save-screen",
-            AcceleratorKey = "command.save-screen.accelerator", AcceleratorRule = HoldsSettings,
+            AcceleratorKey = "command.save-screen.accelerator",
+            AcceleratorRule = s => s.Rules?.ScreenshotKeyShown == true,
             Action = (host, _, _) => host.SaveScreenshot(),   // IAGEService +0xa4: engine_save_screenshot_bmp
         },
         new()
@@ -116,12 +116,14 @@ public static class ShellCommands
         },
         new()
         {
-            // While the hidden-window wait runs (+0xb8) it reads 表示する and stays enabled; otherwise it needs a polling
-            // text wait (+0xbc) whose frame has an op-0x7b handler A (+0x80). The op-0x95 choice wait (+0xc0) would
+            // While the hidden-window wait runs (+0xb8) it reads 表示する and stays enabled (but in AGE 3.37C:
+            // ShellRules.HiddenWindowKeepsCommand); otherwise it needs a polling text wait (+0xbc) whose frame has an
+            // op-0x7b handler A (+0x80). The op-0x95 choice wait (+0xc0) would
             // also count, but neither game uses op 0x95, so the VM has no such state (spec §4.1).
             Name = "hide", Id = HideWindow, Kind = ShellCommandKind.Action, LabelKey = "command.hide",
             SystemMenuGated = true,
-            EnabledRule = s => s.Vm.HiddenWindow || (s.Vm.TextWait && s.Vm.YieldHandler),
+            EnabledRule = s => (s.Vm.HiddenWindow && s.Rules?.HiddenWindowKeepsCommand != false)
+                               || (s.Vm.TextWait && s.Vm.YieldHandler),
             LabelRule = s => s.Vm.HiddenWindow ? "command.hide.hidden" : "command.hide",
             Action = (_, _, vm) => vm.RequestMenuHideWindow(),   // +0x8c: iage_service_request_hide_window
         },

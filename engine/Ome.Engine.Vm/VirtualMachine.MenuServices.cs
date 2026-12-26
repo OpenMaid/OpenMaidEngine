@@ -22,9 +22,9 @@ public interface IVmMenuServices
 
 /// <summary>
 /// The AGE:IAGEService calls behind AGERC's native menu commands (docs/engine-re.md, "Native menu bar"). The menu runs
-/// on the front end's thread and queues its toggles at the shell-services native; the interpreter applies them at its
-/// next safe point (an instruction boundary, or the input service of a text wait), followed by CALLBACK_SETTING.BIN as
-/// AGERC's command handler launches it.
+/// on the front end's thread and queues its toggles at the shell-services native; the interpreter applies them on the
+/// engine thread at its next instruction boundary, or where any wait takes the front end's messages, followed by
+/// CALLBACK_SETTING.BIN as AGERC's command handler launches it.
 /// </summary>
 public sealed partial class VirtualMachine : IVmMenuServices
 {
@@ -35,7 +35,8 @@ public sealed partial class VirtualMachine : IVmMenuServices
         AutoMessage: _skip.AutoMessageEnabled,
         ReadTextSkip: _saves.Profile.ReadMessageSkipEnabled,
         HiddenWindow: _hiddenWindowWaiting,
-        TextWait: _advTextWaitPolling,
+        // A window that Space hid keeps the text wait's run-state 0x80000000 while it waits.
+        TextWait: _advTextWaitPolling || (_hiddenWindowWaiting && _hiddenWindowWheelTriggers),
         YieldHandler: _cur?.CoroutineYieldHandlerA is int handler && handler != -1,
         SystemMenuEnabled: _shell.SystemMenuActionsEnabled != 0,
         MessageSpeed: _text.MessageSpeedSetting,
@@ -61,8 +62,9 @@ public sealed partial class VirtualMachine : IVmMenuServices
             : TryRequestAdvWaitCoroutineYield();
 
     /// <summary>Apply the shell native's queued menu commands on the VM thread, then queue CALLBACK_SETTING.BIN (each
-    /// AGERC toggle command, and the 設定 dialog's OK, launches it after the service calls; AGE 0.87D's own menu does not). A screen-mode switch has
-    /// the native queue CALLBACK_WINDOW.BIN instead, and sets the device up again.</summary>
+    /// AGERC toggle command, and the 設定 dialog's OK, launches it after the service calls; AGE 0.87D's own menu does not,
+    /// nor do 3.37C's toggles). A screen-mode switch has the native queue CALLBACK_WINDOW.BIN instead, and sets the
+    /// device up again.</summary>
     private void ApplyMenuToggles()
     {
         if (!_shell.HasMenuRequests) return;
@@ -78,12 +80,16 @@ public sealed partial class VirtualMachine : IVmMenuServices
                 case ShellMenuRequestKind.Music: SetMusicOn(request.Value != 0); break;
                 case ShellMenuRequestKind.SoundEffects: SetSoundMode(request.Value); break;
             }
-            if (request.LaunchesCallback) _shell.RequestSettingCallback();
+            if (request.LaunchesCallback
+                && (_rules.Shell.TogglesLaunchCallback || request.Kind == ShellMenuRequestKind.MessageSettings))
+                _shell.RequestSettingCallback();
         }
         if (!_shell.TakeDeviceSetup()) return;
         _graphics.SetUpDeviceTransforms();
         if (_shell.ScreenModeSwitchRedrawsText) _text.RedrawLiveTextAfterScreenModeSwitch();
     }
+
+    void IInterpreterInput.ApplyMenuRequests() => ApplyMenuToggles();
 
     /// <summary>adv_toggle_auto_mode (SkipAndAuto.ToggleAutoMessageFromMenu). Enabling Auto with the skip service
     /// enabled clears run-state 0x80000000, so a polling text wait ends at once and the next page comes without

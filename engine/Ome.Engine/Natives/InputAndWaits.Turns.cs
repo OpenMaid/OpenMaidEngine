@@ -316,8 +316,9 @@ public sealed partial class InputAndWaits
         QueueWork();
     }
 
-    /// <summary>The engine thread, where native's main loop pumps its messages: the front end's queued input, then its
-    /// requests (so a request sees the input sent before it), then the frames and completions its movie service took.
+    /// <summary>The engine thread, where native's main loop pumps its messages: the front end's queued input and menu
+    /// commands, then its requests (so a request sees what was sent before it), then the frames and completions its
+    /// movie service took.
     /// </summary>
     private void PumpMessages()
     {
@@ -325,6 +326,7 @@ public sealed partial class InputAndWaits
         // after raises it again.
         if (Volatile.Read(ref _workQueued) == 0 || Interlocked.Exchange(ref _workQueued, 0) == 0) return;
         RouteQueuedInput();
+        _interpreter.ApplyMenuRequests();
         RunRequests();
         _afterRequests?.Invoke();
         _movies.PublishServiced();

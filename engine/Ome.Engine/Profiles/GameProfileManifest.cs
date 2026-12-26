@@ -83,7 +83,8 @@ public sealed record GameProfileManifest
         DebugSceneLaunchPolicy? debugSceneLaunch = null,
         GameLauncherArt? launcher = null,
         GameSupport? support = null,
-        GameTextEntry? textEntry = null)
+        GameTextEntry? textEntry = null,
+        IEnumerable<string>? installerKeys = null)
     {
         RequireStableId(id, nameof(id));
         ArgumentException.ThrowIfNullOrWhiteSpace(displayTitle);
@@ -131,6 +132,9 @@ public sealed record GameProfileManifest
         Launcher = launcher;
         Support = support ?? GameSupport.Supported;
         TextEntry = textEntry ?? GameTextEntry.NameEntry;
+        InstallerKeys = (installerKeys ?? []).ToImmutableArray();
+        if (InstallerKeys.FirstOrDefault(key => !Guid.TryParseExact(key, "D", out _)) is { } malformed)
+            throw new ArgumentException($"installerKeys: '{malformed}' is not a GUID", nameof(installerKeys));
     }
 
     public string Id { get; }
@@ -157,6 +161,9 @@ public sealed record GameProfileManifest
     /// <summary>The <c>textEntry</c> entry: the rule and words of the game's dialog 10, which op 0x144 opens;
     /// Himegari's when the manifest has none.</summary>
     public GameTextEntry TextEntry { get; }
+    /// <summary>The <c>installerKeys</c> entry: the GUIDs of installers the catalog's <c>VERREGPOS</c> does not name, a
+    /// reissue's for one, whose version 情報 and the launcher show (<c>GameVersionRule</c>).</summary>
+    public ImmutableArray<string> InstallerKeys { get; }
     public string PersistenceNamespace => Persistence.StorageNamespace;
     public bool PersistenceWritesEnabled => Persistence.WritesEnabled;
 
