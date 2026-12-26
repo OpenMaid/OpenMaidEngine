@@ -52,9 +52,9 @@ calls one of the scripts below when something ends the frame's ordinary course.
 | `FIELDS` | loads the room's pictures, draws its background and marks the room on the map |
 | `FIELDNT` | draws the room darkened at night |
 | `FIELDEVU`, `FIELDEVD`, `FIELDEVL`, `FIELDEVR` | go to the room above, below, left or right: clear the objects, call the neighbour's script and scroll |
-| `FIELDEVC` | goes through an entrance: fades out, calls the script of the cell, fades in |
-| `FIELDEVE`, `FIELDEVA`, `FIELDEVK`, `FIELDEVN` | run an event that rebuilds the room: from a cell, on entering, after the last enemy, and after an object's death |
-| `FIELDEVS` | rebuilds the room with a fade |
+| `FIELDEVS` | moves Elena to another room with a fade; the 273 scripts that run it set the room (`0x0`) and her place (`0x2d5`, `0x339`) first. A lever builds its own room again with it |
+| `FIELDEVE`, `FIELDEVA`, `FIELDEVK`, `FIELDEVN` | run an event and build the room again after it: from a cell, on entering, after the last enemy, and after an object's death |
+| `FIELDEVC` | left over: goes through an entrance cell of kind 6, which no room has |
 | `CHECKEN` | leaves out the enemies beaten a moment ago |
 | `RTN`, `RTNB` | put the field's pictures back after a scene |
 | `ROOMIN`, `ROOMINU`, `AUTOMO…` | walk Elena without the player |
@@ -84,9 +84,15 @@ Each room script writes all of this (`room_*` in the registry):
 | `0xd84` | the room's index on its map |
 
 **The grid's values**: 0 free, 1 wall, 2 to 5 an exit (down, left, up, right), taken only while Elena faces that way;
-6 an entrance; 7 an event that rebuilds the room; 8 an event run in place. Two cells are special. A 7 or an 8 in cell
+7 an entrance, or an event that builds the room again; 8 an event run in place. Two cells are special. A 7 or an 8 in cell
 (0, 0) runs its event as the room is entered. Cell (16, 0) is a timed room's alarm: its `L` script writes 0 there
 when the time is up, and `FIELD` then runs the script at the same place of `0x102`.
+
+**Entrances.** A cell of kind 7 runs its script through `FIELDEVE`, and 145 of the 146 scripts at such cells are entrances:
+they set the room, Elena's place and the music, and run `FIELDEVS`. So the next room's script runs twice, in `FIELDEVS` and
+again in `FIELDEVE`. A 6 would be an entrance of an older form, whose cell names the room itself and, in its high word, a
+place in a table at `0x1fe` (`FIELDEVC`). No script writes a 6 or fills that table, and `FIELDEVC` would never come out
+again: the loop that draws the objects does not count (`@0x1f3`).
 
 An event that moves Elena into a room sets `0x9fd` while it does (`room_events_off`): 245 room scripts read it and
 then leave their entrance cells free, so that arriving does not start the event again.
@@ -97,9 +103,9 @@ A script names a file, its own kind included, by its number in `Sys3ini.bin`: 0 
 to mods, whose files go behind the game's (the profile's `highestFileNumber`). All 1,537 scripts were read for this on
 2026-12-26:
 
-- **A script's number is cut to 16 bits wherever a flag shares its cell.** The high word of an entrance (`0x102`) is the
-  place to arrive at, and of a death script (`0x84f`, `0x8b3`) it is the flag `0x10000`. So 15 scripts keep the low word of
-  such a cell and run it: `FIELD`, `FIELDEVA`, `FIELDEVC`, `FIELDEVD`, `FIELDEVE`, `FIELDEVK`, `FIELDEVL`, `FIELDEVN`,
+- **A script's number is cut to 16 bits wherever a flag shares its cell.** The high word of a cell's script (`0x102`) is for
+  the entrances of kind 6, which no room has; that of a death script (`0x84f`, `0x8b3`) is the flag `0x10000`. So 15
+  scripts keep the low word of such a cell and run it: `FIELD`, `FIELDEVA`, `FIELDEVC`, `FIELDEVD`, `FIELDEVE`, `FIELDEVK`, `FIELDEVL`, `FIELDEVN`,
   `FIELDEVR`, `FIELDEVS`, `FIELDEVU`, `DA1_G05E`, `S_002`, `S_003` and `TOUKA`. `FIELDEVC` cuts the room itself (`0x0`) in
   the same way. **65,535 is therefore the highest number that works everywhere.**
 - **A picture's number is never cut.** `load_picture` takes a cell at 311 of its 7,073 places, always whole: `0x1`, `0x2`,
@@ -179,7 +185,7 @@ is the order of the menu's texts, whose rows 31 to 41 are the higher levels.
 | 0 to 4 | `0xa0b`–`0xa0f` | the weapons, in the order above |
 | 5 to 9 | `0xa10`–`0xa14` | the clothes, in the order above |
 | 10 爆弾 (bombs) | `0xa15` | a count, −1 before she has any; at most 4, 8 or 16 by item 17 |
-| 11 ぞうきん (rags) | `0xa16` | a count; at most 10, 20 or 50 by item 15 |
+| 11 ぞうきん (rags) | `0xa16` | a count, −1 before she has a bucket (`SGET15` makes it 0); at most 10, 20 or 50 by item 15 |
 | 12 まぼろしの笛 (phantom flute) | `0xa17` | 1 |
 | 13 マジックハンド (magic hand) | `0xa18` | 1 |
 | 14 キャロットケーキ (carrot cake) | `0xa19` | 1 |

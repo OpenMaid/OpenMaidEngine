@@ -181,7 +181,7 @@ A kind of jewel: which of its seven colours were found.
 
 | address | name | conf | source | usage |
 |---|---|---|---|---|
-| `0x4` | room_grid | high | investigation | What each of the room's 17 x 13 cells of 40 pixels does, row by row (row * 17 + column). An exit is taken only while Elena faces its way. A 7 or 8 in cell (0, 0) runs its event as the room is entered, and a timed room's loop script writes 0 to cell (16, 0) when the time is up. Values: 0 Free, 1 Wall, 2 Exit down, 3 Exit left, 4 Exit up, 5 Exit right, 6 Entrance, 7 Event that rebuilds the room, 8 Event in place. |
+| `0x4` | room_grid | high | investigation | What each of the room's 17 x 13 cells of 40 pixels does, row by row (row * 17 + column). An exit is taken only while Elena faces its way. A 7 or 8 in cell (0, 0) runs its event as the room is entered, and a timed room's loop script writes 0 to cell (16, 0) when the time is up. Values: 0 Free, 1 Wall, 2 Exit down, 3 Exit left, 4 Exit up, 5 Exit right, 6 Entrance (no room has one), 7 Entrance, or an event that rebuilds the room, 8 Event in place. |
 | `0x102` | room_event_scripts | high | investigation | The script a cell of the same place in room_grid runs, for the cells whose value is 6, 7 or 8. The low word is the script id; the high word indexes a target position, which no room uses. |
 | `0x230` | actor_records | med | investigation | The first actor of a cutscene walk: its frames' durations and source x (5 each), its position, size, source and step, and its frame index and counter. Further actors have records of 20 cells from 0x246. |
 | `0x2d5` | object_x | high | investigation | The object's left edge, in pixels. |
@@ -198,7 +198,7 @@ A kind of jewel: which of its seven colours were found.
 | `0x84f` | object_death_script | high | investigation | The script run when the object's hit points reach 0, 0 for none. With bit 0x10000 it runs through FIELDEVN, which rebuilds the room. |
 | `0x8b4` | object_flags | high | investigation | The object's state and kind, one bit each; docs/maidinbunny-data-tables.md, "The flags", lists them. |
 | `0x918` | object_timer | high | investigation | The object's own frame counter, which its script counts and reads. |
-| `0xa0b` | item_levels | high | investigation | What Elena has of each item: 0 for none, 1 for an item, a level for one with several, and a count for bombs (-1 before she has any) and rags. docs/maidinbunny-data-tables.md, "Items", names them. |
+| `0xa0b` | item_levels | high | investigation | What Elena has of each item: 0 for none, 1 for an item, a level for one with several, and a count for bombs (-1 before she has any) and rags (-1 before she has a bucket). docs/maidinbunny-data-tables.md, "Items", names them. |
 | `0xa47` | object_hit_timer | high | investigation | The frames left of the object's blinking after a hit; the high word keeps the surface to put back. |
 | `0xaab` | dungeon_visited | high | investigation | 1 for each room of the nine dungeons visited, 9 x 9 rooms a dungeon (row * 9 + column). |
 | `0xd8e` | weapon_reach | med | investigation | How far the weapon's hit box reaches from Elena, one number for each way she can face. |

@@ -13,12 +13,15 @@ namespace Ome.Script.Patch;
 /// targets become base sites and whose data becomes plan data;</item>
 /// <item>a literal operand replaced by the same value at a further phase.</item>
 /// </list>
+/// An engine without the note's instruction (AGE 0.87D) gets another inert one in its place: <c>G[0] = G[0]</c>.
 /// </summary>
 public static class OmsPatchProbe
 {
     public const string NoteText = "oms patch probe";
 
-    public static OmsPatchPlan Build(IrScript script, string fingerprint, string abi, int stride = 5)
+    /// <summary>The probe plan of <paramref name="script"/>. <paramref name="hasNote"/>: whether the script's ABI
+    /// installs op 0x1a7.</summary>
+    public static OmsPatchPlan Build(IrScript script, string fingerprint, string abi, int stride = 5, bool hasNote = true)
     {
         if (stride < 4) throw new ArgumentOutOfRangeException(nameof(stride), "the probe phases need a stride of at least 4");
         List<IrInstruction> code = script.Code;
@@ -34,8 +37,10 @@ public static class OmsPatchProbe
         // A script with no code has nothing to probe (神のラプソディ's DEBUGADV2.BIN). The note's text would be data
         // that no instruction names, and the reader ends the code at F8, after the data, so it would read it as code.
         if (n == 0) return plan;
-        plan.Data.Add(OmsPatchDataItem.From(IrDataItem.FromText(NoteText)));
-        OmsPatchInstruction note = new(OmsCompiler.Comment, [OmsPatchOperand.Data(2, 0)]);
+        if (hasNote) plan.Data.Add(OmsPatchDataItem.From(IrDataItem.FromText(NoteText)));
+        OmsPatchInstruction note = hasNote
+            ? new(OmsCompiler.Comment, [OmsPatchOperand.Data(2, 0)])
+            : new(OmsCompiler.Mov, [OmsPatchOperand.Literal(3, 0), OmsPatchOperand.Literal(3, 0)]);
         int NewBlock(List<OmsPatchInstruction> block)
         {
             plan.Blocks.Add(block);

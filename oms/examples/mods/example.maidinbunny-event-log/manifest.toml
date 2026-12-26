@@ -1,0 +1,40 @@
+omp = 3
+id = "example.maidinbunny-event-log"
+name = "Event log (めいどいんばに～)"
+version = "1.0.0"
+description = "Logs every event めいどいんばに～'s base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, counts the field's frames, and gives Elena three bombs at the start of a game through the base mod's helper."
+
+[game]
+profile = "maidinbunny"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "maidinbunny-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "maidinbunny.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "maidinbunny.game.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "maidinbunny.room.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "maidinbunny.entrance.taken"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "maidinbunny.object.beaten"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "maidinbunny.field.frame"
+handler = "event_log.lua:on_frame"

@@ -250,6 +250,15 @@ public static class OmpCommands
             if (linkBase.FileList is { } list && result.Catalogs.Count > 0)
                 console.WriteLine($"note: {list.FileName} takes the place of the game's own, so this export goes into a copy of the "
                                   + "game, and two exports cannot be used together: export the mods as one stack");
+            // The port draws these texts whole (engine-re.md, "Where the port differs from 0.87D on purpose").
+            IReadOnlyList<string> torn = PairedText.Lines(linkBase,
+                result.Scripts.Values.OrderBy(script => script.Name, StringComparer.Ordinal).Select(script => (script.Name, script.Bytes))
+                    .Concat(result.Catalogs.SelectMany(catalog => catalog.Records)
+                        .Where(record => record.IsScript && !record.Stub).Select(record => (record.CatalogName, record.Bytes))));
+            if (torn.Count > 0)
+                console.WriteLine($"warning: {linkBase.Engine.Name} draws a text two bytes at a time, and shows {torn.Count} of these "
+                                  + "scripts' texts wrong:");
+            foreach (string line in torn) console.WriteLine($"  {line}");
             // Localization spec §9.4: native AGE has no presenter, so text, fonts and language assets stay with the port.
             var presenting = result.Order.Where(mod => mod.Layout.Text.Count > 0 || mod.Layout.Fonts.Count > 0
                                                        || mod.Layout.LanguageAssets.Count > 0

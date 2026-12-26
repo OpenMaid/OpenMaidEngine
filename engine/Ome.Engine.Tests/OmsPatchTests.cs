@@ -173,6 +173,27 @@ public class OmsPatchTests
         Assert.All(patched.Code.Where((_, j) => probed.RebuiltInserted![j]), note => Assert.Equal(0x1a7, note.Opcode));
     }
 
+    /// <summary>An engine without the note's instruction (AGE 0.87D) is probed with a cell set to itself, and no data is
+    /// added for a note.</summary>
+    [Fact]
+    public void AProbeUsesAnotherInertInstructionWhereTheEngineHasNoNote()
+    {
+        Base base_ = Compile(DialogueBase);
+        var bare = new OpcodeTable(Table.Entries.Where(entry => entry.Opcode != 0x1a7)
+            .ToDictionary(entry => entry.Opcode, entry => (entry.Label, entry.Argc)), Abi);
+        OmsRelocation probed = OmsSourceRoundTrip.PatchProbe(base_.Bytes, Name, bare, Contracts, 4, out bool emptyIdentical);
+        Assert.True(emptyIdentical);
+        IrScript patched = IrDecoder.Decode(probed.Rebuilt, bare, Contracts, Name);
+        var inserted = patched.Code.Where((_, j) => probed.RebuiltInserted![j]).ToList();
+        Assert.NotEmpty(inserted);
+        Assert.All(inserted, instruction =>
+        {
+            Assert.Equal(0x55, instruction.Opcode);
+            Assert.All(instruction.Operands, operand => Assert.Equal((3, 0u), (operand.Type, operand.Value)));
+        });
+        Assert.DoesNotContain(patched.Data, item => item.Text == OmsPatchProbe.NoteText);
+    }
+
     /// <summary>A script with no code (神のラプソディ's DEBUGADV2.BIN) has nothing to probe. Its plan adds no note text
     /// either: no instruction would name it, and the reader ends the code at F8, after the data, so it would read the
     /// text as code.</summary>

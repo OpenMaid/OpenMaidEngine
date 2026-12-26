@@ -70,12 +70,12 @@ source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
 
 [[script]]
 name = "FIELDEVC"
-summary = "Goes through an entrance: it fades out, calls the script of the entrance's cell and fades in."
+summary = "Goes through an entrance cell of kind 6, which no room has. It would never come out again: the loop that draws the objects does not count."
 source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
 
 [[script]]
 name = "FIELDEVE"
-summary = "Runs an event cell's script and rebuilds the room after it."
+summary = "Runs the script of an entrance or an event cell (kind 7) and rebuilds the room after it."
 source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
 
 [[script]]
@@ -95,7 +95,7 @@ source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
 
 [[script]]
 name = "FIELDEVS"
-summary = "Rebuilds the room with a fade."
+summary = "Moves Elena to another room with a fade: the script that runs it has set the room and her place in it."
 source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
 
 [[script]]

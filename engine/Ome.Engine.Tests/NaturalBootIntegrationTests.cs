@@ -579,17 +579,129 @@ public class NaturalBootIntegrationTests
         }
     }
 
-    [Fact]
-    [Trait("Profile", "maidinbunny")]
-    public void MaidInBunnySystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    /// <summary>The installed めいどいんばに～, with the files a link made: the layer's longer list in place of the install's,
+    /// and its loose scripts before the install's.</summary>
+    private static (Sys4AssetCatalog Catalog, Sys4AssetStore Store, OpcodeTable Table, string GameRoot) MaidInBunny(
+        Ome.Mods.Linking.MountedModLayer? layer = null)
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("maidinbunny");
         string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
         Assert.True(File.Exists(catalogFile), $"maidinbunny install not found at {gameRoot}");
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, TestEngine.Of("maidinbunny").NewFiles,
+                                                         layer == null ? [] : [layer.CatalogDirectory]);
+        var store = layer == null ? new Sys4AssetStore(catalog, gameRoot, [gameRoot])
+                                  : new Sys4AssetStore(catalog, gameRoot, layer.LooseRoot, gameRoot);
+        return (catalog, store, OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), gameRoot);
+    }
+
+    /// <summary>Links an example mod of the repository against the installed めいどいんばに～ into <paramref name="folder"/>.</summary>
+    private static Ome.Mods.Linking.MountedModLayer LinkedMaidInBunnyExample(string example, string folder)
+    {
+        var (catalog, store, table, gameRoot) = MaidInBunny();
+        var linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("maidinbunny", TestEngine.Of("maidinbunny"),
+            Path.Combine(gameRoot, "SYS3INI.BIN"), catalog, store, table,
+            Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), Ome.Mods.Linking.GameToolchain.Shipped("maidinbunny"));
+        using var mod = Ome.Mods.Packages.ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", example));
+        var prepared = Ome.Mods.Linking.ModStack.Prepare(linkBase, [mod], [], folder);
+        Assert.True(prepared.Succeeded, prepared.Report.Render());
+        return prepared.Layer!;
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against めいどいんばに～'s
+    /// prologue through the game's ADV module, and its page is the first of a natural new game.</summary>
+    [Fact]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnyPrologueFragmentIsTheFirstPage()
+    {
+        string folder = Directory.CreateTempSubdirectory("ome-maidinbunny-line-").FullName;
+        try
+        {
+            var layer = LinkedMaidInBunnyExample("example.maidinbunny-prologue-line", folder);
+            var player = RunMaidInBunnyNewGame(MaidInBunny(layer)).Player;
+            Assert.Equal("S_001.BIN", player.Entered[^1]);
+            Assert.Equal(["エレナ", "　[OMS] A mod put this page first."], player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own script and picture in めいどいんばに～, at numbers past the game's list (SYS3 mods design §5.2): the
+    /// first room gets a signpost of the mod's, a wall under it and an event cell before it, which runs the mod's scene.</summary>
+    [Fact]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnySignpostModPutsItsPostAndItsSceneIntoTheFirstRoom()
+    {
+        string folder = Directory.CreateTempSubdirectory("ome-maidinbunny-sign-").FullName;
+        try
+        {
+            var layer = LinkedMaidInBunnyExample("example.maidinbunny-signpost", folder);
+            Assert.Equal([("SIGN.AGF", 0xc4f), ("SIGN.BIN", 0xc4e)],
+                         layer.Manifest.Numbers!["example.maidinbunny-signpost"].Select(pair => (pair.Key, pair.Value)).Order());
+            var (catalog, store, table, _) = MaidInBunny(layer);
+            var scripts = new Sys4ScriptProvider(table, catalog, store);
+            EngineBuild build = EngineBuilds.Age087D;
+            var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
+                                        pictures: build.Rules.Gfx.Pictures);
+            var memory = new ScriptMemory();
+            var player = new SurfacePages();
+            VirtualMachine Run(Script script)
+            {
+                var vm = new VirtualMachine(script, table, player, provider: scripts, build: build, graphics: graphics, memory: memory);
+                // The scene ends by loading Elena's own pictures again, which her clothes choose in play.
+                foreach (int picture in new[] { 0xa07, 0xa08, 0xa09, 0xa0a }) vm.SeedGlobal(picture, 0xb);
+                vm.Run();
+                Assert.Equal("exit", vm.HaltReason);
+                return vm;
+            }
+            var cells = Run(scripts.RequireByName("MAP_E07B.BIN")).Globals;
+            const int Cell = 7 * 17 + 9, Post = 4;          // object 0 is Elena, and 1 to 3 are the room's enemies
+            Assert.Equal((5L, 1L, 8L, 0xc4eL), (cells[0x4ca], cells[0x4 + Cell - 17], cells[0x4 + Cell], cells[0x102 + Cell]));
+            Assert.Equal((360L, 220L, 0xaL), (cells[0x2d5 + Post], cells[0x339 + Post], cells[0x465 + Post]));
+            Assert.Equal((40, 60), (graphics.SurfacePixels(0xa)!.Width, graphics.SurfacePixels(0xa)!.Height));
+            Run(scripts.GetById(0xc4e)!);
+            Assert.Equal(["　", "　　　　　　[OMS] This post is a mod's work.", "エレナ", "　Nobody told me there", "　was a signpost here."],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Shows each text whole and goes on at the end of each page.</summary>
+    private sealed class SurfacePages : RecordingWaits, IInputAndWaits
+    {
+        bool IInputAndWaits.WaitForSurfaceText(SurfaceTextWait wait, Func<long, long?> service, bool newPage) => false;
+    }
+
+    [Fact]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnySystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig, saved) = RunMaidInBunnyNewGame(MaidInBunny());
+        Assert.Equal(["SYSTEM3.BIN", "TITLE.BIN", "OP.BIN", "INIT2.BIN", "S_001.BIN"], player.Entered);
+        Assert.Equal(["エレナ", "　よし・・・・・と", "　お掃除終わり"], player.Lines.Select(line => line.Text));
+        // The scene, Elena's portrait (an ear) and the message window over both, as native AGE has them there.
+        Assert.Equal((640, 480), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([4, 33, 47, 255], graphics.PixelAt(0, 320, 220));
+        Assert.Equal([233, 234, 243, 255], graphics.PixelAt(0, 100, 250));
+        Assert.Equal([200, 198, 193, 255], graphics.PixelAt(0, 620, 460));
+        // The disc's music: the title's and S_001's. The key held here ends the opening before its own (track 2).
+        Assert.Equal(["play 11 M_BUNNY.img track 15 loop 0.0dB", "play 11 M_BUNNY.img track 6 loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+        // S_001 has marked the shared save (0x53, 0x58).
+        Assert.Equal(["SAVEX.DAT"], saved);
+    }
+
+    /// <summary>Boots めいどいんばに～ and starts a new game, whose first page ends the run. Returns the names of the save files
+    /// it wrote too.</summary>
+    private static (MaidInBunnyNewGame Player, Graphics Graphics, AudioRig Rig, string?[] Saved) RunMaidInBunnyNewGame(
+        (Sys4AssetCatalog Catalog, Sys4AssetStore Store, OpcodeTable Table, string GameRoot) game)
+    {
+        var (catalog, store, table, gameRoot) = game;
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
-        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, TestEngine.Of("maidinbunny").NewFiles);
-        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         EngineBuild build = EngineBuilds.ForProfile(profile);
         var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
@@ -612,19 +724,8 @@ public class NaturalBootIntegrationTests
             Assert.True(end is ReachedTitleWaitException,
                         $"exception={end}; halt={vm.HaltReason}; entered={string.Join(",", player.Entered)}");
             Assert.Null(vm.CompatibilityFailure);
-            Assert.Equal(["SYSTEM3.BIN", "TITLE.BIN", "OP.BIN", "INIT2.BIN", "S_001.BIN"], player.Entered);
-            Assert.Equal(["エレナ", "　よし・・・・・と", "　お掃除終わり"], player.Lines.Select(line => line.Text));
             Assert.Empty(player.Warnings);
-            // The scene, Elena's portrait (an ear) and the message window over both, as native AGE has them there.
-            Assert.Equal((640, 480), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
-            Assert.Equal([4, 33, 47, 255], graphics.PixelAt(0, 320, 220));
-            Assert.Equal([233, 234, 243, 255], graphics.PixelAt(0, 100, 250));
-            Assert.Equal([200, 198, 193, 255], graphics.PixelAt(0, 620, 460));
-            // The disc's music: the title's and S_001's. The key held here ends the opening before its own (track 2).
-            Assert.Equal(["play 11 M_BUNNY.img track 15 loop 0.0dB", "play 11 M_BUNNY.img track 6 loop 0.0dB"],
-                         rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
-            // S_001 has marked the shared save (0x53, 0x58).
-            Assert.Equal(["SAVEX.DAT"], Directory.EnumerateFiles(saveFolder).Select(Path.GetFileName));
+            return (player, graphics, rig, Directory.EnumerateFiles(saveFolder).Select(Path.GetFileName).ToArray());
         }
         finally
         {

@@ -166,9 +166,11 @@ class RepositoryBundleTests(unittest.TestCase):
         for game in games:
             prefix = f"games/{game['id']}/"
             with self.subTest(game["id"]):
-                for name in ("globals.json", "layout/globals.json", "layout/points.json",
-                             "shapes/tables.schema.json"):
+                for name in ("globals.json", "layout/globals.json", "layout/points.json"):
                     self.assertIn(prefix + name, files)
+                # A game without data tables has no data files, and so no shape: its manifest says so beside M3.
+                limits = rb.bundled_manifests()[game["id"]]["support"].get("limits", [])
+                self.assertEqual("data-files" not in limits, prefix + "shapes/tables.schema.json" in files)
                 self.assertTrue(any(name.startswith(prefix + "events/") for name in files))
                 self.assertEqual(rb.index_path(game["id"]).is_file(), game["script_index"])
                 # The launcher's cover, by the publisher's address and its hash, which the site checks its copy by.

@@ -345,3 +345,17 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   purchase and a fusion.
 - `example.bg2-map-battle` is a data file's part for one map of 戦女神2, where closed chests are drawn open, and a Lua handler
   that makes the map's first battle two enemies in place of one. `tools/drive/scenarios/port/bg2-map-battle.steps` plays both.
+
+- `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
+  one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
+  name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into
+  it, and `tools/drive/scenarios/maidinbunny-prologue-line.steps` plays it on both targets, the original on the exported
+  `S_001.BIN`.
+- `example.maidinbunny-signpost` puts a signpost into the first room: one more object in the room's script, a picture (`SIGN.AGF`)
+  and a scene (`SIGN`) of the mod's own, which the cell in front of the post runs. Its files go after the game's one list. It
+  targets `native`. `NaturalBootIntegrationTests.MaidInBunnySignpostModPutsItsPostAndItsSceneIntoTheFirstRoom` runs the room
+  and the scene, and `tools/drive/scenarios/maidinbunny-signpost.steps` plays it on both targets.
+- `example.maidinbunny-event-log` logs every event `maidinbunny-base` raises, with its fields, counts the field's frames, gives three
+  bombs at `maidinbunny.game.started` through the base mod's `give_item`, and keeps the list for the driver's `lua` step.
+  `tools/drive/scenarios/port/maidinbunny-base-events.steps` runs it through a new game, an enemy beaten, a save, an
+  entrance, a game over and the save's load.

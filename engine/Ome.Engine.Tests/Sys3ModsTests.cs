@@ -180,6 +180,31 @@ public sealed class Sys3ModsTests : IDisposable
         Assert.Contains("$1$DOOR.BIN: a new file of example.room, number 0x4 in Sys3ini.bin, in APPEND01.ALF", console.ToString());
     }
 
+    /// <summary>AGE 0.87D draws a text two bytes at a time and looks for its end only between them, so an export names the
+    /// texts that come out wrong there. The later engines draw every text whole.</summary>
+    [Theory]
+    [InlineData("maidinbunny", true)]
+    [InlineData("bg2", false)]
+    public void AnExportNamesTheTextsTheOriginalDrawsWrong(string game, bool pairs)
+    {
+        byte[] title = Compiled(Base(game), "oms 1\nscript \"TITLE.BIN\"\n\n    exit\n");
+        ModPackage lines = Mod("example.lines", Game(game), ("patches/title.oms",
+            $"oms 1\npatch \"TITLE.BIN\" fingerprint \"{OmsPatchPlan.FingerprintOf(title)}\"\n\nbefore site 0x0 {{\n"
+            + string.Concat(new[] { "even", "odd", "　half", "　halves.", "aあ", "abあ" }.Select(text => $"    show_text(0x1, \"{text}\")\n")) + "}\n"));
+        var console = new StringWriter();
+        Assert.Equal(0, OmpCommands.Export(Base(game, ("TITLE.BIN", title)), null, [lines.Location], Path.Combine(_root, "export"), console));
+        string[] found = console.ToString().Split('\n').Where(line => line.StartsWith("  TITLE.BIN 0x", StringComparison.Ordinal))
+            .Select(line => line.TrimEnd()[(line.IndexOf(':') + 2)..]).ToArray();
+        if (!pairs)
+        {
+            Assert.Empty(found);
+            return;
+        }
+        Assert.Contains("warning: AGE 0.87D draws a text two bytes at a time, and shows 2 of these scripts' texts wrong:", console.ToString());
+        Assert.Equal(["\"odd\" shows a piece of an earlier text at its end: add a half-width space there",
+                      "\"aあ\" tears \"あ\" in two, with an odd number of half-width characters before it: add a half-width space there"], found);
+    }
+
     /// <summary>A mod keeps its files' numbers beside another, in a later version of itself, and through a cache hit; the
     /// list has an empty record where a number is held by a file that is gone.</summary>
     [Fact]

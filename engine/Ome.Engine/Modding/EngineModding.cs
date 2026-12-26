@@ -18,6 +18,10 @@ public sealed record EngineModding(string Version, string AbiId, NewFiles NewFil
     /// <summary>The engine as a message names it.</summary>
     public string Name => $"AGE {Version}";
 
+    /// <summary>Whether the original draws a shown text two bytes at a time, which half-width letters can upset. The engine
+    /// whose scripts draw text into surfaces does.</summary>
+    public bool DrawsTextInPairs => !DrawsText;
+
     /// <summary>What the engine leaves out of a game's modding, in the order a manifest lists it
     /// (<see cref="GameSupport.Limits"/>). A link refuses each of them by name, except a startup script: it is a new script
     /// like any other, which something in the game then has to run.</summary>

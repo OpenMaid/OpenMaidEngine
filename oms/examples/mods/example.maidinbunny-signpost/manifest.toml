@@ -1,0 +1,15 @@
+omp = 1
+id = "example.maidinbunny-signpost"
+name = "A signpost (めいどいんばに～)"
+version = "1.0.0"
+description = "Puts a signpost into the first room, with a picture and a scene of the mod's own: new files after the game's list and a patch of the room, on native AGE and in the port."
+
+[game]
+profile = "maidinbunny"
+target = "native"
+
+[scripts]
+names = ["SIGN"]
+
+[assets]
+names = ["SIGN.AGF"]

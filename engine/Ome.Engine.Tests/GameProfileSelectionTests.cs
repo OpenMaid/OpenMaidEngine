@@ -410,8 +410,8 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>めいどいんばに～, the first SYS3 game, is complete (P3, docs/adding-a-game.md): every opcode has a
-    /// handler, its saves load both ways and are the banks alone, and its build has no parent. Mods for a SYS3 game need
-    /// a design first.</summary>
+    /// handler, its saves load both ways and are the banks alone, and its build has no parent. Its base mod has the script
+    /// toolchain, the events and the helpers (M3) and no data kind.</summary>
     [Fact]
     public void MaidInBunnyIsAddedWithItsOwnGeneration()
     {
@@ -422,7 +422,10 @@ public sealed class GameProfileSelectionTests
                      (bunny.SysGenerationId, bunny.EngineBuildId, bunny.EngineAbiId, bunny.NaturalBootScript));
         Assert.Equal(["SYS3087"], bunny.ScriptRevisions);
         Assert.True(bunny.Matches(new GameCatalogIdentity("S3IC087", "めいどいんばに～")));
-        Assert.Equal(("P3", "none"), (bunny.Support.PlayId, bunny.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (bunny.Support.PlayId, bunny.Support.ModdingId));
+        Assert.Equal(["data-files", "mod-state", "startup-scripts", "translation"], bunny.Support.Limits);
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eucd002.png", bunny.Launcher!.Cover!.Url.ToString());
+        Assert.Null(bunny.Launcher.Banner);
         Assert.True(bunny.Support.IsPlayable);
         Assert.True(bunny.PersistenceWritesEnabled);
         Assert.False(bunny.Persistence.CatalogStatesSaveVersion);

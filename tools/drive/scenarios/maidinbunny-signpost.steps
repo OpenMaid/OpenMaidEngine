@@ -1,0 +1,33 @@
+# The example mod that adds a signpost to めいどいんばに～'s first room, with a picture and a scene of its own
+# (oms/examples/mods/example.maidinbunny-signpost): Elena walks up to it and reads its page and her own.
+# It starts from a save in that room, which port/maidinbunny-base-events.steps leaves in the port's sandbox `fresh`, since a
+# new game's opening takes minutes without the port's `speed`. After that scenario:
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port start --sandbox signpost --seed port:fresh --mod oms/examples/mods/example.maidinbunny-signpost
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port run tools/drive/scenarios/maidinbunny-signpost.steps
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port stop
+# In the original, export the mod, make a scratch copy with the four exported files as overlays (tools/native_scratch.py),
+# and start that copy with `native start --exe PATH --sandbox signpost --seed port:fresh`. It needs the game's disc in a drive.
+# The room's enemies walk about in real time, so the two targets' shots differ in where they stand.
+
+rand-seed 13
+wait-state script=OP timeout=60
+wait-state top=TITLE timeout=60 click=adv.next every=2
+wait 2
+key z hold=104                              # the title starts at Load Data when there is a save
+wait-state top=LOAD timeout=20
+wait 1.5
+key z hold=250
+wait-state top=FIELD timeout=20
+wait 0.3
+key up hold=250                             # she stands just below the cell in front of the post
+wait-state top=$1$SIGN@0xd3 timeout=10       # the post's page
+wait 1.5
+shot maidinbunny-signpost-post
+key z hold=104
+wait 1.5
+expect top=$1$SIGN@0x1d4                      # Elena's
+shot maidinbunny-signpost-elena
+key z hold=104
+wait-state top=FIELD timeout=10             # the scene is over, and the room goes on
+wait 0.5
+shot maidinbunny-signpost-room

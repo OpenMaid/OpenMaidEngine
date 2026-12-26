@@ -1,0 +1,9 @@
+omp = 1
+id = "example.maidinbunny-prologue-line"
+name = "めいどいんばに～ prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of めいどいんばに～'s prologue."
+
+[game]
+profile = "maidinbunny"
+target = "native"

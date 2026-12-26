@@ -197,7 +197,8 @@ public static class OmsSourceRoundTrip
         emptyIdentical = OmsPatchApplier.Apply(original, name, [empty], table, contracts).Bytes.AsSpan().SequenceEqual(original);
         IrScript ir = IrDecoder.Decode(original, table, contracts, name);
         OmsPatchResult patched = OmsPatchApplier.Apply(original, name,
-            [OmsPatchProbe.Build(ir, fingerprint, table.AbiId, stride)], table, contracts);
+            [OmsPatchProbe.Build(ir, fingerprint, table.AbiId, stride,
+                hasNote: table.TryGet(OmsCompiler.Comment, out _, out _))], table, contracts);
         var originalKeys = Enumerable.Range(0, ir.Code.Count).Select(k => (long)k).ToArray();
         var rebuiltKeys = new long[patched.Provenance.Count];
         var inserted = new bool[rebuiltKeys.Length];

@@ -1,7 +1,7 @@
 # Mods for SYS3 games — design
 
-**Status: accepted by the user 2026-12-26. Milestones 0 to 4 are built (§14). The user asked for milestones 1 to 3 in one go and
-then for 4, the same day; 5 starts at their word.**
+**Status: accepted by the user 2026-12-26, and built the same day, milestones 0 to 5 (§14). The user asked for milestones 1 to 3
+in one go, then for 4 and for 5.**
 Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
 decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
 Paths are relative to `age-reimpl/`, and the code named is `feature/bg2` at `e12ed1a9`, before milestone 0.
@@ -476,3 +476,30 @@ script positions as the port, and the new picture equal in every pixel. Its seco
 save was made on both. In the port `SAVEA.mods.toml` lies beside `SAVEA.DAT`, and `SAVEX.DAT` has none. Loaded with the mod the save says
 nothing. Loaded without it, the engine warns once, at the load, and not when the page lists the saves. The 78 example mods of the
 other games were exported with the build before and after: the same files and the same reports.
+
+**Milestone 5 (2026-12-26): めいどいんばに～ at M3.**
+
+- **`maidinbunny-base`** has the layout, six events, three helpers (`give_item`, `heal`, `redraw`) and `maidinbunny.adv`. It accepts no
+  data kind, so the manifest's `limits` got `data-files` beside the three of milestone 4.
+- **The module's "speakers" are boxes.** A scene draws a line into one of five text boxes and writes the name as text, so
+  `enum speaker` holds the boxes. It lifts lines in all scripts that draw text, and the frame of a scene in the field
+  (`field_scene`, `end_field_scene`) is that of the game's own signposts.
+- **§9's entrance event lies in `FIELDEVS`,** which 145 of the 146 entrances run. The first try was `FIELDEVC`, which reads like the
+  entrances' script. No room has a cell that runs it, which showed only when the event did not come in play.
+- **The loop's hook was measured before it was offered,** as §9 asks: a handler that counts took 0.012 ms at the median, 0.046 ms
+  at the 99th percentile and 1.19 ms at most over 938 frames, of the 33 ms a frame has. So `maidinbunny.field.frame` is an event.
+- **Not foreseen: half-width letters.** 0.87D draws a text two bytes at a time, so an English line can show a piece of an earlier
+  text, or tear a full-width letter in two. The port draws such a line whole, on purpose (`engine-re.md`, "Where the port
+  differs from 0.87D on purpose"), and `omp export` names each one (`PairedText`, `EngineModding.DrawsTextInPairs`).
+- **The gates knew SYS4 alone in two places.** `oms-rebuild` takes this game's `S_nnn` and `H_nnn` for scenes, and the patch probe has
+  another idle instruction (`G[0] = G[0]`) for an engine without the note's op `0x1a7`. The reference bundle asked every base mod for a
+  shape, and now asks only one that accepts a data kind.
+- **The native driver** names the scripts of an exported longer list (`$1$SIGN`), as it does an append's.
+- **Two examples of script mods and one of Lua:** `example.maidinbunny-prologue-line`, `example.maidinbunny-signpost` (an object, a picture and a
+  scene in the first room) and `example.maidinbunny-event-log`.
+
+*Checked:* `oms-roundtrip` returns all 1,537 scripts at every level. `oms-rebuild` runs the 101 scenes it can alike, and the patch
+probe gives every script back. Both script examples ran exported in the original and in the port: the prologue line's two pages
+are the same in every pixel, and the signpost's differ only in what moves by the clock. `ModLuaLinkTests` binds all six events
+on the installed scripts. The scenario `maidinbunny-base-events.steps` raises them in one run from a new game: the start with
+the helper's bombs, an enemy beaten, a save, an entrance, a game over and the load.

@@ -4617,7 +4617,8 @@ under the build rule `TextRules.DrawsIntoSurfaces`.
     shows the cells in turn (`publish_next_cell@0x41be00`). It steps two bytes at a time, so a text of odd length goes past
     its end: into the zeros that fill its last dword, or, when it has 3 bytes more than a multiple of four, into what an
     earlier text left in the buffer (`0x436a80`). The two texts of odd length here (`CA_006A@0x3e1`, 29 bytes, and
-    `S_015@0x534b`, one) end in the zeros.
+    `S_015@0x534b`, one) end in the zeros. The port draws each text whole ("Where the port differs from 0.87D on purpose",
+    below), and `omp export` names the texts of a mod that would go wrong here.
 - **Op `0x6f`** (`line_end@0x41bfd0`) puts the next cell at the page's left, a quarter of the size below the **last cell**. So two
   line ends in a row move down once. With no cell it measures from the page's top.
 - **Op `0x7a`** (`set_cursor@0x41c0d0`) sets where the next cell goes. **Op `0x74`** sets the delay (5 ms until then).
@@ -4784,6 +4785,7 @@ the change that makes it. "Read" means the original's side is from its code alon
 | An install that holds an export (mods, milestone 4) | Runs it as its own game | Runs it too, without mods. With mods it refuses to start and names the archive | The mods would be linked onto scripts another link changed, and their numbers could be taken already |
 | A save made with mods (mods, milestone 4) | Says nothing. A save that holds the number of a file that is gone is loaded all the same | Writes the mod list beside each save of a place (`SAVEA.mods.toml`), and says once, when the game goes on from such a save, what changed since. The save file itself is the original's | A player could not tell why such a save goes wrong. `SAVEX.DAT`, which every play shares, has no list |
 | A file number past the list (mods, milestone 4) | Takes what lies behind its table for a record. `run` of such a number ends the program with "command not supported" | Shows the later engine's box, ファイル番号 n は不正な値です, and ends or tries again as the player answers | What lies there is chance. A save made with a mod's room can hold such a number once the mod is gone |
+| Half-width letters in a text (op `0x6e`; mods, milestone 5) | Takes a text two bytes at a time and looks for its end only between them. A text that has 3 bytes more than a multiple of four shows a piece of an earlier text at its end (seen, with a mod's signpost). A full-width character after an odd number of half-width ones is torn in two (read) | Draws each text whole, and nothing after it. `omp export` names every text of a mod that the original would draw wrongly, with the remedy, a half-width space | A bug that no text of the game meets, but an English or mixed text of a mod does. A mod's author would have to count bytes for the port too |
 | A global pointer that no script has set (step 8) | Reads address 0 and ends with an access violation. Its 25 pointers (`ctx+0xac0`) lie apart from the integers and start empty. Seen by starting S_010 and S_010B without the scenes before them (FIELDEVL and FIELDEVR `@0xba`) | Reads the integer cell of the same number, SYS4's rule, where the two banks overlap | One rule for every game, and going on is better than a crash. The scenes set their pointers when they are reached in play |
 
 ## AGE 3.37C: 戦女神2, the second SYS3 engine read (2026-12-26)

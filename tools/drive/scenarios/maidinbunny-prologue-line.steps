@@ -1,0 +1,21 @@
+# The first-mod example of めいどいんばに～: a page of its own before the first page of S_001
+# (oms/examples/mods/example.maidinbunny-prologue-line). A sandbox without a game starts a new one at once; with one that
+# has seen the prologue, the game asks first whether to show it.
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port start --mod oms/examples/mods/example.maidinbunny-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port run tools/drive/scenarios/maidinbunny-prologue-line.steps
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny port stop
+# In the original, export the mod, make a scratch copy with the exported S_001.BIN as an overlay (tools/native_scratch.py),
+# and start that copy with `native start --exe PATH`. It needs the game's disc in a drive.
+
+rand-seed 13
+wait-state script=OP timeout=60
+wait-state top=TITLE timeout=60 click=adv.next every=2
+wait 2
+key z hold=200
+wait-state top=S_001@0xf86 timeout=110    # the mod's page, once the scene has opened
+wait 1
+shot maidinbunny-prologue-line-mod
+key z hold=60
+wait-state top=S_001@0xfbe timeout=20     # the game's first page: よし・・・・・と　お掃除終わり
+wait 1
+shot maidinbunny-prologue-line-first

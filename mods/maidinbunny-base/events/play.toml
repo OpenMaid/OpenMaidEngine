@@ -1,0 +1,29 @@
+# A play's start (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the
+# names layout/globals.json exports.
+
+[[event]]
+name = "maidinbunny.game.started"
+point = "maidinbunny.game.started"
+description = """
+A new game's values are all written and the prologue is over; the first room comes next. What a mod gives Elena at the \
+start belongs here: an item through the base mod's give_item, money, a story flag. room is the script of the room the game \
+starts in: a handler that changes it, with object_x[0] and object_y[0], starts the game somewhere else. A load does not \
+raise this."""
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "maidinbunny.game.loaded"
+point = "maidinbunny.game.loaded"
+description = """
+A save's values are all back, and the room it was made in comes next: maidinbunny.room.ready follows. This engine's saves \
+hold no scene and no mod state, so ome.session.resumed is not raised in this game, and this takes its place."""
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"

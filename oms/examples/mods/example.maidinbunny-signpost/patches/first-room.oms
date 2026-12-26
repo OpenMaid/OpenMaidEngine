@@ -1,0 +1,24 @@
+oms 1
+// MAP_E07B is the first room of a new game. A room's script writes everything the room has each time it comes, so a mod's
+// part goes to its end: 0x16f is the script's last instruction. The room has Elena (object 0) and three enemies.
+patch "MAP_E07B.BIN" fingerprint "sha256:3471ae9f137cbe2784642b89a5b39f3482bb5605dc4e92b2f93aeceb2124bd4f"
+use maidinbunny.globals
+
+before site 0x16f {
+    // The post is one more object, 40 by 60 pixels, that nothing can hit: flag 1. It stands on the cell in row 6, column 9,
+    // whose place on the screen is 40 pixels a cell. Surface 0xa is free here; a room has 9 to 13 for its objects.
+    load_picture(asset "SIGN.AGF", 0xa)
+    object[object_count].x = 9 * 40
+    object[object_count].y = 6 * 40 - 20
+    object[object_count].width = 40
+    object[object_count].height = 60
+    object[object_count].surface = 0xa
+    object[object_count].foot_offset = 55
+    object[object_count].flags = 0x1
+    object_count += 1
+
+    // Elena cannot walk through it, and the cell in front of it runs the scene.
+    room_cell[6 * 17 + 9].kind = 1
+    room_cell[7 * 17 + 9].kind = 8
+    room_cell[7 * 17 + 9].script = asset "SIGN"
+}

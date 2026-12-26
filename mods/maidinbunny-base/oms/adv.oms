@@ -1,0 +1,161 @@
+oms 1
+// めいどいんばに～ ADV prelude (spec §11.2): the text boxes, the lines in them, the pictures beside them, and the beginning and
+// the end of a scene in the field. Drafted 2026-12-26 from the core decompile of all 1,537 scripts, which draw 21,964
+// lines this way. Maintained by hand since.
+//
+// The game has no speaker table: a line stands in one of five boxes, and the word before it names its box. Who speaks is
+// text like the rest. A page's first line is the name, and what is said comes below it, each line with a full-width space
+// before it. A page that nobody speaks has a line with only that space first:
+//
+//     page_lower_right()                          page_upper_wide()
+//     lower_right "エレナ"                         upper_wide "　"
+//     last_line(lower_right, "　よし・・・")        last_line(upper_wide, "　　　　　　　南　『ハンスさんの家』")
+//
+// The game's pages have two to four lines, the name's included, and it breaks no line by itself.
+module maidinbunny.adv
+use maidinbunny.scripts
+
+// The boxes, by where their text stands: 24 full-width characters a line in the two wide ones, 17 in the others. The
+// picture of the one who speaks stands on the other side: at the right of upper_left and lower_left, at the left of
+// lower_right.
+enum speaker {
+    upper_left = 1
+    lower_right = 2
+    lower_wide = 3
+    upper_wide = 4
+    lower_left = 6
+}
+
+// One line of a page, and the page's last, which waits for the player.
+@dialogue inline line(text: text, speaker: speaker) {
+    show_text(speaker, text)
+    end_text_line(speaker)
+}
+inline last_line(speaker: speaker, text: text) {
+    show_text(speaker, text)
+    wait_for_input(speaker)
+    end_text_line(speaker)
+}
+
+// Empties a box for a new page. Surface 1 keeps the scene with its box and without text, and surface 0 is the screen.
+inline page_upper_left() {
+    reset_adv_text_layout(0x1)
+    stretch_surface_rect(0x1, 0x0, 0xa, 0xc, 0x1cc, 0x96, 0xa, 0xc, 0x1cc, 0x96, 0x1)
+    end_text_line(0x1)
+}
+inline page_lower_right() {
+    reset_adv_text_layout(0x2)
+    stretch_surface_rect(0x1, 0x0, 0xa7, 0x13e, 0x1cc, 0x96, 0xa7, 0x13e, 0x1cc, 0x96, 0x1)
+    end_text_line(0x1)
+}
+inline page_lower_wide() {
+    reset_adv_text_layout(0x3)
+    stretch_surface_rect(0x1, 0x0, 0xa, 0x13e, 0x26c, 0x96, 0xa, 0x13e, 0x26c, 0x96, 0x1)
+    end_text_line(0x1)
+}
+inline page_upper_wide() {
+    reset_adv_text_layout(0x4)
+    stretch_surface_rect(0x1, 0x0, 0xa, 0xc, 0x26c, 0x96, 0xa, 0xc, 0x26c, 0x96, 0x1)
+    end_text_line(0x1)
+}
+inline page_lower_left() {
+    reset_adv_text_layout(0x6)
+    copy_picture_rect(0x1, 0x0, 0xa, 0x13e, 0x26c, 0x96, 0xa, 0x13e, 0x1)
+    end_text_line(0x1)
+}
+
+// Draws an empty box in surface 1, over the scene as surface 0xd keeps it. Whoever stood beside the box is gone. Draw the
+// picture of who speaks next, and then show it. The boxes at the bottom are one, and so are those at the top.
+inline draw_lower_box() {
+    copy_picture_rect(0xd, 0x1, 0x0, 0xa2, 0x140, 0x13e, 0x0, 0xa2, 0x1)
+    copy_picture_rect(0xd, 0x1, 0x140, 0xb4, 0x140, 0x12c, 0x140, 0xb4, 0x1)
+    blend_two_surfaces(0xc, 0xd, 0x1, 0x0, 0x0, 0x26c, 0x96, 0xa, 0x13e, 0x26c, 0x96, 0x6)
+    end_text_line(0x1)
+}
+inline draw_upper_box() {
+    copy_picture_rect(0xd, 0x1, 0x140, 0x0, 0x140, 0xb4, 0x140, 0x0, 0x1)
+    copy_picture_rect(0xd, 0x1, 0x0, 0x0, 0x140, 0xa2, 0x0, 0x0, 0x1)
+    blend_two_surfaces(0xc, 0xd, 0x1, 0x0, 0x0, 0x26c, 0x96, 0xa, 0xc, 0x26c, 0x96, 0x6)
+    end_text_line(0x1)
+}
+
+// The picture of who speaks, from the surface it was loaded into (the scenes use 6): 230 by 230 pixels of it, or 310 by
+// 300. The pictures face right, so one at the right side is drawn mirrored. picture_upper_right takes the picture's
+// middle, 50 pixels from its top.
+inline picture_left(surface: const) {
+    copy_picture_rect(surface, 0x1, 0x0, 0x0, 0xe6, 0xe6, 0x0, 0xfa, 0x0)
+}
+inline large_picture_left(surface: const) {
+    copy_picture_rect(surface, 0x1, 0x0, 0x0, 0x136, 0x12c, 0x0, 0xb4, 0x0)
+}
+inline picture_lower_right(surface: const) {
+    stretch_surface_rect_mirrored(surface, 0x1, 0x0, 0x0, 0xe6, 0xe6, 0x19a, 0xfa, 0xe6, 0xe6, 0x0, 0x1)
+}
+inline picture_upper_right(surface: const) {
+    stretch_surface_rect_mirrored(surface, 0x1, 0x0, 0x32, 0xe6, 0xb4, 0x19a, 0x0, 0xe6, 0xb4, 0x0, 0x1)
+}
+
+// Puts what was drawn with the box on the screen.
+inline show_lower_box() {
+    copy_picture_rect(0x1, 0x0, 0x0, 0xa2, 0x140, 0x13e, 0x0, 0xa2, 0x1)
+    copy_picture_rect(0x1, 0x0, 0x140, 0xb4, 0x140, 0x12c, 0x140, 0xb4, 0x1)
+    end_text_line(0x1)
+}
+inline show_upper_box() {
+    copy_picture_rect(0x1, 0x0, 0x140, 0x0, 0x140, 0xb4, 0x140, 0x0, 0x1)
+    copy_picture_rect(0x1, 0x0, 0x0, 0x0, 0x140, 0xa2, 0x0, 0x0, 0x1)
+    end_text_line(0x1)
+}
+
+// Keeps the screen as it is in surface 0xd, which the boxes are drawn over, and puts it back without a box.
+inline keep_scene() {
+    copy_picture_rect(0x0, 0xd, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x1)
+}
+inline take_box_away() {
+    copy_picture_rect(0xd, 0x1, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x1)
+    copy_picture_rect(0x1, 0x0, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x1)
+    end_text_line(0x1)
+}
+
+// The start of a scene that an event in place runs (a cell of kind 8): it keeps the scene, and the right button hides
+// the box and shows it. Elena stands on the cell for as long as she likes, so the scene runs once and
+// then not until she has moved.
+inline field_scene() {
+    if G[0xd99] == 0x8 {
+        exit
+    }
+    G[0xd99] = 0x8
+    coroutine_save_yield_handlers(hide_text_box, show_text_box)
+    reset_message_skip_input()
+    load_picture(0x3, 0xc)
+    create_picture_surface(0xd, 0x280, 0x1e0, 0x0)
+    keep_scene()
+}
+
+// Its end: takes the box off the screen and loads Elena's pictures again, whose surfaces the pictures of who speaks use.
+// An exit follows.
+inline end_field_scene() {
+    take_box_away()
+    load_picture(G[0xa07], 0x6)
+    load_picture(G[0xa09], 0x7)
+    if G[0x1307] == 0x0 {
+        load_picture(G[0xa08], 0xe)
+        copy_picture_rect(0xe, 0x6, 0x0, 0x0, 0x190, 0x190, 0x0, 0x0, 0x0)
+        load_picture(G[0xa0a], 0xe)
+        copy_picture_rect(0xe, 0x7, 0x0, 0x0, 0x168, 0x258, 0x0, 0x0, 0x0)
+    }
+    reset_message_skip_input()
+}
+
+// What the right button calls while a page waits: the scene without its box, and the box again. Surface 0xe keeps the
+// screen meanwhile.
+coroutine hide_text_box {
+    create_picture_surface(0xe, 0x280, 0x1e0, 0x0)
+    stretch_surface_rect(0x0, 0xe, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x280, 0x1e0, 0x1)
+    stretch_surface_rect(0xd, 0x0, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x280, 0x1e0, 0x1)
+    resume
+}
+coroutine show_text_box {
+    stretch_surface_rect(0xe, 0x0, 0x0, 0x0, 0x280, 0x1e0, 0x0, 0x0, 0x280, 0x1e0, 0x1)
+    resume
+}

@@ -1,0 +1,15 @@
+omp = 5
+id = "maidinbunny-base"
+name = "めいどいんばに～ base"
+version = "1.0.0"
+description = "Names the game's cells for Lua mods (the layout the engine builds a mod's game.g and game.table from), gives helpers that change the game the way its own scripts do, and carries the game's OMS toolchain (oms/)."
+
+[game]
+profile = "maidinbunny"
+target = "extended"
+
+[lua]
+api = 1
+capabilities = ["vm"]
+# The game scripts the helpers in lua/init.lua call (spec §10); omp check walks each.
+calls = ["SHSTATE", "FIELDS"]

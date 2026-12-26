@@ -1569,9 +1569,19 @@ public class OmsCoreTests
     public void InstalledMaidInBunnyCorpusRoundTripsThroughCoreSource(bool fixedPoint)
         => AssertCorpus("maidinbunny", "SYS3087", fixedPoint, absent: 14, folding: 30);
 
+    /// <summary>Its scenes share two routines, which hide the box and show it; what else a scene repeats is written out in
+    /// each.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledMaidInBunnyCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("maidinbunny", "SYS3087", fixedPoint, absent: 14, folding: 30, level: OmsSourceRoundTrip.IdiomaticLevel, librarySubs: 1);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
-                                     int folding = 8, int pinned = 20)
+                                     int folding = 8, int pinned = 20, int librarySubs = 10)
     {
         InstalledCorpus corpus = InstalledCorpus.Open(game);
         Assert.Equal(abiId, corpus.Table.AbiId);
@@ -1589,10 +1599,10 @@ public class OmsCoreTests
         {
             // Gate 5: the scene library and the dialogue template lift everywhere they occur, and no lift is abandoned.
             Assert.Empty(report.LiftFailures ?? []);
-            // Each script that links the library lifts more than ten of its subs on average. Verita's 2,130 scripts include
+            // Each script that links the library lifts more than librarySubs (ten) of its subs on average. Verita's 2,130 scripts include
             // about 1,900 that are no scene and link none, so the floor counts the linking scripts, not every script.
             Assert.True(report.LibraryScripts > 0, "no script links the library");
-            Assert.True(report.LibrarySubs > report.LibraryScripts * 10,
+            Assert.True(report.LibrarySubs > report.LibraryScripts * librarySubs,
                 $"library subs {report.LibrarySubs} in {report.LibraryScripts} scripts");
             Assert.True(report.TemplateLifts > 20000, $"template lifts {report.TemplateLifts}");
         }

@@ -30,6 +30,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -137,11 +138,17 @@ def registry_state(key: str) -> dict[str, Any] | None:
 
 # --------------------------------------------------------------------------------------------- VM state
 
-def append_record_names(game_root: Path) -> dict[str, str]:
-    """Packed id -> record name for every ``*.AAI`` append catalog beside AGE.EXE (the install's own and any a mod
-    export added), so frames in append scripts read ``$2$SCENE`` as on the port, not ``#0x2000001``."""
+def catalog_record_names(game_root: Path) -> dict[str, str]:
+    """Id -> record name for the catalogs beside the engine that a mod's export adds or replaces, so frames in a mod's
+    scripts read ``$2$SCENE`` as on the port, not ``#0x2000001``: every ``*.AAI`` append catalog (the install's own too),
+    whose ids are packed, and the game's one list, which an export makes longer where the engine mounts no appends."""
     import parse_sys4ini
     names: dict[str, str] = {}
+    for catalog in sorted(path for path in game_root.iterdir() if re.fullmatch(r"SYS\dINI\.BIN", path.name, re.IGNORECASE)):
+        try:
+            names |= {str(entry["raw_index"]): entry["name"] for entry in parse_sys4ini.parse(catalog)["files"]}
+        except (OSError, ValueError, SystemExit):
+            continue
     for catalog in sorted(game_root.glob("*.AAI")) + sorted(game_root.glob("*.aai")):
         try:
             selector = int.from_bytes(catalog.read_bytes()[0x108:0x10C], "little")
@@ -761,7 +768,7 @@ class Daemon:
         ini = self.profile_root / self.profile.settings_file if self.profile_root and self.profile.settings_file else None
         settings = ini.read_bytes().decode("cp932") if ini is not None and ini.is_file() else ""
         config = agent_config(self.profile, folders, engine_ctx, background, self.profile_root, settings)
-        self.names = {**self.names, **append_record_names(exe.parent)}
+        self.names = {**self.names, **catalog_record_names(exe.parent)}
         self.age_pid = device.spawn([str(exe)], cwd=str(exe.parent))
         try:
             self.session = device.attach(self.age_pid)

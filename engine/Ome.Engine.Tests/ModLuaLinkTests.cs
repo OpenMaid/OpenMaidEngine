@@ -1803,6 +1803,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("koukaku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4443"), EngineBuilds.Age443B);
     private static readonly InstalledGame Bg2 =
         new("bg2", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288"), EngineBuilds.Age337C, "SYS3INI.BIN");
+    private static readonly InstalledGame MaidInBunny =
+        new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
     /// <summary>The game's install, the one docs/modding/games/&lt;game&gt;.md lists, with the script provider its
     /// scripts' calls resolve through. Without <paramref name="looseFiles"/> the archives serve every script, as on an
@@ -1812,7 +1814,7 @@ public sealed class ModLuaLinkTests : IDisposable
         string gameRoot = Paths.GameInstall(game.Id);
         string sys4Ini = Path.Combine(gameRoot, game.CatalogFile);
         Assert.True(File.Exists(sys4Ini), $"{game.Id} install not found at {gameRoot}");
-        var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
+        var catalog = Sys4AssetCatalog.Load(sys4Ini, game.Build.NewFiles);
         var store = new Sys4AssetStore(catalog, gameRoot, looseFiles ? [gameRoot] : []);
         ModLinkBase linkBase = ModLinkBase.ForInstall(game.Id, TestEngine.Of(game.Id), sys4Ini, catalog, store, game.Table, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped(game.Id)) with
@@ -2310,6 +2312,64 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(188, session.Globals[LayoutAddress(Bg2, "fusion_results") + 101]);
         Assert.Contains("bg2.map.loaded map=0", RunBg2(session, linked, scripts, "FIELD.BIN", 2_000_000));
         Assert.Equal(64, session.Globals[LayoutAddress(Bg2, "map_object_source_x") + 1]);
+    }
+
+    // ------------------------------------------------------------------------------------------------ めいどいんばに～
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnysBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, _) = InstallBase(MaidInBunny);
+        string[] events = ["game.started", "game.loaded", "room.ready", "entrance.taken", "object.beaten", "field.frame"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(MaidInBunny, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x2c1], Offsets(linked, "INIT2"));
+        Assert.Equal([0x495], Offsets(linked, "TITLE"));
+        Assert.Equal([0x126], Offsets(linked, "CHECKEN"));
+        Assert.Equal([0x0], Offsets(linked, "FIELDEVS"));
+        Assert.Equal([0x4e7, 0x85f], Offsets(linked, "FIELD"));
+
+        GameEvent entrance = linked.Lua.Stack.Event("maidinbunny.entrance.taken")!;
+        Assert.Equal(["room", "x", "y"], entrance.Fields.Select(field => field.Name));
+        var x = Assert.IsType<FieldLocation.Element>(entrance.Field("x")!.Location);
+        Assert.Equal(("object_x", 0x2d5), (x.Table.Name, x.Table.Address));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x4ca, "object_count"),
+                     linked.Lua.Stack.Event("maidinbunny.room.ready")!.Field("objects")!.Location);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    public void MaidInBunnysHelpersGiveWhatElenaCanCarry()
+    {
+        // room.ready is raised in CHECKEN, which every way into a room runs. The bag holds 4, 8 or 16 bombs by its level, and
+        // the bucket 10, 20 or 50 rags; without a bucket Elena has none (docs/maidinbunny-data-tables.md, "Items").
+        var (linkBase, scripts) = InstallBase(MaidInBunny);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(MaidInBunny, ["room.ready"], """
+            local g = game
+            maid.log.info(table.concat({ g.give_item(10, 3), g.give_item(10, 3), g.give_item(11, 5), g.give_item(15, 2),
+                                         g.give_item(11, 30), g.give_item(5), g.give_item(5), g.heal(1), g.heal(9) }, " "))
+            maid.log.info(tostring(pcall(g.give_item, 29)) .. " " .. tostring(pcall(g.heal, 0)))
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        var session = new GameSession();
+        int items = LayoutAddress(MaidInBunny, "item_levels"), points = LayoutAddress(MaidInBunny, "object_hit_points");
+        session.Globals[items + 10] = session.Globals[items + 11] = -1;        // INIT2's: neither a bomb nor a rag
+        session.Globals[points] = 2;
+        session.Globals[LayoutAddress(MaidInBunny, "max_hit_points")] = 6;
+        session.RunScene(scripts.RequireByName("CHECKEN.BIN"), MaidInBunny.Table, new HeadlessWaits(), provider: scripts,
+                         build: MaidInBunny.Build, scripting: scripting);
+        Assert.Equal(["3 4 0 2 20 1 1 3 6", "false false"],
+                     scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..]));
+        Assert.Equal((4L, 20L, 6L), (session.Globals[items + 10], session.Globals[items + 11], session.Globals[points]));
     }
 
     // ------------------------------------------------------------------------------------------------------ 魔導巧殻

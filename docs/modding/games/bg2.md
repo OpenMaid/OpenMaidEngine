@@ -65,6 +65,9 @@ first on both targets (the original on the exported `SC2990.BIN`, and the engine
 page follows it. The two targets' pages differ only in the turning mark at the window's lower right (the driver's
 [prologue line](../../../tools/drive/scenarios/bg2-prologue-line.steps) scenario, 2026-12-26).
 
+**The locator counts every page under `SYSTEM3`**, since the title and all scenes run inside that script. Copy it with F3, and
+give the tool that name: `OME-Tool locate SYSTEM3 2 --profile <profile>`. The answer names the script the page is in.
+
 **The archives hold other revisions of the loose scripts.** An install without the loose `SC2990.BIN` runs the archive's,
 whose fingerprint begins `725f9cbc`, and the link says that the fragment does not fit it. A fragment names one revision.
 

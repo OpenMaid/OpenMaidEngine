@@ -212,6 +212,10 @@ the game's own has: let it replace the copy's. It lists the mods of this one exp
 copy; export the mods as one stack. Native AGE does not check versions, conflicts or save stamps; the export
 already resolved those.
 
+The export warns when the original would draw a text of your mod wrongly and the port draws it right. A few old games' engines
+do that with some lines that hold half-width letters. The warning names each text and what to add to it; your game guide
+has the rule.
+
 ## Automated testing
 
 **From source:** `tools/drive.py` drives the port and native AGE with one step language, and takes the mod in its

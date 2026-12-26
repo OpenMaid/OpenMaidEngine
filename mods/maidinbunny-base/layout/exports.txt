@@ -1,0 +1,321 @@
+# DO NOT EDIT -- generated from vm-map/globals-maidinbunny.toml by tools/base_mod_build.py --build
+# The names maidinbunny-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+action_lock
+actor_frame_interval
+actor_phase
+actor_records
+actor_steps_left
+boss_waiting
+ca_006a_done
+ca_010k_flag_1
+ca_010k_flag_2
+ca_010k_flag_3
+ca_010y_done
+ca_015b_done
+carrot_picture
+casino_coins
+controls_reverse_due
+controls_reversed
+current_object
+da1_e05t_done
+da1_g05t_count
+da2_c04w_done
+da2_c06_block_positions
+da2_c06_timer
+da2_c06w_done
+da2_d03_block_positions
+da2_d03_timer
+da2_d03t_done
+da2_d03w_done
+da2_d04m_position
+da2_d06t_done
+da2_e03v_done
+da2_e07v_done
+da3_c03_block_positions
+da3_c03_timer
+da3_c03w_done
+da3_c05t_done
+da3_d03t_done
+da3_f03t_done
+da3_f04m_position
+da3_f07m_position
+da3_g04t_done
+da3_g05t_done
+da3_h05_block_positions
+da3_h05_timer
+da3_h05w_done
+da4_b06_block_positions
+da4_b06_timer
+da4_b06w_done
+da4_d06t_done
+da4_e05w_done
+da4_e07t_done
+da4_f05w_done
+da4_i04_block_positions
+da4_i04_timer
+da4_i04w_done
+da5_b02m_done
+da5_c06m_position
+da5_f07m_position
+da5_f07v_done
+da5_g03m_position
+da6_a01_block_positions
+da6_a01_timer
+da6_a01w_done
+da6_a02o_done
+da6_b07m_position
+da6_b08_block_positions
+da6_b08_timer
+da6_b08w_done
+da6_c08m_position
+da6_e02m_position
+da6_g07m_done
+da6_g09t_done
+da7_d03_block_positions
+da7_d03_timer
+da7_d03w_done
+da7_g03m_position
+da7_i03f_done
+da8_b03_block_positions
+da8_b03_timer
+da8_b03w_done
+da8_g05e_done
+da9_f06t_done
+da_k02_timer
+da_k02v_done
+da_k03_timer
+da_k03v_done
+da_k04_timer
+da_k04v_done_1
+da_k04v_done_2
+defeated_objects
+drops_picture
+dungeon_map_owned
+dungeon_taken
+dungeon_visited
+elena_attack_picture
+elena_attack_picture_2
+elena_defence
+elena_walk_picture
+equipped_clothes
+equipped_sub_item
+equipped_weapon
+frame_interval
+item_icons_picture
+item_levels
+items_kept
+jewel_colour_complete
+jewel_found
+key_assignment
+key_count
+last_save_slot
+load_succeeded
+map_a06f_done
+map_a12m_position
+map_a17t_count
+map_b06t_count
+map_b15m_position
+map_b16c_done
+map_b17s_position
+map_c01t_count
+map_c03t_count
+map_c08e_done
+map_c16f_done
+map_d06f_done
+map_d06m_position
+map_d07c_done
+map_d07c_flag
+map_d07e_done
+map_d07p_done_1
+map_d07p_done_2
+map_d07p_done_3
+map_d07p_done_4
+map_d07p_done_5
+map_d14s_position
+map_e01t_count
+map_e03m_position
+map_e11f_done
+map_e17s_position
+map_f01t_count
+map_f05f_done
+map_g07e_done
+map_g07t_count
+map_g08e2_done
+map_g08e_done_1
+map_g08e_done_2
+map_g08t_count
+map_g13m_position
+map_g17m_position
+map_h07m_position
+map_h08m_position
+map_h10t_count
+map_h16t_count_1
+map_h16t_count_2
+map_i07t_count
+map_marker_x
+map_marker_y
+max_hit_points
+money
+music_track
+night
+night_kept
+object_attack
+object_count
+object_counter_a
+object_counter_b
+object_death_script
+object_draw_order
+object_flags
+object_foot_offset
+object_height
+object_hit_points
+object_hit_rectangle
+object_hit_timer
+object_loop_index
+object_script_slots
+object_source_x
+object_source_y
+object_surface
+object_timer
+object_width
+object_x
+object_y
+opening_seen
+orb_owned
+pad_buttons
+picture_seen
+pictures_kept
+playing_as_mina
+probe_column
+probe_row
+recent_room_current
+recent_rooms
+return_to_field
+room_background_picture
+room_cleared_script
+room_down
+room_event_scripts
+room_events_off
+room_grid
+room_left
+room_map_index
+room_overlay_picture
+room_right
+room_script_id
+room_up
+s_004_flag
+s_006_flag_1
+s_006_flag_2
+s_009_flag
+s_017a_flag_1
+s_017a_flag_2
+s_019b_flag
+s_020b_flag
+s_036_flag
+s_038_flag
+s_039_flag_1
+s_039_flag_2
+s_039_flag_3
+s_039a_flag
+s_061_flag
+s_062_flag
+s_063_flag
+s_072_flag
+s_074_flag
+save_on_room_change
+save_place
+scene_due
+shop_owned
+shop_price
+shop_quantity
+shop_quantity_limit
+shop_quantity_room
+shop_total
+shown_hit_points
+status_bar_picture
+sub_item_kept
+sub_item_picture
+sub_item_script_slot
+tower_floor
+tower_taken
+tower_visited
+walking_speed
+wall_opened
+warp_open
+weapon_box
+weapon_kept
+weapon_picture
+weapon_picture_2
+weapon_reach
+world_switches_on
+world_taken
+world_visited
+table dungeon
+table item
+table jewel
+table object
+table room_cell
+table tower_floor_state
+table world_room
+field dungeon.map_owned
+field dungeon.taken
+field dungeon.visited
+field item.kept
+field item.level
+field jewel.found
+field object.attack
+field object.counter_a
+field object.counter_b
+field object.death_script
+field object.flags
+field object.foot_offset
+field object.height
+field object.hit_points
+field object.hit_rectangle
+field object.hit_timer
+field object.script_slots
+field object.source_x
+field object.source_y
+field object.surface
+field object.timer
+field object.width
+field object.x
+field object.y
+field room_cell.kind
+field room_cell.script
+field tower_floor_state.taken
+field tower_floor_state.visited
+field world_room.taken
+field world_room.visited
+module maidinbunny.adv.draw_lower_box
+module maidinbunny.adv.draw_upper_box
+module maidinbunny.adv.end_field_scene
+module maidinbunny.adv.field_scene
+module maidinbunny.adv.hide_text_box
+module maidinbunny.adv.keep_scene
+module maidinbunny.adv.large_picture_left
+module maidinbunny.adv.last_line
+module maidinbunny.adv.line
+module maidinbunny.adv.lower_left
+module maidinbunny.adv.lower_right
+module maidinbunny.adv.lower_wide
+module maidinbunny.adv.page_lower_left
+module maidinbunny.adv.page_lower_right
+module maidinbunny.adv.page_lower_wide
+module maidinbunny.adv.page_upper_left
+module maidinbunny.adv.page_upper_wide
+module maidinbunny.adv.picture_left
+module maidinbunny.adv.picture_lower_right
+module maidinbunny.adv.picture_upper_right
+module maidinbunny.adv.show_lower_box
+module maidinbunny.adv.show_text_box
+module maidinbunny.adv.show_upper_box
+module maidinbunny.adv.speaker
+module maidinbunny.adv.take_box_away
+module maidinbunny.adv.upper_left
+module maidinbunny.adv.upper_wide

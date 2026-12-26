@@ -1,0 +1,92 @@
+# Named patch points for めいどいんばに～ (mod loader spec §5: docs/superpowers/specs/2026-11-03-mod-loader-design.md).
+#
+# A point gives fragments a stable site name: `before site maidinbunny.room.ready { ... }`.
+# Each [[point.at]] entry is one revision of the script: the SHA-256 of its bytes as the catalog serves them
+# (`Ome.Cli oms-patch --fingerprint NAME.BIN --game maidinbunny`) and the original dword offset of the instruction the
+# point names. The point's description says what holds when control reaches that instruction.
+#
+# Source data. Run `py -3.11 -X utf8 tools/patch_points_build.py --game maidinbunny --build` after editing; it validates
+# every entry against the installed base and generates build/games/maidinbunny/patch-points.json and
+# docs/patch-point-reference-maidinbunny.md. Then run `tools/base_mod_build.py --build`, which copies the points into the
+# base mod.
+#
+# The game has five loose scripts that replace the archive's (da6_g01, da6_g01t, daa_001, map_c03ae, map_d07c). No point is
+# in one of them, so each point has one place.
+
+[[point]]
+name = "maidinbunny.game.started"
+script = "INIT2.BIN"
+description = """
+INIT2's last instruction, where every new game comes: INIT2 has written what Elena starts with (three carrots, the \
+uniform, the duster, every boss waiting), the prologue has played or was left out, and room_script_id names the first room. \
+Its script MAP_E07B has run once already, but TITLE goes on to FIELD, which runs room_script_id again before it draws \
+anything. So a change made here holds from the first picture of the first room on. A load does not come here."""
+
+[[point.at]]
+fingerprint = "sha256:ac728fcaab662cdabca2a64d28586a64e012127e02af8958a9eb52da54447d12"
+site = 0x2c1
+
+[[point]]
+name = "maidinbunny.game.loaded"
+script = "TITLE.BIN"
+description = """
+TITLE, once LOAD has come back with a save chosen: the save's cells are all in place, the load page is still on the \
+screen, and FIELD has not started. FIELD then runs the script of the room the save was made in (room_script_id), so the \
+room itself is written again after this. The title is the only place the game loads a save from."""
+
+[[point.at]]
+fingerprint = "sha256:6ac96d0d8678f9afebae2033f26803216cfccf12fd00261bb623022b121fdfac"
+site = 0x495
+
+[[point]]
+name = "maidinbunny.room.ready"
+script = "CHECKEN.BIN"
+description = """
+CHECKEN's last call, where every way into a room comes after the room's own script: FIELD's start (a new game, a load), the \
+four scrolls (FIELDEVU, D, L, R), an entrance or another move (FIELDEVS), and what builds a room again (FIELDEVE, A, K, N, RTNB, \
+TOUKA, DA1_G05E). The room's cells and objects are all written, and the enemies beaten a moment ago are left out. The room's two \
+pictures are not loaded yet, and nothing of it is drawn. The pictures of its objects are loaded, and the call that follows \
+(FIELDNT) darkens them at night. Two scenes, S_002 and S_003, draw a room themselves without coming here."""
+
+[[point.at]]
+fingerprint = "sha256:f80d1430714cf7eb1e6b2ae15028cec54d894045405af2a66c641d6da0701ec6"
+site = 0x126
+
+[[point]]
+name = "maidinbunny.entrance.taken"
+script = "FIELDEVS.BIN"
+description = """
+FIELDEVS's first instruction, where Elena is moved to another room: 273 scripts run it. They are the entrances and the ways \
+back (the scripts of the cells of kind 7), the scenes that take her somewhere, and the levers that build the same room \
+again. room_script_id is already the room she goes to, and object_x[0] and object_y[0] her place in it. The room she leaves \
+is still on the screen, with its cells and its objects. FIELDEVS then fades out, clears the objects, calls the room's script \
+and draws it. The exits at a room's edges (FIELDEVU, D, L, R) do not come here, and neither do the few scenes that draw the \
+next room themselves (S_002, S_003, TOUKA)."""
+
+[[point.at]]
+fingerprint = "sha256:f630c65ed24490e4815762bd12736429a5b876952ccaf7ac205557b7e7e65509"
+site = 0x0
+
+[[point]]
+name = "maidinbunny.object.beaten"
+script = "FIELD.BIN"
+description = """
+FIELD, where an object that can be beaten has no hit points left: current_object is its number. Its place, its picture and \
+its flags are still what they were. FIELD then sets its hit points to 0, clears the part that touches others, calls its \
+script once more, takes its picture away and runs its death script (object_death_script), if it has one."""
+
+[[point.at]]
+fingerprint = "sha256:7c4bb2e6bdef0410d4b2a30b14ad7fd4dd2fe60f0b5aa726fc7529565b932750"
+site = 0x85f
+
+[[point]]
+name = "maidinbunny.field.frame"
+script = "FIELD.BIN"
+description = """
+FIELD's loop, once in every frame it draws, about 30 times a second: the objects' scripts have run, the keys are read and \
+Elena has moved. The status and the objects are not drawn yet, so a change made here shows in the same frame. A frame that \
+a scene, a menu or another room ends early starts again and comes here once. Nothing comes here while such a script runs."""
+
+[[point.at]]
+fingerprint = "sha256:7c4bb2e6bdef0410d4b2a30b14ad7fd4dd2fe60f0b5aa726fc7529565b932750"
+site = 0x4e7

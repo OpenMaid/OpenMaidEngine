@@ -1,0 +1,26 @@
+oms 1
+// What the signpost says, and Elena's answer. The game's own signposts are scenes of this form (MAP_F07E): the box at the
+// top without a picture, then the end. The box at the bottom with a picture is how it shows somebody speaking.
+script "SIGN"
+use maidinbunny.adv
+
+    field_scene()
+    draw_upper_box()
+    show_upper_box()
+    page_upper_wide()
+    upper_wide "　"
+    last_line(upper_wide, "　　　　　　[OMS] This post is a mod's work.")
+    page_upper_wide()
+    take_box_away()
+
+    load_picture(0xb, 0x6)                   // Elena
+    draw_lower_box()
+    large_picture_left(0x6)
+    show_lower_box()
+    page_lower_right()
+    lower_right "エレナ"
+    lower_right "　Nobody told me there"
+    last_line(lower_right, "　was a signpost here.")
+    page_lower_right()
+    end_field_scene()
+    exit

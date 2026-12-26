@@ -511,6 +511,9 @@
         "recent_room_current": [3, 3, 0],
         "recent_rooms": [2, 0, 1],
         "room_script_id": [3, 0, 0]
+      },
+      "patch_points": {
+        "maidinbunny.room.ready": "0x126"
       }
     },
     "CLOTH.BIN": {
@@ -18943,6 +18946,10 @@
         "weapon_picture": [1, 0, 0],
         "weapon_picture_2": [1, 0, 0],
         "weapon_reach": [16, 0, 0]
+      },
+      "patch_points": {
+        "maidinbunny.field.frame": "0x4e7",
+        "maidinbunny.object.beaten": "0x85f"
       }
     },
     "FIELDEVA.BIN": {
@@ -19613,6 +19620,9 @@
         "room_event_scripts": [1, 0, 0],
         "room_grid": [2, 0, 0],
         "room_script_id": [1, 0, 0]
+      },
+      "patch_points": {
+        "maidinbunny.entrance.taken": "0x0"
       },
       "waits": {
         "fade-surface-in-from-black": 1,
@@ -20376,6 +20386,9 @@
         "weapon_reach": [0, 0, 1]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "maidinbunny.game.started": "0x2c1"
+      },
       "waits": {
         "show-text": 1,
         "take-text-choice": 1
@@ -43296,6 +43309,9 @@
         "scene_due": [0, 10, 0]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "maidinbunny.game.loaded": "0x495"
+      },
       "waits": {
         "fade-surface-out-to-black": 3,
         "sleep": 3,

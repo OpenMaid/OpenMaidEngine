@@ -1,0 +1,88 @@
+# The field: a room, its entrances and its objects, and the loop (Lua scripting spec §9.2). Hand-written: each event names
+# its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "maidinbunny.room.ready"
+point = "maidinbunny.room.ready"
+description = """
+A room is written and nothing of it is drawn: its two pictures, its grid and the scripts of its entrances and events, its \
+neighbours, and its objects, which are the enemies, the things to take or push and the scenery (the tables room_grid, \
+room_event_scripts and object_*). A handler that rewrites them changes the room. Raised each time a room comes: on walking into it, on taking an \
+entrance, at the start of a game and after a load, and again when an event builds the same room anew; an entrance builds \
+its room twice. The room's script writes everything afresh each time, so a handler makes the same change each time. Objects run from 1 to objects - 1, and \
+object 0 is Elena."""
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"
+
+[[event.field]]
+name = "index"
+at = "room_map_index"
+type = "int"
+
+[[event.field]]
+name = "objects"
+at = "object_count"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "maidinbunny.entrance.taken"
+point = "maidinbunny.entrance.taken"
+description = """
+Elena is about to be moved: through an entrance, up some stairs, or by a scene that takes her somewhere. room is the script \
+of the room she goes to, and x and y her place in it; the room she leaves is still on the screen. A handler that changes \
+them sends her somewhere else. A lever raises this too, with the room she is in, which it builds again. The exits at a \
+room's edges do not: the rooms behind them are room_up, room_down, room_left and room_right, which a handler of \
+maidinbunny.room.ready can change."""
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "x"
+at = "object_x[0]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "y"
+at = "object_y[0]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "maidinbunny.object.beaten"
+point = "maidinbunny.object.beaten"
+description = """
+An object of the room has no hit points left: an enemy is beaten, or a pot broken. object is its number, and its place and \
+its flags are still what they were (object_x, object_y and object_flags). What it leaves behind and its death script come right after. A \
+handler that writes object_death_script[object] changes that script."""
+
+[[event.field]]
+name = "object"
+at = "current_object"
+type = "int"
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"
+
+[[event]]
+name = "maidinbunny.field.frame"
+point = "maidinbunny.field.frame"
+description = """
+A frame of the field, about 30 times a second: the objects' scripts have run and Elena has moved, and nothing is drawn yet. \
+It is not raised while a scene, a menu or a change of room runs. A handler here runs all the time, so keep it short, and \
+count frames to do something once a second. When something starts at a change, a watch on the cell costs nothing meanwhile."""
+
+[[event.field]]
+name = "room"
+at = "room_script_id"
+type = "int"

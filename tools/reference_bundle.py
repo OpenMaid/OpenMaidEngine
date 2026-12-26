@@ -19,7 +19,8 @@ The zip holds, at its root:
   games/<game>/layout/globals.json   the base mod's layout of named cells
   games/<game>/layout/points.json    the base mod's copy of the patch points
   games/<game>/events/*.toml         the base mod's events
-  games/<game>/shapes/tables.schema.json   the shape a data file of the game's record tables is checked against
+  games/<game>/shapes/tables.schema.json   the shape a data file of the game's record tables is checked against, for a
+                                     game whose base mod accepts such files
   games/<game>/scripts.json          the committed script index (docs/script-index-<game>.json) merged with the
                                      hand-written notes (vm-map/scripts-<game>.toml), for a game that has an index
 
@@ -274,7 +275,10 @@ def _game_files(game: str, manifest: dict) -> tuple[dict[str, bytes], dict]:
     files = {prefix + "globals.json": _quiet(lambda: globals_build.curated_json(registry),
                                              registry.relative_to(paths.REPO).as_posix()).encode("utf-8")}
     base_mod = paths.REPO / "mods" / f"{game}-base"
-    for relative in ("layout/globals.json", "layout/points.json", "shapes/tables.schema.json"):
+    base = tomllib.loads((base_mod / "manifest.toml").read_text(encoding="utf-8"))
+    # A game that keeps no data tables has a base mod that accepts no data file, and so no shape.
+    shapes = ["shapes/tables.schema.json"] if base.get("accepts") else []
+    for relative in ("layout/globals.json", "layout/points.json", *shapes):
         source = base_mod / relative
         if not source.is_file():
             raise BundleError(f"the base mod has no {source.relative_to(paths.REPO).as_posix()}")
@@ -286,7 +290,6 @@ def _game_files(game: str, manifest: dict) -> tuple[dict[str, bytes], dict]:
         raise BundleError("\n".join(problems))
     if index is not None:
         files[prefix + "scripts.json"] = _json_bytes(merge_scripts(game, index, notes))
-    base = tomllib.loads((base_mod / "manifest.toml").read_text(encoding="utf-8"))
     context = paths.ToolContext.resolve(game, environ={})
     references = {}
     for kind, doc in (("globals", context.global_reference_doc), ("patch_points", context.patch_point_reference_doc)):

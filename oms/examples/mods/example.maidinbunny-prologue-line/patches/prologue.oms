@@ -1,0 +1,12 @@
+oms 1
+// A page before the first one of めいどいんばに～'s prologue, S_001, which a new game starts with. A page of this game starts at
+// the instruction that resets the text box: 0xf59 is that instruction of the first page. Elena's picture and the empty box
+// are on the screen by then.
+patch "S_001.BIN" fingerprint "sha256:63b0846f73e171e7c6fa0504f238dc6f441af9f55453b8abca2470aa2daba0a9"
+use maidinbunny.adv
+
+before site 0xf59 {
+    page_lower_right()
+    lower_right "エレナ"
+    last_line(lower_right, "　[OMS] A mod put this page first.")
+}
