@@ -231,10 +231,11 @@ public partial class Main
         }
         _graphics.ReleaseSurface(996);
         _graphics.ReleaseSurface(997);
-        // The scene's text: retained glyphs and their History, or the pixels of a build that keeps no text.
+        // The scene's text: retained glyphs and their History, glyphs copied to the screen from their layout's surface, or
+        // the pixels of a build that keeps no text.
         var (liveTextOk, liveTextMode, historyTextOk, historyTextMode) = _text.Surface is { } surfaceText
             ? CheckSurfaceText(surfaceText)
-            : CheckRetainedText(immediateStyle);
+            : _engineBuild.Rules.Text.CopiesGlyphCells ? CheckCopiedText() : CheckRetainedText(immediateStyle);
         Window rootWindow = GetTree().Root;
         bool logicalCanvasOk = _graphics.Canvas == new Sys4LogicalCanvas(_screenWidth, _screenHeight)
                                && _screen.GetWidth() == _screenWidth
@@ -457,6 +458,31 @@ public partial class Main
         return (liveRetainedTextOk, liveRetainedTextMode, historyRetainedTextOk, historyRetainedTextMode);
     }
 
+    /// <summary>The scene's text on a build that copies each glyph's cell from its layout's surface to the screen
+    /// (TextRules.CopiesGlyphCells): every pixel of the glyphs, which are lighter than the black both surfaces begin
+    /// with, is on the screen at the layout's place. Such a build's scripts show no History.</summary>
+    private (bool LiveOk, string LiveMode, bool HistoryOk, string HistoryMode) CheckCopiedText()
+    {
+        AdvTextLayoutPresentationBinding binding = _vm.TextHistory.GetPresentationBinding(1);
+        AdvTextLayoutSnapshot place = _vm.TextHistory.GetLayoutSnapshot(1);
+        RgbaImage? drawn = _graphics.CaptureSurfacePixels(binding.SourceSurfaceSlot);
+        RgbaImage? screen = _graphics.CaptureSurfacePixels(Graphics.ScreenSurface);
+        int glyphPixels = 0, shown = 0;
+        if (drawn != null && screen != null)
+            for (int y = 0; y < Math.Min(drawn.Height, screen.Height - place.OriginY); y++)
+                for (int x = 0; x < Math.Min(drawn.Width, screen.Width - place.OriginX); x++)
+                {
+                    ReadOnlySpan<byte> pixel = drawn.Pixels.AsSpan((y * drawn.Width + x) * 4, 4);
+                    if (pixel[0] == 0 && pixel[1] == 0 && pixel[2] == 0) continue;
+                    glyphPixels++;
+                    int to = ((place.OriginY + y) * screen.Width + place.OriginX + x) * 4;
+                    if (pixel.SequenceEqual(screen.Pixels.AsSpan(to, 4))) shown++;
+                }
+        bool advanced = place.CursorX > binding.ResetCursorX;
+        return (glyphPixels > 0 && shown == glyphPixels && advanced,
+                $"copied-cells;pixels={glyphPixels};shown={shown};advanced={advanced}", true, "none");
+    }
+
     /// <summary>The scene's text on a build that draws it into its layout's surface (TextRules.DrawsIntoSurfaces): the
     /// glyphs lie in the layout's surface and, at the layout's place, on the screen; and the reset empties the surface
     /// and leaves the screen. Such a build has no History.</summary>
@@ -584,11 +610,13 @@ public partial class Main
         {
             RunSelfTest();
         }
-        catch (Exception exception)
-        {
-            GD.PushError($"SELFTEST FAILED: {exception}");
-            GetTree().Quit(1);
-        }
+        catch (Exception exception) { FailSelfTest(exception); }
+    }
+
+    private void FailSelfTest(Exception exception)
+    {
+        GD.PushError($"SELFTEST FAILED: {exception}");
+        GetTree().Quit(1);
     }
 
     private static byte[] BuildSelfTestPcmFormat()
@@ -637,7 +665,8 @@ public partial class Main
 
     // A deterministic synthesized scene: show-text, wait-for-input (exercises the suspend plumbing), a
     // nested call-script into a synthetic subroutine (exercises call-script handling), shared globals. Layout 0 is the
-    // current layout; a build whose text lies in surfaces has none, and no bounds or glyph objects to set either.
+    // current layout; a build whose text lies in surfaces has none. Neither it nor one that copies its glyphs to the
+    // screen has bounds or glyph objects to set.
     private static (Script, IScriptProvider) BuildSelfTestScene(OpcodeTable table, TextRules text)
     {
         int layout = text.DrawsIntoSurfaces ? 1 : 0;
@@ -647,8 +676,8 @@ public partial class Main
         (int, Operand[]) MovGG(int d, int s) => (0x55, new[] { new Operand(3, d), new Operand(3, s) });
         (int, Operand[]) MovGI(int d, long v) => (0x55, new[] { new Operand(3, d), new Operand(0, v) });
         (int, Operand[]) Exit() => (0x2, System.Array.Empty<Operand>());
-        (int, Operand[])[] RetainedLayout() => text.DrawsIntoSurfaces
-            ? []
+        (int, Operand[])[] RetainedLayout() => text.DrawsIntoSurfaces ? []
+            : text.CopiesGlyphCells ? [(0x76, new[] { new Operand(0, 0xffffff) })]   // the text's colour begins black
             : [
                 (0x1c1, new[] { new Operand(0, 1), new Operand(0, 511), new Operand(0, 63) }),
                 (0x213, new[] { new Operand(0, 1), new Operand(0, 700000), new Operand(0, 64) }),

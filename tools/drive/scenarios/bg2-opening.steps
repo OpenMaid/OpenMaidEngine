@@ -1,0 +1,32 @@
+# 戦女神2's opening: the logos, the title, Game Start, the prologue's chapter picture and the first six pages of SC2990.
+# It is the scenario of the game's P2 gate (docs/adding-a-game.md, step 6).
+# Native AGE and the port both pass it since 2026-12-26, and every shot is the same to the pixel but for the mark that
+# turns at the window's lower right.
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port start
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port run tools/drive/scenarios/bg2-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port stop
+# A new game asks nothing first: the questions SC2990 begins with (セーブしますか？ and two more) are for a later play.
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+shot bg2-opening-title
+click title.start
+wait-state top=SC2990@0xe1f timeout=30     # the chapter picture comes up in 16 steps of 280 ms, then stays 650 ms
+wait 4.7
+shot bg2-opening-chapter
+wait-state top=SC2990@0x1014 timeout=60    # page 1
+wait 1
+shot bg2-opening-page1
+advance 1
+expect top=SC2990@0x1088                   # page 2, with a reading over 神妙
+shot bg2-opening-page2
+advance 1
+expect top=SC2990@0x1124                   # page 3
+shot bg2-opening-page3
+advance 1
+expect top=SC2990@0x1197                   # page 4
+shot bg2-opening-page4
+advance 2
+shot bg2-opening-page6
+state

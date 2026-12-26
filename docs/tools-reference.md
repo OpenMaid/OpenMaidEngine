@@ -1666,6 +1666,9 @@ SN0000, the prologue's narration, the game's P2 gate. Native AGE passes it (2026
 `maidinbunny-opening.steps` plays めいどいんばに～'s opening through the title to the fifth page of S_001, and hides and shows
 the text window on the way, the game's P2 gate. Both targets pass it, and their shots are the same pixels but for the
 rabbit that moves on two of the pages (2026-12-25). Native needs the game's disc mounted.
+`bg2-opening.steps` plays 戦女神2's opening through the logos, the title and the prologue's chapter picture to the sixth
+page of SC2990, the game's P2 gate. Both targets pass it, and their shots are the same pixels but for the mark that turns
+at the window's lower right (2026-12-26).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).

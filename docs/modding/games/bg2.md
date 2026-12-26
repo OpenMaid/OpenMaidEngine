@@ -3,8 +3,9 @@
 戦女神2-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#ikusa-megami-2).
 
-The engine recognizes the game and reads all its files. It does not run it yet, and nothing here can be modded: the mod
-tools do not write the files of SYS3, the generation of Eushully's engine before SYS4, so far.
+The engine runs the game from its logos through the title into the prologue, but not yet all of it, and it does not save.
+Nothing here can be modded: the mod tools do not write the files of SYS3, the generation of Eushully's engine before
+SYS4, so far.
 
 ## Install and options
 

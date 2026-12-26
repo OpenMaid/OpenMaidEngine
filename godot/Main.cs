@@ -539,7 +539,12 @@ public partial class Main : Godot.Control
             ? selectedProfile.Profile.DebugSceneLaunch
             : null;
         Script? hostedScene = null;
-        if (_selftest) (script, provider) = BuildSelfTestScene(table, _engineBuild.Rules.Text);
+        if (_selftest)
+        {
+            // An exception that leaves _Ready does not end Godot, and the test would hang until its caller gives up.
+            try { (script, provider) = BuildSelfTestScene(table, _engineBuild.Rules.Text); }
+            catch (Exception exception) { FailSelfTest(exception); return; }
+        }
         else
         {
             sharedProfile.ConfigureCatalogUnlockSlots(

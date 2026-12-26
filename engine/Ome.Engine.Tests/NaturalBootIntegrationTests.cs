@@ -632,6 +632,76 @@ public class NaturalBootIntegrationTests
         }
     }
 
+    /// <summary>戦女神2's player: a title that polls the mouse between sleeps, and the first text wait ends the run.</summary>
+    private sealed class IkusaMegami2NewGame : RecordingWaits, ITraceSink
+    {
+        private long _now, _titleSince = -1;
+        public VirtualMachine Vm = null!;
+        public readonly List<string> Entered = [];
+
+        public bool TracingSteps => false;
+        public override long InputClockMilliseconds => _now;
+
+        public void Emit(in TraceEvent e)
+        {
+            if (e.Kind == TraceEventKind.FrameEnter && e.Name != null) Entered.Add(e.Name);
+        }
+
+        public override void Sleep(long duration)
+        {
+            base.Sleep(duration);
+            _now += Math.Max(1, duration);
+            if (Entered.LastOrDefault() != "TITLE.BIN") return;
+            if (_titleSince < 0) _titleSince = _now;
+            // Its callback runs every 100 ms, finds the entry under a pointer that moved, and starts on the release.
+            long here = _now - _titleSince;
+            Vm.UpdatePointer(400, here < 300 ? 200 : 307);
+            Vm.UpdateMouseButtonState(0x1, here is >= 600 and < 900);
+        }
+
+        public override void WaitForInput(Func<bool> serviceInputCallback) => throw new ReachedTitleWaitException();
+    }
+
+    [Fact]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2System3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("bg2");
+        string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
+        Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("bg2")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        var scripts = new Sys4ScriptProvider(table, catalog, store);
+        EngineBuild build = EngineBuilds.ForProfile(profile);
+        var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
+                                    pictures: build.Rules.Gfx.Pictures);
+        var rig = new AudioRig(rules: build.Rules.Audio, assets: new ResourceAudioAssets(new ResourceMap(catalog, store)));
+        var player = new IkusaMegami2NewGame();
+        var vm = new VirtualMachine(scripts.RequireByName(profile.NaturalBootScript), table, player,
+                                    new VmOptions(MaxSteps: 20_000_000), scripts, player, build: build,
+                                    skipAndAuto: rig.Skip, audio: rig.Audio, tick: rig.Tick, graphics: graphics);
+        player.Vm = vm;
+        Exception? end = Record.Exception(() => vm.Run());
+        Assert.True(end is ReachedTitleWaitException,
+                    $"exception={end}; halt={vm.HaltReason}; entered={string.Join(",", player.Entered)}");
+        Assert.Null(vm.CompatibilityFailure);
+        Assert.Equal(["SYSTEM3.BIN", "ITINIT.BIN", "AMINIT.BIN", "EPINIT.BIN", "CHINIT2.BIN", "INIT2.BIN", "LOGO.BIN",
+                      "FINIT.BIN", "CHINIT.BIN", "INIT.BIN", "CALCBATP.BIN", "TITLE.BIN", "SC2990.BIN"],
+                     player.Entered.Distinct());
+        Assert.Equal(["若い兵士", "　気温、湿度、変化なし…と。これで…いいんですか、", "　シルエラ隊長？"],
+                     player.Lines.Select(line => line.Text));
+        Assert.Empty(player.Warnings);
+        // The scene's picture and the message window over it, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([165, 76, 81, 255], graphics.PixelAt(0, 400, 100));
+        Assert.Equal([123, 12, 18, 255], graphics.PixelAt(0, 600, 200));
+        Assert.Equal([52, 58, 17, 255], graphics.PixelAt(0, 40, 480));
+        Assert.Equal(["play 11 BGM021.OGG once 0.0dB", "play 11 BGM007.OGG loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 天結いラビリンスマイスター's first scene through the game's ADV module, and its line is the first page of SC0000's scene 1,
     /// the first ADV scene a natural new game plays once SN0000's narration is done (SN0000 ends by setting scene 1 and

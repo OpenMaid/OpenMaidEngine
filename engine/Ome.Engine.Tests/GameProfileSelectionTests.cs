@@ -410,7 +410,7 @@ public sealed class GameProfileSelectionTests
                      (bg2.SysGenerationId, bg2.EngineBuildId, bg2.EngineAbiId, bg2.NaturalBootScript));
         Assert.Equal(["SYS3288", "SYS3290"], bg2.ScriptRevisions);
         Assert.True(bg2.Matches(new GameCatalogIdentity("S3IC288", "戦女神2")));
-        Assert.Equal(("P1", "none"), (bg2.Support.PlayId, bg2.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (bg2.Support.PlayId, bg2.Support.ModdingId));
         Assert.False(bg2.Support.IsPlayable);
         Assert.False(bg2.PersistenceWritesEnabled);
         Assert.True(bg2.Persistence.CatalogStatesSaveVersion);

@@ -12749,6 +12749,19 @@ The sandbox's `SYS4REG.INI` is 4.82J's. A driven native run confirmed the values
   がありました。」 with 精域神戦争's furigana; pages 2 to 4 wait at `0x10d1`, `0x1325` and `0x1584`.
 - Neither the recovery question nor a registration box appeared; `labyrinth.toml` keeps 4.82J's answers to both.
 
+**戦女神2 (SYS3288, AGE 3.37C, 2026-12-26).** `tools/drive/bg2.toml` names its own values, each found from 戦女神ZERO's by
+its code in the unpacked image (`/bg2/3.37C`; the file's comments give each instruction): the context pointer `0x498df8`,
+the frame record of 4.15D with `cur_ctx_index` at `ctx+0x2d2a0`, `input_set_polling_enabled@0x442ca0` with its gate at
+`ctx+0x1c28`, and op `0x60`'s call of `rand` at `0x4151c8`. A driven native run confirmed them the same day
+(`tools/drive/scenarios/bg2-opening.steps`):
+- The catalog names no `SAVEPATH`, so saves and `SYS3REG.INI` lie beside the program, in the sandbox's copy.
+- The boot goes from `SYSTEM3` through LOGO to TITLE, whose loop sleeps at `TITLE@0xe3`. Game Start goes to
+  `SYSTEM3@0x2e1 > SC2990`, the prologue: its chapter picture comes up in 16 steps of 280 ms (`0xe1f`), and its first
+  four pages wait at `0x1014`, `0x1088`, `0x1124` and `0x1197`.
+- The game's disc is not needed. `0x406700` looks for the drive that holds `CDLABEL`'s disc only for archives that are
+  not beside the program (it empties `set:CheckVolume` when `0x4384c0` finds them all there), and the install has all
+  four.
+
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 
 ### ADV right-click/X system-menu path (2026-07-21)
