@@ -953,9 +953,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       crashes. The harness stubs the scenes, SAVE, LOAD and OPTION. It was scratch work and is not in the repository.
     - **The field's pictures.** 60 rooms after 40 frames equal native's in every pixel. This found the rule for
       copies that change size (`engine-re.md`, "Drawing" under "ARCGameEngine 0.87D"), which the port had wrong for smaller ones.
-    - **The story.** 1,912 pages of 22 scenes, each pictured on both targets in the same order: every one equal but for the
-      turning page mark, which runs on its own clock. This found that the port squashed a letter of 48 dots whose picture is 32 wide
-      (っ and ッ; `engine-re.md`, "The text of 0.87D").
+    - **The story.** 3,497 pages of 60 scenes (all but 64 of their text waits and choices), each pictured on both targets in the
+      same order (2026-12-26). They are equal but for the turning page mark, which runs on its own clock, and three pages of S_010B,
+      where Mina stands 4 pixels and a "?" 1 pixel to the left of native's. That is the PC's speed and stays (`engine-re.md`, "Where the port differs
+      from 0.87D on purpose"). This found that the port squashed a letter of 48 dots whose picture is 32 wide (っ and ッ;
+      `engine-re.md`, "The text of 0.87D"). Five of the scenes not played have no text page (S_001G, S_009N, S_019B, S_043, S_074);
+      S_005A and S_029 were left out beside the explicit ones.
     - **The menu, the Option page, the saves and the music** are milestones 4 to 6 (the spec's §13).
     - **What is left for P4:** one play from the first page to the ending on both targets. A good part of it has to be
       played by hand or by a new driver of the field, because nothing in the game can be skipped with a command.
