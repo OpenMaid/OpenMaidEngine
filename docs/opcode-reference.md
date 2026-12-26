@@ -2970,7 +2970,7 @@ The surface it replaces goes. Surfaces 0 to 2 are the engine's and are refused w
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xb`; scope=SYS3087 handler. op_0xb@0x408500 adds each size to its corner and calls surface_stretch_rect@0x414c00, a DirectDraw Blt.
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0xb`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c340 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
 
-With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure.
+With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts both rectangles to their surfaces' clip rectangles first (docs/engine-re.md, "AGE 3.37C").
 
 ### 0xc `present-back-surface` (u004149E0, argc 0)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
@@ -3034,7 +3034,7 @@ Nothing on the screen changes. On a build whose screen is not a surface the port
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x11`; scope=SYS3087 handler. op_0x11@0x408840 calls surface_copy_rect@0x414e10, a DirectDraw BltFast or Blt; the decompile loses operand 9, the machine code pushes it.
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x11`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c600 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
 
-With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure.
+With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles op 0x15 sets, leaves out the colour op 0x16 sets, and with operand 9 not 0 copies a picture that was loaded with an alpha by that alpha (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x12 `move-surface-to-video-memory` (u004183F0, argc 1)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
@@ -3062,6 +3062,41 @@ The port keeps every surface in one place and does nothing. On a build whose scr
 
 An empty slot gives 0 for all three. The port's surfaces lie in no video memory, so it gives 0 there. On a build whose screen is not a surface the port stops at it with a compatibility failure.
 
+### 0x14 `release-scene-surfaces` (u00414A20, argc 0)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** () - releases surfaces 42 to 91, where a script keeps the parts of a scene.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C`; site=`vm-map/opcodes.toml opcode 0x14`; scope=SYS3288 handler. op_0x14@0x40fee0 calls the surface release at +0x20 of the graphics object for each of slots 0x2a to 0x5b.
+
+The other surfaces stay. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x15 `set-surface-clip` (u00418490, argc 5)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (surface)(x)(y)(w)(h) - the rectangle that drawing into and out of a surface is cut to.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C`; site=`vm-map/opcodes.toml opcode 0x15`; scope=SYS3288 handler. op_0x15@0x413400 stores (x, y, x + w, y + h) at gfx+0x1174 + slot * 0x24, which the workers' clipping reads.
+
+It holds until the surface's next create or load, which set it to the whole surface. The plain copy and the fill (ops 0x11 and 0x20) go by it on every surface; the stretched copy and the blends (ops 0xb, 0x1e, 0x1f and 0x34) do too, but for surface 0, which in a window they draw through surface 30, whose rectangle is the whole screen. Native writes the rectangle without a test of the slot. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x16 `set-surface-color-key` (u00418520, argc 2)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (surface)(0xRRGGBB) - the colour a copy from a surface leaves out.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C`; site=`vm-map/opcodes.toml opcode 0x16`; scope=SYS3288 handler. op_0x16@0x413490 passes both to the graphics object, which stores the colour at gfx+0xe14 + slot * 4 and sets the DirectDraw surface's source key.
+
+The slot keeps it over a create, a load and a release. A blend (ops 0x1e, 0x1f, 0x34) goes on looking for pure green, the colour every slot starts with. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
 ### 0x1e `blend-color-rect` (u004185B0, argc 8)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS3288`
@@ -3073,7 +3108,7 @@ An empty slot gives 0 for all three. The port's surfaces lie in no video memory,
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x1e`; scope=SYS3087 handler. op_0x1e@0x408b90 calls surface_blend_color_rect@0x417130 with the level times 16; it has a path through tables for 16-bit surfaces and one that computes for deeper ones.
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x1e`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c830 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
 
-Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles instead of refusing, and rounds as its MMX worker does (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x1f `blend-two-surfaces` (u00418690, argc 12)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
@@ -3086,7 +3121,7 @@ Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x1f`; scope=SYS3087 handler. op_0x1f@0x408c70 calls surface_blend_two_rects@0x417880 with the level times 16.
 - **evidence:** method=native-re; confidence=med; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2`; site=`vm-map/opcodes.toml opcode 0x1f`; scope=SYS4422 handler, read 2026-12-25. 4.24J's handler 0x41c910 passes the same operands on in the same order; what its Direct3D worker does with them has not been read, and no SYS4 game's scripts run it.
 
-Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles instead of refusing, rounds as its MMX worker does, and blends a first surface that was loaded with an alpha by it (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x20 `fill-picture-rect` (u004187C0, argc 6)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
@@ -3113,7 +3148,7 @@ Level 0 gives the first and 16 the second. The first is read at its own rectangl
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x21`; scope=Himegari SYS4422. Ghidra /v2: dispatch slot 0x21 resolves to op_0x21_fade_surface_in_from_black@0x41cb00. With run_state_flags bit 0x08000000 clear, the handler sets effect-service bit 8, converts timing <=64 to interval=argument ms and alpha step=16 (otherwise interval=argument/16 and step=1), starts screen_transition_begin@0x439da0 mode 0, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 owns natural progress and, when system:EffectSkipOnClick is enabled, forces action-4 clicks through screen_transition_tick@0x43a7a0 with delta 0x10000000. If fast-forward bit 0x08000000 was already set at dispatch, the handler instead publishes the operand-surface endpoint directly; it is not a post-transition re-entry. Corpus: 3 sites in EVOLVE, SELSTAGE, and STUDY, all (1,30), approximately 480 ms.
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x21`; scope=SYS3087 handler. op_0x21@0x408e40 arms transition mode 0, from black, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
-Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. An explicit empty/black source endpoint is composited beneath the captured target. An already-active ADV fast-forward channel bypasses the timed service and publishes the target endpoint; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled.
+Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. An explicit empty/black source endpoint is composited beneath the captured target. An already-active ADV fast-forward channel bypasses the timed service and publishes the target endpoint; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled. AGE 3.37C (戦女神2) fades surface 0 itself, in sixteen pictures up to an interval of 64 ms and in 256 past it (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x22 `fade-surface-out-to-black` (u00418920, argc 2)
 - **observed by:** bg2 (SYS3288), himegari (SYS4422), kamidori (SYS4433), maidinbunny (SYS3087), verita (SYS4424)
@@ -3167,7 +3202,7 @@ The port runs it where the screen is a surface (GfxRules.ScreenIsSurface, AGE 0.
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x25`; scope=Himegari SYS4422. Ghidra /v2: dispatch handler op_0x25_handler@0x41ce00 checks ADV fast-forward bit 0x08000000. Clear: it sets effect-service bit 8, converts operand 3 to timer interval/alpha step (<=64: interval=arg ms and step=16; >64: interval=arg/16 ms and step=1), starts screen_transition_begin@0x439da0 mode 4, flushes the initiating trigger, and advances the PC. engine_main_tick_with_exception_policy@0x411840 polls interval_timer_poll_elapsed_steps@0x44d080 and calls screen_transition_tick@0x43a7a0; mode 4 draws source then target with progress alpha and commits target at 0x100. With system:EffectSkipOnClick enabled, logical action 4 is consumed and delta 0x10000000 forces that endpoint. If fast-forward was already set at dispatch, the handler calls screen_transition_finalize@0x4399c0 for the target directly; this is not post-transition re-entry. Thus ROOM argument 10 is about 160 ms and argument 30 about 480 ms. ROOM sites: 0x12f,0x7c6,0x856 use (1,2,10); 0x8dc uses (1,2,30). /v2 annotations corrected 2026-07-29.
 - **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x25`; scope=SYS3087 handler. op_0x25@0x4092c0 arms transition mode 4, from the source to the target, through transition_arm@0x418b50, and sets wait bit 8. It has no captured frame: the surfaces are drawn into surface 1 at sixteen levels and presented, a level each time the timer has run the interval (transition_step@0x418f30), and the last picture stays in surface 1. The interval is the operand's milliseconds as given, with no other step above 64. While messages are skipped the last picture goes up at once.
 
-The handler uses an alpha step of 16 and timer interval=argument when argument <=64. Above 64 it uses step=1 and interval=argument/16. The main loop polls that timer and does not resume ordinary script execution until the target endpoint is presented. An already-active ADV fast-forward channel publishes the target without starting the service; with system:EffectSkipOnClick enabled, logical action 4 forces an in-progress service to the same endpoint. ROOM uses (1,2,10) for button/character entry and exit fades and (1,2,30) for the final fade before returning to TITLE. The port captures retained-frame snapshots whenever op 0x20c presents to a selected offscreen render target, then reproduces the blocking and forced-endpoint lifecycle in the interactive host.
+The handler uses an alpha step of 16 and timer interval=argument when argument <=64. Above 64 it uses step=1 and interval=argument/16. The main loop polls that timer and does not resume ordinary script execution until the target endpoint is presented. An already-active ADV fast-forward channel publishes the target without starting the service; with system:EffectSkipOnClick enabled, logical action 4 forces an in-progress service to the same endpoint. ROOM uses (1,2,10) for button/character entry and exit fades and (1,2,30) for the final fade before returning to TITLE. The port captures retained-frame snapshots whenever op 0x20c presents to a selected offscreen render target, then reproduces the blocking and forced-endpoint lifecycle in the interactive host. AGE 3.37C (戦女神2) crossfades into surface 0 itself, as op 0x21 fades there (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x26 `reveal-surface-wiped` (u00418C00, argc 4)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg2 (SYS3288), koukaku (SYS4443), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448)
@@ -3179,7 +3214,7 @@ The handler uses an alpha step of 16 and timer interval=argument when argument <
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=arterial; revisions=SYS4438; artifact=`Arterial SYS4438 Ghidra /arterial/4.38D and the complete Arterial catalog`; site=`vm-map/opcodes.toml opcode 0x26`; scope=SYS4438 handler, pattern_surface_transition_begin and pattern_surface_transition_tick; 4.33G's handler pairs with it at similarity 1.00. op_0x26_reveal_surface_wiped@0x41c660 sets the frame's wait kind to 9, tests operand 4 against 0..4 (trace string 0x5a58c0) and, with operand 3 above 0 and run-state 0x8000000 clear, calls pattern_surface_transition_begin@0x43fce0(operand 1, operand 3, operand 4); a zero return ends the handler, else it sets run-state 0x10 and calls sleep_timer_arm@0x44fe50(operand 2). Otherwise it calls screen_transition_finalize@0x43d230(operand 1, 0). Begin under draw mode 1 (ctx+0xa2bd4) tests the active region's width for modes 0 and 1 and its height for 2 and 3 against the count (+0x2020) and sets the rectangle +0x2010..+0x201c empty at the starting edge. pattern_surface_transition_tick@0x440510 adds its argument + 1 to the counter +0x1fb8, caps it at the count, moves the rectangle's far edge to (extent / count) x counter from the starting edge and draws that rectangle of the surface at the same place (gfx_draw_surface_through_sprite), then presents; it reports the reveal finished when the counter reaches the count. engine_main_tick@0x411e70 passes it interval_timer_poll_elapsed_steps@0x44fee0, the periods missed since the last tick, or 0x10000000 when action 4 is triggered.
 
-Native's command name is ComEfWp. A type outside 0..4 (signed) traces 「関数：ComEfWp エラー：Typeは0から1の間にしてください」 and does nothing else. With divisions above 0 and no fast-forward the handler begins pattern mode type (pattern_surface_transition_begin), which refuses a division count the screen's width (types 0, 1 and 4) or height (2 and 3) does not divide by with a SetLineFade trace and starts nothing; when it begins, the handler sets run-state 0x10, arms the interval timer and blocks in VM state 9. Otherwise it finishes on the surface at once (screen_transition_finalize: a negative slot fills 0x20 with black). In the shipped draw mode the tick counts the timer's periods: for modes 0 to 3 the surface shows in one rectangle that grows from the edge by the screen's width or height over divisions each period, drawn over the frame that was there, and the reveal is over after divisions periods. Action 4 forces it to its end. 創刻のアテリアル has 15 sites in 10 scripts; the first site of each script passes surface 2 with (1 ms, 64, type 0), (1 ms, 64, type 3) or (30 ms, 16, type 3). Neither Himegari nor Kamidori calls it. 4.15D (戦女神ZERO, read 2026-11-25): op_0x26@0x418c00 has no test of operand 3, the division count: it begins the transition for any count unless skip is on, where 4.24J finishes it at once for a count of 0 or less. No script of 戦女神ZERO uses it, nor 0x27 or 0x28, which do the same.
+Native's command name is ComEfWp. A type outside 0..4 (signed) traces 「関数：ComEfWp エラー：Typeは0から1の間にしてください」 and does nothing else. With divisions above 0 and no fast-forward the handler begins pattern mode type (pattern_surface_transition_begin), which refuses a division count the screen's width (types 0, 1 and 4) or height (2 and 3) does not divide by with a SetLineFade trace and starts nothing; when it begins, the handler sets run-state 0x10, arms the interval timer and blocks in VM state 9. Otherwise it finishes on the surface at once (screen_transition_finalize: a negative slot fills 0x20 with black). In the shipped draw mode the tick counts the timer's periods: for modes 0 to 3 the surface shows in one rectangle that grows from the edge by the screen's width or height over divisions each period, drawn over the frame that was there, and the reveal is over after divisions periods. Action 4 forces it to its end. 創刻のアテリアル has 15 sites in 10 scripts; the first site of each script passes surface 2 with (1 ms, 64, type 0), (1 ms, 64, type 3) or (30 ms, 16, type 3). Neither Himegari nor Kamidori calls it. 4.15D (戦女神ZERO, read 2026-11-25): op_0x26@0x418c00 has no test of operand 3, the division count: it begins the transition for any count unless skip is on, where 4.24J finishes it at once for a count of 0 or less. No script of 戦女神ZERO uses it, nor 0x27 or 0x28, which do the same. AGE 3.37C (戦女神2) reveals the surface over surface 0 itself, and operand 3 is there the pixels a picture adds, not the number of pictures (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x27 `reveal-surface-striped` (u00418CC0, argc 4)
 - **observed by:** arterial (SYS4438), kamidori (SYS4433)
@@ -3203,7 +3238,7 @@ SYS4433 maps selector 0..4 to native pattern modes 4..8. Modes 4/5 divide the ac
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=kamidori; revisions=SYS4433; artifact=`Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G`; site=`vm-map/opcodes.toml opcode 0x28`; scope=SYS4433 opcode 0x28 handler plus patterned-transition begin/tick workers and complete Kamidori corpus. Handler 0x41b180 maps selector to modes 8..12. Worker 0x43d600 implements four stagger directions for modes 8..11; begin worker 0x43cdd0 rejects mode 12. All 192 calls use surface 2, 64 divisions, interval 10/15, and selectors 0..3.
 
-SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements modes 8/9 as staggered equal-width strips revealed from the left/right and modes 10/11 as staggered equal-height strips revealed from the top/bottom. Each strip starts one timer step after its predecessor; completion takes `(divisions - 1 + strip thickness)` timer steps. Selector 4 reaches the worker's invalid-mode error for mode 12 (SetLineFade: タイプが不正です), and a selector outside 0..4 is traced (ComEfBl2) by the handler; either way nothing starts, and the port skips with the trace, as it does for a division count the screen does not divide (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests'). ADV fast-forward or a nonpositive division count publishes the target endpoint immediately. Kamidori has 192 calls across 47 scripts; every call targets surface 2 with 64 divisions, uses a 10 or 15 ms interval, and selects one of modes 8..11. This is proven for SYS4433 only.
+SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements modes 8/9 as staggered equal-width strips revealed from the left/right and modes 10/11 as staggered equal-height strips revealed from the top/bottom. Each strip starts one timer step after its predecessor; completion takes `(divisions - 1 + strip thickness)` timer steps. Selector 4 reaches the worker's invalid-mode error for mode 12 (SetLineFade: タイプが不正です), and a selector outside 0..4 is traced (ComEfBl2) by the handler; either way nothing starts, and the port skips with the trace, as it does for a division count the screen does not divide (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests'). ADV fast-forward or a nonpositive division count publishes the target endpoint immediately. Kamidori has 192 calls across 47 scripts; every call targets surface 2 with 64 divisions, uses a 10 or 15 ms interval, and selects one of modes 8..11. This is proven for SYS4433 only. AGE 3.37C (戦女神2) reveals the surface over surface 0 itself, in operand 3 strips, each a pixel wider with each picture (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x2a `shake-surface` (u00418E60, argc 4)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087)
@@ -3249,7 +3284,31 @@ Native ComEfRB, the same code since 4.33G. A style outside 0 to 4 is traced (「
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari, kamidori; revisions=SYS4422, SYS4433; artifact=`Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G`; site=`vm-map/opcodes.toml opcode 0x32`; scope=matching scaled surface-copy handlers, workers, and Kamidori corpus. SYS4422 op_0x32_scale_copy_surface_rect@0x41db20 -> gfx_scale_copy_surface_rect@0x47c6c0 and SYS4433 op_0x32_scale_copy_surface_rect@0x41bbf0 -> gfx_scale_copy_surface_rect@0x483410 have the same ten-operand contract. Both workers proportionally clip paired rectangles, mark the destination dirty, select direct/down/up scaling by the relative dimensions, and use scratch surface 0x20 when the two axes require different directions. SYS4433's two corpus sites are ALLMAP@0x4e2 and SAVE@0xbb6, both immediate 1024x576 -> 384x216 copies.
 
-Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The portable host implements that observed shrink contract with an area-weighted RGBA sampler; equal-sized rectangles continue through the established exact-copy path.
+Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The portable host implements that observed shrink contract with an area-weighted RGBA sampler; equal-sized rectangles continue through the established exact-copy path. AGE 3.37C (戦女神2) cuts nothing, refuses a rectangle that crosses an edge with the trace GrtoAL, and averages sixteen samples a pixel (docs/engine-re.md, "AGE 3.37C").
+
+### 0x33 `gray-surface-rect` (u00419900, argc 6)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(x)(y)(w)(h) - copies a rectangle in grey, at the same place.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C`; site=`vm-map/opcodes.toml opcode 0x33`; scope=SYS3288 handler. op_0x33@0x414820 calls the graphics object's +0x4c, 0x451680, and through it 0x42e5e0, whose table of 3 * 255 * 255 + 1 greys 0x431280 fills.
+
+A pixel's grey is the length of its colour over the square root of three, rounded down, so white gives 254. A pixel of pure green is copied. A rectangle that crosses either surface's edge is refused with the trace GrtoM. On a build whose screen is not a surface the port stops at it with a compatibility failure.
+
+### 0x34 `add-surfaces` (u004199C0, argc 12)
+- **observed by:** bg2 (SYS3288)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
+- **semantic status:** investigated
+- **summary:** (first)(second)(destination)(sx)(sy)(sw)(sh)(dx)(dy)(dw)(dh)(level) - adds sixteenths of the first surface's colour to the second's, into the destination.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=bg2; revisions=SYS3288; artifact=`戦女神2 AGE.EXE Ghidra /bg2/3.37C`; site=`vm-map/opcodes.toml opcode 0x34`; scope=SYS3288 handler. op_0x34@0x4148e0 passes operand 12 times 16 to the graphics object's +0x3c, 0x4516f0, and through it to 0x434040; its worker at 32 bits is 0x42f5d0.
+
+The second is read at the destination's place. A channel stops at 255. A pixel of pure green in the first adds nothing. The three rectangles are cut together to the surfaces' clip rectangles. A level outside 0 to 16 draws nothing. On a build whose screen is not a surface the port stops at it with a compatibility failure.
 
 ### 0x35 `mosaic-copy-surface-rect` (mosaic-copy-surface-rect, argc 11)
 - **observed by:** bg2 (SYS3288), fuukan (SYS4472), ladea (SYS4445), verita (SYS4424)
@@ -3261,7 +3320,7 @@ Both revision handlers convert origin/extent operands into paired edge rectangle
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x35`; scope=Himegari SYS4422. Native read 2026-11-25: Verita 4.24N op_0x35_handler@0x41ea20 (length 0x17 words) adds each extent to its origin in 32 bits and, under draw mode 1 (ctx+0x992f4), calls gfx_mosaic_texture@0x47add0 (Himegari /v2 0x479ac0, Kamidori 4.33G 0x480400, Arterial 4.38D 0x48ee10: the same code); draw mode 0 calls the backend at ctx+0x1c38 instead. gfx_surface_lockable_level0@0x477ca0 gives a plain texture's level 0, or a render target's GetRenderTargetData copy, which IDirect3DDevice9::UpdateSurface writes back whole. The one retail site is Verita's BTL@0x8f4b: each 16 ms callback of the battle start renders object range 0xc350+4 into render target 0x66 and mosaics it into render target 0x67 (both 1024x576, kind 2) at a dot of 1 + the tick count, 75 ticks. Port 2026-11-25: VirtualMachine.Surface.cs over Graphics.MosaicSurfaceRect.
 
-The destination's record reads created first, whatever follows. A missing surface, the same surface twice, a dot of 0 or a rectangle outside its surface traces 関数：MosaicTexture エラー：... and copies nothing; the port reports the trace as a warning. The source rectangle's extent is only tested: the reads walk the destination's, so a larger destination reads past the source rectangle, and past its surface where the port halts. A negative dot indexes native's line buffer below 0 once the destination is wider than it, where the port halts too. A render-target destination is read back and written back whole, so its pixels outside the rectangle stay (docs/engine-re.md, Op 0x35, the mosaic copy).
+The destination's record reads created first, whatever follows. A missing surface, the same surface twice, a dot of 0 or a rectangle outside its surface traces 関数：MosaicTexture エラー：... and copies nothing; the port reports the trace as a warning. The source rectangle's extent is only tested: the reads walk the destination's, so a larger destination reads past the source rectangle, and past its surface where the port halts. A negative dot indexes native's line buffer below 0 once the destination is wider than it, where the port halts too. A render-target destination is read back and written back whole, so its pixels outside the rectangle stay (docs/engine-re.md, Op 0x35, the mosaic copy). AGE 3.37C (戦女神2) does the same between its picture surfaces, with the trace GrtoMZ (docs/engine-re.md, "AGE 3.37C").
 
 ### 0x36 `mosaic-transition-surfaces` (u00419C00, argc 3)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), fuukan (SYS4472), koukaku (SYS4443), ladea (SYS4445), sankai (SYS4448), verita (SYS4424)
@@ -5875,32 +5934,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x10`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x14 `u00414A20` (u00414A20, argc 0)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x14`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x15 `u00418490` (u00418490, argc 5)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x15`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x16 `u00418520` (u00418520, argc 2)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x16`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x17 `u00418560` (u00418560, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5949,24 +5982,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x31`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x33 `u00419900` (u00419900, argc 6)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x33`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x34 `u004199C0` (u004199C0, argc 12)
-- **observed by:** bg2 (SYS3288)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x34`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x37 `u00419C90` (u00419C90, argc 11)
 - **observed by:** none in recorded corpora

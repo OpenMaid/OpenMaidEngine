@@ -4,11 +4,11 @@ using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Vm;
 
-// The drawing opcodes of a build whose screen is a surface (GfxRules.ScreenIsSurface; AGE 0.87D's handlers for ops 0xa to
-// 0xf, 0x11 to 0x13, 0x1e to 0x25 and 0x2a; docs/engine-re.md, "ARCGameEngine 0.87D"). The surfaces and what is drawn in
-// them are the graphics native's (Natives/Graphics.PictureSurfaces.cs). Native's workers refuse with a line in the trace
-// and the script goes on, so each refusal is a warning here. On a build without the rule the opcodes stop the run, as
-// one the port does not implement does: no SYS4 game's scripts run them.
+// The drawing opcodes of a build whose screen is a surface (GfxRules.Pictures; ops 0xa to 0x26, 0x28, 0x2a and 0x32 to
+// 0x35 of AGE 0.87D and 3.37C; docs/engine-re.md, "ARCGameEngine 0.87D" and "AGE 3.37C"). The surfaces and what is drawn
+// in them are the graphics native's (Natives/Graphics.PictureSurfaces.cs). Native's workers refuse with a line in the
+// trace and the script goes on, so each refusal is a warning here. On a build without the rule the opcodes that are
+// theirs alone stop the run, as one the port does not implement does: no SYS4 game's scripts run them.
 public sealed partial class VirtualMachine
 {
     private StepResult PictureOp(Instruction ins, int pc, Func<int[], string?> draw)
@@ -41,7 +41,7 @@ public sealed partial class VirtualMachine
     // 0xb (source)(destination)(srcX)(srcY)(w)(h)(dstX)(dstY)(dstW)(dstH)(opaque)
     private StepResult OpStretchSurfaceRect(Instruction ins, int pc)
         => PictureOp(ins, pc, a => _graphics.StretchPictureRect(
-            new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] != 0)));
+            new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] != 0), clipped: true));
 
     // 0xc: the back surface to the screen
     private StepResult OpPresentBackSurface(Instruction ins, int pc)
@@ -90,18 +90,56 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x14: a scene's parts go, surfaces 42 to 91
+    private StepResult OpReleaseSceneSurfaces(Instruction ins, int pc)
+        => PictureOp(ins, pc, _ =>
+        {
+            _graphics.ReleaseScenePictureSurfaces();
+            return null;
+        });
+
+    // 0x15 (surface)(x)(y)(w)(h): the rectangle its drawing is cut to
+    private StepResult OpSetSurfaceClip(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.SetPictureClip(a[0], a[1], a[2], a[3], a[4]));
+
+    // 0x16 (surface)(colour): the colour a copy from it leaves out
+    private StepResult OpSetSurfaceColorKey(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.SetPictureKey(a[0], a[1]));
+
+    // The blends' levels are sixteenths in the operands.
+    private static int BlendLevel(int sixteenths) => unchecked(sixteenths * 16);
+
     // 0x1e (source)(destination)(x)(y)(w)(h)(level)(colour)
     private StepResult OpBlendColorRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.BlendPictureColour(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]));
+        => PictureOp(ins, pc, a => _graphics.BlendPictureColour(a[0], a[1], a[2], a[3], a[4], a[5],
+                                                                BlendLevel(a[6]), a[7]));
 
     // 0x1f (first)(second)(destination)(firstX)(firstY)(w)(h)(dstX)(dstY)(dstW)(dstH)(level)
     private StepResult OpBlendTwoSurfaces(Instruction ins, int pc)
         => PictureOp(ins, pc, a => _graphics.BlendPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
-                                                           a[10], a[11]));
+                                                           a[10], BlendLevel(a[11])));
+
+    // 0x34, op 0x1f's operands: the first is added to the second
+    private StepResult OpAddSurfaces(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.AddPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10],
+                                                         BlendLevel(a[11])));
+
+    // 0x33 (source)(destination)(x)(y)(w)(h): in grey
+    private StepResult OpGraySurfaceRect(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.GreyPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
 
     // 0x20 (surface)(x)(y)(w)(h)(colour)
     private StepResult OpFillPictureRect(Instruction ins, int pc)
         => PictureOp(ins, pc, a => _graphics.FillPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
+
+    // 0x32 and 0x35 where the screen is a surface: a copy whose pixels are averages, and one in squares
+    private StepResult ScalePicture(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.ScalePictureRect(
+            new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true)));
+
+    private StepResult MosaicPicture(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.MosaicPictureRect(
+            new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true), a[10]));
 
     // 0x23 (surface)(interval ms): from white
     private StepResult OpFadeSurfaceInFromWhite(Instruction ins, int pc)
@@ -137,7 +175,7 @@ public sealed partial class VirtualMachine
                              unchecked((int)Read(ins.Args[1])), 0, Read(ins.Args[2]));
 
     // Native sets run-state 8 and its main loop draws the levels; while messages are skipped the handler puts the last
-    // picture up itself. Its input triggers stay latched, unlike SYS4's.
+    // picture up itself. The input triggers stay latched in 0.87D; 3.37C drops them, as SYS4 does.
     private StepResult PictureTransition(PictureTransitionKind kind, int source, int target, int count, long interval)
     {
         if (AdvFastForwardActive)
@@ -145,8 +183,29 @@ public sealed partial class VirtualMachine
             _graphics.FinishPictureTransition(kind, source, target);
             return StepResult.Next;
         }
-        _graphics.BeginPictureTransition(kind, source, target, count);
+        interval = _graphics.BeginPictureTransition(kind, source, target, count, interval);
+        if (_graphics.PictureTransitionKeepsGrid) FlushActionTriggersUnlessFastForward();
         _waits.WaitForPictureTransition(interval);
+        _graphics.CompletePictureTransition();
+        return StepResult.Next;
+    }
+
+    // 0x26, 0x27 and 0x28 where the screen is a surface (surface)(interval ms)(per step)(type): run-state 0x10. The type
+    // has been tested; the triggers stay latched.
+    private StepResult RevealPictureInStrips(Instruction ins, int firstKind)
+    {
+        int[] a = PictureOperands(ins);
+        if (AdvFastForwardActive)
+        {
+            _graphics.FinishPictureTransition(PictureTransitionKind.FromBlack, a[0], a[0]);
+            return StepResult.Next;
+        }
+        if (_graphics.BeginPictureStrips(a[0], a[2], firstKind + a[3]) is { } trace)
+        {
+            ReportPictureTrace(ins, trace);
+            return StepResult.Next;
+        }
+        _waits.WaitForPictureTransition(a[1]);
         _graphics.CompletePictureTransition();
         return StepResult.Next;
     }

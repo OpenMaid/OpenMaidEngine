@@ -59,11 +59,9 @@ namespace Ome.Engine.Model;
 /// motions the slot holds too; and op 0x34f sets the model colour. A file of the other format fails the load
 /// (docs/engine-re.md, "4.85Q's Live2D"; docs/superpowers/specs/2026-12-01-cubism3-design.md §3.1). Older builds run
 /// 4.60B's Cubism 2 wrapper.</param>
-/// <param name="ScreenIsSurface">Whether surface 0 is the screen, as in AGE 0.87D, which has no retained objects:
-/// start-up makes surfaces 0 to 2 at the screen's size, scripts copy, fill and blend rectangles between forty surfaces
-/// of opaque pixels, a write to surface 0 shows at once, and the screen transitions (ops 0x21 to 0x25 and 0x2a) blend
-/// into it and leave their last picture in surface 1 (docs/engine-re.md, "ARCGameEngine 0.87D"). The later builds
-/// draw a frame from retained objects over a background colour.</param>
+/// <param name="Pictures">How the build's scripts draw where surface 0 is the screen, as in the SYS3 builds, which have
+/// no retained objects; null for the later builds, which draw a frame from them (<see
+/// cref="PictureSurfaceRules"/>).</param>
 /// <param name="BitmapPictures">Whether a BMP under a picture's name is a picture without the launch option for one
 /// (<see cref="Sys4.AssetLaunchOptions.AllowBmpAsAgf"/>). AGE 0.87D's picture load (0x412c20) looks for the
 /// BMP's tag before the AGF's, and めいどいんばに～ has one such file, <c>INOKI.AGF</c>.</param>
@@ -72,5 +70,5 @@ public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTes
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
                               bool Direct3D11PixelCentres = false, int D2DBrushSlots = 10, int D2DTextFormatSlots = 10,
                               int D2DTextLayoutSlots = 100, bool SceneResetReleasesLive2DSlots = false,
-                              bool Live2DCubism3 = false, bool ScreenIsSurface = false,
+                              bool Live2DCubism3 = false, PictureSurfaceRules? Pictures = null,
                               bool BitmapPictures = false);

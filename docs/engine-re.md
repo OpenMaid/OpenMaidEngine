@@ -4800,6 +4800,86 @@ with a comment, so the code after them reads. Which API each of those calls is s
 **Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor
 fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart.
 
+### Drawing in 3.37C
+
+Read 2026-12-26. The model is 0.87D's ("ARCGameEngine 0.87D", "Drawing"): DirectDraw surfaces, the first of them the
+screen, and scripts that copy, fill and blend rectangles between them. What follows is what differs. The port's side is
+`PictureSurfaceRules`, `Natives/Graphics.Picture*.cs` and `Sys4/PictureSurfaceOps.Mmx.cs`.
+
+**The methods.** The graphics object is of a derived class: `0x451c20` constructs it, called from
+`engine_ctx_construct@0x40eba0`, with the method table `0x482f20`. Most of its methods note that a surface changed and
+call the parent's (table `0x480140`), so a virtual call read through the parent's table misses what the others add: the
+software cursor and the pictures with an alpha.
+
+**Surfaces.** There are 100 (gfx+0x40c). A debug report names them: 0 FRONT, 1 BACK, 2 BUFFER, 3 to 0x11 SPRITE, 0x14 to
+0x1d VWIN (the text layouts), 0x1e and 0x1f BACKUPSURFACE1 and 2, and 0x2a to 0x5b SPEX, which op `0x14` releases all at
+once. In a window every drawing to surface 0 goes to surface 0x1e and from there to the window, but for the plain copy and
+the fill, which take surface 0's own clip rectangle.
+
+**Clip rectangle and key colour.** Each slot has a clip rectangle (gfx+0x1174, 0x24 bytes a slot). A create and a load set
+it to the whole surface, and op `0x15` sets another without a test. Each has a key colour too (gfx+0xe14), green at first,
+which op `0x16` sets and nothing resets. The blends compare with green whatever it is.
+
+- The plain copy (op `0x11`, `0x425850`) and the fill (op `0x20`, `0x426210`) are 0.87D's, with the clip rectangles in place
+  of the surfaces' edges.
+- The stretched copy (op `0xb`, `0x4254d0`) cuts the destination, then the source, by the whole quotients of the two extents.
+  Its lower three source edges use the quotient of the widths. A copy that shrinks and is cut on the destination's side divides
+  by zero. Op `0xe` cuts nothing, as before.
+- The colour blend (op `0x1e`, `0x435370`) cuts its two rectangles without moving one by what comes off the other. Then it
+  walks the destination's extent from the source's corner.
+- The blends of three surfaces (ops `0x1f` and `0x34`) cut the three rectangles together (`0x42d130`): the destination's
+  first, with the first source's extent for its right and lower edges, then each source's.
+
+**Pictures with an alpha.** An AGF of the second kind (`ACGF`) loads as an opaque surface with its alpha beside it
+(gfx+0xfd0), which stays until the slot's next create or load. Of the game's 2,530 AGF pictures 1,099 are such. Op `0x11`
+with operand 9 not 0 blends such a picture over the destination by its alpha (`0x451980`, `0x435f80`), and without it leaves
+out the key colour as for any other. Op `0x1f` blends a first picture that has one by alpha times the rest of the level
+(`0x451470`, `0x433c00`). The transitions use the parent's copies and see no alpha.
+
+**The blends' arithmetic.** Each blend has a table worker and an MMX one for each colour depth. The MMX ones run where
+system:UseMMX is on, as it is by default, and the processor has it (`0x4229e0`). At 32 bits, a channel at a time, with *L*
+from 0 to 256 (the scripts give sixteenths of it):
+
+| Blend | Worker | Result | A green pixel |
+|---|---|---|---|
+| Colour *c* over picture *p* (op `0x1e`, the fades) | `0x431dd0` | `(p*(256-L)>>8) + (c*L>>8)` | sets the destination's blue channel to 0 and leaves the others, where the table worker copies the pixel |
+| Second *s* over first *f* (op `0x1f`, the crossfade) | `0x432930` | `(f*(256-L) + s*L)>>8` | shows the second |
+| First added to the second (op `0x34`) | `0x42f5d0` | `min(65535, s*256 + f*L)>>8` | shows the second |
+| By the picture's alpha *a* (ops `0x11`, `0x1f`) | `0x42d6f0`, `0x42e460` | `(f*a + s*(256-a))>>8`; 0 shows the second, 255 the first | is a colour like any other |
+
+Op `0x33` makes grey of a rectangle (`0x42e5e0`): `(int)(sqrt(r² + g² + b²) * 0.5773502691896248)`, from a table of
+`0x431280`. The constant falls short of 1/√3 in its last digits, so white gives 254. Op `0x32` copies into another size by
+averaging sixteen samples a pixel (`0x42fae0`), and op `0x35` in squares of one colour (`0x42ffa0`). These three cut nothing
+and refuse a rectangle that crosses an edge.
+
+**Transitions** (ops `0x21` to `0x25` and `0x2a`; begin `0x42b210`, step `0x42b820`, run-state 8). They cover the smaller
+of the screen and the source, from its corner.
+
+- A fade runs over 256 levels. An interval of up to 64 ms is the time of sixteen levels, and a longer one is divided by 16
+  and each level drawn. A rise starts at level 1 and a fall at 255, so sixteen pictures end one short of the end. There the
+  last picture is copied to the screen as well as to surface 1.
+- The timer counts from the start (`interval_timer_poll_elapsed_steps@0x4369a0`): a picture that comes late moves no later
+  one, and the whole intervals it was late come off the transition. 0.87D counts from the picture before.
+- The handlers drop the latched triggers. With system:EffectSkipOnClick on (it is off by default) action 4 passes the step
+  `0x10000000` intervals, which ends a fade of single levels and a shake. Times sixteen levels that is 0 in 32 bits, so a
+  sixteen-picture fade only draws its next picture at once.
+- A crossfade between surfaces of two sizes is refused with a trace, after the run-state was set. The main loop then goes on
+  from the level the last transition left, and mostly ends at once.
+- Ops `0x26`, `0x27` and `0x28` reveal a surface in strips (`0x4290e0`, `0x429530`, run-state 0x10). The source goes to
+  surface 1, and each picture copies what its strips have grown by from there to the screen. For `0x26`, operand 3 is the
+  pixels a picture adds to the one strip. For the other two it is the number of strips, which grow a pixel a picture,
+  together or each a picture behind the one before. The triggers stay latched.
+- While messages are skipped `0x428f80` puts the last picture on the screen and in surface 1 at once.
+
+### Where the port differs from AGE 3.37C on purpose
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| Blends without MMX (system:UseMMX 0) or on a 16- or 24-bit screen | Go through tables, which round otherwise, and copy a green pixel (read) | Always the MMX blends at 32 bits | It is what the original does by default on today's screens |
+| A stretched copy that shrinks and crosses its clip rectangle (op `0xb`) | Divides by zero and stops the program (read) | Draws nothing and warns | A crash is no behaviour a script could want |
+| A blend whose cut rectangles read past a surface's end (op `0x1e`) | Reads whatever memory lies there (read) | Draws nothing and warns | There is nothing to reproduce |
+| A click during a reveal in strips (ops `0x26` to `0x28`), with system:EffectSkipOnClick on | Overflows for some widths: the strip then grows backwards and the game stands still for hours (read) | Ends the reveal | The click is meant to |
+
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
 This image is the English fan translation's 4.33F build (see "Kamidori engine builds" above), and the addresses

@@ -43,7 +43,7 @@ public sealed partial class InputAndWaits
     {
         if (!_scene.TransitionWaiting) return false;
         if (_scene.ForegroundGfx is { } foreground) return (foreground.AnimationServiceFlags & 1) == 0;
-        return _graphics.ScreenTransitionPending;
+        return _graphics.ScreenTransitionPending || _graphics.PictureTransitionKeepsGrid;
     }
 
     private bool TryForceActiveTransition(string source)
@@ -64,6 +64,13 @@ public sealed partial class InputAndWaits
                 _frameSignal.Set();
                 return true;
             }
+        }
+        if (_scene.TransitionWaiting && _graphics.PictureTransitionKeepsGrid)
+        {
+            _scene.PictureTransitionClicked = true;
+            _timeline?.State("picture-transition-clicked", new() { ["source"] = source });
+            _frameSignal.Set();
+            return true;
         }
         if (_scene.TransitionWaiting && _graphics.SkipScreenTransition())
         {
@@ -162,10 +169,11 @@ public sealed partial class InputAndWaits
     }
 
     /// <summary>
-    /// The picture transition the graphics native has begun (AGE 0.87D's run-state 8; ops 0x21 to 0x25 and 0x2a): the
-    /// engine thread draws a level each interval into the surfaces until the last. As native's main loop does, the
-    /// interval counts from the step before, and the time already gone when it looks, never the wait itself, takes whole
-    /// levels off.
+    /// The picture transition the graphics native has begun (the SYS3 builds' run-states 8 and 0x10; ops 0x21 to 0x28 and
+    /// 0x2a): the engine thread draws a picture each interval into the surfaces until the last. As AGE 0.87D's main loop
+    /// does, the interval counts from the step before, and the time already gone when it looks, never the wait itself,
+    /// takes whole levels off. AGE 3.37C's timer (0x4369a0) counts the intervals from the transition's start, and a click
+    /// ends the transition where system:EffectSkipOnClick is on.
     /// </summary>
     public void WaitForPictureTransition(long intervalMilliseconds)
     {
@@ -176,6 +184,11 @@ public sealed partial class InputAndWaits
         _scene.TransitionWaiting = true;
         _timeline?.State("picture-transition-start", new() { ["interval_ms"] = interval });
         bool more = _graphics.PictureTransitionRunning;
+        if (more && _graphics.PictureTransitionKeepsGrid)
+        {
+            StepPictureTransitionOnGrid(last, interval);
+            more = false;
+        }
         while (more && !Stopping)
         {
             long late = (_clock.NowMs - last) / interval;
@@ -187,6 +200,23 @@ public sealed partial class InputAndWaits
         _scene.TransitionWaiting = false;
         Interlocked.Exchange(ref _scene.TransitionStartedAtMs, -1);
         _timeline?.State("running", new() { ["picture_transition_complete"] = true });
+    }
+
+    private void StepPictureTransitionOnGrid(long start, long interval)
+    {
+        long due = 1;   // in intervals from the start
+        _scene.PictureTransitionClicked = false;
+        for (bool more = true; more && !Stopping;)
+        {
+            while (!Stopping && !_scene.PictureTransitionClicked && _clock.NowMs < start + due * interval)
+                WaitAndTick(_frameSignal, _clock.RealMillisecondsUntil(start + due * interval, 50));
+            long passed = (_clock.NowMs - start) / interval;
+            int late = (int)System.Math.Min(passed - due, 60_000);
+            if (passed >= due) due = passed + 1;
+            if (_scene.PictureTransitionClicked) late = Graphics.ClickedTransitionLateness;
+            _scene.PictureTransitionClicked = false;
+            more = _graphics.StepPictureTransition(late);
+        }
     }
 
     /// <summary>Ops 0x21, 0x22, 0x24 and 0x25 (the legacy screen transitions): scripts render whole frames into numbered

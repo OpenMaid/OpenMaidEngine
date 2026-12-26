@@ -169,6 +169,7 @@ public sealed partial class VirtualMachine
     // 0x32: independent source/destination rectangle sizes
     private StepResult OpScaleCopySurfaceRect(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return ScalePicture(ins, pc);
         var a = ins.Args;
         if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused2) return refused2;
@@ -184,6 +185,7 @@ public sealed partial class VirtualMachine
     // unchecked, so a slot outside 0..999 halts; its own refusals trace and do nothing more.
     private StepResult OpMosaicCopySurfaceRect(Instruction ins, int pc)
     {
+        if (_graphics.ScreenIsSurface) return MosaicPicture(ins, pc);
         var a = ins.Args;
         if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused) return refused;
         if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused2) return refused2;

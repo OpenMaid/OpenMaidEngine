@@ -587,7 +587,7 @@ if (command == "gfx")
     var waits = new GfxTraceWaits();
     var traced = new List<string>();
     var graphics = new Graphics(res, new FrameClock(), catalog.LogicalCanvas,
-                                screenIsSurface: engineBuild.Rules.Gfx.ScreenIsSurface)
+                                pictures: engineBuild.Rules.Gfx.Pictures)
     {
         OpTrace = traced.Add,
         SpriteAlphaTest = engineBuild.Rules.Gfx.SpriteAlphaTest,

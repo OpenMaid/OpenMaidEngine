@@ -39,7 +39,7 @@ public sealed class SurfaceText
     public const int FirstLayoutSurface = 20;
 
     private const int KeyColour = 0x00ff00;
-    private const int HighlightColour = 0x0000ff, HighlightLevel = 6;   // the four bytes at 0x43393c
+    private const int HighlightColour = 0x0000ff, HighlightLevel = 6 * 16;   // the four bytes at 0x43393c
     private const int ShadowOffset = 2;
 
     private readonly record struct Cell(int Left, int Top, int Right, int Bottom)

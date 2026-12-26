@@ -690,7 +690,7 @@ public partial class Main : Godot.Control
         // host's text part draw into it, and the host's waits block on it. The movie native (milestone 8) plays movies
         // with the FFmpeg decoder, their sound through this node's stream players, and runs in _Process.
         _graphics = new Graphics(resources, _clock, logicalCanvas, _timeline, message => GD.Print(message),
-                                 screenIsSurface: engineBuild.Rules.Gfx.ScreenIsSurface)
+                                 pictures: engineBuild.Rules.Gfx.Pictures)
         {
             DrawingGlyphs = () => presentedRasterizer.Value,
             TraceOps = _gfxLogPath != null,

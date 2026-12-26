@@ -593,7 +593,7 @@ public class NaturalBootIntegrationTests
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         EngineBuild build = EngineBuilds.ForProfile(profile);
         var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
-                                    screenIsSurface: build.Rules.Gfx.ScreenIsSurface);
+                                    pictures: build.Rules.Gfx.Pictures);
         string saveFolder = Directory.CreateTempSubdirectory("ome-maidinbunny-boot-").FullName;
         try
         {

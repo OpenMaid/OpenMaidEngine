@@ -131,7 +131,7 @@ public class Age087DTextTests
         var clock = new FrameClock();
         SkipAndAuto skip = SkipAndAuto.WithSystemClock();
         var graphics = new Graphics(HeadlessNativesTests.EmptyResources(), clock, new Sys4LogicalCanvas(Width, Height),
-                                    screenIsSurface: true);
+                                    pictures: EngineBuilds.Age087D.Rules.Gfx.Pictures);
         TextRules rules = EngineBuilds.Age087D.Rules.Text;
         var text = new TextManager(graphics, skip, clock, TestText.Glyphs(TestText.Square()), RubyLayoutRules.FixedOffsets,
                                    settings: saves?.Settings, fontSizes: rules.FontSizes,

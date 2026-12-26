@@ -181,6 +181,7 @@ public sealed partial class VirtualMachine
     private StepResult RevealSurfaceWithPattern(Instruction ins, string command, int firstMode)
     {
         var a = ins.Args;
+        if (_graphics.ScreenIsSurface && Read(a[3]) is >= 0 and <= 4) return RevealPictureInStrips(ins, firstMode);
         if (PatternRevealRefused(ins, command, firstMode) is { } refused) return refused;
         // pattern_surface_transition_begin/_tick draw the surface itself; with no divisions or under fast-forward,
         // the handler finalizes on the surface.

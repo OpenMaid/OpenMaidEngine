@@ -508,7 +508,8 @@ public static class EngineBuilds
                 FontSizes: FontSizeRule.TensGainOne,
                 DrawsIntoSurfaces: true),
             // No retained objects: its opcodes end at 0x131, so nothing reads the rules about them.
-            Gfx: new GfxRules(UnboundObjectReadsAbsent: false, ScreenIsSurface: true, BitmapPictures: true),
+            Gfx: new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(SurfaceCount: 40),
+                              BitmapPictures: true),
             // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
             // channel n at n + 1 of its eleven (0x40e460, 0x420510). No voices (its sounds are effects and the CD), and
             // no ops 0xbf to 0xc3, whose rules nothing reads. Its music is the CD's tracks (cd_play_track@0x41d960).
@@ -552,6 +553,10 @@ public static class EngineBuilds
         AbiId = "SYS3288",
         Rules = Age415D.Rules with
         {
+            // No retained objects: the scripts draw into a hundred surfaces (0x451c20's methods), whose transitions
+            // begin at 0x42b210.
+            Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(
+                SurfaceCount: 100, ClipsBlends: true, Transitions: PictureTransitionSteps.Fine)),
             // The stamp follows the version: a SAVE.DAT and a RT.DAT that native 3.37C wrote have it.
             Saves = new SaveRules(versionStamp: "337C", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
         },

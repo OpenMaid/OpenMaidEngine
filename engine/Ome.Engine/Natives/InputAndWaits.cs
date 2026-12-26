@@ -50,6 +50,7 @@ public sealed partial class InputAndWaits : IFastForwardListener
     {
         public volatile bool Waiting;
         public volatile bool TransitionWaiting;
+        public volatile bool PictureTransitionClicked;
         public volatile bool Sleeping;
         public volatile bool PresentingFrame;   // waiting for the front end to take a presented frame
         public volatile bool ModalMovieWaiting;

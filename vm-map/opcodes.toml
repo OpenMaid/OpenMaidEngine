@@ -1018,7 +1018,7 @@ abi_source = "kelebek+decode-validated"
 [opcode.semantics]
 name = "fade-surface-in-from-black"
 category = "draw"
-details = "Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. An explicit empty/black source endpoint is composited beneath the captured target. An already-active ADV fast-forward channel bypasses the timed service and publishes the target endpoint; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled."
+details = "Port status (2026-07-29, skip lifecycle corrected 2026-07-29): implemented through the blocking legacy full-frame transition host path. An explicit empty/black source endpoint is composited beneath the captured target. An already-active ADV fast-forward channel bypasses the timed service and publishes the target endpoint; logical action 4 forces an in-progress transition endpoint when system:EffectSkipOnClick is enabled. AGE 3.37C (戦女神2) fades surface 0 itself, in sixteen pictures up to an interval of 64 ms and in 256 past it (docs/engine-re.md, \"AGE 3.37C\")."
 summary = "(surface_slot)(timing_argument) — block while fading from black to a captured full-frame surface. The captured surface remains the terminal frame."
 noop_headless = false
 waits = "may"
@@ -1089,7 +1089,7 @@ abi_source = "kelebek+decode-validated"
 name = "crossfade-surfaces"
 category = "draw"
 summary = "(source_surface)(target_surface)(interval_argument) — blocking legacy full-frame mode-4 alpha transition. The native engine composites the captured target surface over the captured source while an 8-bit alpha accumulator advances from 0 to 256."
-details = "The handler uses an alpha step of 16 and timer interval=argument when argument <=64. Above 64 it uses step=1 and interval=argument/16. The main loop polls that timer and does not resume ordinary script execution until the target endpoint is presented. An already-active ADV fast-forward channel publishes the target without starting the service; with system:EffectSkipOnClick enabled, logical action 4 forces an in-progress service to the same endpoint. ROOM uses (1,2,10) for button/character entry and exit fades and (1,2,30) for the final fade before returning to TITLE. The port captures retained-frame snapshots whenever op 0x20c presents to a selected offscreen render target, then reproduces the blocking and forced-endpoint lifecycle in the interactive host."
+details = "The handler uses an alpha step of 16 and timer interval=argument when argument <=64. Above 64 it uses step=1 and interval=argument/16. The main loop polls that timer and does not resume ordinary script execution until the target endpoint is presented. An already-active ADV fast-forward channel publishes the target without starting the service; with system:EffectSkipOnClick enabled, logical action 4 forces an in-progress service to the same endpoint. ROOM uses (1,2,10) for button/character entry and exit fades and (1,2,30) for the final fade before returning to TITLE. The port captures retained-frame snapshots whenever op 0x20c presents to a selected offscreen render target, then reproduces the blocking and forced-endpoint lifecycle in the interactive host. AGE 3.37C (戦女神2) crossfades into surface 0 itself, as op 0x21 fades there (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "may"
 leaves = ["falls"]
@@ -9169,7 +9169,7 @@ abi_source = "kelebek"
 name = "stretch-surface-rect"
 category = "draw"
 summary = "(source)(destination)(sx)(sy)(w)(h)(dx)(dy)(dw)(dh)(opaque) - copy a rectangle of a surface into a rectangle of another at its own size."
-details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure."
+details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x414d11). On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts both rectangles to their surfaces' clip rectangles first (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -9463,7 +9463,7 @@ abi_source = "kelebek"
 name = "copy-picture-rect"
 category = "draw"
 summary = "(source)(destination)(sx)(sy)(w)(h)(dx)(dy)(opaque) - copy a rectangle of a surface into another, or into itself."
-details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure."
+details = "With opaque 0 the pixels of the key colour, pure green, are left out (tested at 0x41500b). On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles op 0x15 sets, leaves out the colour op 0x16 sets, and with operand 9 not 0 copies a picture that was loaded with an alpha by that alpha (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -9610,14 +9610,20 @@ argc = 0
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414A20"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "release-scene-surfaces"
+category = "draw"
+summary = "() - releases surfaces 42 to 91, where a script keeps the parts of a scene."
+details = "The other surfaces stay. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x14@0x40fee0 calls the surface release at +0x20 of the graphics object for each of slots 0x2a to 0x5b." },
+]
+
 
 [[opcode]]
 op = 0x15
@@ -9626,44 +9632,50 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418490"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-surface-clip"
+category = "draw"
+summary = "(surface)(x)(y)(w)(h) - the rectangle that drawing into and out of a surface is cut to."
+details = "It holds until the surface's next create or load, which set it to the whole surface. The plain copy and the fill (ops 0x11 and 0x20) go by it on every surface; the stretched copy and the blends (ops 0xb, 0x1e, 0x1f and 0x34) do too, but for surface 0, which in a window they draw through surface 30, whose rectangle is the whole screen. Native writes the rectangle without a test of the slot. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x15@0x413400 stores (x, y, x + w, y + h) at gfx+0x1174 + slot * 0x24, which the workers' clipping reads." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm", "g-int", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "left"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "top"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "height"
 observed_types = ["imm"]
 access = ["read"]
+
 
 [[opcode]]
 op = 0x16
@@ -9672,26 +9684,32 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418520"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-surface-color-key"
+category = "draw"
+summary = "(surface)(0xRRGGBB) - the colour a copy from a surface leaves out."
+details = "The slot keeps it over a create, a load and a release. A blend (ops 0x1e, 0x1f, 0x34) goes on looking for pure green, the colour every slot starts with. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x16@0x413490 passes both to the graphics object, which stores the colour at gfx+0xe14 + slot * 4 and sets the DirectDraw surface's source key." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "colour"
 observed_types = ["imm"]
 access = ["read"]
+
 
 [[opcode]]
 op = 0x17
@@ -9719,7 +9737,7 @@ abi_source = "kelebek"
 name = "blend-color-rect"
 category = "draw"
 summary = "(source)(destination)(x)(y)(w)(h)(level)(colour) - write the source's rectangle to the same place of the destination, blended with a colour."
-details = "Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure."
+details = "Level 0 gives the source and 16 the colour. Pixels of the key colour, pure green, are copied as they are. On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles instead of refusing, and rounds as its MMX worker does (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -9789,7 +9807,7 @@ abi_source = "kelebek"
 name = "blend-two-surfaces"
 category = "draw"
 summary = "(first)(second)(destination)(ax)(ay)(w)(h)(dx)(dy)(dw)(dh)(level) - blend a rectangle of one surface with a rectangle of another into a third."
-details = "Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure."
+details = "Level 0 gives the first and 16 the second. The first is read at its own rectangle, the second and the destination at the destination's. On a build whose screen is not a surface the port stops at it with a compatibility failure. AGE 3.37C (戦女神2) cuts to the clip rectangles instead of refusing, rounds as its MMX worker does, and blends a first surface that was loaded with an alpha by it (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -10018,7 +10036,7 @@ abi_source = "kelebek"
 name = "reveal-surface-wiped"
 category = "draw"
 summary = "(surface)(interval ms)(divisions)(type) — blocking wipe of a captured surface over the frame: types 0 to 3 wipe from the left, right, top or bottom edge in that many steps, and type 4 is op 0x27's type 0."
-details = "Native's command name is ComEfWp. A type outside 0..4 (signed) traces 「関数：ComEfWp エラー：Typeは0から1の間にしてください」 and does nothing else. With divisions above 0 and no fast-forward the handler begins pattern mode type (pattern_surface_transition_begin), which refuses a division count the screen's width (types 0, 1 and 4) or height (2 and 3) does not divide by with a SetLineFade trace and starts nothing; when it begins, the handler sets run-state 0x10, arms the interval timer and blocks in VM state 9. Otherwise it finishes on the surface at once (screen_transition_finalize: a negative slot fills 0x20 with black). In the shipped draw mode the tick counts the timer's periods: for modes 0 to 3 the surface shows in one rectangle that grows from the edge by the screen's width or height over divisions each period, drawn over the frame that was there, and the reveal is over after divisions periods. Action 4 forces it to its end. 創刻のアテリアル has 15 sites in 10 scripts; the first site of each script passes surface 2 with (1 ms, 64, type 0), (1 ms, 64, type 3) or (30 ms, 16, type 3). Neither Himegari nor Kamidori calls it. 4.15D (戦女神ZERO, read 2026-11-25): op_0x26@0x418c00 has no test of operand 3, the division count: it begins the transition for any count unless skip is on, where 4.24J finishes it at once for a count of 0 or less. No script of 戦女神ZERO uses it, nor 0x27 or 0x28, which do the same."
+details = "Native's command name is ComEfWp. A type outside 0..4 (signed) traces 「関数：ComEfWp エラー：Typeは0から1の間にしてください」 and does nothing else. With divisions above 0 and no fast-forward the handler begins pattern mode type (pattern_surface_transition_begin), which refuses a division count the screen's width (types 0, 1 and 4) or height (2 and 3) does not divide by with a SetLineFade trace and starts nothing; when it begins, the handler sets run-state 0x10, arms the interval timer and blocks in VM state 9. Otherwise it finishes on the surface at once (screen_transition_finalize: a negative slot fills 0x20 with black). In the shipped draw mode the tick counts the timer's periods: for modes 0 to 3 the surface shows in one rectangle that grows from the edge by the screen's width or height over divisions each period, drawn over the frame that was there, and the reveal is over after divisions periods. Action 4 forces it to its end. 創刻のアテリアル has 15 sites in 10 scripts; the first site of each script passes surface 2 with (1 ms, 64, type 0), (1 ms, 64, type 3) or (30 ms, 16, type 3). Neither Himegari nor Kamidori calls it. 4.15D (戦女神ZERO, read 2026-11-25): op_0x26@0x418c00 has no test of operand 3, the division count: it begins the transition for any count unless skip is on, where 4.24J finishes it at once for a count of 0 or less. No script of 戦女神ZERO uses it, nor 0x27 or 0x28, which do the same. AGE 3.37C (戦女神2) reveals the surface over surface 0 itself, and operand 3 is there the pixels a picture adds, not the number of pictures (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "may"
 leaves = ["falls"]
@@ -10110,7 +10128,7 @@ abi_source = "kelebek"
 name = "reveal-surface-staggered-strips"
 category = "draw"
 summary = "(surface)(interval ms)(divisions)(selector) — blocking staggered-strip reveal of a captured surface in one of four vertical/horizontal directions."
-details = "SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements modes 8/9 as staggered equal-width strips revealed from the left/right and modes 10/11 as staggered equal-height strips revealed from the top/bottom. Each strip starts one timer step after its predecessor; completion takes `(divisions - 1 + strip thickness)` timer steps. Selector 4 reaches the worker's invalid-mode error for mode 12 (SetLineFade: タイプが不正です), and a selector outside 0..4 is traced (ComEfBl2) by the handler; either way nothing starts, and the port skips with the trace, as it does for a division count the screen does not divide (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests'). ADV fast-forward or a nonpositive division count publishes the target endpoint immediately. Kamidori has 192 calls across 47 scripts; every call targets surface 2 with 64 divisions, uses a 10 or 15 ms interval, and selects one of modes 8..11. This is proven for SYS4433 only."
+details = "SYS4433 maps selector 0..4 to native pattern modes 8..12. The worker implements modes 8/9 as staggered equal-width strips revealed from the left/right and modes 10/11 as staggered equal-height strips revealed from the top/bottom. Each strip starts one timer step after its predecessor; completion takes `(divisions - 1 + strip thickness)` timer steps. Selector 4 reaches the worker's invalid-mode error for mode 12 (SetLineFade: タイプが不正です), and a selector outside 0..4 is traced (ComEfBl2) by the handler; either way nothing starts, and the port skips with the trace, as it does for a division count the screen does not divide (2026-11-17; docs/engine-re.md, 'The 28 ops' native tests'). ADV fast-forward or a nonpositive division count publishes the target endpoint immediately. Kamidori has 192 calls across 47 scripts; every call targets surface 2 with 64 divisions, uses a 10 or 15 ms interval, and selects one of modes 8..11. This is proven for SYS4433 only. AGE 3.37C (戦女神2) reveals the surface over surface 0 itself, in operand 3 strips, each a pixel wider with each picture (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "may"
 leaves = ["falls"]
@@ -10422,7 +10440,7 @@ abi_source = "kelebek+decode-validated"
 name = "scale-copy-surface-rect"
 category = "draw"
 summary = "(source_surface)(destination_surface)(source_x)(source_y)(source_width)(source_height)(destination_x)(destination_y)(destination_width)(destination_height) — clip and scale a source surface rectangle into an independently sized destination rectangle."
-details = "Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The portable host implements that observed shrink contract with an area-weighted RGBA sampler; equal-sized rectangles continue through the established exact-copy path."
+details = "Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The portable host implements that observed shrink contract with an area-weighted RGBA sampler; equal-sized rectangles continue through the established exact-copy path. AGE 3.37C (戦女神2) cuts nothing, refuses a rectangle that crosses an edge with the trace GrtoAL, and averages sixteen samples a pixel (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -10502,50 +10520,56 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419900"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "gray-surface-rect"
+category = "draw"
+summary = "(source)(destination)(x)(y)(w)(h) - copies a rectangle in grey, at the same place."
+details = "A pixel's grey is the length of its colour over the square root of three, rounded down, so white gives 254. A pixel of pure green is copied. A rectangle that crosses either surface's edge is refused with the trace GrtoM. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x33@0x414820 calls the graphics object's +0x4c, 0x451680, and through it 0x42e5e0, whose table of 3 * 255 * 255 + 1 greys 0x431280 fills." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "left"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "top"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "height"
 observed_types = ["imm"]
 access = ["read"]
+
 
 [[opcode]]
 op = 0x34
@@ -10554,86 +10578,92 @@ argc = 12
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004199C0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "add-surfaces"
+category = "draw"
+summary = "(first)(second)(destination)(sx)(sy)(sw)(sh)(dx)(dy)(dw)(dh)(level) - adds sixteenths of the first surface's colour to the second's, into the destination."
+details = "The second is read at the destination's place. A channel stops at 255. A pixel of pure green in the first adds nothing. The three rectangles are cut together to the surfaces' clip rectangles. A level outside 0 to 16 draws nothing. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x34@0x4148e0 passes operand 12 times 16 to the graphics object's +0x3c, 0x4516f0, and through it to 0x434040; its worker at 32 bits is 0x42f5d0." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "first source surface"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "second source surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "first source left"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "first source top"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "first source width"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "first source height"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "destination left"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "destination top"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "destination width"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "destination height"
 observed_types = ["imm", "l-int", "l-ptr"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 12
-role = ""
+role = "level, in sixteenths"
 observed_types = ["imm", "l-int"]
 access = ["read"]
+
 
 [[opcode]]
 op = 0x35
@@ -10645,7 +10675,7 @@ abi_source = "kelebek+decode-validated"
 name = "mosaic-copy-surface-rect"
 category = "draw"
 summary = "(source_surface)(destination_surface)(source_x)(source_y)(source_width)(source_height)(destination_x)(destination_y)(destination_width)(destination_height)(dot) - native MosaicTexture: each dot x dot block of the destination rectangle takes the source pixel at the block's top-left corner, counted from the source rectangle's origin and over the destination rectangle's size; a render-target source gives opaque pixels."
-details = "The destination's record reads created first, whatever follows. A missing surface, the same surface twice, a dot of 0 or a rectangle outside its surface traces 関数：MosaicTexture エラー：... and copies nothing; the port reports the trace as a warning. The source rectangle's extent is only tested: the reads walk the destination's, so a larger destination reads past the source rectangle, and past its surface where the port halts. A negative dot indexes native's line buffer below 0 once the destination is wider than it, where the port halts too. A render-target destination is read back and written back whole, so its pixels outside the rectangle stay (docs/engine-re.md, Op 0x35, the mosaic copy)."
+details = "The destination's record reads created first, whatever follows. A missing surface, the same surface twice, a dot of 0 or a rectangle outside its surface traces 関数：MosaicTexture エラー：... and copies nothing; the port reports the trace as a warning. The source rectangle's extent is only tested: the reads walk the destination's, so a larger destination reads past the source rectangle, and past its surface where the port halts. A negative dot indexes native's line buffer below 0 once the destination is wider than it, where the port halts too. A render-target destination is read back and written back whole, so its pixels outside the rectangle stay (docs/engine-re.md, Op 0x35, the mosaic copy). AGE 3.37C (戦女神2) does the same between its picture surfaces, with the trace GrtoMZ (docs/engine-re.md, \"AGE 3.37C\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]

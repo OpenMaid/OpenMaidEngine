@@ -8,14 +8,18 @@ namespace Ome.Engine.Sys4;
 public enum PictureMirror { None, LeftToRight, TopToBottom }
 
 /// <summary>
-/// The pixel work of AGE 0.87D's picture surfaces, on opaque images (docs/engine-re.md, "ARCGameEngine 0.87D"): the
-/// copies DirectDraw makes, a fill, and the two table blends. Every pixel stays at alpha 255, so a pixel is compared and
-/// moved whole. The caller has checked the rectangles: each lies inside its image.
+/// The pixel work of the SYS3 builds' picture surfaces, on opaque images (docs/engine-re.md, "ARCGameEngine 0.87D" and
+/// "AGE 3.37C"): the copies DirectDraw makes, a fill, and the blends of 0.87D, which are here, and of 3.37C
+/// (PictureSurfaceOps.Mmx.cs). Every pixel stays at alpha 255, so a pixel is compared and moved whole. The caller has
+/// checked the rectangles: each lies inside its image.
 /// </summary>
-public static class PictureSurfaceOps
+public static partial class PictureSurfaceOps
 {
-    /// <summary>The blends' levels: 0 to 16.</summary>
-    public const int FullLevel = 16;
+    /// <summary>The blends' whole level. The scripts give sixteenths of it.</summary>
+    public const int FullLevel = 256;
+
+    /// <summary>The key colour a surface has until a script sets another: pure green.</summary>
+    public const int DefaultKey = 0x00ff00;
 
     // A pixel as the images hold it, whatever the machine's byte order.
     private static uint Pixel(byte red, byte green, byte blue)
@@ -24,16 +28,19 @@ public static class PictureSurfaceOps
         return MemoryMarshal.Read<uint>(bytes);
     }
 
-    /// <summary>The key colour of every surface, pure green.</summary>
-    private static readonly uint KeyPixel = Pixel(0, 255, 0);
+    private static uint Pixel(int rgb) => Pixel((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+
+    private static readonly uint KeyPixel = Pixel(DefaultKey);
 
     private static ReadOnlySpan<uint> Read(RgbaImage image) => MemoryMarshal.Cast<byte, uint>(image.Pixels);
     private static Span<uint> Write(RgbaImage image) => MemoryMarshal.Cast<byte, uint>(image.Pixels.AsSpan());
 
-    /// <summary>Copies a rectangle, all of it or without the key colour's pixels. The two images differ.</summary>
+    /// <summary>Copies a rectangle, all of it or without the pixels of the source's key colour. The two images
+    /// differ.</summary>
     public static void Copy(RgbaImage source, RgbaImage destination, int sourceX, int sourceY, int width, int height,
-                            int destinationX, int destinationY, bool opaque)
+                            int destinationX, int destinationY, bool opaque, int keyRgb = DefaultKey)
     {
+        uint key = Pixel(keyRgb);
         ReadOnlySpan<uint> from = Read(source);
         Span<uint> to = Write(destination);
         for (int row = 0; row < height; row++)
@@ -46,7 +53,7 @@ public static class PictureSurfaceOps
                 continue;
             }
             for (int column = 0; column < width; column++)
-                if (line[column] != KeyPixel) target[column] = line[column];
+                if (line[column] != key) target[column] = line[column];
         }
     }
 
@@ -55,8 +62,9 @@ public static class PictureSurfaceOps
     /// <see cref="Vertical"/> and <see cref="Mirrored"/>. The two images differ.</summary>
     public static void Stretch(RgbaImage source, RgbaImage destination, int sourceX, int sourceY, int sourceWidth,
                                int sourceHeight, int destinationX, int destinationY, int width, int height, bool opaque,
-                               PictureMirror mirror)
+                               PictureMirror mirror, int keyRgb = DefaultKey)
     {
+        uint key = Pixel(keyRgb);
         ReadOnlySpan<uint> from = Read(source);
         Span<uint> to = Write(destination);
         var columns = new int[width];
@@ -80,7 +88,7 @@ public static class PictureSurfaceOps
             for (int column = 0; column < width; column++)
             {
                 uint pixel = line[columns[column]];
-                if (opaque || pixel != KeyPixel) target[column] = pixel;
+                if (opaque || pixel != key) target[column] = pixel;
             }
         }
     }
@@ -107,15 +115,16 @@ public static class PictureSurfaceOps
     /// <summary>Fills a rectangle with 0xRRGGBB.</summary>
     public static void Fill(RgbaImage destination, int x, int y, int width, int height, int rgb)
     {
-        uint pixel = Pixel((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+        uint pixel = Pixel(rgb);
         Span<uint> to = Write(destination);
         for (int row = 0; row < height; row++) to.Slice((y + row) * destination.Width + x, width).Fill(pixel);
     }
 
     /// <summary>
-    /// Native's blend table (0x416df0): what a channel's value gives at each level. A level up to 8 is the value times
-    /// the level over 16, rounded down, and a level past 8 is what the level that completes it leaves of the value, so
-    /// two levels that make 16 add up to the value, but for the two eights, which lose an odd value's half.
+    /// Native's blend table (0.87D's 0x416df0 has a row for each sixteenth, 3.37C's 0x430fe0 one for each of the 257
+    /// levels, and the shared rows are alike): what a channel's value gives at each level. A level up to the half is the
+    /// value times the level, rounded down, and one past it is what the level that completes it leaves of the value, so
+    /// two levels that make the whole add up to the value, but for the two halves, which lose an odd value's half.
     /// </summary>
     private static readonly byte[] Levels = BuildLevels();
 
@@ -133,8 +142,8 @@ public static class PictureSurfaceOps
     /// <summary>One level's part of a channel.</summary>
     public static byte Share(int level, byte value) => Levels[level * 256 + value];
 
-    /// <summary>Blends a colour over a rectangle: <paramref name="level"/> sixteenths of 0xRRGGBB and the rest of the
-    /// source (0x417130). A pixel of the key colour is copied as it is. The source may be the destination, at the same
+    /// <summary>AGE 0.87D's blend of a colour over a rectangle (0x417130): <paramref name="level"/> of 0xRRGGBB and the
+    /// rest of the source. A pixel of the key colour is copied as it is. The source may be the destination, at the same
     /// place.</summary>
     public static void BlendColour(RgbaImage source, RgbaImage destination, int x, int y, int width, int height,
                                    int destinationX, int destinationY, int level, int rgb)
@@ -160,7 +169,7 @@ public static class PictureSurfaceOps
         }
     }
 
-    /// <summary>Blends two images into a third (0x417880): <paramref name="level"/> sixteenths of
+    /// <summary>AGE 0.87D's blend of two images into a third (0x417880): <paramref name="level"/> of
     /// <paramref name="second"/>, read at the destination's place, and the rest of <paramref name="first"/>. Where the
     /// first's pixel is the key colour, the second's shows alone. Any two may be one image.</summary>
     public static void BlendTwo(RgbaImage first, RgbaImage second, RgbaImage destination, int firstX, int firstY,

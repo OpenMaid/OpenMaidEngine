@@ -113,7 +113,8 @@ public class SceneReloadTests
             // pictures copied into them, kinds and a render target's snapshot (op 0x9 releases them only under
             // set:AutoFreeTex).
             "_images", "_surfaceImages", "_writableSurfaceImages", "_surfaceColorKeys", "_surfaceResources",
-            "_surfaceCopySources", "_slotDims", "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
+            "_surfaceCopySources", "_pictureClips", "_pictureKeys", "_pictureAlphas",
+            "_slotDims", "_renderTargetSnapshots", "_alphaRenderTargets", "_opaqueRenderTargets",
             // What the decoded image cache's misses cost since the process began, for the memory step.
             "_imageDecodes",
             // AGE 4.60B's Live2D models and motions as read, by file: a file never changes in a run; and AGE 4.85Q's

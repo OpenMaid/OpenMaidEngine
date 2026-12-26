@@ -25,7 +25,7 @@ public class Age087DPictureSurfaceTests
 
     private static Graphics Screen(ResourceMap? resources = null, FrameClock? clock = null)
         => new(resources ?? HeadlessNativesTests.EmptyResources(), clock ?? new FrameClock(),
-               new Sys4LogicalCanvas(Width, Height), screenIsSurface: true);
+               new Sys4LogicalCanvas(Width, Height), pictures: EngineBuilds.Age087D.Rules.Gfx.Pictures);
 
     private static (VirtualMachine Vm, RecordingWaits Host) Run(Graphics graphics, params (int, Operand[])[] ops)
     {
@@ -187,19 +187,21 @@ public class Age087DPictureSurfaceTests
         Assert.False(graphics.HoldsPictureSurface(4));
     }
 
-    /// <summary>The blend table (0x416df0): two levels that make 16 add up to the value, but for the two eights, which
-    /// lose an odd value's half.</summary>
+    /// <summary>The blend table (0x416df0): two levels that make the whole add up to the value, but for the two halves,
+    /// which lose an odd value's half.</summary>
     [Fact]
     public void TheBlendLevelsAreSixteenths()
     {
-        Assert.Equal((0, 255), (PictureSurfaceOps.Share(0, 255), PictureSurfaceOps.Share(16, 255)));
-        Assert.Equal((15, 240), (PictureSurfaceOps.Share(1, 255), PictureSurfaceOps.Share(15, 255)));
-        Assert.Equal(127, PictureSurfaceOps.Share(8, 255));
+        Assert.Equal((0, 255), (Sixteenths(0, 255), Sixteenths(16, 255)));
+        Assert.Equal((15, 240), (Sixteenths(1, 255), Sixteenths(15, 255)));
+        Assert.Equal(127, Sixteenths(8, 255));
         for (int level = 0; level <= 16; level++)
             for (int value = 0; value < 256; value++)
                 Assert.Equal(level == 8 ? value & ~1 : value,
-                             PictureSurfaceOps.Share(level, (byte)value) + PictureSurfaceOps.Share(16 - level, (byte)value));
+                             Sixteenths(level, (byte)value) + Sixteenths(16 - level, (byte)value));
     }
+
+    private static int Sixteenths(int level, byte value) => PictureSurfaceOps.Share(level * 16, value);
 
     [Fact]
     public void ABlendMixesAColourOrASecondSurfaceByItsLevel()
@@ -236,7 +238,7 @@ public class Age087DPictureSurfaceTests
             FromBlack => PictureTransitionKind.FromBlack, ToBlack => PictureTransitionKind.ToBlack,
             FromWhite => PictureTransitionKind.FromWhite, _ => PictureTransitionKind.ToWhite,
         };
-        graphics.BeginPictureTransition(kind, 5, 5, 0);
+        graphics.BeginPictureTransition(kind, 5, 5, 0, 20);
         Assert.Equal(fadeIn ? colour : Picture, At(graphics, 0, 0, 0));
         var shown = new List<int>();
         bool more;
@@ -247,8 +249,8 @@ public class Age087DPictureSurfaceTests
         } while (more);
         Assert.Equal(16, shown.Count);
         int Mixed(int level) => Enumerable.Range(0, 3).Aggregate(0, (rgb, channel) => rgb << 8
-            | PictureSurfaceOps.Share(16 - level, (byte)(Picture >> 16 - channel * 8))
-            + PictureSurfaceOps.Share(level, (byte)(colour >> 16 - channel * 8)));
+            | Sixteenths(16 - level, (byte)(Picture >> 16 - channel * 8))
+            + Sixteenths(level, (byte)(colour >> 16 - channel * 8)));
         Assert.Equal(Enumerable.Range(0, 16).Select(step => Mixed(fadeIn ? 15 - step : step + 1)), shown);
         Assert.Equal(fadeIn ? Picture : colour, shown[^1]);
         Assert.Equal(shown[^1], At(graphics, 1, 0, 0));
@@ -266,7 +268,7 @@ public class Age087DPictureSurfaceTests
         Graphics graphics = Screen();
         Run(graphics, Op(Create, 5, Width, Height, 0), Op(Fill, 5, 0, 0, Width, Height, 0x101010),
             Op(Create, 6, Width, Height, 0), Op(Fill, 6, 0, 0, Width, Height, 0x909090));
-        graphics.BeginPictureTransition(PictureTransitionKind.Crossfade, 5, 6, 0);
+        graphics.BeginPictureTransition(PictureTransitionKind.Crossfade, 5, 6, 0, 20);
         Assert.Equal(0x101010, At(graphics, 0, 0, 0));
         Assert.True(graphics.StepPictureTransition(3));        // level 1 and three more
         Assert.Equal(0x303030, At(graphics, 0, 0, 0));
@@ -282,7 +284,7 @@ public class Age087DPictureSurfaceTests
     public void AShakeMovesTheScreenOverBlackAndEndsWhereItBegan()
     {
         var graphics = new Graphics(HeadlessNativesTests.EmptyResources(), new FrameClock(), new Sys4LogicalCanvas(40, 40),
-                                    screenIsSurface: true);
+                                    pictures: EngineBuilds.Age087D.Rules.Gfx.Pictures);
         graphics.CreatePictureSurface(5, 40, 40);
         graphics.FillPictureRect(5, 0, 0, 40, 40, Red);
         (int X, int Y) Offset()
@@ -300,7 +302,7 @@ public class Age087DPictureSurfaceTests
                      (2, new[] { (14, 14), (10, 10), (5, 5), (0, 0) }),
                  })
         {
-            graphics.BeginPictureTransition(PictureTransitionKind.ShakeVertical + kind, 5, 5, 3);
+            graphics.BeginPictureTransition(PictureTransitionKind.ShakeVertical + kind, 5, 5, 3, 20);
             Assert.Equal((0, 0), Offset());
             var seen = new List<(int, int)>();
             bool more;
