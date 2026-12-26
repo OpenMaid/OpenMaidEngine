@@ -970,8 +970,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     names and 7 record tables, and there are the script index and notes for 51 scripts
     (`vm-map/scripts-maidinbunny.toml`). The level stays unset, because M2 comes after M1 (below). Nothing is declared for the project's site:
     the names of items and places are pictures, and no table of the game holds a text.
-  - **Mods need a design first.** The assembler writes a header with three tables and a SYS3 script has two, and no append
-    catalog of SYS3 is known, so a package has nothing to be linked into (the spec's §9). Whether and how is the user's.
+  - **Mods need a design first.** The assembler writes a header with three tables and this game's scripts have two, and AGE
+    0.87D mounts no append catalog, so a package has nothing to be linked into (the spec's §9). Whether and how is the
+    user's. What is known and the open questions are in `superpowers/specs/2026-12-26-sys3-mods-notes.md`, to be taken up
+    again when bg2 runs too.
+  - **The port mounts no SYS3 append catalog.** 幻燐の姫将軍2 (`games/pg2`, AGE 3.09H) ships `APPEND.AAI` with the magic
+    `S3AC309 `, in SYS4's layout, and `SysGeneration.Sys3.AppendMagic` is null. Done means the magic is the generation's,
+    whether appends are mounted is the engine build's (0.87D has no code for it), and the intake lists pg2's append.
   - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog
     removes them, so the port draws them grayed for a catalog that keeps them. bg2's may.
   - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)
