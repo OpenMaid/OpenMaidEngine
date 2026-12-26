@@ -97,8 +97,12 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         めいどいんばに～").
 │   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
 │   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
-│   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), a second SYS3 install to check the
-│   │                                         file readers against, and meant to be the next SYS3 game.
+│   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), the second SYS3 game, the `bg2`
+│   │                                         profile's install (backlog "Onboard 戦女神2"). 87 .BIN files (loose
+│   │                                         scripts and the engine's own) and five .AGF files sit in its root,
+│   │                                         beside `DATA1.ALF` to `DATA4.ALF`, an image of its disc
+│   │                                         (`MEGAMI2.ISO`), `SYS3REG.INI` and `SAVE/`, which AGE writes here.
+│   │                                         Its `AGE.EXE` is packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

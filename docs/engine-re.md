@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Fourteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Fifteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -198,6 +198,10 @@ revision changes; a sweep then checks the rows that matter. Fourteen builds have
 | `fuukan` | 封緘のグラセスタ, being added | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
 | `tenmei` | 天冥のコンキスタ, being added | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
 | `labyrinth` | 天結いラビリンスマイスター, being added | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
+| `bg2` | 戦女神2 (SYS3), being added | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
+
+0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
+("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C".
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -4769,6 +4773,32 @@ the change that makes it. "Read" means the original's side is from its code alon
 | Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
 | A repeated callback (ops `0xcc` to `0xcf`) that another script registered (milestones 3 and 6) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
 | A global pointer that no script has set (step 8) | Reads address 0 and ends with an access violation. Its 25 pointers (`ctx+0xac0`) lie apart from the integers and start empty. Seen by starting S_010 and S_010B without the scenes before them (FIELDEVL and FIELDEVR `@0xba`) | Reads the integer cell of the same number, SYS4's rule, where the two banks overlap | One rule for every game, and going on is better than a crash. The scenes set their pointers when they are reached in play |
+
+## AGE 3.37C: 戦女神2, the second SYS3 engine read (2026-12-26)
+
+`games/bg2/AGE.EXE` is AGE 3.37C (version resource; 402,944 bytes, SHA-256
+`49fb2c00147d215ef57bd0b9f3480f8e7adc2717845f10526b96fd8cdc181e1e`). It is packed, by the packer of the SYS4 builds. It
+was dumped from a scratch copy with `dump_engine.py --spawn` on 2026-12-26; the install checked unchanged afterwards. The
+module is based at `0x400000` and spans 790,528 bytes (`build/games/bg2/engine-dump/`). `SYS3AB.BIN` beside it is a
+44-byte `S3AB` header and the same executable with every byte inverted.
+
+**It stands next to 4.15D, not to 0.87D.** The constructor `0x40eba0` fills 512 slots at `ctx+0x62694` with the default
+handler `0x411530` and stores 303 handlers, `0x1` to `0x1d8`. 4.15D has every one of them. What 4.15D has and this build
+lacks is op `0x1d9` and the retained objects, `0x1f4` to `0x2c4`: a script here draws into surfaces, through DirectDraw,
+as in 0.87D. Its text, input, sound, save slots and coroutines are SYS4's. Every accessor aligned unanimously, against
+bg0 and against himegari.
+
+**The image** is `/bg2/3.37C/range_00400000.bin`. `ghidra_port_names.py` carried 418 names and plates over from
+`/bg0/4.15D`, and 92 more handlers are named from 0.87D's image and the registry. The import table at `0x479000` is
+labelled (`imp_<dll>_<name>`, 197 slots). At 163 calls into the packer's stubs the junk byte after the call is blanked,
+with a comment, so the code after them reads. Which API each of those calls is stays open.
+
+**Files.** It looks for `SYS3INI.BIN`, `SYS3REG.INI` (its settings, beside the program), `SAVE\SAVE%2.2d.DAT`,
+`SAVE\SAVE.DAT` and `SAVE\RT.DAT` (its saves, beside the program too), `AGERC.DLL` and `AGEHELP.DLL`. The strings `*.AAI`
+(`0x480db0`) and `S3AC` (`0x479384`) say that it mounts append catalogs; the game ships none.
+
+**Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor
+fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

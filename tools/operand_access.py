@@ -466,6 +466,24 @@ _MAIDINBUNNY_ACCESSORS = {
     0x40C810: Accessor("read", 1, "vm_pointer_operand_format_address"),
 }
 
+# 戦女神2's 3.37C (SYS3), from --align-accessors against bg0, and the same against himegari, every alignment unanimous
+# (2026-12-26). vm_operand_lvalue, which only ops 0x1a2 and 0x1a3 call, is not aligned: 0x411020 stands between its
+# neighbours as in 4.15D and is 4.15D's 0x414460 but for two instructions.
+_BG2_ACCESSORS = {
+    0x412B30: Accessor("read", 1, "vm_operand_fetch"),
+    0x412550: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x41CEF0: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4127F0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x411180: Accessor("write", 1, "vm_operand_write"),
+    0x41D220: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x411430: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x411350: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x410E80: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x4110C0: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x410FB0: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x411020: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -542,6 +560,11 @@ ENGINES: dict[str, EngineFacts] = {
                                no_return=(0x424A3F,), switches=True,
                                inline_statics={0x436EA0: 0x407A50, 0x436E94: 0x4089E0, 0x436E90: 0x40B2A0,
                                                0x436E8C: 0x40B3F0}),
+    # 戦女神2, AGE 3.37C (SYS3; the re-release's engine of 2007), dumped 2026-12-26. The ctx constructor at 0x40eba0 fills
+    # 512 dwords at ctx+0x62694 with the default handler 0x411530 (mov ecx, 0x200; rep stosd at 0x40f29b), then stores
+    # 303 handlers, 0x1 to 0x1d8, as SYS4's do. The C runtime starts at the operator new thunk 0x4685e0 (operator new
+    # 0x4685e5, its loop over malloc and _callnewh).
+    "bg2": EngineFacts(0x40EBA0, 0x62694, _BG2_ACCESSORS, runtime_start=0x4685E0, version="3.37C", table_slots=0x200),
 }
 
 
@@ -800,7 +823,7 @@ def dispatch_table(image: Image, facts: EngineFacts) -> dict[int, int]:
         if dst.type != x86.X86_OP_MEM or src.type != x86.X86_OP_IMM:
             continue
         offset = dst.mem.disp - facts.table_offset
-        if 0 <= offset < TABLE_SLOTS * 4 and offset % 4 == 0 and image.contains(src.imm):
+        if 0 <= offset < facts.table_slots * 4 and offset % 4 == 0 and image.contains(src.imm):
             table[offset // 4] = image.resolve(src.imm)
     default = image.resolve(default) if default is not None else None
     return {op: handler for op, handler in table.items() if handler != default}
