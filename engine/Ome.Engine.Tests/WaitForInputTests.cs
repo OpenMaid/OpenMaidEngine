@@ -110,7 +110,7 @@ public class WaitForInputTests
         InputAndWaits waits = natives.Waits;
 
         Task engine = Task.Run(() => waits.RunEngine(() => vm.Run()));
-        Assert.True(SpinWait.SpinUntil(() => waits.IsWaiting, System.TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => waits.IsWaiting, VmRunThread.HangGuard));
         if (key)
             waits.Key(0x0d, pressed: true);
         else
@@ -118,7 +118,7 @@ public class WaitForInputTests
             waits.MouseButton(0, pressed: true, 10, 20);
             waits.MouseButton(0, pressed: false, 10, 20);
         }
-        bool ended = engine.Wait(System.TimeSpan.FromSeconds(5));
+        bool ended = engine.Wait(VmRunThread.HangGuard);
         if (!ended) waits.SignalInput();   // so that the engine thread ends with the test
         Assert.True(ended, "the click did not end the wait");
         Assert.Equal("exit", vm.HaltReason);

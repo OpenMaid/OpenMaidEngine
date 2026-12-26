@@ -376,19 +376,19 @@ public class Age337CPictureSurfaceTests
         for (int frame = 0; frame < 10; frame++) Frame(0.030);
         Assert.False(fade.Wait(100));
         Frame(0.030);
-        Assert.True(fade.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(fade.Wait(VmRunThread.HangGuard));
 
         // A click takes 2^28 intervals off a fade of single levels, which is more than are left. Sixteen levels times as
         // many are nothing in 32 bits, so there it brings the next picture and no more.
         fade = Begin(160);
         waits.TryPollEffectTriggers(1 << InputBindings.AdvanceAction, effectSkipOnClick: true);
-        Assert.True(fade.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(fade.Wait(VmRunThread.HangGuard));
         Assert.Equal(Red, At(graphics, 0, 0, 0));
         fade = Begin(20);
         waits.TryPollEffectTriggers(1 << InputBindings.AdvanceAction, effectSkipOnClick: true);
         Assert.False(fade.Wait(100));
         waits.Stop();
-        Assert.True(fade.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(fade.Wait(VmRunThread.HangGuard));
         Assert.True(graphics.StepPictureTransition(0));
         Assert.Equal(0x100000, At(graphics, 0, 0, 0));                 // the second picture, at level 239
 
@@ -396,7 +396,7 @@ public class Age337CPictureSurfaceTests
         {
             interval = graphics.BeginPictureTransition(PictureTransitionKind.FromBlack, 5, 5, 0, interval);
             Task run = Task.Run(() => waits.WaitForPictureTransition(interval));
-            Assert.True(SpinWait.SpinUntil(() => waits.IsTransitionWaiting, TimeSpan.FromSeconds(5)));
+            Assert.True(SpinWait.SpinUntil(() => waits.IsTransitionWaiting, VmRunThread.HangGuard));
             return run;
         }
 
@@ -428,15 +428,15 @@ public class Age337CPictureSurfaceTests
                 waits.WaitForPictureTransition(
                     graphics.BeginPictureTransition(PictureTransitionKind.FromBlack, 5, 5, 0, 20));
         }));
-        Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(started.Wait(VmRunThread.HangGuard));
         var time = System.Diagnostics.Stopwatch.StartNew();
-        while (!Volatile.Read(ref halfway) && time.Elapsed < TimeSpan.FromSeconds(5))
+        while (!Volatile.Read(ref halfway) && time.Elapsed < VmRunThread.HangGuard)
             waits.RunFrameTurn(null, null, () =>
             {
                 if (At(graphics, 0, 0, 0) is not (0 or Red)) Volatile.Write(ref halfway, true);
             }, 10, out _);
         Volatile.Write(ref over, true);
-        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(engine.Wait(VmRunThread.HangGuard));
         Assert.True(halfway);
     }
 
