@@ -5,8 +5,8 @@ namespace Ome.Engine.Vm;
 
 public sealed partial class VirtualMachine
 {
-    private readonly record struct TimedCallback(long DeadlineMs, int PrimaryOffset, int CatchUpOffset);
-
+    // Of two entries with one deadline the lower priority runs first. Op 0xd4 gives 100 (0x41e5e0).
+    private readonly record struct TimedCallback(int DeadlineMs, int Priority, int PrimaryOffset, int CatchUpOffset);
 
     private void ResetTimedCallbackSequence()
     {
@@ -210,20 +210,35 @@ public sealed partial class VirtualMachine
     private StepResult OpAppendRelativeTimedCallbacks(Instruction ins, int pc)
     {
         var a = ins.Args;
-        long intervalMs = Read(a[0]);
-        int count = System.Math.Max(0, unchecked((int)Read(a[1])));
-        if (count > MaxScriptRunLength - _scene.TimedCallbacks.Count)
+        return AppendTimedCallbacks(-1, Read(a[0]), Read(a[1]), priority: 100, Read(a[2]), Read(a[3]));
+    }
+
+    // 0xd6 (op_0xd6_append_timed_callbacks, 3.37C 0x41e700): (start ms or below 0, interval ms, count, priority, on-time
+    // PC, catch-up PC). The first entry of a start stands at it, whatever was added before; without a start each entry
+    // stands an interval after the last one, as op 0xd4's do.
+    private StepResult OpAppendTimedCallbacks(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        return AppendTimedCallbacks(Read(a[0]), Read(a[1]), Read(a[2]), Read(a[3]), Read(a[4]), Read(a[5]));
+    }
+
+    private StepResult AppendTimedCallbacks(long startMs, long intervalMs, long count, long priority, long primaryOffset,
+                                            long catchUpOffset)
+    {
+        List<TimedCallback> entries = _scene.TimedCallbacks;
+        int entryCount = System.Math.Max(0, unchecked((int)count));
+        if (entryCount > MaxScriptRunLength - entries.Count)
         {
-            HaltReason ??= $"timed-callback-count-too-large:{count}";
+            HaltReason ??= $"timed-callback-count-too-large:{entryCount}";
             return StepResult.Halt;
         }
-        int primaryOffset = unchecked((int)Read(a[2]));
-        int catchUpOffset = unchecked((int)Read(a[3]));
-        long deadlineMs = _scene.TimedCallbacks.Count == 0 ? 0 : _scene.TimedCallbacks[^1].DeadlineMs;
-        for (int i = 0; i < count; i++)
+        int start = unchecked((int)startMs);
+        for (int i = 0; i < entryCount; i++)
         {
-            deadlineMs += intervalMs;
-            _scene.TimedCallbacks.Add(new TimedCallback(deadlineMs, primaryOffset, catchUpOffset));
+            long deadline = start >= 0 ? start + i * intervalMs
+                : (entries.Count == 0 ? 0 : entries[^1].DeadlineMs) + intervalMs;
+            entries.Add(new TimedCallback(unchecked((int)deadline), unchecked((int)priority),
+                                          unchecked((int)primaryOffset), unchecked((int)catchUpOffset)));
         }
         return StepResult.Next;
     }
@@ -257,6 +272,8 @@ public sealed partial class VirtualMachine
             _scene.TimedCallbackAbortOffset = unchecked((int)Read(a[0]));
             _scene.TimedCallbackGuard = _cur.Script;
             _scene.TimedCallbacksUnderWay = true;
+            NativeSort.Sort(_scene.TimedCallbacks, static (one, other) => one.DeadlineMs < other.DeadlineMs
+                || one.DeadlineMs == other.DeadlineMs && one.Priority < other.Priority);
         }
         // Native op 0xd5 stops at last_index rather than count. The final entry is a
         // look-ahead sentinel: it supplies the next deadline for the preceding event but

@@ -217,6 +217,63 @@ public class TimedCallbackOpsTests
         Assert.Equal(0, vm.Globals.GetValueOrDefault(0x102));
     }
 
+    // ---- op 0xd6 (AGE 3.37C) ----
+
+    /// <summary>A sequence of these appends, each an op 0xd6 or, with four operands, an op 0xd4: the callbacks in the
+    /// order they ran, a letter each, and the waits between them. A callback operand is a letter's number, or -1.</summary>
+    private static (string Ran, long[] Waits) RunSequence(params int[][] appends)
+    {
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288");
+        const int CallbackLength = 7 + 7 + 1, Letters = 3;
+        int callbacks = 1 + appends.Sum(operands => 1 + 2 * operands.Length) + 3 + 1;
+        var code = new List<(int, Operand[])> { (0xd3, []) };
+        foreach (int[] operands in appends)
+            code.Add((operands.Length == 6 ? 0xd6 : 0xd4, operands.Select((value, i) => I(
+                i >= operands.Length - 2 && value >= 0 ? callbacks + value * CallbackLength : value)).ToArray()));
+        code.Add((0xd5, [I(-1)]));
+        code.Add((0x2, []));
+        for (int letter = 0; letter < Letters; letter++)
+            code.AddRange([(0x52, [G(0x100), G(0x100), I(10)]), (0x50, [G(0x100), G(0x100), I(letter + 1)]), (0x5, [])]);
+        var host = new ClockHost();
+        var vm = new VirtualMachine(ScriptAssembler.Assemble(table, "TIMED", code, []), table, host,
+                                    build: EngineBuilds.Age337C);
+        vm.Run();
+        Assert.Equal("exit", vm.HaltReason);
+        string ran = vm.Globals.GetValueOrDefault(0x100).ToString();
+        return (string.Concat(ran.Where(digit => digit != '0').Select(digit => (char)('a' + digit - '1'))),
+                host.TimedCallbackWaitDurations.ToArray());
+    }
+
+    [Fact]
+    public void RunsOfCallbacksWithStartsOfTheirOwnAreLaidOverEachOther()
+    {
+        // a at 5, 25 and 45; b at 15 and 30, added after it; the last entry in time, a's, only closes the sequence.
+        (string ran, long[] waits) = RunSequence([5, 20, 3, 0, 0, 0], [15, 15, 2, 0, 1, 1]);
+        Assert.Equal("abab", ran);
+        Assert.Equal([5, 10, 10, 5], waits);
+    }
+
+    [Fact]
+    public void WithoutAStartACallbackFollowsTheLastOneAdded()
+    {
+        // As LOGO chains its parts: a at 0 and 10, b at 15, a pause to 30 that calls nothing, c at 40.
+        (string ran, long[] waits) = RunSequence([0, 10, 2, 100, 0, 0], [-1, 5, 1, 100, 1, 1], [-1, 15, 1, 100, -1, -1],
+                                                 [-1, 10, 2, 100, 2, 2]);
+        Assert.Equal("aabc", ran);
+        Assert.Equal([10, 5, 15, 10], waits);
+        // Without anything before it, it stands an interval after the start, as op 0xd4's first does.
+        Assert.Equal([7], RunSequence([-1, 7, 2, 0, 0, 0]).Waits);
+    }
+
+    [Fact]
+    public void OfTwoCallbacksAtOneTimeTheLowerPriorityRunsFirst()
+    {
+        Assert.Equal("ba", RunSequence([10, 0, 1, 100, 0, 0], [10, 0, 1, 0, 1, 1], [20, 0, 1, 0, 2, 2]).Ran);
+        // Op 0xd4's have priority 100, and equal ones run as they were added.
+        Assert.Equal("cba", RunSequence([10, 1, 1, 0], [10, 0, 1, 100, 0, 0], [10, 0, 1, 99, 2, 2],
+                                        [20, 0, 1, 0, 2, 2]).Ran);
+    }
+
     /// <summary>VirtualMachine.MaxScriptRunLength (internal to Ome.Engine): the most entries the schedule holds.</summary>
     private const int MaxScriptRunLength = 1 << 20;
 

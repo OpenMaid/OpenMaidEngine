@@ -492,6 +492,7 @@ public sealed partial class VirtualMachine
             ["get-monotonic-time-ms"] = static (vm, ins, pc) => vm.OpGetMonotonicTimeMs(ins, pc),
             ["begin-timed-callback-sequence"] = static (vm, ins, pc) => vm.OpBeginTimedCallbackSequence(ins, pc),
             ["append-relative-timed-callbacks"] = static (vm, ins, pc) => vm.OpAppendRelativeTimedCallbacks(ins, pc),
+            ["append-timed-callbacks"] = static (vm, ins, pc) => vm.OpAppendTimedCallbacks(ins, pc),
             ["run-timed-callback-sequence"] = static (vm, ins, pc) => vm.OpRunTimedCallbackSequence(ins, pc),
             // VirtualMachine.Values.cs
             ["add"] = static (vm, ins, pc) => vm.OpAdd(ins, pc),

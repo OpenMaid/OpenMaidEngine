@@ -11160,7 +11160,7 @@ abi_source = "kelebek+decode-validated"
 name = "redraw-retained-text-group"
 category = "adv"
 summary = "(layout_slot)(record_index)(flags)(text_color)(effect_color) - clear and redraw an ordinary retained ADV text group into its original layout."
-details = "This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels; bit 3's voice replay is not modelled. docs/engine-re.md, 'Op 0x82 redraw'."
+details = "This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. The builds before 4.33G keep each record's render mode instead and use the current colors (or bit 1's, until a record's color changes). It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels; bit 3's voice replay is not modelled. docs/engine-re.md, 'Op 0x82 redraw'."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -12063,51 +12063,58 @@ access = ["read"]
 op = 0xd6
 label = "u004267D0"
 argc = 6
-abi_source = "kelebek"
+code_target_args = [5, 6]
+code_target_kind = "callback"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u004267D0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "append-timed-callbacks"
+category = "control"
+summary = "(start_ms)(interval_ms)(count)(priority)(on_time)(catch_up) - append count entries to the timed sequence, from a start of their own or, with a start below 0, each an interval after the last entry added."
+details = "The general form of 0xd4, which has no start and gives priority 100. Entry i of a start stands at start + i * interval, whatever was added before, so a script lays several runs of callbacks over each other. 0xd5 sorts the list by the deadline and then by the priority, the lower first, before it runs it. A callback of 0xffffffff runs nothing: such entries hold the sequence until a time, and the last entry of the sorted list never runs."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler, the sort 0xd5 starts with, the tick and all 297 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0xd6_append_timed_callbacks@0x41e700 builds {deadline, priority, on-time, catch-up} per entry and pushes it on the vector 0xd4 fills; op_0xd5 @0x41de80 sorts it with 0x41ccf0, which compares the deadline and then the priority. LOGO@0x7e lays four runs over a chain of ten." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "start (ms from the sequence's start), or below 0: after the last entry"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "interval (ms)"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "entry count"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "priority among entries of one deadline, the lower first"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "on-time local callback code target, or 0xffffffff"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "catch-up local callback code target, or 0xffffffff"
 observed_types = ["imm"]
 access = ["read"]
 
