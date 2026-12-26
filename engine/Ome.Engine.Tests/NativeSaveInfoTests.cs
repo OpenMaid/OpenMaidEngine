@@ -90,6 +90,35 @@ public class NativeSaveInfoTests
         Assert.Empty(info.MismatchesWith(identity));    // the header alone agrees
     }
 
+    [Fact]
+    public void ASaveOfTheBanksAloneAgreesWithItsProfile()
+    {
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
+        SaveRules rules = EngineBuilds.ForProfile(profile).Rules.Saves;
+        NativeSaveIdentity identity = profile.Persistence.CreateExpectedNativeIdentity(rules);
+        int[] counts = identity.BankDimensions!.ToArray();
+        NativeSaveMetadata metadata = identity.CreateMetadata(new NativeSystemTime(2026, 12, 5, 25, 21, 7, 50, 0), 818);
+        byte[] Save(int integers) => NativeSaveContainerCodec.Encode(
+            NativeBanksSaveCodec.Encode(Banks([integers, .. counts[1..]])), metadata);
+
+        NativeSaveInfo info = NativeSaveInfo.Read(Save(counts[0]), rules.NumberedSoundEffects);
+
+        Assert.Null(info.Numbered);
+        Assert.NotNull(info.Banks);
+        Assert.Equal(counts, info.BankCounts);
+        Assert.True(info.ReencodedSectionsAgree);
+        Assert.True(info.ReencodedBytesAgree);
+        Assert.Empty(info.MismatchesWith(identity));
+
+        string mismatch = Assert.Single(
+            NativeSaveInfo.Read(Save(counts[0] - 1), rules.NumberedSoundEffects).MismatchesWith(identity));
+        Assert.StartsWith($"the bank counts are {counts[0] - 1}, ", mismatch);
+    }
+
+    private static NativeBanks Banks(int[] counts)
+        => new(new int[counts[0]], new int[counts[1]], Enumerable.Repeat("", counts[2]).ToArray(), new int[counts[3]],
+               new int[counts[4]], new int[counts[5]]);
+
     [Theory]
     [InlineData(true, 0)]
     [InlineData(false, 1)]

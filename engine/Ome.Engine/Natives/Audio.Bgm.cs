@@ -370,7 +370,11 @@ public sealed partial class Audio
     private void RestartBgmForRoute(bool enabled)
     {
         if (_scene.BgmTrack == 0) ReleaseBgmStream();
-        else if (enabled) StartBgm(_scene.BgmTrack, _scene.BgmStartMode, forced: true, endsFade: false);
+        else if (enabled)
+        {
+            if (_switchesStartOver) _scene.BgmStartMode = 1;
+            StartBgm(_scene.BgmTrack, _scene.BgmStartMode, forced: true, endsFade: false);
+        }
         else
         {
             StopChannel(BgmChannel);

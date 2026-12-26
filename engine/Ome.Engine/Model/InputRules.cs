@@ -38,9 +38,16 @@ namespace Ome.Engine.Model;
 /// down, and nothing else, as AGE 0.87D's window procedure has it (<c>0x4216d0</c>): the left one is action 4 there, the
 /// right one what message:RMouseEvent makes of it, and a press at any other time is lost. The SYS4 builds bind the
 /// buttons to actions and latch every click (docs/engine-re.md, "The waits of 0.87D").</param>
+/// <param name="CatchUpKeepsTime">Whether op 0xcf runs one step for each whole interval that has passed and keeps the
+/// rest for the next, so that its scripts move at the pace they ask for. AGE 0.87D's (<c>0x40f5a0</c>) runs the catch-up
+/// target as soon as the interval is passed by a millisecond, which on the port's frame clock would be always, and at
+/// twice the pace; every SYS4 build's runs the on-time target alone until a second interval has passed, which would
+/// slow this generation's 10 and 20 ms steps to the frames' rate (docs/engine-re.md, "Where the port differs from 0.87D
+/// on purpose").</param>
 public sealed record InputRules(bool JoystickPovDirections = false, bool WheelAdvanceBits = false,
                                 bool EffectSkipBits = false, bool PadLimits = false, bool KeyPerAction = false,
-                                bool SequencesPollHeldInput = false, bool WaitsTakeMouseButtons = false)
+                                bool SequencesPollHeldInput = false, bool WaitsTakeMouseButtons = false,
+                                bool CatchUpKeepsTime = false)
 {
     /// <summary>The rules of every build before AGE 4.45D.</summary>
     public static InputRules AxesOnly { get; } = new();

@@ -10565,30 +10565,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414AE0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-equal"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell is the second in memory, else 0."
+details = "A pointer operand gives the cell it names, any other operand its own cell. めいどいんばに～ asks with op 0x66 which record a pointer was left at (134 sites), and walks a pointer through an array of locals with ops 0x68 and 0x6a until it has passed the last cell (14 sites); no script uses the other three. Cells of two banks have no order a script could rely on: native compares addresses of separate allocations. The port never calls them equal and keeps one order."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x66_address_equal@0x40b6a0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 == operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "1 or 0"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "first cell"
 observed_types = ["g-int"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "second cell"
 observed_types = ["g-ptr"]
 access = ["address"]
 
@@ -10599,14 +10604,19 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414B20"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-not-equal"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell is another than the second in memory, else 0."
+details = "Op 0x66 says how the operands name their cells."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x67_address_not_equal@0x40b6f0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 != operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode]]
 op = 0x68
@@ -10615,30 +10625,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414B60"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-before"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell comes before the second in memory, else 0."
+details = "Op 0x66 says how the operands name their cells."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x68_address_before@0x40b740: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 < operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "1 or 0"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "first cell"
 observed_types = ["l-int"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "second cell"
 observed_types = ["g-ptr"]
 access = ["address"]
 
@@ -10649,14 +10664,19 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414BA0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-before-or-equal"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell comes before the second or is it in memory, else 0."
+details = "Op 0x66 says how the operands name their cells."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x69_address_before_or_equal@0x40b790: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 <= operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode]]
 op = 0x6a
@@ -10665,30 +10685,35 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414BE0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-after"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell comes after the second in memory, else 0."
+details = "Op 0x66 says how the operands name their cells."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x6a_address_after@0x40b7e0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 > operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "1 or 0"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "first cell"
 observed_types = ["l-int"]
 access = ["address"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "second cell"
 observed_types = ["g-ptr"]
 access = ["address"]
 
@@ -10699,14 +10724,19 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00414C20"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "address-after-or-equal"
+category = "compute"
+summary = "(out result)(cell)(cell) - 1 when the first cell comes after the second or is it in memory, else 0."
+details = "Op 0x66 says how the operands name their cells."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0x6b_address_after_or_equal@0x40b830: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 >= operand 3 (unsigned) to operand 1." },
+]
 
 [[opcode]]
 op = 0x6d
@@ -11371,18 +11401,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041D250"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-sound-mode"
+category = "audio"
+summary = "(mode) - what plays the sound effects: 0 nothing, 1 DirectSound, 2 waveOut; another mode is ignored."
+details = "Every channel is released, also when the mode is the one it was, and the sounds they held are loaded again without starting. The settings sound:Sound and sound:UseDirectSound hold the mode. The port plays modes 1 and 2 alike. It runs the op for a build with AudioRules.SwitchesStartOver."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xbb_set_sound_mode@0x40f180 calls set_sound_mode@0x405d20: ctx+0x520 = mode != 0, ctx+0x52c = 1 for mode 1 and 0 for mode 2; releases both players, starts the chosen one, binds ops 0xb4 to 0xb6 and 0xba for it (sound_mode_bind_handlers) and loads the ten kept sounds (ctx+0x6c270) with 0x405dd0. OPTION.BIN@0x1fb2 is the one site, with 1 or 0." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "0, 1 or 2"
 observed_types = ["l-int"]
 access = ["read"]
 
@@ -11393,18 +11428,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041D280"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-music-mode"
+category = "audio"
+summary = "(mode + 1) - where the music comes from: 0 no music, 1 the disc, 2 the MIDI files the catalog lists."
+details = "The old music stops and the retained track starts from its beginning, looping, also when the mode is the one it was. Another operand leaves the pc on the instruction, so the game hangs; the port halts. めいどいんばに～'s catalog lists no MIDI file: native shows a box and ends the program when a track is retained, and the port shows the box and keeps the mode. It runs the op for a build with AudioRules.SwitchesStartOver."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xbc_set_music_mode@0x40f1c0 calls set_music_mode@0x405b30 with operand - 1 for 0 to 2 and otherwise returns without moving the pc: ctx+0x51c holds the mode (sound:Music), and the track in ctx+0x6c26c starts through cd_play_track or midi_play_file with loop 1. OPTION.BIN@0x1f94 is the one site, with 1 or 0." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "0, 1 or 2"
 observed_types = ["l-int"]
 access = ["read"]
 
@@ -11415,18 +11455,22 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00415570"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "get-sound-mode"
+category = "audio"
+summary = "(out mode) - what op 0xbb set: 0 nothing, 1 DirectSound, 2 waveOut."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xbd_get_sound_mode@0x40f200 writes 0 while ctx+0x520 is 0, else 1 for ctx+0x52c 1 and 2 for another. OPTION.BIN@0x4fb is the one site." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the mode"
 observed_types = ["l-int"]
 access = ["write"]
 
@@ -11437,18 +11481,22 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004155E0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "get-music-mode"
+category = "audio"
+summary = "(out mode + 1) - what op 0xbc set: 0 no music, 1 the disc, 2 MIDI files."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D", scope = "SYS3087 handler", profile_ids = ["maidinbunny"], engine_revisions = ["SYS3087"], confidence = "high", text = "op_0xbe_get_music_mode@0x40f250 writes ctx+0x51c + 1. OPTION.BIN@0x49b is the one site." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "the mode, plus 1"
 observed_types = ["l-int"]
 access = ["write"]
 

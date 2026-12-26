@@ -17,7 +17,8 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
     private const int Exit = 0x2, CallScript = 0x3, GoToScript = 0x4, Mov = 0x55, Add = 0x50, LessThan = 0x5c, Jcc = 0xa0,
                       ExchangeBanks = 0x6d,
                       SetCursorShown = 0x7e, SaveBanks = 0xaa, LoadBanks = 0xab, QueryBanks = 0xac, RestorePlaytime = 0xad,
-                      SetActionKey = 0xfd, SetActionCount = 0xfe;
+                      SetActionKey = 0xfd, SetActionCount = 0xfe, Ret = 0x5, Sleep = 0xc8, RegisterCatchUp = 0xce,
+                      DispatchCatchUp = 0xcf;
     private const int LocalInt = 9;
 
     private static readonly OpcodeTable Table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087");
@@ -46,6 +47,17 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
         void IInputAndWaits.SetCursorShown(bool shown) => Shown.Add(shown);
     }
 
+    private sealed class ClockWaits : RecordingWaits
+    {
+        private long _now;
+        public override long InputClockMilliseconds => _now;
+        public override void Sleep(long duration)
+        {
+            base.Sleep(duration);
+            _now += duration;
+        }
+    }
+
     private static VirtualMachine Run(IScriptProvider provider, Script first, VmOptions? options = null,
                                       SavesAndSettings? saves = null, RecordingWaits? host = null)
     {
@@ -53,6 +65,36 @@ public sealed class Age087DScriptsKeysAndSavesTests : IDisposable
                                     build: EngineBuilds.Age087D, saves: saves);
         vm.Run();
         return vm;
+    }
+
+    // ---- ops 0xce and 0xcf ----
+
+    [Theory]
+    // The field's 30 ms steps on a clock that moves 17 ms at a time: one step at 34, 68, 102 and 136 (30, 60, 90, 120),
+    // and at 153 the fifth. Every second one of the 10 ms steps' passes owes two.
+    [InlineData(30, 17, 9, 5, 0)]
+    [InlineData(10, 17, 9, 9, 6)]
+    [InlineData(20, 17, 9, 7, 0)]
+    // A pass that took 95 ms runs the two steps it is late by, then the one that draws; the 5 ms are kept.
+    [InlineData(30, 95, 1, 1, 2)]
+    [InlineData(30, 95, 6, 6, 13)]
+    public void ACatchUpKeepsTheTimeItsScriptAsksFor(int interval, int pass, int passes, int drawn, int late)
+    {
+        Script script = Assemble("FIELDEVD",
+            (RegisterCatchUp, [I(interval), I(33), I(41)]),   // 0
+            (Sleep, [I(pass)]),                               // 7
+            (DispatchCatchUp, []),                            // 10
+            (Add, [G(3), G(3), I(1)]),                        // 11
+            (LessThan, [L(0), G(3), I(passes)]),              // 18
+            (Jcc, [L(0), I(7), I(-1)]),                       // 25
+            (Exit, []),                                       // 32
+            (Add, [G(1), G(1), I(1)]),                        // 33: on time
+            (Ret, []),                                        // 40
+            (Add, [G(2), G(2), I(1)]),                        // 41: late
+            (Ret, []));
+        VirtualMachine vm = Run(new Scripts(script), script, host: new ClockWaits());
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal([drawn, late], new[] { 1, 2 }.Select(address => vm.Globals.GetValueOrDefault(address)));
     }
 
     // ---- op 0x4 ----

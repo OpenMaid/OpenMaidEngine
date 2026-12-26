@@ -1,0 +1,64 @@
+# めいどいんばに～'s Option page: the title's fourth item, its slowest game speed, the effects' switch (ops 0xbb to 0xbe),
+# the movement keys and the menu's key, and the page again after it saved them (SAVEX.DAT and the settings).
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port start --sound
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port run tools/drive/scenarios/maidinbunny-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port stop
+# --sound starts it with the effects on, so that switching them off is a change. The page polls the keys every 100 ms and
+# moves again while one is held: a shorter press can be missed and a longer one counts twice, and native's 100 ms take
+# about 109. So this moves by long holds to the ends of a row, where the cursor stops, and to the next row by the one
+# length both take once. The attack's key stays Z: it is the confirming key too.
+
+rand-seed 13
+wait-state script=OP timeout=60
+wait-state top=TITLE timeout=60 click=adv.next every=2
+wait 2
+key down hold=104
+wait 0.6
+key down hold=104
+wait 0.6
+key down hold=104
+wait 0.6
+shot maidinbunny-options-title
+key z hold=90              # shorter: held on, it presses 設定終了 at the page's first look at the keys
+wait-state script=OPTION timeout=30
+wait 1.5
+shot maidinbunny-options-first
+key down hold=104          # the first row's left end: 遅い
+wait 0.5
+key left hold=1500
+wait 0.5
+key z hold=104
+wait 0.5
+shot maidinbunny-options-speed
+key right hold=1500        # its right end: 効果音 OFF
+wait 0.5
+key z hold=104
+wait 0.5
+shot maidinbunny-options-sound
+key down hold=104          # the movement keys' right end
+wait 0.5
+key right hold=1500
+wait 0.5
+key z hold=104
+wait 0.5
+shot maidinbunny-options-move
+key down hold=1500         # the last row, the menu's key: its right end
+wait 0.5
+key right hold=1500
+wait 0.5
+key z hold=104
+wait 0.5
+shot maidinbunny-options-menu
+key up hold=1500           # 設定終了
+wait 0.5
+key left hold=1500
+wait 0.5
+key z hold=104
+wait-state top=TITLE timeout=30
+wait 1.5
+shot maidinbunny-options-left
+key z hold=90              # the page again
+wait-state script=OPTION timeout=30
+wait 1.5
+shot maidinbunny-options-second
+state

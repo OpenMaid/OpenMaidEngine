@@ -4436,8 +4436,8 @@ ops `0x22`, `0x23`, `0x25` and `0x2a` copy the end to surfaces 0 and 1 instead.
 **Music** is a mode at `ctx+0x51c`: −1 off, 0 the CD, 1 MIDI. `bind_music_opcode_handlers@0x405330` puts the mode's own handlers
 in ops `0xb7` to `0xb9`, and `set_music_mode@0x405b30` changes the mode: it stops the old one and starts the kept track in the
 new, always as a loop. With the music off, ops `0xb7` and `0xb9` still keep their track and play nothing.
-In MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbb` to `0xbe` set and read
-the screen mode and the music mode (plus 1). Ops `0xb7` and `0xb9` keep their track at `ctx+0x6c26c`; track 0 plays the kept
+In MIDI mode track *n* is the catalog's music file *n* − 2, the numbering later builds keep. Ops `0xbc` and `0xbe` set and read
+this mode, plus 1. Ops `0xb7` and `0xb9` keep their track at `ctx+0x6c26c`; track 0 plays the kept
 one again, or stops when there is none.
 
 The CD is Windows' own player, the MCI device `cdaudio`:
@@ -4462,7 +4462,16 @@ silence before the next. The port takes them from beside the game (`DiscMusic`, 
 
 **Sound effects** have ten channels. The sound mode picks the player at start-up (`0x405190` puts its handlers in ops `0xb4`,
 `0xb5`, `0xb6` and `0xba`): waveOut, which refuses a channel past 9 (`0x422ad0`), or DirectSound, which keeps channel *n* at
-*n* + 1 of its eleven (`0x40e460`, `0x420510`). There are no voices.
+*n* + 1 of its eleven (`0x40e460`, `0x420510`). There are no voices. Ops `0xbb` and `0xbd` set and read the mode: 0 none, 1
+DirectSound, 2 waveOut. `set_sound_mode@0x405d20` closes both players, puts the new one's handlers in and loads the ten sounds
+the channels held (`ctx+0x6c270`) again, so a change stops every effect that plays. Only the Option page uses these four ops.
+
+**Pointers and addresses.** Ops `0x66` to `0x6b` compare the addresses of two operands: equal, not equal, before, before or
+equal, after, after or equal (`0x40b6a0` to `0x40b830`), and write 1 or 0. The scripts use `0x66`, `0x68` and `0x6a`, and walk an array by
+a pointer until it is past the array's end. A **global** pointer can be bound to a script's local cells, as `SAVE.BIN` and the
+scrolling scripts (`FIELDEVU` and its kin) bind global pointer 0 to a local table, and it lasts as long as that frame does.
+The port keeps such a target beside the bank (`ScriptMemory`'s `IPointerTarget`), since a cell index cannot say it. A save
+holds native's addresses, which mean nothing to the next process: a script has to bind a pointer again after a load.
 
 **Text** is GDI's `TextOutA` into a surface of the layout's own, copied to the screen cell by cell: "The text of 0.87D" and
 "The waits of 0.87D" below.
@@ -4626,12 +4635,15 @@ What the main loop does for the text's wait bits, and what the player can do in 
 
 In place of a revision diff, each opcode the port already had is read in this image against the port's handler (the
 design's §6). These are the ones the boot reaches, up to the first pages of a new game, with the other text and wait
-opcodes. The rest are read for P3: `0x8`, `0x60`, `0x61`, `0x63`, `0x6c`, `0xad`, `0xce` to `0xd0`, `0x102` to `0x106` and `0x12c` to `0x12f`.
+opcodes, and then the rest of the scripts' opcodes, read for P3.
 
 | Opcodes | Disposition |
 |---|---|
 | `0x1`, `0x2`, `0x3`, `0x5`, `0x6`, `0x8c`, `0x8f`, `0xa0`; `0x50` to `0x5f`, `0x64` | the same in practice |
+| `0x8`, `0x61`, `0x63`, `0x6c`, `0xad`, `0xd0` | the same in practice. Op `0x8` on an empty slot shows a box and ends |
 | `0x9` | the same in practice. Native drops a picture transition under way with its run-state, so the port keeps that with the scene |
+| `0x60` | a difference on purpose, below: native seeds its generator again at each draw. A bound of 0 shows a box and ends |
+| `0x66` to `0x6b`, `0xbb` to `0xbe` | only here |
 | `0x21`, `0x22`, `0x24`, `0x25` | a build rule (`GfxRules.ScreenIsSurface`): they draw into the surfaces and leave their last picture there |
 | `0x23`, `0x2a` | only here: a fade in from white and a shake, drawn as those four are |
 | `0x6e` to `0x71`, `0x73`, `0x75` to `0x7a` | a build rule (`TextRules.DrawsIntoSurfaces`): "The text of 0.87D" |
@@ -4642,12 +4654,15 @@ opcodes. The rest are read for P3: `0x8`, `0x60`, `0x61`, `0x63`, `0x6c`, `0xad`
 | `0xb7`, `0xb8`, `0xb9` | a build rule (`AudioRules.MusicFromDisc`) for what a track is: the disc's of that number. The kept track and track 0 are the same |
 | `0xc8` | the same in practice, skipping included. It has no branch for a sleep under 10 ms |
 | `0xcc`, `0xcd` | the same in practice. It checks no owner, where the port raises the Depth error; native would jump to that offset of the wrong script |
+| `0xce`, `0xcf` | a build rule (`InputRules.CatchUpKeepsTime`), whose pace is a difference on purpose, below. Native runs the late callback as soon as more than the interval has passed, starts the interval again at that moment, and checks no owner |
 | `0xd3`, `0xd4` | the same in practice. Past `0x8000` entries native shows a box and ends |
 | `0xd5` | a build rule (`InputRules.SequencesPollHeldInput`), and two corrections for every build: a trigger in a long pause aborts at once, and an entry due within 50 ms still runs. While the player skips it waits for the skip's end |
 | `0xfb` | the same in practice. The table is the engine's and not the frame's, and a script registers its own before it polls |
 | `0xfd`, `0xfe`, `0xff`, `0x107` | a build rule (`InputRules.KeyPerAction`) |
 | `0x100` | a correction for every build: a held action with no callback ends the scan |
 | `0x101`, `0x130` | the same in practice |
+| `0x102` to `0x106` | the same in practice: actions 0 to 31, steps 0 to 9, and a box and the end for others. The table, the count and the step are the engine's and not the frame's, and one script registers all its entries |
+| `0x12c` to `0x12f` | the same in practice |
 
 The corrections were read in 4.24J and in the newest build, 4.85Q, too, and those two do the same.
 
@@ -4661,6 +4676,10 @@ the change that makes it. "Read" means the original's side is from its code alon
 | Font smoothing (milestone 4) | Draws text with GDI over a green key colour. A Windows that smooths fonts, as today's does, blends the letters' edges into the green, and they show green rims | Draws the letters without smoothing, so no edge pixel is mixed | The rims are an accident of a later Windows. Without smoothing the original shows what the port does, to the pixel |
 | Skipping while a text comes out (milestone 4) | Shows one more pair of characters, and never the rest of that line | Shows the rest of the line at once | A bug that loses text: a player who lets go of the key there cannot read the line |
 | Pace (milestones 3 and 4) | Is as slow as the PC and Windows' timer make it: 15.6 ms for each pair of characters where the script asks for 5, 141 to 156 ms for a wait picture's step where it asks for 140, and about 200 ms for each step of the first scene's zoom where it asks for 5 (measured under the driver) | Keeps the times the scripts ask for | The original's times change from PC to PC, so there is no one pace to copy, and the scripts say what was meant |
+| The pace of a scroll or a wipe that skips what it cannot show (op `0xcf`, milestone 6) | Runs one step when it is on time. When it is late it runs the step without its picture, then the one with it, and counts the next interval from then (read). So its pace depends on how long the PC takes to draw | Runs one step for each whole interval that has passed, all but the last without their pictures, and keeps the rest of the time for the next. A step is due every 10, 20, 30 or 70 ms, as the script asks | The scripts give the interval and a way to catch up, so the time is what was meant. With the original's rule the port would always be late, since it shows a picture 60 times a second at most, and each wipe would run in double steps |
+| A random number (op `0x60`, milestone 6) | Seeds its generator from the clock, in milliseconds, before each draw, with one of 13 numbers added in turn (read) | Draws from one generator, seeded once | The scripts ask for even draws. The original's draws in the same millisecond depend on one another, and how many share one depends on the PC |
+| An error in a script (milestone 6) | Shows its box, and the program ends whatever the player answers (read) | Shows the same box. Where a later engine reports the error too, the box is the later one's, which offers to go on | One box for every game. Going on may save a player's progress, and the scripts are not known to meet one |
+| Turning the music to MIDI files (op `0xbc` with 2, milestone 6) | Says that the catalog lists none and ends the program (read) | Says so, and the music stays as it was | No script asks for it, and there is nothing to lose by going on |
 | Where the music comes from (milestone 5) | Plays the CD in a drive, through Windows. It does not start until a drive holds the game's disc | Plays files ripped from the disc, or the disc's image, beside the game. It reads no drive, and starts without a disc | Few PCs have a drive, each system would need its own code for one, and a virtual drive may show no audio tracks. The user's decision, 2026-12-25 |
 | Without the music (milestone 5) | Is silent and says nothing | Is silent, and its log and the launcher's check say what is missing | A player could not tell a missing file from a fault |
 | A track that starts again (milestone 5) | Waits for Windows to report the end, then has the drive go back to the start (read; how long that takes is the drive's) | Goes on from the track's end to its start with no gap. The two seconds of silence at a track's end are the disc's, and stay | The gap is the drive's, not the game's |
@@ -4668,7 +4687,7 @@ the change that makes it. "Read" means the original's side is from its code alon
 | Another program in front (milestone 2) | Stops its scripts until its window is active again | Goes on, as it does for every other game | Kept for now, and looked at again with the shell in milestone 6 |
 | A colour depth of 16 bits (milestone 3) | Blends in 16 bits, through tables, on a 16-bit screen (read) | Always blends in 32 | Screens are 32-bit today. The original's 32-bit path is what the port follows, to the pixel |
 | Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
-| A repeated callback (ops `0xcc` and `0xcd`) that another script registered (milestone 3) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
+| A repeated callback (ops `0xcc` to `0xcf`) that another script registered (milestones 3 and 6) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -3,7 +3,8 @@ using Ome.Engine.Profiles;
 using Ome.Engine.Vm;
 
 /// <summary><c>save-info FILE [--game ID]</c>: what one native save file says about itself (NativeSaveInfo): its
-/// identity and version stamp, and for a numbered save its frames, bank counts and graphics record size, and whether
+/// identity and version stamp, for a numbered save its frames, bank counts and graphics record size, for one of the banks
+/// alone their counts, and whether
 /// the codec carries it through an encode. With --game it is set against that game's profile
 /// and engine build. Exit code 0 when the file reads and agrees, 1 when it differs from the profile or does not
 /// survive the codec, 2 on a usage or decode error.</summary>
@@ -72,16 +73,18 @@ internal static class SaveInfoCommand
                                   + $"[{string.Join(",", frame.ReturnIndices)}]"
                                   + (frame.StoppedAtUnmatchedReturn ? " (stopped at an unmatched return)" : ""));
             }
-            int[] counts = info.BankCounts!;
-            Console.WriteLine($"banks      integers {counts[0]}, floats {counts[1]}, strings {counts[2]}, integer pointers "
-                              + $"{counts[3]}, float pointers {counts[4]}, string pointers {counts[5]}");
+            PrintBanks(info.BankCounts!);
             Console.WriteLine($"graphics   record size 0x{state.GraphicsRecordSize:x}, {state.GfxObjects.Count} objects"
                               + (state.GfxObjects.Count == 0 ? ""
                                   : $" (handles 0x{state.GfxObjects.Min(o => o.Handle):x} to 0x{state.GfxObjects.Max(o => o.Handle):x})")
                               + $", range first 0x{state.RangeTransformFirst:x} count {state.RangeTransformCount}");
-            survives = info.ReencodedSectionsAgree;
-            Console.WriteLine($"codec      decoded and encoded again: sections {(info.ReencodedSectionsAgree ? "agree" : "DIFFER")}, "
-                              + $"bytes {(info.ReencodedBytesAgree ? "agree" : "differ")}");
+            survives = PrintCodec(info);
+        }
+        else if (info.Banks is not null)
+        {
+            Console.WriteLine("numbered   no: the six banks alone");
+            PrintBanks(info.BankCounts!);
+            survives = PrintCodec(info);
         }
         else Console.WriteLine($"numbered   no ({info.NumberedDecodeError})");
 
@@ -91,6 +94,17 @@ internal static class SaveInfoCommand
             Console.WriteLine($"profile    agrees with '{profileId}' on engine build {buildId}");
         foreach (string mismatch in mismatches) Console.WriteLine($"profile    DIFFERS: {mismatch}");
         return mismatches.Count == 0 && survives ? 0 : 1;
+    }
+
+    private static void PrintBanks(int[] counts)
+        => Console.WriteLine($"banks      integers {counts[0]}, floats {counts[1]}, strings {counts[2]}, integer pointers "
+                             + $"{counts[3]}, float pointers {counts[4]}, string pointers {counts[5]}");
+
+    private static bool PrintCodec(NativeSaveInfo info)
+    {
+        Console.WriteLine($"codec      decoded and encoded again: sections {(info.ReencodedSectionsAgree ? "agree" : "DIFFER")}, "
+                          + $"bytes {(info.ReencodedBytesAgree ? "agree" : "differ")}");
+        return info.ReencodedSectionsAgree;
     }
 
     private static int Usage()

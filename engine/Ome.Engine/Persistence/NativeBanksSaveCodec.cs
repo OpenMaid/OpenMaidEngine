@@ -53,7 +53,23 @@ public static class NativeBanksSaveCodec
     public static NativeBanks Decode(ReadOnlySpan<byte> payload, NativeSaveBankDimensions dimensions)
     {
         ArgumentNullException.ThrowIfNull(dimensions);
-        int[] expected = dimensions.ToArray();
+        return Decode(payload, dimensions.ToArray());
+    }
+
+    /// <summary>The banks of a payload that says their sizes itself, for a tool that reads any file: refused unless its
+    /// six counts are the rest of it, to the dword.</summary>
+    public static NativeBanks Decode(ReadOnlySpan<byte> payload)
+    {
+        int at = 0;
+        int[] counts = payload.Length >= BankCount * 4 ? Read(payload, ref at, BankCount) : [];
+        if (counts.Length == 0 || counts.Any(count => count < 0)
+            || (BankCount + counts.Sum(count => (long)count)) * 4 != payload.Length)
+            throw new InvalidDataException("the payload is not six counts and the six banks they size");
+        return Decode(payload, counts);
+    }
+
+    private static NativeBanks Decode(ReadOnlySpan<byte> payload, int[] expected)
+    {
         if (payload.Length != checked((BankCount + expected.Sum()) * 4))
             throw new InvalidDataException(
                 $"the save holds {payload.Length / 4 - BankCount} bank dwords, and the game's banks have {expected.Sum()}");

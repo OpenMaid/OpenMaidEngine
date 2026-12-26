@@ -8,13 +8,14 @@ public sealed record NativeSaveDifference(string Section, long Key, string Field
 
 /// <summary>The differences between two decoded saves. <see cref="Numbered"/> is false when either payload is not a
 /// numbered save (layout 3), and <see cref="NumberedDecodeError"/> says why. Two shared profiles (SAVE.DAT) are then
-/// compared by their cells and unlocks (<see cref="SharedProfile"/> true); other payloads dword by dword in the
-/// section "payload".</summary>
+/// compared by their cells and unlocks (<see cref="SharedProfile"/> true), and two saves of the banks alone bank by bank
+/// (<see cref="Banks"/> true); other payloads dword by dword in the section "payload".</summary>
 public sealed record NativeSaveComparison(
     bool Numbered,
     string? NumberedDecodeError,
     IReadOnlyList<NativeSaveDifference> Differences,
-    bool SharedProfile = false);
+    bool SharedProfile = false,
+    bool Banks = false);
 
 /// <summary>
 /// Compares two native save containers by their decoded payloads. Files cannot be compared directly: the reversible
@@ -72,7 +73,7 @@ public static class NativeSaveDiff
     /// <param name="unwritten">Sections of a numbered save to leave out of the comparison
     /// (<see cref="UnwrittenSections"/>); null compares every section.</param>
     /// <param name="soundEffects">The sound-effect ids the engine build's numbered save holds
-    /// (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
+    /// (<see cref="SaveRules.NumberedSoundEffects"/>); 0 for a build whose saves hold no scene.</param>
     public static NativeSaveComparison Compare(NativeSaveDocument a, NativeSaveDocument b,
                                                IReadOnlyCollection<string>? unwritten = null,
                                                int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
@@ -85,6 +86,7 @@ public static class NativeSaveDiff
         string? error = null;
         try
         {
+            if (soundEffects == 0) throw new InvalidDataException("the build's saves hold no scene");
             left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects);
             right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects);
         }
@@ -95,6 +97,11 @@ public static class NativeSaveDiff
         if (left is null || right is null)
         {
             if (CompareShared(a, b, differences)) return new NativeSaveComparison(false, error, differences, true);
+            if (TryDecodeBanks(a.Payload) is { } x && TryDecodeBanks(b.Payload) is { } y)
+            {
+                CompareBanks(x, y, differences);
+                return new NativeSaveComparison(false, error, differences, Banks: true);
+            }
             CompareDwords(Payload, 0, a.Payload, b.Payload, differences);
             return new NativeSaveComparison(false, error, differences);
         }
@@ -102,6 +109,28 @@ public static class NativeSaveDiff
         if (unwritten is { Count: > 0 })
             differences.RemoveAll(difference => unwritten.Contains(difference.Section));
         return new NativeSaveComparison(true, null, differences);
+    }
+
+    /// <summary>A payload as the six banks alone (<see cref="NativeBanksSaveCodec"/>), or null when it is not one.
+    /// </summary>
+    internal static NativeBanks? TryDecodeBanks(byte[] payload)
+    {
+        try
+        {
+            return NativeBanksSaveCodec.Decode(payload);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    // The three pointer banks are left out: native writes the running process's addresses, and the port cell indices.
+    private static void CompareBanks(NativeBanks a, NativeBanks b, List<NativeSaveDifference> d)
+    {
+        CompareInts(IntegerGlobals, a.Integers, b.Integers, d);
+        CompareBank(FloatGlobals, a.Floats, b.Floats, bits => BitConverter.Int32BitsToSingle(bits).ToString("R"), d);
+        CompareBank(StringGlobals, a.Strings, b.Strings, text => Quote(text), d);
     }
 
     private static void CompareMetadata(NativeSaveMetadata a, NativeSaveMetadata b, List<NativeSaveDifference> d)

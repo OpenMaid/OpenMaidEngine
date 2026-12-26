@@ -136,6 +136,28 @@ public class NativeSaveDiffTests
     }
 
     [Fact]
+    public void SavesOfTheBanksAloneCompareByBankWithoutTheirPointers()
+    {
+        static NativeSaveDocument Banks(int cell, float number, string text, int pointer)
+            => NativeSaveContainerCodec.Decode(NativeSaveContainerCodec.Encode(
+                NativeBanksSaveCodec.Encode(new NativeBanks([7, cell, 9], [BitConverter.SingleToInt32Bits(number)], [text],
+                                                            [pointer], [pointer], [pointer])),
+                Metadata with { Magic = NativeSaveMagic.S3SD }));
+
+        // Native writes a pointer as an address of the running process, and the port the cell it points at.
+        NativeSaveComparison equal = NativeSaveDiff.Compare(
+            Banks(8, 1.5f, "a", 0x01ab2340), Banks(8, 1.5f, "a", 3), soundEffects: 0);
+        Assert.True(equal.Banks);
+        Assert.False(equal.Numbered);
+        Assert.Empty(equal.Differences);
+
+        NativeSaveComparison changed = NativeSaveDiff.Compare(
+            Banks(8, 1.5f, "a", 0), Banks(-1, 2.5f, "b", 0), soundEffects: 0);
+        Assert.Equal([(NativeSaveDiff.IntegerGlobals, 1L), (NativeSaveDiff.FloatGlobals, 0L), (NativeSaveDiff.StringGlobals, 0L)],
+                     changed.Differences.Select(difference => (difference.Section, difference.Key)));
+    }
+
+    [Fact]
     public void PayloadsThatAreNotNumberedSavesCompareByDword()
     {
         byte[] a = new byte[16], b = new byte[16];

@@ -50,7 +50,6 @@ public sealed class Sys4RegIniStore
     // never writes it, so only a hand edit puts it in the file.
     public const string RubyShiftModeKey = "RubyShiftMode";
     private static readonly Encoding Cp932 = CreateCp932();
-    private static readonly string[] RouteKeys = ["", "Music", "SE", "Voice", "Movie"];
 
     private readonly IReadOnlyList<Sys4RegIniKey> _bindings;
     private readonly Sys4StartupSettings _startupSettings;
@@ -61,6 +60,8 @@ public sealed class Sys4RegIniStore
     private readonly int[] _routeValues = [0, 0, 1, 1, 1];
     private IniDocument? _document;
     private readonly SettingsRules _rules;
+    // Each mixer category's switch, by category (the master has none).
+    private readonly string[] _routeKeys;
 
     /// <param name="settingsRules">The engine build's bound keys (<see cref="SettingsRules"/>). Null means
     /// <see cref="SettingsRules.LoaderKeys"/>.</param>
@@ -72,6 +73,7 @@ public sealed class Sys4RegIniStore
         _path = Path.GetFullPath(path);
         _rules = settingsRules ?? SettingsRules.LoaderKeys;
         _bindings = _rules.BoundKeys;
+        _routeKeys = ["", "Music", _rules.SoundEffectKey, "Voice", "Movie"];
         _startupSettings = startupSettings ?? Sys4StartupSettings.Empty;
         _defaultMusicRouteValue = defaultMusicRouteValue;
         _routeValues[(int)AudioMixerCategory.Music] = defaultMusicRouteValue;
@@ -118,7 +120,7 @@ public sealed class Sys4RegIniStore
             }
 
             _routeValues[(int)AudioMixerCategory.Music] = _document.TryGetInt(
-                SoundSection, RouteKeys[(int)AudioMixerCategory.Music], out int music)
+                SoundSection, _routeKeys[(int)AudioMixerCategory.Music], out int music)
                 ? music
                 : _defaultMusicRouteValue;
             routes[(int)AudioMixerCategory.Music] =
@@ -128,7 +130,7 @@ public sealed class Sys4RegIniStore
                  category++)
             {
                 _routeValues[category] = _document.TryGetInt(
-                    SoundSection, RouteKeys[category], out int value)
+                    SoundSection, _routeKeys[category], out int value)
                     ? value
                     : 1;
                 routes[category] = _routeValues[category] != 0;
@@ -155,15 +157,28 @@ public sealed class Sys4RegIniStore
                 if (wasEnabled != enabled)
                 {
                     _routeValues[category] = category == (int)AudioMixerCategory.Music
-                        ? checked(_routeValues[category] + (enabled ? 3 : -3))
+                        ? MusicValue(enabled)
                         : enabled ? 1 : 0;
                 }
-                _document.SetInt(SoundSection, RouteKeys[category], _routeValues[category]);
+                SetBound(SoundSection, _routeKeys[category], _routeValues[category]);
             }
             for (int category = 0; category < AudioMixerSettings.CategoryCount; category++)
-                _document.SetInt(SoundSection, $"Volume{category}", snapshot.Volumes[category]);
+                SetBound(SoundSection, $"Volume{category}", snapshot.Volumes[category]);
             WriteLocked();
         }
+    }
+
+    private int MusicValue(bool enabled)
+    {
+        int now = _routeValues[(int)AudioMixerCategory.Music];
+        if (_rules.MusicOff is { } off) return enabled ? 0 : off;
+        return checked(now + (enabled ? 3 : -3));
+    }
+
+    // As SaveInt, without the write.
+    private void SetBound(string section, string key, int value)
+    {
+        if (Binds(section, key)) _document!.SetInt(section, key, value);
     }
 
     /// <summary>Whether the engine build's settings loader binds this key (<see cref="SettingsRules"/>): a key it
@@ -199,6 +214,7 @@ public sealed class Sys4RegIniStore
         ArgumentNullException.ThrowIfNull(value);
         if (value.IndexOfAny(['\r', '\n']) >= 0)
             throw new ArgumentException("SYS4REG.INI values are single lines.", nameof(value));
+        if (!Binds(section, key)) return;
         lock (_lock)
         {
             _document ??= LoadDocument();
@@ -210,7 +226,7 @@ public sealed class Sys4RegIniStore
     public void SaveMessageInt(string key, int value) => SaveInt(MessageSection, key, value);
 
     /// <summary>message:ReadTextSkip as AGE binds it at startup: nonzero is on.</summary>
-    public bool LoadReadTextSkip() => LoadMessageInt(ReadTextSkipKey, 0) != 0;
+    public bool LoadReadTextSkip() => Binds(MessageSection, ReadTextSkipKey) && LoadMessageInt(ReadTextSkipKey, 0) != 0;
 
     /// <summary>Write message:ReadTextSkip back as AGE's quit does. A setting whose on/off state is unchanged keeps
     /// the file's value (AGE's toggle writes 1 or 0, so only a hand edit leaves another nonzero value).</summary>
@@ -223,9 +239,11 @@ public sealed class Sys4RegIniStore
         }
     }
 
-    /// <summary>Set an integer of any section and write the file.</summary>
+    /// <summary>Set an integer of any section and write the file. A key the build does not bind is no setting of it
+    /// (<see cref="Binds"/>), so it goes nowhere: めいどいんばに～'s file gets no Auto delay, which its engine never had.</summary>
     public void SaveInt(string section, string key, int value)
     {
+        if (!Binds(section, key)) return;
         lock (_lock)
         {
             _document ??= LoadDocument();

@@ -42,6 +42,7 @@ public sealed partial class VirtualMachine : IInterpreterAccess
     {
         if (operand.Type is not (T_LINT or T_LFLOAT or T_LSTR or T_LPTR or T_LFLOATPTR or T_LSTRPTR)) return null;
         VmAddress address = BaseAddr(operand);
+        if (address.Owner != null && address.Owner != _cur.Locals) return null;   // another frame's cell
         return address.Space switch
         {
             VmAddressSpace.LocalInteger => (CellKind.Integer, address.Address),

@@ -70,6 +70,27 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x66 to 0x6b (out result, cell, cell): 1 when the two cells' addresses compare so, else 0 (AGE 0.87D
+    // op_0x66_address_equal@0x40b6a0 to op_0x6b_address_after_or_equal@0x40b830, over operand_pointer_address@0x40b2a0). A pointer gives the
+    // cell it names. The scripts ask whether a pointer names a given cell, and walk a pointer through an array until it
+    // has passed the last cell.
+    private StepResult OpCompareAddresses(Instruction ins, int pc, System.Func<int, bool> holds)
+    {
+        var a = ins.Args;
+        Write(a[0], holds(CompareAddresses(Owned(BaseAddr(a[1])), Owned(BaseAddr(a[2])))) ? 1 : 0);
+        return StepResult.Next;
+    }
+
+    // Two cells of one bank are ordered by their index. Native's banks are separate allocations, so which of two banks
+    // comes first there changes from run to run; the port keeps one order, and never calls such cells equal.
+    private static int CompareAddresses(VmAddress left, VmAddress right)
+    {
+        if (left == right) return 0;
+        if (left.Space != right.Space) return left.Space.CompareTo(right.Space);
+        if (left.Address != right.Address) return left.Address.CompareTo(right.Address);
+        return -1;   // the same local of two frames
+    }
+
     // 0x64: count dword followed by plain file values. Native checks neither the offset nor the count
     // (op_0x64_copy_inline_int_array@0x426b00), and a count of 0 or less copies nothing.
     private StepResult OpCopyInlineIntArray(Instruction ins, int pc)

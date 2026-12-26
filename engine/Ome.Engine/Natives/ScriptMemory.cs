@@ -14,6 +14,12 @@ public enum ScriptCollectionStatus
     OutOfRange,
 }
 
+/// <summary>A cell outside the banks that a global pointer names: a script's local, or a float. The interpreter binds and
+/// reads it; the banks only keep it (<see cref="ScriptMemory.PointerTarget"/>).</summary>
+public interface IPointerTarget
+{
+}
+
 /// <summary>
 /// Script memory (docs/superpowers/specs/2026-11-12-engine-layering-design.md §5.2; plan §3.2, addition 3; milestone 9):
 /// the five global banks a script addresses (integers, floats, strings, and the integer and string pointer cells that
@@ -47,6 +53,10 @@ public sealed partial class ScriptMemory
         public Dictionary<int, string> Strings = new();
         public Dictionary<int, int> Pointers = new();
         public Dictionary<int, int> StringPointers = new();
+        // What a pointer cell of either bank names when it is not a cell of the bank the pointers are for. A cell is in
+        // one of the two dictionaries, or in neither.
+        public Dictionary<int, IPointerTarget> PointerTargets = new();
+        public Dictionary<int, IPointerTarget> StringPointerTargets = new();
         // Op 0x6d's second bank set, whichever of the two the scripts do not see; null until the first exchange.
         public BankSet? OtherBanks;
         // Native constructs the queues and the stacks, empty, on every scene reset and when the engine starts
@@ -59,9 +69,11 @@ public sealed partial class ScriptMemory
     }
 
     private sealed record BankSet(IntegerBank Integers, Dictionary<int, long> Floats, Dictionary<int, string> Strings,
-                                  Dictionary<int, int> Pointers, Dictionary<int, int> StringPointers)
+                                  Dictionary<int, int> Pointers, Dictionary<int, int> StringPointers,
+                                  Dictionary<int, IPointerTarget> PointerTargets,
+                                  Dictionary<int, IPointerTarget> StringPointerTargets)
     {
-        public BankSet() : this(new(), new(), new(), new(), new())
+        public BankSet() : this(new(), new(), new(), new(), new(), new(), new())
         {
         }
     }
@@ -180,9 +192,11 @@ public sealed partial class ScriptMemory
                 Restore(_scene.Floats, address, present, number);
                 break;
             case JournalBank.Pointer:
+                _scene.PointerTargets.Remove(address);
                 Restore(_scene.Pointers, address, present, (int)number);
                 break;
             case JournalBank.StringPointer:
+                _scene.StringPointerTargets.Remove(address);
                 Restore(_scene.StringPointers, address, present, (int)number);
                 break;
             default:
@@ -201,16 +215,49 @@ public sealed partial class ScriptMemory
         if (_journal != null)
             _journal.Keep(JournalBank.Pointer, index, _scene.Pointers.TryGetValue(index, out int old), old, null);
         _scene.Pointers[index] = address;
+        if (_scene.PointerTargets.Count != 0) _scene.PointerTargets.Remove(index);
         Wrote(GlobalBank.Pointer, index);
     }
+
+    /// <summary>Bind an integer pointer cell to a cell outside the integer bank. Native keeps the cell's address, as for
+    /// any other. The port has none that a save or a snapshot could keep, so there the pointer is one never set.
+    /// </summary>
+    public void SetPointer(int index, IPointerTarget target)
+    {
+        if (_journal != null)
+            _journal.Keep(JournalBank.Pointer, index, _scene.Pointers.TryGetValue(index, out int old), old, null);
+        _scene.Pointers.Remove(index);
+        _scene.PointerTargets[index] = target;
+        Wrote(GlobalBank.Pointer, index);
+    }
+
+    /// <summary>What an integer pointer cell names outside the integer bank, or null when it names a cell of the bank
+    /// (<see cref="IntegerPointer"/>).</summary>
+    public IPointerTarget? PointerTarget(int index)
+        => _scene.PointerTargets.Count == 0 ? null : _scene.PointerTargets.GetValueOrDefault(index);
 
     public void SetStringPointer(int index, int address)
     {
         if (_journal != null)
             _journal.Keep(JournalBank.StringPointer, index, _scene.StringPointers.TryGetValue(index, out int old), old, null);
         _scene.StringPointers[index] = address;
+        if (_scene.StringPointerTargets.Count != 0) _scene.StringPointerTargets.Remove(index);
         Wrote(GlobalBank.StringPointer, index);
     }
+
+    /// <summary>As <see cref="SetPointer(int, IPointerTarget)"/>, for a string pointer cell and the string bank.</summary>
+    public void SetStringPointer(int index, IPointerTarget target)
+    {
+        if (_journal != null)
+            _journal.Keep(JournalBank.StringPointer, index, _scene.StringPointers.TryGetValue(index, out int old), old, null);
+        _scene.StringPointers.Remove(index);
+        _scene.StringPointerTargets[index] = target;
+        Wrote(GlobalBank.StringPointer, index);
+    }
+
+    /// <summary>As <see cref="PointerTarget"/>, for a string pointer cell and the string bank.</summary>
+    public IPointerTarget? StringPointerTarget(int index)
+        => _scene.StringPointerTargets.Count == 0 ? null : _scene.StringPointerTargets.GetValueOrDefault(index);
 
     /// <summary>The integer address pointer cell <paramref name="index"/> names. A cell never set as a pointer reads
     /// the integer cell of that index, as native's banks overlap.</summary>
@@ -301,8 +348,9 @@ public sealed partial class ScriptMemory
     {
         BankSet other = _scene.OtherBanks ?? new BankSet();
         _scene.OtherBanks = new BankSet(_scene.Integers, _scene.Floats, _scene.Strings, _scene.Pointers,
-                                        _scene.StringPointers);
-        (_scene.Integers, _scene.Floats, _scene.Strings, _scene.Pointers, _scene.StringPointers) = other;
+                                        _scene.StringPointers, _scene.PointerTargets, _scene.StringPointerTargets);
+        (_scene.Integers, _scene.Floats, _scene.Strings, _scene.Pointers, _scene.StringPointers,
+         _scene.PointerTargets, _scene.StringPointerTargets) = other;
         _scene.Writers.Clear();
     }
 
@@ -358,6 +406,7 @@ public sealed partial class ScriptMemory
         ReplaceBank(_scene.Strings, state.StringGlobals, value => value.Length != 0);
         ReplaceBank(_scene.Pointers, state.PointerGlobals, value => value != 0);
         _scene.StringPointers.Clear();
+        ClearPointerTargets();
         // No script wrote what a load brings back (ScriptMemory.Writers.cs).
         _scene.Writers.Clear();
     }
@@ -388,7 +437,14 @@ public sealed partial class ScriptMemory
         ReplaceBank(_scene.Strings, banks.Strings, value => value.Length != 0);
         ReplaceBank(_scene.Pointers, banks.Pointers, value => value > 0 && value < banks.Integers.Count);
         ReplaceBank(_scene.StringPointers, banks.StringPointers, value => value > 0 && value < banks.Strings.Count);
+        ClearPointerTargets();
         _scene.Writers.Clear();
+    }
+
+    private void ClearPointerTargets()
+    {
+        _scene.PointerTargets.Clear();
+        _scene.StringPointerTargets.Clear();
     }
 
     private static Queue<int>[] CreateQueues()

@@ -14,10 +14,11 @@ namespace Ome.Engine.Persistence;
 /// <param name="TailBytes">The bytes that follow the container: a numbered save's text history.</param>
 /// <param name="Numbered">The payload as a numbered save (layout 3), or null when it is not one.</param>
 /// <param name="NumberedDecodeError">Why it is not one.</param>
-/// <param name="ReencodedSectionsAgree">A numbered save decoded, encoded and decoded again has the same sections.
-/// </param>
+/// <param name="ReencodedSectionsAgree">The save decoded, encoded and decoded again has the same sections.</param>
 /// <param name="ReencodedBytesAgree">The encode gives the payload's own bytes. A native save can differ where its
 /// writer steps over a section or the padding of a graphics record, since it never clears its buffer.</param>
+/// <param name="Banks">The payload as a save of the six banks alone (<see cref="SaveRules.BanksOnly"/>), or null when it
+/// is not one.</param>
 public sealed record NativeSaveInfo(
     NativeSaveMetadata Metadata,
     int PayloadBytes,
@@ -25,7 +26,8 @@ public sealed record NativeSaveInfo(
     NativeNumberedSaveState? Numbered,
     string? NumberedDecodeError,
     bool ReencodedSectionsAgree,
-    bool ReencodedBytesAgree)
+    bool ReencodedBytesAgree,
+    NativeBanks? Banks = null)
 {
     /// <summary>The four characters at header +0x04, the engine version that wrote the file ("424J").</summary>
     public string VersionStamp
@@ -40,24 +42,30 @@ public sealed record NativeSaveInfo(
         }
     }
 
-    /// <summary>The six bank counts of a numbered save, in the file's order: integers, floats, strings, integer
-    /// pointers, float pointers, string pointers.</summary>
+    /// <summary>The six bank counts of a numbered save or of one of the banks alone, in the file's order: integers,
+    /// floats, strings, integer pointers, float pointers, string pointers.</summary>
     public int[]? BankCounts => Numbered is { } state
         ? [state.IntegerGlobals.Count, state.FloatGlobals.Count, state.StringGlobals.Count,
            state.PointerGlobals.Count, state.FloatPointers.Count, state.StringPointers.Count]
-        : null;
+        : Banks is { } banks
+            ? [banks.Integers.Count, banks.Floats.Count, banks.Strings.Count, banks.Pointers.Count,
+               banks.FloatPointers.Count, banks.StringPointers.Count]
+            : null;
 
     /// <param name="soundEffects">The sound-effect ids the engine build's numbered save holds
-    /// (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
+    /// (<see cref="SaveRules.NumberedSoundEffects"/>); 0 for a build whose saves hold no scene, whose files are read as
+    /// the banks alone.</param>
     public static NativeSaveInfo Read(ReadOnlySpan<byte> file,
                                       int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount)
     {
         NativeSaveDocument document = NativeSaveContainerCodec.Decode(file);
         NativeNumberedSaveState? numbered = null;
+        NativeBanks? banks = null;
         string? error = null;
         bool sectionsAgree = false, bytesAgree = false;
         try
         {
+            if (soundEffects == 0) throw new InvalidDataException("the build's saves hold no scene");
             numbered = NativeNumberedSaveCodec.Decode(document.Payload, soundEffects: soundEffects);
             byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered);
             bytesAgree = reencoded.AsSpan().SequenceEqual(document.Payload);
@@ -67,9 +75,17 @@ public sealed record NativeSaveInfo(
         {
             numbered = null;
             error = exception.Message;
+            banks = NativeSaveDiff.TryDecodeBanks(document.Payload);
+            if (banks is not null)
+            {
+                byte[] reencoded = NativeBanksSaveCodec.Encode(banks);
+                bytesAgree = reencoded.AsSpan().SequenceEqual(document.Payload);
+                sectionsAgree = NativeSaveDiff.Compare(document, document with { Payload = reencoded }, soundEffects: 0)
+                    .Differences.Count == 0;
+            }
         }
         return new NativeSaveInfo(document.Metadata, document.Payload.Length, file.Length - document.BytesConsumed,
-                                  numbered, error, sectionsAgree, bytesAgree);
+                                  numbered, error, sectionsAgree, bytesAgree, banks);
     }
 
     /// <summary>Where the file is not what <paramref name="identity"/> (a profile's facts with its engine build's
@@ -94,11 +110,12 @@ public sealed record NativeSaveInfo(
             mismatches.Add($"the version stamp is \"{VersionStamp}\", and the engine build's is "
                            + $"\"{Encoding.ASCII.GetString(expected)}\"");
         }
+        if (BankCounts is { } counts && identity.BankDimensions is { } dimensions
+            && !dimensions.ToArray().SequenceEqual(counts))
+            mismatches.Add($"the bank counts are {string.Join(", ", counts)}, and the profile's are "
+                           + string.Join(", ", dimensions.ToArray()));
         if (Numbered is { } state)
         {
-            if (identity.BankDimensions is { } dimensions && !dimensions.ToArray().SequenceEqual(BankCounts!))
-                mismatches.Add($"the bank counts are {string.Join(", ", BankCounts!)}, and the profile's are "
-                               + string.Join(", ", dimensions.ToArray()));
             if (state.GraphicsRecordSize != identity.NumberedGfxRecordSize)
                 mismatches.Add($"the graphics record size is 0x{state.GraphicsRecordSize:x}, and the engine build's is "
                                + $"0x{identity.NumberedGfxRecordSize:x}");

@@ -36,12 +36,13 @@ public sealed partial class Audio
     public bool VoiceRouteEnabled
         => !_mixer.TryGetRouteEnabled((int)AudioMixerCategory.Voice, out bool enabled) || enabled;
 
-    /// <summary>Op 0x1ba and the options panel: turn a category's route on or off. Setting the value it has does
-    /// nothing, as native's workers do. False for a category without one.</summary>
+    /// <summary>Op 0x1ba, AGE 0.87D's ops 0xbb and 0xbc, and the options panel: turn a category's route on or off. Setting
+    /// the value it has does nothing, as native's workers do, but under <see cref="AudioRules.SwitchesStartOver"/>. False
+    /// for a category without one.</summary>
     public bool TrySetRouteEnabled(int category, bool enabled)
     {
         if (!_mixer.TrySetRouteEnabled(category, enabled, out bool changed)) return false;
-        if (!changed) return true;
+        if (!changed && !_switchesStartOver) return true;
         _timeline?.State("audio-route", new() { ["category"] = category, ["enabled"] = enabled });
         ApplyRoute(category, enabled);
         UpdateTimedWork();
@@ -132,7 +133,7 @@ public sealed partial class Audio
                 RestoreDuck();
                 RestartBgmForRoute(enabled);
                 break;
-            case AudioMixerCategory.SoundEffect when !enabled:
+            case AudioMixerCategory.SoundEffect when !enabled || _switchesStartOver:
                 // sound_set_sfx_route_enabled@0x408010 stops channels 0..9 (AGE 4.72's 0x447cd0 0..31) and leaves
                 // their delayed starts, which the tick uses up without playing while the route stays off.
                 for (int channel = 0; channel < SoundEffectChannelCount; channel++) StopChannel(channel);

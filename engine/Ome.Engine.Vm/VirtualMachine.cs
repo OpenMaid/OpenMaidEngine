@@ -555,8 +555,21 @@ public sealed partial class VirtualMachine
                                       _text.IsRevealing || _surfaceTextWait == SurfaceTextWait.Reveal);
 
     private static long Gi(Dictionary<int, long> d, int k) => d.TryGetValue(k, out var v) ? v : 0;
-    private int GlobalPointer(int index) => _memory.IntegerPointer(index);
-    private int GlobalStringPointer(int index) => _memory.StringPointer(index);
+
+    /// <summary>The cell a global int pointer (operand type 6) names: one of the integer bank, or the local or float
+    /// cell it was bound to.</summary>
+    private VmAddress GlobalPointer(Operand op)
+        => _memory.PointerTarget((int)op.Value) is VmAddress address
+            ? address
+            : VmAddress.Global(_memory.IntegerPointer((int)op.Value));
+
+    /// <summary>The cell a global string pointer (operand type 8) names: one of the string bank, or the local string it
+    /// was bound to.</summary>
+    private VmAddress GlobalStringPointer(Operand op)
+        => _memory.StringPointerTarget((int)op.Value) is VmAddress address
+            ? address
+            : VmAddress.Global(_memory.StringPointer((int)op.Value));
+
     private long ReadGlobal(int k) => _memory.Integer(k);
     private static string Gs(Dictionary<int, string> d, int k) => d.TryGetValue(k, out var v) ? v : "";
     // Ops 0x53/0x54 are native CDQ+IDIV: truncate toward zero, remainder takes the dividend's sign.
@@ -639,7 +652,7 @@ public sealed partial class VirtualMachine
         T_GINT => ReadGlobal((int)op.Value),
         T_GFLOAT or T_LFLOAT or T_LFLOATPTR
             => NativeTruncate(BitConverter.Int32BitsToSingle(unchecked((int)FloatBits(op)))),
-        T_GPTR => _memory.Integer(GlobalPointer((int)op.Value)),
+        T_GPTR => ReadIntCell(GlobalPointer(op)),
         T_LINT => _cur.Locals.Integer((int)op.Value),
         T_LPTR => ReadIntCell(Ga(_cur.Locals.P, (int)op.Value)),
         _ => throw RejectedOperand(op, "read"),
@@ -654,7 +667,7 @@ public sealed partial class VirtualMachine
         {
             case T_GINT: _memory.SetInteger((int)op.Value, val); break;
             case T_GFLOAT: _memory.SetFloat((int)op.Value, NativeFloatBits(unchecked((int)val))); break;
-            case T_GPTR: _memory.SetInteger(GlobalPointer((int)op.Value), val); break;
+            case T_GPTR: WriteIntCell(GlobalPointer(op), val); break;
             case T_LINT: _cur.Locals.SetInteger((int)op.Value, val); break;
             case T_LFLOAT: _cur.Locals.F[(int)op.Value] = NativeFloatBits(unchecked((int)val)); break;
             case T_LPTR: WriteIntCell(Ga(_cur.Locals.P, (int)op.Value), val); break;
@@ -721,7 +734,7 @@ public sealed partial class VirtualMachine
     /// kind reads that cell's bytes as a float in native; the port has no such view of a cell, and halts.</summary>
     private long ReadFloatCell(VmAddress address) => address.Space switch
     {
-        VmAddressSpace.LocalFloat => Gi(_cur.Locals.F, address.Address),
+        VmAddressSpace.LocalFloat => Gi(LocalsOf(address).F, address.Address),
         VmAddressSpace.GlobalFloat => _memory.Float(address.Address),
         _ => throw new VmHaltException($"float-reference-names:{address.Space} 0x{address.Address:x}"),
     };
@@ -730,7 +743,7 @@ public sealed partial class VirtualMachine
     {
         switch (address.Space)
         {
-            case VmAddressSpace.LocalFloat: _cur.Locals.F[address.Address] = bits; break;
+            case VmAddressSpace.LocalFloat: LocalsOf(address).F[address.Address] = bits; break;
             case VmAddressSpace.GlobalFloat: _memory.SetFloat(address.Address, bits); break;
             default: throw new VmHaltException($"float-reference-names:{address.Space} 0x{address.Address:x}");
         }
@@ -833,7 +846,7 @@ public sealed partial class VirtualMachine
     {
         T_STR => _cur.Script.GetString((int)op.Value),
         T_GSTR => _memory.String((int)op.Value),
-        T_GSTRPTR => _memory.String(GlobalStringPointer((int)op.Value)),
+        T_GSTRPTR => ReadStringCell(GlobalStringPointer(op)),
         T_LSTR => Gs(_cur.Locals.S, (int)op.Value),
         T_LSTRPTR => ReadStringCell(Ga(_cur.Locals.SP, (int)op.Value)),
         T_IMM or T_GINT or T_GPTR or T_LINT or T_LPTR => AsciiToFullwidth(
@@ -863,7 +876,7 @@ public sealed partial class VirtualMachine
         switch (op.Type)
         {
             case T_GSTR: _memory.SetString((int)op.Value, val); break;
-            case T_GSTRPTR: _memory.SetString(GlobalStringPointer((int)op.Value), val); break;
+            case T_GSTRPTR: WriteStringCell(GlobalStringPointer(op), val); break;
             case T_LSTR: _cur.Locals.S[(int)op.Value] = val; break;
             case T_LSTRPTR: WriteStringCell(Ga(_cur.Locals.SP, (int)op.Value), val); break;
         }
@@ -921,12 +934,15 @@ public sealed partial class VirtualMachine
     private static VmAddress Ga(Dictionary<int, VmAddress> d, int k)
         => d.TryGetValue(k, out var value) ? value : VmAddress.Global(0);
 
+    // The locals a local cell's address belongs to (VmAddress.Owner).
+    private Frame LocalsOf(VmAddress address) => address.Owner ?? _cur.Locals;
+
     private long ReadIntCell(VmAddress address) => address.Space switch
     {
-        VmAddressSpace.LocalInteger => _cur.Locals.Integer(address.Address),
-        VmAddressSpace.LocalFloat => Gi(_cur.Locals.F, address.Address),
+        VmAddressSpace.LocalInteger => LocalsOf(address).Integer(address.Address),
+        VmAddressSpace.LocalFloat => Gi(LocalsOf(address).F, address.Address),
         VmAddressSpace.GlobalFloat => _memory.Float(address.Address),
-        VmAddressSpace.LocalIntegerVector => _cur.Locals.VectorElement(address.Address),
+        VmAddressSpace.LocalIntegerVector => LocalsOf(address).VectorElement(address.Address),
         _ => _memory.Integer(address.Address),
     };
 
@@ -934,22 +950,22 @@ public sealed partial class VirtualMachine
     {
         switch (address.Space)
         {
-            case VmAddressSpace.LocalInteger: _cur.Locals.SetInteger(address.Address, value); break;
-            case VmAddressSpace.LocalFloat: _cur.Locals.F[address.Address] = value; break;
+            case VmAddressSpace.LocalInteger: LocalsOf(address).SetInteger(address.Address, value); break;
+            case VmAddressSpace.LocalFloat: LocalsOf(address).F[address.Address] = value; break;
             case VmAddressSpace.GlobalFloat: _memory.SetFloat(address.Address, value); break;
-            case VmAddressSpace.LocalIntegerVector: _cur.Locals.SetVectorElement(address.Address, value); break;
+            case VmAddressSpace.LocalIntegerVector: LocalsOf(address).SetVectorElement(address.Address, value); break;
             default: _memory.SetInteger(address.Address, value); break;
         }
     }
 
     private string ReadStringCell(VmAddress address)
         => address.Space == VmAddressSpace.LocalString
-            ? Gs(_cur.Locals.S, address.Address)
+            ? Gs(LocalsOf(address).S, address.Address)
             : _memory.String(address.Address);
 
     private void WriteStringCell(VmAddress address, string value)
     {
-        if (address.Space == VmAddressSpace.LocalString) _cur.Locals.S[address.Address] = value;
+        if (address.Space == VmAddressSpace.LocalString) LocalsOf(address).S[address.Address] = value;
         else _memory.SetString(address.Address, value);
     }
 
@@ -963,8 +979,8 @@ public sealed partial class VirtualMachine
         T_LFLOAT => VmAddress.LocalFloat((int)op.Value),
         T_LSTR => VmAddress.LocalString((int)op.Value),
         T_GFLOAT => VmAddress.GlobalFloat((int)op.Value),
-        T_GPTR => VmAddress.Global(GlobalPointer((int)op.Value)),
-        T_GSTRPTR => VmAddress.Global(GlobalStringPointer((int)op.Value)),
+        T_GPTR => GlobalPointer(op),
+        T_GSTRPTR => GlobalStringPointer(op),
         T_LPTR => Ga(_cur.Locals.P, (int)op.Value),
         T_LFLOATPTR => Ga(_cur.Locals.FP, (int)op.Value),
         T_LSTRPTR => Ga(_cur.Locals.SP, (int)op.Value),
@@ -993,11 +1009,24 @@ public sealed partial class VirtualMachine
             case T_LPTR: _cur.Locals.P[(int)destination.Value] = address; return true;
             case T_LFLOATPTR: _cur.Locals.FP[(int)destination.Value] = address; return true;
             case T_LSTRPTR: _cur.Locals.SP[(int)destination.Value] = address; return true;
-            case T_GPTR: _memory.SetPointer((int)destination.Value, address.Address); return true;
-            case T_GSTRPTR: _memory.SetStringPointer((int)destination.Value, address.Address); return true;
+            case T_GPTR:
+                if (address.Space == VmAddressSpace.Global) _memory.SetPointer((int)destination.Value, address.Address);
+                else _memory.SetPointer((int)destination.Value, Owned(address));
+                return true;
+            case T_GSTRPTR:
+                if (address.Space == VmAddressSpace.Global) _memory.SetStringPointer((int)destination.Value, address.Address);
+                else _memory.SetStringPointer((int)destination.Value, Owned(address));
+                return true;
             default: return false;
         }
     }
+
+    /// <summary>An address that names the same cell whichever frame runs, so that two of them are equal when they are one
+    /// cell.</summary>
+    private VmAddress Owned(VmAddress address)
+        => address.Owner == null && address.Space is not (VmAddressSpace.Global or VmAddressSpace.GlobalFloat)
+            ? address with { Owner = _cur.Locals }
+            : address;
 
     private void LookupStore(Operand dst, VmAddress addr, int pc)
     {
@@ -1019,9 +1048,7 @@ public sealed partial class VirtualMachine
             case T_GFLOAT: _memory.SetFloat(address, value); break;
             case T_LINT: _cur.Locals.SetInteger(address, value); break;
             case T_LFLOAT: _cur.Locals.F[address] = value; break;
-            case T_GPTR:
-                _memory.SetInteger(checked(GlobalPointer((int)destination.Value) + index), value);
-                break;
+            case T_GPTR: WriteIntCell(GlobalPointer(destination).Offset(index), value); break;
             case T_LPTR: WriteIntCell(Ga(_cur.Locals.P, (int)destination.Value).Offset(index), value); break;
             case T_LFLOATPTR: WriteFloatCell(FloatPointer(destination).Offset(index), value); break;
         }
@@ -1037,26 +1064,22 @@ public sealed partial class VirtualMachine
             T_GFLOAT => _memory.Float(checked((int)operand.Value + offset)),
             T_LPTR => ReadIntCell(Ga(_cur.Locals.P, (int)operand.Value).Offset(offset)),
             T_LFLOATPTR => ReadFloatCell(FloatPointer(operand).Offset(offset)),
-            T_GPTR => _memory.Integer(checked(GlobalPointer((int)operand.Value) + offset)),
+            T_GPTR => ReadIntCell(GlobalPointer(operand).Offset(offset)),
             _ => _memory.Integer(checked((int)operand.Value + offset)),
         };
     }
 
-    private (VmAddressSpace Space, int Address) AddressedCellIdentity(Operand operand, int offset)
-        => operand.Type switch
+    private VmAddress AddressedCellIdentity(Operand operand, int offset)
+        => Owned(operand.Type switch
         {
-            T_LINT => (VmAddressSpace.LocalInteger, checked((int)operand.Value + offset)),
-            T_LFLOAT => (VmAddressSpace.LocalFloat, checked((int)operand.Value + offset)),
-            T_GFLOAT => (VmAddressSpace.GlobalFloat, checked((int)operand.Value + offset)),
-            T_LPTR => PointerIdentity(Ga(_cur.Locals.P, (int)operand.Value).Offset(offset)),
-            T_LFLOATPTR => PointerIdentity(Ga(_cur.Locals.FP, (int)operand.Value).Offset(offset)),
-            T_GPTR => (VmAddressSpace.Global,
-                       checked(GlobalPointer((int)operand.Value) + offset)),
-            _ => (VmAddressSpace.Global, checked((int)operand.Value + offset)),
-        };
-
-    private static (VmAddressSpace Space, int Address) PointerIdentity(VmAddress address)
-        => (address.Space, address.Address);
+            T_LINT => VmAddress.LocalInteger((int)operand.Value),
+            T_LFLOAT => VmAddress.LocalFloat((int)operand.Value),
+            T_GFLOAT => VmAddress.GlobalFloat((int)operand.Value),
+            T_LPTR => Ga(_cur.Locals.P, (int)operand.Value),
+            T_LFLOATPTR => Ga(_cur.Locals.FP, (int)operand.Value),
+            T_GPTR => GlobalPointer(operand),
+            _ => VmAddress.Global((int)operand.Value),
+        }).Offset(offset);
 
     private string FormatDiagnosticOperand(Operand operand)
     {

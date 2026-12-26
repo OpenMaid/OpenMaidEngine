@@ -144,12 +144,16 @@ public sealed partial class VirtualMachine
         int elapsed = unchecked((int)(now - _timedCatchUpArmedAtMs));
         int interval = _timedCatchUpIntervalMs;
         if (elapsed < interval && !AdvFastForwardActive) return StepResult.Next;
-        _timedCatchUpArmedAtMs = now;
+        int catchUps = TimedCatchUps(elapsed, interval);
+        // AGE 0.87D's scripts keep the time past the last whole interval; every SYS4 build starts again at this moment.
+        _timedCatchUpArmedAtMs = InputBindings.Rules.CatchUpKeepsTime && elapsed >= interval && catchUps <= MaxQueuedCatchUps
+            ? now - (elapsed - (catchUps + 1) * interval)
+            : now;
         // Native's reset leaves the owner -1, which is no frame's, and keeps the targets; the port's scene starts again
         // with no registration, so until op 0xce runs only the timer restarts.
         if (_scene.TimedCatchUpOwner is not { } owner) return StepResult.Next;
         _cur.CallStack.Add(pc + 1);
-        if (elapsed < unchecked(interval * 2))
+        if (catchUps == 0)
         {
             int onTime = _scene.TimedCatchUpOnTimeTarget;
             if (onTime == -1)
@@ -163,17 +167,28 @@ public sealed partial class VirtualMachine
         }
         if (!IsSameScript(owner, _cur.Script))
             return StepResult.Jump(RaiseInstructionScriptError(DepthError(owner), pc));
-        int queued = 0;
-        for (int remaining = unchecked(elapsed - interval); interval < remaining && queued < MaxQueuedCatchUps; queued++)
-            remaining = unchecked(remaining - interval);
         int late = _scene.TimedCatchUpLateTarget;
         if (late == -1) return StepResult.Next;
         if (!TryTimedCatchUpTarget(_scene.TimedCatchUpOnTimeTarget, out int onTimeReturn)
             || !TryTimedCatchUpTarget(late, out int catchUp))
             return StepResult.Halt;
         _cur.CallStack.Add(onTimeReturn);
-        for (int run = 0; run < queued; run++) _cur.CallStack.Add(catchUp);
+        for (int run = 1; run < catchUps; run++) _cur.CallStack.Add(catchUp);
         return StepResult.Jump(catchUp);
+    }
+
+    // How many times op 0xcf runs the catch-up target before the on-time one: none within two intervals, then one more
+    // for each interval that `elapsed` less one still exceeds. Under InputRules.CatchUpKeepsTime, one for each whole
+    // interval past the first.
+    private int TimedCatchUps(int elapsed, int interval)
+    {
+        if (elapsed < unchecked(interval * 2)) return 0;
+        if (InputBindings.Rules.CatchUpKeepsTime)
+            return interval <= 0 ? MaxQueuedCatchUps + 1 : System.Math.Min(elapsed / interval - 1, MaxQueuedCatchUps + 1);
+        int queued = 0;
+        for (int remaining = unchecked(elapsed - interval); interval < remaining && queued < MaxQueuedCatchUps; queued++)
+            remaining = unchecked(remaining - interval);
+        return queued + 1;
     }
 
     // Native moves the frame's pc to the target's dword offset unchecked; the port stops at one that is no instruction's.

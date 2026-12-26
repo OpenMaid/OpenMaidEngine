@@ -56,6 +56,7 @@ public sealed partial class Audio : IFastForwardListener
     private readonly bool _settleFadesAtOnce;
     private readonly bool _linearVolume;
     private readonly bool _linearMovieVolume;
+    private readonly bool _switchesStartOver;
     // AudioRules.VolumeLimits: the game's limits, or none for a build without the rule.
     private readonly AudioVolumeLimits _volumeLimits;
     // Each mixer category's movie stream volume (AudioRules.LinearVolume, AudioRules.LinearMovieVolume), as float bits:
@@ -137,6 +138,7 @@ public sealed partial class Audio : IFastForwardListener
         _bgmTrackList = rules?.BgmTrackList ?? false;
         _musicFromDisc = rules?.MusicFromDisc ?? false;
         _channelFades = rules?.ChannelFades ?? false;
+        _switchesStartOver = rules?.SwitchesStartOver ?? false;
         _fades = new ChannelFade?[MaxChannelCount];
         _fadeSteppedAt = new long[MaxChannelCount];
         Array.Fill(_fadeSteppedAt, long.MinValue / 2);

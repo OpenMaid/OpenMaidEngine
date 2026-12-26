@@ -49,6 +49,12 @@ namespace Ome.Engine.Natives;
 /// <param name="MusicFromDisc">Whether a BGM track is a track of the game's compact disc, by its number there, as in AGE
 /// 0.87D (cd_play_track@0x41d960): from its start to the next track's. The port takes it from the disc's image or from
 /// files ripped from it, beside the game, and never from a drive (<see cref="DiscMusic"/>).</param>
+/// <param name="SwitchesStartOver">Whether turning the music or the sound effects on starts them over even when they are
+/// on, as in AGE 0.87D, where the scripts (ops 0xbb and 0xbc) and the menu bar choose what plays each: a disc or MIDI files,
+/// DirectSound or waveOut. The music's (set_music_mode@0x405b30) stops the old one and starts the retained track on the new
+/// one from its beginning, looping whatever started it. The effects' (set_sound_mode@0x405d20) releases every channel and
+/// loads the sounds they held again, without starting them. The builds after it do nothing when the switch is where it
+/// was, and start the music with its retained start mode (<see cref="Audio.TrySetRouteEnabled"/>).</param>
 public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsTrack = false, int Voices = 1,
                                 bool BackgroundVoices = false,
                                 int SoundEffectChannels = AudioRules.ClassicSoundEffectChannels,
@@ -57,7 +63,8 @@ public sealed record AudioRules(bool PlayComparesStartMode, bool ZeroFadeClearsT
                                 bool ChannelFades = false,
                                 bool LinearMovieVolume = false,
                                 bool VolumeLimits = false,
-                                bool MusicFromDisc = false)
+                                bool MusicFromDisc = false,
+                                bool SwitchesStartOver = false)
 {
     /// <summary>The sound-effect channels of every build through 4.60B.</summary>
     public const int ClassicSoundEffectChannels = 10;

@@ -5,7 +5,7 @@ using Ome.Engine.Vm;
 using Ome.Script.Modules;
 
 /// <summary><c>save-diff A B [--game ID] [--section NAME]... [--limit N]</c>: compare two native save containers
-/// (numbered SAVEnn.DAT, the shared SAVE.DAT, or any S3SD/S4SD file) by their decoded payloads (NativeSaveDiff).
+/// (numbered SAVEnn.DAT, the shared SAVE.DAT, a save of the banks alone, or any S3SD/S4SD file) by their decoded payloads (NativeSaveDiff).
 /// With --game (the last one winning), global and shared-cell differences carry the names of that game's registry,
 /// and the bank sections its engine build never writes are left out (NativeSaveDiff.UnwrittenSections). Exit code 0 when the saves
 /// match, 1 when they differ, 2 on a usage or decode error.</summary>
@@ -79,6 +79,9 @@ internal static class SaveDiffCommand
         if (comparison.SharedProfile)
             Console.WriteLine("shared profiles: their cells and the resources their unlock tables mark seen compared, "
                               + "not the tables' words, which each session encrypts under its own key");
+        else if (comparison.Banks)
+            Console.WriteLine("saves of the six banks alone; their pointers not compared, since native writes the running "
+                              + "process's addresses and the port the cells' indices");
         else if (!comparison.Numbered)
             Console.WriteLine($"not a numbered save ({comparison.NumberedDecodeError}); payload dwords compared");
         else if (unwritten is not null)

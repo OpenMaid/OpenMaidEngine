@@ -25,7 +25,16 @@ public sealed record SettingsRules
     }
 
     /// <summary>The keys in load and write order.</summary>
-    public IReadOnlyList<Sys4RegIniKey> BoundKeys { get; }
+    public IReadOnlyList<Sys4RegIniKey> BoundKeys { get; private init; }
+
+    /// <summary>What sound:Music holds while the music is off, for a build where that is one value: -1 in AGE 0.87D, whose 0
+    /// is the disc and 1 MIDI files. Null for the builds since, whose value is the music's kind (0 to 2) while it is on
+    /// and that less 3 while it is off, so that turning it on brings the same kind back.</summary>
+    public int? MusicOff { get; init; }
+
+    /// <summary>The key of the sound effects' switch: sound:SE, or sound:Sound for a build without a switch for each kind of
+    /// sound (AGE 0.87D). Where both are bound, Sound is the whole mixer's.</summary>
+    public string SoundEffectKey => Binds("sound", "SE") || !Binds("sound", "Sound") ? "SE" : "Sound";
 
     /// <summary>
     /// The keys engine_settings_load_sys4reg_ini@0x46b6e0 binds (4.24J), in its order, with
@@ -65,9 +74,12 @@ public sealed record SettingsRules
     public SettingsRules Without(string section, string key)
     {
         if (!Binds(section, key)) throw new ArgumentException($"{section}:{key} is not bound", nameof(key));
-        return new SettingsRules(BoundKeys.Where(bound => !(string.Equals(bound.Section, section, StringComparison.OrdinalIgnoreCase)
-                                                            && string.Equals(bound.Key, key, StringComparison.OrdinalIgnoreCase)))
-                                          .ToList());
+        return this with
+        {
+            BoundKeys = BoundKeys.Where(bound => !(string.Equals(bound.Section, section, StringComparison.OrdinalIgnoreCase)
+                                                   && string.Equals(bound.Key, key, StringComparison.OrdinalIgnoreCase)))
+                                 .ToList(),
+        };
     }
 
     /// <summary>These keys with <paramref name="added"/> bound right after the key named <paramref name="after"/>.</summary>
@@ -80,6 +92,6 @@ public sealed record SettingsRules
             throw new ArgumentException($"{added.Section}:{added.Key} is already bound", nameof(added));
         var keys = BoundKeys.ToList();
         keys.Insert(index + 1, added);
-        return new SettingsRules(keys);
+        return this with { BoundKeys = keys };
     }
 }

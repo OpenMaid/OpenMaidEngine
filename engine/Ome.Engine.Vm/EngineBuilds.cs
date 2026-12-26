@@ -512,7 +512,8 @@ public static class EngineBuilds
             // Ten sound effects: the waveOut player refuses a channel past 9 (0x422ad0), and the DirectSound one keeps
             // channel n at n + 1 of its eleven (0x40e460, 0x420510). No voices (its sounds are effects and the CD), and
             // no ops 0xbf to 0xc3, whose rules nothing reads. Its music is the CD's tracks (cd_play_track@0x41d960).
-            Audio: new AudioRules(PlayComparesStartMode: false, MusicFromDisc: true),
+            // Setting either switch starts what it is for over (0x405b30, 0x405d20).
+            Audio: new AudioRules(PlayComparesStartMode: false, MusicFromDisc: true, SwitchesStartOver: true),
             // The registry values 0x41e490 writes when the program ends, in its order, with the defaults of 0x41dba0.
             // The sections are the port's: the registry key has none, and SYS4's natives look for these names in them.
             // The loader (0x41de70) reads eight more (Directory, Debug and its kin), which are never written.
@@ -523,7 +524,8 @@ public static class EngineBuilds
                 new("sound", "UseDirectSoundEmuration", "1"), new("sound", "DirectSoundCooperativeLevel", "1"),
                 new("message", "RMouseEvent", "0"), new("message", "MessageSpeed", "5"),
                 new("message", "MesWinAlpha", "8"), new("display", "ScreenMode", "0"),
-                new("display", "FullScreenBit", "16"), new("system", "OutErrorLog", "0")),
+                new("display", "FullScreenBit", "16"), new("system", "OutErrorLog", "0"))
+                with { MusicOff = -1 },
             // Ops 0xaa and 0xab: the six banks whole, in save version 1.0 (0x405410). SAVEX.DAT, which native wrote,
             // has the stamp and nothing after the banks (docs/sys4-format-notes.md, "SYS3 catalogs and scripts"). Its
             // screenshot is a 24-bit BMP (0x412f90).
@@ -534,7 +536,8 @@ public static class EngineBuilds
             // DirectInput's too: its x and y axes make the directions, and no hat is read (0x41d390, 0x41d4a0). It reads
             // no wheel. Its timed sequences poll the held keys (0x405fa0), and a mouse button is the wait's or the
             // sequence's that runs as it goes down (0x4216d0).
-            Input: new InputRules(KeyPerAction: true, SequencesPollHeldInput: true, WaitsTakeMouseButtons: true),
+            Input: new InputRules(KeyPerAction: true, SequencesPollHeldInput: true, WaitsTakeMouseButtons: true,
+                                  CatchUpKeepsTime: true),
             // No Auto: it has no such mode, key or opcode.
             Auto: AutoRules.ZeroOnly));
 

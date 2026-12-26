@@ -938,8 +938,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Milestone 5 is done (2026-12-25):** the music, from the disc's image or files ripped from it beside the game (the spec's
     §13; `engine-re.md`, "Music" under "ARCGameEngine 0.87D"). The same section's "Where the port differs from 0.87D on purpose"
     lists every deliberate difference; each later milestone adds its own there.
-  - **7 opcodes have no handler:** `0x66` (134 sites), `0x68` (8), `0x6a` (6), and `0xbb` to `0xbe` (one each). The spec's §5 says
-    what each does.
   - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
     in the install is mounted.
   - **Next:** saves, settings, the menu bar and the remaining opcodes (milestone 6, P3). Two things of the text wait for them:
@@ -950,8 +948,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     and drawn whole, so what a translated line does at the window's edge is a decision to take first. Done when a language
     package's text shows in this game, or the design says why not.
   - **No revision diff:** no build the port has is near enough. The 84 opcodes that had a handler are read one by one
-    against it instead (the spec's §6). Those up to the first pages, and every text opcode, are done (`engine-re.md`, "0.87D's
-    shared opcodes against the port", which names the rest).
+    against it instead (the spec's §6; `engine-re.md`, "0.87D's shared opcodes against the port").
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:

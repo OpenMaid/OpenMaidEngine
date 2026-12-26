@@ -17,7 +17,11 @@ public enum VmAddressSpace
     LocalIntegerVector,
 }
 
-public readonly record struct VmAddress(VmAddressSpace Space, int Address)
+/// <summary>A cell's address.</summary>
+/// <param name="Owner">The frame a local cell belongs to; null for the running frame's own, and for a global cell. A
+/// global pointer bound to a script's local names it for every script that reads the pointer (the scripts of
+/// めいどいんばに～ hand a script they call an int of their own so).</param>
+public readonly record struct VmAddress(VmAddressSpace Space, int Address, Frame? Owner = null) : IPointerTarget
 {
     public static VmAddress Global(int address) => new(VmAddressSpace.Global, address);
     public static VmAddress GlobalFloat(int address) => new(VmAddressSpace.GlobalFloat, address);
@@ -26,7 +30,7 @@ public readonly record struct VmAddress(VmAddressSpace Space, int Address)
     public static VmAddress LocalString(int address) => new(VmAddressSpace.LocalString, address);
     public static VmAddress LocalIntegerVector(int vector, int index)
         => new(VmAddressSpace.LocalIntegerVector, checked(vector * Frame.VectorStride + index));
-    public VmAddress Offset(long offset) => new(Space, checked(Address + (int)offset));
+    public VmAddress Offset(long offset) => new(Space, checked(Address + (int)offset), Owner);
 }
 
 public sealed class Frame

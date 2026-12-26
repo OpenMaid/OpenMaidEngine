@@ -901,6 +901,50 @@ Implemented: the audio native shares op 0xb7's retained-track/zero handling but 
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0xba`; scope=Himegari SYS4422. Ghidra /v2: op_0xba_sfx_start_loop@0x420290 records a 3-dword instruction, fetches channel operand 1, and calls sfx_channel_start@0x4825d0 with logical loop mode 1. The same worker receives mode 0 from op 0xb5. sound_stream_fill_quarter@0x483b70 rewinds the decoder at EOF only for mode 1. All 334 Himegari sites pass literal channel 9 immediately after op 0xb4 loads that channel.
 
+### 0xbb `set-sound-mode` (u0041D250, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (mode) - what plays the sound effects: 0 nothing, 1 DirectSound, 2 waveOut; another mode is ignored.
+- **operand access:** `1` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xbb`; scope=SYS3087 handler. op_0xbb_set_sound_mode@0x40f180 calls set_sound_mode@0x405d20: ctx+0x520 = mode != 0, ctx+0x52c = 1 for mode 1 and 0 for mode 2; releases both players, starts the chosen one, binds ops 0xb4 to 0xb6 and 0xba for it (sound_mode_bind_handlers) and loads the ten kept sounds (ctx+0x6c270) with 0x405dd0. OPTION.BIN@0x1fb2 is the one site, with 1 or 0.
+
+Every channel is released, also when the mode is the one it was, and the sounds they held are loaded again without starting. The settings sound:Sound and sound:UseDirectSound hold the mode. The port plays modes 1 and 2 alike. It runs the op for a build with AudioRules.SwitchesStartOver.
+
+### 0xbc `set-music-mode` (u0041D280, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (mode + 1) - where the music comes from: 0 no music, 1 the disc, 2 the MIDI files the catalog lists.
+- **operand access:** `1` read
+- **control (port handler):** waits may; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xbc`; scope=SYS3087 handler. op_0xbc_set_music_mode@0x40f1c0 calls set_music_mode@0x405b30 with operand - 1 for 0 to 2 and otherwise returns without moving the pc: ctx+0x51c holds the mode (sound:Music), and the track in ctx+0x6c26c starts through cd_play_track or midi_play_file with loop 1. OPTION.BIN@0x1f94 is the one site, with 1 or 0.
+
+The old music stops and the retained track starts from its beginning, looping, also when the mode is the one it was. Another operand leaves the pc on the instruction, so the game hangs; the port halts. めいどいんばに～'s catalog lists no MIDI file: native shows a box and ends the program when a track is retained, and the port shows the box and keeps the mode. It runs the op for a build with AudioRules.SwitchesStartOver.
+
+### 0xbd `get-sound-mode` (u00415570, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out mode) - what op 0xbb set: 0 nothing, 1 DirectSound, 2 waveOut.
+- **operand access:** `1` write
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xbd`; scope=SYS3087 handler. op_0xbd_get_sound_mode@0x40f200 writes 0 while ctx+0x520 is 0, else 1 for ctx+0x52c 1 and 2 for another. OPTION.BIN@0x4fb is the one site.
+
+### 0xbe `get-music-mode` (u004155E0, argc 1)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out mode + 1) - what op 0xbc set: 0 no music, 1 the disc, 2 MIDI files.
+- **operand access:** `1` write
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0xbe`; scope=SYS3087 handler. op_0xbe_get_music_mode@0x40f250 writes ctx+0x51c + 1. OPTION.BIN@0x49b is the one site.
+
 ### 0xbf `play-bgm` (play-bgm, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -1537,6 +1581,75 @@ Operand 2 names the base cell itself: a global-bank operand produces a global re
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x64`; scope=Himegari SYS4422. Ghidra /v2: op_0x64_handler@0x426b00 resolves operand 1 as a writable VM address, reads a count dword followed by values from frame_codebase + operand2*4, reverses the native loader's rotate/XOR in-memory representation with anti_tamper_a, and writes consecutive dwords. The original SYS4 file footer stores the count and values plainly; HISTORY.BIN uses 15 blobs to initialize its rectangle, coordinate, and lookup arrays.
+
+### 0x66 `address-equal` (u00414AE0, argc 3)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell is the second in memory, else 0.
+- **operand access:** `1` write · `2` address · `3` address
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x66`; scope=SYS3087 handler. op_0x66_address_equal@0x40b6a0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 == operand 3 (unsigned) to operand 1.
+
+A pointer operand gives the cell it names, any other operand its own cell. めいどいんばに～ asks with op 0x66 which record a pointer was left at (134 sites), and walks a pointer through an array of locals with ops 0x68 and 0x6a until it has passed the last cell (14 sites); no script uses the other three. Cells of two banks have no order a script could rely on: native compares addresses of separate allocations. The port never calls them equal and keeps one order.
+
+### 0x67 `address-not-equal` (u00414B20, argc 3)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell is another than the second in memory, else 0.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x67`; scope=SYS3087 handler. op_0x67_address_not_equal@0x40b6f0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 != operand 3 (unsigned) to operand 1.
+
+Op 0x66 says how the operands name their cells.
+
+### 0x68 `address-before` (u00414B60, argc 3)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell comes before the second in memory, else 0.
+- **operand access:** `1` write · `2` address · `3` address
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x68`; scope=SYS3087 handler. op_0x68_address_before@0x40b740: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 < operand 3 (unsigned) to operand 1.
+
+Op 0x66 says how the operands name their cells.
+
+### 0x69 `address-before-or-equal` (u00414BA0, argc 3)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell comes before the second or is it in memory, else 0.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x69`; scope=SYS3087 handler. op_0x69_address_before_or_equal@0x40b790: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 <= operand 3 (unsigned) to operand 1.
+
+Op 0x66 says how the operands name their cells.
+
+### 0x6a `address-after` (u00414BE0, argc 3)
+- **observed by:** maidinbunny (SYS3087)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell comes after the second in memory, else 0.
+- **operand access:** `1` write · `2` address · `3` address
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x6a`; scope=SYS3087 handler. op_0x6a_address_after@0x40b7e0: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 > operand 3 (unsigned) to operand 1.
+
+Op 0x66 says how the operands name their cells.
+
+### 0x6b `address-after-or-equal` (u00414C20, argc 3)
+- **observed by:** none in recorded corpora
+- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
+- **semantic status:** investigated
+- **summary:** (out result)(cell)(cell) - 1 when the first cell comes after the second or is it in memory, else 0.
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=maidinbunny; revisions=SYS3087; artifact=`めいどいんばに～ MAIN.EXE Ghidra /maidinbunny/0.87D`; site=`vm-map/opcodes.toml opcode 0x6b`; scope=SYS3087 handler. op_0x6b_address_after_or_equal@0x40b830: operand_pointer_address@0x40b2a0 for operands 3 and 2, then writes operand 2 >= operand 3 (unsigned) to operand 1.
+
+Op 0x66 says how the operands name their cells.
 
 ### 0x6c `zero-int-range` (copy-to-global, argc 2)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), maidinbunny (SYS3087), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -5871,57 +5984,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x65`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x66 `u00414AE0` (u00414AE0, argc 3)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` address · `3` address
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x66`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x67 `u00414B20` (u00414B20, argc 3)
-- **observed by:** none in recorded corpora
-- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x67`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x68 `u00414B60` (u00414B60, argc 3)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` address · `3` address
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x68`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x69 `u00414BA0` (u00414BA0, argc 3)
-- **observed by:** none in recorded corpora
-- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x69`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x6a `u00414BE0` (u00414BE0, argc 3)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write · `2` address · `3` address
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x6a`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x6b `u00414C20` (u00414C20, argc 3)
-- **observed by:** none in recorded corpora
-- **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x6b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x81 `u0041AF30` (u0041AF30, argc 1)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -5985,42 +6047,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xb3`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xbb `u0041D250` (u0041D250, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xbb`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xbc `u0041D280` (u0041D280, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xbc`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xbd `u00415570` (u00415570, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xbd`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0xbe `u004155E0` (u004155E0, argc 1)
-- **observed by:** maidinbunny (SYS3087)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0xbe`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0xc9 `u00415770` (u00415770, argc 0)
 - **observed by:** none in recorded corpora

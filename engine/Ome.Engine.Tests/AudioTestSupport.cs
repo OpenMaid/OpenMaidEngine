@@ -214,6 +214,8 @@ internal sealed class TestAudioAssets(params long[] missing) : IAudioAssets
     private readonly Dictionary<string, int> _replacements = new();
 
     public AudioSource? Bgm(long trackId) => Source("bgm", trackId, AudioEncoding.OggVorbis);
+    /// <summary>A track of the game's disc (<see cref="AudioRules.MusicFromDisc"/>), <c>disc:5</c>.</summary>
+    public AudioSource? DiscTrack(long trackId) => Source("disc", trackId, AudioEncoding.DiscAudio);
     public AudioClip? Voice(long voiceId) => Clip("voice", voiceId, AudioEncoding.OggVorbis);
     public AudioClip? SoundEffect(long resourceId) => Clip("sfx", resourceId, AudioEncoding.Wave);
 
