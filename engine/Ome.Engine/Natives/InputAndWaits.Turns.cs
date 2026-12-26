@@ -325,11 +325,16 @@ public sealed partial class InputAndWaits
         // The exchange is a full fence: whatever was queued before the flag was raised is seen below, and what is queued
         // after raises it again.
         if (Volatile.Read(ref _workQueued) == 0 || Interlocked.Exchange(ref _workQueued, 0) == 0) return;
-        RouteQueuedInput();
-        _interpreter.ApplyMenuRequests();
-        RunRequests();
+        TakeInputAndMenuCommands();
+        RunRequests(TakeInputAndMenuCommands);
         _afterRequests?.Invoke();
         _movies.PublishServiced();
+    }
+
+    private void TakeInputAndMenuCommands()
+    {
+        RouteQueuedInput();
+        _interpreter.ApplyMenuRequests();
     }
 
     private Action? _afterRequests;
@@ -341,15 +346,20 @@ public sealed partial class InputAndWaits
     /// </summary>
     public void ServiceAfterRequests(Action service) => _afterRequests += service;
 
-    private void RunRequests()
+    /// <summary>Run the front end's requests. Input or a menu command may have come together with a request after the
+    /// pump took what was queued, so <paramref name="beforeEach"/> takes it once the request is seen, and before it runs.
+    /// </summary>
+    private void RunRequests(Action? beforeEach = null)
     {
         while (true)
         {
+            lock (_turnLock)
+                if (_requests.Count == 0) return;
+            beforeEach?.Invoke();
             Request? request;
             lock (_turnLock)
             {
-                if (!_requests.TryDequeue(out request)) return;
-                if (request.Cancelled) continue;
+                if (!_requests.TryDequeue(out request) || request.Cancelled) continue;
                 request.Started = true;
             }
             request.Run();

@@ -546,7 +546,6 @@ public class InputAndWaitsTests
             Record($"hwheel {delta}");
             return MouseWheelOutcome.Accumulated;
         }
-        public bool IsRawInputCallbackActive => false;
         public bool IsAdvTextWaitPolling => Polling;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;

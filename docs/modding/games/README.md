@@ -104,9 +104,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/bg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/bg2/` of the engine's data folder) |
-| OMS modules | `bg2.scripts` (generated; no `bg2.globals`, the game has no registry yet) |
+| OMS modules | `bg2.globals`, `bg2.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `item[6000]` (53 fields), `skill[600]` (1 fields), `element[20]` (2 fields), `enemy[1000]` (46 fields), `place[40]` (6 fields), `character[20]` (57 fields), `map[200]` (11 fields), `chip[200]` (9 fields), `map_object[100]` (8 fields), `battle_slot[20]` (37 fields) ([reference](../../global-reference-bg2.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Ikusa Megami 2's guide](bg2.md) |

@@ -956,21 +956,27 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     a level, so the manifest's `modding` stays `none`. Not declared: what the project site would publish
     (`vm-map/entities-bg2.toml`). The exporter reads the tables at a patch point of the boot, which this game gets with
     step 10.
-  - **Step 8 is under way (2026-12-26).** Both targets were driven alike with `rand-seed 13`, and every page compared to
+  - **The targeted comparisons of step 8 are done (2026-12-26). The play to the ending is not**, so the game stays at P3.
+    Both targets were driven alike with `rand-seed 13`, and every page compared to
     the pixel. What differs is only the phase of a turning mark.
     - The new game, page by page with its choices: SC2990, then SC1000 and the towns after it, up to SC0110's RITE. The
       three runs from SC1000 on are 721 pages, none different.
-    - The rest by hand: the field's walk and an encounter, a battle with every command, won and lost, the characters'
-      pages, the formation, the store, the shops, a pushed object (op `0x7`), the teleport circles and the way there by
-      飛翔の耳飾り, the world map with the walk a scene makes on it (op `0x33`), the slides of BUNKI's and SBUNKI's windows,
-      and saves with their copy, move and delete.
-    - Two faults found and fixed: a number in `show-text` was left out, so the shops showed no prices; and a fade whose
+    - Three later scenes, each started by itself from a patched title: SC2670 and SC0410 with the towns after them, and
+      SC0590 up to its battle. None of their pages differs, and with them the opcodes only later scenes use (`0xc3`, `0xba`)
+      have run on both. Of the title's extras, the room, its explanations, the music and all 17 pages of the item list.
+    - The rest by hand: the field's walk and an encounter with its mosaic (op `0x35`), a battle with every command, won,
+      lost and escaped from, an attack, a spell and a technique picture by picture, the swap of a character, the
+      characters' pages, the formation, the store, buying and selling, a pushed object (op `0x7`), the teleport circles
+      and the way there by 飛翔の耳飾り, the world map with the walk a scene makes on it (op `0x33`), the slides of BUNKI's and
+      SBUNKI's windows, and saves with their copy, move and delete.
+    - Three faults found and fixed: a number in `show-text` was left out, so the shops showed no prices; a fade whose
       blend takes longer than its interval froze the window until it was over ("Transitions" in `engine-re.md`, "Drawing in
-      3.37C").
-    - **Not compared yet:** the effects of a battle beyond the first ones (op `0x35`), escaping and swapping carried out,
-      selling, and what neither run has reached: ops `0x72` with a loop (`sfx-start-loop`), `set-bgm-track` and
-      `play-history-voice`. The story past SC0110 is not played.
-  - **Next:** the list above, then the story to its ending.
+      3.37C"); and no click ended a wait of a frame that has a timed mouse callback, so a battle hung once an escape
+      failed ("ADV skip/input-state refresh" there).
+    - **Not compared:** the story past SC0110 as one play, and the two galleries and the scenes not to be shown, which alone
+      use op `0x19d` and play a message's voice again from the history.
+  - **Next:** the mods (step 10), once the notes on them were gone over with the user. Playing the story to its ending is what
+    P4 asks for beyond the list above.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think

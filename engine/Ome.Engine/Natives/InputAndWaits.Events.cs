@@ -227,16 +227,13 @@ public sealed partial class InputAndWaits
         // AGE 4.48I: a text wait's wheel advance with bit 1 fast-forwards up to the next page, set before the advance.
         if (outcome == MouseWheelOutcome.Advance && textWaitPolling && WheelAdvanceBits && (wheelSetting & 2) != 0)
             _skip.StartWheelFastForward();
-        if (outcome == MouseWheelOutcome.Advance
-            && !_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive)
-            Advance();
+        if (outcome == MouseWheelOutcome.Advance && !_text.IsAdvPagePresentationSuspended) Advance();
         return true;
     }
 
     private bool RouteMouseButton(int physicalButton, bool pressed, int x, int y)
     {
         bool advPageSuspended = _text.IsAdvPagePresentationSuspended;
-        bool rawInputCallbackActive = _interpreter.IsRawInputCallbackActive;
         _interpreter.UpdatePointer(x, y);
         _interpreter.UpdateMouseButtonState(physicalButton == 0 ? 0x1 : 0x2, pressed);
         int action = _interpreter.UpdatePhysicalMouseButtonState(physicalButton, pressed);
@@ -277,9 +274,9 @@ public sealed partial class InputAndWaits
         // button through the script-configured logical action map.
         if (action >= 0 && _interpreter.TryActivateInputActions(1 << action)) return true;
         if (physicalButton == 0 && _interpreter.TryActivatePointer(x, y)) return true;
-        // Modal callback scripts return through their own bytecode. Signaling the enclosing ADV wait here would also
-        // advance the restored dialogue page after HISTORY/HIDEWIN exits.
-        if (physicalButton == 0 && !advPageSuspended && !rawInputCallbackActive) Advance();
+        // Native's poll ends the wait here whether or not the frame has a timed mouse callback (op 0xcc). A callback
+        // script over the wait, such as HISTORY, never comes this far: the wait does not poll while one runs.
+        if (physicalButton == 0 && !advPageSuspended) Advance();
         return false;
     }
 
@@ -308,7 +305,7 @@ public sealed partial class InputAndWaits
         if (action == HideWindowAction && _interpreter.TryRequestAdvWaitCoroutineYield()) return true;
         if (_interpreter.TryRequestTextView(1 << action)) return true;
         if (action != AdvanceAction) return false;
-        if (!_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive) Advance();
+        if (!_text.IsAdvPagePresentationSuspended) Advance();
         return false;
     }
 
@@ -342,7 +339,7 @@ public sealed partial class InputAndWaits
             && _interpreter.TryRequestAdvWaitCoroutineYield())
             return true;
         if (!HasAdvanceAction(actionMask)) return _interpreter.TryRequestTextView(actionMask);
-        if (!_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive) Advance();
+        if (!_text.IsAdvPagePresentationSuspended) Advance();
         return false;
     }
 
@@ -431,7 +428,6 @@ public sealed partial class InputAndWaits
         public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
             => MouseWheelOutcome.Dropped;
         public MouseWheelOutcome ApplyMouseHorizontalWheel(int delta) => MouseWheelOutcome.Dropped;
-        public bool IsRawInputCallbackActive => false;
         public bool IsAdvTextWaitPolling => false;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;

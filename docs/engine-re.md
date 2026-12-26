@@ -13358,6 +13358,13 @@ holding the map for more than 6.5 s while the port ran on to SC0010's next page 
 the same route replayed from a save (k1clean slot 011, turn 25 of 木漏れ日の深緑地) holds both targets at `0x16b`
 with identical shots until one click takes both through `SC0010@0xb424` to `SC0010@0xd08`.
 
+**A timed mouse callback does not hold the wait.** A frame may wait here, or at op `0x72`, with its op-`0xcc` callback still
+registered. The poll never looks at it, in 4.24J as in 3.37C (`adv_input_service_poll@0x408f70`), so the click ends the wait
+as always. 戦女神2's battle waits so when an escape fails (`BTL@0x889c`, under the callback `BTL@0xd36` registered). The port
+dropped a click, a key or a wheel turn there until 2026-12-26, and the battle hung. What the drop was meant for needs none:
+while a callback script such as HISTORY runs over a page, the page's wait does not poll, and the click never comes to it.
+Test: `WaitForInputTests.AClickEndsAWaitOfAFrameWithATimedMouseCallback`.
+
 **Port.** `VirtualMachine` runs op `0xfa`'s entry (`RefreshAdvSkipInputState`). With fast-forward off it enters the
 same poll as op `0x72` (`WaitAtAdvInputPoll`) through `IInputAndWaits.WaitForAdvInputPoll`, starting fast-forward first
 when persistent Skip is injected. The Godot host runs the text wait's loop for it without a page break, locator page,

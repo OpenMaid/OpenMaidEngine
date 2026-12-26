@@ -102,6 +102,42 @@ public class RootReloadRequestTests
     }
 
     [Fact]
+    public void ARequestSeesAMenuCommandSentBeforeItWhileAnotherRequestRan()
+    {
+        // The engine thread has taken the menu commands and runs the first request when the command and then the second
+        // request come: it goes on to that request without another look at its messages.
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        Script sleeper = ScriptAssembler.Assemble(table, "SLEEPER", [(0xc8, [I(1000)]), (0x2, [])], []);
+        using var locator = new PageLocatorState("SLEEPER", null);
+        HeadlessNativesTests.NativeSet natives = HeadlessNativesTests.Natives(locator, new FrameClock());
+        VirtualMachine vm = natives.Vm(sleeper, table);
+        using var running = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+
+        Task run = Task.Run(() => natives.Waits.RunEngine(() => vm.Run()));
+        AwaitState(() => natives.Waits.IsSleeping, run, "slept");
+        Task first = Task.Run(() => natives.Waits.Invoke(() =>
+        {
+            running.Set();
+            release.Wait(VmRunThread.HangGuard);
+        }));
+        VmRunThread.AwaitSignal(running, "ran the first request");
+        natives.Shell.RequestMessageSkipToggle();
+        bool skip = false;
+        var second = new Thread(() => skip = natives.Waits.Invoke(() => natives.Skip.MessageSkipEnabled));
+        second.Start();
+        // It is queued once its thread waits for the answer.
+        Assert.True(SpinWait.SpinUntil(() => (second.ThreadState & ThreadState.WaitSleepJoin) != 0, VmRunThread.HangGuard));
+        release.Set();
+        Assert.True(second.Join(VmRunThread.HangGuard));
+        Assert.True(first.Wait(VmRunThread.HangGuard));
+        natives.Waits.Stop();
+        if (!run.Wait(VmRunThread.HangGuard)) throw new TimeoutException("the VM run did not end");
+
+        Assert.True(skip);
+    }
+
+    [Fact]
     public void SettingsGivenJustBeforeAReturnToTitleAreKept()
     {
         // Both requests come while the instruction boundary looks up a callback script, so nothing takes the settings

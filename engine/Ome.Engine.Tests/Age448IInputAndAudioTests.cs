@@ -164,7 +164,6 @@ public class Age448IInputAndAudioTests
             return advanceMessageOnWheel && delta < 0 ? MouseWheelOutcome.Advance : MouseWheelOutcome.Dropped;
         }
         public MouseWheelOutcome ApplyMouseHorizontalWheel(int delta) => MouseWheelOutcome.Dropped;
-        public bool IsRawInputCallbackActive => false;
         public bool IsAdvTextWaitPolling => Polling;
         public bool TryLatchAdvCoroutineYieldTrigger(int actionMask) => false;
         public bool TryLatchMessageSkipCancelClick() => false;

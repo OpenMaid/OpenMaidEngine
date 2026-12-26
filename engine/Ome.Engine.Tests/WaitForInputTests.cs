@@ -1,5 +1,10 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Ome.Engine.Diagnostics;
+using Ome.Engine.Hosting;
 using Ome.Engine.Model;
+using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
 using Xunit;
@@ -79,6 +84,43 @@ public class WaitForInputTests
         Assert.True(host.SawParentCallbackRestored);
         Assert.Equal(1, host.Waits);
         Assert.False(vm.IsRawInputCallbackActive);
+        Assert.Equal("exit", vm.HaltReason);
+    }
+
+    // 戦女神2's battle keeps its 40 ms mouse callback registered while a message of its own waits (BTL@0x889c). Native's
+    // poll of the wait (adv_input_service_poll) does not look at that callback: the click ends the wait.
+    [Theory]
+    [InlineData(0x72, false)]
+    [InlineData(0xfa, false)]
+    [InlineData(0xfa, true)]
+    public void AClickEndsAWaitOfAFrameWithATimedMouseCallback(int wait, bool key)
+    {
+        var t = OpcodeTableJson.Load(Paths.OpcodesJson);
+        Operand[] none = System.Array.Empty<Operand>();
+        var script = ScriptAssembler.Assemble(t, "TIMED", new List<(int, Operand[])>
+        {
+            (0xcc, new[] { new Operand(0, 40), new Operand(0, wait == 0x72 ? 9 : 7) }),
+            (wait, wait == 0x72 ? new[] { new Operand(0, 0) } : none),
+            (0x2, none),
+            (0x5, none),   // the callback
+        }, System.Array.Empty<string>());
+        using var locator = new PageLocatorState("TIMED", null);
+        HeadlessNativesTests.NativeSet natives = HeadlessNativesTests.Natives(locator, new FrameClock());
+        VirtualMachine vm = natives.Vm(script, t);
+        InputAndWaits waits = natives.Waits;
+
+        Task engine = Task.Run(() => waits.RunEngine(() => vm.Run()));
+        Assert.True(SpinWait.SpinUntil(() => waits.IsWaiting, System.TimeSpan.FromSeconds(10)));
+        if (key)
+            waits.Key(0x0d, pressed: true);
+        else
+        {
+            waits.MouseButton(0, pressed: true, 10, 20);
+            waits.MouseButton(0, pressed: false, 10, 20);
+        }
+        bool ended = engine.Wait(System.TimeSpan.FromSeconds(5));
+        if (!ended) waits.SignalInput();   // so that the engine thread ends with the test
+        Assert.True(ended, "the click did not end the wait");
         Assert.Equal("exit", vm.HaltReason);
     }
 }

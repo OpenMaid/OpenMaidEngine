@@ -33,8 +33,6 @@ public interface IInterpreterInput
     /// <summary>Route one WM_MOUSEHWHEEL delta as AGE 4.38D's age_main_window_proc does.</summary>
     MouseWheelOutcome ApplyMouseHorizontalWheel(int delta);
 
-    /// <summary>A timed raw input callback (HISTORY, HIDEWIN, FIELD) belongs to the frame that runs.</summary>
-    bool IsRawInputCallbackActive { get; }
     /// <summary>An ADV text wait polls input with no hotspot callback running (native run-state 0x80000000).</summary>
     bool IsAdvTextWaitPolling { get; }
 
