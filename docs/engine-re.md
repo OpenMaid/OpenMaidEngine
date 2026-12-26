@@ -4419,14 +4419,32 @@ key colour is the green mask of its format (`surface_set_color_key@0x4157d0`), p
 | `0x1f` | `surface_blend_two_rects@0x417880` | two sources, destination, two rectangles, level |
 | `0x20` | `surface_fill_rect@0x418aa0` | surface, x, y, width, height, colour |
 
+Colours are `0xRRGGBB`. Windows 10's DirectDraw swaps the red and the blue of a fill that goes straight to the window: FIELD
+draws a red mark, 8×8 at (628, 468) on surface 0 (`@0x9a9`, `0xff0000`), and it shows blue, while the map's yellow mark on
+surface 1 (`@0x945`, `0xffff00`) is right. The engine asks for `0xff0000` on a surface whose red mask is `0xff0000` (read from
+the running game, 2026-12-25). FIELD draws that mark after a step that left time for exactly one pass of its idle loop
+(`@0x385`), so today's PCs do not show it.
+
 The blend workers have a path for 16-bit surfaces, through tables, and one for deeper ones. `surface_blend_color_rect`
 copies key pixels unblended. `surface_blend_two_rects` reads its second source at the destination's place; where that
 source is the destination itself, it reads the surface's first byte for every pixel, a flat grey (no script does this).
-A copy that changes size (ops `0xb` and `0xe`, `IDirectDrawSurface::Blt`) gives each destination pixel the source pixel under
-its centre: `(2 * at + 1) * source / (2 * destination)`, rounded down. Four frames of the zoom that opens S_001 (`@0x91`) fit
-that in every pixel; rounding the corner down or to the nearest does not (2026-12-25). 151 sites of op `0xb` in 21 scripts
+A copy that changes size (ops `0xb` and `0xe`, `IDirectDrawSurface::Blt`) follows a rule for each axis where either surface
+is in system memory, as every loaded picture is. Here *i* counts the destination's pixels, *s* and *d* are the source's and
+the destination's lengths, and each division rounds down:
+
+| Copy | The source pixel |
+|---|---|
+| Larger, across | `((2i + 1) * s - 1) / 2d`: under the centre, and the left one where the centre falls between two |
+| Larger, down | `(2i + 1) * s / 2d`: under the centre, and the lower one there |
+| Smaller, both ways | `(2i * s + d) / 2d + s / 2d`: the nearest to the edge, then half of the whole pixels between two further on |
+| Mirrored (op `0xe`), both ways | `i * s / d`, with *i* counted from the turned side |
+
+The key colour changes nothing in it. Measured 2026-12-25 on Windows 10 by calling the engine's own workers under Frida with a
+ramp of pixels: about 1,200 copies of up to 240 pixels a side, and every row and column fits. Between two surfaces in video memory
+(the back surface is one, and op `0x12` moves a picture there) the graphics card draws the copy. The one here takes the pixel
+under the centre when it shrinks, and is up to a pixel off that when it enlarges. 151 sites of op `0xb` in 21 scripts
 change the size, and one of op `0xe`. Nothing waits for the monitor: a copy to the window is `BltFast` (`0x415120`), and it
-takes 60 to 75 ms under Frida here. That zoom asks for a step every 5 ms (op `0xcc`), and native shows it at about 200 ms a
+takes 60 to 75 ms under Frida here. The zoom that opens S_001 (`@0x91`) asks for a step every 5 ms (op `0xcc`), and native shows it at about 200 ms a
 step.
 A fade or transition runs under wait bit 8. `transition_arm@0x418b50` puts its first picture in
 surface 1 (a fill for a fade in, the source for the others) and presents it, with slot 32 as scratch;
@@ -4594,6 +4612,9 @@ under the build rule `TextRules.DrawsIntoSurfaces`.
   the port differs from 0.87D on purpose", below), and the native driver turns the smoothing off in the game
   (`unsmoothed_text`, [tools-reference.md](tools-reference.md)). With that, pages 1 and 2 of S_001 and the title's leftover
   choice menu equal native's in every pixel.
+- **A glyph 32 pixels wide.** SYS4 reads GDI's glyph bitmaps itself and steps their rows wrongly when a glyph is a multiple of
+  32 pixels wide (`text_blit_glyph_bitmap@0x458c80`), which the port copies. 0.87D leaves the drawing to GDI, so its っ and ッ at
+  size 48 are whole; the port asks for them so (`GlyphRasterRequest.DrawnByGdi`).
 
 ### The waits of 0.87D (2026-12-25)
 
@@ -4713,6 +4734,7 @@ the change that makes it. "Read" means the original's side is from its code alon
 | Font smoothing (milestone 4) | Draws text with GDI over a green key colour. A Windows that smooths fonts, as today's does, blends the letters' edges into the green, and they show green rims | Draws the letters without smoothing, so no edge pixel is mixed | The rims are an accident of a later Windows. Without smoothing the original shows what the port does, to the pixel |
 | Skipping while a text comes out (milestone 4) | Shows one more pair of characters, and never the rest of that line | Shows the rest of the line at once | A bug that loses text: a player who lets go of the key there cannot read the line |
 | Pace (milestones 3 and 4) | Is as slow as the PC and Windows' timer make it: 15.6 ms for each pair of characters where the script asks for 5, 141 to 156 ms for a wait picture's step where it asks for 140, and about 200 ms for each step of the first scene's zoom where it asks for 5 (measured under the driver) | Keeps the times the scripts ask for | The original's times change from PC to PC, so there is no one pace to copy, and the scripts say what was meant |
+| Steps shorter than the screen's refresh (step 8) | Shows each step at once, however short: S_057's scroll asks for a step every 2 ms, with three copies of the whole screen in each, and took about 50 s here | Shows a picture 60 times a second at most, so such a step takes a sixtieth of a second. That scroll takes about 9 s | More pictures than the screen can show are lost work. The scripts mean "as fast as it goes" there |
 | The pace of a scroll or a wipe that skips what it cannot show (op `0xcf`, milestone 6) | Runs one step when it is on time. When it is late it runs the step without its picture, then the one with it, and counts the next interval from then (read). So its pace depends on how long the PC takes to draw | Runs one step for each whole interval that has passed, all but the last without their pictures, and keeps the rest of the time for the next. A step is due every 10, 20, 30 or 70 ms, as the script asks | The scripts give the interval and a way to catch up, so the time is what was meant. With the original's rule the port would always be late, since it shows a picture 60 times a second at most, and each wipe would run in double steps |
 | A random number (op `0x60`, milestone 6) | Seeds its generator from the clock, in milliseconds, before each draw, with one of 13 numbers added in turn (read) | Draws from one generator, seeded once | The scripts ask for even draws. The original's draws in the same millisecond depend on one another, and how many share one depends on the PC |
 | An error in a script (milestone 6) | Shows its box, and the program ends whatever the player answers (read) | Shows the same box. Where a later engine reports the error too, the box is the later one's, which offers to go on | One box for every game. Going on may save a player's progress, and the scripts are not known to meet one |
@@ -4730,6 +4752,8 @@ the change that makes it. "Read" means the original's side is from its code alon
 | The right button as a menu (`RMouseEvent` 2, milestone 6) | Opens 設定 at the pointer (read) | Does nothing | The game's catalog takes the choice out of the menu, so only an edit of the registry could make it |
 | Sound effects without DirectSound (`UseDirectSound` 0, milestone 6) | Plays them through waveOut, where a new effect cuts the one before (read) | Mixes them, as with DirectSound | No script and no menu asks for waveOut: only システム設定 or an edit of the registry does |
 | A colour depth of 16 bits (milestone 3) | Blends in 16 bits, through tables, on a 16-bit screen (read) | Always blends in 32 | Screens are 32-bit today. The original's 32-bit path is what the port follows, to the pixel |
+| A picture drawn at another size (ops `0xb` and `0xe`) between two surfaces in video memory (step 8) | The graphics card chooses the pixels, each in its own way. The one here is up to a pixel off the centre when it enlarges | Follows Windows' own rule for system memory everywhere (above, "Drawing"), to the pixel | There is no one card to copy. The scripts' pictures are in system memory unless a script moves them |
+| A fill straight to the window (op `0x20` on surface 0, step 8) | Shows red as blue and blue as red on Windows 10 | Shows the colour the script asks for | A fault of that Windows' DirectDraw, not of the game |
 | Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
 | A repeated callback (ops `0xcc` to `0xcf`) that another script registered (milestones 3 and 6) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |
 

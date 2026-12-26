@@ -51,6 +51,7 @@ public sealed class ExtendedFaceGlyphRasterizer : IGlyphMaskRasterizer
             // A vertical string's user-defined character is drawn in "@AGE Extend" at escapement 2700 (+0x39644 in
             // 4.48I, made beside the horizontal one by text_rebuild_primary_font_resources).
             Vertical = request.Vertical,
+            DrawnByGdi = request.DrawnByGdi,
         });
         // The text's own font at this size: any of its glyphs carries its ascent, and a ruby's cell is its.
         GlyphMask own = _inner.Rasterize(request);

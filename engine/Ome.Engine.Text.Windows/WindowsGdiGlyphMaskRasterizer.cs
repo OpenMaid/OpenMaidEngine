@@ -225,7 +225,8 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         int stride = checked((width + 3) & ~3);
         byte[] coverage = request.Antialias
             ? gdiBuffer.AsSpan(0, expectedBytes).ToArray()
-            : UnpackNativeBitmapRows(gdiBuffer, width, height, stride);
+            : UnpackBitmapRows(gdiBuffer, width, height, stride,
+                               request.DrawnByGdi ? gdiStride : AgeBitmapStride(width));
 
         // AGE's raster callers pass tmAscent (text manager +0x458) as the cell-top-to-baseline offset.
         if (!NativeMethods.GetTextMetricsA(_displayIc.DangerousGetHandle(), out TextMetricA textMetrics))
@@ -247,22 +248,26 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     }
 
     /// <summary>
-    /// Expand GGO_BITMAP rows (most significant bit first) into 0/16 coverage as text_blit_glyph_bitmap@0x458c80
-    /// reads them: a set bit is full coverage. AGE steps rows by <c>(width &gt;&gt; 5) * 4 + 4</c> bytes, which is
-    /// GDI's DWORD-aligned stride except when the width is a multiple of 32; there AGE reads one DWORD more per row
-    /// than GDI wrote, so its rows skew. Bytes past GDI's buffer read as zero here (AGE's are uninitialized).
+    /// The bytes SYS4's AGE steps from one GGO_BITMAP row to the next (text_blit_glyph_bitmap@0x458c80):
+    /// <c>(width &gt;&gt; 5) * 4 + 4</c>, which is GDI's DWORD-aligned stride except when the width is a multiple of 32;
+    /// there AGE reads one DWORD more per row than GDI wrote, so its rows skew.
     /// </summary>
-    public static byte[] UnpackNativeBitmapRows(ReadOnlySpan<byte> bits, int width, int height, int stride)
+    public static int AgeBitmapStride(int width) => checked((width >> 5) * 4 + 4);
+
+    /// <summary>
+    /// Expand GGO_BITMAP rows (most significant bit first), <paramref name="rowBytes"/> apart, into 0/16 coverage: a set
+    /// bit is full coverage. Bytes past GDI's buffer read as zero here (AGE's are uninitialized).
+    /// </summary>
+    public static byte[] UnpackBitmapRows(ReadOnlySpan<byte> bits, int width, int height, int stride, int rowBytes)
     {
         if (width < 0) throw new ArgumentOutOfRangeException(nameof(width));
         if (height < 0) throw new ArgumentOutOfRangeException(nameof(height));
         if (stride < width) throw new ArgumentOutOfRangeException(nameof(stride));
-        int nativeStride = checked((width >> 5) * 4 + 4);
         var coverage = new byte[checked(stride * height)];
         for (int row = 0; row < height; row++)
         for (int column = 0; column < width; column++)
         {
-            int index = row * nativeStride + (column >> 3);
+            int index = row * rowBytes + (column >> 3);
             if (index < bits.Length && (bits[index] & (0x80 >> (column & 7))) != 0)
                 coverage[row * stride + column] = 16;
         }

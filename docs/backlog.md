@@ -943,7 +943,25 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     in the install is mounted.
   - **Milestone 6 is done (2026-12-25), P3, and with it the design:** every opcode, the saves (each engine loads the other's), the
     settings in `SYS3REG.INI`, the menu bar that holds them, and the launcher (the spec's §13).
-  - **Next: step 8**, the targeted scenarios and then the sweep, and **step 9**, the data tables.
+  - **The targeted comparisons of step 8 are done (2026-12-25). The sweep to the ending is not**, so the game stays at P3.
+    - **The field.** It runs in real time, so it was compared frame by frame inside both engines, with the same keys, the same
+      random numbers and a clock of the harness: every global, FIELD's locals and the operands of every drawing opcode at
+      the top of each frame. 10,600 cases (every room, with the story's progress, the items and the place drawn at
+      random, the menu, and scripts put on an object by hand where no room led to them), 3.2 million frames: no
+      difference but the one cell that keeps the clock's own value (`0x1cff`). They ran 77% of the instructions of the
+      rooms, the events, the enemies and the items, and 1,313 of those 1,436 scripts. Left out were starts the game cannot reach, where native reads outside its own memory and
+      crashes. The harness stubs the scenes, SAVE, LOAD and OPTION. It was scratch work and is not in the repository.
+    - **The field's pictures.** 60 rooms after 40 frames equal native's in every pixel. This found the rule for
+      copies that change size (`engine-re.md`, "Drawing" under "ARCGameEngine 0.87D"), which the port had wrong for smaller ones.
+    - **The story.** 1,912 pages of 22 scenes, each pictured on both targets in the same order: every one equal but for the
+      turning page mark, which runs on its own clock. This found that the port squashed a letter of 48 dots whose picture is 32 wide
+      (っ and ッ; `engine-re.md`, "The text of 0.87D").
+    - **The menu, the Option page, the saves and the music** are milestones 4 to 6 (the spec's §13).
+    - **What is left for P4:** one play from the first page to the ending on both targets. A good part of it has to be
+      played by hand or by a new driver of the field, because nothing in the game can be skipped with a command.
+      19 scenes hold explicit text and the 15 `H_` scripts explicit pictures; no picture was taken of either. CGMODE, KAISO, END and
+      STAFF were not compared.
+  - **Next: step 9**, the data tables.
   - **Mods need a design first.** The assembler writes a header with three tables and a SYS3 script has two, and no append
     catalog of SYS3 is known, so a package has nothing to be linked into (the spec's §9). Whether and how is the user's.
   - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog

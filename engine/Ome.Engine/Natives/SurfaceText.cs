@@ -214,7 +214,8 @@ public sealed class SurfaceText
     private IReadOnlyList<GlyphRasterRequest> Requests(string text)
         => ImmediateSurfaceTextRenderer.CreateRequests(
             text, AdvTextStyle.Default with { PrimaryFontSize = FontSize, FontFace = _glyphs?.Face ?? "", Bold = false },
-            _glyphs?.Policy ?? GlyphRasterPolicy.PortableUnicode, antialias: false, fontSizes: _fontSizes);
+            _glyphs?.Policy ?? GlyphRasterPolicy.PortableUnicode, antialias: false, fontSizes: _fontSizes)
+            .Select(request => request with { DrawnByGdi = true }).ToArray();
 
     private static int Bytes(GlyphRasterRequest glyph) => CharacterCells.HalfCells(glyph) == 1 ? 1 : 2;
 

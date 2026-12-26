@@ -129,17 +129,26 @@ public class Age087DPictureSurfaceTests
         Assert.Equal(before, Row(graphics, 1, 0));
     }
 
-    [Fact]
-    public void AStretchedCopyTakesThePixelUnderEachOnesCentre()
+    // What native AGE 0.87D's own copy took, on Windows 10: a ramp of pixels, stretched along one axis.
+    [Theory]
+    [InlineData(2, 3, 0, new[] { 0, 0, 1 }, new[] { 0, 1, 1 })]                              // the centre between two pixels
+    [InlineData(4, 6, 0, new[] { 0, 0, 1, 2, 2, 3 }, new[] { 0, 1, 1, 2, 3, 3 })]
+    [InlineData(4, 2, 0, new[] { 1, 3 }, new[] { 1, 3 })]
+    [InlineData(9, 3, 0, new[] { 1, 4, 7 }, new[] { 1, 4, 7 })]
+    [InlineData(10, 4, 0, new[] { 1, 4, 6, 9 }, new[] { 1, 4, 6, 9 })]
+    [InlineData(160, 90, 0, new[] { 0, 2, 4, 5, 7, 9, 11, 12, 14 }, new[] { 0, 2, 4, 5, 7, 9, 11, 12, 14 })]
+    [InlineData(4, 6, 1, new[] { 3, 2, 2, 1, 0, 0 }, new[] { 0, 0, 1, 2, 2, 3 })]            // left to right
+    [InlineData(4, 6, 2, new[] { 0, 0, 1, 2, 2, 3 }, new[] { 3, 2, 2, 1, 0, 0 })]            // top to bottom
+    [InlineData(5, 3, 1, new[] { 3, 1, 0 }, new[] { 0, 1, 3 })]
+    public void AStretchedCopyTakesThePixelsDirectDrawDoes(int from, int to, int mirror, int[] columns, int[] rows)
     {
-        Graphics graphics = Screen();
-        Run(graphics,
-            Op(Create, 3, 4, 1, 0),
-            Op(Fill, 3, 0, 0, 1, 1, Red), Op(Fill, 3, 1, 0, 1, 1, Blue), Op(Fill, 3, 2, 0, 1, 1, White),
-            Op(Stretch, 3, 1, 0, 0, 2, 1, 0, 0, 3, 1, 1),        // two pixels over three: the second one twice
-            Op(Stretch, 3, 1, 0, 0, 4, 1, 4, 0, 2, 1, 1));       // four into two: the second and the fourth
-        Assert.Equal([Red, Blue, Blue], Row(graphics, 1, 0)[..3]);
-        Assert.Equal([Blue, 0], Row(graphics, 1, 0)[4..6]);
+        var ramp = new RgbaImage(from, from, new byte[4 * from * from]);
+        for (int y = 0; y < from; y++)
+            for (int x = 0; x < from; x++) PictureSurfaceOps.Fill(ramp, x, y, 1, 1, 0xff0000 | y << 8 | x);
+        var copy = new RgbaImage(to, to, new byte[4 * to * to]);
+        PictureSurfaceOps.Stretch(ramp, copy, 0, 0, from, from, 0, 0, to, to, opaque: true, (PictureMirror)mirror);
+        Assert.Equal(columns, columns.Select((_, x) => (int)copy.Pixels[4 * x + 2]));
+        Assert.Equal(rows, rows.Select((_, y) => (int)copy.Pixels[4 * y * to + 1]));
     }
 
     [Fact]

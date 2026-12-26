@@ -50,9 +50,9 @@ public static class PictureSurfaceOps
         }
     }
 
-    /// <summary>Copies a rectangle into one of another size, and turned over when asked. Each pixel is the source's under
-    /// its centre, as DirectDraw's Blt samples: every pixel of five frames of S_001's opening zoom on native AGE 0.87D
-    /// (Windows 10) agrees (docs/engine-re.md, "ARCGameEngine 0.87D"). The two images differ.</summary>
+    /// <summary>Copies a rectangle into one of another size, and turned over when asked. Which source pixel each one takes
+    /// is DirectDraw's own rule in system memory, where the scripts' pictures are: <see cref="Horizontal"/>,
+    /// <see cref="Vertical"/> and <see cref="Mirrored"/>. The two images differ.</summary>
     public static void Stretch(RgbaImage source, RgbaImage destination, int sourceX, int sourceY, int sourceWidth,
                                int sourceHeight, int destinationX, int destinationY, int width, int height, bool opaque,
                                PictureMirror mirror)
@@ -61,15 +61,21 @@ public static class PictureSurfaceOps
         Span<uint> to = Write(destination);
         var columns = new int[width];
         for (int column = 0; column < width; column++)
-        {
-            int at = mirror == PictureMirror.LeftToRight ? width - 1 - column : column;
-            columns[column] = sourceX + UnderCentre(at, sourceWidth, width);
-        }
+            columns[column] = sourceX + mirror switch
+            {
+                PictureMirror.None => Horizontal(column, sourceWidth, width),
+                PictureMirror.LeftToRight => Mirrored(width - 1 - column, sourceWidth, width),
+                _ => Mirrored(column, sourceWidth, width),
+            };
         for (int row = 0; row < height; row++)
         {
-            int at = mirror == PictureMirror.TopToBottom ? height - 1 - row : row;
-            ReadOnlySpan<uint> line = from.Slice(
-                (sourceY + UnderCentre(at, sourceHeight, height)) * source.Width, source.Width);
+            int at = mirror switch
+            {
+                PictureMirror.None => Vertical(row, sourceHeight, height),
+                PictureMirror.TopToBottom => Mirrored(height - 1 - row, sourceHeight, height),
+                _ => Mirrored(row, sourceHeight, height),
+            };
+            ReadOnlySpan<uint> line = from.Slice((sourceY + at) * source.Width, source.Width);
             Span<uint> target = to.Slice((destinationY + row) * destination.Width + destinationX, width);
             for (int column = 0; column < width; column++)
             {
@@ -79,8 +85,24 @@ public static class PictureSurfaceOps
         }
     }
 
-    private static int UnderCentre(int at, int sourceLength, int length)
-        => (int)((2L * at + 1) * sourceLength / (2L * length));
+    // The source pixel for each of a stretched copy's, as native AGE 0.87D's own copies took them on Windows 10: about 1,200
+    // copies of up to 240 pixels a side, every row and column of each (docs/engine-re.md, "ARCGameEngine 0.87D"). An enlarged
+    // picture takes the pixel under the centre. Where the centre falls between two, a column takes the left one and a row
+    // the lower one.
+    private static int Horizontal(int at, int sourceLength, int length)
+        => length < sourceLength ? Shrunk(at, sourceLength, length)
+                                 : (int)(((2L * at + 1) * sourceLength - 1) / (2L * length));
+
+    private static int Vertical(int at, int sourceLength, int length)
+        => length < sourceLength ? Shrunk(at, sourceLength, length)
+                                 : (int)((2L * at + 1) * sourceLength / (2L * length));
+
+    // The pixel nearest to the left or upper edge, and half of the whole pixels between two further on.
+    private static int Shrunk(int at, int sourceLength, int length)
+        => (int)((2L * at * sourceLength + length) / (2L * length)) + sourceLength / (2 * length);
+
+    // A copy turned over either way, on both of its axes: the pixel under the edge, counted from the turned side.
+    private static int Mirrored(int at, int sourceLength, int length) => (int)((long)at * sourceLength / length);
 
     /// <summary>Fills a rectangle with 0xRRGGBB.</summary>
     public static void Fill(RgbaImage destination, int x, int y, int width, int height, int rgb)

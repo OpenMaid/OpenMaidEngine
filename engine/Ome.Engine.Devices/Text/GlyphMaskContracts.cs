@@ -81,6 +81,11 @@ public sealed record GlyphRasterRequest
     /// baseline, which runs down the column, and <c>OriginY</c> its top from the pen, both as GDI reports them.
     /// </summary>
     public bool Vertical { get; init; }
+
+    /// <summary>Whether the original draws the glyph with GDI's own text functions (AGE 0.87D's TextOut into a surface)
+    /// and not from the bitmap GetGlyphOutline returns. SYS4's AGE reads the rows of an aliased bitmap at the wrong step
+    /// when the glyph is a multiple of 32 pixels wide, and the port copies that; GDI has no such error.</summary>
+    public bool DrawnByGdi { get; init; }
 }
 
 /// <summary>The height and weight of the font a ruby's user-defined character is drawn in

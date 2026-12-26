@@ -139,7 +139,8 @@ public class WindowsGdiGlyphMaskRasterizerTests
             0b0000_0000, 0b0100_0000, 0xee, 0xee,
         ];
 
-        byte[] coverage = WindowsGdiGlyphMaskRasterizer.UnpackNativeBitmapRows(bits, width: 10, height: 2, stride: 12);
+        byte[] coverage = WindowsGdiGlyphMaskRasterizer.UnpackBitmapRows(
+            bits, width: 10, height: 2, stride: 12, WindowsGdiGlyphMaskRasterizer.AgeBitmapStride(10));
 
         Assert.Equal(new byte[]
         {
@@ -155,13 +156,47 @@ public class WindowsGdiGlyphMaskRasterizerTests
         // third. Past GDI's buffer the port reads zero.
         byte[] bits = [0x80, 0, 0, 0, 0x01, 0, 0, 0, 0x40, 0, 0, 0];
 
-        byte[] coverage = WindowsGdiGlyphMaskRasterizer.UnpackNativeBitmapRows(bits, width: 32, height: 3, stride: 32);
+        byte[] coverage = WindowsGdiGlyphMaskRasterizer.UnpackBitmapRows(
+            bits, width: 32, height: 3, stride: 32, WindowsGdiGlyphMaskRasterizer.AgeBitmapStride(32));
 
         Assert.Equal(16, coverage[0]);
         Assert.Equal(16, coverage[32 + 1]);            // GDI's third row, not its second
         Assert.Equal(1, coverage.Take(32).Count(value => value != 0));
         Assert.Equal(1, coverage.Skip(32).Take(32).Count(value => value != 0));
         Assert.All(coverage.Skip(64), value => Assert.Equal(0, value));
+    }
+
+    [Fact]
+    public void BitmapRowsOfAGlyphGdiDrawsFollowGdisStride()
+    {
+        // The same bits read as GDI's own text functions draw them: no row is left out.
+        byte[] bits = [0x80, 0, 0, 0, 0x01, 0, 0, 0, 0x40, 0, 0, 0];
+
+        byte[] coverage = WindowsGdiGlyphMaskRasterizer.UnpackBitmapRows(
+            bits, width: 32, height: 3, stride: 32, rowBytes: 4);
+
+        Assert.Equal([0, 32 + 7, 64 + 1],
+                     coverage.Select((value, index) => (value, index)).Where(c => c.value != 0).Select(c => c.index));
+    }
+
+    [Fact]
+    public void AGlyphThirtyTwoPixelsWideIsWholeWhenGdiDrawsIt()
+    {
+        if (!WindowsGdiGlyphMaskRasterizer.TryGetAvailability(out _)) return;
+
+        // っ at 48 pixels is the glyph 0.87D's pages showed at half its height: exactly 32 pixels wide.
+        using var rasterizer = new WindowsGdiGlyphMaskRasterizer();
+        var asAge = new GlyphRasterRequest("ＭＳ ゴシック", 48, -24, 400, 'っ', 0x82c1,
+                                           GlyphRasterPolicy.NativeCp932Gray4, antialias: false);
+        GlyphMask skewed = rasterizer.Rasterize(asAge);
+        GlyphMask whole = rasterizer.Rasterize(asAge with { DrawnByGdi = true });
+
+        Assert.Equal(32, whole.Width);
+        Assert.Contains(Row(whole, whole.Height - 1), value => value != 0);
+        Assert.All(Row(skewed, skewed.Height - 1), value => Assert.Equal(0, value));
+
+        static byte[] Row(GlyphMask mask, int row)
+            => mask.Coverage.ToArray().AsSpan(row * mask.Stride, mask.Width).ToArray();
     }
 
     [Fact]
