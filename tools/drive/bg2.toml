@@ -14,6 +14,9 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "title.room" = [400, 414]        # Eushully-chan Room
 "title.option" = [400, 468]      # Option
 "title.quit" = [400, 522]        # Quit
+# The two arrows at the message window's lower right (SC2990@0x73 and 0x89), which page through the messages shown before.
+"text.older" = [760, 572]
+"text.newer" = [778, 572]
 # The menu a right click on a page opens (MENU) is a wheel of icons; these are the middles of two of them. A slot of the
 # page they open (SAVE) is a row, 50 pixels from the next, and it asks its question in SBUNKI.
 "menu.save" = [553, 250]

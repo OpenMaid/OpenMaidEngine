@@ -9110,19 +9110,25 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00417F90"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "release-script-slot"
+category = "control"
+summary = "(frame_slot) - free the script op 0x6 loaded into an engine context slot, with its locals. A slot with none stays as it is."
+details = "Port: VirtualMachine.OpReleaseScriptSlot over the preloaded slots. Op 0x8 on the slot then shows the box of an empty one. Native tests the slot number against nothing; the port's preloaded slots are apart from its running frames, so a slot that a running script holds, which native would free under it, does nothing here. No script does that."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and its one site", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x7_release_script_slot@0x412f00 records length 3 and calls script_frame_dispose@0x407180(slot), which frees the frame's code, its six local banks and its return tables, writes -1 over its resource ids and clears its callback tables. The one site, MOVECH@0x323, names slot 0x1e; no script of 戦女神2 loads one with op 0x6, so it frees nothing." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "frame_slot"
 observed_types = ["imm"]
+unchecked_index = { table = "script frame", count = 40 }
 access = ["read"]
 
 [[opcode]]
@@ -10285,84 +10291,89 @@ argc = 12
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004190A0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "blend-surfaces-by-mask"
+category = "draw"
+summary = "(mask_resource)(first)(second)(destination)(ax)(ay)(w)(h)(dx)(dy)(dw)(dh) - draw a rectangle of one surface over a rectangle of another by an alpha mask in a file of its own, into a third."
+details = "The mask is an .ACI file, an AGF's ACIF part by itself, and has the first surface's size; else the op traces and draws nothing. It is read at the first rectangle's place, as a picture's own alpha is, and the second and the destination at the destination's: 0 gives the second, 255 the first. Port: Graphics.BlendPicturesByMask, with the clip rectangles and the MMX worker of op 0x1f's alpha blend (docs/engine-re.md, \"Drawing in 3.37C\"). On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls", "jumps"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and its five sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x2d_blend_surfaces_by_mask@0x414050 looks the resource up among ten kept masks (ctx+0x47028), else opens it and reads it with agf_alpha_read_header@0x401540 against operand 2's size, then calls the drawing object's method +0x2c (0x451590), which marks the destination as drawn into and calls 0x435bf0 for a mask of type 1 or 0x435f80 for type 2, the worker of a picture's own alpha. The trace's function is ComEfCA. All five sites are in SELMOVE with 0x5f0 (SO023.ACI, type 2, 800x600): surface 0x36, filled with black, over surface 3 into surface 3." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "mask resource id"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "first source, drawn by the mask"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "second source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "left in the first source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "top in the first source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "width in the first source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "height in the first source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "left in the second source and the destination"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "top in the second source and the destination"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "width in the destination"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 12
-role = ""
+role = "height in the destination"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -11213,7 +11224,7 @@ abi_source = "kelebek+decode-validated"
 name = "query-current-text-redraw"
 category = "adv"
 summary = "(out_direction)(out_layout_slot)(out_record_index) - return the ADV redraw direction and selected retained-entry pair, or -1/-1 when no entry exists."
-details = "The first result is the native direct-history redraw direction/state (-1, 0, or 1). SYS4433 returns the entry at its mutable redraw cursor, while the inspected SYS4422 helper reads the latest navigation anchor instead. Kamidori's six CONFIG setting-handler sites discard out_direction and immediately pass the pair to 0x82. The portable runtime therefore returns neutral direction 0 and its newest retained navigation entry; this exactly covers every shipped Kamidori use while leaving native direct-history key walking as a distinct future input-service feature."
+details = "The first result is the way the text view moved last (-1 or 1), or 0 outside it, and the pair is the message it shows, which outside it is the newest (docs/engine-re.md, The text view of 3.37C). SYS4433 returns the entry at its mutable redraw cursor, while the inspected SYS4422 helper reads the latest navigation anchor instead. Kamidori's six CONFIG setting-handler sites discard out_direction and immediately pass the pair to 0x82; 戦女神2's CALLBACK_TEXT draws the pair in grey unless the direction is 0."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -11250,18 +11261,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041AFE0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "step-text-view"
+category = "adv"
+summary = "(direction) - page the ADV window through the messages shown before: negative one back, positive one forward, 0 to the newest. CALLBACK_TEXT.BIN draws the message through ops 0x83 and 0x82."
+details = "The first one opens the text view: the instruction then waits, and the engine serves the player until the view is over (a click runs a control's callback or ends the view, actions 3 and 1 page it). A control's callback that runs it again only moves the view, and at the newest message ends it for when the callback returns. Moving forward with no message viewed does nothing, and 0 there never ends (docs/engine-re.md, The text view of 3.37C). The Left and Right keys do the same at a text wait under set:ReDrawTextOnKey 1."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls", "calls", "ends"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler, the view's service and all 290 sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x84_step_text_view@0x416140 moves the viewed boundary with 0x43af30(direction, 2), sets ctx+0x46ffc and run-state 0x100000, puts the frame past itself and launches CALLBACK_TEXT.BIN; the main loop then runs adv_text_view_service_tick@0x408a50. The sites are the two arrows of each scene's message window, one with -1 in a local and one with 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "direction: negative back, positive forward, 0 to the newest message"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
@@ -12675,19 +12691,25 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041F7E0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "rewind-int-queue"
+category = "compute"
+summary = "(queue_id) - start op 0x13d's reads over again at the queue's first value: native's RewindQ."
+details = "Port: VirtualMachine.OpRewindQueue over ScriptMemory.RewindQueue. Ids as ops 0x132 to 0x134: id 10 halts the run, and ids above 10 are traced as RewindQの引数が不正です． and skipped."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and its one site", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x13c_rewind_int_queue@0x41aae0 records length 3, tests the id against 0 to 10 and copies the queue's front index (+8) over its reading index (+0x18). FIELD@0x2f59 rewinds queue 0 and then reads it to its end with op 0x13d." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "queue_id"
 observed_types = ["imm"]
+unchecked_index = { table = "queue", count = 10, admits = 11 }
 access = ["read"]
 
 [[opcode]]
@@ -12697,30 +12719,36 @@ argc = 3
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041F840"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "try-read-int-queue"
+category = "compute"
+summary = "(queue_id, out_has, out_value) - read the queue's next value without taking it, writing 1 and the value, or 0 behind the last one: native's AcquireQ."
+details = "Port: VirtualMachine.OpTryReadQueue over ScriptMemory.TryReadQueue. The reading position is the queue's own (op 0x13c puts it back to the front, op 0x132 empties the queue), and op 0x134 moves it along when it takes the value it stood on. Behind the last value native writes operand 3 too, with its context's address; the port leaves the operand as it is, as op 0x134 does. Ids as ops 0x132 to 0x134, traced as AcquireQの引数が不正です．."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C and decoded script corpus", scope = "SYS3288 handler and its two sites", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x13d_try_read_int_queue@0x41ab40 records length 7, tests the id against 0 to 10, and while the reading index (+0x18) is below the end (+0xc) reads the value there and adds one to it; it writes operand 2 and then operand 3. int_queue_enqueue@0x4064a0 moves the reading index with the values when it compacts the queue, and op 0x134 raises it to the new front. FIELD@0x2f5c and @0x2fef walk queue 0 so." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "queue_id"
 observed_types = ["imm"]
+unchecked_index = { table = "queue", count = 10, admits = 11 }
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "1 when a value was read, else 0"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "the value"
 observed_types = ["l-int"]
 access = ["write"]
 

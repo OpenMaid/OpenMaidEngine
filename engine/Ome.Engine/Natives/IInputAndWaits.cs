@@ -173,6 +173,11 @@ public interface IInputAndWaits
     // arrived.
     void WaitForServiceTrigger(Func<bool> triggered) { }
 
+    // Native run-state 0x100000, the text view: the page shows a message from before, and the engine keeps presenting
+    // frames and polls until triggered() says that there is input to serve, or the engine stops. A stand-in has no input,
+    // so it returns at once.
+    void WaitForTextView(Func<bool> triggered) => WaitForServiceTrigger(triggered);
+
     // Generic AGE input-callback services (ops 0xcc/0xcd, 0xfb/0xff/0x100, 0x108).
     // The input clock is the engine clock the frame turns run on.
     long InputClockMilliseconds => Environment.TickCount64;

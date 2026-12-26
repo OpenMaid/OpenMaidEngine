@@ -424,6 +424,19 @@ public sealed class InputBindings
         return mask;
     }
 
+    // The directions the stick was last seen in (native's per-pad action bits, 3.37C's input manager +0xfe0).
+    private int _lastJoystickDirections;
+
+    /// <summary>The direction actions the stick or the POV has moved into since the last call, as
+    /// input_poll_joystick_triggers makes them triggers beside the buttons': a direction held is one trigger.</summary>
+    public int TakeJoystickDirectionTriggers()
+    {
+        int directions = PadsReadable ? JoystickDirections() : 0;
+        int entered = directions & ~_lastJoystickDirections;
+        _lastJoystickDirections = directions;
+        return entered;
+    }
+
     // input_poll_joystick_action_bits: up 0, right 1, down 2, left 3. Under AGE 4.45D's rule a pressed POV makes them
     // (0x474450: up past 27000 or below 9000, right 1 to 17999, down 9001 to 26999, left past 18000) and the axes are
     // not read; otherwise the axes do, unless op 0x2fa's bit 0 is set.

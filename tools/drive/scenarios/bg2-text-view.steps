@@ -1,0 +1,61 @@
+# 戦女神2's text view on the prologue's fourth page: the Left and Right keys, then the window's two arrows, page back and
+# forward through the messages shown before, which come up in grey (docs/engine-re.md, "The text view of 3.37C").
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port start
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port run tools/drive/scenarios/bg2-text-view.steps
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+click title.start
+wait-state top=SC2990@0x1014 timeout=60    # page 1
+wait 1
+advance 3
+expect top=SC2990@0x1197                   # page 4
+shot bg2-view-page4
+key left                                   # page 3 in grey
+wait 0.7
+shot bg2-view-key-back1
+key left
+wait 0.7
+shot bg2-view-key-back2
+key right
+wait 0.7
+shot bg2-view-key-forward1
+key right                                  # the newest message: the view is over
+wait 0.7
+shot bg2-view-key-forward2
+expect top=SC2990@0x1197
+key right                                  # nothing newer
+wait 0.7
+shot bg2-view-key-forward3
+key left
+wait 0.7
+click adv.next                             # a click ends the view and does not advance
+wait 0.7
+shot bg2-view-click
+expect top=SC2990@0x1197
+move text.older                            # the arrow lights up
+wait 0.7
+shot bg2-view-arrow-hover
+click text.older
+wait 0.9
+shot bg2-view-arrow-back1
+click text.older
+wait 0.9
+shot bg2-view-arrow-back2
+click text.older
+wait 0.9
+click text.older                           # past the first message: it stays
+wait 0.9
+shot bg2-view-arrow-first
+click text.newer
+wait 0.9
+shot bg2-view-arrow-forward1
+click adv.next
+wait 0.9
+shot bg2-view-arrow-click
+expect top=SC2990@0x1197
+advance 1
+expect top=SC2990@0x11ff                   # page 5
+shot bg2-view-page5

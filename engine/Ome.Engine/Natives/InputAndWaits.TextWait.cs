@@ -147,7 +147,21 @@ public sealed partial class InputAndWaits
     /// </summary>
     public void WaitForServiceTrigger(Func<bool> triggered)
     {
-        _timeline?.State("hidden-window-wait", new());
+        WaitForTrigger(triggered, "hidden-window-wait");
+        _timeline?.State("running", new() { ["hidden_window_triggered"] = true });
+    }
+
+    /// <summary>Native run-state 0x100000, the text view (3.37C's 0x409db0 and 0x408a50): the page shows a message from
+    /// before until the interpreter has input to serve.</summary>
+    public void WaitForTextView(Func<bool> triggered)
+    {
+        WaitForTrigger(triggered, "text-view");
+        _timeline?.State("running", new() { ["text_view_triggered"] = true });
+    }
+
+    private void WaitForTrigger(Func<bool> triggered, string state)
+    {
+        _timeline?.State(state, new());
         bool scriptSuspended = SuspendScriptForPresentation();
         try
         {
@@ -159,7 +173,6 @@ public sealed partial class InputAndWaits
         {
             ResumeScriptAfterPresentation(scriptSuspended);
         }
-        _timeline?.State("running", new() { ["hidden_window_triggered"] = true });
     }
 
     /// <summary>

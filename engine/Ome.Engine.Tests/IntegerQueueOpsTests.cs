@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
@@ -57,6 +58,98 @@ public class IntegerQueueOpsTests
         Assert.Equal(0, vm.Globals[0x106]);
         Assert.Equal(777, vm.Globals[0x107]);
         Assert.Equal(0, vm.Globals[0x108]);
+    }
+
+    /// <summary>Ops 0x13c and 0x13d (AGE 3.37C's RewindQ and AcquireQ): a second position reads the values and leaves
+    /// them in the queue, and a take moves it along when it takes the value the position stood on.</summary>
+    [Fact]
+    public void AQueueIsReadWithoutTakingItsValues()
+    {
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        var ops = new List<(int, Operand[])>
+        {
+            (0x133, new[] { I(3), I(11) }), (0x133, new[] { I(3), I(-22) }), (0x133, new[] { I(3), I(33) }),
+        };
+        int reads = 0;
+        void Read(int op)
+        {
+            ops.Add((0x55, new[] { L(1), I(777) }));
+            ops.Add((op, new[] { I(3), G(0x100 + reads * 2), L(1) }));
+            ops.Add((0x55, new[] { G(0x101 + reads * 2), L(1) }));
+            reads++;
+        }
+
+        Read(0x13d); Read(0x13d);                       // 11, -22
+        ops.Add((0x13c, new[] { I(3) }));
+        Read(0x13d);                                    // 11 again
+        Read(0x134); Read(0x134);                       // takes 11 and -22, which the position stood on
+        Read(0x13d);                                    // so 33
+        Read(0x13d);                                    // behind the last: the operand stays
+        ops.Add((0x133, new[] { I(3), I(44) }));
+        Read(0x13d);                                    // a value added later is next
+        ops.Add((0x13c, new[] { I(3) }));
+        Read(0x13d);                                    // from the front, which is 33 now
+        ops.Add((0x2, System.Array.Empty<Operand>()));
+        var vm = new VirtualMachine(ScriptAssembler.Assemble(table, "INT_QUEUE", ops, System.Array.Empty<string>()), table,
+                                    new RecordingWaits());
+
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal(new long[] { 1, 11, 1, -22, 1, 11, 1, 11, 1, -22, 1, 33, 0, 777, 1, 44, 1, 33 },
+                     Enumerable.Range(0, reads * 2).Select(at => (long)vm.Globals[0x100 + at]));
+    }
+
+    /// <summary>The reading position keeps its value when the queue drops what was taken.</summary>
+    [Fact]
+    public void ALongQueueKeepsItsPlaces()
+    {
+        var queue = new Ome.Engine.Natives.IntQueue();
+        int added = 0, taken = 0, read = 0;
+        for (int round = 0; round < 40; round++)
+        {
+            for (int i = 0; i < 100; i++) queue.Enqueue(added++);
+            for (int i = 0; i < 90; i++)
+            {
+                Assert.True(queue.TryDequeue(out int value));
+                Assert.Equal(taken++, value);
+            }
+            read = System.Math.Max(read, taken);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.True(queue.TryRead(out int value));
+                Assert.Equal(read++, value);
+            }
+            Assert.Equal(added - taken, queue.Count);
+        }
+    }
+
+    /// <summary>Op 0x7 frees what op 0x6 loaded: op 0x8 then finds the slot empty.</summary>
+    [Fact]
+    public void AReleasedScriptSlotIsEmpty()
+    {
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        var root = ScriptAssembler.Assemble(table, "ROOT", new List<(int, Operand[])>
+        {
+            (0x7, new[] { I(0x1e) }),
+            (0x6, new[] { I(0x500), I(0x1e) }),
+            (0x8, new[] { I(0x1e) }),
+            (0x7, new[] { I(0x1e) }),
+            (0x8, new[] { I(0x1e) }),
+            (0x2, System.Array.Empty<Operand>()),
+        }, System.Array.Empty<string>());
+        var worker = ScriptAssembler.Assemble(table, "WORKER", new List<(int, Operand[])>
+        {
+            (0x50, new[] { G(0x120), G(0x120), I(1) }),
+            (0x2, System.Array.Empty<Operand>()),
+        }, System.Array.Empty<string>());
+        var vm = new VirtualMachine(root, table, new RecordingWaits(),
+            provider: new MapProvider(new Dictionary<long, Script> { [0x500] = worker }));
+
+        vm.Run();
+
+        Assert.Equal("script-error: この階層にはファイルが読み込まれていません．Depth=30", vm.HaltReason);
+        Assert.Equal(1, vm.Globals[0x120]);
     }
 
     [Fact]

@@ -123,24 +123,37 @@ public sealed partial class VirtualMachine : IVmMenuServices
     {
         ApplyMenuToggles();
         if (_tick.StatementBlockOpen || _shell.TakeCallbackScript() is not { } callback) return false;
+        RunInsideWait(() => RunScriptInsideWait(callback));
+        RearmAfterWaitCallback();
+        return true;
+    }
+
+    /// <summary>What the engine runs from a text wait's service, with the wait not polling meanwhile.</summary>
+    private void RunInsideWait(Action run)
+    {
         bool waitPolling = _advTextWaitPolling;
         _advTextWaitPolling = false;
         _waitCallbacks++;   // Lua scripting spec §13: no reload inside the wait
         try
         {
-            switch (RunCallbackScript(callback))
-            {
-                case FrameOutcome.RootReload: throw new RootReloadRequestedException();
-                case FrameOutcome.ExitRequested: throw new ProcessExitRequestedException();
-                case FrameOutcome.Halted: throw new VmHaltException();
-            }
+            run();
         }
         finally
         {
             _waitCallbacks--;
             _advTextWaitPolling = waitPolling;
         }
-        RearmAfterWaitCallback();
-        return true;
+    }
+
+    /// <summary>A script the engine launches while an instruction waits: what ends the run there ends the wait
+    /// too.</summary>
+    private void RunScriptInsideWait(string name)
+    {
+        switch (RunCallbackScript(name))
+        {
+            case FrameOutcome.RootReload: throw new RootReloadRequestedException();
+            case FrameOutcome.ExitRequested: throw new ProcessExitRequestedException();
+            case FrameOutcome.Halted: throw new VmHaltException();
+        }
     }
 }

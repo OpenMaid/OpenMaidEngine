@@ -753,6 +753,7 @@ public partial class Main : Godot.Control
             SleepScale = sleepScale,
             ClickOnUp = _catalog.StartupSettings.ClickOnUp,
             WheelAdvanceBits = engineBuild.Rules.Input.WheelAdvanceBits,
+            ReadsWheel = engineBuild.Rules.Input.ReadsWheel,
             EffectSkipBits = engineBuild.Rules.Input.EffectSkipBits,
             WheelKeyDownAction = _catalog.StartupSettings.WheelKeyDownAction,
             // A full, compacting collection where a load already froze the picture (memory check notes §2.6). _perf is

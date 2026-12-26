@@ -45,11 +45,9 @@ public sealed partial class VirtualMachine
     private StepResult OpQueryCurrentTextRedraw(Instruction ins, int pc)
     {
         var a = ins.Args;
-        // Native SYS4433 exposes the mutable direct-history cursor here; its six Kamidori callers
-        // discard the direction and immediately feed the pair to 0x82. The portable ADV service
-        // does not drive that native-only cursor, so direction is neutral and the current entry is
-        // the newest retained boundary.
-        Write(a[0], 0);
+        // The way the text view moved last, 0 outside it, and the message it shows, which is the newest outside it.
+        // Kamidori's six callers discard the direction and feed the pair to 0x82.
+        Write(a[0], _scene.TextViewDirection);
         if (_text.History.TryGetCurrentRedrawEntry(out var redrawEntry))
         {
             Write(a[1], redrawEntry.LayoutSlot);

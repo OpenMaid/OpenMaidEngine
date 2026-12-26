@@ -132,7 +132,11 @@ public sealed partial class VirtualMachine
             if (!_skip.StartPhysicalFastForwardFromLatchedTrigger(InputBindings)) _waits.EndInputWait();
             return;
         }
-        if ((held & AdvanceTrigger) == 0) return;
+        if ((held & AdvanceTrigger) == 0)
+        {
+            TryRequestTextView(held);
+            return;
+        }
         bool activated;
         activated = _scene.InteractiveFrame?.Hotspots.Activate() == true;
         if (!activated) _waits.EndInputWait();

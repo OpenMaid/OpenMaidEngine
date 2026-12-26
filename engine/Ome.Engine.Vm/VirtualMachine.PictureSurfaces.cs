@@ -4,7 +4,7 @@ using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Vm;
 
-// The drawing opcodes of a build whose screen is a surface (GfxRules.Pictures; ops 0xa to 0x26, 0x28, 0x2a and 0x32 to
+// The drawing opcodes of a build whose screen is a surface (GfxRules.Pictures; ops 0xa to 0x26, 0x28, 0x2a, 0x2d and 0x32 to
 // 0x35 of AGE 0.87D and 3.37C; docs/engine-re.md, "ARCGameEngine 0.87D" and "AGE 3.37C"). The surfaces and what is drawn
 // in them are the graphics native's (Natives/Graphics.PictureSurfaces.cs). Native's workers refuse with a line in the
 // trace and the script goes on, so each refusal is a warning here. On a build without the rule the opcodes that are
@@ -128,6 +128,16 @@ public sealed partial class VirtualMachine
     private StepResult OpBlendTwoSurfaces(Instruction ins, int pc)
         => PictureDraw(ins, pc, destination: 2, a => _graphics.BlendPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
                                                            a[10], BlendLevel(a[11])));
+
+    // 0x2d (mask resource)(first)(second)(destination)(firstX)(firstY)(w)(h)(dstX)(dstY)(dstW)(dstH); the native marks the
+    // destination itself, once the mask is read
+    private StepResult OpBlendByMask(Instruction ins, int pc)
+    {
+        AgeBoxMessage? box = null;
+        StepResult next = PictureOp(ins, pc, a => _graphics.BlendPicturesByMask(Read(ins.Args[0]), a[1], a[2], a[3], a[4], a[5], a[6],
+                                                                a[7], a[8], a[9], a[10], a[11], out box));
+        return box == null ? next : StepResult.Jump(RaiseInstructionScriptError(box, pc));
+    }
 
     // 0x34, op 0x1f's operands: the first is added to the second
     private StepResult OpAddSurfaces(Instruction ins, int pc)

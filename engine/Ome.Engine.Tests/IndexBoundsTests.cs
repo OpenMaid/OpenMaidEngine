@@ -94,8 +94,8 @@ public sealed class IndexBoundsTests
         cases.Add(0x23b, 2, 0, Past.Traces, "glyph style 0 is not registered");
         // Queues and stacks, 0 to 9: native's test admits 0 to 10 and traces the rest.
         foreach ((int op, string command) in new[] { (0x132, "ResetQ"), (0x133, "AddQ"), (0x134, "GetQ"),
-                                                     (0x13e, "TotalQ"), (0x137, "ResetStack"), (0x138, "Push"),
-                                                     (0x139, "Pop") })
+                                                     (0x13c, "RewindQ"), (0x13d, "AcquireQ"), (0x13e, "TotalQ"),
+                                                     (0x137, "ResetStack"), (0x138, "Push"), (0x139, "Pop") })
         {
             cases.Add(op, 1, 10, Past.Halts, "id 10 is outside 0..9");
             cases.Add(op, 1, 11, Past.Traces, $"{command}の引数が不正です．");
@@ -133,6 +133,8 @@ public sealed class IndexBoundsTests
         cases.Add(0x10c, 2, 256, Past.Halts, "scan code 256 is outside 0..255");
         // Script frames, 0 to 39.
         cases.Add(0x6, 2, 40, Past.Halts, "frame slot 40 is outside 0..39");
+        cases.Add(0x7, 1, 40, Past.Halts, "frame slot 40 is outside 0..39");
+        cases.Add(0x7, 1, 5, Past.Continues, "");
         cases.Add(0x8, 1, 40, Past.Halts, "frame slot 40 is outside 0..39");
         cases.Add(0x8, 1, 5, Past.AsksYesNo, "この階層にはファイルが読み込まれていません．Depth=5");
         // AGERC's export slots, 0 to 99: op 0x14d reads its table at the operand with no test.

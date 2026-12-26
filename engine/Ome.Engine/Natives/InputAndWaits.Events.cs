@@ -46,6 +46,9 @@ public sealed partial class InputAndWaits
     /// advances, and bit 1 makes a text wait's wheel advance fast-forward to the next page.</summary>
     public bool WheelAdvanceBits { get; init; }
 
+    /// <summary>The engine build's <see cref="InputRules.ReadsWheel"/>: whether a turn of the wheel does anything.</summary>
+    public bool ReadsWheel { get; init; } = true;
+
     /// <summary>The engine build's <see cref="InputRules.EffectSkipBits"/>: system:EffectSkipOnClick's bit 0 lets a click
     /// skip an effect, bit 1 a wheel turn down.</summary>
     public bool EffectSkipBits { get; init; }
@@ -191,8 +194,14 @@ public sealed partial class InputAndWaits
             case InputKind.Button: RouteMouseButton(input.A, input.Pressed, input.B, input.C); break;
             case InputKind.Key: RouteKey(input.A, input.Pressed); break;
             case InputKind.JoystickButton: RouteJoystickButton(input.A, input.Pressed); break;
-            case InputKind.JoystickAxis: _interpreter.UpdateJoystickAxisState(input.A, input.Value); break;
-            case InputKind.JoystickPov: _interpreter.UpdateJoystickPovState(input.A); break;
+            case InputKind.JoystickAxis:
+                _interpreter.UpdateJoystickAxisState(input.A, input.Value);
+                RouteJoystickTriggers(_interpreter.TakeJoystickDirectionTriggers());
+                break;
+            case InputKind.JoystickPov:
+                _interpreter.UpdateJoystickPovState(input.A);
+                RouteJoystickTriggers(_interpreter.TakeJoystickDirectionTriggers());
+                break;
             case InputKind.ApplicationActive: _interpreter.UpdateApplicationActive(input.Pressed); break;
             case InputKind.HoldKey: _interpreter.UpdateKeyboardVirtualKeyState(input.A, true); break;
             case InputKind.Advance:
@@ -205,6 +214,7 @@ public sealed partial class InputAndWaits
     // The routing, on the engine thread. Each returns true when the game took the input, which the tests read.
     private bool RouteMouseWheel(int delta)
     {
+        if (!ReadsWheel) return false;
         if (TryWheelSkipEffect(delta)) return true;
         // A build that binds no message:AdvanceMesOnWheel (AGE 4.15D) has no wheel-down advance at all.
         int wheelSetting = _settings is { } settings
@@ -296,6 +306,7 @@ public sealed partial class InputAndWaits
         }
         if (_interpreter.TryActivateInputActions(1 << action)) return true;
         if (action == HideWindowAction && _interpreter.TryRequestAdvWaitCoroutineYield()) return true;
+        if (_interpreter.TryRequestTextView(1 << action)) return true;
         if (action != AdvanceAction) return false;
         if (!_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive) Advance();
         return false;
@@ -304,7 +315,12 @@ public sealed partial class InputAndWaits
     private bool RouteJoystickButton(int physicalButton, bool pressed)
     {
         int actionMask = _interpreter.UpdateJoystickButtonState(physicalButton, pressed);
-        if (!pressed) return false;
+        return pressed && RouteJoystickTriggers(actionMask);
+    }
+
+    /// <summary>The actions a joystick button, or a direction the stick has moved into, triggers.</summary>
+    private bool RouteJoystickTriggers(int actionMask)
+    {
         if (actionMask != 0 && _scene.TransitionWaiting)
         {
             RouteEffectTrigger(actionMask);
@@ -325,7 +341,7 @@ public sealed partial class InputAndWaits
         if (!HasAdvanceAction(actionMask) && (actionMask & (1 << HideWindowAction)) != 0
             && _interpreter.TryRequestAdvWaitCoroutineYield())
             return true;
-        if (!HasAdvanceAction(actionMask)) return false;
+        if (!HasAdvanceAction(actionMask)) return _interpreter.TryRequestTextView(actionMask);
         if (!_text.IsAdvPagePresentationSuspended && !_interpreter.IsRawInputCallbackActive) Advance();
         return false;
     }
@@ -409,6 +425,8 @@ public sealed partial class InputAndWaits
         public int UpdateJoystickButtonState(int physicalButton, bool pressed) => 0;
         public void UpdateJoystickAxisState(int axis, double value) { }
         public void UpdateJoystickPovState(int hundredthsOfDegree) { }
+        public int TakeJoystickDirectionTriggers() => 0;
+        public bool TryRequestTextView(int actionMask) => false;
         public void UpdateApplicationActive(bool active) { }
         public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
             => MouseWheelOutcome.Dropped;

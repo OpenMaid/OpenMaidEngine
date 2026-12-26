@@ -203,6 +203,16 @@ public sealed class ResourceMap
         return png ? PngDecoder.Decode(bytes, entry.Name) : AgfDecoder.Decode(bytes, entry.Name, _allowBmpAsAgf);
     }
 
+    /// <summary>The box AGE shows when the record a packed id selects does not open
+    /// (<see cref="Sys4AssetCatalog.OpenFailure"/>), null when it opens.</summary>
+    public AgeBoxMessage? OpenFailure(long resourceId) => _catalog.OpenFailure(resourceId);
+
+    /// <summary>The record of an alpha mask (op 0x2d). Native reads any record whatever its name.</summary>
+    public AssetEntry? ResolvePictureMask(long resourceId)
+        => ResolveTypedPacked(resourceId, "picture mask", "an ACIF mask", _ => true);
+
+    public RgbaImage DecodePictureMask(AssetEntry entry) => AgfDecoder.DecodeMask(_store.ReadAll(entry), entry.Name);
+
     /// <summary>Resolve a native packed raw id to one of AGE's Windows cursor resources.</summary>
     public AssetEntry? ResolveCursor(long resourceId)
         => ResolveTypedPacked(resourceId, "cursor", "a CUR record",

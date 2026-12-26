@@ -23,6 +23,8 @@ public interface IInterpreterInput
     /// <summary>The joystick's POV in hundredths of a degree clockwise from up, or 0xffff when it is not pressed
     /// (<c>JOYINFOEX.dwPOV</c>).</summary>
     void UpdateJoystickPovState(int hundredthsOfDegree);
+    /// <summary>The direction actions the joystick has moved into since the last call, as triggers.</summary>
+    int TakeJoystickDirectionTriggers();
     /// <summary>The application became active or inactive (WM_ACTIVATEAPP), which AGE 4.82J's pad polls test
     /// (<see cref="Model.InputRules.PadLimits"/>).</summary>
     void UpdateApplicationActive(bool active);
@@ -51,6 +53,9 @@ public interface IInterpreterInput
     bool TryActivatePointer(int x, int y);
     /// <summary>At a polling text wait, ask for the frame's coroutine yield (action 5: hide window).</summary>
     bool TryRequestAdvWaitCoroutineYield();
+    /// <summary>At a polling text wait, page through the messages shown before (actions 3 and 1, under
+    /// set:ReDrawTextOnKey).</summary>
+    bool TryRequestTextView(int actionMask);
     /// <summary>Hold triggers in native's input latch while nothing polls it.</summary>
     void HoldTriggers(int actionMask);
     /// <summary>input_latch_mouse_click: a flush that found a mouse button down armed a one-shot suppressor, and the

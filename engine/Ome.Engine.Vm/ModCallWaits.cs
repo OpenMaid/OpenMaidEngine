@@ -23,6 +23,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(WaitForPictureTransition),
         nameof(WaitForTextReveal),
         nameof(WaitForInput), nameof(WaitForAdvInputPoll), nameof(WaitForSurfaceText), nameof(WaitForServiceTrigger),
+        nameof(WaitForTextView),
     ];
 
     /// <summary>The members that do not wait. A present and the front end's modal hold (<see cref="FrameYield"/>) may
@@ -201,6 +202,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     {
         Refuse(nameof(WaitForServiceTrigger));
         inner.WaitForServiceTrigger(triggered);
+    }
+
+    public void WaitForTextView(Func<bool> triggered)
+    {
+        Refuse(nameof(WaitForTextView));
+        inner.WaitForTextView(triggered);
     }
 
     public long InputClockMilliseconds => inner.InputClockMilliseconds;

@@ -62,7 +62,7 @@ public sealed partial class ScriptMemory
         // Native constructs the queues and the stacks, empty, on every scene reset and when the engine starts
         // (scene_context_init_reset: SYS4422 0x40b689, 4.38D 0x40c962), so a queue no script has reset is empty, not
         // missing: Arterial's VISEEK uses queue 0 without resetting it.
-        public readonly Queue<int>[] Queues = CreateQueues();
+        public readonly IntQueue[] Queues = CreateQueues();
         public readonly Stack<int>[] Stacks = CreateStacks();
         // The writer record (ScriptMemory.Writers.cs), filled while it is on.
         public readonly Dictionary<GlobalCell, string> Writers = new();
@@ -280,7 +280,7 @@ public sealed partial class ScriptMemory
     public ScriptCollectionStatus ResetQueue(int id)
     {
         if ((uint)id >= (uint)_scene.Queues.Length) return ScriptCollectionStatus.OutOfRange;
-        _scene.Queues[id] = new Queue<int>(0x100);
+        _scene.Queues[id] = new IntQueue();
         return ScriptCollectionStatus.Done;
     }
 
@@ -309,6 +309,26 @@ public sealed partial class ScriptMemory
         count = 0;
         if ((uint)id >= (uint)_scene.Queues.Length) return ScriptCollectionStatus.OutOfRange;
         count = _scene.Queues[id].Count;
+        return ScriptCollectionStatus.Done;
+    }
+
+    /// <summary>Op 0x13c (native's RewindQ): the queue's reads that take nothing start again at the next value op 0x134
+    /// would take.</summary>
+    public ScriptCollectionStatus RewindQueue(int id)
+    {
+        if ((uint)id >= (uint)_scene.Queues.Length) return ScriptCollectionStatus.OutOfRange;
+        _scene.Queues[id].Rewind();
+        return ScriptCollectionStatus.Done;
+    }
+
+    /// <summary>Op 0x13d (native's AcquireQ): the queue's next value in reading order, which stays in the queue;
+    /// <paramref name="read"/> is false behind the last one.</summary>
+    public ScriptCollectionStatus TryReadQueue(int id, out bool read, out int value)
+    {
+        read = false;
+        value = 0;
+        if ((uint)id >= (uint)_scene.Queues.Length) return ScriptCollectionStatus.OutOfRange;
+        read = _scene.Queues[id].TryRead(out value);
         return ScriptCollectionStatus.Done;
     }
 
@@ -447,11 +467,10 @@ public sealed partial class ScriptMemory
         _scene.StringPointerTargets.Clear();
     }
 
-    private static Queue<int>[] CreateQueues()
+    private static IntQueue[] CreateQueues()
     {
-        var queues = new Queue<int>[CollectionSlots];
-        for (int i = 0; i < queues.Length; i++)
-            queues[i] = new Queue<int>(0x100);
+        var queues = new IntQueue[CollectionSlots];
+        for (int i = 0; i < queues.Length; i++) queues[i] = new IntQueue();
         return queues;
     }
 

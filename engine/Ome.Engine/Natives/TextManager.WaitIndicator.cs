@@ -175,6 +175,7 @@ public sealed partial class TextManager
     /// layout.</summary>
     public void UpdateWaitIndicators(GfxState gfx)
     {
+        if (_scene.TextViewOpen) return;
         TurnCopiedIndicator();
         foreach ((int layoutSlot, RetainedAdvWaitIndicatorPresentation presentation)
                  in _scene.RetainedWaitIndicators)
@@ -237,6 +238,9 @@ public sealed partial class TextManager
         EndCopiedIndicator();
         _scene.WaitIndicatorEnabled = false;
     }
+
+    /// <summary>The text view opened or closed: the main tick does not reach the indicators' while it is open.</summary>
+    public void SetTextViewOpen(bool open) => _scene.TextViewOpen = open;
 
     // ---- the page a hide-window callback suspends ----
 

@@ -34,7 +34,8 @@ public static class GodotVmOptions
             HWheelKeyUpAction: settings.HWheelKeyUpAction,
             HWheelKeyDownAction: settings.HWheelKeyDownAction,
             TransferMusicVolume: settings.TransferMusicVolume,
-            FontLineSpacePer: settings.FontLineSpacePer);
+            FontLineSpacePer: settings.FontLineSpacePer,
+            RedrawTextOnKey: settings.RedrawTextOnKey);
     }
 
     /// <summary>The interactive session's skip and auto settings: the profile's CancelMesSkipOnClick and CoexistMesSkip,

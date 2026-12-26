@@ -62,14 +62,7 @@ public static class AgfDecoder
         {
             int alphaOffset = checked(dataPos + dataPacked);
             if (alphaOffset <= file.Length - 0x24 && file.Slice(alphaOffset, 4).SequenceEqual("ACIF"u8))
-            {
-                ReadOnlySpan<byte> alphaHeader = file.Slice(alphaOffset, 0x24);
-                int alphaSize = PositiveSize(alphaHeader, 0x18, name, "alpha expanded size");
-                int alphaPacked = PositiveSize(alphaHeader, 0x20, name, "alpha packed size");
-                if (alphaSize != pixelCount) throw new InvalidDataException($"{name}: alpha dimensions do not match image");
-                alpha = OpenSection(Slice(file, alphaOffset + 0x24, alphaPacked, name, "alpha section"),
-                                    alphaSize, alphaPacked, name, "alpha");
-            }
+                alpha = OpenAlpha(file[alphaOffset..], pixelCount, name);
         }
 
         int sourceRowBytes = checked((checked(width * sourceBpp) + 7) / 8);
@@ -104,6 +97,33 @@ public static class AgfDecoder
             }
         }
         return new RgbaImage(width, height, rgba);
+    }
+
+    /// <summary>An <c>.ACI</c> file, the alpha part of an AGF by itself (戦女神2's SO023.ACI): white pixels with its values
+    /// as their alpha. Native's reader (3.37C's 0x401540) takes types 1 and 2. Type 1 has 17 levels and a drawing worker
+    /// of its own (0x435bf0), which the port does not model: no file seen is of that type.</summary>
+    public static RgbaImage DecodeMask(ReadOnlySpan<byte> file, string name = "ACI")
+    {
+        if (file.Length < 0x24 || !file[..4].SequenceEqual("ACIF"u8))
+            throw new InvalidDataException($"{name}: expected an ACIF mask");
+        int type = I32(file, 4, name);
+        if (type != 2 || I32(file, 8, name) != 0) throw new InvalidDataException($"{name}: unsupported ACIF type {type}");
+        int width = PositiveSize(file, 0x10, name, "width"), height = PositiveSize(file, 0x14, name, "height");
+        long pixelCount = (long)width * height;
+        if (pixelCount > int.MaxValue / 4) throw new InvalidDataException($"{name}: dimensions are too large");
+        byte[] alpha = OpenAlpha(file, pixelCount, name);
+        var rgba = new byte[pixelCount * 4];
+        Array.Fill(rgba, (byte)255);
+        for (int at = 0; at < alpha.Length; at++) rgba[at * 4 + 3] = alpha[at];
+        return new RgbaImage(width, height, rgba);
+    }
+
+    private static byte[] OpenAlpha(ReadOnlySpan<byte> part, long pixelCount, string name)
+    {
+        int size = PositiveSize(part, 0x18, name, "alpha expanded size");
+        int packed = PositiveSize(part, 0x20, name, "alpha packed size");
+        if (size != pixelCount) throw new InvalidDataException($"{name}: alpha dimensions do not match image");
+        return OpenSection(Slice(part, 0x24, packed, name, "alpha section"), size, packed, name, "alpha");
     }
 
     private static void CopyPalette(ReadOnlySpan<byte> palette, int index, byte[] rgba, int dst)

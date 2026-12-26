@@ -35,6 +35,9 @@ namespace Ome.Engine.Vm;
 /// sets 1.</param>
 /// <param name="FontLineSpacePer">Native set:FontLineSpacePer (SYS4INI FONTLINESPACE, registered default 0; AGE 4.82J):
 /// where op 0x387's uniform line spacing puts the baseline, that percent of the line's height, or 80% at 0.</param>
+/// <param name="RedrawTextOnKey">Native set:ReDrawTextOnKey (REDRAWTEXTONKEY, registered default 1): actions 3 and 1 at
+/// a text wait page through the messages shown before (<see cref="VirtualMachine.TryRequestTextView"/>). Every SYS4
+/// catalog sets 0, and 戦女神2's leaves it out.</param>
 /// <remarks>CancelMesSkipOnClick, CoexistMesSkip and the fast-forward pace are the skip and auto native's
 /// (<c>Ome.Engine.Natives.SkipAndAutoSettings</c>), and NoSaveDat is the save and settings native's
 /// (<c>Ome.Engine.Natives.SavesAndSettings</c>).</remarks>
@@ -45,7 +48,8 @@ public sealed record VmOptions(int EmitCap = 2, long MaxSteps = 2_000_000, int C
                                int WheelKeyUpAction = 3, int WheelKeyDownAction = 1,
                                string GameVersion = "",
                                int HWheelKeyUpAction = -1, int HWheelKeyDownAction = -1,
-                               int TransferMusicVolume = 0, int FontLineSpacePer = 0)
+                               int TransferMusicVolume = 0, int FontLineSpacePer = 0,
+                               bool RedrawTextOnKey = false)
 {
     /// <summary>The selected profile's id, which labels an unsupported-opcode diagnostic
     /// (<see cref="UnsupportedOpcodeDiagnostic.ProfileId"/>). No behaviour reads it.</summary>

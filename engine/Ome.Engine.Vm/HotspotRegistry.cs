@@ -25,6 +25,7 @@ internal sealed class HotspotRegistry
     private bool _hitTestedSinceRegister;
     public bool Armed { get; private set; }
     public bool HasDefinitions => _entries.Count != 0;
+    public bool HasPendingTargets => _pendingTargets.Count != 0;
 
     public void Register(int x, int y, int width, int height,
                          int enterTarget, int leaveTarget, int activateTarget)
@@ -137,6 +138,10 @@ internal sealed class HotspotRegistry
         _pendingTargets.Clear();
         Armed = false;
     }
+
+    /// <summary>Stop dispatch and keep the callbacks queued so far, for a script the engine runs between two of a wait's
+    /// polls. RearmAfterCallback resumes it.</summary>
+    public void PauseDispatch() => Armed = false;
 
     public bool RearmAfterCallback(int pointerX, int pointerY)
         => !Armed && _entries.Count != 0 && Arm(pointerX, pointerY);

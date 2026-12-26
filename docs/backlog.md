@@ -945,8 +945,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     test and in `bg2-opening.steps`, and the title, the chapter picture and the pages are native's to the pixel but for
     the turning wait mark. The drawing, the text and the timed callbacks of 3.37C are written up in `engine-re.md`,
     "AGE 3.37C".
-  - **Five opcodes have no handler, at 299 sites:** `0x84` (290, the backlog view), `0x2d` (5, SELMOVE), `0x13d` (2) and
-    `0x13c` (1, both FIELD), and `0x7` (1, MOVECH).
+  - **Every opcode the scripts use has a handler (2026-12-26).** The last five were `0x84` (the text view), `0x2d` (SELMOVE),
+    `0x13d` and `0x13c` (FIELD) and `0x7` (MOVECH). The text view is checked against native; the other four wait for
+    the play to reach the map and a battle.
   - **Next:** the triage of the revision diff against 4.15D (126 opcode rows differ, 90 in a minor fact; `engine-re.md`,
     "AGE 3.37C"), then step 7: those opcodes, the settings, the menu bar and the saves.
 

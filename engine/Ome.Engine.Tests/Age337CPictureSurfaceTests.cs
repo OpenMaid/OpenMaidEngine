@@ -14,7 +14,7 @@ public class Age337CPictureSurfaceTests
 {
     private const int Exit = 0x2, Load = 0xa, Stretch = 0xb, Create = 0xd, Copy = 0x11,
                       Query = 0x13, ReleaseScene = 0x14, SetClip = 0x15, SetKey = 0x16, BlendColour = 0x1e, BlendTwo = 0x1f,
-                      Fill = 0x20, FromBlack = 0x21, Wiped = 0x26, Staggered = 0x28, Scale = 0x32, Grey = 0x33, Add = 0x34,
+                      Masked = 0x2d, Fill = 0x20, FromBlack = 0x21, Wiped = 0x26, Staggered = 0x28, Scale = 0x32, Grey = 0x33, Add = 0x34,
                       Mosaic = 0x35, Reload = 0xb2, ClearReloads = 0xb3, NumberStyle = 0x13a, Number = 0x13b;
     private const int Key = 0x00ff00, Red = 0xff0000, Blue = 0x0000ff, White = 0xffffff;
     private const int Width = 8, Height = 6;
@@ -201,6 +201,59 @@ public class Age337CPictureSurfaceTests
         public Stream Open(AssetEntry entry) => new MemoryStream(Picture);
         public byte[] ReadAll(AssetEntry entry) => Picture;
         public (byte[] Bytes, bool Png) ReadImage(AssetEntry entry) => (Picture, true);
+    }
+
+    /// <summary>Op 0x2d: an <c>.ACI</c> mask of the first surface's size draws it over the second, read at the first
+    /// rectangle's place.</summary>
+    [Fact]
+    public void AMaskInAFileOfItsOwnDrawsOneSurfaceOverAnother()
+    {
+        const int MaskId = 1, NoMask = 0;
+        var catalog = Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN", "SO.ACI"], "S3IC288 "));
+        Graphics graphics = Screen(new ResourceMap(catalog, new Mask(4, 2, [255, 128, 0, 64, 0, 0, 255, 255])));
+        var (_, host) = Run(graphics,
+            Op(Create, 54, 4, 2, 0), Op(Fill, 54, 0, 0, 4, 2, Red), Op(Fill, 1, 0, 0, Width, Height, Blue),
+            Op(Masked, MaskId, 54, 1, 1, 0, 0, 4, 2, 2, 1, 4, 2),
+            Op(Masked, MaskId, 54, 1, 2, 2, 1, 2, 1, 0, 0, 2, 1));    // its lower right corner
+        Assert.Empty(host.Warnings);
+        Assert.Equal([Blue, Blue, Red, 0x7f007f, Blue, 0x3f00bf, Blue, Blue], Row(graphics, 1, 1));
+        Assert.Equal([Blue, Blue, Blue, Blue, Red, Red, Blue, Blue], Row(graphics, 1, 2));
+        Assert.Equal([Red, Red, 0, 0], Row(graphics, 2, 0)[..4]);
+
+        (_, host) = Run(graphics,
+            Op(Create, 54, 4, 3, 0), Op(Masked, MaskId, 54, 1, 1, 0, 0, 4, 2, 2, 1, 4, 2),
+            Op(Masked, NoMask, 54, 1, 1, 0, 0, 4, 2, 2, 1, 4, 2));
+        Assert.Equal(2, host.Warnings.Count);
+        Assert.Contains("ファイルの縦または横のサイズが不正です X = 4 X2 = 4 Y = 2 Y2 = 3", host.Warnings[0]);
+        Assert.Contains("関数：ComEfCA エラー：不正なファイルです", host.Warnings[1]);
+    }
+
+    [Fact]
+    public void AMaskThatDoesNotOpenShowsItsBox()
+    {
+        Script script = ScriptAssembler.Assemble(Table, "DRAW", [Op(Masked, 99, 1, 1, 1, 0, 0, 4, 2, 2, 1, 4, 2), (Exit, [])], []);
+        var catalog = Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN"], "S3IC288 "));
+        var vm = new VirtualMachine(script, Table, new RecordingWaits(), build: EngineBuilds.Age337C,
+                                    graphics: Screen(new ResourceMap(catalog, new Mask(1, 1, [0]))));
+        vm.Run();
+        Assert.Equal("script-error: ファイル番号 99 は不正な値です．", vm.HaltReason);
+    }
+
+    private sealed class Mask(int width, int height, byte[] alpha) : IAssetStore
+    {
+        public Stream Open(AssetEntry entry) => new MemoryStream(ReadAll(entry));
+
+        public byte[] ReadAll(AssetEntry entry)
+        {
+            if (!entry.Name.EndsWith(".ACI", StringComparison.Ordinal)) return new byte[0x40];
+            var file = new MemoryStream();
+            var write = new BinaryWriter(file);
+            write.Write("ACIF"u8);
+            foreach (int field in new[] { 2, 0, alpha.Length, width, height, alpha.Length, alpha.Length, alpha.Length })
+                write.Write(field);
+            write.Write(alpha);
+            return file.ToArray();
+        }
     }
 
     // ---- ops 0x32, 0x33 and 0x35 ----

@@ -798,11 +798,11 @@ public sealed partial class Graphics
     public long DecodedImageBytes => _images.Bytes;
     public int DecodedImageCount => _images.Count;
 
-    private RgbaImage? Decode(AssetEntry asset)
+    private RgbaImage? Decode(AssetEntry asset, bool mask = false)
     {
         if (_images.TryGet(asset.PackedId, out var cached)) return cached;
         RgbaImage? image;
-        try { image = _res!.DecodeTexture(asset); }
+        try { image = mask ? _res!.DecodePictureMask(asset) : _res!.DecodeTexture(asset); }
         catch (System.Exception e)
         {
             _print($"AGF decode failed {asset.Name}: {e.Message}");

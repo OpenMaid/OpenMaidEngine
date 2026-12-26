@@ -180,6 +180,16 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x07 (frame_slot): 3.37C's 0x412f00 frees the script a slot holds with its locals (0x407180) and tests nothing; a
+    // slot no script was loaded into stays as it is.
+    private StepResult OpReleaseScriptSlot(Instruction ins, int pc)
+    {
+        if (IndexRefused(ins, "frame slot", Read(ins.Args[0]), ScriptFrameSlots, IndexTest.Unchecked) is { } refused)
+            return refused;
+        _scene.PreloadedScriptSlots.Remove((int)Read(ins.Args[0]));
+        return StepResult.Next;
+    }
+
     // 0x08 (frame_slot). op_0x8_call_preloaded_script_slot@0x41bf00 reads the slot's frame unchecked, and throws
     // 「この階層にはファイルが読み込まれていません．Depth=n」 with flags 0x10005 for one no script was loaded into.
     private StepResult OpCallPreloadedScriptSlot(Instruction ins, int pc)

@@ -1274,6 +1274,11 @@ expanded size is a section's first field and never its second: `+0x0` of the pix
 section. In every SYS4 picture of the installs, and bg2's, the two are equal. `AgfDecoder` read the second until
 2026-12-25. One picture, `GSCR.AGF`, is 1 bit deep, and `INOKI.AGF` is a plain BMP.
 
+**`.ACI`** is an AGF's `ACIF` alpha part as a file of its own: `ACIF`, the type at `+0x4`, 0 at `+0x8`, the width at `+0x10`
+and the height at `+0x14`, the section's three sizes from `+0x18`, and one byte a pixel from the top row down (3.37C
+`0x401540`). bg2 has one, `SO023.ACI`, of type 2 and 800x600; op `0x2d` draws by it. Its readers take type 1 too, whose bytes
+are levels of 16, but none was seen, in an `.ACI` or in any of the two games' pictures. `AgfDecoder.DecodeMask` reads one.
+
 **Saves** use the `S3SD` container described above with version 1.0, so without the LZSS layer. The payload is six
 dwords and then the six banks whole: `SAVEX.DAT`, written by native 0.87D with the compatibility id `087D`, has
 30,368 bytes, 6 + 7,586 dwords. The pointer banks hold addresses of the process that wrote them, so they mean nothing to

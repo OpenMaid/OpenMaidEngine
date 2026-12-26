@@ -282,7 +282,10 @@ public sealed class AdvTextHistory
     // AppendLiveRows: the records go to the layout's live list only.
     private bool _appendingLiveOnly;
     private readonly HashSet<int> _pendingGroupStarts = new();
+    // The newest boundary (text_manager+0xd60 of 3.37C) and the one the text view shows (+0xd64), which is the newest but
+    // while the player pages back through the messages at a text wait (StepView).
     private int _navigationAnchorIndex = -1;
+    private int _viewedIndex = -1;
     private readonly Dictionary<int, AdvTextLookupSpan> _lookupSpans = new();
     private (int First, Localization.TextLookup Lookup, string Language)? _openLookupSpan;
 
@@ -773,7 +776,7 @@ public sealed class AdvTextHistory
         _records.Clear();
         _entries.Clear();
         _pendingGroupStarts.Clear();
-        _navigationAnchorIndex = -1;
+        SetNewestBoundary(-1);
         _lookupSpans.Clear();
         _openLookupSpan = null;
     }
@@ -796,8 +799,10 @@ public sealed class AdvTextHistory
         // Native text_history_deserialize clears and reconstructs only the history entry/record vectors.
         // Live layout definitions, selected layout, surfaces, and retained-object bindings remain owned by
         // the initialized text manager and are rebuilt by the script restore path as needed.
-        _navigationAnchorIndex = entries.Count - 1;
+        SetNewestBoundary(entries.Count - 1);
     }
+
+    private void SetNewestBoundary(int index) => _navigationAnchorIndex = _viewedIndex = index;
 
     /// <summary>
     /// The end of a full load's history restore (text_history_deserialize: Himegari @0x456130, Kamidori 4.33G
@@ -819,15 +824,15 @@ public sealed class AdvTextHistory
     }
 
     /// <summary>
-    /// Resolve a logical entry relative to AGE's latest-boundary navigation anchor. Repeated calls do not
-    /// mutate the anchor; HISTORY.BIN supplies cumulative deltas while counting and paging backward.
+    /// Resolve a logical entry relative to the viewed boundary, the latest one outside the text view. Repeated calls do
+    /// not move it; HISTORY.BIN supplies cumulative deltas while counting and paging backward.
     /// </summary>
     public bool TryStepGroup(int delta, out AdvTextHistoryEntry entry)
     {
         entry = new AdvTextHistoryEntry(-1, -1);
-        if ((uint)_navigationAnchorIndex >= (uint)_entries.Count) return false;
+        if ((uint)_viewedIndex >= (uint)_entries.Count) return false;
 
-        int index = _navigationAnchorIndex;
+        int index = _viewedIndex;
         if (delta < 0)
         {
             for (int remaining = -delta; remaining > 0; remaining--)
@@ -864,15 +869,46 @@ public sealed class AdvTextHistory
     }
 
     /// <summary>
-    /// Return the retained entry selected by AGE's ordinary ADV redraw service. The portable runtime does
-    /// not currently drive the native direct-history key walker, so its current redraw entry remains the
-    /// newest navigation anchor. This is the exact state used by the shipped CONFIG1--CONFIG5 restore path.
+    /// Move the text view one message (4.24J's 0x453520, 3.37C's 0x43af30): back to the nearest older
+    /// boundary, or forward to the nearest newer one, whose first record differs and is not filtered. False when there is
+    /// none: going back the view then stays on the first message, and going forward it stands on the newest boundary,
+    /// which is the end of the view.
+    /// </summary>
+    public bool StepView(int direction)
+    {
+        if ((uint)_viewedIndex >= (uint)_entries.Count) return false;
+        int from = _entries[_viewedIndex].FirstRecordIndex;
+        if (direction < 0)
+        {
+            while (_viewedIndex > 0 && _entries[_viewedIndex].FirstRecordIndex != 0)
+            {
+                _viewedIndex--;
+                if (!IsNavigationFiltered(_entries[_viewedIndex]) && _entries[_viewedIndex].FirstRecordIndex != from)
+                    return true;
+            }
+            return false;
+        }
+        while (_viewedIndex + 1 < _entries.Count)
+        {
+            AdvTextHistoryEntry entry = _entries[++_viewedIndex];
+            if (entry.FirstRecordIndex == _entries[^1].FirstRecordIndex) return false;
+            if (!IsNavigationFiltered(entry) && entry.FirstRecordIndex != from) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The text view back on the newest message.</summary>
+    public void ViewNewest() => _viewedIndex = _navigationAnchorIndex;
+
+    /// <summary>
+    /// Return the retained entry selected by AGE's ordinary ADV redraw service: the message the text view shows, which
+    /// is the newest one outside it. This is the exact state used by the shipped CONFIG1--CONFIG5 restore path.
     /// </summary>
     public bool TryGetCurrentRedrawEntry(out AdvTextHistoryEntry entry)
     {
-        if ((uint)_navigationAnchorIndex < (uint)_entries.Count)
+        if ((uint)_viewedIndex < (uint)_entries.Count)
         {
-            entry = _entries[_navigationAnchorIndex];
+            entry = _entries[_viewedIndex];
             return true;
         }
 
@@ -1084,7 +1120,7 @@ public sealed class AdvTextHistory
         if (RecordingSuppressed) return;
         _entries.Add(new AdvTextHistoryEntry(slot, _records.Count));
         _pendingGroupStarts.Add(slot);
-        _navigationAnchorIndex = _entries.Count - 1;
+        SetNewestBoundary(_entries.Count - 1);
     }
 
     private bool IsNavigationFiltered(AdvTextHistoryEntry entry)

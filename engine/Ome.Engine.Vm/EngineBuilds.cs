@@ -568,6 +568,8 @@ public static class EngineBuilds
             // begin at 0x42b210.
             Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(
                 SurfaceCount: 100, ClipsBlends: true, Transitions: PictureTransitionSteps.Fine)),
+            // The window procedure has no case for the wheel.
+            Input = Age415D.Rules.Input with { ReadsWheel = false },
             // The stamp follows the version. A numbered save is written by 0x40d8c0 and read by 0x40ba10; a native save
             // of SC2990's fourth page has this layout.
             Saves = SaveRules.PictureScene("337C"),

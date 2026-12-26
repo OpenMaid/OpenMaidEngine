@@ -21,6 +21,7 @@ public sealed partial class VirtualMachine : IInterpreterInput
     private void WaitAtAdvInputPoll(int layoutSlot, bool textPage)
     {
         _advWaitCoroutineYieldRequested = 0; // a request belongs to the wait it reached
+        _textViewRequested = 0;
         bool outerWaitPolling = _advTextWaitPolling;
         bool outerPageless = _advInputPollPageless;
         _advTextWaitPolling = true;
@@ -47,7 +48,12 @@ public sealed partial class VirtualMachine : IInterpreterInput
     }
 
     private AdvAutoWaitState CurrentAutoWaitState()
-        => _skip.AutoWaitStateFor(_text.WaitLayoutCharacterCount, _rules.Auto);
+    {
+        AdvAutoWaitState state = _skip.AutoWaitStateFor(_text.WaitLayoutCharacterCount, _rules.Auto);
+        // Native pauses the timer while the text view's direction is not 0, and starts it over at 0. At a wait's poll it
+        // is not 0 only when a game was loaded inside the view.
+        return _scene.TextViewDirection == 0 ? state : state with { Enabled = false };
+    }
 
     // 0x72: wait for input, publishing the wait indicator on the layout
     private StepResult OpWaitForInput(Instruction ins, int pc)

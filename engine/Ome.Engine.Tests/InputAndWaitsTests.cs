@@ -4,6 +4,7 @@ using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
+using Ome.Engine.Vm;
 using Xunit;
 
 /// <summary>
@@ -246,6 +247,38 @@ public class InputAndWaitsTests
         Assert.Equal(1, waits.Pages);
     }
 
+    [Fact]
+    public void ADirectionOfTheStickIsATriggerAsAButtonIs()
+    {
+        // input_poll_joystick_triggers gives the directions' actions beside the buttons'.
+        var atWait = new FakeInterpreter { DirectionTriggers = 1 << 3, Polling = true };
+        RoutedWaits(atWait, clickOnUp: false).JoystickAxis(0, -1);
+        Assert.Equal(["actions 0x8", "view 0x8"], atWait.Calls);
+        var elsewhere = new FakeInterpreter { DirectionTriggers = 1 << 3 };
+        RoutedWaits(elsewhere, clickOnUp: false).JoystickAxis(0, -1);
+        Assert.Equal(["hold 0x8"], elsewhere.Calls);
+    }
+
+    [Fact]
+    public void AKeyThatNoControlTakesPagesTheText()
+    {
+        var interpreter = new FakeInterpreter { KeyAction = 3, Polling = true };
+        RoutedWaits(interpreter, clickOnUp: false).Key(0x25, pressed: true);
+        Assert.Equal(["actions 0x8", "view 0x8"], interpreter.Calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABuildThatReadsNoWheelIgnoresItsTurns(bool reads)
+    {
+        Assert.False(EngineBuilds.Age337C.Rules.Input.ReadsWheel);
+        Assert.True(EngineBuilds.Age415D.Rules.Input.ReadsWheel);
+        var interpreter = new FakeInterpreter { Polling = true };
+        RoutedWaits(interpreter, clickOnUp: false, readsWheel: reads).MouseWheel(-120);
+        Assert.Equal(reads ? 1 : 0, interpreter.Calls.Count);
+    }
+
     // ---- the engine thread and the front end's (InputAndWaits.Turns.cs) ----
 
     [Fact]
@@ -403,11 +436,12 @@ public class InputAndWaitsTests
     }
 
     // The native over headless natives, routing to the interpreter given.
-    private static InputAndWaits RoutedWaits(IInterpreterInput interpreter, bool clickOnUp)
-        => RoutedWaits(interpreter, clickOnUp, out _);
+    private static InputAndWaits RoutedWaits(IInterpreterInput interpreter, bool clickOnUp, bool readsWheel = true)
+        => RoutedWaits(interpreter, clickOnUp, out _, readsWheel: readsWheel);
 
     private static InputAndWaits RoutedWaits(IInterpreterInput interpreter, bool clickOnUp, out Graphics graphics,
-                                             Ome.Engine.Persistence.Sys4RegIniStore? settings = null)
+                                             Ome.Engine.Persistence.Sys4RegIniStore? settings = null,
+                                             bool readsWheel = true)
     {
         var clock = new FrameClock();
         SkipAndAuto skip = SkipAndAuto.WithSystemClock();
@@ -419,6 +453,7 @@ public class InputAndWaitsTests
                                       settings: settings)
         {
             ClickOnUp = clickOnUp,
+            ReadsWheel = readsWheel,
         };
         waits.RouteInputTo(interpreter);
         return waits;
@@ -492,6 +527,14 @@ public class InputAndWaitsTests
         public int UpdateJoystickButtonState(int physicalButton, bool pressed) => 0;
         public void UpdateJoystickAxisState(int axis, double value) { }
         public void UpdateJoystickPovState(int hundredthsOfDegree) { }
+        public int DirectionTriggers { get; init; }
+        public int TakeJoystickDirectionTriggers() => DirectionTriggers;
+        public bool TryRequestTextView(int actionMask)
+        {
+            if ((actionMask & 0xa) == 0) return false;
+            Record($"view 0x{actionMask:x}");
+            return true;
+        }
         public void UpdateApplicationActive(bool active) { }
         public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
         {

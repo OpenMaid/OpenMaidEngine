@@ -204,6 +204,8 @@ public sealed partial class VirtualMachine
         public PresentedMessage? PresentedMessage;
         // Native tick_presentation_enabled (ctx+0x99294; SYS4433 +0x9d73c), ops 0x21b/0x247. The reset sets it to 0.
         public bool TickPresentationEnabled;
+        // Which way the text view was moved last, 0 while none is viewed (3.37C's ctx+0x46ffc, which op 0x83 gives).
+        public int TextViewDirection;
     }
 
     private Scene _scene = new() { InitialRootRun = true };
@@ -400,10 +402,12 @@ public sealed partial class VirtualMachine
     /// <item>In the hidden-window wait entered from a text wait, the run state still holds the wait's 0x80000000, so
     /// the window proc raises the same action, which ends the wait (the window comes back). Entered from a control
     /// callback, the run state is 0x4000000 alone and the delta accumulates.</item>
+    /// <item>In the text view the window proc raises the same action too, which pages it.</item>
     /// <item>Otherwise the delta accumulates for op 0x10d (HISTORY scrolls with it).</item>
     /// </list>
-    /// set:ReDrawTextOnKey (CALLBACK_TEXT.BIN) is not modelled: every supported game's SYS4INI.BIN sets
-    /// REDRAWTEXTONKEY=0 (all 13 checked 2026-12-05).</summary>
+    /// Under set:ReDrawTextOnKey 1 an action of 3 or 1 that no record is bound to opens the text view
+    /// (<see cref="TryRequestTextView"/>); every SYS4 catalog sets REDRAWTEXTONKEY=0 (all 13 checked
+    /// 2026-12-05).</summary>
     public MouseWheelOutcome ApplyMouseWheel(int delta, bool advanceMessageOnWheel, bool textRevealing)
     {
         if (delta == 0) return MouseWheelOutcome.Dropped;
@@ -414,10 +418,17 @@ public sealed partial class VirtualMachine
                 return MouseWheelOutcome.Activated;
             return MouseWheelOutcome.Dropped;
         }
+        if (_textViewPolling)
+        {
+            int action = delta > 0 ? _o.WheelKeyUpAction : _o.WheelKeyDownAction;
+            if (action is >= 0 and < 32) HoldTriggers(1 << action);
+            return MouseWheelOutcome.Activated;
+        }
         if (_advTextWaitPolling)
         {
             int action = delta > 0 ? _o.WheelKeyUpAction : _o.WheelKeyDownAction;
-            if (action is >= 0 and < 32 && TryActivateInputActions(1 << action)) return MouseWheelOutcome.Activated;
+            if (action is >= 0 and < 32 && (TryActivateInputActions(1 << action) || TryRequestTextView(1 << action)))
+                return MouseWheelOutcome.Activated;
             return delta < 0 && advanceMessageOnWheel ? MouseWheelOutcome.Advance : MouseWheelOutcome.Dropped;
         }
         if (textRevealing && advanceMessageOnWheel)
@@ -494,6 +505,8 @@ public sealed partial class VirtualMachine
         InputBindings.UpdateJoystickPov(hundredthsOfDegree);
         _waits.WakeInputCallbackService();
     }
+
+    public int TakeJoystickDirectionTriggers() => InputBindings.TakeJoystickDirectionTriggers();
 
     public void UpdateApplicationActive(bool active) => InputBindings.ApplicationActive = active;
 
@@ -1688,8 +1701,26 @@ public sealed partial class VirtualMachine
         // action-5 yield, so a pending request comes before the hover and click callbacks queued after it.
         if (Take(ref _advWaitCoroutineYieldRequested) != 0 && ServiceAdvWaitCoroutineYield())
             return true;
+        if (ServiceRequestedTextView()) return true;
         // A native menu command's toggle and its CALLBACK_SETTING.BIN, which native's launch queue runs from the tick.
         if (ServiceWaitSettingCallback()) return true;
+        return DispatchHotspotCallback(() =>
+        {
+            // The callback's ret re-runs the waiting op 0x72. Its entry discards what the callback's effects held and
+            // restarts fast-forward from persistent Skip or read-skip (a strip button's op 0x88 or 0x101 changed them).
+            // Native's ret goes 3 dwords back, op 0x72's length; after op 0xfa's poll (1 dword) that lands inside the
+            // instruction before it. Only a poll whose own frame registered the hotspots gets here, and Kamidori's
+            // SHOWALLMAP, the one script with op 0xfa, registers none, so the port runs op 0xfa's entry again instead.
+            if (_advInputPollPageless) RefreshAdvSkipInputState();
+            else EnterTextWait();
+        });
+    }
+
+    /// <summary>Run the next callback the hotspots queued, inside the instruction that waits, and then what the wait does
+    /// when the callback's ret goes back to it. False when none was queued, or its owner is not the running
+    /// frame.</summary>
+    private bool DispatchHotspotCallback(Action returned)
+    {
         int target;
         ExecFrame owner;
         if (_scene.InteractiveFrame == null || !_scene.InteractiveFrame.Hotspots.TryDequeue(out target)) return false;
@@ -1711,18 +1742,14 @@ public sealed partial class VirtualMachine
         {
             FlushActionTriggers();   // adv_input_service_poll flushes the latch before it dispatches (0x411294)
             _text.StopWaitIndicatorForCallback();
+            int sentinel = _cur.CallStack.Count;
             _cur.CallStack.Add(HotspotReturnMarker);
             RunWaitCallback(pc);
-            // A malformed callback must not leave its sentinel in the page's ordinary local-call stack.
-            int sentinel = _cur.CallStack.LastIndexOf(HotspotReturnMarker);
-            if (sentinel >= 0) _cur.CallStack.RemoveAt(sentinel);
-            // The callback's ret re-runs the waiting op 0x72. Its entry discards what the callback's effects held and
-            // restarts fast-forward from persistent Skip or read-skip (a strip button's op 0x88 or 0x101 changed them).
-            // Native's ret goes 3 dwords back, op 0x72's length; after op 0xfa's poll (1 dword) that lands inside the
-            // instruction before it. Only a poll whose own frame registered the hotspots gets here, and Kamidori's
-            // SHOWALLMAP, the one script with op 0xfa, registers none, so the port runs op 0xfa's entry again instead.
-            if (_advInputPollPageless) RefreshAdvSkipInputState();
-            else EnterTextWait();
+            // A malformed callback must not leave its sentinel in the page's ordinary local-call stack. The text view's
+            // callbacks run inside another's, whose sentinel is below.
+            if (_cur.CallStack.Count > sentinel && _cur.CallStack[sentinel] == HotspotReturnMarker)
+                _cur.CallStack.RemoveAt(sentinel);
+            returned();
         }
         RearmAfterWaitCallback();
         return true;

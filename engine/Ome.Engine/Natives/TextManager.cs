@@ -183,6 +183,8 @@ public sealed partial class TextManager : ISurfaceListener
         public bool WaitIndicatorFollowLastGlyph;
         // The indicator of a build that copies it to the screen (TextManager.Cells.cs): null while it does not turn.
         public CopiedIndicatorState? CopiedIndicator;
+        // The text view shows a message from before (native's run-state 0x100000), and no indicator animates.
+        public bool TextViewOpen;
     }
 
     private Scene _scene = new();

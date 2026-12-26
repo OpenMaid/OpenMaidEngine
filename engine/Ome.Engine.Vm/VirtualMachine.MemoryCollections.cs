@@ -279,6 +279,28 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x13c (queue_id): native's RewindQ
+    private StepResult OpRewindQueue(Instruction ins, int pc)
+    {
+        int queueId = unchecked((int)Read(ins.Args[0]));
+        if (CollectionIdRefused(ins, "queue", queueId, "RewindQ") is { } refused) return refused;
+        return CollectionStep(_memory.RewindQueue(queueId), "queue", queueId);
+    }
+
+    // 0x13d (queue_id, out_has, out_value): native's AcquireQ. Behind the last value native writes operand 3 too, with a
+    // number that is no value of the queue (its context's address), as op 0x134 does; the port leaves the operand as it is.
+    private StepResult OpTryReadQueue(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        int queueId = unchecked((int)Read(a[0]));
+        if (CollectionIdRefused(ins, "queue", queueId, "AcquireQ") is { } refused) return refused;
+        ScriptCollectionStatus status = _memory.TryReadQueue(queueId, out bool read, out int value);
+        if (status != ScriptCollectionStatus.Done) return CollectionStep(status, "queue", queueId);
+        Write(a[1], read ? 1 : 0);
+        if (read) Write(a[2], value);
+        return StepResult.Next;
+    }
+
     // 0x13e (queue_id, out_count): native's TotalQ
     private StepResult OpQueueCount(Instruction ins, int pc)
     {

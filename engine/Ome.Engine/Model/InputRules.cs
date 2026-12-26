@@ -44,10 +44,13 @@ namespace Ome.Engine.Model;
 /// twice the pace; every SYS4 build's runs the on-time target alone until a second interval has passed, which would
 /// slow this generation's 10 and 20 ms steps to the frames' rate (docs/engine-re.md, "Where the port differs from 0.87D
 /// on purpose").</param>
+/// <param name="ReadsWheel">Whether the window procedure reads the mouse wheel. AGE 3.37C's has no case for
+/// WM_MOUSEWHEEL, and its image names neither set:WheelKeyUp nor op 0x10d's delta: a turn does nothing there
+/// (docs/engine-re.md, "The text view of 3.37C").</param>
 public sealed record InputRules(bool JoystickPovDirections = false, bool WheelAdvanceBits = false,
                                 bool EffectSkipBits = false, bool PadLimits = false, bool KeyPerAction = false,
                                 bool SequencesPollHeldInput = false, bool WaitsTakeMouseButtons = false,
-                                bool CatchUpKeepsTime = false)
+                                bool CatchUpKeepsTime = false, bool ReadsWheel = true)
 {
     /// <summary>The rules of every build before AGE 4.45D.</summary>
     public static InputRules AxesOnly { get; } = new();

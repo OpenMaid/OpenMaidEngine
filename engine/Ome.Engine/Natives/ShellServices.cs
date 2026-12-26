@@ -299,6 +299,9 @@ public sealed partial class ShellServices
     /// cancel (script_launch_queue_enqueue@0x40f820).</summary>
     public void RequestSettingCallback() => _scene.SettingCallbackPending = true;
 
+    /// <summary>Whether a callback script is queued.</summary>
+    public bool CallbackPending => _scene.SettingCallbackPending || _scene.WindowCallbackPending;
+
     /// <summary>The next queued callback script, in the order native's launch queue would hold them, or null. The
     /// interpreter runs it at its next instruction boundary outside a statement block, or from a text wait's input
     /// service.</summary>

@@ -909,7 +909,7 @@ waited layout, and runs the voiced timer in `AdvAutoAdvanceTimer`. With the pitc
 pauses the timer, and native does not in these games either. The direction leaves 0 only in the text view
 (run-state `0x100000`, `adv_text_view_service_tick@0x4112a0`, 4.22 `@0x410d30`). The text view is entered from
 the wheel path under `set:ReDrawTextOnKey` 1 or from op `0x84`. All three games set `REDRAWTEXTONKEY=0`, and no
-script calls op `0x84` (2026-11-20). The port has no text view, and its op `0x83` answers a neutral direction.
+script calls op `0x84` (2026-11-20). 戦女神2 has the view ("The text view of 3.37C"), and there the port pauses the timer.
 
 **Settings.** 4.38D registers nine settings 4.33G does not:
 
@@ -4798,7 +4798,34 @@ with a comment, so the code after them reads. Which API each of those calls is s
 (`0x480db0`) and `S3AC` (`0x479384`) say that it mounts append catalogs; the game ships none.
 
 **Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor
-fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart.
+fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart. The triage is below.
+
+### 4.15D against 3.37C, triaged (2026-12-26)
+
+Every one of the report's 126 opcodes that differ and 90 with a minor difference has a disposition (`adding-a-game.md`,
+step 4), and so have its 34 differing, 14 minor and 21 unpaired helpers. The pairs behind the 141 of those opcodes that
+the scripts use were compared from both images. Helpers are written with 4.15D's address.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Surfaces in place of objects | ops `0xa` to `0xd`, `0xf`, `0x11`, `0x12`, `0x14`, `0x1e` to `0x26`, `0x28`, `0x2a`, `0x2d`, `0x32` to `0x35`, `0xb2`, `0xb3`, `0x13b`; helpers `0x401720`, `0x4017d0`, `0x42e2f0`, `0x42e360`, `0x42e420`, `0x42eb30`, `0x42ecb0`, `0x42fea0`, `0x430c20`, `0x4315b0`, `0x434370`, `0x4346d0`, and the unpaired `0x464ab0`, `0x464af0`, `0x4650a0`, `0x4655a0`, `0x468900`, `0x468a10`, `0x468ef0`, `0x469780`, `0x469e50`, `0x469fa0`, `0x46acb0`, `0x46b7f0`, `0x46b810` (Direct3D's) | real, built: `GfxRules.Pictures`, "Drawing in 3.37C" |
+| Text goes into those surfaces | ops `0x6e` to `0x73`, `0x75` to `0x77`, `0x79`, `0x7a`, `0x82`, `0x85`, `0x89`, `0x8a`, `0x196` to `0x198`, `0x1a5`; helpers `0x444500`, `0x43f0d0`, `0x452770` | real, built: `TextRules.CopiesGlyphCells` and `GlyphCoverageAlpha.OpaqueBlend`, "Text in 3.37C". Op `0x1a5` makes no second font for vertical text (`@` before the face) |
+| The text view | ops `0x83`, `0x84` | the same code in both; the port had none, and has it now ("The text view of 3.37C") |
+| The wheel | none (the window procedure) | real, built: `InputRules.ReadsWheel` |
+| Input | ops `0x86`, `0x87`, `0x90`, `0x93`, `0x94`, `0x97`, `0xcd`, `0xfa`, `0xfb`, `0xfe` to `0x102`, `0x104`, `0x107`, `0x109`, `0x10b`, `0x10c`, `0x12e`, `0x19b`, `0x19c`, `0x1b8`, `0x1b9`, `0x1bc`; helpers `0x404de0`, `0x455070`, `0x4550b0`, `0x455210`, `0x455610`, and `0x454fb0`, inlined here | the same in practice: other compiler output and moved fields |
+| Frames, waits and coroutines | ops `0x2`, `0x3`, `0x5` to `0x9`, `0x7c`, `0x8f`, `0xae`, `0xc8`, `0xcf`, `0xd3` to `0xd6`, `0x140`, `0x199`; helpers `0x403670`, `0x403680`, `0x408810`, `0x408f40`, `0x409740` | the same in practice. The loader asks for a `SYS3` header where 4.15D's asks for `SYS4`, which is the generation's file reading (`SysGeneration`). Op `0x9`'s reset has the surfaces of "Saves and settings in 3.37C" |
+| Memory, queues and marks | ops `0x60`, `0x61`, `0x63`, `0x64`, `0x6c`, `0x12c`, `0x12f`, `0x132` to `0x137`, `0x13d`, `0x13f`, `0x193`, `0x1a2`, `0x1a3`, `0x1a6`, `0x1a9`, `0x1aa`; helpers `0x404a80`, `0x404ae0`, `0x404b40`, `0x408440`, `0x4085a0`, `0x40a5e0`, `0x40a6c0`, `0x413f20`, `0x4164d0`, `0x4428a0`, `0x447330` | the same in practice: the string and hash classes of an older library, whose copies are inlined |
+| The settings the scripts ask for | ops `0x131`, `0x141`, `0x1b5` | the same in practice |
+| No movie sound route | ops `0xb4` to `0xba`, `0xbf`, `0xc2` to `0xc7`, `0x1ba`, `0x1bd`, `0x1be`; helpers `0x458e10`, `0x458eb0`, `0x4590e0`, `0x46fdb0`, `0x46ff50`, `0x4701e0` | the same in practice for what the scripts pass. Volume and route kind 4, the movie's, is refused with the trace of any other wrong kind, and a movie's level is the music's times the master's (`0x404e60`, `0x404eb0`, `0x4062d0`). 4.15D gives the same with `set:DependMovieSound` at its default 1. The scripts pass kinds 0 to 3 |
+| Saves | ops `0x19e`, `0x1a0`, `0x1a1`, `0x1ab`, `0x1ac`, `0x1ae`, `0x1af`; helper `0x40dde0` | real, built: `SaveRules.PictureScene`, "Saves and settings in 3.37C". The save folder's Windows version test is not modelled, as in "Himegari against Verita, triaged" |
+| The debug text | ops `0x1b2` to `0x1b4` | the same in practice |
+| Reading catalogs and archives | helpers `0x429c80`, `0x42bef0`, `0x4423e0`, `0x442920`, `0x443b20`, `0x443c70`, `0x443d30`, `0x4440c0`, `0x444320`, and the unpaired `0x4015a0` and `0x443460`, inlined here | not modelled: the port's catalog reader replaces them. What they read differently, the names `S3IC` and `S3AC`, is the generation's |
+| The trace's default writer | helper `0x4648c0` | not modelled: the port's traces are its own |
+| Opcodes no script of the game uses | ops `0x4`, `0xe`, `0x17`, `0x27`, `0x2b`, `0x2c`, `0x2f`, `0x30`, `0x37`, `0x38`, `0x62`, `0x65`, `0x69`, `0x6b`, `0x6d`, `0x7d`, `0x7e`, `0x81`, `0x8d`, `0x8e`, `0x91`, `0x92`, `0x95`, `0x96`, `0xa1` to `0xa3`, `0xaa` to `0xad`, `0xbb` to `0xbe`, `0xc1`, `0xd7`, `0xd9`, `0xfc`, `0xfd`, `0x10e`, `0x12d`, `0x138`, `0x139`, `0x143` to `0x147`, `0x14a`, `0x14c`, `0x14d`, `0x190`, `0x194`, `0x195`, `0x19f`, `0x1b0`, `0x1c0`, `0x1c1`, `0x1c4` to `0x1c6`, `0x1c8` to `0x1cb`, `0x1ce`, `0x1d0` to `0x1d4`, `0x1d6` to `0x1d8` | not modelled as 3.37C's: a script that ran one would get what the port has for 4.15D, or stop where it has nothing. Of these `0xe`, `0x27` and `0x19f` were read with their neighbours |
+
+**Settled from step 1.** `CDLABEL` and `CHECKVOLUME` name the game's disc. 3.37C looks for it only when an archive is not in
+the install, and this install has all four, so the port asks for no disc. The new file type is `.ACI` ("Drawing in 3.37C").
+`AGERC.DLL` gives the menu bar and the dialogs; the scripts call none of its functions (ops `0x14c` and `0x14d` have no site).
 
 ### Drawing in 3.37C
 
@@ -4835,6 +4862,14 @@ which op `0x16` sets and nothing resets. The blends compare with green whatever 
 with operand 9 not 0 blends such a picture over the destination by its alpha (`0x451980`, `0x435f80`), and without it leaves
 out the key colour as for any other. Op `0x1f` blends a first picture that has one by alpha times the rest of the level
 (`0x451470`, `0x433c00`). The transitions use the parent's copies and see no alpha.
+
+**A mask in a file of its own** (op `0x2d` `0x414050`, twelve operands). An `.ACI` file is an AGF's `ACIF` part by itself
+(`sys4-format-notes.md`, "`.ACI`"). The op reads one of the first surface's size, else it traces (`ComEfCA`), and keeps the
+last ten by resource id (`ctx+0x47028`). The first surface is drawn by the mask over the second, which is read at the
+destination's place, into the destination: the worker of a picture's own alpha (`0x435f80`). A mask of type 1 has 17 levels,
+two flat colours and a worker of its own (`0x435bf0`, `0x432ee0`), which starts at the mask's first row whatever the
+rectangle's top is. The game's one mask, `SO023.ACI` (id `0x5f0`), is of type 2, and SELMOVE darkens its map with it: a black
+surface over the scene.
 
 **The blends' arithmetic.** Each blend has a table worker and an MMX one for each colour depth. The MMX ones run where
 system:UseMMX is on, as it is by default, and the processor has it (`0x4229e0`). At 32 bits, a channel at a time, with *L*
@@ -4901,11 +4936,46 @@ objects to show a glyph with, so what a SYS4 build binds this one copies. The po
 - **A callback at the wait** first takes the indicator off the screen, unless `set:ControlDisibleCursor` is on (it is 0 by
   default). Its return runs op `0x72` again, which keeps the screen again and starts from the first picture. Op `0x7c`'s
   hidden window is the exception: the indicator stands still meanwhile and then goes on with its next picture.
-- **The backlog** is SYS4's records with a view of its own: op `0x84` and the wheel step through the groups, and
-  `CALLBACK_TEXT.BIN` draws the window and calls op `0x82` with the grey `0xa0a07f`.
+- **The backlog** is SYS4's records, which the text view shows in the window (below).
 
 The first six pages of `SC2990` are native's to the pixel in the port, with the reading over a word on the second, but
 for the indicator, which turns by the clock (2026-12-26, `tools/drive/scenarios/bg2-opening.steps`).
+
+### The text view of 3.37C
+
+Read 2026-12-26 and compared on screen. At a text wait the player can page back through the messages shown before, in the
+window itself. The SYS4 builds have the view too, but their thirteen catalogs turn its keys off (`REDRAWTEXTONKEY` 0) and
+their scripts have no op `0x84`. bg2's catalog leaves the key out, so the registered default 1 holds, and each scene's
+window has two arrows that run op `0x84` with -1 and 1 (290 sites).
+
+- **The state.** The text object holds the viewed group (`+0xd64`) beside the newest one (`+0xd60`), and `ctx+0x46ffc` the way
+  the view moved last: -1, 1, or 0 outside it. Only the reset of op `0x9` clears it (`0x40b630`), so a game loaded inside the
+  view starts with the old value: op `0x84` then only moves, the first move past the newest message puts it right, and Auto's
+  timer stands still until then.
+- **A step** (`0x43af30`; 4.24J `FUN_00453520`) goes one group back or forward, past those the mask 2 leaves out and those with
+  no message. Going back stays on the first message and still counts as viewing. Going forward gives 0 at the newest, which
+  ends the view.
+- **The keys.** `adv_input_service_poll@0x408f70` steps back for action 3 (Left) and forward for action 1 (Right) while the
+  indicator turns, after the bound actions, the click and the hide key. Forward with no message viewed does nothing.
+- **Op `0x84`** (`0x416140`) steps back for a negative operand and forward for a positive one. With no message viewed it opens
+  the view. In the view, from a control's callback, it moves, and past the newest it clears the view's bit in the run-state
+  the callback returns to. 0 there goes to the newest. 0 with no message viewed leaves the instruction's length at 0, so the
+  frame runs it for ever; the port stops with `text-view: … never ends in AGE`. No script passes it.
+- **`CALLBACK_TEXT.BIN`** runs after each step, by its name. bg2's asks op `0x83` for the direction and the message (`0x43aea0`),
+  draws the window again and calls op `0x82`, with the grey `0xa0a07f` for a message that is not the newest. Ops `0x83`, `0x1d0`
+  and `0x1d1` start from the viewed group, not the newest.
+- **The service** (`adv_text_view_service_tick@0x408a50`, run-state `0x100000`) takes over from the wait, whose indicator stands
+  still. A click on a control runs its callback; any other goes to the newest message and ends the view. Actions 3 and 1 step.
+  The controls' hover callbacks run. Every other trigger is dropped, so the right button opens no menu there.
+- **The wheel does nothing in 3.37C.** Its window procedure has no case for `WM_MOUSEWHEEL`, and the image has none of the
+  wheel's settings. The port takes no wheel for this build (`InputRules.ReadsWheel`).
+- **A joystick's directions** raise actions 0 to 3 once each time the stick goes that way (`input_poll_joystick_triggers@0x442fa0`,
+  the pad's last directions at `+0xfe0`), beside the held bits that op `0x12c` reads. The port did not raise them before
+  2026-12-26. It does now in every build.
+
+The port's side is `VirtualMachine.TextView.cs`, `AdvTextHistory.StepView` and `InputAndWaits.WaitForTextView`. With
+`tools/drive/scenarios/bg2-text-view.steps` both targets page through `SC2990` by the keys and by the arrows. Eight of its
+screens are the same to the pixel, and in the other six only the indicator differs, which turns by the clock (2026-12-26).
 
 ### Saves and settings in 3.37C
 
@@ -4935,6 +5005,9 @@ Read 2026-12-26, and checked against files native wrote.
 | Blends without MMX (system:UseMMX 0) or on a 16- or 24-bit screen | Go through tables, which round otherwise, and copy a green pixel (read) | Always the MMX blends at 32 bits | It is what the original does by default on today's screens |
 | A stretched copy that shrinks and crosses its clip rectangle (op `0xb`) | Divides by zero and stops the program (read) | Draws nothing and warns | A crash is no behaviour a script could want |
 | A blend whose cut rectangles read past a surface's end (op `0x1e`) | Reads whatever memory lies there (read) | Draws nothing and warns | There is nothing to reproduce |
+| A mask of 17 levels (op `0x2d` with an `.ACI` of type 1) | Draws by it with a worker of its own (read) | Draws nothing and warns | No file of that type was seen, so nothing could be checked |
+| Op `0x84` with 0 while no message is viewed | Runs the instruction for ever, and the game hangs (read) | Stops the run and says so | No script passes it, and a hang helps nobody |
+| Op `0x13d` behind the queue's last value | Writes a number that is no value of the queue, its context's address, into operand 3 (read) | Leaves operand 3 as it is, as op `0x134` does | There is nothing to reproduce; the scripts read operand 2 first |
 | A click during a reveal in strips (ops `0x26` to `0x28`), with system:EffectSkipOnClick on | Overflows for some widths: the strip then grows backwards and the game stands still for hours (read) | Ends the reveal | The click is meant to |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
@@ -5216,7 +5289,7 @@ The meaningful consumer catalog is:
 | `CONTROLDISIBLECURSOR` | The spelling is native. The "cursor" is the page-wait indicator. With value 0, `adv_input_service_poll` calls `adv_wait_indicator_stop@0x4051c0` (erase the indicator, clear run-state `0x40000000`) before it runs a bound-action or hover callback. Value 1 skips that call, so the indicator keeps running under the callback. | Both games set 1, which is the port's behavior (callbacks leave the indicator alone); value 0 is not modelled (2026-11-04) |
 | `COEXISTMESSKIP` | Value 1 lets Auto and all-message Skip remain simultaneously enabled. With zero, `adv_toggle_auto_mode@0x406b70` clears Skip and `adv_toggle_skip_mode@0x406c20` clears Auto. Their only callers are IAGEService `+0x84`/`+0x88` (vtable `0x578034`, global object `0x5c5f10`), which the menu bar's ｵｰﾄﾒｯｾｰｼﾞ and ﾒｯｾｰｼﾞｽｷｯﾌﾟ call ("Native menu bar"); no opcode reaches them, and the script menus' ops `0x88`/`0x1b7` ignore the setting. | Modelled for the menu toggles (`SkipAndAutoSettings.CoexistMessageSkip`); inert on the script path (both shipped games have 1) |
 | `EffectSkipOnClick` (`SYS4REG.INI` `[system]`) | The registered default is 0, which a new profile writes; the 設定 dialog's その他 page sets it ("Native menu bar"). When it is 1, the effect services (run-state bits `0x8`, `0x10`, `0x80` and `0x100`, and `0x400` unless service-flags bit 0 is set) poll the input latch; logical action 4 forces the effect to its terminal frame (delta `0x10000000`, or the force-complete worker for `0x400`). With 0 nothing polls during the effect, and the click stays latched for the next service ("Effect skipping and the input latch"). | Active visual-effect input policy; the port reads it live from `SYS4REG.INI` and matches native on both settings |
-| `REDRAWTEXTONKEY` | Value 1 lets a wheel action at an ADV text wait step the text view (`FUN_00453520` ±1, serviced by `adv_text_view_service_tick@0x410d30`) and launch `CALLBACK_TEXT.BIN` under run-state `0x100000`. | Inert: both games set 0, and the port does not model value 1 (2026-11-04) |
+| `REDRAWTEXTONKEY` | Value 1 lets a wheel action at an ADV text wait step the text view (`FUN_00453520` ±1, serviced by `adv_text_view_service_tick@0x410d30`) and launch `CALLBACK_TEXT.BIN` under run-state `0x100000`. | Inert: both games set 0. 戦女神2, whose catalog leaves the key out, runs with the registered default 1 ("The text view of 3.37C"); the port has it (`Sys4StartupSettings.RedrawTextOnKey`, 2026-12-26) |
 | `KEEPMUSICVOLUME` | Imported as `set:KeepMusicVolume` (`engine_settings_import_sys4ini_pairs`, 4.24J `0x46e204`). Op `0xbf` reads it after its start in all three builds: with 1, `sound:MusicFadeOnVoicePlaying` 1 and no duck release armed, it sets the BGM level to `sound:MusicFadeOnVoicePlayingVolume` × 100 (4.24J `bgm_apply_volume`). | Inert: no game's trailer has the key, and the port does not model it (2026-11-20) |
 | `WHEELKEYUP`, `WHEELKEYDOWN` | Rebinds the registry action bits from generic defaults 3/1 to 8/9. While an ADV text wait polls, a wheel turn raises that action instead of feeding op `0x10d`; every scene binds action 8 to History ("Mouse wheel at an ADV text wait"). The `message:WheelKey*OnTW` copies have no reader. | Active ADV input binding; port implemented (`Sys4StartupSettings.WheelKeyUpAction`, 2026-11-04) |
 | `USEAPPDATAFOLDER`, `SAVEPATH` | Selects `%LOCALAPPDATA%\Eushully\姫狩りダンジョンマイスター\SAVE` as the native save root. | Active native path policy; the port redirects it through the shared profile-root policy |
@@ -9788,7 +9861,7 @@ then handles the bit in this order:
 2. Otherwise, with no click or fast-forward bit, a `WheelKeyDown` bit advances like a click when
    `message:AdvanceMesOnWheel` is 1 and text-redraw mode is off.
 3. With `set:ReDrawTextOnKey` 1, either wheel bit steps the text view and launches `CALLBACK_TEXT.BIN`. Both games
-   set `REDRAWTEXTONKEY=0`.
+   set `REDRAWTEXTONKEY=0` ("The text view of 3.37C" has the view).
 4. An unconsumed bit has no effect; the next text reveal clears the mask.
 
 No script binds action 9, and neither game changes `AdvanceMesOnWheel`: its op pair `0x2cc`/`0x2cd` is unused, so it
@@ -11713,7 +11786,7 @@ trigger, so a click made while nothing polls is still there for the next poll.
   4 (activate the hit, or advance the page).
 - `adv_text_view_service_tick@0x410d30`, the `REDRAWTEXTONKEY` text view (run-state `0x100000`): actions 3 and 1
   (bits tested directly, the generic wheel defaults) step the view, and action 4 activates the hit or leaves the
-  view. Both games set `REDRAWTEXTONKEY` 0, so it never runs.
+  view. Both games set `REDRAWTEXTONKEY` 0, so it never runs there ("The text view of 3.37C").
 - `timed_callback_sequence_tick@0x408170`, the op-`0xd5` sequence (run-state `0x40`), polls on every tick. Any
   trigger moves the frame to the abort pc (op `0xd5`'s operand, recorded at cursor 0) and clears `0x40`; the cursor
   stays. The tick then looks at the entry all the same: one due within 50 ms still runs, and its callback returns to

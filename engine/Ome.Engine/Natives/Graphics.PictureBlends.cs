@@ -101,10 +101,34 @@ public sealed partial class Graphics
                                             cut.Height, cut.X, cut.Y, level));
     }
 
+    /// <summary>
+    /// Op 0x2d (3.37C's 0x414050): the first source by an alpha mask in a file of its own over the second, read at the
+    /// destination's place, into the destination, as a picture's own alpha is drawn (0x435f80). The mask is of the first
+    /// surface's size. Native reads it before it asks the drawing object, so a mask it refuses leaves the destination
+    /// unmarked, as here. <paramref name="box"/> is what AGE shows for a file that does not open.
+    /// </summary>
+    public string? BlendPicturesByMask(long maskResource, int first, int second, int destination, int firstX, int firstY,
+                                       int width, int height, int x, int y, int destinationWidth, int destinationHeight,
+                                       out AgeBoxMessage? box)
+    {
+        box = _res?.OpenFailure(maskResource);
+        if (box != null) return null;
+        if (_res?.ResolvePictureMask(maskResource) is not { } asset || Decode(asset, mask: true) is not { } mask)
+            return "関数：ComEfCA エラー：不正なファイルです";
+        (int W, int H) size = _slotDims.GetValueOrDefault(first);
+        if ((mask.Width, mask.Height) != size)
+            return $"関数：ComEfCA エラー：ファイルの縦または横のサイズが不正です X = {mask.Width} X2 = {size.W} "
+                   + $"Y = {mask.Height} Y2 = {size.H}";
+        State.MarkSurfaceContentWritten(destination);
+        return BlendByPictureAlpha(mask, first, second, destination, PictureEdges.Of(firstX, firstY, width, height),
+                                   PictureEdges.Of(x, y, destinationWidth, destinationHeight), PictureSurfaceOps.FullLevel,
+                                   "GrtoA");
+    }
+
     // A picture by its own alpha over the second one (3.37C's 0x435f80 and 0x433c00).
     private string? BlendByPictureAlpha(RgbaImage alpha, int first, int second, int destination, PictureEdges firstAt,
-                                        PictureEdges at, int share)
-        => BlendSlotRefusal("GrtoAT", destination, first, second)
+                                        PictureEdges at, int share, string worker = "GrtoAT")
+        => BlendSlotRefusal(worker, destination, first, second)
            ?? BlendThree(first, second, destination, firstAt, at, (from, two, to, cut) =>
                PictureSurfaceOps.BlendByAlpha(alpha, from, two, to, cut.FirstX, cut.FirstY, cut.SecondX, cut.SecondY,
                                               cut.Width, cut.Height, cut.X, cut.Y, share));
