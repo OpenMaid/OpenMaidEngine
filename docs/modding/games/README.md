@@ -223,9 +223,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/maidinbunny/` beside the repository by default |
 | Port saves | enabled, in the profile's folder itself, `SAVEX.DAT` for what every play shares (with no profile, in `games/maidinbunny/` of the engine's data folder) |
-| OMS modules | `maidinbunny.scripts` (generated; no `maidinbunny.globals`, the game has no registry yet) |
+| OMS modules | `maidinbunny.globals`, `maidinbunny.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `object[100]` (18 fields), `room_cell[221]` (2 fields), `world_room[153]` (2 fields), `dungeon[9]` (3 fields), `tower_floor_state[81]` (2 fields), `item[30]` (2 fields), `jewel[5]` (1 fields) ([reference](../../global-reference-maidinbunny.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Maid in Bunny's guide](maidinbunny.md) |

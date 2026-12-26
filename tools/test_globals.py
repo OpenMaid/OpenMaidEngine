@@ -610,6 +610,8 @@ def test_scopes_lint():
                                    ("shop", 1, 1, {"offer": "shop_offer"}),
                                    ("stage", 1, 999, {"object": "stage_object", "enemy": "stage_enemy",
                                                       "deploy_point": "stage_deploy_point"})],
+        # Its rooms are scripts, not records built for an id.
+        "globals-maidinbunny.toml": [],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

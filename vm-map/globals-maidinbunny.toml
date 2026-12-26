@@ -1,0 +1,2394 @@
+# vm-map/globals-maidinbunny.toml -- CANONICAL living global-variable registry for めいどいんばに～
+# (Maid in Bunny, AGE 0.87D, a SYS3 game; hand-edited). Global addresses are per game, so this is separate from
+# the other games' registries; the schema is identical.
+# Generated artifacts (build/games/maidinbunny/globals.json, docs/global-reference-maidinbunny.md) come from this
+# file via `tools/globals_build.py --game maidinbunny --build`. Do not edit those.
+# Layouts and evidence: docs/maidinbunny-data-tables.md.
+[meta]
+note = "Curated Maid in Bunny global addresses. Names started 2026-12-25 from the scripts that write and read each cell."
+
+# ---- the room in play (each room's script writes these whole) ----
+
+[[global]]
+address = "0x0"
+name = "room_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the room in play. A room script writes its own id here; the FIELDEV* scripts write the next room's before calling it."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1"
+name = "room_background_picture"
+category = "index-pointer"
+type = "int"
+usage = "The room's background picture (resource id)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2"
+name = "room_overlay_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture drawn over the room's background and objects, 0 for none."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4"
+name = "room_grid"
+category = "data-table"
+type = "int[221]"
+usage = "What each of the room's 17 x 13 cells of 40 pixels does, row by row (row * 17 + column). An exit is taken only while Elena faces its way. A 7 or 8 in cell (0, 0) runs its event as the room is entered, and a timed room's loop script writes 0 to cell (16, 0) when the time is up."
+values = { "0" = "Free", "1" = "Wall", "2" = "Exit down", "3" = "Exit left", "4" = "Exit up", "5" = "Exit right", "6" = "Entrance", "7" = "Event that rebuilds the room", "8" = "Event in place" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfe"
+name = "room_up"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the room above (FIELDEVU calls it)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xff"
+name = "room_down"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the room below (FIELDEVD calls it)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x100"
+name = "room_left"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the room to the left (FIELDEVL calls it)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x101"
+name = "room_right"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the room to the right (FIELDEVR calls it)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x102"
+name = "room_event_scripts"
+category = "data-table"
+type = "int[221]"
+usage = "The script a cell of the same place in room_grid runs, for the cells whose value is 6, 7 or 8. The low word is the script id; the high word indexes a target position, which no room uses."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1fc"
+name = "probe_column"
+category = "counter"
+type = "int"
+usage = "The column of the cell FIELD last looked up in room_grid."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1fd"
+name = "probe_row"
+category = "counter"
+type = "int"
+usage = "The row of the cell FIELD last looked up in room_grid."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd84"
+name = "room_map_index"
+category = "index-pointer"
+type = "int"
+usage = "The room's place in its map's rooms: row * width + column, 17 wide for the world and 9 for a dungeon. The visited and taken arrays use the same index."
+source = "investigation"
+confidence = "high"
+
+
+# ---- the room's objects: parallel arrays of 100, object 0 being Elena ----
+
+[[global]]
+address = "0x2d5"
+name = "object_x"
+category = "data-table"
+type = "int[100]"
+usage = "The object's left edge, in pixels."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x339"
+name = "object_y"
+category = "data-table"
+type = "int[100]"
+usage = "The object's top edge, in pixels."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39d"
+name = "object_source_x"
+category = "data-table"
+type = "int[100]"
+usage = "The x of the object's frame in its picture."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x401"
+name = "object_source_y"
+category = "data-table"
+type = "int[100]"
+usage = "The y of the object's frame in its picture. For Elena it also tells which way she faces, in rows of 100."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x465"
+name = "object_surface"
+category = "data-table"
+type = "int[100]"
+usage = "The surface the object is drawn from, 0 for an object that is not drawn."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4c9"
+name = "object_loop_index"
+category = "counter"
+type = "int"
+usage = "The object FIELD's drawing and hit loops are at."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4ca"
+name = "object_count"
+category = "counter"
+type = "int"
+usage = "How many objects the room has, Elena included."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4cb"
+name = "object_script_slots"
+category = "data-table"
+type = "int[100]"
+usage = "The script slots of the object: the low word is the slot called each frame or on contact, the high word the slot called instead while flag 0x8 is set."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x52f"
+name = "object_width"
+category = "data-table"
+type = "int[100]"
+usage = "The width of the object's frame, in pixels."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x593"
+name = "object_height"
+category = "data-table"
+type = "int[100]"
+usage = "The height of the object's frame, in pixels."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5f7"
+name = "object_hit_rectangle"
+category = "data-table"
+type = "int[100][4]"
+usage = "The part of the object that touches others, relative to its position."
+columns = { "0" = "left", "1" = "right", "2" = "top", "3" = "bottom" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x787"
+name = "object_attack"
+category = "data-table"
+type = "int[100]"
+usage = "What the object takes from the other on a hit. An enemy's is divided by elena_defence; Elena's comes from her weapon."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7eb"
+name = "object_hit_points"
+category = "data-table"
+type = "int[100]"
+usage = "The object's hit points."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x84f"
+name = "object_death_script"
+category = "data-table"
+type = "int[100]"
+usage = "The script run when the object's hit points reach 0, 0 for none. With bit 0x10000 it runs through FIELDEVN, which rebuilds the room."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8b3"
+name = "room_cleared_script"
+category = "index-pointer"
+type = "int"
+usage = "The script run once every enemy of the room is beaten, 0 for none. With bit 0x10000 it runs through FIELDEVK, which rebuilds the room."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8b4"
+name = "object_flags"
+category = "data-table"
+type = "int[100]"
+usage = "The object's state and kind, one bit each; docs/maidinbunny-data-tables.md, \"The flags\", lists them."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x918"
+name = "object_timer"
+category = "data-table"
+type = "int[100]"
+usage = "The object's own frame counter, which its script counts and reads."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x97c"
+name = "current_object"
+category = "index-pointer"
+type = "int"
+usage = "The object whose script is running."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa47"
+name = "object_hit_timer"
+category = "data-table"
+type = "int[100]"
+usage = "The frames left of the object's blinking after a hit; the high word keeps the surface to put back."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xda5"
+name = "object_draw_order"
+category = "data-table"
+type = "int[100]"
+usage = "The objects' numbers in the order they are drawn, sorted by y + object_foot_offset."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe0c"
+name = "object_foot_offset"
+category = "data-table"
+type = "int[100]"
+usage = "How far below its y the object stands, for the drawing order."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1393"
+name = "object_counter_a"
+category = "data-table"
+type = "int[100]"
+usage = "A second counter of each object, used by the bosses' scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x13f7"
+name = "object_counter_b"
+category = "data-table"
+type = "int[100]"
+usage = "A third counter of each object, used by the bosses' scripts."
+source = "investigation"
+confidence = "med"
+
+
+# ---- the actors of a cutscene walk (AUTOMO*, ROOMIN, ROOMINU) ----
+
+[[global]]
+address = "0x230"
+name = "actor_records"
+category = "data-table"
+type = "int[20]"
+usage = "The first actor of a cutscene walk: its frames' durations and source x (5 each), its position, size, source and step, and its frame index and counter. Further actors have records of 20 cells from 0x246."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x244"
+name = "actor_steps_left"
+category = "counter"
+type = "int"
+usage = "The steps the first actor has left."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x245"
+name = "actor_phase"
+category = "counter"
+type = "int"
+usage = "Which part of its walk the first actor is in."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2b5"
+name = "actor_frame_interval"
+category = "counter"
+type = "int"
+usage = "The time between two steps of a cutscene walk."
+source = "investigation"
+confidence = "med"
+
+
+# ---- Elena ----
+
+[[global]]
+address = "0xa06"
+name = "elena_walk_picture"
+category = "index-pointer"
+type = "int"
+usage = "Elena's walking picture in the clothes she wears."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa07"
+name = "elena_attack_picture"
+category = "index-pointer"
+type = "int"
+usage = "Elena's attack picture in the clothes she wears, first sheet."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa08"
+name = "weapon_picture"
+category = "index-pointer"
+type = "int"
+usage = "The weapon's attack picture, first sheet."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa09"
+name = "elena_attack_picture_2"
+category = "index-pointer"
+type = "int"
+usage = "Elena's attack picture, second sheet."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa0a"
+name = "weapon_picture_2"
+category = "index-pointer"
+type = "int"
+usage = "The weapon's attack picture, second sheet."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe09"
+name = "status_bar_picture"
+category = "index-pointer"
+type = "int"
+usage = "The status bar's picture: SO_013, or its versions for ミーナ and one event."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe0a"
+name = "drops_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of what enemies and pots leave behind (carrots, coins, bombs, keys): SO_015, or ミーナ's."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xda4"
+name = "sub_item_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the items in use (bombs, rags, the magic hand): SO_029, or ミーナ's."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1714"
+name = "item_icons_picture"
+category = "index-pointer"
+type = "int"
+usage = "The items' icons: SO_014, or ミーナ's."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1715"
+name = "carrot_picture"
+category = "index-pointer"
+type = "int"
+usage = "The carrot that raises max_hit_points: SO_017, or ミーナ's."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd89"
+name = "money"
+category = "counter"
+type = "int"
+usage = "ルドラ, at most 999."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8a"
+name = "key_count"
+category = "counter"
+type = "int"
+usage = "Keys for locked doors, at most 9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8b"
+name = "equipped_weapon"
+category = "index-pointer"
+type = "int"
+usage = "The weapon in hand: an item index from 0 to 4."
+values = { "0" = "Duster", "1" = "Broom", "2" = "Deck brush", "3" = "Legendary broom", "4" = "Squeaky hammer" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8c"
+name = "equipped_sub_item"
+category = "index-pointer"
+type = "int"
+usage = "The item the second button uses, counted from item 10; above 5 for none."
+values = { "0" = "Bombs", "1" = "Rags", "2" = "Phantom flute", "3" = "Magic hand", "4" = "Carrot cake" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8d"
+name = "max_hit_points"
+category = "counter"
+type = "int"
+usage = "Elena's most hit points; the status bar shows two as one carrot (6 at the start, and one more for each big carrot found)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8e"
+name = "weapon_reach"
+category = "data-table"
+type = "int[4]"
+usage = "How far the weapon's hit box reaches from Elena, one number for each way she can face."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xd92"
+name = "equipped_clothes"
+category = "index-pointer"
+type = "int"
+usage = "The clothes she wears, counted from item 5."
+values = { "0" = "Maid uniform", "1" = "Wedding dress", "2" = "Moon maid uniform", "3" = "Eushullytelpa", "4" = "Ancient uniform" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd99"
+name = "action_lock"
+category = "ui-toggle"
+type = "int"
+usage = "Which of Elena's actions holds the input, so that a held button does not start it again."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xe0b"
+name = "elena_defence"
+category = "counter"
+type = "int"
+usage = "What an enemy's attack is divided by, set by the clothes: 1, 2, 4, 8 and 6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe93"
+name = "sub_item_script_slot"
+category = "index-pointer"
+type = "int"
+usage = "The script slot the item in use runs from: 17 for bombs, 18 for rags, 19 for the others."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x12eb"
+name = "weapon_box"
+category = "data-table"
+type = "int[4]"
+usage = "The weapon's hit box in the room while Elena attacks."
+columns = { "0" = "left", "1" = "right", "2" = "top", "3" = "bottom" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x12fe"
+name = "shown_hit_points"
+category = "counter"
+type = "int"
+usage = "The hit points the status bar shows; it moves towards object 0's hit points."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1307"
+name = "playing_as_mina"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the player plays ミーナ, between S_030 and S_035."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1308"
+name = "items_kept"
+category = "data-table"
+type = "int[30]"
+usage = "Elena's items while the player plays ミーナ: S_030 copies item_levels here and S_035 copies it back."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1344"
+name = "weapon_kept"
+category = "index-pointer"
+type = "int"
+usage = "Elena's equipped_weapon while the player plays ミーナ."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1345"
+name = "sub_item_kept"
+category = "index-pointer"
+type = "int"
+usage = "Elena's equipped_sub_item while the player plays ミーナ."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1346"
+name = "pictures_kept"
+category = "index-pointer"
+type = "int[3]"
+usage = "Elena's pictures while the player plays ミーナ."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x136a"
+name = "controls_reverse_due"
+category = "ui-toggle"
+type = "int"
+usage = "Set by MOVE_027 and S_051 to have FIELD swap the arrow keys, or swap them back; FIELD clears it."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x136b"
+name = "controls_reversed"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the arrow keys are swapped."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1716"
+name = "walking_speed"
+category = "counter"
+type = "int"
+usage = "The pixels Elena moves a frame: 5, or 10 while the run button is held."
+source = "investigation"
+confidence = "high"
+
+
+# ---- what she carries ----
+
+[[global]]
+address = "0xa0b"
+name = "item_levels"
+category = "data-table"
+type = "int[30]"
+usage = "What Elena has of each item: 0 for none, 1 for an item, a level for one with several, and a count for bombs (-1 before she has any) and rags. docs/maidinbunny-data-tables.md, \"Items\", names them."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe70"
+name = "jewel_found"
+category = "data-table"
+type = "int[5][7]"
+usage = "1 for each jewel found: 5 kinds by 7 colours."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d69"
+name = "jewel_colour_complete"
+category = "data-table"
+type = "int[8]"
+usage = "1 once all five jewels of a colour are found, counted from 1 (ITEM_016); cell 0 is not used."
+source = "investigation"
+confidence = "med"
+
+
+# ---- the maps ----
+
+[[global]]
+address = "0xaab"
+name = "dungeon_visited"
+category = "data-table"
+type = "int[9][81]"
+usage = "1 for each room of the nine dungeons visited, 9 x 9 rooms a dungeon (row * 9 + column)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1012"
+name = "dungeon_taken"
+category = "data-table"
+type = "int[9][81]"
+usage = "What was taken in each room of the nine dungeons: bit n is object n. The room's script leaves such an object out."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x135f"
+name = "dungeon_map_owned"
+category = "data-table"
+type = "int[9]"
+usage = "1 once the dungeon's map is found, so that the menu shows its rooms."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1abc"
+name = "world_visited"
+category = "data-table"
+type = "int[153]"
+usage = "1 for each room of the world visited, 17 x 9 (row * 17 + column; the rows are A to I)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf79"
+name = "world_taken"
+category = "data-table"
+type = "int[153]"
+usage = "What was taken in each room of the world: bit n is object n."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x15a8"
+name = "tower_visited"
+category = "data-table"
+type = "int[81]"
+usage = "1 for each floor of the 古代の迷宮 visited."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x15f9"
+name = "tower_taken"
+category = "data-table"
+type = "int[81]"
+usage = "What was taken on each floor of the 古代の迷宮: bit n is object n."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x164a"
+name = "tower_floor"
+category = "counter"
+type = "int"
+usage = "The floor of the 古代の迷宮 Elena is on."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xd87"
+name = "map_marker_x"
+category = "counter"
+type = "int"
+usage = "The x of Elena's mark on the map (FIELDS)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd88"
+name = "map_marker_y"
+category = "counter"
+type = "int"
+usage = "The y of Elena's mark on the map (FIELDS)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xeae"
+name = "defeated_objects"
+category = "data-table"
+type = "int[2][100]"
+usage = "Which objects were beaten in the last two rooms, so that going back at once does not bring them back (CHECKEN)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf76"
+name = "recent_rooms"
+category = "index-pointer"
+type = "int[2]"
+usage = "The two rooms defeated_objects is about."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf78"
+name = "recent_room_current"
+category = "index-pointer"
+type = "int"
+usage = "Which of the two is the room in play."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1380"
+name = "night"
+category = "ui-toggle"
+type = "int"
+usage = "1 at night: outdoors, the pictures are drawn darkened (FIELDNT)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d68"
+name = "night_kept"
+category = "ui-toggle"
+type = "int"
+usage = "Keeps night while Elena is indoors (FIELDNT)."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x191d"
+name = "music_track"
+category = "index-pointer"
+type = "int"
+usage = "The disc's track that plays, so that a room with the same music does not restart it."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xead"
+name = "return_to_field"
+category = "ui-toggle"
+type = "int"
+usage = "1 when an event script asks FIELD to rebuild the screen after it."
+source = "investigation"
+confidence = "med"
+
+
+# ---- story ----
+
+[[global]]
+address = "0x97d"
+name = "scene_due"
+category = "story-flag"
+type = "int[69]"
+usage = "1 when a scene is due: cell n is scene S_004 + n (0x9c1 is S_072). The scene before sets it, a room's event script runs the scene, and the scene clears it."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9d0"
+name = "wall_opened"
+category = "story-flag"
+type = "int[18]"
+usage = "1 for each wall blown up: the wall's W script sets it and the room's script reads it. 0x9d5 is not a wall; DA1_G05E sets it and MAP_G03 reads it."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9f4"
+name = "boss_waiting"
+category = "story-flag"
+type = "int[9]"
+usage = "1 while a dungeon's boss is still to beat. All are 1 at the start except the fifth, which S_039 sets."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd93"
+name = "orb_owned"
+category = "story-flag"
+type = "int[4]"
+usage = "1 for each of the four dungeons' orbs, set by S_013, S_019B, S_035A and S_045A."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x12fa"
+name = "warp_open"
+category = "story-flag"
+type = "int[4]"
+usage = "1 once the warp out of each of the four orb dungeons is open."
+source = "investigation"
+confidence = "high"
+
+
+# ---- saving ----
+
+[[global]]
+address = "0x1305"
+name = "save_place"
+category = "index-pointer"
+type = "int"
+usage = "Where the game was saved: a row of the place names' picture, SO_012. The save point's script sets it."
+values = { "0" = "Near the west forest", "1" = "Near the east forest", "2" = "House in the castle town", "3" = "Near the mountain entrance", "4" = "Near the duke's mansion", "5" = "The maids' room", "6" = "Nyonnyon nest", "7" = "Forest labyrinth", "8" = "Ruins labyrinth", "9" = "Faith's mansion", "10" = "Dragon mountain", "11" = "Volcano labyrinth", "12" = "Passage to the castle", "13" = "Ancient labyrinth", "14" = "Forest labyrinth, jewel room", "15" = "Ruins labyrinth, jewel room", "16" = "Faith's mansion, great hall", "17" = "Faith's mansion, jewel room", "18" = "Dragon mountain, 8th station", "19" = "Volcano labyrinth, jewel hall", "20" = "Passage to the castle, exit", "21" = "Audience hall", "22" = "Under the ruins", "23" = "The head maid's room" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1306"
+name = "load_succeeded"
+category = "ui-toggle"
+type = "int"
+usage = "1 when LOAD read a save, which TITLE tests."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x134d"
+name = "save_on_room_change"
+category = "ui-toggle"
+type = "int"
+usage = "A test switch, always 0: while it is 1 each room change writes SAVER.DAT."
+source = "investigation"
+confidence = "high"
+
+
+# ---- kept for every save (the scripts load and write these with SAVEX.DAT) ----
+
+[[global]]
+address = "0x22b"
+name = "last_save_slot"
+category = "index-pointer"
+type = "int"
+usage = "The save slot last used."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x159f"
+name = "key_assignment"
+category = "data-table"
+type = "int[8]"
+usage = "Which key does what (OPTION)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x15a7"
+name = "frame_interval"
+category = "counter"
+type = "int"
+usage = "The milliseconds of a frame of the field, 33 as shipped (OPTION)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cd3"
+name = "pad_buttons"
+category = "data-table"
+type = "int[4]"
+usage = "Which joystick button does what (OPTION)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d04"
+name = "picture_seen"
+category = "data-table"
+type = "int[98]"
+usage = "1 for each event picture seen, which CGMODE and KAISO show."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1d82"
+name = "opening_seen"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the opening has been shown."
+source = "investigation"
+confidence = "high"
+
+
+# ---- the shops and the casino ----
+
+[[global]]
+address = "0x1ca8"
+name = "shop_quantity_limit"
+category = "counter"
+type = "int"
+usage = "How many the player asked to buy at most: 5 or 99 (SGET10_*, SGET11)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1ca9"
+name = "shop_quantity_room"
+category = "counter"
+type = "int"
+usage = "How many more Elena can carry."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1caa"
+name = "shop_quantity"
+category = "counter"
+type = "int"
+usage = "How many the player buys, after the limits of room and money."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cab"
+name = "shop_total"
+category = "counter"
+type = "int"
+usage = "What they cost together."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cac"
+name = "shop_price"
+category = "counter"
+type = "int"
+usage = "What one costs."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cad"
+name = "shop_owned"
+category = "counter"
+type = "int"
+usage = "How many Elena had."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d75"
+name = "casino_coins"
+category = "counter"
+type = "int"
+usage = "The casino's coins."
+source = "investigation"
+confidence = "high"
+
+
+# ---- the timed rooms ----
+
+[[global]]
+address = "0x1723"
+name = "da2_c06_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA2_C06 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x172c"
+name = "da2_c06_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA2_C06's puzzle has left, 2700 at the start (DA2_C06L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x172e"
+name = "da2_d03_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA2_D03 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1737"
+name = "da2_d03_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA2_D03's puzzle has left, 2700 at the start (DA2_D03L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1739"
+name = "da3_h05_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA3_H05 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1742"
+name = "da3_h05_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA3_H05's puzzle has left, 2700 at the start (DA3_H05L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1744"
+name = "da3_c03_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA3_C03 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x174d"
+name = "da3_c03_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA3_C03's puzzle has left, 2700 at the start (DA3_C03L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x174f"
+name = "da4_i04_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA4_I04 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1758"
+name = "da4_i04_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA4_I04's puzzle has left, 2700 at the start (DA4_I04L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x175a"
+name = "da4_b06_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA4_B06 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1763"
+name = "da4_b06_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA4_B06's puzzle has left, 2700 at the start (DA4_B06L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a22"
+name = "da6_a01_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA6_A01 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a2b"
+name = "da6_a01_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA6_A01's puzzle has left, 2700 at the start (DA6_A01L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a2d"
+name = "da6_b08_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA6_B08 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a36"
+name = "da6_b08_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA6_B08's puzzle has left, 2700 at the start (DA6_B08L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a9d"
+name = "da7_d03_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA7_D03 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1aa6"
+name = "da7_d03_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA7_D03's puzzle has left, 2700 at the start (DA7_D03L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1b64"
+name = "da8_b03_block_positions"
+category = "data-table"
+type = "int[9]"
+usage = "Where the blocks of DA8_B03 stand (x << 16 | y), 0 for one not pushed yet; cell n is object n + 1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1b6d"
+name = "da8_b03_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA8_B03's puzzle has left, 2700 at the start (DA8_B03L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1ce7"
+name = "da_k02_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA_K02's puzzle has left, 450 at the start (DA_K02L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cf2"
+name = "da_k03_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA_K03's puzzle has left, 450 at the start (DA_K03L counts them)."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1cfd"
+name = "da_k04_timer"
+category = "counter"
+type = "int"
+usage = "The frames DA_K04's puzzle has left, 450 at the start (DA_K04L counts them)."
+source = "investigation"
+confidence = "high"
+
+
+# ---- room events (written and read by the rooms' own scripts) ----
+
+[[global]]
+address = "0xa00"
+name = "world_switches_on"
+category = "counter"
+type = "int"
+usage = "How many of the three switches of MAP_B17, MAP_D14 and MAP_E17 are on; their S scripts count it and act when all three are."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9fd"
+name = "room_events_off"
+category = "ui-toggle"
+type = "int"
+usage = "1 while an event script moves Elena into a room: the room's script then leaves its entrance and event cells free, so that arriving does not start them again."
+source = "investigation"
+confidence = "high"
+
+
+# ---- one cell of a room's event or of a scene, named after the script that sets it ----
+# Read from which scripts write and read each cell, and what they write.
+
+[[global]]
+address = "0x9c9"
+name = "s_004_flag"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_004 and S_005A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9cd"
+name = "s_020b_flag"
+category = "story-flag"
+type = "int"
+usage = "1 from the start until S_020B clears it; read by MAP_F17E."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e3"
+name = "da1_e05t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA1_E05T (a door, a torch or a plate) has run; read by DA1_E05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e4"
+name = "da2_d03t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_D03T (a door, a torch or a plate) has run; read by DA2_D03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e5"
+name = "da2_d06t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_D06T (a door, a torch or a plate) has run; read by DA2_D06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e6"
+name = "da2_c04w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_C04W or DA2_C05W (a wall to blow up) has run; read by DA2_C05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e7"
+name = "da3_d03t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_D03T (a door, a torch or a plate) has run; read by DA3_D03, DA3_D03F."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e8"
+name = "da3_g04t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_G04T (a door, a torch or a plate) has run; read by DA3_G04."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9e9"
+name = "da3_g05t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_G05T (a door, a torch or a plate) has run; read by DA3_G05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9eb"
+name = "map_h07m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_H07M, which each hit moves on by one and round again; read by MAP_H07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9ec"
+name = "da2_d04m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA2_D04M, which each hit moves on by one and round again; read by DA2_D04."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9ee"
+name = "da2_e03v_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_E03V (a lever) has run; read by DA2_E03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9ef"
+name = "da2_e07v_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_E07V (a lever) has run; read by DA2_E07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9f2"
+name = "s_006_flag_1"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_006; read by MAP_E04B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x9f3"
+name = "s_006_flag_2"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_006 and S_007; read by MAP_E04B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0xa01"
+name = "map_e17s_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_E17S, which each hit moves on by one and round again; read by MAP_E17, MAP_E17A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0xa02"
+name = "map_d14s_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_D14S, which each hit moves on by one and round again; read by MAP_D14, MAP_D14A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0xa03"
+name = "map_b17s_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_B17S, which each hit moves on by one and round again; read by DA7_B09N, MAP_B17, MAP_B17A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x12ef"
+name = "da3_f07m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA3_F07M, which each hit moves on by one and round again; read by DA3_F07, DA3_G06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x12f1"
+name = "da3_f03t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_F03T (a door, a torch or a plate) has run; read by DA3_F03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x12f6"
+name = "da3_c05t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_C05T (a door, a torch or a plate) has run; read by DA3_C05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x12ff"
+name = "da3_f04m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA3_F04M, which each hit moves on by one and round again; read by DA3_F04, DA3_F04B, DA3_F05, DA3_G05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1300"
+name = "s_017a_flag_1"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_017A; read by DA3_F04, DA3_F04B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1301"
+name = "s_017a_flag_2"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_017A; read by DA3_F05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1302"
+name = "da4_d06t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_D06T or DA4_E06T (a door, a torch or a plate) has run; read by DA4_D06, DA4_E06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1303"
+name = "da4_f05w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_F05W (a wall to blow up) has run; read by DA4_F05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1304"
+name = "da4_e05w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_E05W or DA4_E06W (a wall to blow up) has run; read by DA4_E05, DA4_E06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x134e"
+name = "s_061_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_061; read by MAP_G09E, T_MES01, T_MES01M, T_MES02."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x134f"
+name = "s_062_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_062; read by MAP_G09E, T_MES01, T_MES01M, T_MES02."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1350"
+name = "s_063_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_063; read by MAP_G09E, SGET_H1, T_MES01, T_MES01M and others."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1352"
+name = "s_036_flag"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_036 and S_038; read by MAP_B10, MAP_C10C, MAP_C10Z."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1353"
+name = "s_038_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_038; read by CA_010K."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1355"
+name = "ca_010k_flag_1"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by CA_010K and MAP_D05I; read by MAP_D05A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1356"
+name = "ca_010k_flag_2"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by CA_010K and MAP_D05I; read by MAP_D05A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1357"
+name = "ca_010k_flag_3"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by CA_010K and MAP_D05I; read by MAP_D05A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1358"
+name = "s_039a_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_039A; read by DA5_D03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1359"
+name = "s_039_flag_1"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_039 and S_039A; read by DA5_D03C."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x135b"
+name = "s_039_flag_2"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_039 and S_040A; read by MAP_A05I."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x135d"
+name = "s_009_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_009; read by MAP_H02C, MAP_I02I."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x136c"
+name = "map_d06f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D06F or MAP_E06F (a hidden passage or a room's puzzle) has run; read by MAP_D06, MAP_E06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x136d"
+name = "map_e11f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_E11F (a hidden passage or a room's puzzle) has run; read by MAP_E11."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x136e"
+name = "map_c16f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_C16F (a hidden passage or a room's puzzle) has run; read by MAP_C16, MAP_C16A, MAP_C16B, MAP_C16X and others."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x136f"
+name = "map_a06f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_A06F (a hidden passage or a room's puzzle) has run; read by MAP_A06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1370"
+name = "map_i07t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_I07T (a door, a torch or a plate) has counted; read by MAP_I07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1372"
+name = "map_f01t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_F01T (a door, a torch or a plate) has counted; read by MAP_F01."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1373"
+name = "map_f05f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_F05F (a hidden passage or a room's puzzle) has run; read by MAP_F05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1375"
+name = "map_c01t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_C01T (a door, a torch or a plate) has counted; read by MAP_C01."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1376"
+name = "map_b06t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_B06T (a door, a torch or a plate) has counted; read by MAP_B06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1377"
+name = "da6_a02o_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA6_A02O or DA6_H02T (an event) has run; read by DA6_H02, DA6_H08, DA6_H08W."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1379"
+name = "da6_e02m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA6_E02M, which each hit moves on by one and round again; read by DA6_E02."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x137e"
+name = "da6_b07m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA6_B07M, which each hit moves on by one and round again; read by DA6_B07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x137f"
+name = "da6_c08m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA6_C08M, which each hit moves on by one and round again; read by DA6_C08."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1388"
+name = "map_h16t_count_1"
+category = "counter"
+type = "int"
+usage = "How many times MAP_H16T (a door, a torch or a plate) has counted; read by MAP_H16."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1389"
+name = "map_h16t_count_2"
+category = "counter"
+type = "int"
+usage = "How many times MAP_H16T (a door, a torch or a plate) has counted; read by MAP_H16."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1392"
+name = "da1_g05t_count"
+category = "counter"
+type = "int"
+usage = "How many times DA1_G05T (a door, a torch or a plate) has counted; read by DA1_G05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1722"
+name = "da2_c06w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_C06W (a wall to blow up) has run; read by DA2_C06, DA2_C06L, DA2_C06T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x172d"
+name = "da2_d03w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA2_D03W (a wall to blow up) has run; read by DA2_D03, DA2_D03L, DA2_D03T2."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1738"
+name = "da3_h05w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_H05W (a wall to blow up) has run; read by DA3_H05, DA3_H05L, DA3_H05T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1743"
+name = "da3_c03w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA3_C03W (a wall to blow up) has run; read by DA3_C03, DA3_C03L, DA3_C03T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x174e"
+name = "da4_i04w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_I04W (a wall to blow up) has run; read by DA4_I04, DA4_I04L, DA4_I04T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1759"
+name = "da4_b06w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_B06W (a wall to blow up) has run; read by DA4_B06, DA4_B06L, DA4_B06T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x191e"
+name = "map_e03m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_E03M, which each hit moves on by one and round again; read by MAP_E03A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x191f"
+name = "map_h08m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_H08M, which each hit moves on by one and round again; read by MAP_H08B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1920"
+name = "map_g13m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_G13M, which each hit moves on by one and round again; read by MAP_G13A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1921"
+name = "map_b15m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_B15M, which each hit moves on by one and round again; read by MAP_B15A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1922"
+name = "map_d06m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_D06M, which each hit moves on by one and round again; read by MAP_D06A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1923"
+name = "map_a12m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_A12M, which each hit moves on by one and round again; read by MAP_A12A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1925"
+name = "da5_g03m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA5_G03M, which each hit moves on by one and round again; read by DA5_G03, DA5_G03B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x192a"
+name = "da5_f07m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA5_F07M, which each hit moves on by one and round again; read by DA5_F07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1930"
+name = "da5_c06m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA5_C06M, which each hit moves on by one and round again; read by DA5_C05, DA5_C06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a0d"
+name = "da6_g09t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA6_G09T (a door, a torch or a plate) has run; read by DA6_G09."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a21"
+name = "da6_a01w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA6_A01W (a wall to blow up) has run; read by DA6_A01, DA6_A01L, DA6_A01T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a2c"
+name = "da6_b08w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA6_B08W (a wall to blow up) has run; read by DA6_B08, DA6_B08L, DA6_B08T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a4b"
+name = "da5_b02m_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA5_B02M (a switch) has run; read by DA5_B02."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a9b"
+name = "da7_g03m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of DA7_G03M, which each hit moves on by one and round again; read by DA7_G03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1a9c"
+name = "da7_d03w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA7_D03W (a wall to blow up) has run; read by DA7_D03, DA7_D03L, DA7_D03T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1aa7"
+name = "da7_i03f_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA7_I03F (a hidden passage or a room's puzzle) has run; read by DA7_I03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b5f"
+name = "map_a17t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_A17T (a door, a torch or a plate) has counted; read by MAP_A17."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b60"
+name = "map_c03t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_C03T (a door, a torch or a plate) has counted; read by MAP_C03."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b62"
+name = "da8_g05e_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA8_G05E or DA8_G05T (an event) has run; read by DA8_G05, DA8_G05A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b63"
+name = "da8_b03w_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA8_B03W (a wall to blow up) has run; read by DA8_B03, DA8_B03L, DA8_B03T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b6f"
+name = "map_g17m_position"
+category = "counter"
+type = "int"
+usage = "The position of the switch of MAP_G17M, which each hit moves on by one and round again; read by MAP_G17."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b70"
+name = "ca_010y_done"
+category = "story-flag"
+type = "int"
+usage = "1 once CA_010Y (an event) has run; read by MAP_B02."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1b72"
+name = "da6_g07m_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA6_G07M (a switch) has run; read by DA6_G07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1c80"
+name = "da9_f06t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA9_F06T (a door, a torch or a plate) has run; read by DA9_F06."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1c9e"
+name = "s_019b_flag"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by S_019B and S_030; read by MAP_D15D."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1c9f"
+name = "ca_006a_done"
+category = "story-flag"
+type = "int"
+usage = "1 once CA_006A (an event) has run; read by S_072."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1ca4"
+name = "da4_e07t_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA4_E07T (a door, a torch or a plate) has run; read by DA4_E07A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1ca5"
+name = "s_072_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_072; read by DA4_E07T."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1ca7"
+name = "map_b16c_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_B16C (an event that starts a scene) has run; read by MAP_B16, MAP_B16A, MAP_B16B."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cae"
+name = "map_g07t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_G07T (a door, a torch or a plate) has counted; read by MAP_G07A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1caf"
+name = "map_g07e_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_G07E (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb0"
+name = "map_h10t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_H10T (a door, a torch or a plate) has counted; read by MAP_H10A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb1"
+name = "map_e01t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_E01T (a door, a torch or a plate) has counted; read by MAP_E01A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb2"
+name = "map_g08t_count"
+category = "counter"
+type = "int"
+usage = "How many times MAP_G08T (a door, a torch or a plate) has counted; read by MAP_G08A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb4"
+name = "map_g08e_done_1"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_G08E (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb5"
+name = "map_d07e_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07E (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb6"
+name = "map_g08e_done_2"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_G08E (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cb8"
+name = "map_g08e2_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_G08E2 (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cbd"
+name = "map_d07p_done_1"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07P (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cbe"
+name = "map_d07p_done_2"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07P (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cbf"
+name = "map_d07p_done_3"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07P (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cc0"
+name = "map_d07p_done_4"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07P (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cc1"
+name = "map_d07p_done_5"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07P (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1ccc"
+name = "s_039_flag_3"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_039; read by MAP_A05."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cdd"
+name = "da_k02v_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA_K02V (a lever) has run; read by DA_K02, DA_K02L."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1ce8"
+name = "da_k03v_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA_K03V (a lever) has run; read by DA_K03, DA_K03L."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cf3"
+name = "da_k04v_done_1"
+category = "story-flag"
+type = "int"
+usage = "1 once DA_K04V (a lever) has run; read by DA_K04, DA_K04L."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1cfe"
+name = "da_k04v_done_2"
+category = "story-flag"
+type = "int"
+usage = "1 once DA_K04V (a lever) has run; read by DA_K01E."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d01"
+name = "map_d07c_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_D07C (an event that starts a scene) has run; read by MAP_D07A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d03"
+name = "map_d07c_flag"
+category = "story-flag"
+type = "int"
+usage = "Set and cleared by MAP_D07C; read by MAP_D07A."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d74"
+name = "da5_f07v_done"
+category = "story-flag"
+type = "int"
+usage = "1 once DA5_F07V (a lever) has run; read by DA5_F07."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d7a"
+name = "map_c08e_done"
+category = "story-flag"
+type = "int"
+usage = "1 once MAP_C08E (an event) has run; read by S_060."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d81"
+name = "s_074_flag"
+category = "story-flag"
+type = "int"
+usage = "Set by the scene S_074; read by DA7_A09."
+source = "auto-shape"
+confidence = "med"
+
+[[global]]
+address = "0x1d83"
+name = "ca_015b_done"
+category = "story-flag"
+type = "int"
+usage = "1 once CA_015B (an event) has run."
+source = "auto-shape"
+confidence = "med"
+
+
+# ---- record tables ----
+# The parts of the game that write them: `room` is the script of the room in play, `play` what happens in it.
+
+[[table]]
+name = "object"
+records = 100
+built_by = "room"
+usage = "What stands in the room: object 0 is Elena, the others are enemies, things to push or take, and scenery."
+
+[table.fields]
+x = "object_x"
+y = "object_y"
+source_x = "object_source_x"
+source_y = "object_source_y"
+surface = "object_surface"
+script_slots = "object_script_slots"
+width = "object_width"
+height = "object_height"
+hit_rectangle = "object_hit_rectangle"
+attack = "object_attack"
+hit_points = "object_hit_points"
+death_script = "object_death_script"
+flags = "object_flags"
+timer = "object_timer"
+hit_timer = "object_hit_timer"
+foot_offset = "object_foot_offset"
+counter_a = "object_counter_a"
+counter_b = "object_counter_b"
+
+[[table]]
+name = "room_cell"
+records = 221
+built_by = "room"
+usage = "A cell of the room in play, 17 to a row: what it does, and the script an entrance or event cell runs."
+
+[table.fields]
+kind = "room_grid"
+script = "room_event_scripts"
+
+[[table]]
+name = "world_room"
+records = 153
+built_by = "play"
+usage = "A room of the world, 17 to a row: whether it was visited and what was taken there."
+
+[table.fields]
+visited = "world_visited"
+taken = "world_taken"
+
+[[table]]
+name = "dungeon"
+records = 9
+built_by = "play"
+usage = "A dungeon: its rooms' visits and taken objects, and whether its map was found."
+
+[table.fields]
+visited = "dungeon_visited"
+taken = "dungeon_taken"
+map_owned = "dungeon_map_owned"
+
+[[table]]
+name = "tower_floor_state"
+records = 81
+built_by = "play"
+usage = "A floor of the 古代の迷宮: whether it was visited and what was taken there."
+
+[table.fields]
+visited = "tower_visited"
+taken = "tower_taken"
+
+[[table]]
+name = "item"
+records = 30
+built_by = "play"
+usage = "An item Elena can carry, and what she had of it while the player plays ミーナ."
+
+[table.fields]
+level = "item_levels"
+kept = "items_kept"
+
+[[table]]
+name = "jewel"
+records = 5
+built_by = "play"
+usage = "A kind of jewel: which of its seven colours were found."
+
+[table.fields]
+found = "jewel_found"

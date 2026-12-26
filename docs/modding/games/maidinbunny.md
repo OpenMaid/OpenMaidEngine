@@ -53,6 +53,13 @@ game runs without music. The engine's log has a line `[audio]` that says what wa
   page can change them.
 - **It stops while another program is in front**, as the original does.
 
+## Where the game's data is
+
+For whoever wants to read the game: [Maid in Bunny's data](../../maidinbunny-data-tables.md) says how a room, its objects,
+the items, the maps and the story flags are kept, and [the global reference](../../global-reference-maidinbunny.md) names the
+cells. The game keeps no data tables of its own. What a room holds is written in the room's script, and the names of items and
+places are pictures.
+
 ## Differences from the original
 
 The port differs from the original engine on purpose in a few places: the letters' edges, what a skip shows, the pace of some

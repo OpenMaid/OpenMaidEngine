@@ -1,0 +1,270 @@
+# What めいどいんばに～'s scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-maidinbunny.json, into the
+# reference bundle's games/maidinbunny/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/maidinbunny-data-tables.md. The 1,171 room and event scripts have none: their names say what they
+# are, and that document's "The scripts of the field" gives the rule.
+
+# --------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, their colours and their page marks, and goes to the title."
+source = "docs/maidinbunny-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new game, a load, the options and the extras. Its test menu cannot be reached."
+source = "docs/maidinbunny-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Writes the start of a new game (three carrots, the maid uniform, the duster, every boss waiting) and plays the prologue."
+source = "docs/maidinbunny-data-tables.md (Where the data is)"
+
+[[script]]
+name = "INIT"
+summary = "Writes the state of the developers' own test start, which the title's unreachable test menu calls."
+source = "docs/maidinbunny-data-tables.md (Where the data is)"
+
+[[script]]
+name = "OP"
+summary = "The opening, which the title shows."
+source = "docs/maidinbunny-data-tables.md (The start)"
+
+# --------------------------------------------------------------------------------------------------- the field
+
+[[script]]
+name = "FIELD"
+summary = "The game's loop: it reads the keys, moves Elena, runs each object's script, tests the hits, draws the room, and calls one of the FIELDEV scripts when something ends the frame's ordinary course."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDS"
+summary = "Loads the room's pictures, draws its background and marks the room on the map."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDNT"
+summary = "Draws the room darkened at night, and keeps the night while Elena is indoors."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVU"
+summary = "Goes to the room above: it clears the objects, calls that room's script and scrolls the picture."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVD"
+summary = "Goes to the room below: it clears the objects, calls that room's script and scrolls the picture."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVL"
+summary = "Goes to the room to the left: it clears the objects, calls that room's script and scrolls the picture."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVR"
+summary = "Goes to the room to the right: it clears the objects, calls that room's script and scrolls the picture."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVC"
+summary = "Goes through an entrance: it fades out, calls the script of the entrance's cell and fades in."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVE"
+summary = "Runs an event cell's script and rebuilds the room after it."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVA"
+summary = "Runs the event a room starts as Elena enters it, and rebuilds the room after it."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVK"
+summary = "Runs the script of a room whose last enemy is beaten, and rebuilds the room after it."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVN"
+summary = "Runs an object's death script and rebuilds the room after it."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "FIELDEVS"
+summary = "Rebuilds the room with a fade."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "CHECKEN"
+summary = "Leaves out the enemies beaten a moment ago: it remembers the last two rooms and which of their objects were beaten."
+source = "docs/maidinbunny-data-tables.md (The maps)"
+
+[[script]]
+name = "RTN"
+summary = "Puts the field's pictures back after a scene."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "RTNB"
+summary = "Rebuilds the room after a scene: it clears the objects, calls the room's script and draws its background."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "DRAWSUB"
+summary = "Redraws the room's objects while a script holds the field."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "SHSTATE"
+summary = "Redraws the status bar."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "ROOMIN"
+summary = "Walks Elena into a room without the player."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "ROOMINU"
+summary = "Walks Elena into a room without the player, upwards."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "AUTOMO"
+summary = "Walks an actor of a scene from place to place without the player."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+# --------------------------------------------------------------------------------------------- what Elena uses
+
+[[script]]
+name = "BOMB"
+summary = "A bomb: it is laid, burns down and hurts what stands near it."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "CLOTH"
+summary = "A thrown rag."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "FLUTE"
+summary = "The phantom flute."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "HAND"
+summary = "The magic hand, which reaches out and draws things near."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "CAKE"
+summary = "The carrot cake, which gives hit points back."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "CARROT"
+summary = "What a beaten enemy leaves, picked up by touching it: carrots, ルドラ, bombs, rags and keys."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+# ------------------------------------------------------------------------------------------ finding and buying
+
+[[script]]
+name = "EN_DEL"
+summary = "Marks the object whose script runs as taken, so that the room leaves it out from then on."
+source = "docs/maidinbunny-data-tables.md (The maps)"
+
+[[script]]
+name = "DA__DRL"
+summary = "A locked door, which takes a key."
+source = "docs/maidinbunny-data-tables.md (The scripts of the field)"
+
+[[script]]
+name = "ITEM_014"
+summary = "Shows an item found: Elena holds it up, and the item is hers."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "ITEM_015"
+summary = "What lies in a room to be picked up by touching it: carrots, ルドラ, bombs, rags and keys."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "ITEM_016"
+summary = "A jewel found: it sets the jewel, and the colour once all five of it are found."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "ITEM_017"
+summary = "A big carrot found, which adds 1 to Elena's most hit points."
+source = "docs/maidinbunny-data-tables.md (What Elena has)"
+
+[[script]]
+name = "ITEM_026"
+summary = "The whetstone found."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "SGET10_2"
+summary = "A shop's bombs, at 2 ルドラ each: how many the player wants, held to what Elena can carry and pay."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "SGET10_4"
+summary = "A shop's bombs, at 4 ルドラ each: how many the player wants, held to what Elena can carry and pay."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "SGET10_6"
+summary = "A shop's bombs, at 6 ルドラ each: how many the player wants, held to what Elena can carry and pay."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+[[script]]
+name = "SGET11"
+summary = "A shop's rags, at 1 ルドラ each: how many the player wants, held to what Elena can carry and pay."
+source = "docs/maidinbunny-data-tables.md (Items)"
+
+# --------------------------------------------------------------------------------------------------- the menus
+
+[[script]]
+name = "MENU"
+summary = "The game's own menu: the items, the weapon, the clothes and the item in use, the jewels and the map."
+source = "docs/maidinbunny-data-tables.md (What Elena has; The maps)"
+
+[[script]]
+name = "SAVE"
+summary = "The save page, which names the place each save was made at."
+source = "docs/maidinbunny-data-tables.md (What is saved)"
+
+[[script]]
+name = "LOAD"
+summary = "The load page."
+source = "docs/maidinbunny-data-tables.md (What is saved)"
+
+[[script]]
+name = "OPTION"
+summary = "The options: the keys, the joystick's buttons and the frame's length, kept for every save in SAVEX.DAT."
+source = "docs/maidinbunny-data-tables.md (What is saved)"
+
+[[script]]
+name = "GAMEOVER"
+summary = "What follows when Elena has no hit points left."
+source = "docs/maidinbunny-data-tables.md (The start)"
+
+[[script]]
+name = "CGMODE"
+summary = "The pictures seen."
+source = "docs/maidinbunny-data-tables.md (What is saved)"
+
+[[script]]
+name = "KAISO"
+summary = "The scenes seen."
+source = "docs/maidinbunny-data-tables.md (What is saved)"
+
+[[script]]
+name = "EUSHULLY"
+summary = "The title's extras: the pictures, the scenes, the music and the staff."
+source = "docs/maidinbunny-data-tables.md (The start)"

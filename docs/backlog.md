@@ -961,7 +961,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       played by hand or by a new driver of the field, because nothing in the game can be skipped with a command.
       19 scenes hold explicit text and the 15 `H_` scripts explicit pictures; no picture was taken of either. CGMODE, KAISO, END and
       STAFF were not compared.
-  - **Next: step 9**, the data tables.
+  - **Step 9 is done (2026-12-25), M2's work.** The game has no `*INIT` tables: its data is in the scripts that use it. The data
+    document `maidinbunny-data-tables.md` has the shape of a room, its objects and their flags, the items, the maps, the
+    story flags and the saved state, and lists what is not decoded. The registry `vm-map/globals-maidinbunny.toml` has 250
+    names and 7 record tables, and there are the script index and notes for 51 scripts
+    (`vm-map/scripts-maidinbunny.toml`). The level stays unset, because M2 comes after M1 (below). Nothing is declared for the project's site:
+    the names of items and places are pictures, and no table of the game holds a text.
   - **Mods need a design first.** The assembler writes a header with three tables and a SYS3 script has two, and no append
     catalog of SYS3 is known, so a package has nothing to be linked into (the spec's §9). Whether and how is the user's.
   - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog
