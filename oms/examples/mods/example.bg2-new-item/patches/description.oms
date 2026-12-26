@@ -1,0 +1,13 @@
+oms 1
+// ITMES writes the two lines that describe an item. It knows the game's own items alone, so a new one brings its lines.
+patch "ITMES.BIN" fingerprint "sha256:e9644c02a55a0cf50f5c4507b85775bb686816742e76f7282efffe73772d60ed"
+use bg2.globals
+use bg2.adv
+
+before site bg2.item.before_description {
+    if preview_item_id == 188 {
+        "[MOD] 小さな瓶に入った、二つとない回復薬"
+        "味方１人のＨＰを３０００前後回復させる　１回限り"
+        exit
+    }
+}

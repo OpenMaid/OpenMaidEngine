@@ -1929,7 +1929,10 @@ page and loads it, where the boot's events come again with the helper's gift (20
 checks 天冥のコンキスタ's two base mod examples at the title, the boot's events, an item's new name and the helper's
 gift, then plays a new game into the first stage, where the map's event comes with the map part applied (2026-11-30).
 `labyrinth-base-events.steps` checks 天結いラビリンスマイスター's two base mod examples at the title: the boot's events, an
-item's new name and the helper's gift (2026-12-01). `fuukan-base-events-play.steps`,
+item's new name and the helper's gift (2026-12-01). `bg2-base-events.steps` runs 戦女神2's three base mod examples and
+checks every event of `bg2-base` in the console: a new game, then a test start on the first map, a battle won, a save and its
+load, a purchase of the example's new item and the fusion that makes it. `bg2-map-battle.steps` checks a data file's part for
+that map and a battle whose enemies a Lua mod chose (both 2026-12-26). `fuukan-base-events-play.steps`,
 `labyrinth-base-events-play.steps` and `tenmei-base-events-play.steps` run after their game's core loop scenario
 (`<game>-field-battle.steps`) on a port started with the same two examples, and check the events in play in the
 console: the floor, stage or map events, the battle's and the award's, and on 天冥のコンキスタ the stage won and the

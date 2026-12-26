@@ -1,0 +1,73 @@
+# A battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports.
+
+[[event]]
+name = "bg2.battle.enemies_chosen"
+point = "bg2.battle.enemies_chosen"
+description = """
+A battle has its enemies, and they are not built yet: battle_formation_enemies holds the enemy ids from cell 0 on, \
+battle_formation_x and battle_formation_y their columns and rows (1 to 5, row 5 next to the party; 0 lets the game \
+pick a free one), and count says how many there are, 13 at most. A handler that changes them changes who the party \
+fights; one that adds an enemy writes the three cells after the last and raises count. An enemy takes a square of \
+enemy.size cells a side to the right of its cell and toward the party. Two enemies named to one cell are an error, \
+which the game reports in a message, and so is one that finds no room. Raised in every battle, those of the story too."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event.field]]
+name = "set"
+at = "battle_set_id"
+type = "int"
+
+[[event.field]]
+name = "count"
+at = "battle_enemy_count"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "bg2.battle.loaded"
+point = "bg2.battle.after_setup"
+description = """
+A battle is set up: battle_slot holds everyone in it, the party in 0 to 4 and the enemies from 7 on, with their HP, \
+MP, TP and values worked out for their level. Nobody has acted. A handler that rewrites a slot's values changes them \
+for this battle alone. Raised in every battle, those of the story too."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event.field]]
+name = "set"
+at = "battle_set_id"
+type = "int"
+
+[[event.field]]
+name = "enemies"
+at = "battle_enemy_count"
+type = "int"
+
+[[event]]
+name = "bg2.battle.award"
+point = "bg2.battle.before_award"
+description = """
+A battle is over, won or escaped from, and nothing is given yet: ex is what each character with the party is to get, \
+a fifth of what the enemies gave, and money what the party is to get. Both are 0 after an escape. A handler that \
+changes them changes what the result shows and what is given; the game adds to each character's ex what it earned \
+alone (battle_character_ex_won) and gives more with condition 34. A lost battle does not raise this."""
+
+[[event.field]]
+name = "ex"
+at = "battle_ex_won"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "money"
+at = "battle_money_won"
+type = "int"
+access = "rw"

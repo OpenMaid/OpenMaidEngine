@@ -281,6 +281,36 @@ The object kinds of the map in play, which its script writes too.
 | next_kind | map_object_next_kinds | `0x2c896` | `int[100]` |
 | frame_time | map_object_frame_times | `0x2c8fa` | `int[100]` |
 
+### shop_page[3]
+
+Built by: `shop`.
+
+The three pages of the shop in play, 0 to 2, each of eight item ids, 0 for an empty row. SHINIT writes them each time a shop opens, by shop_kind and current_place_id.
+
+| field | global | address | type | refers to |
+|---|---|---|---|---|
+| items | shop_items | `0x86381` | `int[3][8]` | `item` (0 names record 0) |
+
+### shop_row[8]
+
+Built by: `shop`.
+
+The eight rows of the shop in play's third page, 0 to 7: the number of the story flag that must be 1 for the row's item to be on sale, or 0 for a row that always is. The first two pages need no flag.
+
+| field | global | address | type |
+|---|---|---|---|
+| story_flag | shop_item_story_flags | `0x86399` | `int[8]` |
+
+### fusion[3000]
+
+Built by: `fusion`.
+
+What an item becomes with the crystal in play, keyed by item id: CIINIT writes it each time the player has chosen a crystal in SHOPI.
+
+| field | global | address | type | refers to |
+|---|---|---|---|---|
+| result | fusion_results | `0x866df` | `int[3000]` | `item` (0 names record 0) |
+
 ### battle_slot[20]
 
 Built by: `battle`.
@@ -326,6 +356,38 @@ The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summone
 | condition_recoveries | battle_condition_recoveries | `0x8c5d4` | `int[20][40]` |
 | condition_ticks | battle_condition_ticks | `0x8c8f4` | `int[20][40]` |
 | condition_strengths | battle_condition_strengths | `0x8cc14` | `int[20][40]` |
+
+### Scope field
+
+Ids 0 to 199. A data file reaches each table below as `field.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
+
+A map, by map_id. Its own script (MP...) writes these tables each time FIELD opens it, on a load of a save made on it too.
+
+| name | table |
+|---|---|
+| chip | chip |
+| object | map_object |
+
+### Scope shop
+
+Ids 1 to 239. A data file reaches each table below as `shop.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
+
+A shop, by 100 x shop_kind + current_place_id: 1 to 39 are the general stores by place, 101 to 139 the armories, 201 to 239 the shops with fusion. SHINIT clears these tables and fills them for the shop each time it opens; the game has 16.
+
+| name | table |
+|---|---|
+| page | shop_page |
+| row | shop_row |
+
+### Scope crystal
+
+Ids 210 to 239. A data file reaches each table below as `crystal.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
+
+A crystal of the fusion, by its item id (fusion_crystal_id). CIINIT clears this table and fills it for the crystal each time the player has chosen one in SHOPI.
+
+| name | table |
+|---|---|
+| fusion | fusion |
 
 ## choice-output
 
@@ -472,8 +534,8 @@ The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summone
 | `0x25aeb` | team_items | high | investigation | The party's own bag, with the key items 300 to 398. A new game starts with 300, 301, 321 and 322. Set by SC2990@0xc13, INIT@0x146; indexed by MPEV130@0x658, MPEV040@0x109, MPEV602@0x684, SC0550@0x4cea and 36 more scripts. |
 | `0x266c4` | formation | high | investigation | The characters in the five places of the formation, -1 for an empty one, the front row first. MPEV700 to MPEV706 swap it with the other team's. Set by FORM@0x108c, SC0450@0xed9c, MPEV706@0x171d, SC0130@0xe65a and 22 more scripts; indexed by MPEV706@0x15e9, FORM@0x1d9, SETCHPOS@0x9a, SC0450@0x1ace and 33 more scripts. |
 | `0x266ca` | demon_formation_enemies | high | investigation | The enemies of the four demons' battles (281 to 284 魔神), which come one after another: the first index is demons_beaten. EEINIT writes them. Set by EEINIT@0x25; indexed by ELSEL@0x35f3. |
-| `0x26747` | demon_formation_x | high | investigation | The columns of demon_formation_enemies. Set by EEINIT@0x2a; indexed by ELSEL@0x360a. |
-| `0x267c4` | demon_formation_y | high | investigation | The rows of demon_formation_enemies. Set by EEINIT@0x2f; indexed by ELSEL@0x3621. |
+| `0x26747` | demon_formation_x | high | investigation | The columns of demon_formation_enemies, as battle_formation_x has them. Set by EEINIT@0x2a; indexed by ELSEL@0x360a. |
+| `0x267c4` | demon_formation_y | high | investigation | The rows of demon_formation_enemies, as battle_formation_y has them. Set by EEINIT@0x2f; indexed by ELSEL@0x3621. |
 | `0x268b9` | ex_gain_rows | med | investigation | What EXPUP is to tell: up to ten gains, each a row (kind, character or item, amount) read down the columns. Indexed by SC0110@0x130e, SC0000@0x256df, SC1200@0x2923, SC1050@0x1b81a and 25 more scripts. |
 | `0x268d8` | character_condition_levels | high | investigation | The level of each of the 39 conditions; the second index is the condition. Indexed by FIELD@0xa86, CHMODE4@0x19ce, MPEV115@0x13c, MPEV620@0x1c0 and 91 more scripts. |
 | `0x26bfc` | battle_attack_item_overrides | med | investigation | The item each character would attack with while battle_attack_override_on is set, stepped by 1, 10 and 100 in BTLMENU. It looks like the developers' own aid. Indexed by BTLMENU@0x892, BTL@0xee6. |
@@ -581,8 +643,8 @@ The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summone
 | `0x73378` | battle_elements | high | investigation | The element it defends with. Indexed by BTL@0x25d0, CHMODE2@0x282b, SETCHPOS@0x3a4, SETENPOS@0xf2b. |
 | `0x7338c` | battle_ex | high | investigation | EX it gives when beaten. Indexed by BTL@0x5760, SETENPOS@0xf3e. |
 | `0x733a2` | battle_formation_enemies | high | investigation | The enemies of the set. Set by ELSEL@0x1c; indexed by ELSEL@0x35fe, SETENPOS@0x86, BTL@0xcfaf. |
-| `0x733af` | battle_formation_x | high | investigation | Their columns, 0 to 4. Set by ELSEL@0x21; indexed by ELSEL@0x3615, SETENPOS@0xd2. |
-| `0x733bc` | battle_formation_y | high | investigation | Their rows, 0 to 4. Set by ELSEL@0x26; indexed by ELSEL@0x362c, SETENPOS@0xde. |
+| `0x733af` | battle_formation_x | high | investigation | Their columns: 1 to 5 from the left; 0 any free one; 6 one of the two left ones and 7 one of the three right ones, which SETENPOS knows with a row of 1 to 5 and no set uses. Of a large enemy it is the leftmost. Set by ELSEL@0x21; indexed by ELSEL@0x3615, SETENPOS@0xd2. |
+| `0x733bc` | battle_formation_y | high | investigation | Their rows: 1 to 5, of which 5 is the nearest to the party; 0 any free one. Of a large enemy it is the farthest. Set by ELSEL@0x26; indexed by ELSEL@0x362c, SETENPOS@0xde. |
 | `0x733cd` | enemy_action_pictures | med | investigation | The picture shown as it acts (BTL@0xbfd7), a resource id. Set by EPINIT@0xeb; indexed by BTL@0xbfc2. |
 | `0x737b5` | enemy_battle_pictures | high | investigation | Its picture in the battle (resource id). Set by EPINIT@0xf0; indexed by BTL@0x340a. |
 | `0x73b9d` | enemy_base_levels | high | investigation | Its lowest level. Set by EPINIT@0x5; indexed by BTL@0x7728, SETENPOS@0xa7e. |
@@ -702,7 +764,7 @@ The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summone
 | `0xec3` | map_id | high | investigation | The map's number, 0 to 199: the first index of everything a save keeps by map, and what EEINIT and ELSEL pick the enemies by. Set by SC0730@0xdd0, MPEV633@0x3f4, MP000@0xa, MP001@0xa and 160 more scripts; read by EEINIT@0x75, ELSEL@0x0, MPEV514@0x74c, MPEV710@0x381 and 154 more scripts. |
 | `0x1f326` | warp_circle_facing | high | investigation | The way the party faces there. Indexed by MPEV003@0xd18, MPEV005@0xf4f, MPEV052@0x31e2, MPEV054@0x83a9 and 57 more scripts. |
 | `0x1f3ee` | warp_circle_map_scripts | high | investigation | The script of the map, for the travel by circles. Indexed by MPEV003@0xd24, MPEV005@0xf5b, MPEV052@0x31ee, MPEV054@0x83b5 and 57 more scripts. |
-| `0x1f4bc` | field_facing | high | investigation | The way the party faces. Set by FIELD@0x15b7, SC0450@0xbbf, SC0550@0xd8a, SC0570@0xad1 and 27 more scripts; read by MPEV514@0x765, MPEV053@0x1ff, FIELD@0x11cc, MPEV052@0x14b and 32 more scripts. Values: 0 Down (y + 1), 1 Left (x - 1), 2 Up (y - 1), 3 Right (x + 1). |
+| `0x1f4bc` | field_facing | high | investigation | The way the party faces, and goes: 0 y + 1 (right and down), 1 x - 1 (left and down), 2 y - 1 (left and up), 3 x + 1 (right and up). Set by FIELD@0x15b7, SC0450@0xbbf, SC0550@0xd8a, SC0570@0xad1 and 27 more scripts; read by MPEV514@0x765, MPEV053@0x1ff, FIELD@0x11cc, MPEV052@0x14b and 32 more scripts. Values: 0 Down (y + 1), 1 Left (x - 1), 2 Up (y - 1), 3 Right (x + 1). |
 | `0x1f4d4` | map_draw_surface | high | investigation | The surface DRAWMAP, DRAWMAP2 and DRAWMAP3 draw on. Set by MPEV054@0x1ad, MPEV701@0x3a9, MPEV053@0x20d, MPEV511@0x27f and 140 more scripts; read by DRAWMAP@0x0, DRAWMAP3@0x0, DRAWMAP2@0x0. |
 | `0x1f4de` | world_map_window_picture | high | investigation | The picture of the world map's windows (0x56, 0x58 or 0x59). Set by CONFIG@0xaa6, SYSTEM3@0xa1, ALLMAP@0xf, ALLMAPMV@0x4; read by CONFIG@0xac1, ALLMAP@0x183, ALLMAPMV@0xc0, SYSTEM3@0x129. |
 | `0x1f507` | current_place_id | high | investigation | The place the party is at: its shops sell by it and the world map starts from it. Set by SC0570@0xa608, SC1800@0xb3e, SC0550@0x952b, ALLMAP@0x43e and 19 more scripts; read by SC0000@0x927, SC0110@0x927, ALLMAP@0x1df, SC0210@0x92c and 8 more scripts. |
@@ -742,7 +804,7 @@ The units of the battle in play: slots 0 to 4 the party, 5 and 6 what it summone
 
 | address | name | conf | source | usage |
 |---|---|---|---|---|
-| `0x235` | story_flags | high | investigation | The story's flags, one cell each. SC2990 clears all of them for a new game (@0xbcf); a scene sets its own once and the hubs read them to offer the next one. Set by SC0000@0x20fc, SC0110@0xf84, SC1370@0x134c, SC0550@0xa27f and 70 more scripts; indexed by SC0000@0x964, SC1370@0x9e8, SC2180@0x11577, SC0120@0x9ac and 16 more scripts. |
+| `0x235` | story_flags | high | investigation | The story's flags, one cell each. SC2990 clears all of them for a play after the ending (@0xbcf); a scene sets its own once and the hubs read them to offer the next one. Set by SC0000@0x20fc, SC0110@0xf84, SC1370@0x134c, SC0550@0xa27f and 70 more scripts; indexed by SC0000@0x964, SC1370@0x9e8, SC2180@0x11577, SC0120@0x9ac and 16 more scripts. |
 | `0xded` | scene_flags | med | investigation | Flags of the scene in play alone. A town's script clears all 100 as it starts. Set by SC0000@0x886, SC1050@0x886, SC1370@0x886, SC1200@0x886 and 61 more scripts; indexed by SC1000@0xab2, SC1200@0xb14, SC1150@0x1121, SC1050@0xced and 47 more scripts. |
 | `0x6966` | map_event_done_flags | high | investigation | 1 once the event ran: the map by map_id, then the event. An event with flag 0x1 sets it. Set by MPEV706@0x17ce, MPEV633@0x976, MPEV000@0x2e0, SC2990@0xbec; indexed by MPEV514@0x74c, MPEV710@0x381, MPEV701@0x661, MPEV053@0x1e6 and 135 more scripts. |
 | `0x1f0ce` | warp_circle_flags | high | investigation | 1 once the teleport circle of the map was stepped on, by map_id. Set by SC2990@0x9bb; indexed by MPEV633@0x432, SC0350@0xa53, SC0790@0x9c7, MPEV003@0xce8 and 33 more scripts. |

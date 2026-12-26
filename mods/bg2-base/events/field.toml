@@ -1,0 +1,59 @@
+# A map and what the party meets on it (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "bg2.map.loaded"
+point = "bg2.map.after_loader"
+description = """
+The map's own script has run (MP...): the map's cells (map_chips, map_upper_chips, map_events, map_objects), its chip \
+kinds (chip) and its object kinds (map_object) are written, and FIELD has not used them yet. What the save remembers \
+of the map, an opened chest or a door, comes back after this. A handler that rewrites them changes the map the party \
+walks. Raised each time FIELD opens a map: when the party enters it, when FIELD starts again after a battle or a \
+scene, and after a load of a save made on it. The script writes them afresh each time, so a handler makes the same \
+change each time. The data files of bg2.tables write their parts for the map here."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event]]
+name = "bg2.encounter.loaded"
+point = "bg2.encounter.after_loader"
+description = """
+EEINIT has run: encounter_step_limits and encounter_chances (cells 1 to 6 of each) say how soon a battle comes on the \
+map in play. A handler that rewrites them changes that; six chances of 0 mean no battle comes from walking. Raised \
+each time FIELD opens a map, and again each time a battle is drawn, since the game runs the same script for the \
+enemies then. The script writes them afresh each time, so a handler makes the same change each time. The set of \
+enemies is bg2.encounter.drawn's."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event]]
+name = "bg2.encounter.drawn"
+point = "bg2.encounter.drawn"
+description = """
+A battle on a map is drawn, from a step or because the player asked for one: set is the set of enemies it will be, \
+numbered by map. A handler that changes set changes the battle, to another set of the same map: 0 is a meeting with \
+one of the four demons, which the game asks about first and which none is left for once demons_beaten is 4. For \
+enemies of a mod's own, bg2.battle.enemies_chosen comes later and names them one by one. A battle an event or a scene \
+starts does not raise this."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event.field]]
+name = "set"
+at = "battle_set_id"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "roll"
+at = "battle_roll"              # the number from 0 to 99 the set was picked with
+type = "int"

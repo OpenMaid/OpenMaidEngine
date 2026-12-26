@@ -12,7 +12,7 @@
   "engineBuild": "3.37C",
   "engineAbiId": "SYS3288",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P3", "modding": "M1" },
+  "support": { "play": "P3", "modding": "M3" },
   "installerKeys": ["E5BF6040-BE4F-4E2D-B1B9-705D159241E0"],
   "metadataReferences": {},
   "persistence": {

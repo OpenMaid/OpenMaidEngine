@@ -1,0 +1,36 @@
+# The boot's data and a play's start (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "bg2.data.layered"
+point = "bg2.boot.data_layered"
+description = """
+At boot, once the five table scripts have written the game's tables (items, skills, elements, enemies, the places of \
+the world map) and every mod's startup script has run after them. Nothing has used the tables yet. A handler that \
+edits a table (an item, an enemy) changes it until the tables are built again. The tables are not saved: a load \
+builds them again and raises this again while it restores (maid.session.restoring is true), so the handler makes its \
+edit again. The data files of bg2.tables write their boot tables here, among this event's handlers in the mods' load \
+order."""
+
+[[event]]
+name = "bg2.start.written"
+point = "bg2.start.written"
+description = """
+The values a first new game starts with are written, before the title shows: the characters' parameters, skills, \
+equipment and limits, the formation, the money, the party's key items and the affection. The game has not worked out \
+anything from them yet: INIT then puts what each character wears into its bag, and runs CALCBATP for each, so a \
+parameter or a worn item changed here counts in full. Raised at each boot and each time the title comes back, not by \
+a load, which brings the save's own values. A play after the ending keeps the characters' values and the bags, and \
+clears the key items, the formation and who is with the party: what a mod sets of those belongs in bg2.game.started."""
+
+[[event]]
+name = "bg2.game.started"
+point = "bg2.game.started"
+description = """
+A play begins, before the prologue's first page: a first new game, or a play after the ending, for which the game has \
+cleared the story flags, what the maps remember, the places, the party's key items and who is with the party. What a \
+mod gives the player at the start belongs here: an item through the base mod's give_item, a story flag, money. The \
+characters' values are worked out already, so a handler that changes a parameter or a worn item calls the base mod's \
+recalculate. After the ending the levels, the equipment, the bags and the money are those of the play before, so a \
+gift given here is given again. A load does not raise this, except of the save the game offers just before it, after \
+the ending."""

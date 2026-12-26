@@ -336,3 +336,12 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   prologue runs before its first page, and the second shows the new name. It targets `native`.
   `NaturalBootIntegrationTests.IkusaMegami2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
   `tools/drive/scenarios/bg2-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.bg2-event-log` logs every event `bg2-base` raises, with its fields, gives one item at `bg2.game.started` through the
+  base mod's `give_item`, and keeps the list for the driver's `lua` step. `example.bg2-new-item` is 戦女神2's data file example
+  (M3): item 188 with its record, a row of a shop and a fusion that makes it, and its description by a fragment in ITMES.
+  `example.bg2-test-start` turns the title's Quit into a start on the first map with all 16 characters
+  (`docs/modding/games/bg2.md`, "A test start"). It targets `native`: the exported `TITLE.BIN` starts the same map on native AGE.
+  `tools/drive/scenarios/port/bg2-base-events.steps` runs the three through a new game, a battle won, a save and its load, a
+  purchase and a fusion.
+- `example.bg2-map-battle` is a data file's part for one map of 戦女神2, where closed chests are drawn open, and a Lua handler
+  that makes the map's first battle two enemies in place of one. `tools/drive/scenarios/port/bg2-map-battle.steps` plays both.

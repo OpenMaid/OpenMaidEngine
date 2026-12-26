@@ -1,0 +1,29 @@
+# A new item on a free id. The values are those of 治癒の水・特大 (item 103) but for the name, what it heals and what it
+# costs. The game's items leave 188 to 199, 203 to 209 and 248 to 259 free among the ids for things a bag holds.
+
+[item.188]
+name = "治癒の水・極上"
+class = 1                               # the icon and the item book's order: medicine
+use_flags = 3                           # in the field (1) and in battle (2)
+user_mask = 0xffff                      # every character may use it
+target = 2
+area_width = 1
+area_height = 1
+charge_time = 8
+min_charge_time = 3
+recovery_time = 6
+min_recovery_time = 2
+heal_hp = 2950
+random_amount = 99                      # and from 0 to 99 more
+consumed_flag = 1
+buy_price = 4000
+sell_price = 1000
+
+# The general store (kind 0) of place 1 sells it in the last row of its first page. The store writes its stock each
+# time it opens, and this comes after.
+[shop.1.page.0]
+items.7 = 188                           # 149
+
+# The fusion with 211, a crystal: 治癒の水・中 (item 101), which nothing came of, becomes it.
+[crystal.211.fusion.101]
+result = 188

@@ -3,8 +3,9 @@
 戦女神2-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#ikusa-megami-2).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1). Its base mod, `bg2-base`,
-carries its script toolchain. The generated page says which level it is at.
+Everything the guides describe works for this game (modding level M3): script mods, new scripts and scenes, data files, Lua
+mods and text packages. Its base mod, `bg2-base`, carries the events, the tables, two helpers and the script toolchain. The
+generated page says which level it is at.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original stands at
 the prologue: the map, the battles and the rest of the story have not been played on both to the end.
@@ -131,7 +132,7 @@ at the patch point `bg2.boot.data_layered`, and the report says so. An export ha
 - **When it runs:** at every start of the game and at every load, after the scripts that fill the data tables (`ITINIT`,
   `AMINIT`, `EPINIT`, `CHINIT2` and `INIT2`) and before anything a mod inserts at the same point.
 - **What it can change:** the tables, such as `item[0x12c].name`. The values a new game starts with come later: `FINIT`,
-  `CHINIT` and `INIT` write them before the title.
+  `CHINIT` and `INIT` write them before the title. Change those at the point `bg2.start.written`.
 - **What stands in its way:** a mod that replaces `SYSTEM3.BIN` whole, or the instruction at that point. The link stops and
   names that mod, since your startup script would not run. Insert before or after the instruction instead.
 
@@ -142,10 +143,135 @@ A name is a line of its page, so an entry of `_global.toml` translates one where
 language package with the prologue's first lines and that name was checked and run in the engine (2026-12-26): its pages read
 in English, and a long line breaks at the window's edge. Nothing larger has been tried on this game.
 
-## Patch points
+## Data edits
 
-`bg2.boot.data_layered` is the one point so far, in `SYSTEM3.BIN`, with a place in both of its revisions
-([reference](../../patch-point-reference-bg2.md)).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `bg2-base` accepts
+the kind `bg2.tables`. This one makes 治癒の水・小 cost less; the comment gives the game's own value:
+
+```toml
+# data/prices.toml; the manifest names it with [[data]] kind = "bg2.tables", file = "prices.toml"
+[item.100]
+buy_price = 50                          # 100
+```
+
+A fragment can read and write the same tables (`use bg2.globals`, `item[100].buy_price = 50`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-bg2.md), "Tables", and what they
+hold is in [戦女神2's data tables](../../bg2-data-tables.md).
+
+| In the file | Records | Written at |
+|---|---|---|
+| `item`, `skill`, `element` | items, equipment, magic and techniques in one id space; the skills' names; the elements and their affinities | `bg2.data.layered` |
+| `enemy` | the enemies, and the creatures セリカ summons | `bg2.data.layered` |
+| `place` | the world map's places: the name, and where each arrow key goes | `bg2.data.layered` |
+| `field.<map>.chip`, `field.<map>.object` | a map's chip kinds and object kinds, by `map_id` (0 to 199) | `bg2.map.loaded` |
+| `shop.<shop>.page`, `shop.<shop>.row` | what a shop sells: pages 0 to 2 with `items.0` to `items.7`, and the story flag each row of page 2 waits for | `bg2.shop.loaded` |
+| `crystal.<item>.fusion` | what an item becomes with a crystal, by the crystal's item id (210 to 239) | `bg2.fusion.loaded` |
+
+- **A shop's number** is 100 × its kind + its place. `shop.1` is the general store of place 1, `shop.101` its armory and
+  `shop.201` its shop with fusion. The game has 16, listed in [the data tables](../../bg2-data-tables.md), "Places and towns".
+  Every row of every shop is taken, so a new item replaces one.
+- **The last three rows of the table** are written by the game each time it needs them. The edit is made again each time, after
+  the game's own writes.
+- **Not in a file:** what a save holds (`character`, `map`, and `place.state`), since a load would bring the old value back, and
+  `battle_slot`, which the game builds for each battle. The link refuses them and names the line. Change them from Lua.
+
+**What an old save keeps.** The tables are in no save, so an edit reaches old saves too. One thing is copied out of them: what
+a character wears raises that character's attack, HP and the rest, and those sums are saved. After an edit of an item's bonuses
+(`attack`, `max_hp`, `equip_condition` and the like), a character has the new values once a character page or a shop has shown
+that character. A Lua mod can do it at once with `recalculate` (below). An enemy is built from the table for each battle.
+
+## A new item
+
+[example.bg2-new-item](../../../oms/examples/mods/example.bg2-new-item/) adds 治癒の水・極上, which heals 3,000 HP, with a
+data file and one fragment.
+
+1. **Take a free id.** The id says what the item is: below 3000 it can be carried, and its hundred gives its kind and its
+   skill. Free among the things for use are 188 to 199, 203 to 209 and 248 to 259.
+2. **Write its record**, `[item.188]`. Start from the values of an item like it; `class` picks the icon, and `user_mask` says who
+   may use it.
+3. **Bring it into the game:** into a shop, as a fusion's result, as an enemy's drop (`enemy.<id>.drop_items`), or with
+   `give_item` from Lua.
+4. **Describe it.** An item's two lines are code, in `ITMES.BIN`. A fragment at `bg2.item.before_description` adds yours:
+
+   ```text
+   before site bg2.item.before_description {
+       if preview_item_id == 188 {
+           "[MOD] 小さな瓶に入った、二つとない回復薬"
+           "味方１人のＨＰを３０００前後回復させる　１回限り"
+           exit
+       }
+   }
+   ```
+
+A save names the item by its number. Without the mod that number has an empty record: no name, and nothing it can be used for.
+
+## Patch points and events
+
+`bg2-base` declares eleven game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same place
+for a fragment. [The point reference](../../patch-point-reference-bg2.md) says what holds at each.
+
+| Event | Fields | When | Point |
+|---|---|---|---|
+| `bg2.data.layered` | none | the tables are written, at each start of the game and each load | `bg2.boot.data_layered` |
+| `bg2.start.written` | none | the values a first new game starts with are written, each time before the title shows | the same name |
+| `bg2.game.started` | none | a play begins, before the prologue's first page | the same name |
+| `bg2.map.loaded` | `map` | a map is written and not used yet | `bg2.map.after_loader` |
+| `bg2.encounter.loaded` | `map` | how soon battles come on the map is written | `bg2.encounter.after_loader` |
+| `bg2.encounter.drawn` | `map`, `set` (rw), `roll` | a battle on a map is drawn, and `set` is the set of enemies | the same name |
+| `bg2.battle.enemies_chosen` | `map`, `set`, `count` (rw) | who is in the battle and where they stand is known, and nobody is built yet | the same name |
+| `bg2.battle.loaded` | `map`, `set`, `enemies` | everyone in the battle has their values | `bg2.battle.after_setup` |
+| `bg2.battle.award` | `ex` (rw), `money` (rw) | a battle is over, and nothing is given yet | `bg2.battle.before_award` |
+| `bg2.shop.loaded` | `kind`, `place` | a shop's stock is written | `bg2.shop.after_loader` |
+| `bg2.fusion.loaded` | `crystal` | what each item becomes with the chosen crystal is written | `bg2.fusion.after_loader` |
+
+One point has no event: `bg2.item.before_description`, where an item's two lines are about to be shown ("A new item").
+
+**Where to change the start of a game:**
+
+- **A parameter, a worn item, the money, a key item of a first new game:** at `bg2.start.written`. The game works everything else
+  out from them afterwards.
+- **A gift, a story flag:** at `bg2.game.started`. It comes in a play after the ending too, for which the game clears the story and
+  keeps levels, equipment, bags and money. So a gift given here is given again there.
+
+**A battle of your own:** `battle_formation_enemies`, `battle_formation_x` and `battle_formation_y` hold the enemies' ids, columns
+and rows at `bg2.battle.enemies_chosen`. Write them, and `count`. There is room for 13 enemies on 5 × 5 cells. Columns go from 1
+at the left to 5, and rows from 1 to 5, next to the party. A 0 lets the game pick a free one.
+[example.bg2-map-battle](../../../oms/examples/mods/example.bg2-map-battle/) puts a second enemy into the first map's battle.
+
+**The helpers** change the game through its own scripts:
+
+```lua
+local game = require("bg2-base")
+game.give_item(100, 3)     -- three 治癒の水・小; returns how many found room
+game.recalculate(0)        -- セリカ's values, after a change to a parameter or to what is worn
+```
+
+- `give_item(item, count)` runs `ADDITEM`, which puts each in the bag of the first character with room, else in the common store,
+  up to 99. Key items (300 to 398) go to the party's own bag, 32 at most.
+- `recalculate(character)` runs `CALCBATP`, as the character pages do.
+
+All eleven were raised in a run of the port (the [bg2-base-events](../../../tools/drive/scenarios/port/bg2-base-events.steps)
+scenario, 2026-12-26), and the [bg2-map-battle](../../../tools/drive/scenarios/port/bg2-map-battle.steps) scenario changes a map
+and a battle. `ModLuaLinkTests` checks that each has its place in both revisions of the scripts, the loose files' and the
+archives'.
+
+## A test start
+
+The developers' own test starts are still in the title, behind entries that never run.
+[example.bg2-test-start](../../../oms/examples/mods/example.bg2-test-start/) turns Quit into one: all 16 characters are with
+the party, on the first map. So a mod can be tried without playing there. It works in the original too: exported, it starts the
+same map there, with the same picture to the pixel (2026-12-26).
+
+From the map, a right click opens the wheel of icons, whose bell at the upper right starts a battle. The driver's console can send
+the game on to a scene, with a mod in the stack that requires `bg2-base`. This is the general store of place 1:
+
+```lua
+local g = maid.names.g
+g.current_place_id, g.system_mode, g.current_scene_script_id, g.field_leave_request = 1, 1, 0x273, 1
+```
+
+The other two shops' scenes are `0x278` (arms) and `0x279` (fusion).
 
 ## Saves and settings
 
@@ -175,3 +301,10 @@ original mounts the catalog beside its own files. This install has no append cat
   prologue's first.
 - [example.bg2-new-scene](../../../oms/examples/mods/example.bg2-new-scene/): a scene of its own and a startup script that
   renames an item. The scene's second page shows the new name.
+- [example.bg2-new-item](../../../oms/examples/mods/example.bg2-new-item/): a new item in a shop and as a fusion's result, by a
+  data file, and its description by a fragment.
+- [example.bg2-event-log](../../../oms/examples/mods/example.bg2-event-log/): a Lua mod that logs every event of `bg2-base` with
+  its fields, and gives one 治癒の水・小 when a play begins.
+- [example.bg2-map-battle](../../../oms/examples/mods/example.bg2-map-battle/): a data file's part for one map, in which its
+  closed chests look open, and a second enemy in a battle there from Lua.
+- [example.bg2-test-start](../../../oms/examples/mods/example.bg2-test-start/): the test start above.

@@ -2,7 +2,7 @@ omp = 5
 id = "bg2-base"
 name = "戦女神2 base"
 version = "1.0.0"
-description = "Names the game's cells for Lua mods (the layout the engine builds a mod's game.g and game.table from) and carries the game's OMS toolchain (oms/)."
+description = "Names the game's cells for Lua mods (the layout the engine builds a mod's game.g and game.table from), gives helpers that change the game through its own scripts, and carries the game's OMS toolchain (oms/)."
 
 [game]
 profile = "bg2"
@@ -11,3 +11,36 @@ target = "extended"
 [lua]
 api = 1
 capabilities = ["vm"]
+# The game scripts the helpers in lua/init.lua call (spec §10); omp check walks each.
+calls = ["ADDITEM", "CALCBATP"]
+
+# The library tables.lua applies the record tables with (data patches spec §6.4); the engine ships it too.
+[[requires]]
+id = "ome-records"
+version = ">=1, <2"
+
+# Data files of the game's record tables (data patches spec §6): a mod that requires this base mod ships them under
+# data/, and tables.lua checks and applies each, by the record map lua/generated/tables.lua: the boot's tables at
+# bg2.data.layered, and the others each time the game has written them: a map's chip and object kinds (bg2.map.loaded),
+# a shop's stock (bg2.shop.loaded) and a crystal's fusions (bg2.fusion.loaded). The link checks each file against
+# shapes/tables.schema.json first, which base_mod_build.py generates from the same record map (spec §7).
+[[accepts]]
+kind = "bg2.tables"
+description = "Edits to the game's record tables: items, skills, elements, enemies and the world map's places, which the boot builds, and a map's chip and object kinds, a shop's stock and a crystal's fusions, which the game writes when it needs them."
+shape = "tables.schema.json"
+
+[[accepts.at]]
+event = "bg2.data.layered"
+handler = "tables.lua:apply_boot"
+
+[[accepts.at]]
+event = "bg2.map.loaded"
+handler = "tables.lua:apply_field"
+
+[[accepts.at]]
+event = "bg2.shop.loaded"
+handler = "tables.lua:apply_shop"
+
+[[accepts.at]]
+event = "bg2.fusion.loaded"
+handler = "tables.lua:apply_fusion"

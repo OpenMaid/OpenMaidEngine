@@ -1789,8 +1789,9 @@ public sealed class ModLuaLinkTests : IDisposable
 
     // ------------------------------------------------------------------------------- the later games: Arterial, Verita
 
-    /// <summary>A game whose install the tests below link against: its profile, its opcode table and its engine build.</summary>
-    private sealed record InstalledGame(string Id, OpcodeTable Table, EngineBuild Build);
+    /// <summary>A game whose install the tests below link against: its profile, its opcode table, its engine build and
+    /// its catalog file.</summary>
+    private sealed record InstalledGame(string Id, OpcodeTable Table, EngineBuild Build, string CatalogFile = "SYS4INI.BIN");
 
     private static readonly InstalledGame Arterial =
         new("arterial", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4438"), EngineBuilds.Age438D);
@@ -1800,16 +1801,19 @@ public sealed class ModLuaLinkTests : IDisposable
         new("bg0", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4415"), EngineBuilds.Age415D);
     private static readonly InstalledGame Koukaku =
         new("koukaku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4443"), EngineBuilds.Age443B);
+    private static readonly InstalledGame Bg2 =
+        new("bg2", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288"), EngineBuilds.Age337C, "SYS3INI.BIN");
 
     /// <summary>The game's install, the one docs/modding/games/&lt;game&gt;.md lists, with the script provider its
-    /// scripts' calls resolve through.</summary>
-    private (ModLinkBase Base, Sys4ScriptProvider Scripts) InstallBase(InstalledGame game)
+    /// scripts' calls resolve through. Without <paramref name="looseFiles"/> the archives serve every script, as on an
+    /// install that has no update's loose files.</summary>
+    private (ModLinkBase Base, Sys4ScriptProvider Scripts) InstallBase(InstalledGame game, bool looseFiles = true)
     {
         string gameRoot = Paths.GameInstall(game.Id);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        string sys4Ini = Path.Combine(gameRoot, game.CatalogFile);
         Assert.True(File.Exists(sys4Ini), $"{game.Id} install not found at {gameRoot}");
         var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
-        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        var store = new Sys4AssetStore(catalog, gameRoot, looseFiles ? [gameRoot] : []);
         ModLinkBase linkBase = ModLinkBase.ForInstall(game.Id, TestEngine.Of(game.Id), sys4Ini, catalog, store, game.Table, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped(game.Id)) with
         {
@@ -1819,14 +1823,15 @@ public sealed class ModLuaLinkTests : IDisposable
     }
 
     /// <summary>A mod of the game's that subscribes to <paramref name="events"/> with <paramref name="body"/> as the
-    /// handler, which has the base mod as <c>game</c>, and the shipped packages it requires.</summary>
-    private IReadOnlyList<ModPackage> Subscriber(InstalledGame game, string[] events, string body)
+    /// handler, which has the base mod as <c>game</c>, and the shipped packages it requires. <paramref name="writes"/>
+    /// names the cells it writes itself.</summary>
+    private IReadOnlyList<ModPackage> Subscriber(InstalledGame game, string[] events, string body, params string[] writes)
     {
         string hooks = $"[[requires]]\nid = \"{game.Id}-base\"\nversion = \">=1.0, <2\"\n"
                        + string.Concat(events.Select(name => $"[[hooks]]\nevent = \"{game.Id}.{name}\"\nhandler = \"hooks.lua:on_event\"\n"));
         ModPackage user = Mod($"{game.Id}-user", hooks,
                               Hooks($"local game = require(\"{game.Id}-base\")\nfunction on_event(e)\n{body}\nend\n"),
-                              lua: "api = 1", profile: game.Id);
+                              lua: $"api = 1\nwrites = [{string.Join(", ", writes.Select(name => $"\"{name}\""))}]", profile: game.Id);
         IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([user], new ModLinkReport());
         _opened.AddRange(shipped);
         return [user, .. shipped];
@@ -2099,6 +2104,212 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(1, session.Globals[0x88a3a + 101]);     // item_obtained_flags: the item is marked obtained
         Assert.Equal(1, session.Globals[0x470 + 1900 + 14]); // item_key_held_flags[14]
         Assert.Equal(0b110, session.Globals[0x8b226]);       // formation_learned_mask: formations 1 and 2
+    }
+
+    // ------------------------------------------------------------------------------------------------------ 戦女神2
+
+    [Theory]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IkusaMegami2sBaseModRaisesEachOfItsEventsAtEitherRevisionOfItsScripts(bool looseFiles)
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, whose loose scripts an
+        // update put there, and on the archives' own revisions, which an install without that update runs.
+        var (linkBase, _) = InstallBase(Bg2, looseFiles);
+        string[] events = ["data.layered", "start.written", "game.started", "map.loaded", "encounter.loaded", "encounter.drawn",
+                           "battle.enemies_chosen", "battle.loaded", "battle.award", "shop.loaded", "fusion.loaded"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Bg2, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([looseFiles ? 0x1fb : 0x1f8], Offsets(linked, "SYSTEM3"));
+        Assert.Equal([0x1a0], Offsets(linked, "INIT"));
+        Assert.Equal([looseFiles ? 0xd66 : 0xc45], Offsets(linked, "SC2990"));
+        Assert.Equal([0x30f], Offsets(linked, "FIELD"));
+        Assert.Equal([0x11cdf], Offsets(linked, "EEINIT"));
+        Assert.Equal([0x45], Offsets(linked, "SETENPTY"));
+        Assert.Equal([0x49a, 0x4a0], Offsets(linked, "BTL"));
+        Assert.Equal([0x0], Offsets(linked, "BTLRES"));
+        Assert.Equal([0xb47], Offsets(linked, "SHINIT"));
+        Assert.Equal([0x1720], Offsets(linked, "CIINIT"));
+
+        GameEvent award = linked.Lua.Stack.Event("bg2.battle.award")!;
+        Assert.Equal(["ex", "money"], award.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldLocation.Global(CellKind.Integer, 0x733a0, "battle_ex_won"), award.Field("ex")!.Location);
+        Assert.Equal(["map", "set", "roll"], linked.Lua.Stack.Event("bg2.encounter.drawn")!.Fields.Select(field => field.Name));
+        Assert.Equal(["kind", "place"], linked.Lua.Stack.Event("bg2.shop.loaded")!.Fields.Select(field => field.Name));
+    }
+
+    /// <summary>Runs one of 戦女神2's scripts in <paramref name="session"/> with <paramref name="linked"/>'s Lua, up to
+    /// its end or <paramref name="maxSteps"/>, and returns its log's texts.</summary>
+    private string[] RunBg2(GameSession session, ModLinkResult linked, Sys4ScriptProvider scripts, string name, int maxSteps = 5_000_000)
+    {
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        session.RunScene(scripts.RequireByName(name), Bg2.Table, new HeadlessWaits(), new VmOptions(MaxSteps: maxSteps),
+                         provider: scripts, build: Bg2.Build, scripting: scripting);
+        Assert.True(!scripting.RecentLog.Any(line => line.Contains(" error ", StringComparison.Ordinal)),
+                    string.Join("\n", scripting.RecentLog));
+        return scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..]).ToArray();
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2sShopAndFusionPartsAreWrittenAfterTheirLoaders()
+    {
+        // The records are ones SHINIT and CIINIT write, so an edit holds only if it comes after them, and only for its
+        // own shop and crystal. The general store (kind 0) of place 1 has item 126 in its first row (SHINIT@0x45); crystal
+        // 211 makes 127 of item 126 (CIINIT@0x5b), and nothing of item 101.
+        var (linkBase, scripts) = InstallBase(Bg2);
+        ModPackage file = DataFile(Bg2, """
+            [shop.1.page.0]
+            items.7 = 188
+            [shop.1.row.0]
+            story_flag = 0
+            [shop.101.page.0]
+            items.0 = 189
+            [crystal.211.fusion.101]
+            result = 188
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Bg2, ["shop.loaded", "fusion.loaded"], """
+            if e.event == "bg2.shop.loaded" then
+                local items = game.table("shop_items")
+                maid.log.info("shop " .. e.kind .. " " .. e.place .. " sells " .. items[0][0] .. " " .. items[0][7] .. " " ..
+                              game.table("shop_item_story_flags")[0])
+            else
+                local results = game.table("fusion_results")
+                maid.log.info("crystal " .. e.crystal .. " makes " .. results[101] .. " " .. results[126])
+            end
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] Shop(int kind, int place)
+        {
+            session.Globals[0x863a1] = kind;                                            // shop_kind
+            session.Globals[0x1f507] = place;                                           // current_place_id
+            return RunBg2(session, linked, scripts, "SHINIT.BIN");
+        }
+        string[] Crystal(int id)
+        {
+            session.Globals[0x87297] = id;                                              // fusion_crystal_id
+            return RunBg2(session, linked, scripts, "CIINIT.BIN");
+        }
+        Assert.Contains("shop 0 1 sells 126 188 0", Shop(0, 1));
+        Assert.Contains($"shop 0 8 sells 127 {0x96} {0xb79}", Shop(0, 8));                   // SHINIT's own
+        Assert.Contains(Shop(1, 1), text => text.StartsWith("shop 1 1 sells 189 ", StringComparison.Ordinal));
+        Assert.Contains("crystal 211 makes 188 127", Crystal(211));
+        Assert.Contains("crystal 210 makes 0 0", Crystal(210));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2sBootAndMapPartsAreWrittenAfterTheTablesAndTheMapsScript()
+    {
+        // SYSTEM3 runs the five table scripts and stops in the title at the step budget. FIELD then runs the script of
+        // the map FINIT names, map 0, whose kinds of chip and object the file's part edits, and not map 1's.
+        var (linkBase, scripts) = InstallBase(Bg2);
+        ModPackage file = DataFile(Bg2, """
+            [item.100]
+            name = "[MOD] water"
+            heal_hp = 1
+            [field.0.chip.1]
+            flags = 77
+            [field.0.object.1]
+            next_kind = 78
+            [field.1.chip.2]
+            flags = 79
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Bg2, ["data.layered", "start.written", "map.loaded"], """
+            if e.event == "bg2.map.loaded" then
+                local flags = game.table("chip_flags")
+                maid.log.info("map " .. e.map .. " has " .. flags[1] .. " " .. tostring(flags[2] == 79) .. " " ..
+                              game.table("map_object_next_kinds")[1])
+            else
+                maid.log.info(e.event .. " " .. game.table("item_names")[100] .. " " .. game.table("item_heal_hp")[100])
+            end
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunBg2(session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["bg2.data.layered [MOD] water 1", "bg2.start.written [MOD] water 1"],
+                     boot.Where(text => text.StartsWith("bg2.", StringComparison.Ordinal)));
+        Assert.Equal(0x2b, session.Globals[0xeba]);                                     // map_script_id, by FINIT
+        Assert.Contains("map 0 has 77 false 78", RunBg2(session, linked, scripts, "FIELD.BIN", 2_000_000));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2sHelpersRunTheGamesScriptsAndPutTheirCellsBack()
+    {
+        // At a new game's start セリカ is alone with the party and has the three things he wears in his bag of 32. Forty of
+        // item 100 fill it and leave 11 for the common store, which holds 99: of the next 99 it takes 88. The party's own
+        // bag starts with four key items; the 29th more finds no room, which the game does not check. A parameter counts
+        // in the values worked out from it once CALCBATP has run.
+        var (linkBase, scripts) = InstallBase(Bg2);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Bg2, ["shop.loaded"], """
+            game.g.item_arg_id, game.g.character_arg_id = 7, 8
+            local bags, held = game.table("character_bag_counts"), game.table("item_counts")
+            local first, bag, stored = game.give_item(100, 40), bags[0], held[100]
+            local second = game.give_item(100, 99)
+            maid.log.info("items " .. first .. " " .. bag .. " " .. stored .. " " .. second .. " " .. held[100])
+            maid.log.info("key " .. game.give_item(305, 40) .. " " .. game.give_item(305) .. " " .. game.g.team_item_count)
+            local parameters, attacks = game.table("character_parameters"), game.table("character_attacks")
+            local before = attacks[0]
+            parameters[0][0] = parameters[0][0] + 100
+            game.recalculate(0)
+            maid.log.info("attack " .. (attacks[0] - before))
+            maid.log.info("cells " .. game.g.item_arg_id .. " " .. game.g.character_arg_id)
+            """, "item_arg_id", "character_arg_id", "character_parameters"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunBg2(session, linked, scripts, "SYSTEM3.BIN");                                // the tables and the start values
+        string[] log = RunBg2(session, linked, scripts, "SHINIT.BIN");
+        Assert.Contains("items 40 32 11 88 99", log);
+        Assert.Contains("key 28 0 32", log);
+        Assert.Contains("attack 5000", log);                                            // half of 100, in hundredths
+        Assert.Contains("cells 7 8", log);
+        Assert.Equal(1, session.Globals[0x27269 + 100]);                                // item_found_flags
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2sExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The four base mod examples on the install, their fragments of ITMES and TITLE included. The new item has its
+        // record at the boot, the general store of place 1 sells it, and crystal 211 makes it of item 101; the event log
+        // has a line for each event. tools/drive/scenarios/port/bg2-base-events.steps and bg2-map-battle.steps play them.
+        var (linkBase, scripts) = InstallBase(Bg2);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.bg2-test-start", "example.bg2-new-item", "example.bg2-map-battle", "example.bg2-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunBg2(session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["bg2.data.layered", "bg2.start.written"], boot.Where(text => text.StartsWith("bg2.", StringComparison.Ordinal)));
+        Assert.Equal("治癒の水・極上", session.GlobalStrings[LayoutAddress(Bg2, "item_names") + 188]);
+        session.Globals[LayoutAddress(Bg2, "shop_kind")] = 0;
+        session.Globals[LayoutAddress(Bg2, "current_place_id")] = 1;
+        Assert.Contains("bg2.shop.loaded kind=0 place=1", RunBg2(session, linked, scripts, "SHINIT.BIN"));
+        Assert.Equal(188, session.Globals[LayoutAddress(Bg2, "shop_items") + 7]);
+        session.Globals[LayoutAddress(Bg2, "fusion_crystal_id")] = 211;
+        Assert.Contains("bg2.fusion.loaded crystal=211", RunBg2(session, linked, scripts, "CIINIT.BIN"));
+        Assert.Equal(188, session.Globals[LayoutAddress(Bg2, "fusion_results") + 101]);
+        Assert.Contains("bg2.map.loaded map=0", RunBg2(session, linked, scripts, "FIELD.BIN", 2_000_000));
+        Assert.Equal(64, session.Globals[LayoutAddress(Bg2, "map_object_source_x") + 1]);
     }
 
     // ------------------------------------------------------------------------------------------------------ 魔導巧殻

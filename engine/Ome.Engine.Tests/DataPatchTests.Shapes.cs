@@ -392,6 +392,20 @@ public sealed partial class DataPatchTests
         };
     }
 
+    /// <summary>A copy of an unpacked package without its fragments, which fit an installed script and none here.</summary>
+    private string WithoutPatches(string folder)
+    {
+        string copy = Path.Combine(_root, Path.GetFileName(folder));
+        foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+        {
+            string path = Path.GetRelativePath(folder, file);
+            if (path.Split(Path.DirectorySeparatorChar)[0] == "patches") continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(copy, path))!);
+            File.Copy(file, Path.Combine(copy, path));
+        }
+        return copy;
+    }
+
     private string Contributor(string profile, string text, string id = "example.shape")
     {
         string folder = Path.Combine(_root, id);
@@ -554,6 +568,11 @@ public sealed partial class DataPatchTests
             ModPackage mod = ModPackage.Open(folder);
             _opened.Add(mod);
             if (mod.Layout.Data.Count == 0) continue;
+            if (mod.Layout.Patches.Count > 0)
+            {
+                mod = ModPackage.Open(WithoutPatches(folder));
+                _opened.Add(mod);
+            }
             string profile = mod.Manifest.Profile!;
             IReadOnlyList<ModPackage> required = ShippedPackages.Required([mod], new ModLinkReport());
             _opened.AddRange(required);
@@ -562,6 +581,6 @@ public sealed partial class DataPatchTests
             Assert.Equal(mod.Layout.Data.Count, result.Lua.Stack.ContributionList.Count(found => found.Mod == mod.Id));
             linked++;
         }
-        Assert.Equal(25, linked);
+        Assert.Equal(27, linked);
     }
 }

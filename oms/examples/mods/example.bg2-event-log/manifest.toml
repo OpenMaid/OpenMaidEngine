@@ -1,0 +1,60 @@
+omp = 3
+id = "example.bg2-event-log"
+name = "Event log (戦女神2)"
+version = "1.0.0"
+description = "Logs every event 戦女神2's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives the party one 治癒の水・小 (item 100) at the start of a play through the base mod's helper."
+
+[game]
+profile = "bg2"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "bg2-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "bg2.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.map.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.encounter.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.encounter.drawn"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.battle.enemies_chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.battle.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.battle.award"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.shop.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "bg2.fusion.loaded"
+handler = "event_log.lua:on_event"

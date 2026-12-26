@@ -1,0 +1,25 @@
+omp = 4
+id = "example.bg2-map-battle"
+name = "A map's part and a battle (戦女神2)"
+version = "1.0.0"
+description = "Changes the map 古神七魔神 北東部封鎖地２Ｆ: its closed chests look open, by a data file, and its first set of enemies is two ヘルハウンド in place of one, by a Lua handler."
+
+[game]
+profile = "bg2"
+target = "extended"
+
+[lua]
+api = 1
+writes = ["battle_formation_enemies", "battle_formation_x", "battle_formation_y"]
+
+[[requires]]
+id = "bg2-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "bg2.tables"
+file = "map.toml"
+
+[[hooks]]
+event = "bg2.battle.enemies_chosen"
+handler = "battle.lua:on_enemies"

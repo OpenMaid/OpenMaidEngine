@@ -411,7 +411,7 @@ public sealed class GameProfileSelectionTests
                      (bg2.SysGenerationId, bg2.EngineBuildId, bg2.EngineAbiId, bg2.NaturalBootScript));
         Assert.Equal(["SYS3288", "SYS3290"], bg2.ScriptRevisions);
         Assert.True(bg2.Matches(new GameCatalogIdentity("S3IC288", "戦女神2")));
-        Assert.Equal(("P3", "M1"), (bg2.Support.PlayId, bg2.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (bg2.Support.PlayId, bg2.Support.ModdingId));
         Assert.True(bg2.Support.IsPlayable);
         // The publisher's site has the box art of its 2002 edition and no banner for this game.
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv004.png", bg2.Launcher!.Cover!.Url.ToString());

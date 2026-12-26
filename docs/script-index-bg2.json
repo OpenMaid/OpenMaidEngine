@@ -508,6 +508,10 @@
         "window_side_buttons_shown": [1, 0, 0]
       },
       "unnamed": [297, 23, 29],
+      "patch_points": {
+        "bg2.battle.enemies_chosen": "0x49a",
+        "bg2.battle.after_setup": "0x4a0"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "fade-surface-in-from-black": 1,
@@ -613,6 +617,9 @@
         "skill_names": [0, 0, 5],
         "skill_rank_thresholds": [5, 0, 0],
         "story_flags": [0, 2, 0]
+      },
+      "patch_points": {
+        "bg2.battle.before_award": "0x0"
       },
       "waits": {
         "refresh-adv-skip-input-state": 1,
@@ -1543,6 +1550,9 @@
       "globals": {
         "fusion_crystal_id": [30, 0, 0],
         "fusion_results": [0, 1081, 1]
+      },
+      "patch_points": {
+        "bg2.fusion.after_loader": "0x1720"
       }
     },
     "CONFIG.BIN": {
@@ -2385,6 +2395,9 @@
         "encounter_chances": [0, 740, 1],
         "encounter_step_limits": [0, 960, 1],
         "map_id": [320, 0, 0]
+      },
+      "patch_points": {
+        "bg2.encounter.after_loader": "0x11cdf"
       }
     },
     "ELSEL.BIN": {
@@ -2729,6 +2742,9 @@
         "system_mode": [3, 2, 0]
       },
       "unnamed": [1, 2, 0],
+      "patch_points": {
+        "bg2.map.after_loader": "0x30f"
+      },
       "waits": {
         "crossfade-surfaces": 2,
         "fade-surface-in-from-black": 1,
@@ -3110,6 +3126,9 @@
         "system_mode": [0, 1, 0],
         "team_item_count": [0, 1, 0],
         "team_items": [0, 4, 0]
+      },
+      "patch_points": {
+        "bg2.start.written": "0x1a0"
       }
     },
     "INIT2.BIN": {
@@ -3200,6 +3219,9 @@
       "instructions": 6266,
       "globals": {
         "preview_item_id": [1020, 0, 0]
+      },
+      "patch_points": {
+        "bg2.item.before_description": "0x0"
       },
       "waits": {
         "display-furigana": 20,
@@ -27310,6 +27332,9 @@
         "window_side_buttons_shown": [2, 0, 0]
       },
       "unnamed": [32, 65, 0],
+      "patch_points": {
+        "bg2.game.started": "0xd66"
+      },
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 27,
@@ -27712,6 +27737,9 @@
         "scene_keep_voice": [1, 1, 0]
       },
       "unnamed": [1, 0, 0],
+      "patch_points": {
+        "bg2.encounter.drawn": "0x45"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }
@@ -27728,6 +27756,9 @@
         "shop_item_story_flags": [0, 128, 1],
         "shop_items": [0, 384, 1],
         "shop_kind": [3, 0, 0]
+      },
+      "patch_points": {
+        "bg2.shop.after_loader": "0xb47"
       }
     },
     "SHOP.BIN": {

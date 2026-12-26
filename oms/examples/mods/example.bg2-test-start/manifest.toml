@@ -1,0 +1,9 @@
+omp = 1
+id = "example.bg2-test-start"
+name = "戦女神2 test start"
+version = "1.0.0"
+description = "Turns the title's Quit into a test start: all 16 characters with the party, on the map a field starts on. For trying a mod without playing there."
+
+[game]
+profile = "bg2"
+target = "native"

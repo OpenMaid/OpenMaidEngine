@@ -487,7 +487,7 @@ address = "0x235"
 name = "story_flags"
 category = "story-flag"
 type = "int[3000]"
-usage = "The story's flags, one cell each. SC2990 clears all of them for a new game (@0xbcf); a scene sets its own once and the hubs read them to offer the next one. Set by SC0000@0x20fc, SC0110@0xf84, SC1370@0x134c, SC0550@0xa27f and 70 more scripts; indexed by SC0000@0x964, SC1370@0x9e8, SC2180@0x11577, SC0120@0x9ac and 16 more scripts."
+usage = "The story's flags, one cell each. SC2990 clears all of them for a play after the ending (@0xbcf); a scene sets its own once and the hubs read them to offer the next one. Set by SC0000@0x20fc, SC0110@0xf84, SC1370@0x134c, SC0550@0xa27f and 70 more scripts; indexed by SC0000@0x964, SC1370@0x9e8, SC2180@0x11577, SC0120@0x9ac and 16 more scripts."
 source = "investigation"
 confidence = "high"
 
@@ -2462,7 +2462,7 @@ address = "0x26747"
 name = "demon_formation_x"
 category = "data-table"
 type = "int[5][25]"
-usage = "The columns of demon_formation_enemies. Set by EEINIT@0x2a; indexed by ELSEL@0x360a."
+usage = "The columns of demon_formation_enemies, as battle_formation_x has them. Set by EEINIT@0x2a; indexed by ELSEL@0x360a."
 source = "investigation"
 confidence = "high"
 
@@ -2471,7 +2471,7 @@ address = "0x267c4"
 name = "demon_formation_y"
 category = "data-table"
 type = "int[5][25]"
-usage = "The rows of demon_formation_enemies. Set by EEINIT@0x2f; indexed by ELSEL@0x3621."
+usage = "The rows of demon_formation_enemies, as battle_formation_y has them. Set by EEINIT@0x2f; indexed by ELSEL@0x3621."
 source = "investigation"
 confidence = "high"
 
@@ -2528,7 +2528,7 @@ address = "0x733af"
 name = "battle_formation_x"
 category = "data-table"
 type = "int[13]"
-usage = "Their columns, 0 to 4. Set by ELSEL@0x21; indexed by ELSEL@0x3615, SETENPOS@0xd2."
+usage = "Their columns: 1 to 5 from the left; 0 any free one; 6 one of the two left ones and 7 one of the three right ones, which SETENPOS knows with a row of 1 to 5 and no set uses. Of a large enemy it is the leftmost. Set by ELSEL@0x21; indexed by ELSEL@0x3615, SETENPOS@0xd2."
 source = "investigation"
 confidence = "high"
 
@@ -2537,7 +2537,7 @@ address = "0x733bc"
 name = "battle_formation_y"
 category = "data-table"
 type = "int[13]"
-usage = "Their rows, 0 to 4. Set by ELSEL@0x26; indexed by ELSEL@0x362c, SETENPOS@0xde."
+usage = "Their rows: 1 to 5, of which 5 is the nearest to the party; 0 any free one. Of a large enemy it is the farthest. Set by ELSEL@0x26; indexed by ELSEL@0x362c, SETENPOS@0xde."
 source = "investigation"
 confidence = "high"
 
@@ -3285,7 +3285,7 @@ address = "0x1f4bc"
 name = "field_facing"
 category = "index-pointer"
 type = "int"
-usage = "The way the party faces. Set by FIELD@0x15b7, SC0450@0xbbf, SC0550@0xd8a, SC0570@0xad1 and 27 more scripts; read by MPEV514@0x765, MPEV053@0x1ff, FIELD@0x11cc, MPEV052@0x14b and 32 more scripts."
+usage = "The way the party faces, and goes: 0 y + 1 (right and down), 1 x - 1 (left and down), 2 y - 1 (left and up), 3 x + 1 (right and up). Set by FIELD@0x15b7, SC0450@0xbbf, SC0550@0xd8a, SC0570@0xad1 and 27 more scripts; read by MPEV514@0x765, MPEV053@0x1ff, FIELD@0x11cc, MPEV052@0x14b and 32 more scripts."
 values = { "0" = "Down (y + 1)", "1" = "Left (x - 1)", "2" = "Up (y - 1)", "3" = "Right (x + 1)" }
 source = "investigation"
 confidence = "high"
@@ -4297,6 +4297,39 @@ next_kind = "map_object_next_kinds"
 frame_time = "map_object_frame_times"
 
 [[table]]
+name = "shop_page"
+records = 3
+built_by = "shop"
+usage = "The three pages of the shop in play, 0 to 2, each of eight item ids, 0 for an empty row. SHINIT writes them each time a shop opens, by shop_kind and current_place_id."
+
+[table.fields]
+items = "shop_items"
+
+[table.refs]
+items = { table = "item", zero = true }
+
+[[table]]
+name = "shop_row"
+records = 8
+built_by = "shop"
+usage = "The eight rows of the shop in play's third page, 0 to 7: the number of the story flag that must be 1 for the row's item to be on sale, or 0 for a row that always is. The first two pages need no flag."
+
+[table.fields]
+story_flag = "shop_item_story_flags"
+
+[[table]]
+name = "fusion"
+records = 3000
+built_by = "fusion"
+usage = "What an item becomes with the crystal in play, keyed by item id: CIINIT writes it each time the player has chosen a crystal in SHOPI."
+
+[table.fields]
+result = "fusion_results"
+
+[table.refs]
+result = { table = "item", zero = true }
+
+[[table]]
 name = "battle_slot"
 records = 20
 built_by = "battle"
@@ -4340,3 +4373,34 @@ condition_from_equipment = "battle_condition_from_equipment"
 condition_recoveries = "battle_condition_recoveries"
 condition_ticks = "battle_condition_ticks"
 condition_strengths = "battle_condition_strengths"
+
+# ---- Scopes ----
+
+[[scope]]
+name = "field"
+first = 0
+last = 199
+usage = "A map, by map_id. Its own script (MP...) writes these tables each time FIELD opens it, on a load of a save made on it too."
+
+[scope.tables]
+chip = "chip"
+object = "map_object"
+
+[[scope]]
+name = "shop"
+first = 1
+last = 239
+usage = "A shop, by 100 x shop_kind + current_place_id: 1 to 39 are the general stores by place, 101 to 139 the armories, 201 to 239 the shops with fusion. SHINIT clears these tables and fills them for the shop each time it opens; the game has 16."
+
+[scope.tables]
+page = "shop_page"
+row = "shop_row"
+
+[[scope]]
+name = "crystal"
+first = 210
+last = 239
+usage = "A crystal of the fusion, by its item id (fusion_crystal_id). CIINIT clears this table and fills it for the crystal each time the player has chosen one in SHOPI."
+
+[scope.tables]
+fusion = "fusion"

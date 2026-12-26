@@ -31,12 +31,17 @@ here rests on that likeness: each reading comes from this game's own scripts. �
 Unlike the SYS4 games, `SYSTEM3` calls the tables itself; `INIT2` is a table of its own and calls none. There is no
 `SCINIT`: a scene is named by its script id.
 
-**A new game** is `SC2990` (`TITLE@0x241`). It clears the story flags, what the maps remember, the places, the bags and
-the character flags (`@0xbcf`..`0xc49`), gives セリカ alone to the party, runs `CALCBATP` for all 16 characters and fills
-their HP, MP and TP. After the ending the game comes back here with `game_cleared` set (`SC0730@0xa189`). It then offers
-to save, and asks two questions for the next play: whether the maps have encounters (`encounters_off`), and how strong
-the enemies are (`enemy_strength_level`, 1 to 5 times). What it does not clear stays from the play before: levels,
-equipment, items and money.
+**A new game** is `SC2990` (`TITLE@0x241`). The first one clears nothing: `SC2990@0x857` goes straight to the prologue
+(`@0xd66`). Its values are those `FINIT`, `CHINIT` and `INIT` wrote before the title. `INIT` gives セリカ alone to the party,
+3,000 in money and the key items 300, 301, 321 and 322, puts what each character wears into its bag (`INIT@0x1a0`..`0x251`),
+runs `CALCBATP` for all 16 and fills their HP, MP and TP (`@0x254`..`0x2af`).
+
+**A play after the ending** comes back to `SC2990` with `game_cleared` set (`SC0730@0xa189`). It asks whether to save. A player
+who does is asked two questions for the next play: whether the maps have encounters (`encounters_off`), and how strong the
+enemies are (`enemy_strength_level`, 1 to 5 times). Then it clears the story flags, what the maps remember, the places, the
+rites, the party's key items and the character flags (`SC2990@0xbcf`..`0xc85`), gives セリカ alone to the party and the four key
+items back, runs `CALCBATP` for all 16, and opens the save page (`@0xd07`). What it does not clear stays from the play before:
+levels, equipment, bags, the store, affection and money.
 
 ## Where the data is
 
@@ -50,7 +55,7 @@ equipment, items and money.
 | `FINIT` | before the title | where a field starts |
 | `CHINIT` | before the title | the characters' start: parameters, equipment, skill ranks, limits |
 | `INIT` | before the title | the rest of a new game's start: bags, money, affection, and the worked-out values |
-| `DBINIT` | the title's test entry | the developers' own start, with all characters; the player cannot reach it |
+| `DBINIT` | the title's test entry | the developers' own start, with all characters; the player cannot reach it, but `example.bg2-test-start` can ([the modding guide](modding/games/bg2.md), "A test start") |
 | `EEINIT` | `FIELD`, `SETENPTY` | the encounters of the map in play |
 | `ELSEL` | `BTL` | the enemies of the set drawn, and where they stand |
 | `MLINIT` | character pages, `BTLRES` | how much experience each rank of a skill takes, for one character and skill |
@@ -171,8 +176,9 @@ their sum / 20 + 1 (`CALCBATP@0x85`). Each parameter has a price factor and a li
 
     limit = level × 10 / level_divisor + sum × 10 / sum_divisor + base      (at most 999; CHMODE1@0x1287)
 
-`CALCBATP` works everything else out from the parameters (`str` 筋力, `vit` 体力, `agi` 敏捷性, `dex` 器用度, `int` 知性, `spi`
-精神力, `cha` 魅力), then adds the four things worn:
+`CALCBATP` runs before the title, on the character pages, in the shops and on the save page, and not on a load or in the field.
+It works everything else out from the parameters (`str` 筋力, `vit` 体力, `agi` 敏捷性, `dex` 器用度, `int` 知性, `spi`
+精神力, `cha` 魅力), then adds the four things worn, with their conditions (`item_equip_conditions`):
 
 | Value | From the parameters |
 |---|---|
@@ -265,7 +271,9 @@ more with condition 34. Skills gain experience, and what the enemies dropped goe
 1. `FIELD` counts steps since the last battle. Beside each of six limits (`encounter_step_limits`) stands a chance;
    the first limit not yet passed counts, and a roll of 100 at or under its chance starts a battle (`FIELD@0x1081`).
 2. `EEINIT` turns the same roll, plus `control` where that is above 0, into one of the map's sets (`battle_set_id`).
-3. `ELSEL` writes the set's enemies with their columns and rows, by map and set.
+3. `ELSEL` writes the set's enemies with their columns and rows, by map and set: 1 to 5, or 0 for one that `SETENPOS` picks
+   among the free ones. Row 5 is next to the party. A large enemy covers `enemy_sizes` × `enemy_sizes` cells from there. Those
+   with a cell of their own go first, then those with a row, those with a column, and the rest, the large ones first.
 
 An event sets `battle_set_id` itself. Set 0 is a meeting with one of the four demons (281 ラテンニール, 282 ディスペルンネ, 283
 ハーマール, 284 アグニッツァ), who come one after another (`demons_beaten`); `MAJINSUB` asks first whether to fight.
@@ -288,8 +296,8 @@ An event sets `battle_set_id` itself. Set 0 is a meeting with one of the four de
 | `map_object_*` | up to 100 object kinds: the piece, how high it stands, its next frame |
 | `chip_battle_backgrounds` | the battle's background by the chip underfoot |
 
-The map is drawn at an angle; `x` grows to the right and down, `y` to the left and down. The outer five cells are never
-walked.
+The map is drawn at an angle: `x` grows to the right and up, `y` to the right and down (`DRAWMAP`). Every array of cells is
+`[y][x]`. The outer five cells are never walked.
 
 **Events.** `map_event_flags` says what starts one: stepping on its cell (2), the talk key on it (4) or in front of it (16),
 or walking against it (8), as with doors and chests. 1 marks it as done afterwards, and an object kind with flag 1 is
@@ -354,8 +362,15 @@ story flags allow it. `SELMOVE` then offers those that are 1, and the town calls
 next event, or a place such as a shop. When the first place (0) is offered, `SELMOVE` asks nothing and it runs at once; that
 is how a scene plays by itself. So the town and its events are one script, and what it offers is code, not a table.
 
-**Shops** go by `current_place_id`. `SHINIT` fills three pages of eight items for the kind (`shop_kind`: 0 goods in `SC0140`, 1
-arms in `SC0210`, 2 fusion in `SC0280`). A row of the third page can wait for a story flag (`shop_item_story_flags`).
+**Shops** go by `current_place_id`. `SHINIT` fills three pages of eight items for the kind (`shop_kind`). All 24 rows of each
+are taken. A row of the third page can wait for a story flag (`shop_item_story_flags`). There are 16:
+
+| Kind | Scene | Places |
+|---|---|---|
+| 0, goods | `SC0140` | 1 王都プレイア, 8 セーリオの街, 13 王都ファラクライナ, 16 帝都インヴィティア, 21 王都ランヴァーナ, 32 ソダの村 |
+| 1, arms | `SC0210` | 1 王都プレイア, 7 ルスカの街, 8 セーリオの街, 9 レンストの街, 13 王都ファラクライナ, 16 帝都インヴィティア, 19 ミルフェの街 |
+| 2, fusion | `SC0280` | 1 王都プレイア, 16 帝都インヴィティア, 28 キートの村 |
+
 `SHOPT` buys what the player sells at `item_sell_prices`. `DETOXIFY` lifts the curses of a character: the thing worn is
 lost, and its condition with it, for 100 × the condition's level × the character's. `SHOPI` fuses: `CIINIT` says what
 each item becomes with the chosen crystal.

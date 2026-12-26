@@ -1,0 +1,17 @@
+omp = 4
+id = "example.bg2-new-item"
+name = "A new item (戦女神2)"
+version = "1.0.0"
+description = "Adds an item, 治癒の水・極上 (item 188), which heals 3,000 HP: its record, a place in the first town's general store, a fusion that makes it, and the two lines that describe it."
+
+[game]
+profile = "bg2"
+target = "extended"
+
+[[requires]]
+id = "bg2-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "bg2.tables"
+file = "item.toml"

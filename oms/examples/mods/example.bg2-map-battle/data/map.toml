@@ -1,0 +1,4 @@
+# The part of map 0 (古神七魔神 北東部封鎖地２Ｆ), written each time the map is opened, after its own script. Object kind 1 is a
+# closed chest and kind 2 the same chest open. Here the closed ones are drawn as open ones; they still hold what they held.
+[field.0.object.1]
+source_x = 64                           # 0

@@ -28,7 +28,7 @@ source = "docs/bg2-data-tables.md (Where the data is)"
 
 [[script]]
 name = "SC2990"
-summary = "The new game: it clears the story, the maps' memory and the bags, gives the party its start and plays the prologue. After the ending it asks first how hard the next play is."
+summary = "The new game: it plays the prologue. After the ending it first asks whether to save and how hard the next play is, and clears the story, the maps' memory, the key items and the party."
 source = "docs/bg2-data-tables.md (The start; Story)"
 
 # ------------------------------------------------------------------------------------------------- the tables

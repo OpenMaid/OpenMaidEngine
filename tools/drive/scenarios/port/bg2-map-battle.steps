@@ -1,0 +1,30 @@
+# Port only (scenarios/port/): 戦女神2's data file part for one map, and a battle a Lua mod changes, both of
+# example.bg2-map-battle. example.bg2-test-start turns the title's Quit into a start on the field's first map, whose
+# closed chests (object kind 1) the data file draws as open ones; the battle from the wheel of icons is the map's first
+# set, one ヘルハウンド, which the mod's handler of bg2.battle.enemies_chosen makes two.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game bg2 port start --mod oms/examples/mods/example.bg2-test-start --mod oms/examples/mods/example.bg2-map-battle
+#   py -3.11 -X utf8 tools/drive.py --game bg2 port run tools/drive/scenarios/port/bg2-map-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game bg2 port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+move title.quit                             # an entry takes a click once the cursor has chosen it
+wait 0.4
+click title.quit
+wait-state top=FIELD@0x827 timeout=60       # the map, waiting for the player
+settle timeout=20
+lua local x, map = maid.names.table("map_object_source_x"), maid.names.g.map_id assert(map == 0 and x[1] == 64 and x[2] == 64, map .. " " .. x[1] .. " " .. x[2]) return x[1]
+shot bg2-map-battle-map
+rclick adv.next
+wait-state script=MENU timeout=20
+settle timeout=20
+move 549 100
+wait 0.4
+click 549 100
+wait-state script=BTLMENU timeout=60
+settle timeout=20
+# The slots count columns and rows from 0, the formation from 1.
+lua local t = maid.names.table local id, x, y = t("battle_unit_ids"), t("battle_x"), t("battle_y") local s = table.concat({maid.names.g.battle_set_id, maid.names.g.battle_enemy_count, id[7], x[7], y[7], id[8], x[8], y[8]}, " ") assert(s == "1 2 140 1 4 140 3 4", s) return s
+shot bg2-map-battle-battle

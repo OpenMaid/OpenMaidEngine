@@ -1,0 +1,15 @@
+oms 1
+// 戦女神2's title has the developers' own test starts behind entries that end first: after Option's return (TITLE@0x2f6)
+// one that runs DBINIT, which puts all 16 characters with the party, and asks for a scene's file; after Quit's exit
+// request (0x33b) one that asks for a map's file and starts the field on it. No run reaches either. Here Quit no longer
+// ends the game: it runs DBINIT and goes on into the second, without its file dialog (op 0x140, which only the
+// original has), so the field starts on the map FINIT names (map_script_id) at the place it gives.
+patch "TITLE.BIN" fingerprint "sha256:01db6f5e689b91b32a6d0e167670e158969f2429b13c3c709780ce45dc0a2dc0"
+use bg2.scripts
+
+replace site 0x33b {            // throw_exit_request()
+    run DBINIT
+}
+replace site 0x341 { }          // map_script_id = load_shared_profile_int(), the file picked the last time
+replace site 0x344 { }          // the dialog
+replace site 0x34d { }          // store_shared_profile_int(map_script_id)

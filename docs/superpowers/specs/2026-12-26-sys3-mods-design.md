@@ -1,6 +1,6 @@
 # Mods for SYS3 games — design
 
-**Status: accepted by the user 2026-12-26. Milestones 0 to 2 are built (§14). The user asked for milestones 1 to 3 in one go the
+**Status: accepted by the user 2026-12-26. Milestones 0 to 3 are built (§14). The user asked for milestones 1 to 3 in one go the
 same day; 4 and 5 start at their word.**
 Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
 decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
@@ -422,3 +422,28 @@ alike at both levels; the patch probe gives every script back. `omp check` links
 3.37C, exported, and in the port: the same positions, and shots that differ only in the turning mark, with a save made inside
 the mod's scene and its load. The scene's page shows the name the startup script wrote, so native mounts the exported catalog
 and `SYSTEM3` runs its script. An English package drew the prologue's first pages in the port.
+
+**Milestone 3 (2026-12-26): 戦女神2 at M3.**
+
+- **A correction of §9.** `SC2990` clears the bags and flags only for a play after the ending. A first new game jumps over all of
+  it (`SC2990@0x857`), so a mod's code at `0xc49` would not run there. The event for a play's start, `bg2.game.started`, is
+  where both meet (`SC2990@0xd66`). The event before the title, `bg2.start.written`, is not wiped for a first new game: its
+  values come from there. It lies in `INIT` before the game works anything out from them (`INIT@0x1a0`).
+- **Eleven events** at eleven of twelve points: three for the boot and a play's start, three for a map and its encounters, three
+  for a battle, and one each for a shop and the fusion. The twelfth point, `bg2.item.before_description`, is for a new item's two
+  lines, which the game keeps as code.
+- **`bg2.tables`** takes seven of the ten tables, `place.state` aside, and three new ones (`shop_page`, `shop_row`, `fusion`). It has
+  three scopes: `field` by map, `shop` by 100 × kind + place, `crystal` by the crystal's item id. A scope is one number, so
+  a shop, which is a kind at a place, needed the sum. The other tables are saved (`character`, `map`) or built for each battle
+  (`battle_slot`).
+- **Two helpers,** `give_item` and `recalculate`. The second is there because the game works a character's values out on its
+  pages and in its shops only, and saves them.
+- **Not foreseen: the developers' test start.** The title still has it behind entries that never run. An example mod opens it, in
+  the original too, so a battle and the shops can be reached without playing to them.
+
+*Checked:* `ModLuaLinkTests` binds all eleven events on the installed scripts, the loose files' revisions and the archives', and
+runs the boot, a map, a shop and the fusion with a data file's parts, both helpers, and the examples. The
+scenario `bg2-base-events.steps` runs three examples in the port through a new game, a battle won, a save on the map and its
+load, a purchase and a fusion, and `bg2-map-battle.steps` a fourth, with a map's part and a battle whose enemies it chose. A play after the ending was started in the port from the console, with the save it offers
+and that save's load. The test start was exported and ran in the original: the same map, the same picture to the pixel.
+No difference from the original was added.

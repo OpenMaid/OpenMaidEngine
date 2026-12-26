@@ -1,0 +1,36 @@
+# The shops of a town, whose tables are built when one opens (Lua scripting spec §9.2). Hand-written: each event names
+# its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "bg2.shop.loaded"
+point = "bg2.shop.after_loader"
+description = """
+A shop's loader has run (SHINIT): shop_page holds what the shop in play sells, three pages of eight item ids, and \
+shop_row the story flag each row of the third page waits for. The shop has not shown them yet. A handler that \
+rewrites them changes what it sells. Raised each time the player goes to buy. The loader writes them afresh each \
+time, so a handler makes the same change each time. The data files of bg2.tables write their parts for the shop here, \
+under the id 100 x kind + place."""
+
+[[event.field]]
+name = "kind"
+at = "shop_kind"                # 0 a general store, 1 an armory, 2 a shop with fusion
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "current_place_id"
+type = "int"
+
+[[event]]
+name = "bg2.fusion.loaded"
+point = "bg2.fusion.after_loader"
+description = """
+The fusion's loader has run for the crystal the player chose (CIINIT): fusion holds the item each item becomes with \
+it, 0 where they do not go together, and the shop has not listed them yet. A handler that writes a result adds a \
+fusion. The loader writes them afresh for each crystal chosen, so a handler makes the same change each time. The data \
+files of bg2.tables write their parts for the crystal here."""
+
+[[event.field]]
+name = "crystal"
+at = "fusion_crystal_id"
+type = "int"
