@@ -4,7 +4,7 @@ using System.Linq;
 using Ome.Engine.Sys4;
 using Xunit;
 
-/// <summary>Generated S4AC append catalogs read back through the runtime parser and mount beside a real base catalog
+/// <summary>Generated append catalogs read back through the runtime parser and mount beside a real base catalog
 /// (spec §9.3: a native mod's new scripts).</summary>
 public class Sys4AppendCatalogWriterTests
 {
@@ -30,6 +30,17 @@ public class Sys4AppendCatalogWriterTests
         Assert.Equal(308, archive.Length);
     }
 
+    /// <summary>S3AC catalogs have the same layout; any other mark is no append catalog's.</summary>
+    [Fact]
+    public void TheMarkIsAnAppendMarkOfAKnownGeneration()
+    {
+        Assert.Equal("S3AC288", Sys4AssetCatalog.Parse(
+            Sys4AppendCatalogWriter.Write("S3AC288 ", "戦女神2", 1, "APPEND01.ALF", Files).Catalog).Magic.TrimEnd());
+        foreach (string magic in new[] { "S3IC288 ", "S5AC100 ", "S3AC288" })
+            Assert.Contains("starting with S4AC or S3AC", Assert.Throws<ArgumentException>(
+                () => Sys4AppendCatalogWriter.Write(magic, "t", 1, "APPEND01.ALF", Files)).Message);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(0x80)]
@@ -52,7 +63,7 @@ public class Sys4AppendCatalogWriterTests
             System.IO.File.WriteAllBytes(Path.Combine(scratch, "APPEND02.AAI"), catalogBytes);
             System.IO.File.WriteAllBytes(Path.Combine(scratch, "APPEND02.ALF"), archive);
 
-            Sys4AssetCatalog mounted = Sys4AssetCatalog.Load(Path.Combine(scratch, "SYS4INI.BIN"));
+            Sys4AssetCatalog mounted = Sys4AssetCatalog.Load(Path.Combine(scratch, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
             AssetEntry hello = Assert.IsType<AssetEntry>(mounted.ResolvePacked(0x02000001));
             Assert.Equal("$2$OMSHELLO.BIN", hello.Name);
             var store = new Sys4AssetStore(mounted, scratch, scratch);

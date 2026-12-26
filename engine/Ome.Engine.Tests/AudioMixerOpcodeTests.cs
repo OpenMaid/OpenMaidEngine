@@ -167,7 +167,7 @@ public class AudioMixerOpcodeTests
     [Trait("Category", "Workspace")]
     public void NativePersistencePathsComeFromIndependentSys4IniProfileValues()
     {
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         string localAppData = Path.Combine(Path.GetTempPath(), "native-appdata-root");
 
         Sys4PersistencePaths paths = Sys4PersistencePaths.ResolveNative(
@@ -185,7 +185,7 @@ public class AudioMixerOpcodeTests
     [Trait("Category", "Workspace")]
     public void ProfileOverrideRedirectsSaveAndSettingsAsOneNativeLayout()
     {
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         string profileRoot = Path.Combine(Path.GetTempPath(), "redirected-profile-root");
 
         Sys4PersistencePaths paths = Sys4PersistencePaths.ResolveProfileOverride(

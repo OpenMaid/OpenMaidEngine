@@ -975,12 +975,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       failed ("ADV skip/input-state refresh" there).
     - **Not compared:** the story past SC0110 as one play, and the two galleries and the scenes not to be shown, which alone
       use op `0x19d` and play a message's voice again from the history.
-  - **Append catalogs are not mounted.** AGE 3.37C mounts `*.AAI` files of the magic `S3AC` as SYS4 does (`engine-re.md`,
-    "AGE 3.37C"), and AGE 0.87D has no code for them. The port mounts none in either (`SysGeneration.Sys3.AppendMagic` is null).
-    bg2 ships none, so only a mod or 幻燐の姫将軍2 needs them. Done when the build says whether its engine mounts them and an
-    `S3AC` catalog's records are found by their ids.
   - **Next:** the mods (step 10), whose design the user accepted on 2026-12-26: `superpowers/specs/2026-12-26-sys3-mods-design.md`.
-    Milestone 0 is built, and 1 to 3 bring this game to M3. Playing the story to its ending is what P4 asks for beyond the
+    Milestones 0 and 1 are built, and 2 and 3 bring this game to M3. Playing the story to its ending is what P4 asks for beyond the
     list above.
 
   Done at P3 and M3, or where the user stops it.
@@ -1034,13 +1030,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     names and 7 record tables, and there are the script index and notes for 51 scripts
     (`vm-map/scripts-maidinbunny.toml`). The level stays unset, because M2 comes after M1 (below). Nothing is declared for the project's site:
     the names of items and places are pictures, and no table of the game holds a text.
-  - **Mods wait for milestones 4 and 5 of their design.** The assembler writes a header with three tables and this game's scripts have two, and AGE
-    0.87D mounts no append catalog, so a package has nothing to be linked into (the spec's §9). In the design, accepted
+  - **Mods wait for milestones 4 and 5 of their design.** The toolchain reads and writes this game's scripts, so a package can
+    change them. AGE 0.87D mounts no append catalog, so one that adds files is refused. In the design, accepted
     2026-12-26 (`superpowers/specs/2026-12-26-sys3-mods-design.md`), new files continue the game's list, and milestones 4
     and 5 bring this game to M3, after bg2.
-  - **The port mounts no SYS3 append catalog.** 幻燐の姫将軍2 (`games/pg2`, AGE 3.09H) ships `APPEND.AAI` with the magic
-    `S3AC309 `, in SYS4's layout, and `SysGeneration.Sys3.AppendMagic` is null. Done means the magic is the generation's,
-    whether appends are mounted is the engine build's (0.87D has no code for it), and the intake lists pg2's append.
   - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog
     removes them, so the port draws them grayed for a catalog that keeps them. bg2's may.
   - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)

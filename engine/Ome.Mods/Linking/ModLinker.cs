@@ -131,6 +131,14 @@ public static class ModLinker
                 }
                 replacements[script] = (mod, bytes);
             }
+        // An engine that takes no new files (SYS3 mods design §8). The rest is still linked, for its own reports: a link that
+        // stops is mounted nowhere, and its numbers are not kept.
+        if (linkBase.Engine.NewFiles == NewFiles.None)
+            foreach (ModPackage mod in order.Where(mod => mod.Manifest.NeedsCatalog))
+                report.Add(ModReportClass.Error, mod.Id, null,
+                    $"it adds new files ({string.Join(", ", mod.Manifest.ScriptNames.Concat(mod.Manifest.AssetNames))}), which "
+                    + $"this game's engine ({linkBase.Engine.Name}) cannot load; a mod for this game can only change the "
+                    + "scripts and files it has");
         // The new files' numbers (spec §6.2), so every reference resolves before anything is compiled.
         NewFileNumbers numbers = NewFileNumbers.Allocate(order, kept, linkBase, report);
         var catalogs = new List<LinkedCatalog>();

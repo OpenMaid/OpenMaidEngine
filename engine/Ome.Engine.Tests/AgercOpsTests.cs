@@ -402,7 +402,7 @@ public sealed class AgercOpsTests
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("verita");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("verita")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(table, catalog, new Sys4AssetStore(catalog, gameRoot, [gameRoot]));
         Script field = scripts.GetByName("FIELD.BIN")!;
 

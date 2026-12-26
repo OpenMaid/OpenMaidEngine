@@ -468,7 +468,7 @@ public sealed class ModSelectorTests : IDisposable
     {
         var (library, app) = CrossModStack();
         string mods = Path.Combine(_root, "mods");
-        var installed = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var installed = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         ModLinkBase linkBase = SyntheticBase() with
         {
             CatalogTitle = installed.Title,
@@ -482,7 +482,7 @@ public sealed class ModSelectorTests : IDisposable
         string game = Path.Combine(_root, "game");
         Directory.CreateDirectory(game);
         File.Copy(Paths.Sys4Ini, Path.Combine(game, "SYS4INI.BIN"));
-        var catalog = Sys4AssetCatalog.Load(Path.Combine(game, "SYS4INI.BIN"), [prepared.Layer!.CatalogDirectory]);
+        var catalog = Sys4AssetCatalog.Load(Path.Combine(game, "SYS4INI.BIN"), NewFiles.AppendCatalogs, [prepared.Layer!.CatalogDirectory]);
         Assert.Equal([2, 3], catalog.AppendPacks.Keys.Order());
         var store = new Sys4AssetStore(catalog, game, prepared.Layer.LooseRoot, game);
         Assert.Equal(Path.Combine(prepared.Layer.CatalogDirectory, "APPEND03.ALF"),
@@ -505,6 +505,6 @@ public sealed class ModSelectorTests : IDisposable
 
         // A second mounted directory reusing a selector is an error, not the native silent replace.
         Assert.Throws<InvalidDataException>(() => Sys4AssetCatalog.Load(Path.Combine(game, "SYS4INI.BIN"),
-            [prepared.Layer.CatalogDirectory, prepared.Layer.CatalogDirectory]));
+            NewFiles.AppendCatalogs, [prepared.Layer.CatalogDirectory, prepared.Layer.CatalogDirectory]));
     }
 }

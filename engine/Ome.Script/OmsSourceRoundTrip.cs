@@ -1,4 +1,5 @@
 using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 using Ome.Script.Abi;
 using Ome.Script.Compile;
 using Ome.Script.Ir;
@@ -28,9 +29,10 @@ public sealed record OmsSourceRoundTripReport(
     long TemplateLifts = 0,
     IReadOnlyList<IrRoundTripFailure>? LiftFailures = null,
     IReadOnlyDictionary<string, long>? LiftedInstructions = null,
-    int LibraryScripts = 0)
+    int LibraryScripts = 0,
+    int Absent = 0)
 {
-    public bool Passed => Failures.Count == 0 && Identical == Scripts;
+    public bool Passed => Failures.Count == 0 && Identical + Absent == Scripts;
 }
 
 /// <summary>
@@ -54,10 +56,12 @@ public static class OmsSourceRoundTrip
 {
     public const string RawLevel = "raw", CoreLevel = "core", IdiomaticLevel = "idiomatic";
 
+    /// <param name="scripts">Each script of the catalog, and how to read it: null for one the catalog names and the
+    /// install does not hold, which is counted as absent.</param>
     /// <param name="level"><c>raw</c>, <c>core</c>, or <c>idiomatic</c> (core plus the library subs and templates of
     /// the source modules among <paramref name="modules"/>).</param>
     public static OmsSourceRoundTripReport Run(
-        IEnumerable<(string Name, long PackedId, Func<byte[]> Read)> scripts,
+        IEnumerable<(string Name, long PackedId, Func<byte[]?> Read)> scripts,
         OpcodeTable table, OpcodeContracts contracts, string level = RawLevel, IReadOnlyList<GameModule>? modules = null,
         bool fixedPoint = false)
     {
@@ -65,7 +69,7 @@ public static class OmsSourceRoundTrip
             throw new ArgumentException($"unknown level {level}", nameof(level));
         var intrinsics = new IntrinsicCatalog(table, contracts);
         OmsIdioms? idioms = level == IdiomaticLevel ? OmsIdioms.Build(modules ?? [], table.AbiId, intrinsics) : null;
-        int count = 0, identical = 0, empty = 0, libraryScripts = 0;
+        int count = 0, identical = 0, absent = 0, empty = 0, libraryScripts = 0;
         long sourceBytes = 0, instructions = 0, rawStatements = 0, folded = 0, rejected = 0, overrides = 0;
         long librarySubs = 0, templateLifts = 0;
         var lifted = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -77,7 +81,7 @@ public static class OmsSourceRoundTrip
             count++;
             try
             {
-                byte[] original = read();
+                if (read() is not { } original) { absent++; continue; }
                 // Gate 4 (spec §12): start from compiler-generated code, the canonical rebuild without a sidecar.
                 if (fixedPoint) original = CanonicalRebuild(original, name, table, contracts, intrinsics, modules, idioms);
                 byte[] rebuilt = RoundTrip(original, name, table, contracts, intrinsics, level, out OmsDecompilation decompiled,
@@ -119,7 +123,8 @@ public static class OmsSourceRoundTrip
             }
         }
         return new OmsSourceRoundTripReport(level, count, identical, empty, fieldUse, sourceBytes, instructions,
-            rawStatements, failures, folded, rejected, overrides, librarySubs, templateLifts, liftFailures, lifted, libraryScripts);
+            rawStatements, failures, folded, rejected, overrides, librarySubs, templateLifts, liftFailures, lifted, libraryScripts,
+            absent);
     }
 
     /// <summary>The raw-level round trip for one script.</summary>
@@ -226,7 +231,7 @@ public static class OmsSourceRoundTrip
             CoreLevel => OmsCoreDecompiler.Decompile(ir, table.AbiId, intrinsics, modules: modules),
             IdiomaticLevel => OmsCoreDecompiler.Decompile(ir, table.AbiId, intrinsics, modules: modules,
                 idioms: idioms ?? OmsIdioms.Build(modules ?? [], table.AbiId, intrinsics)),
-            _ => OmsRawDecompiler.Decompile(ir, table.AbiId),
+            _ => OmsRawDecompiler.Decompile(ir, table),
         };
         OmsLayout layout = OmsLayout.FromJson(decompiled.Layout.ToJson());
         ScriptUnit unit = Parser.ParseScript(decompiled.Source, name);
@@ -245,9 +250,10 @@ public static class OmsSourceRoundTrip
     private static string FirstDifference(byte[] original, byte[] rebuilt)
     {
         int limit = Math.Min(original.Length, rebuilt.Length);
+        int bodyAt = ScriptHeaderLayout.BodyAt(ScriptHeaderLayout.Read(original, "original"));
         for (int k = 0; k < limit; k++)
             if (original[k] != rebuilt[k])
-                return $"first difference at byte 0x{k:x} (dword 0x{(k - IrScript.HeaderSize) / 4:x} of the body; "
+                return $"first difference at byte 0x{k:x} (dword 0x{(k - bodyAt) / 4:x} of the body; "
                        + $"original {original.Length} bytes, rebuilt {rebuilt.Length})";
         return $"length differs: original {original.Length} bytes, rebuilt {rebuilt.Length}";
     }

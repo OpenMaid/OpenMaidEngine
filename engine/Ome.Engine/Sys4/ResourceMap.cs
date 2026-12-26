@@ -27,7 +27,7 @@ public sealed class ResourceMap
     }
 
     public static ResourceMap Load(Action<string>? diagnostic = null)
-        => new(Sys4AssetCatalog.Load(Paths.Sys4Ini), diagnostic: diagnostic);
+        => new(Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs), diagnostic: diagnostic);
 
     /// <summary>Resolve a universal packed SYS4INI/AAI id to an AGF texture record.</summary>
     public AssetEntry? ResolveTexture(long resourceId)

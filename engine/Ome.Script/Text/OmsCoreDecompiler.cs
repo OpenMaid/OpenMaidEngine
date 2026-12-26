@@ -102,13 +102,13 @@ public static class OmsCoreDecompiler
             text.Append($"local {array.TypeName} {array.Name}[0x{array.Length:x}] @ 0x{array.Base:x}\n");
         if (script.Code.Count > 0) text.Append('\n');
         text.Append(body);
-        OmsLayout layout = OmsRawDecompiler.BuildLayout(script, abiId);
+        OmsLayout layout = OmsRawDecompiler.BuildLayout(script, abiId, intrinsics.ScriptHeader);
         // The compiler derives the pool base and header counts from the named cells and the declared arrays.
         var declared = context.LocalArrays.GroupBy(array => array.Type)
             .ToDictionary(group => group.Key, group => group.Max(array => (long)array.Base + array.Length - 1));
         long derivedBase = Math.Max(context.MaxExplicitLocal, declared.GetValueOrDefault(0x9, -1)) + 1;
         if (folding.UsesIntTemps && derivedBase != folding.PoolBase) layout.TempBase = folding.PoolBase;
-        layout.LocalCounts = script.LocalCounts.SequenceEqual(OmsCanonical.LocalCounts(script.Code, declared))
+        layout.LocalCounts = script.LocalCounts.SequenceEqual(OmsCanonical.LocalCounts(script.Code, intrinsics.ScriptHeader, declared))
             ? null : script.LocalCounts.ToArray();
         if (folding.RefOrder == RefOrder.Swap) layout.RefSwap = true;
         if (folding.RefOrder == RefOrder.Rotate) layout.RefRotate = true;

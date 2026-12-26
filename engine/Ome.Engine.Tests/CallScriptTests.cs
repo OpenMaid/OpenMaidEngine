@@ -200,7 +200,7 @@ public class CallScriptTests
     [Trait("Category", "Workspace")]
     public void TheProviderSaysWhatAgesResourceOpenSaysForAnIdItFindsNothingFor()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var provider = new Sys4ScriptProvider(Table(), catalog,
                                               new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir));
         string Text(long id) => provider.LoadFailure(id)?.Text(AgeBoxText.JapaneseText) ?? "(none)";

@@ -61,7 +61,7 @@ public class Sys4CorpusScannerTests
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var provider = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
 

@@ -88,7 +88,7 @@ internal static partial class OmpTextCommand
         Sys4AssetCatalog baseCatalog = inputs.Catalog;
         var store = new Sys4AssetStore(baseCatalog, inputs.GameRoot, inputs.GameRoot);
         var scanner = new ScriptTextScanner(inputs.Table, inputs.Contracts);
-        return ScriptTextCorpus.Scan(scanner, baseCatalog.EnumerateScripts().Where(packed => !packed.Asset.IsPlaceholder)
+        return ScriptTextCorpus.Scan(scanner, baseCatalog.EnumerateScripts(store)
             .Select(packed => (packed.Asset.Name, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))));
     }
 
@@ -130,7 +130,7 @@ internal static partial class OmpTextCommand
         // Launcher spec §5.9: the engine's link base (the embedded opcode metadata). The Lua runtime is omp check's: a
         // stack whose mods ship Lua links here as it does there, so a content mod's own catalogs can be checked.
         using Ome.Engine.Modding.LazyModRuntime luaRuntime = Ome.Scripting.Lua.LuaModRuntime.Lazy();
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForGame(inputs.GameId, inputs.Table.AbiId,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForGame(inputs.GameId, inputs.Build.Modding,
             InstallFileNames.CatalogPath(baseRoot), baseCatalog, store)
             with { Lua = luaRuntime, ProfileMode = run.ProfileFile?.ModeName };
         ScriptTextCorpus? corpus = stats || !args.Contains("--no-scripts") ? Corpus(inputs) : null;
@@ -194,7 +194,7 @@ internal static partial class OmpTextCommand
         // --from-overlay-root and --from-allow-bmp-as-agf belong to the translated install; the base reads its own root,
         // without the overlays a profile file names.
         AssetLaunchOptions translatedOptions = AssetLaunchOptions.Resolve(TranslatedAssetArguments(args), translatedRoot);
-        Sys4AssetCatalog translatedCatalog = Sys4AssetCatalog.Load(translatedIni);
+        Sys4AssetCatalog translatedCatalog = Sys4AssetCatalog.Load(translatedIni, inputs.Build.NewFiles);
         var translatedStore = new Sys4AssetStore(translatedCatalog, translatedRoot, translatedOptions.LooseRoots.ToArray());
         var baseStore = new Sys4AssetStore(baseCatalog, baseRoot, baseRoot);
         var contracts = inputs.Contracts;
@@ -206,13 +206,13 @@ internal static partial class OmpTextCommand
             TranslatedOverlays = translatedOptions.OverlayRoots.ToList(),
         };
         var translatedScripts = new Dictionary<string, AssetEntry>(StringComparer.Ordinal);
-        foreach (PackedAssetEntry packed in translatedCatalog.EnumerateScripts())
+        foreach (PackedAssetEntry packed in translatedCatalog.EnumerateScripts(translatedStore))
             translatedScripts.TryAdd(packed.Asset.Name.ToUpperInvariant(), packed.Asset);
         var baseNames = new HashSet<string>(StringComparer.Ordinal);
 
         IEnumerable<ScriptTranslationPair> Pairs()
         {
-            foreach (PackedAssetEntry packed in baseCatalog.EnumerateScripts())
+            foreach (PackedAssetEntry packed in baseCatalog.EnumerateScripts(baseStore))
             {
                 string name = packed.Asset.Name.ToUpperInvariant();
                 if (!baseNames.Add(name)) continue;

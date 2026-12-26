@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 
 namespace Ome.Script.Abi;
 
@@ -32,12 +33,16 @@ public sealed class IntrinsicCatalog
 
     public string AbiId { get; }
 
+    /// <summary>The header a new script of the ABI gets (<see cref="OpcodeTable.ScriptHeader"/>).</summary>
+    public ScriptHeaderForm ScriptHeader { get; }
+
     /// <summary>The contracts the catalog was built from (operand access for the decompiler's folding).</summary>
     public OpcodeContracts Contracts { get; }
 
     public IntrinsicCatalog(OpcodeTable table, OpcodeContracts contracts)
     {
         AbiId = table.AbiId;
+        ScriptHeader = table.ScriptHeader;
         Contracts = contracts;
         var nameCounts = table.Entries
             .Select(entry => SnakeName(contracts.SemanticNames.GetValueOrDefault(entry.Opcode)))

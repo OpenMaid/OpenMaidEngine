@@ -61,9 +61,8 @@ public sealed class Sys4AssetCatalog
     public IReadOnlyList<int> BgmTrackFiles { get; }
     public Sys4LogicalCanvas LogicalCanvas { get; }
 
-    /// <summary>The magic an append catalog for this base catalog carries, such as <c>"S4AC422 "</c>, or null when its
-    /// generation has no append catalogs.</summary>
-    public string? AppendMagic => SysGeneration.AppendMagic is { } family ? (family + Magic[4..]).PadRight(8)[..8] : null;
+    /// <summary>The magic an append catalog for this base catalog carries, such as <c>"S4AC422 "</c>.</summary>
+    public string AppendMagic => (SysGeneration.AppendMagic + Magic[4..]).PadRight(8)[..8];
 
     private Sys4AssetCatalog(SysGeneration generation, string magic, string title, int packId,
                              List<string> archives, List<AssetEntry> rawSlots,
@@ -85,11 +84,13 @@ public sealed class Sys4AssetCatalog
         LogicalCanvas = logicalCanvas;
     }
 
+    /// <param name="newFiles">How the game's engine build takes new files (<c>EngineBuild.NewFiles</c>): only a build that
+    /// mounts append catalogs gets the install's <c>*.AAI</c>, and any other ignores such a file, as it does.</param>
     /// <param name="extraAppendDirectories">Directories of further <c>*.AAI</c> catalogs (the linked mod layer's
     /// <c>catalogs/</c>, mod loader spec §6.5), mounted after the install's own. Each one's archive is opened from its
     /// own directory. A selector the install or an earlier extra catalog already mounts is an error here, not the
     /// native silent replace: mod selectors are allocated to avoid them.</param>
-    public static Sys4AssetCatalog Load(string path, IEnumerable<string>? extraAppendDirectories = null)
+    public static Sys4AssetCatalog Load(string path, NewFiles newFiles, IEnumerable<string>? extraAppendDirectories = null)
     {
         var catalog = Parse(File.ReadAllBytes(path), Path.GetFileName(path));
         if (catalog.PackId != 0) return catalog;
@@ -97,7 +98,7 @@ public sealed class Sys4AssetCatalog
         string? root = Path.GetDirectoryName(Path.GetFullPath(path));
         if (root == null) return catalog;
         // Whatever their case, in the order Windows lists them (InstallFileNames.Enumerate), on any file system.
-        if (catalog.SysGeneration.AppendMagic != null)
+        if (newFiles == NewFiles.AppendCatalogs)
             foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
                 catalog.MountAppend(Parse(File.ReadAllBytes(appendPath), Path.GetFileName(appendPath)));
         foreach (string directory in extraAppendDirectories ?? [])
@@ -105,6 +106,8 @@ public sealed class Sys4AssetCatalog
             string full = Path.GetFullPath(directory);
             foreach (string appendPath in InstallFileNames.Enumerate(full, "*.AAI"))
             {
+                if (newFiles != NewFiles.AppendCatalogs)
+                    throw new InvalidDataException($"{appendPath}: this game's engine mounts no append catalogs");
                 var append = Parse(File.ReadAllBytes(appendPath), Path.GetFileName(appendPath));
                 if (catalog._appendPacks.ContainsKey(append.PackId))
                     throw new InvalidDataException(
@@ -136,8 +139,7 @@ public sealed class Sys4AssetCatalog
         bool isAppend = ofAppend != null;
         SysGeneration generation = ofAppend ?? SysGeneration.OfCatalog(data)
             ?? throw new InvalidDataException($"{name}: expected a catalog that starts with "
-                + string.Join(", ", SysGeneration.All.SelectMany(known => new[] { known.CatalogMagic, known.AppendMagic })
-                    .Where(magic => magic != null)));
+                + string.Join(", ", SysGeneration.All.SelectMany(known => new[] { known.CatalogMagic, known.AppendMagic })));
 
         int expandedSizeOffset = isAppend ? 0x110 : 0x12c;
         int packedSizeOffset = isAppend ? 0x114 : 0x134;
@@ -217,8 +219,7 @@ public sealed class Sys4AssetCatalog
     public void MountAppend(Sys4AssetCatalog append)
     {
         if (PackId != 0) throw new InvalidOperationException("append catalogs cannot own append mounts");
-        if (SysGeneration.AppendMagic is not { } family)
-            throw new InvalidDataException($"a {SysGeneration.Id} catalog mounts no append catalogs");
+        string family = SysGeneration.AppendMagic;
         if (!append.Magic.StartsWith(family, StringComparison.Ordinal) || append.PackId == 0)
             throw new InvalidDataException($"mounted catalog is not an {family} append pack");
         if (!string.Equals(Title, append.Title, StringComparison.Ordinal))
@@ -231,7 +232,7 @@ public sealed class Sys4AssetCatalog
         => rawId >= 0 && rawId < RawSlots.Count ? RawSlots[(int)rawId] : null;
 
     /// <summary>Native packed-id lookup: zero high byte selects SYS4INI; otherwise the high byte
-    /// selects an S4AC mount and the low 24 bits index that pack.</summary>
+    /// selects an append mount and the low 24 bits index that pack.</summary>
     public AssetEntry? ResolvePacked(long id)
     {
         if (id < 0 || id > uint.MaxValue) return null;
@@ -313,6 +314,11 @@ public sealed class Sys4AssetCatalog
     public IReadOnlyList<PackedAssetEntry> EnumerateScripts()
         => EnumerateAssets().Where(entry =>
             entry.Asset.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    /// <summary>The same without the scripts that have no file in <paramref name="store"/>: めいどいんばに～'s list names 14
+    /// that neither its archive nor its folder holds.</summary>
+    public IReadOnlyList<PackedAssetEntry> EnumerateScripts(IAssetStore store)
+        => EnumerateScripts().Where(script => store.Holds(script.Asset)).ToArray();
 
     private static void AddAssets(Sys4AssetCatalog catalog, List<PackedAssetEntry> assets)
     {

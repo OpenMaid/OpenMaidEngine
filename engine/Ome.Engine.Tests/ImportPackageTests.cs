@@ -120,8 +120,8 @@ public sealed class ImportPackageTests : IDisposable
         File.WriteAllBytes(Path.Combine(_root, "APPEND02.AAI"), catalogBytes);
         File.WriteAllBytes(Path.Combine(_root, "APPEND02.ALF"), archive);
 
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(_root, "SYS4INI.BIN"));
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", Path.Combine(_root, "SYS4INI.BIN"), catalog,
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(_root, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Path.Combine(_root, "SYS4INI.BIN"), catalog,
             new Sys4AssetStore(catalog, _root, _root), OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422"),
             OpcodeContracts.Load(Paths.OpcodesJson));
 

@@ -180,7 +180,7 @@ internal static class OmsDecompileCommand
                     contracts, intrinsics, modules, idioms);
             var decoded = Ome.Script.Ir.IrDecoder.Decode(scriptBytes, inputs.Table, contracts, packed.Asset.Name);
             OmsDecompilation result = level is "raw"
-                ? OmsRawDecompiler.Decompile(decoded, inputs.Table.AbiId)
+                ? OmsRawDecompiler.Decompile(decoded, inputs.Table)
                 : OmsCoreDecompiler.Decompile(decoded, inputs.Table.AbiId, intrinsics, modules: modules, idioms: idioms);
             if (result.LiftFailure != null)
                 Console.Error.WriteLine($"{packed.Asset.Name}: lifting abandoned, core source written: {result.LiftFailure}");
@@ -199,7 +199,7 @@ internal static class OmsDecompileCommand
         {
             Directory.CreateDirectory(directory);
             int written = 0;
-            foreach (PackedAssetEntry packed in inputs.Catalog.EnumerateScripts())
+            foreach (PackedAssetEntry packed in inputs.Catalog.EnumerateScripts(inputs.AssetStore))
             {
                 Write(Decompile(packed), Path.Combine(directory, Path.ChangeExtension(packed.Asset.Name, ".oms")));
                 written++;
@@ -208,7 +208,7 @@ internal static class OmsDecompileCommand
             return 0;
         }
         string scriptName = inputs.Option("--script") ?? throw new ArgumentException("--script NAME or --output-dir DIR is required");
-        PackedAssetEntry entry = inputs.Catalog.EnumerateScripts().FirstOrDefault(packed =>
+        PackedAssetEntry entry = inputs.Catalog.EnumerateScripts(inputs.AssetStore).FirstOrDefault(packed =>
             string.Equals(packed.Asset.Name, scriptName, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"no catalog script named {scriptName}");
         OmsDecompilation script = Decompile(entry);

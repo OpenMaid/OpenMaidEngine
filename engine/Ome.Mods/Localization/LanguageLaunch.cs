@@ -92,9 +92,8 @@ public sealed class LanguageLaunch(IReadOnlyList<TextSource> sources, TextSiteBi
     public static Func<string, string?> BaseFingerprints(Sys4AssetCatalog catalog, IAssetStore store)
     {
         var scripts = new Dictionary<string, AssetEntry>(StringComparer.Ordinal);
-        foreach (PackedAssetEntry packed in catalog.EnumerateScripts())
-            if (!packed.Asset.IsPlaceholder)
-                scripts.TryAdd(TextCatalog.NormalizeScriptName(packed.Asset.Name), packed.Asset);
+        foreach (PackedAssetEntry packed in catalog.EnumerateScripts(store))
+            scripts.TryAdd(TextCatalog.NormalizeScriptName(packed.Asset.Name), packed.Asset);
         var known = new Dictionary<string, string?>(StringComparer.Ordinal);
         return script =>
         {

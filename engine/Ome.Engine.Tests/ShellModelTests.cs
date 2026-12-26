@@ -850,7 +850,7 @@ public class ShellModelTests
     private static void AssertShippedBar(string sys4Ini)
     {
         Assert.True(File.Exists(sys4Ini), $"{sys4Ini} not found");
-        Sys4StartupSettings settings = Sys4AssetCatalog.Load(sys4Ini).StartupSettings;
+        Sys4StartupSettings settings = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs).StartupSettings;
 
         List<MenuItem> bar = new ShellMenu(Ja, settings).CreateBar();
 

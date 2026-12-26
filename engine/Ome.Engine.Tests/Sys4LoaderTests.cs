@@ -35,15 +35,15 @@ public class Sys4LoaderTests
 
     // SYS3 design §4: the header's length field says how many tables follow, whatever the generation.
     [Theory]
-    [InlineData("SYS3087", false)]
-    [InlineData("SYS3288", true)]
-    [InlineData("SYS4422", true)]
-    public void AScriptOfEitherGenerationReadsWithTwoOrThreeTables(string abi, bool localCallTable)
+    [InlineData("SYS3087", ScriptHeaderLayout.TwoTables)]
+    [InlineData("SYS3288", ScriptHeaderLayout.ThreeTables)]
+    [InlineData("SYS4422", ScriptHeaderLayout.ThreeTables)]
+    public void AScriptOfEitherGenerationReadsWithTwoOrThreeTables(string abi, int headerLength)
     {
         OpcodeTable table = OpcodeTableJson.LoadEmbedded();
         byte[] bytes = ScriptAssembler.AssembleBytes(
-            [(0x71, Zeros(table, 0x71)), (0x2, Zeros(table, 0x2))], ["text"], abi, localCallTable);
-        Assert.Equal(localCallTable ? 0x3c : 0x34, 0x20 + BitConverter.ToInt32(bytes, 0x20));
+            [(0x71, Zeros(table, 0x71)), (0x2, Zeros(table, 0x2))], ["text"], abi, headerLength);
+        Assert.Equal(headerLength == ScriptHeaderLayout.ThreeTables ? 0x3c : 0x34, 0x20 + BitConverter.ToInt32(bytes, 0x20));
 
         Script script = Sys4Loader.Parse(bytes, table, "A.BIN");
         Assert.Equal(abi, script.EngineRevision);

@@ -26,6 +26,11 @@ public sealed partial class Scripting
         public IModAccess Console => _console ??= new ModFace(owner, ConsoleId, null, vm: true);
 
         public bool Restoring => owner._scene.Restoring;
+
+        public string? StateRefusal => owner._interpreter?.SavesHoldScene == false
+            ? "maid.state cannot be used in this game: it is kept beside a save, and this game's saves hold its variables "
+              + "alone, so the port keeps nothing of a mod with them"
+            : null;
     }
 
     /// <summary>A base mod's layout as a face reads it: one the stack mounts, else for the console the profile's.</summary>

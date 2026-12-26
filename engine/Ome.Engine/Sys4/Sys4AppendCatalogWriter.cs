@@ -4,7 +4,7 @@ using System.Text;
 namespace Ome.Engine.Sys4;
 
 /// <summary>
-/// Writes an S4AC append catalog (<c>APPENDnn.AAI</c>) and its paired archive (<c>APPENDnn.ALF</c>), the layout
+/// Writes an append catalog (<c>APPENDnn.AAI</c>, S4AC or S3AC, which share one layout) and its paired archive (<c>APPENDnn.ALF</c>), the layout
 /// <see cref="Sys4AssetCatalog"/> reads and AGE mounts (docs/asset-resolution-re.md, "AAI append mount").
 /// <list type="bullet">
 /// <item>Header: 8-byte magic, the base catalog's 256-byte title, the selector at 0x108, the directory's expanded
@@ -22,7 +22,7 @@ public static class Sys4AppendCatalogWriter
 
     public sealed record File(string Name, byte[] Bytes);
 
-    /// <param name="magic">The base catalog family's append magic, such as <c>"S4AC422 "</c> (eight bytes).</param>
+    /// <param name="magic">The base catalog's append magic, such as <c>"S4AC422 "</c> (eight bytes).</param>
     /// <param name="title">The base catalog's title; AGE mounts only an append catalog of the same game.</param>
     public static (byte[] Catalog, byte[] Archive) Write(string magic, string title, int selector, string archiveName,
                                                          IReadOnlyList<File> files)
@@ -54,8 +54,9 @@ public static class Sys4AppendCatalogWriter
             throw new InvalidOperationException("the catalog directory did not compress; AGE expects an LZSS stream");
         var catalog = new byte[HeaderSize + packed.Length];
         byte[] magicBytes = Encoding.ASCII.GetBytes(magic);
-        if (magicBytes.Length != 8 || !magic.StartsWith("S4AC", StringComparison.Ordinal))
-            throw new ArgumentException("append magic must be eight bytes starting with S4AC", nameof(magic));
+        if (magicBytes.Length != 8 || SysGeneration.OfAppendCatalog(magicBytes) == null)
+            throw new ArgumentException("append magic must be eight bytes starting with "
+                + string.Join(" or ", SysGeneration.All.Select(generation => generation.AppendMagic)), nameof(magic));
         magicBytes.CopyTo(catalog, 0);
         Put(catalog.AsSpan(8, TitleSize), cp932.GetBytes(title), "title");
         BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(0x108), (uint)selector);

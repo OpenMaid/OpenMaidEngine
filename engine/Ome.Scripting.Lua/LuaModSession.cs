@@ -288,6 +288,7 @@ internal sealed partial class LuaModSession : IModSession
     {
         var blocks = new Dictionary<string, ModStateBlock>(StringComparer.Ordinal);
         var failures = new List<ModStateFailure>();
+        if (StateRefusal != null) return new ModStateCapture(blocks, failures);
         foreach (ModRuntimeMod mod in _stack.Mods)
         {
             if (!_mods.TryGetValue(mod.Id, out ModEnvironment? environment) || environment.Off) continue;
@@ -454,6 +455,9 @@ internal sealed partial class LuaModSession : IModSession
         });
 
     internal LuaState State => _state;
+
+    /// <summary>Why no mod of the session has <c>maid.state</c>, or null (<see cref="IScriptAccess.StateRefusal"/>).</summary>
+    internal string? StateRefusal => _access.StateRefusal;
     internal Metatables Metatables { get; }
     internal SessionReason Reason => _reason;
     internal IScriptAccess Access => _access;

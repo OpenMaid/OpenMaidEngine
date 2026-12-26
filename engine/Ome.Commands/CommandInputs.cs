@@ -109,7 +109,7 @@ public sealed class CommandInputs
     /// catalog and the store with the profile's overlays. A toolchain that does not build is its
     /// <see cref="ModLinkBase.ToolchainError"/>, which each compile reports (modding from a release spec §5.3).</summary>
     public ModLinkBase LinkBase(Ome.Engine.Modding.LazyModRuntime lua)
-        => ModLinkBase.ForGame(GameId, Build.AbiId, Sys4Ini, Catalog, AssetStore)
+        => ModLinkBase.ForGame(GameId, Build.Modding, Sys4Ini, Catalog, AssetStore)
             with { Lua = lua, ProfileMode = Run.ProfileFile?.ModeName };
 
     /// <summary>Opens the inputs, printing the resolver's and the selection's warnings to <paramref name="error"/>.
@@ -145,7 +145,7 @@ public sealed class CommandInputs
         // The engine is put together here: the profile's build gives every rule, and its ABI picks the opcode table.
         EngineBuild build = EngineBuilds.ForProfile(selected.Profile);
         OpcodeTable table = defaults.OpcodeTable(build.AbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, build.NewFiles);
         AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot).Under(build.Rules.Gfx);
         var assetStore = new Sys4AssetStore(catalog, gameRoot, [.. assetOptions.LooseRoots]);
         return new CommandInputs(args, run, defaults, gameRoot, selected, build, table, catalog, assetOptions, assetStore);

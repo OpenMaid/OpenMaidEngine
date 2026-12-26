@@ -87,6 +87,8 @@ public sealed partial class VirtualMachine : IInterpreterAccess
 
     bool IInterpreterAccess.InsideWait => _waitCallbacks > 0;
 
+    bool IInterpreterAccess.SavesHoldScene => _rules.Saves.HoldsScene;
+
     // ---- maid.vm.call (Lua scripting spec §10) ----
 
     /// <summary>A refusal inside a Lua script call: the innermost call catches it and fails with its message, so it

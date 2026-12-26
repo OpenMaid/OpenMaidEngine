@@ -288,10 +288,10 @@ public sealed class ModLinkerTests : IDisposable
     [Trait("Category", "Workspace")]
     public void TheToolchainStampFollowsTheOpcodeTableAndContractsUnderOneAbiId()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
         ModLinkBase Base(OpcodeTable table, OpcodeContracts contracts)
-            => ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, table, contracts);
+            => ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, table, contracts);
         static string KeyOf(ModLinkBase linkBase) => ModLinkCache.ComputeKey(linkBase, [], "");
 
         ModLinkBase reference = Base(StampTable(), StampContracts());
@@ -321,9 +321,9 @@ public sealed class ModLinkerTests : IDisposable
 
     private static ModLinkBase InstalledBase()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
-        return ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
+        return ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("himegari"));
     }
 

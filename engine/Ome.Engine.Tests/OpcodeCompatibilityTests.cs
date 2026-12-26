@@ -87,7 +87,7 @@ public class OpcodeCompatibilityTests
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         Script title = scripts.RequireByName("TITLE.BIN");
@@ -113,7 +113,7 @@ public class OpcodeCompatibilityTests
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         Script drawchp = scripts.RequireByName("DRAWCHP.BIN");
@@ -162,7 +162,7 @@ public class OpcodeCompatibilityTests
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         Instruction calcdmg = Assert.Single(
@@ -193,7 +193,7 @@ public class OpcodeCompatibilityTests
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         List<Instruction> calls = catalog.EnumerateScripts()
@@ -230,7 +230,7 @@ public class OpcodeCompatibilityTests
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         List<Instruction> calls = catalog.EnumerateScripts()

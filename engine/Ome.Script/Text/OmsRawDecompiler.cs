@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 using Ome.Script.Compile;
 using Ome.Script.Ir;
 using Ome.Script.Layout;
@@ -24,7 +26,7 @@ public sealed record OmsDecompilation(string Source, OmsLayout Layout, int Folde
 /// </summary>
 public static class OmsRawDecompiler
 {
-    public static OmsDecompilation Decompile(IrScript script, string abiId)
+    public static OmsDecompilation Decompile(IrScript script, OpcodeTable table)
     {
         ArgumentNullException.ThrowIfNull(script);
         int[] offsets = new int[script.Code.Count + 1];
@@ -49,7 +51,7 @@ public static class OmsRawDecompiler
         }
         if (labelTargets.Contains(script.Code.Count)) text.Append(LabelName(script.Code.Count)).Append(":\n");
 
-        return new OmsDecompilation(text.ToString(), BuildLayout(script, abiId));
+        return new OmsDecompilation(text.ToString(), BuildLayout(script, table.AbiId, table.ScriptHeader));
     }
 
     /// <summary>Formats one operand in the explicit raw forms of spec §6.2 (shared by every decompiler level).</summary>
@@ -111,13 +113,13 @@ public static class OmsRawDecompiler
     }
 
     /// <summary>The sidecar for an IR script: only the facts a canonical compile would not reproduce.</summary>
-    public static OmsLayout BuildLayout(IrScript script, string abiId)
+    public static OmsLayout BuildLayout(IrScript script, string abiId, ScriptHeaderForm header)
     {
         var layout = new OmsLayout();
         if (!script.Magic.AsSpan().SequenceEqual(OmsCanonical.MagicFor(abiId)))
             layout.Magic = Encoding.ASCII.GetString(script.Magic);
-        if (script.Field6 != OmsCanonical.Field6) layout.Field6 = script.Field6;
-        if (!script.LocalCounts.SequenceEqual(OmsCanonical.LocalCounts(script.Code)))
+        if (script.Field6 != header.Length) layout.Field6 = script.Field6;
+        if (!script.LocalCounts.SequenceEqual(OmsCanonical.LocalCounts(script.Code, header)))
             layout.LocalCounts = script.LocalCounts.ToArray();
 
         // Data-operand occurrences in code order, and the item each one references.
@@ -154,7 +156,7 @@ public static class OmsRawDecompiler
             layout.Tables =
             [
                 script.Tables.ReadMessageSites!.ToArray(), script.Tables.ScriptCallSites!.ToArray(),
-                script.Tables.LocalCallSites!.ToArray(),
+                script.Tables.LocalCallSites?.ToArray() ?? [],
             ];
         return layout;
     }

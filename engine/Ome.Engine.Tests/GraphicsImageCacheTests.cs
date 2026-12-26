@@ -12,7 +12,7 @@ public class GraphicsImageCacheTests
     [Trait("Category", "Workspace")]
     public void DecodedImagesStayWithinTheBudgetAndADroppedOneIsDecodedAgainWhenDrawn()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog);
         var images = catalog.EnumerateAssets()
             .Where(asset => asset.Asset.Name.EndsWith(".AGF", StringComparison.OrdinalIgnoreCase))

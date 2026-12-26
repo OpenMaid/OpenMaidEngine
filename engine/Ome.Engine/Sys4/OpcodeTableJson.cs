@@ -105,7 +105,7 @@ public static class OpcodeTableJson
         var applied = new List<string>();
         Dictionary<int, OpcodeDefinition> resolved = ResolveLayer(
             abiId, layers, catalog, active, applied);
-        return new OpcodeTable(resolved, abiId, observations, applied);
+        return new OpcodeTable(resolved, abiId, observations, applied) { ScriptHeader = layers[abiId].ScriptHeader };
     }
 
     /// <summary>An implemented opcode's control facts (Lua scripting spec §7.1): its semantics' <c>waits</c> and
@@ -194,6 +194,7 @@ public static class OpcodeTableJson
         IReadOnlySet<int> Members,
         IReadOnlyDictionary<int, OpcodeDefinition> Contracts,
         IReadOnlySet<int> Removes,
+        ScriptHeaderForm ScriptHeader,
         OpcodeResolutionProvenance Provenance)
     {
         public static AbiLayerDocument Parse(
@@ -238,7 +239,12 @@ public static class OpcodeTableJson
                         : replacement;
                 }
             }
-            return new AbiLayerDocument(id, composes, members, contracts, removes, provenance);
+            int headerLength = item.TryGetProperty("script_header_length", out JsonElement length)
+                ? Convert.ToInt32(length.GetString(), 16) : ScriptHeaderLayout.ThreeTables;
+            if (!ScriptHeaderLayout.IsKnown(headerLength))
+                throw new InvalidDataException($"opcode ABI layer '{id}': unknown script header length 0x{headerLength:x}");
+            int spareLocals = item.TryGetProperty("spare_local_count", out JsonElement spare) ? spare.GetInt32() : 1;
+            return new AbiLayerDocument(id, composes, members, contracts, removes, new(headerLength, spareLocals), provenance);
         }
 
         private static HashSet<int> ReadOpcodeSet(JsonElement item, string property)

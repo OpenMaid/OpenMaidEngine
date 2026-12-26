@@ -485,7 +485,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       LayoutCells), game events with their field locations (GameEvents),
     │                                       and a data file's document as plain values (DataValue) with its
     │                                       contribution and the delivery's budget (ModContribution, ModLimits;
-    │                                       data patches spec §5)
+    │                                       data patches spec §5); and what an engine build lets a mod do
+    │                                       (EngineModding; superpowers/specs/2026-12-26-sys3-mods-design.md §3)
     │   ├── Ome.Engine/Persistence/          native S3SD/S4SD + S3RT codecs, shared payload/ReadTextDB,
     │                                       layout-3 numbered state/history/gfx, DAT/STH pair + BMP codec,
     │                                       screenshot BMP naming, profile-owned state, identity, and

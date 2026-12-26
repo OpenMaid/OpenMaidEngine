@@ -161,6 +161,9 @@ one site appear ([patching](patching.md)).
 
 ### `[scripts]` and `[assets]`
 
+A few old games have an engine that loads no append catalogs. A mod for one of them can change the scripts and files
+the game has, and a mod that lists new ones is refused. The game's page under [games](games/README.md) says so.
+
 These lists fix the order of the mod's **append catalog** records:
 
 - the records are the scripts in `[scripts].names` order, then the new assets in `[assets].names` order;

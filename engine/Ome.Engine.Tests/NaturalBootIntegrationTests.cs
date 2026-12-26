@@ -301,9 +301,9 @@ public class NaturalBootIntegrationTests
         string[] baseRoots = [Path.Combine(gameRoot, "patch"), gameRoot];
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("kamidori")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, baseRoots);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("kamidori", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("kamidori", TestEngine.Of("kamidori"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("kamidori"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.kamidori-prologue-line");
@@ -588,7 +588,7 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(catalogFile), $"maidinbunny install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, TestEngine.Of("maidinbunny").NewFiles);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         EngineBuild build = EngineBuilds.ForProfile(profile);
@@ -671,7 +671,7 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("bg2")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         EngineBuild build = EngineBuilds.ForProfile(profile);
@@ -715,9 +715,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"labyrinth install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("labyrinth")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("labyrinth", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("labyrinth", TestEngine.Of("labyrinth"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("labyrinth"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.labyrinth-prologue-line");
@@ -757,9 +757,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"tenmei install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("tenmei")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("tenmei", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("tenmei", TestEngine.Of("tenmei"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("tenmei"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.tenmei-prologue-line");
@@ -798,9 +798,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"sankai install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("sankai")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("sankai", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("sankai", TestEngine.Of("sankai"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("sankai"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.sankai-tutorial-line");
@@ -837,9 +837,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"amayui install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("amayui")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("amayui", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("amayui", TestEngine.Of("amayui"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("amayui"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.amayui-prologue-line");
@@ -879,9 +879,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"fuukan install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("fuukan")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("fuukan", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("fuukan", TestEngine.Of("fuukan"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("fuukan"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.fuukan-prologue-line");
@@ -922,9 +922,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"ladea install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("ladea")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("ladea", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("ladea", TestEngine.Of("ladea"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("ladea"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.ladea-prologue-line");
@@ -961,9 +961,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"rhapsody install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("rhapsody")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("rhapsody", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("rhapsody", TestEngine.Of("rhapsody"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("rhapsody"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.rhapsody-prologue-line");
@@ -999,9 +999,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"koukaku install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("koukaku")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("koukaku", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("koukaku", TestEngine.Of("koukaku"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("koukaku"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.koukaku-prologue-line");
@@ -1038,9 +1038,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"bg0 install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("bg0")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("bg0", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("bg0", TestEngine.Of("bg0"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("bg0"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.bg0-prologue-line");
@@ -1076,9 +1076,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"verita install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("verita")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("verita", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("verita", TestEngine.Of("verita"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("verita"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.verita-prologue-line");
@@ -1115,7 +1115,7 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"verita install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("verita")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas);
@@ -1152,9 +1152,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"arterial install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("arterial")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("arterial", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("arterial", TestEngine.Of("arterial"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("arterial"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.arterial-prologue-line");
@@ -1189,9 +1189,9 @@ public class NaturalBootIntegrationTests
         Assert.True(File.Exists(sys4Ini), $"arterial install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("arterial")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("arterial", sys4Ini, catalog,
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("arterial", TestEngine.Of("arterial"), sys4Ini, catalog,
             store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
             Ome.Mods.Linking.GameToolchain.Shipped("arterial"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.arterial-new-scene");
@@ -1208,7 +1208,7 @@ public class NaturalBootIntegrationTests
             var (aai, alf) = linked.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
             File.WriteAllBytes(Path.Combine(layer, linked.CatalogFile), aai);
             File.WriteAllBytes(Path.Combine(layer, linked.ArchiveFile), alf);
-            Sys4AssetCatalog mounted = Sys4AssetCatalog.Load(sys4Ini, [layer]);
+            Sys4AssetCatalog mounted = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs, [layer]);
             var scripts = new Sys4ScriptProvider(table, mounted, new Sys4AssetStore(mounted, gameRoot, [gameRoot]));
             var session = new GameSession();
             SceneResult result = session.RunScene(scripts.RequireByName("INIT2.BIN"), table, new HeadlessWaits(),
@@ -1243,7 +1243,7 @@ public class NaturalBootIntegrationTests
 
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(profileId)!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, looseRoots));
         EngineBuild build = EngineBuilds.ForProfile(profile);

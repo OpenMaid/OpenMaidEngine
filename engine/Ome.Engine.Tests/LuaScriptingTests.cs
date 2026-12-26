@@ -227,6 +227,39 @@ public sealed class LuaScriptingTests : IDisposable
         Assert.Null(native.HooksFor(Copy()));
     }
 
+    /// <summary>A build whose saves hold the banks alone (AGE 0.87D) keeps no mod state (SYS3 mods design §8): the first use
+    /// of <c>maid.state</c> is an error that says so, and the rest of <c>maid</c> is as it was.</summary>
+    [Fact]
+    public void WhereSavesHoldNoSceneMaidStateIsAnErrorAtItsFirstUse()
+    {
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087");
+        Script root = ScriptAssembler.Assemble(table, "ROOT.BIN", [(0x55, [G(0x100), Imm(5)]), (0x2, [])], []);
+        Scripting native = Native(new LuaStackBuilder().Mod("mod.a", """
+            -- file: hooks.lua
+            function on_start(e)
+                local read, why = pcall(function() return maid.state end)
+                local wrote = pcall(function() maid.state = {} end)
+                maid.extra = 3
+                maid.log.info(tostring(read) .. " " .. tostring(wrote) .. " " .. tostring(maid.nothing) .. " " .. maid.extra
+                    .. " " .. maid.mod.id .. " " .. tostring(maid.mod.state_version))
+                maid.log.info(why)
+            end
+            function use(ctx) maid.state.count = 1 end
+            """)
+            .Engine(Scripting.SessionStartEvent, "mod.a", "hooks.lua:on_start")
+            .Point(root, 0, "mod.a", "hooks.lua:use"));
+
+        var vm = new VirtualMachine(root, table, new HeadlessWaits(), scripting: native);
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Contains(native.RecentLog, line => line.EndsWith("mod.a: false false nil 3 mod.a nil", StringComparison.Ordinal));
+        Assert.Contains(native.RecentLog, line => line.Contains("maid.state cannot be used in this game", StringComparison.Ordinal));
+        Assert.Contains(native.RecentLog, line => line.Contains("hooks.lua:use", StringComparison.Ordinal)
+                                                   && line.Contains("maid.state cannot be used in this game", StringComparison.Ordinal));
+        Assert.Equal(1, native.NoticeCount);
+    }
+
     // ------------------------------------------------------------------------------------------- gate 10: errors
 
     [Fact]

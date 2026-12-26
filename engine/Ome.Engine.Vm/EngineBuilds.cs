@@ -1,7 +1,9 @@
+using Ome.Engine.Modding;
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
+using Ome.Engine.Sys4;
 using Ome.Engine.Text;
 
 namespace Ome.Engine.Vm;
@@ -16,7 +18,14 @@ public sealed record EngineRules(TextRules Text, GfxRules Gfx, AudioRules Audio,
 /// names itself by, and <see cref="AbiId"/> the opcode table it runs. Both are read only where the engine is put
 /// together: code below that point takes <see cref="Rules"/> (spec §7.6).
 /// </summary>
-public sealed record EngineBuild(string Id, string AbiId, EngineRules Rules);
+/// <param name="NewFiles">How the build takes a mod's new files. It is no rule, since no native reads it: the composition
+/// hands it to the catalog reader and to the mod loader.</param>
+public sealed record EngineBuild(string Id, string AbiId, EngineRules Rules, NewFiles NewFiles)
+{
+    /// <summary>What a link for this build has to know of it.</summary>
+    public EngineModding Modding => new(Id, AbiId, NewFiles, SavesHoldScene: Rules.Saves.HoldsScene,
+                                        DrawsText: !Rules.Text.DrawsIntoSurfaces);
+}
 
 /// <summary>
 /// The engine builds the port reproduces, each declared as its parent plus changes (spec §7.4). A change names the
@@ -30,6 +39,8 @@ public static class EngineBuilds
     public static EngineBuild Age424J { get; } = new(
         Id: "4.24J",
         AbiId: "SYS4422",
+        // asset_mount_append_catalogs@0x44f120, as in every later build and in 3.37C (0x438930).
+        NewFiles: NewFiles.AppendCatalogs,
         Rules: new EngineRules(
             Text: new TextRules(
                 GlyphCoverage: GlyphCoverageAlpha.Sixteenths,
@@ -494,6 +505,8 @@ public static class EngineBuilds
     public static EngineBuild Age087D { get; } = new(
         Id: "0.87D",
         AbiId: "SYS3087",
+        // It reads SYS3INI.BIN and mounts no other catalog (docs/engine-re.md, "ARCGameEngine 0.87D").
+        NewFiles: NewFiles.None,
         Rules: new EngineRules(
             // Its text is GDI's TextOutA into the layout's surface, the shadow two pixels right and down and the text
             // over it (0x41bc50), and a run never wraps (0x41bce0): SurfaceText, which reads FontSizes and nothing else

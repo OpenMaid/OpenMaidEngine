@@ -195,9 +195,9 @@ public sealed class ModLaunchTests : IDisposable
     [Trait("Category", "Workspace")]
     public void OmpBuildWritesADeterministicPackageWithStoredPlans()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, Table, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, Table, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("himegari"));
         string source = Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.sc0000-page3");
         string first = Path.Combine(_root, "a.omp"), second = Path.Combine(_root, "b.omp");

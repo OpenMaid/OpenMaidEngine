@@ -307,6 +307,8 @@ def _abi_layers_json(model: M.Model) -> list[dict]:
                 for contract in layer.contracts
             ],
             "removes": [f"0x{op:x}" for op in sorted(layer.removes)],
+            "script_header_length": f"0x{layer.script_header_length:x}",
+            "spare_local_count": layer.spare_local_count,
         })
     return layers
 

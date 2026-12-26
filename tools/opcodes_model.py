@@ -100,6 +100,10 @@ class AbiLayer:
     members: frozenset[int]
     contracts: tuple[dict, ...]
     removes: frozenset[int]
+    # The header length a new script of the ABI gets (F6): 0x14 for two tables, 0x1c for three.
+    script_header_length: int = 0x1c
+    # How many slots its header counts (F0 to F5) for a local bank beyond the ones the script uses.
+    spare_local_count: int = 1
 
 @dataclass
 class Semantics:
@@ -198,6 +202,8 @@ def load(path) -> Model:
             members=frozenset(int(op) for op in raw.get("members", [])),
             contracts=tuple(raw.get("contracts", [])),
             removes=frozenset(int(op) for op in raw.get("removes", [])),
+            script_header_length=raw.get("script_header_length", 0x1c),
+            spare_local_count=raw.get("spare_local_count", 1),
         )
 
     evidence_defaults = data.get("evidence_defaults", {})
@@ -318,6 +324,10 @@ def lint(model: Model) -> tuple[list[str], list[str]]:
             errors.append(f"{tag}: missing or reserved id")
         if layer.kind not in {"complete-observed-snapshot", "revision-layer"}:
             errors.append(f"{tag}: bad kind {layer.kind!r}")
+        if layer.script_header_length not in (0x14, 0x1c):
+            errors.append(f"{tag}: script_header_length is 0x14 (two tables) or 0x1c (three)")
+        if layer.spare_local_count not in (1, 2):
+            errors.append(f"{tag}: spare_local_count is 1 or 2")
         unknown_parents = set(layer.composes) - known_layers
         if unknown_parents:
             errors.append(f"{tag}: unknown parents {sorted(unknown_parents)}")

@@ -375,7 +375,7 @@ public class Age482JSceneEffectsTests
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"tenmei install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         return (Graphics482J(resources: resources), resources, catalog);
     }

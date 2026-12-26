@@ -25,6 +25,10 @@ public sealed record ModLinkBase
     /// the link reports catalog entries that match none of their text (localization spec §9.4) and binds site entries
     /// by their fingerprints. Empty skips that report.</summary>
     public IReadOnlyList<(string Name, Func<byte[]> Read)> InstalledScripts { get; init; } = [];
+    /// <summary>What the game's engine build lets a mod do: how it takes new files, what its saves hold and whether it draws
+    /// the text (SYS3 mods design §3, §8). What it does not allow stops the link. <see cref="ForGame"/> takes the build's own;
+    /// a base put together by hand gets Himegari's, which allows all of it.</summary>
+    public EngineModding Engine { get; init; } = new("4.24J", "SYS4422", NewFiles.AppendCatalogs, SavesHoldScene: true, DrawsText: true);
     public required OpcodeTable Table { get; init; }
     public required OpcodeContracts Contracts { get; init; }
     public required IntrinsicCatalog Intrinsics { get; init; }
@@ -46,9 +50,8 @@ public sealed record ModLinkBase
     public string CatalogTitle { get; init; } = "";
     /// <summary>The base catalog's file name, for messages.</summary>
     public string CatalogFile { get; init; } = SysGeneration.Sys4.CatalogFile;
-    /// <summary>The append magic of the base catalog family, such as <c>"S4AC422 "</c>, or null when the game's
-    /// generation has no append catalogs: a mod cannot add records to such a game.</summary>
-    public string? AppendMagic { get; init; } = "S4AC422 ";
+    /// <summary>The append magic of the base catalog, such as <c>"S4AC422 "</c>.</summary>
+    public string AppendMagic { get; init; } = "S4AC422 ";
     /// <summary>The selectors the install's own <c>*.AAI</c> catalogs use; mods never receive them.</summary>
     public IReadOnlySet<int> InstallSelectors { get; init; } = new HashSet<int>();
     /// <summary>Whether the base catalog, or an append catalog the install mounts, has a real (non-placeholder)
@@ -91,9 +94,9 @@ public sealed record ModLinkBase
     /// <c>Ome.Engine</c>, and the toolchain is the profile's shipped base mod (<see cref="GameToolchain.Shipped"/>), so a
     /// build inside a checkout links as a release does (modding from a release spec §3.2).
     /// </summary>
-    public static ModLinkBase ForGame(string profile, string abiId, string sys4IniPath, Sys4AssetCatalog catalog,
+    public static ModLinkBase ForGame(string profile, EngineModding engine, string sys4IniPath, Sys4AssetCatalog catalog,
                                       IAssetStore store)
-        => ForInstall(profile, sys4IniPath, catalog, store, OpcodeTableJson.LoadEmbedded(abiId),
+        => ForInstall(profile, engine, sys4IniPath, catalog, store, OpcodeTableJson.LoadEmbedded(engine.AbiId),
                       OpcodeContracts.LoadEmbedded(), GameToolchain.Shipped(profile));
 
     /// <summary>
@@ -102,8 +105,9 @@ public sealed record ModLinkBase
     /// and its patch points. A toolchain that does not load or build is kept as <see cref="ToolchainError"/>, not
     /// thrown (modding from a release spec §5.3).
     /// </summary>
-    public static ModLinkBase ForInstall(string profile, string sys4IniPath, Sys4AssetCatalog catalog, IAssetStore store,
-                                         OpcodeTable table, OpcodeContracts contracts, GameToolchain? toolchain = null)
+    public static ModLinkBase ForInstall(string profile, EngineModding engine, string sys4IniPath, Sys4AssetCatalog catalog,
+                                         IAssetStore store, OpcodeTable table, OpcodeContracts contracts,
+                                         GameToolchain? toolchain = null)
     {
         var intrinsics = new IntrinsicCatalog(table, contracts);
         var stamp = new List<string>
@@ -149,10 +153,11 @@ public sealed record ModLinkBase
             Profile = profile,
             CatalogFingerprint = OmsPatchPlan.FingerprintOf(File.ReadAllBytes(sys4IniPath)),
             ReadScript = name => catalog.ResolveName(name) is { IsPlaceholder: false } entry
-                                 && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)
+                                 && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase) && store.Holds(entry)
                 ? store.ReadAll(entry) : null,
-            InstalledScripts = catalog.EnumerateScripts().Where(packed => !packed.Asset.IsPlaceholder)
+            InstalledScripts = catalog.EnumerateScripts(store)
                 .Select(packed => (packed.Asset.Name, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))).ToList(),
+            Engine = engine,
             Table = table,
             Contracts = contracts,
             Intrinsics = intrinsics,

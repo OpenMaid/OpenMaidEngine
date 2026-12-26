@@ -82,7 +82,7 @@ public class OmsSourceTests
             Name = script.Name,
             Magic = "SYS4424 "u8.ToArray(),
             LocalCounts = [9, 1, 1, 4, 1, 1],
-            Field6 = 0x1D,
+            Field6 = ScriptHeaderLayout.TwoTables,
             Code = script.Code.Select(i => i with
             {
                 Operands = i.Operands.Select(o => o.Kind == IrOperandKind.DataRef
@@ -90,13 +90,13 @@ public class OmsSourceTests
             }).ToList(),
             Data = [script.Data[1], new IrDataItem(IrDataKind.Raw, [0xFFFFFFFF]),
                     script.Data[0] with { Dwords = padded }],
-            Tables = new IrTables([0x1Eu], [], [0x1Bu, 0x1Eu]),
+            Tables = new IrTables([0x1Eu], [], []),
         };
         var (original, rebuilt, decompiled) = RoundTrip(reordered);
         OmsLayout layout = decompiled.Layout;
 
         Assert.Equal("SYS4424 ", layout.Magic);
-        Assert.Equal(0x1Du, layout.Field6);
+        Assert.Equal(ScriptHeaderLayout.TwoTables, layout.Field6);
         Assert.Equal([9, 1, 1, 4, 1, 1], layout.LocalCounts!);
         Assert.Equal(3, layout.Data!.Count);
         Assert.Equal([1], layout.Data[0].Refs!);
@@ -105,6 +105,39 @@ public class OmsSourceTests
         Assert.Equal(padded, layout.ItemDwords![0]);
         Assert.NotNull(layout.Tables);
         Assert.Equal(original, rebuilt);
+    }
+
+    /// <summary>AGE 0.87D's scripts have two tables: their header length and their second spare local are the ABI's, so the
+    /// sidecar does not say them, a new script gets them, and the third table is nowhere. An ABI with three tables says it in the sidecar.</summary>
+    [Fact]
+    public void ATwoTableAbisScriptsNeedNoSidecarAndANewOneGetsTheirHeader()
+    {
+        OpcodeTable table = new(Table.Entries.ToDictionary(entry => entry.Opcode), "SYS3087")
+        {
+            ScriptHeader = new(ScriptHeaderLayout.TwoTables, SpareLocals: 2),
+        };
+        IrScript sample = Canonical(), script = new()
+        {
+            Name = sample.Name, Magic = "SYS3087 "u8.ToArray(),
+            LocalCounts = sample.LocalCounts.Select(count => count + 1).ToArray(),
+            Field6 = ScriptHeaderLayout.TwoTables, Code = sample.Code, Data = sample.Data,
+        };
+        byte[] original = IrEncoder.Encode(script);
+        Assert.Equal(original, OmsSourceRoundTrip.RoundTrip(original, script.Name, table, Contracts, out OmsDecompilation raw));
+        Assert.True(raw.Layout.IsEmpty, raw.Layout.ToJson());
+
+        var intrinsics = new IntrinsicCatalog(table, Contracts);
+        Assert.Equal(original, OmsSourceRoundTrip.CanonicalRebuild(original, script.Name, table, Contracts, intrinsics));
+
+        IrScript added = OmsCompiler.Compile(Parser.ParseScript("script \"NEW.BIN\"\nrun 5\nexit\n", "new.oms"), table.AbiId,
+            table, null, intrinsics);
+        byte[] bytes = IrEncoder.Encode(added);
+        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(bytes, ScriptHeaderLayout.LengthFieldAt));
+        Script loaded = Sys4Loader.Parse(bytes, table, "NEW.BIN");
+        Assert.Equal(("SYS3087", 1, 0), (loaded.EngineRevision, loaded.ScriptCallOffsets.Count, loaded.LocalCallOffsets.Count));
+
+        Assert.Equal(ScriptHeaderLayout.TwoTables,
+            OmsRawDecompiler.Decompile(IrDecoder.Decode(original, Table, Contracts), Table).Layout.Field6);
     }
 
     [Fact]
@@ -216,15 +249,10 @@ public class OmsSourceTests
 
     private static void AssertCorpus(string game, string abiId)
     {
-        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
-        Assert.True(File.Exists(sys4Ini), $"install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
-        var store = new Sys4AssetStore(catalog, gameRoot, gameRoot);
-        OmsSourceRoundTripReport report = OmsSourceRoundTrip.Run(
-            catalog.EnumerateScripts().Select(packed =>
-                (packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))),
-            OpcodeTableJson.Load(Paths.OpcodesJson, abiId), OpcodeContracts.Load(Paths.OpcodesJson));
+        InstalledCorpus corpus = InstalledCorpus.Open(game);
+        Assert.Equal(abiId, corpus.Table.AbiId);
+        OmsSourceRoundTripReport report = OmsSourceRoundTrip.Run(corpus.Scripts(), corpus.Table,
+                                                                 OpcodeContracts.Load(Paths.OpcodesJson));
         Assert.Empty(report.Failures);
         Assert.Equal(report.Scripts, report.Identical);
     }

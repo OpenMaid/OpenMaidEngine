@@ -349,6 +349,28 @@ public class OmsPatchTests
         Assert.Equal(result.Script.Tables.ReadMessageSites, decoded.Tables.ReadMessageSites);
     }
 
+    /// <summary>A script of two tables (AGE 0.87D) stays one: an inserted local call has no table to be in.</summary>
+    [Fact]
+    public void AFragmentThatCallsALocalSubLeavesATwoTableScriptWithTwoTables()
+    {
+        IrScript three = Compile(DialogueBase).Script, two = new()
+        {
+            Name = three.Name, Magic = three.Magic, LocalCounts = three.LocalCounts,
+            Field6 = ScriptHeaderLayout.TwoTables, Code = three.Code, Data = three.Data,
+        };
+        byte[] bytes = IrEncoder.Encode(two);
+        IrScript decoded = IrDecoder.Decode(bytes, Table, Contracts, Name);
+        var base_ = new Base(decoded, bytes, OmsPatchBase.From(decoded).Offsets.ToArray());
+        OmsPatchResult result = Apply(base_, Plan(base_,
+            $"before site {base_.Label(2)} {{\n    @op(0x71, 1)\n    @op(0x8f, {base_.Label(7)})\n}}\n"));
+        int[] offsets = OmsPatchBase.From(result.Script).Offsets.ToArray();
+        Assert.Equal([(uint)offsets[0], (uint)offsets[4], (uint)offsets[2]], result.Script.Tables.ReadMessageSites!);
+        Assert.Empty(result.Script.Tables.LocalCallSites!);
+        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(result.Bytes, ScriptHeaderLayout.LengthFieldAt));
+        Assert.Equal(result.Script.Tables.ReadMessageSites,
+            IrDecoder.Decode(result.Bytes, Table, Contracts, Name).Tables.ReadMessageSites);
+    }
+
     [Fact]
     public void ARegionThatRemovesATableSitePointsItsSlotAtTheReplacement()
     {

@@ -127,10 +127,11 @@ public sealed class InstallIntakeTests : IDisposable
     [Fact]
     public void ASys3InstallIsOfAGenerationTheEngineReads()
     {
-        byte[] script = ScriptAssembler.AssembleBytes([Instruction(Handled)], [], "SYS3087", localCallTable: false);
+        byte[] script = ScriptAssembler.AssembleBytes([Instruction(Handled)], [], "SYS3087", ScriptHeaderLayout.TwoTables);
         byte[] catalog = SyntheticCatalog.Build(["A.BIN"], "S3IC087 ", "Synthetic Bunny");
         string install = Install("sys3", "Sys3ini.bin", catalog, ("A.BIN", script), ("MAIN.EXE", [1, 2]),
-                                 ("APPEND01.AAI", [0]));   // no SYS3 engine reads one
+                                 ("APPEND01.AAI", Sys4AppendCatalogWriter.Write("S3AC087 ", "Synthetic Bunny", 1,
+                                     "APPEND01.ALF", [new("$1$B.AGF", [1])]).Catalog));
 
         InstallIntakeReport report = Intake(install);
         Assert.All(report.Checks, check => Assert.True(check.Passed, check.Detail));
@@ -139,7 +140,8 @@ public sealed class InstallIntakeTests : IDisposable
         Assert.Equal("MAIN.EXE", report.Executable!.Name);
         Assert.Equal((6, 6), (report.SavedPrefix.Count, report.BankSizes.Count));
         Assert.Equal(new Dictionary<string, int> { ["SYS3087"] = 1 }, report.ScriptRevisions);
-        Assert.Empty(report.Appends);
+        // Listed by its mark: whether the game's engine mounts it is the build's question, which no install answers.
+        Assert.Equal([new IntakeAppend("APPEND01.AAI", 1, 1, null)], report.Appends);
 
         IntakeCheck revisions = Intake(Install("mixed", "SYS3INI.BIN", catalog, ("A.BIN", Script(Instruction(Handled)))))
             .Checks.Single(check => check.Name == "script revisions");

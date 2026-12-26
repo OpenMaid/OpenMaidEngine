@@ -22,19 +22,21 @@ public sealed class SysGenerationTests
     }
 
     [Fact]
-    public void ASys3CatalogReadsWithItsSettingsAndMountsNoAppend()
+    public void ASys3CatalogReadsWithItsSettingsAndMountsItsOwnGenerationsAppends()
     {
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Parse(
             SyntheticCatalog.Build(["A.BIN", "@"], [("CHECKVOLUME", "M_BUNNY")], "S3IC087 ", "Bunny"), "SYS3INI.BIN");
         Assert.Equal((SysGeneration.Sys3, "S3IC087 ", "Bunny"), (catalog.SysGeneration, catalog.Magic, catalog.Title));
         Assert.Equal("M_BUNNY", catalog.StartupSettings.GetValueOrDefault("CHECKVOLUME"));
         Assert.Equal((2, 1), (catalog.RawSlots.Count, catalog.Files.Count));
-        Assert.Null(catalog.AppendMagic);
+        Assert.Equal("S3AC087 ", catalog.AppendMagic);
 
-        (byte[] append, _) = Sys4AppendCatalogWriter.Write(
-            "S4AC422 ", "Bunny", 2, "APPEND02.ALF", [new Sys4AppendCatalogWriter.File("$2$A.BIN", new byte[64])]);
-        Assert.Contains("a SYS3 catalog mounts no append catalogs",
-            Assert.Throws<InvalidDataException>(() => catalog.MountAppend(Sys4AssetCatalog.Parse(append, "APPEND02.AAI"))).Message);
+        Sys4AssetCatalog Append(string magic) => Sys4AssetCatalog.Parse(Sys4AppendCatalogWriter.Write(
+            magic, "Bunny", 2, "APPEND02.ALF", [new Sys4AppendCatalogWriter.File("$2$A.BIN", new byte[64])]).Catalog, "APPEND02.AAI");
+        Assert.Contains("is not an S3AC append pack",
+            Assert.Throws<InvalidDataException>(() => catalog.MountAppend(Append("S4AC422 "))).Message);
+        catalog.MountAppend(Append(catalog.AppendMagic));
+        Assert.Equal((SysGeneration.Sys3, "$2$A.BIN"), (catalog.AppendPacks[2].SysGeneration, catalog.ResolvePacked(0x02000000)!.Name));
         Assert.Equal("S4AC433 ", Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN"], "S4IC433 ")).AppendMagic);
     }
 

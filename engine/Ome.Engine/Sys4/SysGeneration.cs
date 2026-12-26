@@ -11,16 +11,16 @@ namespace Ome.Engine.Sys4;
 /// <param name="Id">The profile manifest's <c>sysGenerationId</c>.</param>
 /// <param name="CatalogFile">The catalog in the install's root, which marks the root.</param>
 /// <param name="CatalogMagic">The first four bytes of the catalog; a revision follows them.</param>
-/// <param name="AppendMagic">The same of an append catalog (<c>*.AAI</c>), or null for a generation whose appends the
-/// port does not mount. SYS3's is <c>S3AC</c>, but AGE 0.87D has no code for one (docs/backlog.md, the bg2 item).</param>
+/// <param name="AppendMagic">The same of an append catalog (<c>*.AAI</c>). Whether an engine mounts one is its build's
+/// question (<see cref="NewFiles"/>): AGE 0.87D, a SYS3 build, has no code for it.</param>
 /// <param name="ScriptFamily">The first four bytes of a script; a revision follows them.</param>
 /// <param name="SettingsFile">The file a profile keeps the engine's settings in. AGE 0.87D, a SYS3 build, has none and
 /// keeps them in the registry, which the port does not write.</param>
 public sealed record SysGeneration(
-    string Id, string CatalogFile, string CatalogMagic, string? AppendMagic, string ScriptFamily,
+    string Id, string CatalogFile, string CatalogMagic, string AppendMagic, string ScriptFamily,
     string SettingsFile)
 {
-    public static SysGeneration Sys3 { get; } = new("SYS3", "SYS3INI.BIN", "S3IC", null, "SYS3", "SYS3REG.INI");
+    public static SysGeneration Sys3 { get; } = new("SYS3", "SYS3INI.BIN", "S3IC", "S3AC", "SYS3", "SYS3REG.INI");
     public static SysGeneration Sys4 { get; } = new(
         "SYS4", "SYS4INI.BIN", "S4IC", "S4AC", "SYS4", Sys4RegIniStore.FileName);
 
@@ -42,10 +42,10 @@ public sealed record SysGeneration(
     /// <summary>The generation of a script that starts with <paramref name="magic"/>, or null.</summary>
     public static SysGeneration? OfScript(ReadOnlySpan<byte> magic) => Of(magic, generation => generation.ScriptFamily);
 
-    private static SysGeneration? Of(ReadOnlySpan<byte> data, Func<SysGeneration, string?> magicOf)
+    private static SysGeneration? Of(ReadOnlySpan<byte> data, Func<SysGeneration, string> magicOf)
     {
         foreach (SysGeneration generation in All)
-            if (magicOf(generation) is { } magic && StartsWith(data, magic)) return generation;
+            if (StartsWith(data, magicOf(generation))) return generation;
         return null;
     }
 

@@ -66,8 +66,8 @@ public sealed class SharedLinkBaseTests : IDisposable
         Assert.NotEmpty(scripts);
         (string sys4Ini, Sys4AssetCatalog catalog, Sys4AssetStore store) = Install(scripts);
 
-        ModLinkBase shared = ModLinkBase.ForGame(profile, abiId, sys4Ini, catalog, store);
-        ModLinkBase fromFiles = ModLinkBase.ForInstall(profile, sys4Ini, catalog, store,
+        ModLinkBase shared = ModLinkBase.ForGame(profile, TestEngine.Of(profile), sys4Ini, catalog, store);
+        ModLinkBase fromFiles = ModLinkBase.ForInstall(profile, TestEngine.Of(profile), sys4Ini, catalog, store,
             OpcodeTableJson.Load(Paths.OpcodesJson, abiId), OpcodeContracts.Load(Paths.OpcodesJson),
             GameToolchain.Shipped(profile));
 
@@ -85,7 +85,7 @@ public sealed class SharedLinkBaseTests : IDisposable
     public void ABaseWithoutAToolchainCompilesWithTheScriptsAlone()
     {
         (string sys4Ini, Sys4AssetCatalog catalog, Sys4AssetStore store) = Install(["TITLE.BIN"]);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", sys4Ini, catalog, store,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), sys4Ini, catalog, store,
             OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422"), OpcodeContracts.Load(Paths.OpcodesJson));
 
         Assert.Null(linkBase.ToolchainError);
@@ -102,7 +102,7 @@ public sealed class SharedLinkBaseTests : IDisposable
         (string sys4Ini, Sys4AssetCatalog catalog, Sys4AssetStore store) = Install(["SC0000.BIN"]);
         byte[] scene = [0x00, 0x00, 0x00, 0x00];
         File.WriteAllBytes(Path.Combine(_root, "SC0000.BIN"), scene);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", sys4Ini, catalog, store,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), sys4Ini, catalog, store,
             OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422"), OpcodeContracts.Load(Paths.OpcodesJson),
             GameToolchain.Shipped("himegari"));
 
@@ -137,7 +137,7 @@ public sealed class SharedLinkBaseTests : IDisposable
     {
         string sys4Ini = Path.Combine(_root, "SYS4INI.BIN");
         File.WriteAllBytes(sys4Ini, Sys4StartupSettingsTests.BuildCatalog(scripts));
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         return (sys4Ini, catalog, new Sys4AssetStore(catalog, _root, _root));
     }
 

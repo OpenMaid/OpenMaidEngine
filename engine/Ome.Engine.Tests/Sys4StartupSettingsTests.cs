@@ -8,7 +8,7 @@ public class Sys4StartupSettingsTests
     [Trait("Category", "Workspace")]
     public void InstalledCatalogExposesOrderedStartupSettingsAndLogicalCanvas()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
 
         Assert.Equal(36, catalog.StartupSettings.Count);
         Assert.True(catalog.StartupSettings.TryGetValue("SCREENX", out string? width));

@@ -336,9 +336,9 @@ public sealed class LanguagePackageTests : IDisposable
     public void APatchedScriptsTableMapsEachKeptInstructionToItself()
     {
         OpcodeTable himegari = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422");
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, himegari, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, himegari, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("himegari"));
         ModPackage example = ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", "example.sc0000-page3"));
         _opened.Add(example);

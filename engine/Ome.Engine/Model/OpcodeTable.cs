@@ -114,6 +114,10 @@ public sealed class OpcodeTable
     }
 
     public string AbiId { get; }
+
+    /// <summary>The header a new script of this ABI gets.</summary>
+    public Sys4.ScriptHeaderForm ScriptHeader { get; init; } = new();
+
     public IReadOnlyDictionary<string, OpcodeCorpusObservation> Observations { get; }
     public IReadOnlyList<string> ResolvedLayers { get; }
     public int Count => _t.Count;

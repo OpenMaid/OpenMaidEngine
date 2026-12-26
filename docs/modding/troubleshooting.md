@@ -86,6 +86,22 @@ most emoji and many accented letters are not in CP932, while straight quotes and
 - **No free selector:** every selector up to `0x7f` is allocated. Release removed mods on the launcher's Mods page,
   or with `--forget-mod ID`.
 
+## What a game's engine does not do
+
+Some older games run on an engine that can do less, and the link stops a mod that needs more. Each message names the
+engine's version, and the game's page under [games](games/README.md) lists what is missing:
+
+**"it adds new files (…), which this game's engine (AGE …) cannot load".** The engine knows only the files of its own
+list. Change the scripts and files the game has: `patches/`, `replace/`, and `assets/` files with the game's names.
+
+**"ome.save.writing is never raised in this game"** (or `ome.session.resumed`). The game's saves hold its variables
+and no scene, so there is no point at which the engine saves or goes on with a mod's session. Hook the script that
+saves or loads instead. Using `maid.state` there is an error for the same reason ([the Lua guide](lua.md), "State").
+
+**"it translates text that this game's scripts draw themselves".** The scripts draw each letter into a picture, so no
+text reaches a catalog. Change the scripts with patches instead. A language package that translates only the engine's
+own menus (`[[engine]]` entries, with no `[game]` in its manifest) works in every game.
+
 ## Startup refusals
 
 A data root that holds a `profile.toml` is a player profile: the file names the game, the install and the mods

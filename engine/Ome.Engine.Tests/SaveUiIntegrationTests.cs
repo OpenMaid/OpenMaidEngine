@@ -365,7 +365,7 @@ public class SaveUiIntegrationTests
             var store = new DirectoryNativeDatStore(temporaryRoot, identity);
             var numbered = NativeNumberedSaveCodec.Decode(store.LoadNumberedFile(0)!.Document.Payload, 0x2e4);
             OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-            var catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+            var catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
             var assets = new Sys4AssetStore(catalog, gameRoot,
                 translation ? [Path.Combine(gameRoot, "patch"), gameRoot] : [gameRoot]);
             var scripts = new Sys4ScriptProvider(table, catalog, assets);

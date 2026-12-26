@@ -87,7 +87,34 @@ public class OmsIrCodecTests
         Assert.Equal((1, 1, 2), (Field(7), Field(9), Field(11)));        // one 0x71, one 0x03, two 0x8f sites
         Assert.Equal(Field(8) + Field(7), Field(10));
         Assert.Equal(Field(10) + Field(9), Field(12));
-        Assert.Equal(IrScript.HeaderSize + 4 * (Field(12) + Field(11)), bytes.Length);
+        Assert.Equal(ScriptHeaderLayout.BodyAt(ScriptHeaderLayout.ThreeTables) + 4 * (Field(12) + Field(11)), bytes.Length);
+    }
+
+    /// <summary>AGE 0.87D's header has two tables: the body starts eight bytes earlier, and the code's local calls have no
+    /// table.</summary>
+    [Fact]
+    public void AScriptOfTwoTablesHasNoLocalCallTable()
+    {
+        IrScript three = Sample(), sample = new()
+        {
+            Name = three.Name, Magic = "SYS3087 "u8.ToArray(), LocalCounts = three.LocalCounts,
+            Field6 = ScriptHeaderLayout.TwoTables, Code = three.Code, Data = three.Data,
+        };
+        byte[] bytes = IrEncoder.Encode(sample);
+        int Field(int k) => BitConverter.ToInt32(bytes, 8 + k * 4);
+        Assert.Equal(ScriptHeaderLayout.TwoTables, Field(6));
+        Assert.Equal(0x34 + 4 * (Field(10) + Field(9)), bytes.Length);
+        Assert.Equal(IrEncoder.Encode(three).Length - 8 - 2 * 4, bytes.Length);      // less F11 and F12, and its two sites
+
+        IrScript decoded = IrDecoder.Decode(bytes, Table, Contracts, sample.Name);
+        Assert.False(decoded.HasLocalCallTable);
+        Assert.True(decoded.Tables.IsDerived);
+        Assert.Equal(sample.Code.Select(i => i.Opcode), decoded.Code.Select(i => i.Opcode));
+        Assert.Equal(bytes, IrEncoder.Encode(decoded));
+
+        BitConverter.GetBytes(0x18).CopyTo(bytes, ScriptHeaderLayout.LengthFieldAt);
+        Assert.Contains("unsupported header length 0x18",
+            Assert.Throws<InvalidDataException>(() => IrDecoder.Decode(bytes, Table, Contracts)).Message);
     }
 
     [Fact]
@@ -145,23 +172,28 @@ public class OmsIrCodecTests
     public void InstalledKamidoriCorpusRoundTripsByteIdentically()
         => AssertCorpusRoundTrips("kamidori", "SYS4433");
 
-    private static void AssertCorpusRoundTrips(string game, string abiId)
-    {
-        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT")
-            ?? Paths.GameInstall(game);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
-        Assert.True(File.Exists(sys4Ini), $"install not found at {gameRoot}");
-        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
-        var store = new Sys4AssetStore(catalog, gameRoot, gameRoot);
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    [Fact]
+    public void InstalledBg2CorpusRoundTripsByteIdentically()
+        => AssertCorpusRoundTrips("bg2", "SYS3288");
 
-        IrRoundTripReport report = IrRoundTrip.Run(
-            catalog.EnumerateScripts().Select(packed =>
-                (packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))),
-            table, OpcodeContracts.Load(Paths.OpcodesJson));
+    /// <summary>めいどいんばに～'s list names 14 scripts that no archive of it holds.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    [Fact]
+    public void InstalledMaidInBunnyCorpusRoundTripsByteIdentically()
+        => AssertCorpusRoundTrips("maidinbunny", "SYS3087", absent: 14);
+
+    private static void AssertCorpusRoundTrips(string game, string abiId, int absent = 0)
+    {
+        InstalledCorpus corpus = InstalledCorpus.Open(game);
+        Assert.Equal(abiId, corpus.Table.AbiId);
+
+        IrRoundTripReport report = IrRoundTrip.Run(corpus.Scripts(), corpus.Table, OpcodeContracts.Load(Paths.OpcodesJson));
 
         Assert.Empty(report.Failures);
-        Assert.Equal(report.Scripts, report.Identical);
+        Assert.Equal((report.Scripts - absent, absent), (report.Identical, report.Absent));
         Assert.True(report.Scripts > 0);
         Assert.Equal(0, report.ExplicitTableScripts);
     }

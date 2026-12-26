@@ -216,7 +216,7 @@ public class Scene3DOpsTests
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("arterial");
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"arterial install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         var graphics = new Graphics(resources, new FrameClock(), new Sys4LogicalCanvas(1024, 576));
         AssetEntry leaf0 = Assert.IsType<AssetEntry>(resources.ResolveName("LEAF0.X"));

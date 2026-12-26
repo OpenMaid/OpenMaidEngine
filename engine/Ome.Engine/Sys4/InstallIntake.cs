@@ -154,7 +154,8 @@ public static class InstallIntake
         }
 
         var appends = new List<IntakeAppend>();
-        if (catalog != null && generation?.AppendMagic != null)
+        // By the file's mark: no build is known here, and whether the game's mounts one is that build's question.
+        if (catalog != null)
             foreach (string appendPath in InstallFileNames.Enumerate(root, "*.AAI"))
             {
                 string file = Path.GetFileName(appendPath);

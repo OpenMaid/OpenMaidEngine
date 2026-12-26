@@ -26,6 +26,10 @@ internal static class LinkComposition
     /// (<see cref="AudioRules.MusicFromDisc"/>).</summary>
     public static bool PlaysDiscMusic(GameProfileManifest game) => EngineBuilds.ForProfile(game).Rules.Audio.MusicFromDisc;
 
+    /// <summary>How a game's engine build takes files its list does not have, which says whether the install's append
+    /// catalogs are read.</summary>
+    public static NewFiles NewFiles(GameProfileManifest game) => EngineBuilds.ForProfile(game).NewFiles;
+
     /// <summary>The link as <c>Ome.Cli</c>'s <c>omp check --data-root</c> makes it: the run resolved from the profile
     /// file, the catalog, the asset store with the profile's overlays, and the engine's link base with a Lua runtime
     /// (spec §5.9). Gate 8 holds the two to the same text. <paramref name="mods"/> join the profile's packages, as
@@ -41,11 +45,11 @@ internal static class LinkComposition
         SelectedGameProfile game = GameProfileSelection.Resolve(arguments, GameCatalogIdentity.ReadSys4IniHeader(sys4Ini),
                                                                 registry);
         EngineBuild build = EngineBuilds.ForProfile(game.Profile);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, build.NewFiles);
         AssetLaunchOptions assets = AssetLaunchOptions.Resolve(arguments, gameRoot);
         var store = new Sys4AssetStore(catalog, gameRoot, assets.LooseRoots.ToArray());
         using LazyModRuntime lua = LuaModRuntime.Lazy();
-        ModLinkBase linkBase = ModLinkBase.ForGame(game.Profile.Id, build.AbiId, sys4Ini, catalog, store)
+        ModLinkBase linkBase = ModLinkBase.ForGame(game.Profile.Id, build.Modding, sys4Ini, catalog, store)
             with { Lua = lua, ProfileMode = run.ProfileFile?.ModeName };
         using ModInspection inspection = ModInspection.Inspect(linkBase, run.DataRoot, mods.Select(Path.GetFullPath).ToList(),
                                                                arguments.Contains(ModLaunchOptions.SkipFailedOption), run.Mods);

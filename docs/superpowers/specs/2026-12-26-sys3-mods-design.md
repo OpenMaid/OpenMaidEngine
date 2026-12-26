@@ -1,6 +1,7 @@
 # Mods for SYS3 games — design
 
-**Status: accepted by the user 2026-12-26. Milestone 0 is built (§14); each further milestone starts at the user's word.**
+**Status: accepted by the user 2026-12-26. Milestones 0 and 1 are built (§14). The user asked for milestones 1 to 3 in one go the
+same day; 4 and 5 start at their word.**
 Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
 decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
 Paths are relative to `age-reimpl/`, and the code named is `feature/bg2` at `e12ed1a9`, before milestone 0.
@@ -376,3 +377,24 @@ script. Each was launched six times (new, from the cache, in another order after
 twice skipping those), then checked, explained and exported. All 167 files are the same, byte for byte: scripts, catalogs,
 cache keys, `link.json`, reports, stamps and `selectors.toml`. The toolchain's stamp was held fixed for this, since it
 names the build. `oms-patch` and `oms-append` with `--selector` write the same files too.
+
+**Milestone 1 (2026-12-26): SYS3's appends and scripts, and the refusals.**
+
+- **`NewFiles` has two values so far,** `None` and `AppendCatalogs`. `LongerList` comes with milestone 4, with the code that reads it.
+- **`EngineModding`** (`engine/Ome.Engine/Modding/`) is what the composition hands to `ModLinkBase`: the engine's version for
+  messages, its ABI, `NewFiles`, whether saves hold a scene and whether the port draws the text. `EngineBuild.Modding` makes it
+  from the build's rules, so the linker asks one record and never a build.
+- **The header's length** is `script_header_length` of an ABI layer in `vm-map/opcodes.toml`, and `ScriptHeaderLayout`
+  (`engine/Ome.Engine/Sys4/`) is the one place that knows where a header's tables lie. A sidecar's `field6` is written only
+  for a script whose length is not its ABI's. The layer also has `spare_local_count`, which the design did not foresee:
+  めいどいんばに～'s compiler counted one more slot for every local bank than the later ones did.
+- **The refusals** are in `ModLinker` (new files), `ModLuaLinker` (the two save events) and `ModTextLinker` (text). The link goes
+  on to report a package's other problems, and `--skip-failed-mods` drops the package alone.
+- **`maid.state`** raises its error at the first read or write. The session writes no state file there.
+- **A script that a catalog names and the install has no file for** is no script to the linker (`IAssetStore.Holds`), and
+  `oms-roundtrip` counts it as `absent`: 14 of めいどいんばに～'s 1,551.
+
+*Checked:* `oms-roundtrip` returns every script of both games at gate 1, raw, core and core `--fixed-point`: bg2's 567, and
+めいどいんばに～'s 1,537. An export of a package with two new scripts is an `S3AC288` catalog that mounts beside bg2's real one, and
+the scripts in it find each other. The same package is refused for めいどいんばに～. The comparison of milestone 0 was run again on 姫狩り,
+Kamidori and Arterial, and its 167 files differ only in the id of the build that is part of the cache's keys.

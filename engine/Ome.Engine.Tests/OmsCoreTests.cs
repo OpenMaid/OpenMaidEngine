@@ -1539,27 +1539,42 @@ public class OmsCoreTests
     public void InstalledVeritaIdiomaticRebuildIsAFixedPoint()
         => AssertCorpus("verita", "SYS4424", fixedPoint: true, level: OmsSourceRoundTrip.IdiomaticLevel);
 
+    /// <summary>Its one raw statement is <c>SYSTEM3</c>'s op 0xa0, whose code target is -1 where the instruction has a
+    /// label otherwise.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledBg2CorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("bg2", "SYS3288", fixedPoint, raw: 1);
+
+    /// <summary>Its rooms are written out as calls with literals, so fewer of its instructions belong to an
+    /// expression.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "maidinbunny")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledMaidInBunnyCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("maidinbunny", "SYS3087", fixedPoint, absent: 14, folding: 30);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
-                                     string level = OmsSourceRoundTrip.CoreLevel)
+                                     string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
+                                     int folding = 8)
     {
-        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
-        Assert.True(File.Exists(sys4Ini), $"install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
-        var store = new Sys4AssetStore(catalog, gameRoot, gameRoot);
+        InstalledCorpus corpus = InstalledCorpus.Open(game);
+        Assert.Equal(abiId, corpus.Table.AbiId);
         // The modules the linker compiles with (modding from a release spec §5.1); the source modules only at the
         // idiomatic level.
         List<GameModule> modules = Ome.Mods.Linking.GameToolchain.Modules(Ome.Mods.Linking.GameToolchain.Shipped(game),
-                                                                          game, catalog);
+                                                                          game, corpus.Catalog);
         if (level != OmsSourceRoundTrip.IdiomaticLevel) modules.RemoveAll(module => module.Source != null);
-        OmsSourceRoundTripReport report = OmsSourceRoundTrip.Run(
-            catalog.EnumerateScripts().Select(packed =>
-                (packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))),
-            OpcodeTableJson.Load(Paths.OpcodesJson, abiId), OpcodeContracts.Load(Paths.OpcodesJson), level, modules,
-            fixedPoint);
+        OmsSourceRoundTripReport report = OmsSourceRoundTrip.Run(corpus.Scripts(), corpus.Table,
+            OpcodeContracts.Load(Paths.OpcodesJson), level, modules, fixedPoint);
         Assert.Empty(report.Failures);
-        Assert.Equal(report.Scripts, report.Identical);
-        Assert.Equal(0, report.RawStatements);
+        Assert.Equal((report.Scripts - absent, absent), (report.Identical, report.Absent));
+        Assert.Equal(raw, report.RawStatements);
         if (level == OmsSourceRoundTrip.IdiomaticLevel)
         {
             // Gate 5: the scene library and the dialogue template lift everywhere they occur, and no lift is abandoned.
@@ -1579,7 +1594,7 @@ public class OmsCoreTests
         }
         // Stage C2: most compiler temporaries fold back into expressions, and the canonical allocator reproduces
         // all but a small residue of statements (the rest carry sidecar slot overrides).
-        Assert.True(report.FoldedInstructions > report.Instructions / 8, $"folded {report.FoldedInstructions}");
+        Assert.True(report.FoldedInstructions > report.Instructions / folding, $"folded {report.FoldedInstructions}");
         Assert.True(report.TempOverrides < report.FoldedInstructions / 20, $"overrides {report.TempOverrides}");
     }
 }

@@ -124,6 +124,15 @@ public static class ModTextLinker
                         + "[[text]] entries need a [game] table");
                     continue;
                 }
+                if (!linkBase.Engine.DrawsText && catalog.AllItems.Count > 0)
+                {
+                    // SYS3 mods design §8. The [[engine]] entries are the port's own text, which every game shows.
+                    report.Add(ModReportClass.Error, mod.Id, null,
+                        $"{catalog.AllItems[0].Entry.Origin}: it translates text that this game's scripts draw themselves: its "
+                        + $"engine ({linkBase.Engine.Name}) draws no text the port could translate as it is drawn; only "
+                        + "[[engine]] entries work here, and a translation of the game changes its scripts and pictures");
+                    continue;
+                }
                 if (!parsed.TryGetValue(file.Language, out var list)) parsed[file.Language] = list = [];
                 list.Add((mod, origin, catalog));
                 files.Add(new LinkedTextFile(file.Language, mod.Id,

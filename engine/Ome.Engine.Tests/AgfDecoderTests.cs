@@ -131,7 +131,7 @@ public class AgfDecoderTests
     {
         string bmpPath = Path.Combine(Paths.Textures("himegari"), Path.ChangeExtension(name, ".BMP"));
         if (!File.Exists(bmpPath)) return;
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
         var image = AgfDecoder.Decode(store, catalog.ResolveName(name)!);
         var oracle = ReadBmp32(bmpPath);
@@ -153,7 +153,7 @@ public class AgfDecoderTests
             var (exit, _, error) = OmeCliProcess.Run(Paths.Repo, "picture", "SO019.AGF", "--game", "arterial",
                                                      "--output-dir", output);
             Assert.True(exit == 0, error);
-            var catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+            var catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
             var store = new Sys4AssetStore(catalog, gameRoot, gameRoot);
             RgbaImage expected = AgfDecoder.Decode(store, catalog.ResolveName("SO019.AGF")!);
             RgbaImage written = PngDecoder.Decode(File.ReadAllBytes(Path.Combine(output, "SO019.png")), "SO019.png");
@@ -170,7 +170,7 @@ public class AgfDecoderTests
     [Trait("Category", "Workspace")]
     public void InstalledSo001HasExpectedAlphaBearingDimensions()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
         var resources = new ResourceMap(catalog, store);
         Assert.Equal("SO001.AGF", resources.ResolveTexture(0x337e)?.Name);

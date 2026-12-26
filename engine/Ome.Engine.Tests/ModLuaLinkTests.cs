@@ -60,9 +60,9 @@ public sealed class ModLuaLinkTests : IDisposable
 
     private ModLinkBase InstalledBase()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
-        return ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
+        return ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("himegari")) with
         {
             Lua = _runtime,
@@ -1464,7 +1464,7 @@ public sealed class ModLuaLinkTests : IDisposable
         {
             Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
         });
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(HimegariTable, catalog, new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir));
         GameSession session = Award(Sys4Loader.Parse(linkBase.ReadScript(AddExp)!, HimegariTable, AddExp), 7, scripting, scripts,
                                     seed: s => s.Seed(0x8c877, 4));
@@ -1519,9 +1519,9 @@ public sealed class ModLuaLinkTests : IDisposable
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
-        var catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, looseRoots.Length > 0 ? looseRoots : [gameRoot]);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("kamidori", sys4Ini, catalog, store, KamidoriTable, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("kamidori", TestEngine.Of("kamidori"), sys4Ini, catalog, store, KamidoriTable, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("kamidori")) with
         {
             Lua = _runtime,
@@ -1665,7 +1665,7 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(["stage", "result", "turn"], linked.Lua.Stack.Event("himegari.stage.close")!.Fields.Select(field => field.Name));
 
         // At boot each event comes once, after the append's AUTORUN: the class-change chain's slot 1 is $1$CCINIT.
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var scripts = new Sys4ScriptProvider(HimegariTable, catalog, new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir));
         using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
         {
@@ -1808,9 +1808,9 @@ public sealed class ModLuaLinkTests : IDisposable
         string gameRoot = Paths.GameInstall(game.Id);
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{game.Id} install not found at {gameRoot}");
-        var catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
-        ModLinkBase linkBase = ModLinkBase.ForInstall(game.Id, sys4Ini, catalog, store, game.Table, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall(game.Id, TestEngine.Of(game.Id), sys4Ini, catalog, store, game.Table, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped(game.Id)) with
         {
             Lua = _runtime,

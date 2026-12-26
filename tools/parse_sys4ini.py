@@ -52,7 +52,8 @@ sys.path.insert(0, str(HERE))
 import paths
 
 # S4IC family: signature -> offset of the packed-size dword that precedes the stream.
-DATA_OFFSETS = {b"S4AC": 0x114, b"S4IC": 0x134, b"S3IC": 0x134, b"S3IN": 0x12C}
+DATA_OFFSETS = {b"S4AC": 0x114, b"S3AC": 0x114, b"S4IC": 0x134, b"S3IC": 0x134, b"S3IN": 0x12C}
+APPEND_MAGICS = (b"S4AC", b"S3AC")  # an append catalog's mark in each SYS generation (the runtime's SysGeneration.All)
 
 FRAME_SIZE = 0x1000
 FRAME_INIT_POS = 0xFEE
@@ -320,7 +321,7 @@ def main() -> int:
     appends: dict[int, dict] = {}
     for catalog_path in sorted(paths.GAME_DIR.glob("*.AAI")):
         header = catalog_path.read_bytes()[:0x10C]
-        if len(header) < 0x10C or header[:4] != b"S4AC":
+        if len(header) < 0x10C or header[:4] not in APPEND_MAGICS:
             continue
         selector = int.from_bytes(header[0x108:0x10C], "little")
         if 0 < selector < 0x80:

@@ -233,6 +233,9 @@ opcodes = [
 # Exact snapshots resolve directly today. Future evidence-backed revision layers may name parents and
 # add members, replace full operand contracts/handler ids, or remove inherited entries. An empty
 # `composes` list deliberately makes no base-SYS4 or revision-ancestry claim.
+# `script_header_length` is the header's length field (F6) in the ABI's scripts, which a new script gets: 0x1c, three
+# tables, when a layer does not say it, and 0x14 where the scripts have no T3 (local calls). `spare_local_count` is how
+# many slots the header counts for a local bank beyond the ones the script uses: 1 when a layer does not say it.
 [[observation]]
 profile_id = "koukaku"
 catalog_revision = "S4IC443"
@@ -771,6 +774,8 @@ observation_profile_id = "maidinbunny"
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/maidinbunny/catalog-opcode-coverage.json"
 evidence_scope = "S3IC087 / SYS3087 complete decoded corpus snapshot"
+script_header_length = 0x14
+spare_local_count = 2
 members = []
 contracts = []
 removes = []
@@ -814,7 +819,7 @@ removes = []
 "F3" = "local_integer_2"
 "F4" = "unknown_data"
 "F5" = "local_strings_2"
-"F6" = "sub_header_length(=0x1C)"
+"F6" = "sub_header_length(=0x1C; 0x14 without table 3)"
 "F7" = "table_1_length"
 "F8" = "table_1_offset(=code end)"
 "F9" = "table_2_length"

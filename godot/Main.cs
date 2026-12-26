@@ -181,7 +181,7 @@ public partial class Main : Godot.Control
             selectedProfile = GameProfileSelection.Resolve(userArgs, detectedIdentity);
             engineBuild = EngineBuilds.ForProfile(selectedProfile.Profile);
             assetOptions = assetOptions.Under(engineBuild.Rules.Gfx);
-            catalog = Sys4AssetCatalog.Load(gameRoot.Sys4IniPath);
+            catalog = Sys4AssetCatalog.Load(gameRoot.Sys4IniPath, engineBuild.NewFiles);
             profilePersistence = ResolvedGamePersistence.Resolve(
                 selectedProfile,
                 engineBuild.Rules.Saves,
@@ -235,7 +235,7 @@ public partial class Main : Godot.Control
             {
                 // Spec §6.5: the linked layer's loose files outrank --overlay-root roots and the game root; its
                 // catalogs mount after the install's own append catalogs.
-                catalog = Sys4AssetCatalog.Load(gameRoot.Sys4IniPath, [_modLayer.CatalogDirectory]);
+                catalog = Sys4AssetCatalog.Load(gameRoot.Sys4IniPath, engineBuild.NewFiles, [_modLayer.CatalogDirectory]);
                 _catalog = catalog;
                 _assetStore = new Sys4AssetStore(catalog, gameRoot.Root,
                     [_modLayer.LooseRoot, .. assetOptions.LooseRoots]);

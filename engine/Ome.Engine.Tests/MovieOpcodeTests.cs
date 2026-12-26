@@ -905,7 +905,7 @@ public class MovieOpcodeTests
     [Trait("Category", "Workspace")]
     public void Sc0000MoviePayloadReadsFromArchiveVfsAndIsMpegProgramStream()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var entry = resources.ResolveMovie(0x33);
 
@@ -921,7 +921,7 @@ public class MovieOpcodeTests
     [Trait("Category", "Workspace")]
     public void ModalMoviePayloadResolvesFromUniversalPackedCatalog(int resourceId, string expectedName)
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var entry = resources.ResolveMovie(resourceId);
 
@@ -941,7 +941,7 @@ public class MovieOpcodeTests
         string gameRoot = Paths.KamidoriDir;
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
-        var catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(
             catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
 
@@ -958,7 +958,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(0x325e)!);
 
@@ -988,7 +988,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(resourceId)!);
 
@@ -1026,7 +1026,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(resourceId)!);
 
@@ -1063,7 +1063,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(resourceId)!);
 
@@ -1097,7 +1097,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(0x33)!); // CHAPTER.AGF
         const long targetMs = 11000;
@@ -1143,7 +1143,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(0x2bc2)!);
 
@@ -1163,7 +1163,7 @@ public class MovieOpcodeTests
     {
         if (!OperatingSystem.IsWindows()) return;
         ConfigureFfmpegNativeProbe();
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, Paths.GameDir));
         var payload = resources.ReadMovie(resources.ResolveMovie(resourceId)!);
         var elapsed = Stopwatch.StartNew();
@@ -1280,7 +1280,7 @@ public class MovieOpcodeTests
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("tenmei");
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"tenmei install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog, new Sys4AssetStore(catalog, gameRoot, gameRoot));
         PackedAssetEntry[] movies = catalog.EnumerateAssets()
             .Where(packed => !packed.Asset.IsPlaceholder

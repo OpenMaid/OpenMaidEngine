@@ -111,5 +111,6 @@ public sealed partial class Scripting
         public void Call(string name, long instructions) => inner.Call(name, instructions);
         public bool IsNumberedSave(int opcode) => inner.IsNumberedSave(opcode);
         public bool InsideWait => inner.InsideWait;
+        public bool SavesHoldScene => inner.SavesHoldScene;
     }
 }

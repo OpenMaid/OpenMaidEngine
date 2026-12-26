@@ -17,19 +17,22 @@ public sealed record IrRoundTripReport(
     long ReferencedRawItems,
     long UnreferencedRawDwords,
     int ExplicitTableScripts,
-    IReadOnlyList<IrRoundTripFailure> Failures)
+    IReadOnlyList<IrRoundTripFailure> Failures,
+    int Absent = 0)
 {
-    public bool Passed => Failures.Count == 0 && Identical == Scripts;
+    public bool Passed => Failures.Count == 0 && Identical + Absent == Scripts;
 }
 
 public static class IrRoundTrip
 {
+    /// <param name="scripts">Each script of the catalog, and how to read it: null for one the catalog names and the
+    /// install does not hold, which is counted as absent.</param>
     public static IrRoundTripReport Run(
-        IEnumerable<(string Name, long PackedId, Func<byte[]> Read)> scripts,
+        IEnumerable<(string Name, long PackedId, Func<byte[]?> Read)> scripts,
         OpcodeTable table,
         OpcodeContracts contracts)
     {
-        int count = 0, identical = 0, explicitTables = 0;
+        int count = 0, identical = 0, absent = 0, explicitTables = 0;
         long instructions = 0, labels = 0, literalTargets = 0, dataRefs = 0, referencedRaw = 0, unreferencedRaw = 0;
         var items = new SortedDictionary<string, long>(StringComparer.Ordinal);
         var failures = new List<IrRoundTripFailure>();
@@ -38,7 +41,7 @@ public static class IrRoundTrip
             count++;
             try
             {
-                byte[] original = read();
+                if (read() is not { } original) { absent++; continue; }
                 IrScript ir = IrDecoder.Decode(original, table, contracts, name);
                 byte[] encoded = IrEncoder.Encode(ir);
                 if (encoded.AsSpan().SequenceEqual(original)) identical++;
@@ -71,7 +74,7 @@ public static class IrRoundTrip
             }
         }
         return new IrRoundTripReport(count, identical, instructions, labels, literalTargets, dataRefs, items,
-            referencedRaw, unreferencedRaw, explicitTables, failures);
+            referencedRaw, unreferencedRaw, explicitTables, failures, absent);
     }
 
     private static string FirstDifference(byte[] original, byte[] encoded)

@@ -1,4 +1,5 @@
 using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 using Ome.Script.Abi;
 using Ome.Script.Ir;
 using Ome.Script.Layout;
@@ -1807,13 +1808,14 @@ public static class OmsCompiler
             }
 
             uint[][]? tables = layout?.Tables;
+            ScriptHeaderForm header = table?.ScriptHeader ?? intrinsics?.ScriptHeader ?? new();
             return new IrScript
             {
                 Name = name,
                 Magic = layout?.Magic != null
                     ? System.Text.Encoding.ASCII.GetBytes(layout.Magic) : OmsCanonical.MagicFor(abiId),
-                LocalCounts = layout?.LocalCounts ?? OmsCanonical.LocalCounts(_code, _declaredLocals),
-                Field6 = layout?.Field6 ?? OmsCanonical.Field6,
+                LocalCounts = layout?.LocalCounts ?? OmsCanonical.LocalCounts(_code, header, _declaredLocals),
+                Field6 = layout?.Field6 ?? header.Length,
                 Code = _code,
                 Data = data,
                 Tables = tables == null ? IrTables.Derived : new IrTables(tables[0], tables[1], tables[2]),

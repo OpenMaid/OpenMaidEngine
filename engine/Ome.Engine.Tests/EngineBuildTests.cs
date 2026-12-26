@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Ome.Engine.Modding;
 using Ome.Engine.Model;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
@@ -270,6 +271,18 @@ public sealed class EngineBuildTests
         Assert.False(rules.Saves.HoldsScene);
         Assert.Equal(FontSizeRule.TensGainOne, rules.Text.FontSizes);
         Assert.Equal(10, rules.Audio.SoundEffectChannels);
+    }
+
+    /// <summary>What a mod may do in a game follows from its engine build (SYS3 mods design §3, §8): 0.87D mounts no append
+    /// catalog, its saves hold no scene and its scripts draw the text; every other build is as SYS4's are.</summary>
+    [Fact]
+    public void EachBuildSaysWhatALinkMayDo()
+    {
+        foreach (EngineBuild build in EngineBuilds.All)
+            Assert.Equal(build == EngineBuilds.Age087D
+                    ? new EngineModding("0.87D", "SYS3087", NewFiles.None, SavesHoldScene: false, DrawsText: false)
+                    : new EngineModding(build.Id, build.AbiId, NewFiles.AppendCatalogs, SavesHoldScene: true, DrawsText: true),
+                build.Modding);
     }
 
     [Fact]

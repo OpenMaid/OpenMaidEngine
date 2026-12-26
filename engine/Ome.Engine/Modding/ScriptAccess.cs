@@ -27,6 +27,10 @@ public interface IScriptAccess
     /// <summary><c>maid.session.restoring</c> (spec §11): true from a full load's session build until its last frame
     /// is restored.</summary>
     bool Restoring { get; }
+
+    /// <summary>Why <c>maid.state</c> cannot be used in this game, or null (SYS3 mods design §8): it is kept beside a save,
+    /// and the runtime raises this at a mod's first use of it instead of losing the state silently.</summary>
+    string? StateRefusal => null;
 }
 
 /// <summary>One mod's face.</summary>
@@ -343,6 +347,11 @@ public interface IInterpreterAccess
     /// <c>ome.save.writing</c> fires (spec §7.7). The interpreter answers from its opcode table, so the native names
     /// no opcode number.</summary>
     bool IsNumberedSave(int opcode);
+
+    /// <summary>Whether a numbered save of this engine build holds the scene it was made in
+    /// (<see cref="Persistence.SaveRules.HoldsScene"/>). Where it holds the banks alone, the port keeps no mod state
+    /// beside it.</summary>
+    bool SavesHoldScene { get; }
 
     /// <summary>Whether the running instructions are a wait's callback, nested in the instruction that waits (a text
     /// wait's HISTORY or CALLBACK_SETTING.BIN): a Lua reload is not taken there (spec §13).</summary>

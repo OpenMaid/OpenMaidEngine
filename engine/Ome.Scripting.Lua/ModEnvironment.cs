@@ -109,9 +109,30 @@ internal sealed class ModEnvironment
         maid["events"] = new LuaTable { ["emit"] = Emit() };
         maid["text_fits"] = TextFits();
         maid["save"] = new LuaTable { ["needs_mod"] = NeedsMod() };
-        maid["state"] = new LuaTable();
+        if (_session.StateRefusal is { } refusal) maid.Metatable = NoState(refusal);
+        else maid["state"] = new LuaTable();
         MaidTable = maid;
         return maid;
+    }
+
+    /// <summary>The metatable of a <c>maid</c> without <c>state</c> (SYS3 mods design §8): reading or setting the field raises
+    /// <paramref name="refusal"/>, and any other absent field is nil, as in a table without one.</summary>
+    private LuaTable NoState(string refusal)
+    {
+        LuaRuntimeException Refused(LuaFunctionExecutionContext context) => new(context.State, refusal, 1);
+        static bool IsState(LuaValue key) => key.TryRead(out string name) && name == "state";
+        return new LuaTable
+        {
+            ["__index"] = _session.Fn("maid", context => IsState(context.GetArgument(1))
+                ? throw Refused(context) : context.Return(LuaValue.Nil)),
+            ["__newindex"] = _session.Fn("maid", context =>
+            {
+                if (IsState(context.GetArgument(1))) throw Refused(context);
+                context.GetArgument<LuaTable>(0)[context.GetArgument(1)] = context.GetArgument(2);
+                return context.Return();
+            }),
+            ["__metatable"] = false,
+        };
     }
 
     /// <summary>
@@ -175,6 +196,7 @@ internal sealed class ModEnvironment
     /// that wrote it (nil when the mod has none saved).</summary>
     public void SetState(LuaTable state, string? version)
     {
+        if (_session.StateRefusal != null) return;   // nothing is saved, so there is nothing to give back
         MaidTable["state"] = state;
         if (MaidTable["mod"].TryRead(out LuaTable mod)) mod["state_version"] = version is null ? LuaValue.Nil : version;
     }

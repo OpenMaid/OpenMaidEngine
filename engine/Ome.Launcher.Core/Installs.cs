@@ -94,7 +94,7 @@ public static class Installs
         {
             byte[] bytes = File.ReadAllBytes(path);
             fingerprint = OmsPatchPlan.FingerprintOf(bytes);
-            Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(path);
+            Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(path, LinkComposition.NewFiles(game));
             return new InstallRecognition(root, InstallKind.Supported, null, identity, game, fingerprint,
                                           GameVersionRule.Of(catalog.StartupSettings, registry, game.InstallerKeys),
                                           catalog);

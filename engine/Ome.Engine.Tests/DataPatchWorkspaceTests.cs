@@ -113,9 +113,9 @@ public sealed partial class DataPatchWorkspaceTests : IDisposable
 
     private static (ModLinkBase Base, Sys4ScriptProvider Scripts) Himegari()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("himegari", TestEngine.Of("himegari"), Paths.Sys4Ini, catalog, store, HimegariTable, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("himegari"));
         return (linkBase, new Sys4ScriptProvider(HimegariTable, catalog, store));
     }

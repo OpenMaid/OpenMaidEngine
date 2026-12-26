@@ -109,7 +109,7 @@ EngineBuild engineBuild = EngineBuilds.ForProfile(selectedProfile.Profile);
 var table = OpcodeTableJson.Load(Paths.OpcodesJson, engineBuild.AbiId);
 // call-script execution: resolves ids -> scripts. Product paths pass this so subroutines run;
 // `trace` stays provider-less on purpose (the base-ISA offset oracle).
-var catalog = Sys4AssetCatalog.Load(sys4Ini);
+var catalog = Sys4AssetCatalog.Load(sys4Ini, engineBuild.NewFiles);
 AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot).Under(engineBuild.Rules.Gfx);
 var assetStore = new Sys4AssetStore(catalog, gameRoot, assetOptions.LooseRoots.ToArray());
 var provider = new Sys4ScriptProvider(
@@ -138,7 +138,7 @@ if (command == "data-export")
 if (command == "oms-residue")
 {
     OmsInspect.LiteralResidue(
-        catalog.EnumerateScripts().Select(packed => (
+        catalog.EnumerateScripts(assetStore).Select(packed => (
             packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => assetStore.ReadAll(packed.Asset)))),
         table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
         int.TryParse(OptionValue("--limit"), out int residueLimit) ? residueLimit : 12);
@@ -153,9 +153,17 @@ List<Ome.Script.Modules.GameModule> OmsModules()
         : Ome.Mods.Linking.GameToolchain.Modules(Ome.Mods.Linking.GameToolchain.Shipped(selectedProfile.Profile.Id),
                                                  selectedProfile.Profile.Id, catalog);
 
+// Every script of the catalogs for a round trip: null for one that a catalog names and the install does not hold, as
+// 14 of めいどいんばに～'s are (its list names them, and no archive has them).
+IEnumerable<(string Name, long PackedId, Func<byte[]?> Read)> CatalogScripts()
+    => catalog.EnumerateScripts().Select(packed => (packed.Asset.Name, packed.PackedId,
+        (Func<byte[]?>)(() => assetStore.Holds(packed.Asset) ? assetStore.ReadAll(packed.Asset) : null)));
+
+static string Absent(int count) => count == 0 ? "" : $" absent={count}";
+
 if (command == "oms-append")
 {
-    // Spec §9.3: compile OMS scripts into a new S4AC append catalog for the selected profile. Each --script is one
+    // Spec §9.3: compile OMS scripts into a new append catalog, of the selected profile's own mark. Each --script is one
     // record, in order; record 0 is the script native op 0x143 runs at INIT2. A script's name is its `script "..."`
     // name, conventionally `$<selector>$NAME.BIN`; record n is packed id (selector << 24) | n.
     int selector = int.TryParse(OptionValue("--selector"), out int chosen) ? chosen
@@ -195,9 +203,7 @@ if (command == "oms-append")
         return 1;
     }
     string archiveName = $"APPEND{selector:00}.ALF";
-    string appendMagic = catalog.AppendMagic
-        ?? throw new ArgumentException($"a {catalog.SysGeneration.Id} game has no append catalogs");
-    var (catalogBytes, archiveBytes) = Sys4AppendCatalogWriter.Write(appendMagic, catalog.Title, selector, archiveName, records);
+    var (catalogBytes, archiveBytes) = Sys4AppendCatalogWriter.Write(catalog.AppendMagic, catalog.Title, selector, archiveName, records);
     Directory.CreateDirectory(outputDirectory);
     File.WriteAllBytes(Path.Combine(outputDirectory, $"APPEND{selector:00}.AAI"), catalogBytes);
     File.WriteAllBytes(Path.Combine(outputDirectory, archiveName), archiveBytes);
@@ -248,7 +254,7 @@ if (command == "oms-rebuild")
 if (command == "oms-temps")
 {
     OmsInspect.TemporaryResidue(
-        catalog.EnumerateScripts().Select(packed => (
+        catalog.EnumerateScripts(assetStore).Select(packed => (
             packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => assetStore.ReadAll(packed.Asset)))),
         table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
         int.TryParse(OptionValue("--limit"), out int tempLimit) ? tempLimit : 25, OptionValue("--match"),
@@ -260,9 +266,7 @@ if (command == "oms-roundtrip" && OptionValue("--level") is { } sourceLevel)
 {
     // Open Maid Script gate 2 at the raw level: bytes -> OMS source + sidecar -> bytes.
     Ome.Script.OmsSourceRoundTripReport source = Ome.Script.OmsSourceRoundTrip.Run(
-        catalog.EnumerateScripts().Select(packed => (
-            packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => assetStore.ReadAll(packed.Asset)))),
-        table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), sourceLevel, OmsModules(),
+        CatalogScripts(), table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), sourceLevel, OmsModules(),
         fixedPoint: args.Contains("--fixed-point"));
     if (OptionValue("--output") is { } sourceOutput)
     {
@@ -275,6 +279,7 @@ if (command == "oms-roundtrip" && OptionValue("--level") is { } sourceLevel)
             level = source.Level,
             scripts = source.Scripts,
             identical = source.Identical,
+            absent = source.Absent,
             passed = source.Passed,
             empty_sidecars = source.EmptySidecars,
             sidecar_field_use = source.SidecarFieldUse,
@@ -295,7 +300,7 @@ if (command == "oms-roundtrip" && OptionValue("--level") is { } sourceLevel)
     Console.WriteLine(
         $"oms-roundtrip: profile={selectedProfile.Profile.Id} abi={table.AbiId} level={source.Level}"
         + (args.Contains("--fixed-point") ? " fixed-point" : "") + " "
-        + $"scripts={source.Scripts} identical={source.Identical} empty-sidecars={source.EmptySidecars} "
+        + $"scripts={source.Scripts} identical={source.Identical}{Absent(source.Absent)} empty-sidecars={source.EmptySidecars} "
         + $"sidecar-fields={string.Join(",", source.SidecarFieldUse.Select(pair => $"{pair.Key}:{pair.Value}"))} "
         + $"source-bytes={source.SourceBytes} instructions={source.Instructions} raw-statements={source.RawStatements} "
         + $"folded={source.FoldedInstructions} fold-rejections={source.FoldRejections} temp-overrides={source.TempOverrides} "
@@ -316,16 +321,14 @@ if (command == "oms-roundtrip")
 {
     // Open Maid Script gate 1: every catalog script -> intermediate form -> bytes, compared byte for byte.
     var contracts = Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson);
-    Ome.Script.Ir.IrRoundTripReport roundTrip = Ome.Script.Ir.IrRoundTrip.Run(
-        catalog.EnumerateScripts().Select(packed => (
-            packed.Asset.Name, packed.PackedId, (Func<byte[]>)(() => assetStore.ReadAll(packed.Asset)))),
-        table, contracts);
+    Ome.Script.Ir.IrRoundTripReport roundTrip = Ome.Script.Ir.IrRoundTrip.Run(CatalogScripts(), table, contracts);
     var roundTripReport = new
     {
         profile_id = selectedProfile.Profile.Id,
         engine_abi_id = table.AbiId,
         scripts = roundTrip.Scripts,
         identical = roundTrip.Identical,
+        absent = roundTrip.Absent,
         passed = roundTrip.Passed,
         instructions = roundTrip.Instructions,
         label_operands = roundTrip.LabelOperands,
@@ -349,7 +352,7 @@ if (command == "oms-roundtrip")
     }
     Console.WriteLine(
         $"oms-roundtrip: profile={selectedProfile.Profile.Id} abi={table.AbiId} scripts={roundTrip.Scripts} "
-        + $"identical={roundTrip.Identical} labels={roundTrip.LabelOperands} "
+        + $"identical={roundTrip.Identical}{Absent(roundTrip.Absent)} labels={roundTrip.LabelOperands} "
         + $"literal-code-targets={roundTrip.LiteralCodeTargets} data-refs={roundTrip.DataRefOperands} "
         + $"items={string.Join(",", roundTrip.DataItems.Select(pair => $"{pair.Key}:{pair.Value}"))} "
         + $"referenced-raw={roundTrip.ReferencedRawItems} unreferenced-raw-dwords={roundTrip.UnreferencedRawDwords} "

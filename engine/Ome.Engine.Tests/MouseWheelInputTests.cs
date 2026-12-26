@@ -173,7 +173,7 @@ public class MouseWheelInputTests
         var host = new WheelUpAtFirstWaitHost();
         var vm = new VirtualMachine(scene, table, host,
             GodotVmOptions.Create(selftest: true, ignoreExitRequests: false,
-                Sys4AssetCatalog.Load(Paths.Sys4Ini).StartupSettings), scripts,
+                Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs).StartupSettings), scripts,
             new StopAtHistorySink());
         host.Vm = vm;
         vm.SeedGlobal(0x6c1, 1);

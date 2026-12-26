@@ -147,9 +147,9 @@ public sealed partial class DataPatchWorkspaceTests
         string[] looseRoots = translated ? [Path.Combine(gameRoot, "patch"), gameRoot] : [gameRoot];
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"Kamidori install not found at {gameRoot}");
-        var catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, looseRoots);
-        ModLinkBase linkBase = ModLinkBase.ForInstall("kamidori", sys4Ini, catalog, store, KamidoriTable, Contracts,
+        ModLinkBase linkBase = ModLinkBase.ForInstall("kamidori", TestEngine.Of("kamidori"), sys4Ini, catalog, store, KamidoriTable, Contracts,
             Ome.Mods.Linking.GameToolchain.Shipped("kamidori"));
         return (linkBase, new Sys4ScriptProvider(KamidoriTable, catalog, store));
     }

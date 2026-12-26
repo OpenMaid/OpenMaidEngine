@@ -1,4 +1,5 @@
 using System.Text;
+using Ome.Engine.Sys4;
 
 namespace Ome.Script.Ir;
 
@@ -77,6 +78,7 @@ public sealed record IrDataItem(IrDataKind Kind, IReadOnlyList<uint> Dwords, str
 /// <summary>
 /// The three header pointer tables. A null list means "derive from the code" (every 0x71, 0x03 and 0x8f
 /// instruction in code order, the only layout observed in the corpora); an explicit list holds raw code offsets.
+/// A script whose header has two tables has no local-call sites, whatever its code calls.
 /// </summary>
 public sealed record IrTables(
     IReadOnlyList<uint>? ReadMessageSites = null,
@@ -88,12 +90,11 @@ public sealed record IrTables(
 }
 
 /// <summary>
-/// The intermediate form of one SYS4 script: symbolic code, typed data items, header local counts and tables.
+/// The intermediate form of one script: symbolic code, typed data items, header local counts and tables.
 /// It is the contract between the decoder, the encoder, the compiler and the decompiler.
 /// </summary>
 public sealed class IrScript
 {
-    public const int HeaderSize = 0x3C;
     public const int LocalBankCount = 6;
 
     public string Name { get; init; } = "";
@@ -101,8 +102,11 @@ public sealed class IrScript
     public required byte[] Magic { get; init; }
     /// <summary>Header F0..F5: integer, float, string, integer-reference, float-reference and string-reference local counts.</summary>
     public required int[] LocalCounts { get; init; }
-    /// <summary>Header F6, the sub-header length marker (0x1c in every observed script).</summary>
-    public uint Field6 { get; init; } = 0x1C;
+    /// <summary>Header F6, the header's length from the field itself, which says how many tables it has
+    /// (<see cref="ScriptHeaderLayout"/>).</summary>
+    public int Field6 { get; init; } = ScriptHeaderLayout.ThreeTables;
+    /// <summary>Whether the header has the third table, T3 (local-call sites).</summary>
+    public bool HasLocalCallTable => ScriptHeaderLayout.HasLocalCallTable(Field6);
     public required List<IrInstruction> Code { get; init; }
     public required List<IrDataItem> Data { get; init; }
     public IrTables Tables { get; init; } = IrTables.Derived;

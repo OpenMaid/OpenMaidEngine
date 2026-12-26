@@ -15,6 +15,9 @@ in the launcher, and a terminal in the release's folder. The commands below are 
 `.\OME-Tool` in PowerShell on Windows, `./OME-Tool` on Linux), and name the game through the profile,
 `--profile <profile>`.
 
+In a few old games the scripts draw their text into pictures themselves, and this guide does not apply to them; the
+game's page under [games](games/README.md) says so.
+
 A language package changes no script, so it needs no fingerprint (except for site entries, step 6). Use the same
 profile in every step: the catalogs match the text of the install it names, its overlays included.
 

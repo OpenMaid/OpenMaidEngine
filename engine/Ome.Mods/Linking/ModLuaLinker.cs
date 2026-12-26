@@ -196,6 +196,13 @@ public static class ModLuaLinker
                           + string.Join(", ", BuiltEngineEvents.Order(StringComparer.Ordinal)) + ")");
                     continue;
                 }
+                if (hook.Form == ModHookForm.Engine && !linkBase.Engine.SavesHoldScene
+                    && hook.Target is Scripting.SaveWritingEvent or Scripting.SessionResumedEvent)
+                {
+                    Error(null, $"{where}: {hook.Target} is never raised in this game: the saves of its engine "
+                                + $"({linkBase.Engine.Name}) hold the game's variables and no scene to go on from");
+                    continue;
+                }
                 // The target first (a point, a site, a script or an event): none depends on the handler's file, so a
                 // broken file does not hide a wrong target.
                 (string Script, int Offset, int Site)? bound = null;

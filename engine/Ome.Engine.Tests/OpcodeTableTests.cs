@@ -100,7 +100,7 @@ public class OpcodeTableTests
                   "evidence":{"method":"fixture","artifact":"child.bin","scope":"CHILD"},
                   "members":["0x3"],
                   "contracts":[{"op":"0x2","label":"two-new","argc":2}],
-                  "removes":["0x1"]
+                  "removes":["0x1"],"script_header_length":"0x14","spare_local_count":2
                 }
               ]
             }
@@ -109,6 +109,7 @@ public class OpcodeTableTests
         OpcodeTable table = OpcodeTableJson.Load(source, "CHILD");
 
         Assert.Equal(["BASE", "CHILD"], table.ResolvedLayers);
+        Assert.Equal(new ScriptHeaderForm(ScriptHeaderLayout.TwoTables, SpareLocals: 2), table.ScriptHeader);
         Assert.Equal(2, table.Count);
         Assert.False(table.TryGetDefinition(0x1, out _));
         Assert.Equal("two-new", table.Label(0x2));

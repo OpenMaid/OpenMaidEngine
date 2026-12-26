@@ -23,7 +23,7 @@ public sealed class Sys4ScriptProvider : IScriptProvider
 
     public static Sys4ScriptProvider Load(OpcodeTable table)
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         return new Sys4ScriptProvider(table, catalog,
             new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir));
     }

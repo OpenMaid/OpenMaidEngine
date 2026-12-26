@@ -18,7 +18,7 @@ public sealed class KamidoriTranslationOverlayTests
 
         AssetLaunchOptions options = AssetLaunchOptions.Resolve(
             ["--overlay-root", "patch", "--allow-bmp-as-agf"], gameRoot);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, options.LooseRoots.ToArray());
         var resources = new ResourceMap(
             catalog, store, allowBmpAsAgf: options.AllowBmpAsAgf);
@@ -48,7 +48,7 @@ public sealed class KamidoriTranslationOverlayTests
         Assert.True(File.Exists(Path.Combine(patchRoot, "SC2310.BIN")));
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, patchRoot, gameRoot);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
 
@@ -71,7 +71,7 @@ public sealed class KamidoriTranslationOverlayTests
         Assert.True(File.Exists(Path.Combine(patchRoot, "AIM.BIN")));
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"));
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(Path.Combine(gameRoot, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, patchRoot, gameRoot);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
 

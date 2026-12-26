@@ -3,30 +3,25 @@ using System.Text;
 namespace Ome.Engine.Sys4;
 public static class Sys4Loader
 {
-    private const int NumFields = 13, ArrayOpcode = 0x64;
-    // The header's length field (F6, at 0x20) counts the bytes from itself to the body, which is a count and an offset for
-    // each table: the scripts of AGE 0.87D have no T3.
-    private const int LengthFieldAt = 0x20, TwoTables = 0x14, ThreeTables = 0x1C;
+    private const int ArrayOpcode = 0x64;
 
     public static Script Load(string path, OpcodeTable table)
         => Parse(File.ReadAllBytes(path), table, Path.GetFileName(path));
 
     public static Script Parse(byte[] data, OpcodeTable table, string name = "", uint packedId = 0)
     {
-        if (data.Length < LengthFieldAt + 4) throw new InvalidDataException($"{name}: too small");
+        if (data.Length < ScriptHeaderLayout.LengthFieldAt + 4) throw new InvalidDataException($"{name}: too small");
         if (SysGeneration.OfScript(data) == null) throw new InvalidDataException($"{name}: bad magic");
         if (data.Length % 4 != 0) throw new InvalidDataException($"{name}: not dword-aligned");
         string engineRevision = Encoding.ASCII.GetString(data, 0, 8).TrimEnd('\0', ' ');
 
-        int headerLength = BitConverter.ToInt32(data, LengthFieldAt);
-        if (headerLength is not (TwoTables or ThreeTables))
-            throw new InvalidDataException($"{name}: unsupported header length 0x{headerLength:x}");
-        int bodyAt = LengthFieldAt + headerLength;
-        if (data.Length < bodyAt) throw new InvalidDataException($"{name}: too small");
+        int headerLength = ScriptHeaderLayout.Read(data, name);
+        int bodyAt = ScriptHeaderLayout.BodyAt(headerLength);
 
         // A header without T3 leaves its count and offset at 0: an empty table.
-        var fields = new int[NumFields];
-        for (int k = 0; k < (bodyAt - 8) / 4; k++) fields[k] = BitConverter.ToInt32(data, 8 + k * 4);
+        var fields = new int[ScriptHeaderLayout.MaxFields];
+        for (int k = 0; k < ScriptHeaderLayout.FieldCount(headerLength); k++)
+            fields[k] = BitConverter.ToInt32(data, ScriptHeaderLayout.FieldsAt + k * 4);
         int nbody = (data.Length - bodyAt) / 4;
         var dw = new uint[nbody];
         for (int k = 0; k < nbody; k++) dw[k] = BitConverter.ToUInt32(data, bodyAt + k * 4);

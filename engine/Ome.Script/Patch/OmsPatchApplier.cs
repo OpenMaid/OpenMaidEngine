@@ -483,6 +483,11 @@ public static class OmsPatchApplier
         for (int t = 0; t < 3; t++)
         {
             var (opcode, name, site) = TableSites[t];
+            if (opcode == OmsCompiler.Call && !baseScript.HasLocalCallTable)
+            {
+                tables[t] = [];
+                continue;
+            }
             IEnumerable<int> entries = baseTables[t] is { } explicitEntries
                 ? explicitEntries.Select(entry => indexOf.TryGetValue((int)entry, out int index) ? index
                     : throw new OmsPatchException($"{baseScript.Name}: {name} entry 0x{entry:x} is not an instruction start"))

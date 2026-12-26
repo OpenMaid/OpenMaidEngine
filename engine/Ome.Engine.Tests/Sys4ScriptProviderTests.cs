@@ -57,7 +57,7 @@ public class Sys4ScriptProviderTests
     [Fact]
     public void DebugCatalogPreservesPackedIdentityAcrossBaseAndAppendPacks()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var entries = DebugSceneCatalog.Build(catalog);
 
         Assert.Equal(catalog.EnumerateScripts().Count, entries.Count);
@@ -74,7 +74,7 @@ public class Sys4ScriptProviderTests
     [Fact]
     public void DebugCatalogFiltersByProfileCategoryNameAndPackedId()
     {
-        var entries = DebugSceneCatalog.Build(Sys4AssetCatalog.Load(Paths.Sys4Ini));
+        var entries = DebugSceneCatalog.Build(Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs));
 
         var scenarios = DebugSceneCatalog.Filter(entries, DebugScriptFilter.Scenario, "");
         Assert.NotEmpty(scenarios);

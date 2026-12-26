@@ -881,7 +881,7 @@ def load_packed_script(packed_id: int) -> sys4load.Sys4Script:
     selected = None
     for catalog_path in sorted(paths.GAME_DIR.glob("*.AAI")):
         header = catalog_path.read_bytes()[:0x10C]
-        if len(header) < 0x10C or header[:4] != b"S4AC":
+        if len(header) < 0x10C or header[:4] not in parse_sys4ini.APPEND_MAGICS:
             continue
         selector = int.from_bytes(header[0x108:0x10C], "little")
         if selector == pack_id:

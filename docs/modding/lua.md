@@ -168,6 +168,10 @@ Every event's `ctx.event` is its name. `ome.save.writing` takes its place among 
 instruction by `priority`, then load order. An event's handler runs outside any frame, so the locals and `ctx.args`
 are not there.
 
+The saves of a few old games hold the game's variables and no scene to go on from. There a load is something the
+game's own scripts do, so `ome.save.writing` and `ome.session.resumed` are never raised, and the link refuses a hook on
+one. The game's page under [games](games/README.md) says so.
+
 ## Point hooks
 
 A point hook runs before the instruction its point names, after the engine's own work at that instruction
@@ -574,6 +578,8 @@ table (`maid.state.items[3].f is a function`). `--lua-errors halt` ends the run 
   read, is reported and gives empty state ([troubleshooting](troubleshooting.md), "Lua").
 - **The game's save is unchanged:** `SAVEnn.DAT` is the same with and without a mod that only uses `maid.state`,
   and native AGE loads it. Native AGE does not read the state file.
+- **Some games have no state.** Where a save holds the game's variables and no scene (above, "Engine events"), using
+  `maid.state` is an error. Keep what must last in cells the game saves.
 
 ## A save that needs your mod
 

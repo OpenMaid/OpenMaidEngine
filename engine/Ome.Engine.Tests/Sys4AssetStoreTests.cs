@@ -13,7 +13,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void InstalledAppendCatalogHasNativePackSelectionAndStableDirectory()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var append = Assert.Single(catalog.AppendPacks).Value;
 
         Assert.Equal(1, append.PackId);
@@ -46,7 +46,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void CompletePackedAssetEnumerationPreservesBaseThenAppendOrder()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var append = Assert.Single(catalog.AppendPacks).Value;
 
         var assets = catalog.EnumerateAssets();
@@ -91,7 +91,7 @@ public class Sys4AssetStoreTests
             process.WaitForExit();
             Assert.True(process.ExitCode == 0, stdout + stderr);
 
-            var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+            var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
             var append = catalog.AppendPacks[1];
             var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
             string output = Path.Combine(temp, "APPEND01");
@@ -121,7 +121,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void RuntimeCatalogMatchesDiagnosticCatalogAndSceneViews()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         using var index = JsonDocument.Parse(File.ReadAllText(Paths.AssetIndexJson("himegari")));
         var expected = index.RootElement;
 
@@ -171,7 +171,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void EveryCatalogRangeFitsAndRepresentativePayloadsMatchExtractedData()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         foreach (var entry in catalog.Files)
         {
             long archiveLength = new FileInfo(Path.Combine(Paths.GameDir, entry.Archive)).Length;
@@ -204,7 +204,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void Sc0000RoomAndTitleAudioPayloadsReadDirectlyFromTheirNativeAddressSpaces()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var archiveOnly = new Sys4AssetStore(catalog, Paths.GameDir);
         var resources = new ResourceMap(catalog, archiveOnly);
 
@@ -248,7 +248,7 @@ public class Sys4AssetStoreTests
         Assert.Equal("LILB0053.OGG", resources.ResolveVoice(0x121)?.Name);
         Assert.Equal("LILC0054.OGG", resources.ResolveVoice(0x122)?.Name);
 
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         Assert.Equal("COL0023.OGG", catalog.ResolveRaw(0x11e + 0x21)?.Name);
     }
 
@@ -256,7 +256,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void TypedResourceResolutionPreservesAppendPackSelector()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var resources = new ResourceMap(catalog);
         var append = Assert.Single(catalog.AppendPacks).Value;
         var texture = Assert.Single(append.Files.Where(entry =>
@@ -270,7 +270,7 @@ public class Sys4AssetStoreTests
     [Trait("Category", "Workspace")]
     public void AllInstalledLooseScriptOverridesShadowArchiveCopies()
     {
-        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini);
+        var catalog = Sys4AssetCatalog.Load(Paths.Sys4Ini, NewFiles.AppendCatalogs);
         var archiveOnly = new Sys4AssetStore(catalog, Paths.GameDir);
         var looseFirst = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
         var rootBins = Directory.EnumerateFiles(Paths.GameDir, "*.BIN")
@@ -482,7 +482,7 @@ public class Sys4AssetStoreTests
             File.WriteAllBytes(Path.Combine(temp, "append02.alf"), appendArchive);
             File.WriteAllBytes(Path.Combine(temp, "data.alf"), [9]);
 
-            var catalog = Sys4AssetCatalog.Load(InstallFileNames.CatalogPath(temp));
+            var catalog = Sys4AssetCatalog.Load(InstallFileNames.CatalogPath(temp), NewFiles.AppendCatalogs);
             AssetEntry hello = Assert.IsType<AssetEntry>(catalog.ResolvePacked(0x02000000));
             var store = new Sys4AssetStore(catalog, temp, overlay, temp);
             Assert.Equal([7, 7], store.ReadAll(hello));
@@ -521,8 +521,34 @@ public class Sys4AssetStoreTests
                     [new($"$2$FILE{value}.BIN", [value])]);
                 File.WriteAllBytes(Path.Combine(temp, name), bytes);
             }
-            var catalog = Sys4AssetCatalog.Load(Path.Combine(temp, "SYS4INI.BIN"));
+            var catalog = Sys4AssetCatalog.Load(Path.Combine(temp, "SYS4INI.BIN"), NewFiles.AppendCatalogs);
             Assert.Equal("$2$FILE3.BIN", catalog.ResolvePacked(0x02000000)?.Name);
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    /// <summary>An engine build that mounts no append catalogs ignores one beside its game (SYS3 mods design §3), and a
+    /// mod's cannot be handed to it.</summary>
+    [Fact]
+    public void ABuildWithoutAppendCatalogsReadsNone()
+    {
+        string temp = Directory.CreateTempSubdirectory("ome-no-append-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(temp, "SYS3INI.BIN"), SyntheticCatalog.Build(["TEST.BIN"], "S3IC087 "));
+            var (bytes, _) = Sys4AppendCatalogWriter.Write("S3AC087 ", "Synthetic", 1, "APPEND01.ALF", [new("$1$A.BIN", [1])]);
+            string mods = Directory.CreateDirectory(Path.Combine(temp, "mods")).FullName;
+            File.WriteAllBytes(Path.Combine(temp, "APPEND01.AAI"), bytes);
+            File.WriteAllBytes(Path.Combine(mods, "APPEND01.AAI"), bytes);
+            string ini = Path.Combine(temp, "SYS3INI.BIN");
+
+            Assert.Empty(Sys4AssetCatalog.Load(ini, NewFiles.None).AppendPacks);
+            Assert.Equal([1], Sys4AssetCatalog.Load(ini, NewFiles.AppendCatalogs).AppendPacks.Keys);
+            Assert.Contains("this game's engine mounts no append catalogs",
+                Assert.Throws<InvalidDataException>(() => Sys4AssetCatalog.Load(ini, NewFiles.None, [mods])).Message);
         }
         finally
         {

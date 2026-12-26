@@ -1,7 +1,10 @@
+using Ome.Engine.Sys4;
+
 namespace Ome.Script.Ir;
 
 /// <summary>
-/// Encodes the intermediate form into SYS4 script bytes: code in order, data items after it, then T1/T2/T3.
+/// Encodes the intermediate form into script bytes: code in order, data items after it, then T1/T2/T3, or T1/T2 where
+/// the script's header has two tables.
 /// Labels and data references resolve to the laid-out offsets; header F7..F12 follow from the layout.
 /// </summary>
 public static class IrEncoder
@@ -11,6 +14,8 @@ public static class IrEncoder
         ArgumentNullException.ThrowIfNull(script);
         if (script.Magic.Length != 8)
             throw new ArgumentException("magic must be eight bytes", nameof(script));
+        if (!ScriptHeaderLayout.IsKnown(script.Field6))
+            throw new ArgumentException($"unknown header length 0x{script.Field6:x}", nameof(script));
         if (script.LocalCounts.Length != IrScript.LocalBankCount)
             throw new ArgumentException($"expected {IrScript.LocalBankCount} local counts", nameof(script));
 
@@ -52,14 +57,15 @@ public static class IrEncoder
 
         IReadOnlyList<uint> t1 = script.Tables.ReadMessageSites ?? Sites(script, instructionOffsets, 0x71);
         IReadOnlyList<uint> t2 = script.Tables.ScriptCallSites ?? Sites(script, instructionOffsets, 0x03);
-        IReadOnlyList<uint> t3 = script.Tables.LocalCallSites ?? Sites(script, instructionOffsets, 0x8F);
+        IReadOnlyList<uint> t3 = !script.HasLocalCallTable ? []
+            : script.Tables.LocalCallSites ?? Sites(script, instructionOffsets, 0x8F);
         body.AddRange(t1);
         body.AddRange(t2);
         body.AddRange(t3);
 
-        var fields = new uint[13];
+        var fields = new uint[ScriptHeaderLayout.MaxFields];
         for (int k = 0; k < IrScript.LocalBankCount; k++) fields[k] = (uint)script.LocalCounts[k];
-        fields[6] = script.Field6;
+        fields[6] = (uint)script.Field6;
         fields[7] = (uint)t1.Count;
         fields[8] = (uint)dataEnd;
         fields[9] = (uint)t2.Count;
@@ -67,10 +73,12 @@ public static class IrEncoder
         fields[11] = (uint)t3.Count;
         fields[12] = (uint)(dataEnd + t1.Count + t2.Count);
 
-        var bytes = new byte[IrScript.HeaderSize + body.Count * 4];
+        int bodyAt = ScriptHeaderLayout.BodyAt(script.Field6);
+        var bytes = new byte[bodyAt + body.Count * 4];
         script.Magic.CopyTo(bytes, 0);
-        for (int k = 0; k < 13; k++) BitConverter.GetBytes(fields[k]).CopyTo(bytes, 8 + k * 4);
-        for (int k = 0; k < body.Count; k++) BitConverter.GetBytes(body[k]).CopyTo(bytes, IrScript.HeaderSize + k * 4);
+        for (int k = 0; k < ScriptHeaderLayout.FieldCount(script.Field6); k++)
+            BitConverter.GetBytes(fields[k]).CopyTo(bytes, ScriptHeaderLayout.FieldsAt + k * 4);
+        for (int k = 0; k < body.Count; k++) BitConverter.GetBytes(body[k]).CopyTo(bytes, bodyAt + k * 4);
         return bytes;
     }
 

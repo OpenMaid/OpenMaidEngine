@@ -39,7 +39,7 @@ public sealed class OmsLayout
     /// <summary>Eight-byte magic when it differs from the target ABI's ("SYS4422 " for SYS4422).</summary>
     [JsonPropertyName("magic")] public string? Magic { get; set; }
     /// <summary>Header F6 when it is not 0x1c.</summary>
-    [JsonPropertyName("field6")] public uint? Field6 { get; set; }
+    [JsonPropertyName("field6")] public int? Field6 { get; set; }
     /// <summary>Header F0..F5 when they differ from "highest slot used + 2, or 1 when unused".</summary>
     [JsonPropertyName("local_counts")] public int[]? LocalCounts { get; set; }
     /// <summary>Physical data order when it is not "one slot per occurrence, in code order".</summary>

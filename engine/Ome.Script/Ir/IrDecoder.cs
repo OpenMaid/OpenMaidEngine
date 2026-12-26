@@ -5,8 +5,9 @@ using Ome.Script.Abi;
 namespace Ome.Script.Ir;
 
 /// <summary>
-/// Decodes SYS4 script bytes into the intermediate form. Framing follows <see cref="Sys4Loader"/>: instructions run
-/// from offset 0 until the first referenced string or op-0x64 array, the data area runs to F8, and T1/T2/T3 follow.
+/// Decodes script bytes into the intermediate form. Framing follows <see cref="Sys4Loader"/>: instructions run
+/// from offset 0 until the first referenced string or op-0x64 array, the data area runs to F8, and T1/T2/T3 follow
+/// (T1/T2 where the header has two tables).
 /// Code-target operands become instruction labels and data operands become data-item references wherever they
 /// resolve exactly, and so do immediates that data flow proves to be code positions (<see cref="IrCodeValues"/>);
 /// anything else stays literal, so <see cref="IrEncoder"/> reproduces the input byte for byte.
@@ -24,19 +25,21 @@ public static class IrDecoder
                                   out int literalCodeValues)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length < IrScript.HeaderSize || bytes.Length % 4 != 0)
-            throw new InvalidDataException($"{name}: not a SYS4 script ({bytes.Length} bytes)");
-        if (bytes[0] != (byte)'S' || bytes[1] != (byte)'Y' || bytes[2] != (byte)'S' || bytes[3] != (byte)'4')
-            throw new InvalidDataException($"{name}: bad magic");
-        var fields = new uint[13];
-        for (int k = 0; k < 13; k++) fields[k] = BitConverter.ToUInt32(bytes, 8 + k * 4);
-        int nbody = (bytes.Length - IrScript.HeaderSize) / 4;
+        if (bytes.Length < ScriptHeaderLayout.LengthFieldAt + 4 || bytes.Length % 4 != 0)
+            throw new InvalidDataException($"{name}: not a script ({bytes.Length} bytes)");
+        if (SysGeneration.OfScript(bytes) == null) throw new InvalidDataException($"{name}: bad magic");
+        int headerLength = ScriptHeaderLayout.Read(bytes, name), bodyAt = ScriptHeaderLayout.BodyAt(headerLength);
+        var fields = new uint[ScriptHeaderLayout.MaxFields];
+        for (int k = 0; k < ScriptHeaderLayout.FieldCount(headerLength); k++)
+            fields[k] = BitConverter.ToUInt32(bytes, ScriptHeaderLayout.FieldsAt + k * 4);
+        int nbody = (bytes.Length - bodyAt) / 4;
         var body = new uint[nbody];
-        for (int k = 0; k < nbody; k++) body[k] = BitConverter.ToUInt32(bytes, IrScript.HeaderSize + k * 4);
+        for (int k = 0; k < nbody; k++) body[k] = BitConverter.ToUInt32(bytes, bodyAt + k * 4);
 
         int t1Count = Checked(fields[7]), dataEnd = Checked(fields[8]);
         int t2Count = Checked(fields[9]), t2Offset = Checked(fields[10]);
-        int t3Count = Checked(fields[11]), t3Offset = Checked(fields[12]);
+        bool hasT3 = ScriptHeaderLayout.HasLocalCallTable(headerLength);
+        int t3Count = Checked(fields[11]), t3Offset = hasT3 ? Checked(fields[12]) : t2Offset + t2Count;
         if (dataEnd > nbody || t2Offset != dataEnd + t1Count || t3Offset != t2Offset + t2Count
             || nbody != t3Offset + t3Count)
             throw new InvalidDataException($"{name}: table geometry F7..F12 does not tile the body");
@@ -141,13 +144,13 @@ public static class IrDecoder
         // Tables: derived when they equal the canonical site lists, otherwise explicit.
         uint[] t1 = Slice(body, dataEnd, t1Count), t2 = Slice(body, t2Offset, t2Count), t3 = Slice(body, t3Offset, t3Count);
         bool derived = t1.SequenceEqual(Sites(raw, 0x71)) && t2.SequenceEqual(Sites(raw, 0x03))
-                       && t3.SequenceEqual(Sites(raw, 0x8F));
+                       && (!hasT3 || t3.SequenceEqual(Sites(raw, 0x8F)));
         return new IrScript
         {
             Name = name,
             Magic = bytes[..8],
             LocalCounts = Enumerable.Range(0, IrScript.LocalBankCount).Select(k => Checked(fields[k])).ToArray(),
-            Field6 = fields[6],
+            Field6 = headerLength,
             Code = code,
             Data = data,
             Tables = derived ? IrTables.Derived : new IrTables(t1, t2, t3),

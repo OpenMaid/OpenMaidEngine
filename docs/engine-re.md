@@ -4805,7 +4805,9 @@ none, so this is read and not seen running. Once the reader of `SYS3INI.BIN` (`0
 `aai_catalog_load@0x401070`. That one takes the magic `S3AC` with a packed body or `S3AI` with a plain one, does not compare
 the digits after it, and refuses a file whose title, at `+0x8`, is not the base catalog's. The high byte of an id selects the catalog
 (`asset_catalog_get_entry_name@0x438410`), and op `0x143` (`0x410cc0`) queues record 0 of every mounted one. No script of
-the game runs that op. The port mounts no SYS3 append yet (`backlog.md`, the bg2 item).
+the game runs that op. The port mounts the packed form for this engine, as for SYS4's. 0.87D has no code for
+append catalogs, so for that game the port leaves an `*.AAI` alone (`EngineBuild.NewFiles`). The plain form, which no known game ships,
+stops the port's start as any unknown mark does.
 
 **Compared with 4.15D** (`revision_diff.py bg0 bg2`): of the 303 shared opcodes 87 are the same, 90 differ in a minor
 fact and 126 differ; of the shared helpers 13, 14 and 34, and 21 have no counterpart. The triage is below.

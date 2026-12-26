@@ -267,6 +267,7 @@ public sealed class LuaReloadTests : IDisposable
         public uint? ScriptId(string name) => null;
         public void Call(string name, long instructions) => throw new NotSupportedException();
         public bool IsNumberedSave(int opcode) => false;
+        public bool SavesHoldScene => true;
     }
 
     [Fact]

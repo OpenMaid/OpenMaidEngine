@@ -333,7 +333,7 @@ public class XModelTests
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("koukaku");
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"koukaku install not found at {gameRoot}");
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, gameRoot);
         int files = 0;
         foreach (string dumpPath in Directory.GetFiles(dumps, "*.X.json").Order(StringComparer.Ordinal))
