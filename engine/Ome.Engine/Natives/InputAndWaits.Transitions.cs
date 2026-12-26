@@ -174,6 +174,8 @@ public sealed partial class InputAndWaits
     /// does, the interval counts from the step before, and the time already gone when it looks, never the wait itself,
     /// takes whole levels off. AGE 3.37C's timer (0x4369a0) counts the intervals from the transition's start, and a click
     /// ends the transition where system:EffectSkipOnClick is on.
+    /// Native draws into the window itself. Here a picture is seen with the front end's next frame turn, and one can take
+    /// longer to draw than the interval, so every step passes through a wait, late or not.
     /// </summary>
     public void WaitForPictureTransition(long intervalMilliseconds)
     {
@@ -192,8 +194,10 @@ public sealed partial class InputAndWaits
         while (more && !Stopping)
         {
             long late = (_clock.NowMs - last) / interval;
-            while (!Stopping && _clock.NowMs < last + interval)
+            do
+            {
                 WaitAndTick(_frameSignal, _clock.RealMillisecondsUntil(last + interval, 50));
+            } while (!Stopping && _clock.NowMs < last + interval);
             last = _clock.NowMs;
             more = _graphics.StepPictureTransition((int)System.Math.Min(late, 60_000));
         }
@@ -208,8 +212,10 @@ public sealed partial class InputAndWaits
         _scene.PictureTransitionClicked = false;
         for (bool more = true; more && !Stopping;)
         {
-            while (!Stopping && !_scene.PictureTransitionClicked && _clock.NowMs < start + due * interval)
+            do
+            {
                 WaitAndTick(_frameSignal, _clock.RealMillisecondsUntil(start + due * interval, 50));
+            } while (!Stopping && !_scene.PictureTransitionClicked && _clock.NowMs < start + due * interval);
             long passed = (_clock.NowMs - start) / interval;
             int late = (int)System.Math.Min(passed - due, 60_000);
             if (passed >= due) due = passed + 1;

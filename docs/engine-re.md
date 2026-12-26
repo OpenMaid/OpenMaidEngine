@@ -4905,6 +4905,9 @@ of the screen and the source, from its corner.
   pixels a picture adds to the one strip. For the other two it is the number of strips, which grow a pixel a picture,
   together or each a picture behind the one before. The triggers stay latched.
 - While messages are skipped `0x428f80` puts the last picture on the screen and in surface 1 at once.
+- Checked against native (2026-12-26): a crossfade's middle pictures are `(from*(256-L) + to*L)>>8` in every pixel, and the
+  port's are the same. Its loop passes through a wait at every step, since a picture is only seen with the front end's next
+  frame turn: with a 5 ms interval, shorter than a blend takes, the port once showed nothing until the fade was over.
 
 ### Text in 3.37C
 

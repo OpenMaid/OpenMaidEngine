@@ -407,6 +407,39 @@ public class Age337CPictureSurfaceTests
         }
     }
 
+    [Fact]
+    public void AFadeWhosePicturesAreAlwaysLateStillShowsThem()
+    {
+        // At two thousand times the speed an interval of 20 ms is a hundredth of a millisecond, which is less than a
+        // picture of this size takes to draw: after the first, the fade never waits for one to fall due.
+        FrameClock clock = FrameClock.StartRealTime();
+        clock.Speed = 2000;
+        var graphics = new Graphics(HeadlessNativesTests.EmptyResources(), clock, new Sys4LogicalCanvas(640, 480),
+                                    pictures: EngineBuilds.Age337C.Rules.Gfx.Pictures);
+        using var locator = new PageLocatorState("DRAW", null);
+        InputAndWaits waits = HeadlessNativesTests.Waits(locator, clock, graphics: graphics);
+        Run(graphics, Op(Create, 5, 640, 480, 0), Op(Fill, 5, 0, 0, 640, 480, Red));
+        bool halfway = false, over = false;
+        using var started = new ManualResetEventSlim(false);
+        Task engine = Task.Run(() => waits.RunEngine(() =>
+        {
+            started.Set();
+            while (!Volatile.Read(ref halfway) && !Volatile.Read(ref over))
+                waits.WaitForPictureTransition(
+                    graphics.BeginPictureTransition(PictureTransitionKind.FromBlack, 5, 5, 0, 20));
+        }));
+        Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        while (!Volatile.Read(ref halfway) && time.Elapsed < TimeSpan.FromSeconds(5))
+            waits.RunFrameTurn(null, null, () =>
+            {
+                if (At(graphics, 0, 0, 0) is not (0 or Red)) Volatile.Write(ref halfway, true);
+            }, 10, out _);
+        Volatile.Write(ref over, true);
+        Assert.True(engine.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(halfway);
+    }
+
     // ---- ops 0x13a and 0x13b: numbers of pictures ----
 
     // The ten digits as columns of a pixel, digit n in the colour n + 1, but for the 3 in the key colour.

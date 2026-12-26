@@ -284,15 +284,16 @@ An event sets `battle_set_id` itself. Set 0 is a meeting with one of the four de
 | `map_upper_chips` `G[0x2987f]` | a second layer over it |
 | `map_events` `G[0x2a5a3]` | the event of each cell |
 | `map_objects` `G[0x2b2c7]` | the object kind on each cell; −n is moving object n |
-| `chip_*` | up to 200 chip kinds: the piece of the picture, its little one for the minimap, whether one can stand on it |
+| `chip_*` | up to 200 chip kinds: the piece of the picture, its little one for the minimap, and in `chip_flags` whether it blocks the way (1) |
 | `map_object_*` | up to 100 object kinds: the piece, how high it stands, its next frame |
 | `chip_battle_backgrounds` | the battle's background by the chip underfoot |
 
 The map is drawn at an angle; `x` grows to the right and down, `y` to the left and down. The outer five cells are never
 walked.
 
-**Events.** `map_event_flags` says what starts one: stepping on its cell (2), the talk key on it (4) or in front of it (16);
-1 marks it as done afterwards, and an object kind with flag 1 is gone from then on. `FIELD` sets `map_event_id` and the cell,
+**Events.** `map_event_flags` says what starts one: stepping on its cell (2), the talk key on it (4) or in front of it (16),
+or walking against it (8), as with doors and chests. 1 marks it as done afterwards, and an object kind with flag 1 is
+gone from then on. An event's cell can block the way too: until it is done (0x10000) or for good (0x20000). `FIELD` sets `map_event_id` and the cell,
 and calls the event script. What the script leaves decides what follows:
 
 | Cell | |

@@ -961,11 +961,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - The new game, page by page with its choices: SC2990, then SC1000 and the towns after it, up to SC0110's RITE. The
       three runs from SC1000 on are 721 pages, none different.
     - The rest by hand: the field's walk and an encounter, a battle with every command, won and lost, the characters'
-      pages, the formation, the store, saves, the shops, and the world map. One fault found and fixed: a number in
-      `show-text` was left out, so the shops showed no prices.
-    - **Not compared yet:** a pushed object (op `0x7`, MOVECH), the world map a scene moves on (op `0x33`, ALLMAPMV), the
-      teleport circles (WARPU, WARPD), the slide of BUNKI's and SBUNKI's windows, the effects of a battle beyond the first
-      ones (op `0x35`), and selling, copying, moving and deleting a save. The story past SC0110 is not played.
+      pages, the formation, the store, the shops, a pushed object (op `0x7`), the teleport circles and the way there by
+      飛翔の耳飾り, the world map with the walk a scene makes on it (op `0x33`), the slides of BUNKI's and SBUNKI's windows,
+      and saves with their copy, move and delete.
+    - Two faults found and fixed: a number in `show-text` was left out, so the shops showed no prices; and a fade whose
+      blend takes longer than its interval froze the window until it was over ("Transitions" in `engine-re.md`, "Drawing in
+      3.37C").
+    - **Not compared yet:** the effects of a battle beyond the first ones (op `0x35`), escaping and swapping carried out,
+      selling, and what neither run has reached: ops `0x72` with a loop (`sfx-start-loop`), `set-bgm-track` and
+      `play-history-voice`. The story past SC0110 is not played.
   - **Next:** the list above, then the story to its ending.
 
   Done at P3 and M3, or where the user stops it.
