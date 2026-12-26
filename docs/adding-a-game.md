@@ -7,10 +7,9 @@ though that leaves Kamidori an open gap; Himegari stands at P3; and the first-lo
 install layout come before Arterial, the other tooling gaps as Arterial meets them.
 
 This is the checklist for bringing a game into OME, and the levels that say how far a game has come. It assumes the
-game's SYS generation is one the engine already runs, which today means SYS4. §2 says how to tell. The first game of
-another generation (SYS3, SYS5) needs a design of its own before these steps apply.
-SYS3's is `superpowers/specs/2026-12-25-sys3-design.md`; its §7 says how these steps change for its first game. The engine
-reads SYS3's files, and no SYS3 game runs yet.
+game's SYS generation is one the engine already runs: SYS4, or SYS3, for which §7 says what differs. §2 says how to tell.
+The first game of another generation (SYS5) needs a design of its own before these steps apply, as SYS3's first had
+(`superpowers/specs/2026-12-25-sys3-design.md`).
 
 The engine part of the work (dump, compare, triage, declare the build) is the engine layering spec's §7.8
 (`superpowers/specs/2026-11-12-engine-layering-design.md`). This document puts it in order with everything else a
@@ -68,7 +67,8 @@ first two on an install that has no profile yet, and exits 0 when they pass (`to
 - the catalog signature and the scripts' magic are one generation's (`S4IC…` and `SYS4…`, or `S3IC…` and `SYS3…`), with
   a header of two or three tables;
 - every script decodes with the whole opcode catalog: no opcode outside it, no unknown operand type;
-- the dispatch-table finder locates the context constructor in the dump (step 2).
+- the dispatch-table finder locates the context constructor in the dump (step 2). It does not see AGE 0.87D's, which
+  stores its handlers through registers, so for that build the table is read by hand (§7).
 
 If one fails, the game is outside this checklist: a new instruction model or a new container is engine design, not
 onboarding. One opcode missing from the catalog is not such a failure, though it fails the decode check until it is
@@ -342,3 +342,18 @@ does not replace the sweep. What each method can settle:
 | Modding | `mods/<id>-base/` (its `oms/adv.oms` among it), `vm-map/patch-points-<id>.toml`, `docs/modding/games/<id>.md`, examples |
 | Generated | `docs/global-reference-<id>.md`, `docs/patch-point-reference-<id>.md`, `docs/modding/games/README.md`, `docs/opcode-reference.md`, the base mod's `layout/`, `oms/globals.json`, record map and shape, `docs/script-index-<id>.json` |
 | References | `engine-re.md`, `sys4-format-notes.md`, `PROJECT-STRUCTURE.md`, `tools-reference.md`, `AGENTS.md`'s map, `backlog.md`, the Ghidra project, the status memory and changelog |
+
+## 7. What differs for a SYS3 game
+
+Written from めいどいんばに～ (AGE 0.87D), the first one. A step that is not named here applies as written.
+
+| Step | What differs |
+|---|---|
+| Levels | P0 and P3 ask for a revision diff with the nearest build. A build with no near one is read instead: each shared opcode's native handler against the port's own, with a disposition as in step 4, starting with the boot's. `revision_diff.py` would mark nearly every row. めいどいんばに～'s 84 are in `engine-re.md` ("0.87D's shared opcodes against the port"). A second SYS3 game has the first to be compared with |
+| 2, dump | An engine that is not packed is not run. `dump_engine.py --from-file` lays its file out as the image the Python tools read, and Ghidra imports the program itself. With no near build there are no names to carry over: name the opcode handlers from the registry first. Its entry in `ENGINES` has a table of its own shape (`operand_access.py`) |
+| 3, profile | `sysGenerationId` is `SYS3`, which gives the names and marks of the files (`SysGeneration`). The catalog has no `SAVEVERSION` in this build, so the profile gives the version and says so (`catalogStatesSaveVersion`), and the save holds each bank whole, so `bankDimensions` are the banks' sizes. Scripts that name their saves themselves need `sharedSave` |
+| 3, build | A build with no near one is a root of its own in `EngineBuilds.cs`: it states every rule |
+| 5, native driver | The game's saves may be beside its program (the scratch copy keeps them), its settings in the registry (redirected, so the user's are left alone), its keys read through DirectInput, and its disc looked for at the start (the driver checks for it and mounts nothing) |
+| 7, settings and menu | The settings may be in the menu bar and not in a dialog. There is no `AGERC.DLL`; the menu and the dialogs are in the engine's own resources |
+| 7, music | It may be the disc's audio tracks. `DiscMusic` finds them in an image or in files ripped from it, and never in a drive |
+| 10, modding | Not possible yet: the assembler writes SYS4's three-table header, and no append catalog of SYS3 is known. It needs a design first (`backlog.md`, "Onboard めいどいんばに～") |

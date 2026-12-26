@@ -20,7 +20,8 @@ public sealed record GamePersistencePolicy
         int expectedPackedSaveVersion,
         NativeSaveBankDimensions bankDimensions,
         IReadOnlyList<string>? legacyGameIds = null,
-        bool catalogStatesSaveVersion = true)
+        bool catalogStatesSaveVersion = true,
+        string? sharedSave = null)
     {
         GameProfileManifest.RequireStableId(storageNamespace, nameof(storageNamespace));
         ArgumentException.ThrowIfNullOrWhiteSpace(gameId);
@@ -40,6 +41,7 @@ public sealed record GamePersistencePolicy
         ExpectedPackedSaveVersion = expectedPackedSaveVersion;
         BankDimensions = bankDimensions;
         CatalogStatesSaveVersion = catalogStatesSaveVersion;
+        SharedSave = sharedSave ?? DirectoryNativeDatStore.SharedFileName;
     }
 
     public string StorageNamespace { get; }
@@ -57,6 +59,10 @@ public sealed record GamePersistencePolicy
     /// <summary>Whether the game's catalog has a SAVEVERSION. AGE 0.87D's has none: the version is a constant in its save
     /// handler (1.0), and an install that states one is not the game this policy describes.</summary>
     public bool CatalogStatesSaveVersion { get; }
+    /// <summary>The file that keeps what every play of the game shares: <c>SAVE.DAT</c>, the engine's own, or the one the
+    /// game's scripts name for it (AGE 0.87D's scripts name all their saves). It is no save of a player's place, so the
+    /// launcher does not count it.</summary>
+    public string SharedSave { get; }
     public NativeSaveBankDimensions BankDimensions { get; }
 
     public NativeSaveIdentity ResolveNativeIdentity(Sys4StartupSettings startupSettings, SaveRules engineSaves)

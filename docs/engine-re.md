@@ -4351,8 +4351,8 @@ SHA-256 is `4147af32d7545d035a52ead5c5c437ee5213c5d3b6e9aa072c0d5c054b5c9979`. I
 `0x400000`, not packed: `tools/frida/dump_engine.py --from-file` lays its sections out as the image the Python tools read,
 and nothing is run. The Ghidra image is `/maidinbunny/0.87D/MAIN.EXE` (731 functions; the 145 opcode handlers and the
 helpers below are named). `tools/operand_access.py` pins its dispatch and its seven accessors, and derives every operand
-contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port runs the game as far as the first
-pages of a new game: the build is `EngineBuilds.Age087D`, and the design `superpowers/specs/2026-12-25-sys3-design.md`, whose §13 has what was
+contract its scripts need; they equal `SYS4422`'s for every opcode both have. The port has every opcode the scripts use
+(P3): the build is `EngineBuilds.Age087D`, and the design `superpowers/specs/2026-12-25-sys3-design.md`, whose §13 has what was
 compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 catalogs and scripts".
 
 **The interpreter.**

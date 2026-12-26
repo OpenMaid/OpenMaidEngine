@@ -192,11 +192,11 @@ public sealed class ProfileSavesTests : IDisposable
         Assert.False(File.Exists(Path.Combine(target, "SAVE", "SAVE01.mods.toml")));
         Assert.Equal("kept", File.ReadAllText(Path.Combine(target, "SAVE", "SAVE03.DAT")));
 
-        SaveCounts counts = ProfileSaves.Count(Path.Combine(target, "SAVE"));
+        SaveCounts counts = ProfileSaves.Count(Path.Combine(target, "SAVE"), Kamidori);
         Assert.Equal(3, counts.Saves);
         Assert.Equal(new DirectoryInfo(Path.Combine(target, "SAVE")).GetFiles("SAVE0?.DAT").Max(file => file.LastWriteTimeUtc),
                      counts.LastWrittenUtc);
-        Assert.Equal(new SaveCounts(0, null), ProfileSaves.Count(Path.Combine(_root, "no-saves")));
+        Assert.Equal(new SaveCounts(0, null), ProfileSaves.Count(Path.Combine(_root, "no-saves"), Kamidori));
     }
 
     [Fact]
@@ -224,6 +224,39 @@ public sealed class ProfileSavesTests : IDisposable
         Assert.Equal("theirs", File.ReadAllText(Path.Combine(target, "notes.txt")));
         Assert.False(Directory.Exists(Path.Combine(target, "SAVE")));
         Assert.Equal(document, File.ReadAllText(Path.Combine(target, ProfileFile.FileName)));
+    }
+
+    /// <summary>AGE 0.87D's scripts name their saves themselves (SAVEA.DAT to SAVER.DAT, and SAVEX.DAT for what every play
+    /// shares), and native keeps them beside the game, so they are told by what is in them.</summary>
+    [Fact]
+    public void SavesTheScriptsNameThemselvesAreKnownByTheirContent()
+    {
+        GameProfileManifest bunny = GameProfileRegistry.BuiltIn.Find("maidinbunny")!;
+        Assert.Equal("SAVEX.DAT", bunny.Persistence.SharedSave);
+        Assert.Equal("SAVE.DAT", Kamidori.Persistence.SharedSave);
+        Sys4StartupSettings bare = Sys4StartupSettings.FromPairs([]).Of(SysGeneration.Sys3);
+        string install = Path.Combine(_root, "games", "maidinbunny");
+        Write(Path.Combine(install, "SaveX.dat"), "S3SD shared");
+        Write(Path.Combine(install, "OTHER.DAT"), "S3IC not a save");
+        Write(Path.Combine(install, "SHORT.DAT"), "S3");
+        SaveSource native = SaveSource.Native(bare, install);
+        Assert.True(ProfileSaves.HasAny(native.SaveDirectory));
+        Assert.Equal(new SaveCounts(0, null), ProfileSaves.Count(install, bunny));
+
+        Write(Path.Combine(install, "SAVEA.DAT"), "S3SD one");
+        Write(Path.Combine(install, "SAVER.DAT"), "S3SD eighteen");
+        Assert.Equal(2, ProfileSaves.Count(install, bunny).Saves);
+
+        string target = Profile("bunny", ("SAVEA.DAT", "S3SD old"), ("notes.DAT", "mine"));
+        Assert.Equal(["SAVEA.DAT"], ProfileSaves.WouldReplace(native, target));
+        SaveCopyResult result = ProfileSaves.CopyIn(target, bare, native, withSettings: false, replace: true);
+        Assert.Equal(["SAVEA.DAT", "SAVER.DAT", "SAVEX.DAT"], result.Copied);
+        Assert.Equal(["SAVEA.DAT"], result.Replaced);
+        Assert.Equal("S3SD one", File.ReadAllText(Path.Combine(target, "SAVEA.DAT")));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(target, "notes.DAT")));
+        Assert.False(File.Exists(Path.Combine(target, "OTHER.DAT")));
+        Directory.Delete(install, recursive: true);
+        Assert.False(ProfileSaves.HasAny(install));
     }
 
     [Fact]

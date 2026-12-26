@@ -12,7 +12,7 @@
   "engineBuild": "0.87D",
   "engineAbiId": "SYS3087",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P2", "modding": "none" },
+  "support": { "play": "P3", "modding": "none" },
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "maidinbunny",
@@ -21,6 +21,7 @@
     "gameId": "めいどいんばに～",
     "expectedPackedSaveVersion": 100,
     "catalogStatesSaveVersion": false,
+    "sharedSave": "SAVEX.DAT",
     "bankDimensions": {
       "integerGlobals": 7557,
       "floatGlobals": 1,

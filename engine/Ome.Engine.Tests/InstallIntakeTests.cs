@@ -258,12 +258,11 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "labyrinth")]
     public void InstalledLabyrinthReadsAsItsObservationRecordsIt() => AssertInstalled("labyrinth");
 
-    /// <summary>The first SYS3 game. Its scripts still use 32 opcodes the port has no handler for (docs/backlog.md,
-    /// "Onboard めいどいんばに～").</summary>
+    /// <summary>The first SYS3 game (docs/backlog.md, "めいどいんばに～").</summary>
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "maidinbunny")]
-    public void InstalledMaidInBunnyReadsAsItsObservationRecordsIt() => AssertInstalled("maidinbunny", complete: false);
+    public void InstalledMaidInBunnyReadsAsItsObservationRecordsIt() => AssertInstalled("maidinbunny");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

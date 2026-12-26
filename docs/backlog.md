@@ -924,7 +924,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
   integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
   milestones and §13 what each built. The generation's work is on `feature/sys3` and the game's on `feature/maidinbunny`,
-  neither merged into `develop` until the user says so. It stands at **P2** since 2026-12-25 (its manifest's `support`).
+  neither merged into `develop` until the user says so. It stands at **P3** since 2026-12-25 (its manifest's `support`), and has
+  no modding level.
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
     a file, 14 of those scripts. The engine is pinned in `ENGINES` from its file, and every operand contract is derived.
@@ -940,9 +941,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     lists every deliberate difference; each later milestone adds its own there.
   - **Step 5 is done (2026-12-25), milestone 2:** `drive.py --game maidinbunny native` drives the original, once the disc image
     in the install is mounted.
-  - **Next:** saves, settings, the menu bar and the remaining opcodes (milestone 6, P3). Two things of the text wait for them:
-    `RMouseEvent` 2, the settings as a popup at the pointer, and the menu's message speeds. So do the switch for the sound
-    effects, whose value here is `Sound` where the port reads `SE`, and whether the game stops while another program is active.
+  - **Milestone 6 is done (2026-12-25), P3, and with it the design:** every opcode, the saves (each engine loads the other's), the
+    settings in `SYS3REG.INI`, the menu bar that holds them, and the launcher (the spec's §13).
+  - **Next: step 8**, the targeted scenarios and then the sweep, and **step 9**, the data tables.
+  - **Mods need a design first.** The assembler writes a header with three tables and a SYS3 script has two, and no append
+    catalog of SYS3 is known, so a package has nothing to be linked into (the spec's §9). Whether and how is the user's.
+  - **Three groups of the menu are there and do nothing:** ｾｰﾌﾞ and ﾛｰﾄﾞ, the right click, and the opacity. This game's catalog
+    removes them, so the port draws them grayed for a catalog that keeps them. bg2's may.
   - **A translation does not reach this game's text.** The text catalogs (`superpowers/specs/2026-11-10-localization-design.md`)
     work on the SYS4 text native; `ShowSurfaceText` draws what the script says. A run here is one line, cut by the script
     and drawn whole, so what a translated line does at the window's edge is a decision to take first. Done when a language

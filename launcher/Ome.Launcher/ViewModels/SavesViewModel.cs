@@ -108,14 +108,13 @@ public sealed class SavesViewModel : ViewModel
     public string? NativeFolder => NativeSource?.SaveDirectory;
     public string NativeFolderText => NativeFolder ?? S["saves.unknown"];
 
-    /// <summary>Whether the original game's folder holds anything to copy: a numbered save, or only the game's
+    /// <summary>Whether the original game's folder holds anything to copy: a save, or only the game's
     /// shared <c>SAVE.DAT</c> (what has been seen, the unlocked pictures), which is worth bringing too.</summary>
     private bool NativeHasSaves()
     {
         try
         {
-            return NativeFolder is { } folder && Directory.Exists(folder)
-                   && Directory.EnumerateFiles(folder).Any();
+            return NativeFolder is { } folder && ProfileSaves.HasAny(folder);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

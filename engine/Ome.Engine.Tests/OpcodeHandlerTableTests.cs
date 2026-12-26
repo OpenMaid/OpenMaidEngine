@@ -28,7 +28,7 @@ public class OpcodeHandlerTableTests
     public void EveryOpcodeOfAGamesTableHasAHandler(string abi)
     {
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abi);
-        Assert.True(table.Count > 200, $"{abi} has only {table.Count} opcodes");
+        Assert.True(table.Count > 100, $"{abi} has only {table.Count} opcodes");
         string[] missing = table.Entries
             .Where(definition => !VirtualMachine.Implements(table, definition.Opcode))
             .Select(definition => $"0x{definition.Opcode:x} {definition.CanonicalLabel}")

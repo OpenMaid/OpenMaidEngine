@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Launcher.Core;
@@ -146,17 +144,11 @@ public sealed class ProfileChecksTests : IDisposable
         Directory.CreateDirectory(install);
         File.WriteAllBytes(Path.Combine(install, "SYS3INI.BIN"),
                            Sys4StartupSettingsTests.BuildCatalog(["SYSTEM3.BIN"], "S3IC087 ", "めいどいんばに～"));
-        // The launcher refuses a game below P3, so this one is taken as it will be.
-        string manifest = File.ReadAllText(Path.Combine(Paths.Repo, "engine/Ome.Engine/Profiles/maidinbunny.json"));
-        var registry = new GameProfileRegistry([.. GameProfileRegistry.BuiltIn.Profiles.Where(game => game.Id != "maidinbunny"),
-            GameProfileRegistry.Parse(new MemoryStream(Encoding.UTF8.GetBytes(
-                Regex.Replace(manifest, "\"play\": \"P\\d\"", "\"play\": \"P3\""))), "bunny.json")]);
-        CheckOptions options = Options with { Registry = registry };
-        string fingerprint = Installs.Recognize(install, registry).Fingerprint!;
+        string fingerprint = Installs.Recognize(install, GameProfileRegistry.BuiltIn).Fingerprint!;
         ProfileEntry profile = ProfileStore.Create(_home, LauncherSettings.Defaults, "bunny",
             ProfileDocument.New("Bunny", "maidinbunny", install, fingerprint, _home)).Profile;
 
-        ProfileCheckResult silent = ProfileChecks.Run(profile, options);
+        ProfileCheckResult silent = ProfileChecks.Run(profile, Options);
         Assert.Equal(CheckStatus.Warning, silent[ProfileCheckKind.Music].Status);
         Assert.StartsWith($"there is no music: the game plays its disc's tracks, and {install} holds neither an image",
                           silent[ProfileCheckKind.Music].Message);
@@ -164,7 +156,7 @@ public sealed class ProfileChecksTests : IDisposable
 
         Directory.CreateDirectory(Path.Combine(install, "CD"));
         File.WriteAllBytes(Path.Combine(install, "CD", "Track02.wav"), [0]);
-        ProfileCheck found = ProfileChecks.Run(profile, options)[ProfileCheckKind.Music];
+        ProfileCheck found = ProfileChecks.Run(profile, Options)[ProfileCheckKind.Music];
         Assert.Equal((CheckStatus.Passed, "the music is 1 file in CD"), (found.Status, found.Message));
 
         Assert.DoesNotContain(ProfileChecks.Run(Profile("kamidori", document => document), Options).Checks,

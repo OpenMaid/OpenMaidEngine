@@ -87,6 +87,10 @@ public sealed class ProfilePageViewModel : ViewModel
             ? catalog
             : null;
 
+    /// <summary>The profile's game, or null for one this engine does not know.</summary>
+    public GameProfileManifest? Game
+        => Document?.Game is { } game ? (_main.Session.CheckOptions.Registry ?? GameProfileRegistry.BuiltIn).Find(game) : null;
+
     /// <summary>The <c>SYS4REG.INI</c> keys the profile's game binds (<see cref="ProfileSettings.RulesFor"/>).</summary>
     public Ome.Engine.Persistence.SettingsRules SettingsRules => ProfileSettings.RulesFor(Document?.Game);
 
@@ -174,7 +178,7 @@ public sealed class ProfilePageViewModel : ViewModel
         if (Catalog is { } catalog)
             try
             {
-                saves = ProfileSaves.Count(ProfileStore.SaveDirectory(catalog.StartupSettings, entry.Root)).Saves;
+                saves = ProfileSaves.Count(ProfileStore.SaveDirectory(catalog.StartupSettings, entry.Root), Game).Saves;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
             {

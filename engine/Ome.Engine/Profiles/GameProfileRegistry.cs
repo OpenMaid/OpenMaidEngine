@@ -238,6 +238,8 @@ public sealed partial class GameProfileRegistry
         /// <summary>False when the game's catalog has no SAVEVERSION
         /// (<see cref="GamePersistencePolicy.CatalogStatesSaveVersion"/>); true when left out.</summary>
         public bool? CatalogStatesSaveVersion { get; init; }
+        /// <summary><see cref="GamePersistencePolicy.SharedSave"/>; <c>SAVE.DAT</c> when left out.</summary>
+        public string? SharedSave { get; init; }
         public BankDimensionsDocument? BankDimensions { get; init; }
 
         public GamePersistencePolicy ToPolicy()
@@ -256,7 +258,8 @@ public sealed partial class GameProfileRegistry
                 (BankDimensions
                     ?? throw new InvalidOperationException("bankDimensions is required")).ToDimensions(),
                 LegacyGameIds,
-                CatalogStatesSaveVersion ?? true);
+                CatalogStatesSaveVersion ?? true,
+                SharedSave);
         }
     }
 

@@ -3,9 +3,9 @@
 めいどいんばに～-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#maid-in-bunny).
 
-The game is being added, and nothing here can be modded yet. The engine runs the opening, the title and the first pages of a
-new game, with music. Saving to a slot and the options page come later. It is the first game of SYS3, the generation
-of Eushully's engine before SYS4.
+The engine runs the whole game: it has every instruction the scripts use, plays the music, and saves and loads. Nothing here
+can be modded yet. It is the first game of SYS3, the generation of Eushully's engine before SYS4, and the mod tools do not
+write that generation's files so far.
 
 ## Install and options
 
@@ -38,8 +38,23 @@ virtual. It looks beside the game, in the folder with the catalog, for one of th
 A ripped file goes before the image's track, so one track can be replaced by a file of your own. Without either form the
 game runs without music. The engine's log has a line `[audio]` that says what was found, or what is missing.
 
+## Saves and settings
+
+- **The saves are the original's files**, and either engine loads the other's: `SAVEA.DAT` to `SAVER.DAT` for the 18 places
+  on the game's own page, and `SAVEX.DAT` for what every play shares (what has been seen, and the choices of the game's
+  Option page). They sit in the profile's folder itself, not in a `SAVE` folder in it.
+- **The original keeps its saves in the game's folder.** The launcher's Saves page copies them into a profile from there. To
+  take a save the other way, copy the file by hand.
+- **The settings are in the menu bar**, as in the original: the screen, the message speed, the music and the sound effects,
+  under 設定. The game has no 設定 window. The original writes them to the Windows registry. The engine writes `SYS3REG.INI`
+  in the profile's folder, and leaves the registry alone.
+- **The engine's own options** (the window's size, the language, the overlays) are behind ﾊﾞｰｼﾞｮﾝ情報 in the ﾍﾙﾌﾟ menu.
+- **The game is played with the keyboard:** the arrows, Z to confirm, X to go back, C to skip and V for the menu. Its Option
+  page can change them.
+- **It stops while another program is in front**, as the original does.
+
 ## Differences from the original
 
 The port differs from the original engine on purpose in a few places: the letters' edges, what a skip shows, the pace of some
-effects, and where the music comes from. [The engine's reverse engineering](../../engine-re.md), "Where the port differs from
+effects, where the music comes from, where the settings are kept, and some of the menus. [The engine's reverse engineering](../../engine-re.md), "Where the port differs from
 0.87D on purpose", lists each with the reason.

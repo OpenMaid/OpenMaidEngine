@@ -115,7 +115,10 @@ def identity(profile_id: str) -> list[str]:
     points_cell = (", ".join(f"`{p}`" for p in points) + f" ([reference](../../{patch_point_reference(profile_id)}))"
                    if points else "none yet (fragments use offsets)")
     if persistence.get("writesEnabled"):
-        saves = (f"enabled, in the profile's `SAVE/` (with no profile, in `games/"
+        # A game whose scripts name their saves themselves has them in the profile's folder (AGE 0.87D).
+        where = (f"in the profile's folder itself, `{persistence['sharedSave']}` for what every play shares"
+                 if "sharedSave" in persistence else "in the profile's `SAVE/`")
+        saves = (f"enabled, {where} (with no profile, in `games/"
                  f"{persistence.get('storageNamespace', profile_id)}/` of the engine's data folder)")
     else:
         saves = "disabled (read-only game)"

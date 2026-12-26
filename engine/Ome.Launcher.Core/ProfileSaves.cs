@@ -1,13 +1,15 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Ome.Engine.Persistence;
+using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Mods.Launch;
 using Ome.Mods.Linking;
 
 namespace Ome.Launcher.Core;
 
-/// <summary>What the Saves page shows of a save folder (spec §8.4): how many numbered saves it holds, and when the
-/// last was written.</summary>
+/// <summary>What the Saves page shows of a save folder (spec §8.4): how many saves of a player's place it holds, and when
+/// the last was written.</summary>
 public sealed record SaveCounts(int Saves, DateTime? LastWrittenUtc);
 
 /// <summary>Where saves are copied from (spec §8.3, §8.4): a save folder, the <c>selectors.toml</c> that goes with it,
@@ -33,7 +35,7 @@ public sealed record SaveSource(string SaveDirectory, string? Selectors, string?
 }
 
 /// <summary>What a copy did: the saves it copied and those of the profile it replaced, each named as a unit
-/// (<c>SAVE03</c>, <c>SAVE.DAT</c>).</summary>
+/// (<c>SAVE03</c>, <c>SAVE.DAT</c>, or a name the game's scripts gave, <c>SAVEA.DAT</c>).</summary>
 public sealed record SaveCopyResult(IReadOnlyList<string> Copied, IReadOnlyList<string> Replaced);
 
 /// <summary>A copy of saves that was refused before anything was written: the selectors clash, or saves would be
@@ -48,8 +50,9 @@ public sealed class SaveCopyRefusedException(string message, IReadOnlyList<strin
 /// mod's script holds that mod's selector (mod loader §6.2). Copying into a profile that has selectors of its own
 /// merges the two files when they agree and is refused, with the ids named, when they clash. A numbered save moves as
 /// a whole: <c>SAVEnn.DAT</c> with its thumbnail and its sidecars (the stack stamp and the mods' state), so a replaced
-/// slot keeps none of the old one's files. Only the files a save folder holds move: the numbered saves and the
-/// game's shared <c>SAVE.DAT</c> and <c>RT.DAT</c>. A game with an empty <c>SAVEPATH</c> saves into the profile's root
+/// slot keeps none of the old one's files. Only the files a save folder holds move: the numbered saves, the game's
+/// shared <c>SAVE.DAT</c> and <c>RT.DAT</c>, and the saves a game's scripts name themselves (AGE 0.87D), which are told by
+/// what is in them. A game with an empty <c>SAVEPATH</c> saves into the profile's root
 /// (and native AGE into the install), and nothing else there is a save. The launcher copies nothing out of a
 /// profile.
 /// </summary>
@@ -58,13 +61,22 @@ public static partial class ProfileSaves
     /// <summary>The save folder of a profile root (<see cref="ProfileStore.SaveDirectory"/>).</summary>
     public static string Directory(Sys4StartupSettings startup, string root) => ProfileStore.SaveDirectory(startup, root);
 
-    public static SaveCounts Count(string saveDirectory)
+    /// <param name="game">The game whose saves they are, which says what its shared save is called
+    /// (<see cref="GamePersistencePolicy.SharedSave"/>); that one is not counted.</param>
+    public static SaveCounts Count(string saveDirectory, GameProfileManifest? game)
     {
         if (!System.IO.Directory.Exists(saveDirectory)) return new SaveCounts(0, null);
         var saves = new DirectoryInfo(saveDirectory).EnumerateFiles("*", Folders.Entries)
-            .Where(file => NumberedSave().IsMatch(file.Name)).ToList();
+            .Where(file => NumberedSave().IsMatch(file.Name)
+                           || (IsNamedSave(file) && !string.Equals(file.Name, game?.Persistence.SharedSave,
+                                                                    StringComparison.OrdinalIgnoreCase)))
+            .ToList();
         return new SaveCounts(saves.Count, saves.Count == 0 ? null : saves.Max(file => file.LastWriteTimeUtc));
     }
+
+    /// <summary>Whether <paramref name="saveDirectory"/> holds anything a copy would bring: a save, or only what every
+    /// play shares.</summary>
+    public static bool HasAny(string saveDirectory) => Units(saveDirectory).Count > 0;
 
     /// <summary>The units of <paramref name="source"/> that copying into <paramref name="targetSaves"/> would
     /// replace.</summary>
@@ -141,7 +153,7 @@ public static partial class ProfileSaves
         if (!System.IO.Directory.Exists(saveDirectory)) return units;
         foreach (FileInfo entry in new DirectoryInfo(saveDirectory).EnumerateFiles("*", Folders.Entries))
         {
-            if (UnitOf(entry.Name) is not { } unit) continue;
+            if ((UnitOf(entry.Name) ?? (IsNamedSave(entry) ? entry.Name.ToUpperInvariant() : null)) is not { } unit) continue;
             if (!units.TryGetValue(unit, out var files)) units[unit] = files = [];
             files.Add(entry);
         }
@@ -163,6 +175,17 @@ public static partial class ProfileSaves
                   or DirectoryNativeDatStore.ReadTextTemporaryFileName)
             return DirectoryNativeDatStore.ReadTextFileName;
         return null;
+    }
+
+    /// <summary>A save under a name the game's scripts gave it: a <c>.DAT</c> that <see cref="UnitOf"/> does not know and
+    /// that starts as a save does. The folder may be the install's own, so the name alone does not say.</summary>
+    private static bool IsNamedSave(FileInfo file)
+    {
+        if (!file.Extension.Equals(".DAT", StringComparison.OrdinalIgnoreCase) || UnitOf(file.Name) != null) return false;
+        Span<byte> magic = stackalloc byte[4];
+        using FileStream stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return stream.ReadAtLeast(magic, magic.Length, throwOnEndOfStream: false) == magic.Length
+               && Enum.TryParse<NativeSaveMagic>(Encoding.ASCII.GetString(magic), out _);
     }
 
     [GeneratedRegex(@"^SAVE([0-9]+)\.", RegexOptions.CultureInvariant)]

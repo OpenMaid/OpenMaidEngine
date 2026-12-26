@@ -421,7 +421,7 @@ public sealed class WizardViewModel : ViewModel
         int saves = 0, mods = 0;
         try
         {
-            saves = ProfileSaves.Count(data.Saves(Startup).SaveDirectory).Saves;
+            saves = ProfileSaves.Count(data.Saves(Startup).SaveDirectory, Found.Game).Saves;
             mods = ModLaunch.Candidates(data.ModsDirectory).Count();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -461,7 +461,7 @@ public sealed class WizardViewModel : ViewModel
         try
         {
             string folder = SaveSource.Native(Startup, Found.Root).SaveDirectory;
-            return Directory.Exists(folder) ? ProfileSaves.Count(folder).Saves : 0;
+            return Directory.Exists(folder) ? ProfileSaves.Count(folder, Found.Game).Saves : 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {

@@ -158,7 +158,7 @@ public sealed class OverviewViewModel : ViewModel
             SaveCounts counts;
             try
             {
-                counts = ProfileSaves.Count(ProfileSaves.Directory(startup, _page.Entry.Root));
+                counts = ProfileSaves.Count(ProfileSaves.Directory(startup, _page.Entry.Root), _page.Game);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

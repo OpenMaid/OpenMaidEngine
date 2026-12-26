@@ -93,8 +93,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                             `APPEND03.AAI` and `APPEND11.AAI`; `APPEND03.AAI`'s records are in
 │                                             `APPEND03_01.ALF` and `APPEND03_02.ALF`). Its `AGE.EXE` is not packed.
 │   ├── maidinbunny/                          めいどいんばに～ (AGE 0.87D of 2000, catalog `S3IC087`), the first SYS3
-│   │                                         game, the `maidinbunny` profile's install, being added (backlog
-│   │                                         "Onboard めいどいんばに～").
+│   │                                         game, the `maidinbunny` profile's install (backlog "Onboard
+│   │                                         めいどいんばに～").
 │   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
 │   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
 │   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), a second SYS3 install to check the

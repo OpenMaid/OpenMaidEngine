@@ -24,7 +24,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
-| Maid in Bunny | `maidinbunny` | `SYS3087` | P2 (boots) | none | [the guide](maidinbunny.md) |
+| Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | none | [the guide](maidinbunny.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -216,13 +216,13 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `maidinbunny` (`--game maidinbunny`) |
 | Title | Maid in Bunny (めいどいんばに～) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `0.87D` |
 | Engine ABI | `SYS3087` |
 | Catalog revision | `S3IC087` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/maidinbunny/` beside the repository by default |
-| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/maidinbunny/` of the engine's data folder) |
+| Port saves | enabled, in the profile's folder itself, `SAVEX.DAT` for what every play shares (with no profile, in `games/maidinbunny/` of the engine's data folder) |
 | OMS modules | `maidinbunny.scripts` (generated; no `maidinbunny.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |
