@@ -736,7 +736,9 @@ public partial class Main : Godot.Control
             liveTextRedrawClearsEmptyLayouts: engineBuild.Rules.Text.LiveTextRedrawClearsEmptyLayouts,
             fontSizes: engineBuild.Rules.Text.FontSizes,
             redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen,
-            drawsIntoSurfaces: engineBuild.Rules.Text.DrawsIntoSurfaces);
+            drawsIntoSurfaces: engineBuild.Rules.Text.DrawsIntoSurfaces,
+            copiesGlyphCells: engineBuild.Rules.Text.CopiesGlyphCells,
+            redrawKeepsRecords: engineBuild.Rules.Text.RedrawKeepsRecords);
         // The input and waits native (milestone 11) runs every wait the VM blocks in, over the natives above; the lifted
         // host keeps what is left (the cursor, the Auto delays' seed and the message settings' shutdown write).
         _waits = new InputAndWaits(skipAndAuto, _audio, tick, _graphics, _movies, _shell, _text, _clock, _locator,

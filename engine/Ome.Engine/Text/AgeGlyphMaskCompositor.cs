@@ -14,6 +14,21 @@ public enum GlyphCoverageAlpha
     /// 240 and text never hides what lies under it. (Its GGO_GRAY8 branch, <c>c * 255 / 65</c>, needs text manager
     /// +0x35584 = 1, which nothing sets.)</summary>
     Seventeenths,
+
+    /// <summary>3.37C (戦女神2; 0x43ec10, its MMX blit): the surfaces have no alpha, so a pixel is blended where it lies,
+    /// <c>(under * (255 - 16c) + colour * (1 + 16c)) &gt;&gt; 8</c>, and is the colour at full coverage. Its effect drawer
+    /// (0x43f6a0) is an older one too: every mode but 0 draws the effect glyph at the offsets, mode 3 also at the other
+    /// three corners, and a glyph that would cross the surface's right or bottom edge is not drawn
+    /// (<see cref="AgeGlyphMaskCompositor.DrawGlyph"/>).</summary>
+    OpaqueBlend,
+}
+
+public static class GlyphCoverageAlphas
+{
+    /// <summary>Whether the build starts an aliased string of render mode 1 to 3 at the effect offsets, and draws the
+    /// effect glyphs from there. 3.37C's TextOutA route (0x439400) starts it at the pen, as its smoothed one does.</summary>
+    public static bool AliasedEffectStartsAtOffsets(this GlyphCoverageAlpha coverage)
+        => coverage != GlyphCoverageAlpha.OpaqueBlend;
 }
 
 /// <summary>AGE's deterministic 32-bit glyph-mask compositor, independent of mask provenance.</summary>
@@ -40,6 +55,11 @@ public static class AgeGlyphMaskCompositor
         ValidateDestination(destination);
         int baselineY = checked(cellY + topToBaseline);
 
+        if (coverageAlpha == GlyphCoverageAlpha.OpaqueBlend)
+        {
+            DrawOpaqueGlyph(destination, mask, cellX, cellY, baselineY, style);
+            return;
+        }
         if (style.RenderMode == 1)
             DrawMask(destination, mask,
                 checked(cellX + style.EffectOffsetX),
@@ -60,6 +80,32 @@ public static class AgeGlyphMaskCompositor
                 DrawMask(destination, mask, cellX, baselineY, style.TextColor, coverageShift: 2,
                          coverageAlpha: coverageAlpha);
         }
+    }
+
+    // 3.37C's drawers: 0x43f1f0 (mode 0) and 0x43f6a0 (the others) for a smoothed glyph, 0x439400's TextOutA calls for an
+    // aliased one. The smoothed ones test the pen and the glyph's cell against the surface; GDI cuts at its edges.
+    private static void DrawOpaqueGlyph(RgbaImage destination, GlyphMask mask, int cellX, int cellY, int baselineY,
+                                        AdvTextStyle style)
+    {
+        const GlyphCoverageAlpha Blend = GlyphCoverageAlpha.OpaqueBlend;
+        if (!mask.Monochrome
+            && (cellX < 0 || cellY < 0 || cellX + mask.CellAdvanceX > destination.Width
+                || baselineY + mask.Height - mask.OriginY > destination.Height))
+            return;
+        if (style.RenderMode != 0)
+        {
+            int x = style.EffectOffsetX, y = style.EffectOffsetY;
+            DrawMask(destination, mask, cellX + x, baselineY + y, style.EffectColor, coverageAlpha: Blend);
+            if (style.RenderMode == 3)
+            {
+                DrawMask(destination, mask, cellX - x, baselineY - y, style.EffectColor, coverageAlpha: Blend);
+                DrawMask(destination, mask, cellX + x, baselineY - y, style.EffectColor, coverageAlpha: Blend);
+                DrawMask(destination, mask, cellX - x, baselineY + y, style.EffectColor, coverageAlpha: Blend);
+            }
+        }
+        DrawMask(destination, mask, cellX, baselineY, style.TextColor, coverageAlpha: Blend);
+        if (style.RenderMode == 2 && !mask.Monochrome)
+            DrawMask(destination, mask, cellX, baselineY, style.TextColor, coverageShift: 2, coverageAlpha: Blend);
     }
 
     /// <summary>
@@ -127,6 +173,13 @@ public static class AgeGlyphMaskCompositor
                 if ((uint)x >= (uint)destination.Width) continue;
                 int level = coverage[sourceRow + column] >> coverageShift;
                 if (level == 0) continue;
+                if (coverageAlpha == GlyphCoverageAlpha.OpaqueBlend)
+                {
+                    int at = checked((y * destination.Width + x) * 4);
+                    BlendOpaquePixel(destination.Pixels, at, red, green, blue, mask.Monochrome ? 16 : level);
+                    changed = true;
+                    continue;
+                }
                 int alpha = mask.Monochrome ? 255
                     : coverageAlpha == GlyphCoverageAlpha.Seventeenths ? level * 255 / 17
                     : level * 255 / 16;
@@ -191,6 +244,16 @@ public static class AgeGlyphMaskCompositor
 
     private static int RoundAwayFromZero(float value)
         => value > 0 ? (int)(float)(value + 0.5) : value < 0 ? (int)(float)(value - 0.5) : 0;
+
+    // 0x43ec10: (under - colour) * (255 - 16c) + colour * 256, over 256.
+    private static void BlendOpaquePixel(byte[] destination, int offset, int red, int green, int blue, int level)
+    {
+        int keep = level >= 16 ? 0 : 255 - 16 * level, take = 256 - keep;
+        destination[offset] = (byte)((destination[offset] * keep + red * take) >> 8);
+        destination[offset + 1] = (byte)((destination[offset + 1] * keep + green * take) >> 8);
+        destination[offset + 2] = (byte)((destination[offset + 2] * keep + blue * take) >> 8);
+        destination[offset + 3] = 255;
+    }
 
     private static void BlendTextPixel(
         byte[] destination, int offset, int red, int green, int blue, int alpha)

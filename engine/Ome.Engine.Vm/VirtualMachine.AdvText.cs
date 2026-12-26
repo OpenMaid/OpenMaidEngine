@@ -2,6 +2,7 @@ using Ome.Engine.Hosting;
 using Ome.Engine.Localization;
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
+using Ome.Engine.Sys4;
 using Ome.Engine.Text;
 
 namespace Ome.Engine.Vm;
@@ -222,7 +223,13 @@ public sealed partial class VirtualMachine
         // adv_text_layout_define@0x4550e0 (DrawMode 1) creates the layout's blank surface at slot layout+0x14, at the
         // layout's size, again on each define; the text native draws into it.
         AdvTextLayoutSnapshot layout = _text.History.GetLayoutSnapshot((int)Read(a[0]));
-        _graphics.CreateSurface(layout.Slot + 0x14, layout.Width, layout.Height);
+        if (_rules.Gfx.Pictures != null)
+        {
+            // 3.37C's (0x43c730) gives the surface the default key colour again.
+            _graphics.CreatePictureSurface(layout.Slot + 0x14, layout.Width, layout.Height);
+            _graphics.SetPictureKey(layout.Slot + 0x14, PictureSurfaceOps.DefaultKey);
+        }
+        else _graphics.CreateSurface(layout.Slot + 0x14, layout.Width, layout.Height);
         return StepResult.Next;
     }
 
@@ -394,7 +401,7 @@ public sealed partial class VirtualMachine
         if (!_graphics.TryGetSurfaceSize((int)slot, out var size) || size.W <= 0 || size.H <= 0) return StepResult.Next;
         int x = (int)Read(a[1]), y = (int)Read(a[2]);
         AdvTextStyle style = _text.Style;
-        if (!_text.TextAntialias && style.RenderMode != 0)
+        if (!_text.TextAntialias && style.RenderMode != 0 && _rules.Text.GlyphCoverage.AliasedEffectStartsAtOffsets())
         {
             x = unchecked(x + style.EffectOffsetX);
             y = unchecked(y + style.EffectOffsetY);

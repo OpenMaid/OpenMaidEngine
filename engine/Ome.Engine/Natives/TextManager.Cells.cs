@@ -1,0 +1,141 @@
+using Ome.Engine.Hosting;
+using Ome.Engine.Model;
+using Ome.Engine.Text;
+
+namespace Ome.Engine.Natives;
+
+// The text of a build that has no objects to show it with (TextRules.CopiesGlyphCells; AGE 3.37C, docs/engine-re.md, "Text
+// in 3.37C"): a glyph's cell is copied from its layout's surface to the screen's as it is published, op 0x82 draws into
+// the surface as it is, and the wait indicator keeps the part of the screen it covers in a surface of its own.
+public sealed partial class TextManager
+{
+    /// <summary>The surface the wait indicator works in, twice as wide as one of its pictures: what it covers on the
+    /// left, and the next picture over that on the right.</summary>
+    public const int IndicatorSurface = 33;
+
+    /// <summary>The wait indicator that turns (native's run-state 0x40000000): its layout, its next picture and when
+    /// that one is due.</summary>
+    private sealed class CopiedIndicatorState(int layoutSlot)
+    {
+        public readonly int LayoutSlot = layoutSlot;
+        public readonly PeriodTimer Timer = new();
+        public int Frame;
+    }
+
+    // 0x439b90: the key colour stays out, so the glyph's own background is left where it equals it.
+    private void CopyGlyphCell(int surface, AdvRetainedGlyphPlacement placement)
+        => CopyCellToScreen(surface, placement.Record.Left, placement.Record.Top, placement.Record.Width,
+                            placement.Record.Height, placement.LayoutOriginX, placement.LayoutOriginY);
+
+    private void CopyCellToScreen(int surface, int left, int top, int width, int height, int originX, int originY)
+        => _graphics.CopyPictureRect(new PictureCopy(surface, Graphics.ScreenSurface, left, top, width, height,
+                                                     originX + left, originY + top, width, height, Opaque: false));
+
+    /// <summary>Op 0x82 (0x439cb0): each record drawn at its rectangle over what the layout's surface holds, and, unless
+    /// flag 4 is set, its rectangle copied to the screen. A group presented in the selected language (localization spec
+    /// §8) is drawn whole and copied glyph by glyph.</summary>
+    private void RedrawGroupInPlace(AdvTextLayoutPresentationBinding binding, AdvTextRedrawBatch batch)
+    {
+        int surface = binding.SourceSurfaceSlot;
+        (int originX, int originY) = (batch.Layout.OriginX, batch.Layout.OriginY);
+        bool copies = (batch.Flags & 4) == 0;
+        if (batch.Presented is { } presented)
+        {
+            IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> cells = [];
+            _graphics.DrawIntoPictureSurface(
+                surface, image => cells = RedrawPresented(image, binding, batch, presented, _presentedText!.Value));
+            if (copies)
+                foreach ((AdvRetainedGlyphRecord cell, _) in cells)
+                    CopyCellToScreen(surface, cell.Left, cell.Top, cell.Width, cell.Height, originX, originY);
+        }
+        else
+        {
+            TextPipeline text = ActiveText;
+            foreach (AdvTextRedrawRecord record in batch.Records)
+            {
+                if (record.Text.Length == 0) continue;   // a line break's rectangle is empty
+                _graphics.DrawIntoPictureSurface(surface, image => text.Layout.RenderRedraw(
+                    image, [record], text.Policy, _textAntialias, LiveRubyRules, text.Realization));
+                if (copies)
+                    CopyCellToScreen(surface, record.Rect.Left, record.Rect.Top, record.Rect.Right - record.Rect.Left,
+                                     record.Rect.Bottom - record.Rect.Top, originX, originY);
+            }
+        }
+        _timeline?.Event("text-redraw", new()
+        {
+            ["layout"] = batch.LayoutSlot, ["record"] = batch.FirstRecordIndex, ["flags"] = batch.Flags,
+            ["records"] = batch.Records.Count,
+        });
+    }
+
+    // ---- the wait indicator (0x43ac00) ----
+
+    // Where the indicator stands, and its pictures; null for a layout op 0x73 gave none.
+    private (AdvWaitIndicatorConfig Pictures, int X, int Y)? CopiedIndicatorPlace(int layoutSlot)
+    {
+        if (!_scene.WaitIndicators.TryGetValue(layoutSlot, out AdvWaitIndicatorConfig pictures)) return null;
+        // The build has no op 0x1b1, so the place is always measured from the layout's corner.
+        AdvTextLayoutSnapshot layout = History.GetLayoutObjectSnapshot(layoutSlot);
+        return (pictures, layout.OriginX + pictures.X, layout.OriginY + pictures.Y);
+    }
+
+    /// <summary>Op 0x72 (0x4158e0), and again after each callback of its wait, since a callback returns to the op: what
+    /// the indicator will cover is kept, and one that does not turn yet starts from its first picture, which is due a
+    /// period from now. Under fast-forward the op leaves it alone.</summary>
+    private void BeginCopiedIndicator()
+    {
+        if (_skip.FastForwardActive || CopiedIndicatorPlace(_scene.ActiveWaitLayout) is not { } place) return;
+        (int width, int height) = (place.Pictures.CellWidth, place.Pictures.CellHeight);
+        _graphics.CopyPictureRect(new PictureCopy(Graphics.ScreenSurface, IndicatorSurface, place.X, place.Y, width,
+                                                  height, 0, 0, width, height, Opaque: true));
+        StartCopiedIndicator();
+    }
+
+    // The part op 0x1ce shares: the indicator turns from its first picture, unless it turns already.
+    private void StartCopiedIndicator()
+    {
+        if (_scene.CopiedIndicator != null || CopiedIndicatorPlace(_scene.ActiveWaitLayout) is not { } place) return;
+        _scene.CopiedIndicator = new CopiedIndicatorState(_scene.ActiveWaitLayout);
+        _scene.CopiedIndicator.Timer.Arm(_clock.NowMs, (int)Math.Clamp(place.Pictures.FramePeriodMs, 0, int.MaxValue));
+    }
+
+    // One picture for each poll that finds one due, however late it is (the main tick, 0x409db0).
+    private void TurnCopiedIndicator()
+    {
+        if (_scene.CopiedIndicator is not { } turning || _scene.AdvPagePresentationSuspended
+            || CopiedIndicatorPlace(turning.LayoutSlot) is not { } place || turning.Timer.Poll(_clock.NowMs) < 0)
+            return;
+        AdvWaitIndicatorConfig pictures = place.Pictures;
+        (int width, int height) = (pictures.CellWidth, pictures.CellHeight);
+        _graphics.CopyPictureRect(new PictureCopy(IndicatorSurface, IndicatorSurface, 0, 0, width, height, width, 0,
+                                                  width, height, Opaque: true));
+        _graphics.CopyPictureRect(new PictureCopy(pictures.SurfaceSlot, IndicatorSurface,
+                                                  pictures.SourceX + turning.Frame * width, pictures.SourceY, width,
+                                                  height, width, 0, width, height, Opaque: false));
+        _graphics.CopyPictureRect(new PictureCopy(IndicatorSurface, Graphics.ScreenSurface, width, 0, width, height,
+                                                  place.X, place.Y, width, height, Opaque: true));
+        turning.Frame = (turning.Frame + 1) % Math.Max(1, pictures.TerminalFrame);
+    }
+
+    // The indicator stops (adv_wait_indicator_stop, 0x4048e0): what it covered comes back.
+    private void EndCopiedIndicator()
+    {
+        if (_scene.CopiedIndicator is not { } turning) return;
+        _scene.CopiedIndicator = null;
+        if (CopiedIndicatorPlace(turning.LayoutSlot) is not { } place) return;
+        (int width, int height) = (place.Pictures.CellWidth, place.Pictures.CellHeight);
+        _graphics.CopyPictureRect(new PictureCopy(IndicatorSurface, Graphics.ScreenSurface, 0, 0, width, height, place.X,
+                                                  place.Y, width, height, Opaque: true));
+    }
+
+    /// <summary>A callback of the text wait is about to run (adv_input_service_poll, 3.37C's 0x408f70): in a build that
+    /// copies the indicator to the screen it comes off first, or the callback would draw round it and copy it about.
+    /// Native keeps it under <c>set:ControlDisibleCursor</c>, which no supported game's catalog sets.
+    /// <see cref="RestoreWaitIndicator"/> starts it again.</summary>
+    public void StopWaitIndicatorForCallback()
+    {
+        if (!_copiesGlyphCells) return;
+        EndCopiedIndicator();
+        _scene.WaitIndicatorEnabled = false;
+    }
+}

@@ -24,7 +24,13 @@ public sealed partial class TextManager
 
     // A layout's retained glyphs, which AGE 4.48I's publishers move by their row's offset (op 0x303).
     private RetainedAdvTextLayoutPresentation NewRetainedLayout(AdvTextLayoutPresentationBinding binding)
-        => new(binding) { RowAlignment = () => History.GetRowAlignment(binding.LayoutSlot) };
+        => _copiesGlyphCells
+            ? new(binding, placement => CopyGlyphCell(binding.SourceSurfaceSlot, placement))
+            : new(binding) { RowAlignment = () => History.GetRowAlignment(binding.LayoutSlot) };
+
+    // Whether the layout's glyphs have somewhere to be published: objects of theirs, or the screen's own pixels.
+    private bool HasGlyphTargets(AdvTextLayoutPresentationBinding binding)
+        => _copiesGlyphCells || binding.FirstObjectHandle >= 0 && binding.ObjectCapacity > 0;
 
     /// <summary>
     /// A later run of a presented message (localization spec §6.2): the message's first run drew the whole presented
@@ -45,7 +51,7 @@ public sealed partial class TextManager
         AdvTextSourceLayout source = LayoutSourceText(binding, run, out IReadOnlyList<AdvRetainedGlyphRecord> glyphs, out _);
         _locator?.Text(run.SourceOffset, run.Text, "", _runGeometry);
         if (binding.LayoutSlot <= 0 || binding.LayoutSlot != run.Layout.Slot || binding.SourceSurfaceSlot < 0
-            || binding.FirstObjectHandle < 0 || binding.ObjectCapacity <= 0)
+            || !HasGlyphTargets(binding))
             return source;
         if (!_scene.RetainedTextLayouts.TryGetValue(binding.LayoutSlot, out RetainedAdvTextLayoutPresentation? presentation))
         {
@@ -64,6 +70,7 @@ public sealed partial class TextManager
     {
         get
         {
+            if (_copiesGlyphCells) return [];   // no objects, so a save has none to put right
             return _scene.RetainedTextLayouts.Values
                 .Where(presentation => presentation.SourceDiffers)
                 .Select(presentation =>
@@ -582,7 +589,9 @@ public sealed partial class TextManager
         if (_scene.SuspendedRetainedTextLayoutSlot == binding.LayoutSlot)
             _scene.SuspendedRetainedTextLayoutSlot = 0;
         foreach (ITextListener listener in _listeners) listener.LayoutCleared(binding.LayoutSlot);
-        if (_sourceText == null) return;
+        // Where the glyphs are copied to the screen the surface stays as it is (0x43c840, AntiFont version 2): the
+        // script copies its window's picture into it, and the text blends over that.
+        if (_sourceText == null || _copiesGlyphCells) return;
 
         if (_graphics.TryGetSurfaceSize(
                 binding.SourceSurfaceSlot, out var dimensions)
@@ -746,6 +755,11 @@ public sealed partial class TextManager
     {
         foreach (ITextListener listener in _listeners) listener.GroupRedrawn(binding, batch);
         if (_sourceText == null) return;
+        if (_copiesGlyphCells)
+        {
+            RedrawGroupInPlace(binding, batch);
+            return;
+        }
         if (binding.LayoutSlot != batch.LayoutSlot
             || binding.FirstObjectHandle < 0
             || binding.ObjectCapacity <= 0)
@@ -839,6 +853,11 @@ public sealed partial class TextManager
     private List<(AdvRetainedGlyphRecord Record, GlyphPublication Publication, int? RowOffset)> RedrawnRecords(
         AdvTextRedrawBatch batch, IReadOnlyList<int> penRights)
     {
+        // 4.24J and before it bind the rectangle the record was drawn with and write nothing back.
+        if (_redrawKeepsRecords)
+            return batch.Records.Select(record =>
+                (new AdvRetainedGlyphRecord(record.IsRuby ? 1 : 0, record.Rect.Left, record.Rect.Top, record.Rect.Right,
+                                            record.Rect.Bottom), default(GlyphPublication), (int?)null)).ToList();
         int entryMode = Style.RenderMode;
         int mode = entryMode;
         var redrawn = new List<(AdvRetainedGlyphRecord, GlyphPublication, int?)>(batch.Records.Count);

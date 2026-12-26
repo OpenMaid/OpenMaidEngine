@@ -67,6 +67,13 @@ public sealed class EngineBuildTests
         Assert.True(EngineBuilds.Age438D.Rules.Text.PublisherMovesAliasedEffectGlyphs);
     }
 
+    /// <summary>Op 0x82's redraw keeps each record's render mode and rectangle through 4.24N; from 4.33G on it draws in
+    /// the current mode and writes the rectangles back (docs/engine-re.md, "Op 0x82 redraw").</summary>
+    [Fact]
+    public void ARedrawKeepsTheRecordsBeforeFourThirtyThreeG()
+        => Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C"],
+                        EngineBuilds.All.Where(build => build.Rules.Text.RedrawKeepsRecords).Select(build => build.Id));
+
     [Fact]
     public void EveryProfileNamesADeclaredBuildThatRunsItsAbi()
     {

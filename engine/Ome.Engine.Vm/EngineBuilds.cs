@@ -40,7 +40,9 @@ public static class EngineBuilds
                 ExtendedGlyphFace: null,
                 AspectCalibration: AspectCalibration.BlackBoxOverCellIncrement,
                 PublisherGrowsGlyphCells: false,
-                PublisherMovesAliasedEffectGlyphs: false),
+                PublisherMovesAliasedEffectGlyphs: false,
+                // text_redraw_retained_group@0x451530 draws a record in its own render mode and in the current colours.
+                RedrawKeepsRecords: true),
             // gfx_object_blit_d3d9@0x4774c0 never sets D3DRS_ALPHATESTENABLE, so the sprite's alpha test holds.
             Gfx: new GfxRules(UnboundObjectReadsAbsent: false, SpriteAlphaTest: true),
             Audio: new AudioRules(PlayComparesStartMode: false),
@@ -137,8 +139,10 @@ public static class EngineBuilds
                 // text_set_primary_font_size@0x4163f0 and op 0x197's handler (0x41d530) make the size the height,
                 // with no pixel taken off an odd size or 32.
                 FontSizes = FontSizeRule.AsWritten,
-                // text_redraw_retained_group@0x4553c0 restarts the pen from a record's left in aspect mode 0.
+                // text_redraw_retained_group@0x4553c0 restarts the pen from a record's left in aspect mode 0, and draws
+                // every record in the current render mode and in its own colours.
                 RedrawRestartsPen = true,
+                RedrawKeepsRecords = false,
             },
             // Worker 0x486120 tests the record's bound bit before it returns the slot.
             Gfx = Age424J.Rules.Gfx with { UnboundObjectReadsAbsent = true, GuardsFrameSurface = true },
@@ -553,6 +557,13 @@ public static class EngineBuilds
         AbiId = "SYS3288",
         Rules = Age415D.Rules with
         {
+            // The scene text is the SYS4 builds' without their objects: glyphs are blended into the layout's surface by
+            // 0x43ec10, and 0x439b90 copies each cell to the screen.
+            Text = Age415D.Rules.Text with
+            {
+                GlyphCoverage = GlyphCoverageAlpha.OpaqueBlend,
+                CopiesGlyphCells = true,
+            },
             // No retained objects: the scripts draw into a hundred surfaces (0x451c20's methods), whose transitions
             // begin at 0x42b210.
             Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(

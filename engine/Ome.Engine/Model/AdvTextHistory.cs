@@ -1002,10 +1002,14 @@ public sealed class AdvTextHistory
     /// since native binds an object for every text record; metadata and voice records are left out, and flag 8's voice
     /// replay is not modelled. The op indexes the layout table itself: <paramref name="layoutSlot"/> 0
     /// is layout object 0.
+    /// <para>With <paramref name="keepsRecords"/> (<c>TextRules.RedrawKeepsRecords</c>: 4.24J @0x451530 and the builds
+    /// before it), a record draws in the render mode it was recorded in, and in the current colors or, under flag 2, the
+    /// operands; only under flag 2 does a color that is not the record before's (the current one before the first) bring
+    /// the record's own in, for it and those after it.</para>
     /// </summary>
     public bool TryBuildRedrawBatch(int layoutSlot, int firstRecordIndex, int flags,
                                     long overrideTextColor, long overrideEffectColor, AdvTextStyle currentStyle,
-                                    out AdvTextRedrawBatch batch)
+                                    out AdvTextRedrawBatch batch, bool keepsRecords = false)
     {
         batch = null!;
         if ((uint)firstRecordIndex >= (uint)_records.Count) return false;
@@ -1013,6 +1017,10 @@ public sealed class AdvTextHistory
         int slot = layoutSlot;
         var records = new List<AdvTextRedrawRecord>();
         int index = firstRecordIndex;
+        bool recolors = (flags & 2) != 0;
+        long text = recolors ? overrideTextColor : currentStyle.TextColor;
+        long effect = recolors ? overrideEffectColor : currentStyle.EffectColor;
+        (long Text, long Effect) before = (currentStyle.TextColor, currentStyle.EffectColor);
         foreach (var record in EnumerateGroup(firstRecordIndex))
         {
             int at = index++;
@@ -1020,12 +1028,22 @@ public sealed class AdvTextHistory
                 break;
             if (record.Kind != AdvTextHistoryRecordKind.Text) continue;
             bool ruby = record.Flags.HasFlag(AdvTextHistoryRecordFlags.Ruby);
+            if (!keepsRecords)
+            {
+                if (!recolors) (text, effect) = (record.Style.TextColor, record.Style.EffectColor);
+            }
+            else
+            {
+                if (recolors && record.Style.TextColor != before.Text) text = record.Style.TextColor;
+                if (recolors && record.Style.EffectColor != before.Effect) effect = record.Style.EffectColor;
+                before = (record.Style.TextColor, record.Style.EffectColor);
+            }
             AdvTextStyle style = currentStyle with
             {
-                TextColor = (flags & 2) != 0 ? overrideTextColor : record.Style.TextColor,
-                EffectColor = (flags & 2) != 0 ? overrideEffectColor : record.Style.EffectColor,
+                TextColor = text,
+                EffectColor = effect,
                 PrimaryFontSize = record.Style.PrimaryFontSize,
-                RenderMode = ruby ? 0 : currentStyle.RenderMode,
+                RenderMode = ruby ? 0 : keepsRecords ? record.Style.RenderMode : currentStyle.RenderMode,
             };
             records.Add(new AdvTextRedrawRecord(record.Text, record.Rect, style, ruby) { HistoryIndex = at });
         }

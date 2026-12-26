@@ -71,6 +71,16 @@ namespace Ome.Engine.Text;
 /// <param name="DrawsIntoSurfaces">Whether a layout's text lies in a surface of its own as nothing but pixels, which are
 /// copied to the screen cell by cell (AGE 0.87D; <see cref="Natives.SurfaceText"/>), in place of the retained glyphs of
 /// every SYS4 build. Of the other rules only <see cref="FontSizes"/> is then read.</param>
+/// <param name="CopiesGlyphCells">Whether publishing a glyph copies its cell from the layout's surface to the screen's,
+/// the key colour left out, where a SYS4 build binds an object to it (AGE 3.37C's 0x439b90). The glyphs, their order and
+/// their timer are the SYS4 builds'; but nothing can be taken off the screen again, so op 0x71 and op 0x82 leave the
+/// layout's surface as the script drew it, and the wait indicator keeps what it covers (0x43ac00;
+/// docs/engine-re.md, "Text in 3.37C").</param>
+/// <param name="RedrawKeepsRecords">Whether op 0x82's redraw (text_redraw_retained_group; 3.37C 0x439cb0, 4.15D
+/// 0x446260, 4.24J 0x451530) draws each record in the render mode it was recorded in and in the text manager's current
+/// colours, flag 2's in their place, except a record whose colour is not the one before it (the current one before the
+/// first): under flag 2 that one is drawn in its own. It leaves the records' rectangles as they are. 4.33G's (0x4553c0)
+/// and later draw in the current mode and the record's colours, or flag 2's, and write each rectangle back.</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -83,7 +93,9 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                bool LiveTextRedrawClearsEmptyLayouts = false,
                                FontSizeRule FontSizes = FontSizeRule.Adjusted,
                                bool RedrawRestartsPen = false,
-                               bool DrawsIntoSurfaces = false);
+                               bool DrawsIntoSurfaces = false,
+                               bool CopiesGlyphCells = false,
+                               bool RedrawKeepsRecords = false);
 
 /// <summary>
 /// What a build draws again when <c>message:UseAntiFont</c> changes (text_set_use_anti_font) and when the screen mode

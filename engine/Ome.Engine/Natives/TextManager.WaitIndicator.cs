@@ -15,6 +15,8 @@ public sealed partial class TextManager
     public void ConfigureAdvWaitIndicator(AdvWaitIndicatorConfig config)
     {
         _scene.WaitIndicators[config.LayoutSlot] = config;
+        if (_copiesGlyphCells)
+            _graphics.CreatePictureSurface(IndicatorSurface, checked(config.CellWidth * 2), config.CellHeight);
         RebuildRetainedWaitIndicator(config.LayoutSlot);
         _timeline?.Event("wait-indicator-config", new()
         {
@@ -117,6 +119,8 @@ public sealed partial class TextManager
         if (!enabled && gfx != null)
             foreach (RetainedAdvWaitIndicatorPresentation indicator in _scene.RetainedWaitIndicators.Values)
                 if (indicator.IsPublished) indicator.Erase(gfx);
+        if (!enabled) EndCopiedIndicator();
+        else if (_copiesGlyphCells) StartCopiedIndicator();
         _scene.WaitIndicatorEnabled = enabled;
         _graphics.RequestPresentation();
         _timeline?.Event("wait-indicator-enabled", new() { ["enabled"] = enabled });
@@ -171,6 +175,7 @@ public sealed partial class TextManager
     /// layout.</summary>
     public void UpdateWaitIndicators(GfxState gfx)
     {
+        TurnCopiedIndicator();
         foreach ((int layoutSlot, RetainedAdvWaitIndicatorPresentation presentation)
                  in _scene.RetainedWaitIndicators)
             presentation.Update(
@@ -189,6 +194,7 @@ public sealed partial class TextManager
         _waitIndicatorStartedMs = _clock.NowMs;
         _scene.WaitIndicatorEnabled = true;
         _scene.RevealsFinishedUntilWait = false;
+        if (_copiesGlyphCells) BeginCopiedIndicator();
     }
 
     /// <summary>The glyphs the layout the page wait is on holds, or the current layout before any page wait: native's
@@ -220,6 +226,7 @@ public sealed partial class TextManager
         {
             _scene.WaitIndicatorEnabled = true;
             _waitIndicatorStartedMs = _clock.NowMs;
+            if (_copiesGlyphCells) BeginCopiedIndicator();
         }
     }
 
@@ -227,6 +234,7 @@ public sealed partial class TextManager
     /// stops.</summary>
     public void StopWaitIndicator()
     {
+        EndCopiedIndicator();
         _scene.WaitIndicatorEnabled = false;
     }
 
@@ -245,7 +253,12 @@ public sealed partial class TextManager
     /// the waiting layout's, else the layout the last run was shown in.</summary>
     public void SetAdvPagePresentationSuspended(GfxState gfx, bool suspended)
     {
-        if (suspended)
+        if (_copiesGlyphCells)
+        {
+            // The page is pixels on the screen: the callback's own drawing hides it and brings it back, and only the
+            // indicator holds still meanwhile.
+        }
+        else if (suspended)
         {
             int slot = InputWaiting && _scene.ActiveWaitLayout != 0
                 ? _scene.ActiveWaitLayout

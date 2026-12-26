@@ -1710,6 +1710,7 @@ public sealed partial class VirtualMachine
         if (_cur.Script.IndexByOffset.TryGetValue(target, out int pc))
         {
             FlushActionTriggers();   // adv_input_service_poll flushes the latch before it dispatches (0x411294)
+            _text.StopWaitIndicatorForCallback();
             _cur.CallStack.Add(HotspotReturnMarker);
             RunWaitCallback(pc);
             // A malformed callback must not leave its sentinel in the page's ordinary local-call stack.

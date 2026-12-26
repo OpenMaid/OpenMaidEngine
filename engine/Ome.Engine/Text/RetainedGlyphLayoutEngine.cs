@@ -223,7 +223,8 @@ public sealed class RetainedGlyphLayoutEngine
             // text_draw_string_primary_or_ruby@0x44fac0, which starts an effect string (mode 1-3) at the effect
             // offset (+0x564/+0x568) before text_raster_string_cached@0x45b600 adds its own. The ink moves; the record
             // keeps the measured cell (Himegari's mode-3 (1,1) text lands one pixel right and down).
-            bool shiftByEffect = !request.Antialias && options.Style.RenderMode != 0;
+            bool shiftByEffect = !request.Antialias && options.Style.RenderMode != 0
+                                 && _coverageAlpha.AliasedEffectStartsAtOffsets();
             int raise = aspectReference != null
                 ? AspectGlyphRaise(mask, aspectReference, referenceOriginY!.Value, request.PixelHeight)
                 : 0;

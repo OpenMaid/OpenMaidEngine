@@ -42,8 +42,9 @@ public sealed record TextDevices(
 /// callback, op 0x204's surface strings, the History groups it draws, the message settings (MessageSpeed, MesWinAlpha,
 /// UseAntiFont), the installed-font list and the localization presenter. Its partials: <c>TextManager.Layout.cs</c>
 /// (laying runs out and drawing them), <c>TextManager.Reveal.cs</c> (showing a run and its reveal),
-/// <c>TextManager.WaitIndicator.cs</c> (the indicator and the page), <c>TextManager.Presentation.cs</c> (the presenter
-/// and what it reads).
+/// <c>TextManager.WaitIndicator.cs</c> (the indicator and the page), <c>TextManager.Cells.cs</c> (the text and the
+/// indicator of a build that copies them to the screen), <c>TextManager.Presentation.cs</c> (the presenter and what it
+/// reads).
 /// </summary>
 /// <remarks>
 /// <para>The reveal and the page wait block the engine thread in the input and waits native
@@ -68,6 +69,8 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly int _liveTextRedrawFirstLayout;   // the build's TextRules.LiveTextRedrawFirstLayout
     private readonly bool _liveTextRedrawClearsEmptyLayouts;   // the build's TextRules.LiveTextRedrawClearsEmptyLayouts
     private readonly bool _redrawRestartsPen;   // the build's TextRules.RedrawRestartsPen
+    private readonly bool _copiesGlyphCells;   // the build's TextRules.CopiesGlyphCells
+    private readonly bool _redrawKeepsRecords;   // the build's TextRules.RedrawKeepsRecords
     private readonly Sys4RegIniStore? _settingsStore;   // display:VirtualFullScreenType, which op 0x82's pen reads
     private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
     private readonly bool _blankExtentMode;
@@ -178,6 +181,8 @@ public sealed partial class TextManager : ISurfaceListener
         public readonly Dictionary<int, StringStore> StringStores = new();
         // Op 0x1b1's mode, text-manager+0x56c (SYS4433 +0x570): the reset sets it to 0, fixed layout-origin anchoring.
         public bool WaitIndicatorFollowLastGlyph;
+        // The indicator of a build that copies it to the screen (TextManager.Cells.cs): null while it does not turn.
+        public CopiedIndicatorState? CopiedIndicator;
     }
 
     private Scene _scene = new();
@@ -215,6 +220,8 @@ public sealed partial class TextManager : ISurfaceListener
     /// <param name="redrawRestartsPen">The engine build's <c>TextRules.RedrawRestartsPen</c>.</param>
     /// <param name="drawsIntoSurfaces">The engine build's <c>TextRules.DrawsIntoSurfaces</c>: the text is
     /// <see cref="Surface"/>'s.</param>
+    /// <param name="copiesGlyphCells">The engine build's <c>TextRules.CopiesGlyphCells</c>.</param>
+    /// <param name="redrawKeepsRecords">The engine build's <c>TextRules.RedrawKeepsRecords</c>.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -225,9 +232,11 @@ public sealed partial class TextManager : ISurfaceListener
                        LiveTextRedraw liveTextRedraw = LiveTextRedraw.None, int liveTextRedrawFirstLayout = 0,
                        bool liveTextRedrawClearsEmptyLayouts = false,
                        FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false,
-                       bool drawsIntoSurfaces = false)
+                       bool drawsIntoSurfaces = false, bool copiesGlyphCells = false, bool redrawKeepsRecords = false)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
+        _copiesGlyphCells = copiesGlyphCells;
+        _redrawKeepsRecords = redrawKeepsRecords;
         _redrawRestartsPen = redrawRestartsPen;
         _settingsStore = settings;
         _fontSizes = fontSizes;
@@ -297,13 +306,15 @@ public sealed partial class TextManager : ISurfaceListener
 
     /// <summary>A text manager that draws nothing, for a VM given none and for headless runs: it keeps every layout,
     /// cursor, setting and indicator, and records the shown text, as a host without text pixels did.
-    /// <paramref name="rules"/> are the engine build's, for the two that a run without pixels still shows: how its text
-    /// is kept, and its font sizes.</summary>
+    /// <paramref name="rules"/> are the engine build's, for those that a run without pixels still shows: how its text
+    /// is kept, its font sizes and op 0x82's records.</summary>
     public static TextManager Headless(Graphics graphics, SkipAndAuto skip, FrameClock? clock = null,
                                        AdvTextHistory? history = null, TextRules? rules = null)
         => new(graphics, skip, clock ?? new FrameClock(), devices: null, RubyLayoutRules.FixedOffsets, history: history,
                fontSizes: rules?.FontSizes ?? FontSizeRule.Adjusted,
-               drawsIntoSurfaces: rules?.DrawsIntoSurfaces ?? false);
+               drawsIntoSurfaces: rules?.DrawsIntoSurfaces ?? false,
+               copiesGlyphCells: rules?.CopiesGlyphCells ?? false,
+               redrawKeepsRecords: rules?.RedrawKeepsRecords ?? false);
 
     /// <summary>Add a listener that hears what the text native does (<see cref="ITextListener"/>).</summary>
     public void Listen(ITextListener listener)

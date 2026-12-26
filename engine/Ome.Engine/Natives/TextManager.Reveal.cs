@@ -144,9 +144,7 @@ public sealed partial class TextManager
         AdvLiveTextRun run,
         int delay)
     {
-        if (binding.LayoutSlot != run.Layout.Slot
-            || binding.FirstObjectHandle < 0
-            || binding.ObjectCapacity <= 0)
+        if (binding.LayoutSlot != run.Layout.Slot || !HasGlyphTargets(binding))
             throw new InvalidOperationException(
                 $"ADV layout {run.Layout.Slot} has no retained presentation binding.");
         _runGeometry = null;

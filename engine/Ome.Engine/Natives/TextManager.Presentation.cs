@@ -130,7 +130,7 @@ public sealed partial class TextManager
     {
         if (!History.TryBuildRedrawBatch(
                 layoutSlot, firstRecordIndex, flags, overrideTextColor, overrideEffectColor, Style,
-                out AdvTextRedrawBatch redraw))
+                out AdvTextRedrawBatch redraw, keepsRecords: _redrawKeepsRecords))
             return;
         if (redraw.Records.Any(record => !record.IsRuby && record.Text.Length > 0)
             && PresentHistoryGroup(redraw.FirstRecordIndex, flags) is { } presented)

@@ -22,14 +22,16 @@ public class TextRedrawOpsTests
             EffectColor = 0x445566,
         });
 
-        var script = ScriptAssembler.Assemble(Table, "CONFIG_REDRAW",
+        // 4.33G's redraw, whose flag 2 gives every record the operands' colors.
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
+        var script = ScriptAssembler.Assemble(table, "CONFIG_REDRAW",
         [
             (0x83, [G(0x10), G(0x11), G(0x12)]),
             (0x82, [G(0x11), G(0x12), I(2), I(0xffffff), I(0x123456)]),
             (0x2, Array.Empty<Operand>()),
         ], []);
         var host = new RecordingWaits();
-        var vm = new VirtualMachine(script, Table, host, textHistory: history);
+        var vm = new VirtualMachine(script, table, host, build: EngineBuilds.Age433G, textHistory: history);
 
         vm.Run();
 
@@ -83,6 +85,39 @@ public class TextRedrawOpsTests
 
         Assert.True(history.TryBuildRedrawBatch(1, 0, 1, 0, 0, current, out AdvTextRedrawBatch all));
         Assert.Equal(new[] { "first", "る", "", "filtered" }, all.Records.Select(record => record.Text));
+    }
+
+    [Fact]
+    public void AnOlderRedrawKeepsEachRecordsModeAndTakesItsColorOnlyWhereItChanges()
+    {
+        // 4.24J's text_redraw_retained_group@0x451530, 4.15D's 0x446260 and 3.37C's 0x439cb0.
+        var history = new AdvTextHistory();
+        history.DefineLayout(1, 640, 160, 80, 430);
+        AdvTextStyle recorded = AdvTextStyle.Default with
+        {
+            PrimaryFontSize = 24, TextColor = 0x112233, EffectColor = 0x445566, RenderMode = 3,
+        };
+        history.AppendText(1, 0, "a", recorded);
+        history.AppendText(1, 0, "b", recorded with { RenderMode = 1 });
+        history.AppendText(1, 0, "c", recorded with { TextColor = 0x778899 });
+        history.AppendText(1, 0, "d", recorded with { TextColor = 0x778899, EffectColor = 0 });
+        (string, long, long, int)[] Drawn(int flags, long text)
+        {
+            AdvTextStyle current = AdvTextStyle.Default with { TextColor = text, EffectColor = 0x445566, RenderMode = 2 };
+            Assert.True(history.TryBuildRedrawBatch(1, 0, flags, 0xabcdef, 0x010203, current, out AdvTextRedrawBatch batch,
+                                                    keepsRecords: true));
+            return batch.Records.Select(record => (record.Text, record.Style.TextColor, record.Style.EffectColor,
+                                                   record.Style.RenderMode)).ToArray();
+        }
+
+        // Without flag 2 every record takes the current colors.
+        Assert.Equal([("a", 0xffffff, 0x445566, 3), ("b", 0xffffff, 0x445566, 1), ("c", 0xffffff, 0x445566, 3),
+                      ("d", 0xffffff, 0x445566, 3)], Drawn(0, 0xffffff));
+        // With it the operands, until a record's color is not the one before it.
+        Assert.Equal([("a", 0xabcdef, 0x010203, 3), ("b", 0xabcdef, 0x010203, 1), ("c", 0x778899, 0x010203, 3),
+                      ("d", 0x778899, 0, 3)], Drawn(2, 0x112233));
+        // The first record is compared with the current color.
+        Assert.Equal([0x112233, 0x112233, 0x778899, 0x778899], Drawn(2, 0xffffff).Select(record => record.Item2));
     }
 
     [Fact]

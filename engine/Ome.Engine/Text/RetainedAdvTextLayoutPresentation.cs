@@ -17,13 +17,21 @@ public sealed class RetainedAdvTextLayoutPresentation
     // every record alike or to ruby characters apart: its source glyphs are published as its drawn ones were.
     private readonly List<(GlyphPublications Publications, bool EveryRecord)> _sourceRunGrowth = new();
 
-    public RetainedAdvTextLayoutPresentation(AdvTextLayoutPresentationBinding binding)
+    private readonly Action<AdvRetainedGlyphPlacement>? _copyCell;
+
+    /// <param name="binding">The layout's surface and its glyphs' objects.</param>
+    /// <param name="copyCell">What publishing a glyph does in a build that copies its cell to the screen
+    /// (<c>TextRules.CopiesGlyphCells</c>), in place of binding an object: such a layout needs no objects, publishes all
+    /// its glyphs, and has nothing to take off the screen.</param>
+    public RetainedAdvTextLayoutPresentation(AdvTextLayoutPresentationBinding binding,
+                                             Action<AdvRetainedGlyphPlacement>? copyCell = null)
     {
+        _copyCell = copyCell;
         if (binding.LayoutSlot <= 0)
             throw new ArgumentOutOfRangeException(nameof(binding));
         if (binding.SourceSurfaceSlot < 0)
             throw new ArgumentOutOfRangeException(nameof(binding));
-        if (binding.FirstObjectHandle < 0 || binding.ObjectCapacity <= 0)
+        if (copyCell == null && (binding.FirstObjectHandle < 0 || binding.ObjectCapacity <= 0))
             throw new ArgumentException(
                 "A retained ADV layout requires a nonnegative first handle and positive capacity.",
                 nameof(binding));
@@ -39,7 +47,7 @@ public sealed class RetainedAdvTextLayoutPresentation
     public IReadOnlyList<AdvRetainedGlyphPlacement> Glyphs => _glyphs;
     public int PublishedGlyphCount { get; private set; }
     public int PublishableGlyphCount
-        => (int)Math.Min(_glyphs.Count, Binding.ObjectCapacity);
+        => _copyCell != null ? _glyphs.Count : (int)Math.Min(_glyphs.Count, Binding.ObjectCapacity);
 
     /// <summary>Whether a run drew something other than its source layout (localization spec §8), so the glyphs the
     /// source-language run would have published (<see cref="PublishedSourceGlyphs"/>) are not <see cref="Glyphs"/>.</summary>
@@ -474,8 +482,8 @@ public sealed class RetainedAdvTextLayoutPresentation
     public void ErasePublished(GfxState gfx)
     {
         ArgumentNullException.ThrowIfNull(gfx);
-        gfx.EraseRange(Binding.FirstObjectHandle, Binding.ObjectCapacity);
         _pendingBound = null;
+        if (_copyCell == null) gfx.EraseRange(Binding.FirstObjectHandle, Binding.ObjectCapacity);
     }
 
     /// <summary>AGE 4.48I's op 0x301 (adv_text_layout_clear_published@0x404fb0): the glyphs are erased and none counts as
@@ -527,6 +535,11 @@ public sealed class RetainedAdvTextLayoutPresentation
         AdvRetainedGlyphPlacement placement = _glyphs[index];
         AdvRetainedGlyphRecord cell = placement.Record;
         if (cell.Width <= 0 || cell.Height <= 0) return false;
+        if (_copyCell != null)
+        {
+            _copyCell(placement);
+            return false;   // no object to fade or move
+        }
         (int x, int y, int width, int height) = placement.SourceRect;
         gfx.BindDraw(
             checked(Binding.FirstObjectHandle + index),

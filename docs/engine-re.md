@@ -4871,6 +4871,41 @@ of the screen and the source, from its corner.
   together or each a picture behind the one before. The triggers stay latched.
 - While messages are skipped `0x428f80` puts the last picture on the screen and in surface 1 at once.
 
+### Text in 3.37C
+
+Read 2026-12-26. The text object at `ctx+0x13fd8` is the SYS4 builds': layouts, retained records of 0x48 bytes, groups,
+ruby, the wrap, the reveal's timer, the text effects and the message settings. Most of it is 4.15D's code. There are no
+objects to show a glyph with, so what a SYS4 build binds this one copies. The port's side is `TextRules.CopiesGlyphCells`,
+`GlyphCoverageAlpha.OpaqueBlend` and `Natives/TextManager.Cells.cs`. The catalog says `ANTIFONTVERSION` 2 (text object
+`+0x540`); what versions 1 and 3 do otherwise is not modelled.
+
+- **A layout's surface.** Op `0x70` (`0x43c730`) creates surface layout + 20 in the layout's size and gives it the green key
+  colour. Op `0x71` (`0x43c840`) drops the cells and leaves the surface alone (version 1 fills it). A page's script then
+  copies its window's picture into it, and the text is blended over that: `SC2990` keeps the scene with its window in
+  surface 3 and copies from there both to surface 21 and to the screen.
+- **A glyph** is read as grey with 17 levels (`0x43f590`, `0x43f1f0`) and blended where it lies (`0x43ec10`, MMX):
+  `(under*(255-16c) + colour*(1+16c))>>8` a channel, and the colour itself at level 16. One that would cross the surface's
+  right or lower edge is left out whole, and so is one that starts left of it or above it.
+- **The effects** (op `0x78`; `0x43f6a0`). Every mode but 0 draws the glyph in the effect's colour at the effect's offsets
+  first. Mode 3 draws it at the three other corners too, (-,-), (+,-) and (-,+), where 4.24J walks round a ring. Mode 2
+  draws the text a second time at a quarter of its coverage.
+- **With message:UseAntiFont 0** the glyphs go through `TextOutA` (`0x439400`): the same passes without mode 2's second. The
+  text starts at the pen. 4.24J's starts at the effect's offsets.
+- **The reveal** (`0x439b90`) copies a cell from the layout's surface to the screen, without its key pixels.
+- **Op `0x82`** (`0x439cb0`) keeps the records' render modes and colours as 4.24J's does ("Op `0x82` redraw"). It draws each
+  record over what the surface holds and copies the record's rectangle to the screen, unless flag 4 is set.
+- **The wait indicator** (op `0x73` `0x415b20`; `0x43ac00`) works in surface 33, twice as wide as one picture. Op `0x72`
+  (`0x4158e0`) keeps what the indicator will cover in the left half. Each picture is laid over that in the right half and
+  copied to the screen from there. The first one comes a whole period after the wait began. A late turn moves one picture
+  on, never more. When the wait ends, the covered part comes back. Under fast-forward there is no indicator.
+- **A callback at the wait** first takes the indicator off the screen, unless `set:ControlDisibleCursor` is on (it is 0 by
+  default). Its return runs op `0x72` again, which keeps the screen again and starts from the first picture. Op `0x7c`'s
+  hidden window is the exception: the indicator stands still meanwhile and then goes on with its next picture.
+- **The backlog** is SYS4's records with a view of its own: op `0x84` and the wheel step through the groups, and
+  `CALLBACK_TEXT.BIN` draws the window and calls op `0x82` with the grey `0xa0a07f`.
+
+The checks are synthetic so far (`Age337CTextTests`); no page has been compared with native yet.
+
 ### Where the port differs from AGE 3.37C on purpose
 
 | What | The original | The port | Why |
@@ -9572,6 +9607,17 @@ the configured outline color.
 **Native.** SYS4422 `op_0x82_redraw_retained_text_group@0x41edd0` -> `text_redraw_retained_group@0x451530`; SYS4433
 `@0x41cef0` -> `@0x4553c0`, decoded below.
 
+The steps are 4.33G's. **4.24J's, 4.24N's, 4.15D's (`0x446260`) and 3.37C's (`0x439cb0`) differ in three points**, read
+2026-12-26 (`TextRules.RedrawKeepsRecords`). No game that ships one of the SYS4 three runs the op.
+
+- A record is drawn in the render mode it was recorded in (`+0x20`), a ruby record's being 0.
+- It is drawn in the manager's current colours, or in flag 2's. Only under flag 2 is a record's colour compared with the
+  one before it, the current colour before the first: where it differs, the record's own colour is taken, for that record
+  and those after it. The text's and the effect's colour are compared apart.
+- Nothing is written back to a record, and the object is bound over the rectangle as recorded.
+
+The rest as 4.33G has it:
+
 1. On the D3D path it releases the layout's objects (`gfx_release_object_range@0x4843c0` over `layout+0x68`/`+0x6c`)
    and clears the layout's surface. The DrawMode-1 path without D3D fills the rectangle (`0x4374e0`).
 2. Flag 2 takes the text and effect colors from operands 4 and 5, R and B swapped.
@@ -9610,7 +9656,8 @@ the configured outline color.
 **Port.**
 
 - `AdvTextHistory.TryBuildRedrawBatch` walks the group as native does and gives each record its draw style: the
-  current `AdvTextStyle` with the record's colors (or flag 2's) and pixel height, and mode 0 for ruby.
+  current `AdvTextStyle` with the record's colors (or flag 2's) and pixel height, and mode 0 for ruby; under
+  `RedrawKeepsRecords`, the older rule's colours and the record's own mode.
 - The text native's `RedrawGroup` (`engine/Ome.Engine/Natives/TextManager.Presentation.cs`) receives it and draws
   every record at its rectangle into a cleared layout surface (`RetainedGlyphLayoutEngine.RenderRedraw`; ruby through
   `RubyTextLayout.DrawAt`).
@@ -11129,7 +11176,7 @@ op `0x1d1`'s History renderer reads only the string and flags:
 > spacing. There is no wrap and no bounds check, so the rows break exactly where the ADV window wrapped.
 > Flag 2 swaps the operand colors in for the call.
 >
-> Op `0x82`'s `text_redraw_retained_group@0x451530` is different: it restores each record's colors and
+> Op `0x82`'s `text_redraw_retained_group@0x451530` is different: it restores each record's render mode and
 > pixel height and draws at the record rectangle ("Op 0x82 redraw").
 >
 > The port builds an op-`0x1d1` batch in the VM's current `AdvTextStyle`, carrying the glyph indices of
