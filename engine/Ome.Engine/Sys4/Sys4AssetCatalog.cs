@@ -207,7 +207,8 @@ public sealed class Sys4AssetCatalog
             : Sys4LogicalCanvas.FromSettings(startupSettings,
                 BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x108, 4)),
                 BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x10c, 4)));
-        return new Sys4AssetCatalog(generation, magic, title, packId, archives, slots, startupSettings, fonts, bgmTracks,
+        return new Sys4AssetCatalog(generation, magic, title, packId, archives, slots,
+                                    startupSettings.Of(generation), fonts, bgmTracks,
                                     canvas);
     }
 

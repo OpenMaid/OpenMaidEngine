@@ -12,7 +12,7 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 # The settings are registry values natively. A sandbox keeps them in the port's settings file, whose sections they have
 # there (EngineBuilds.Age087D), so one sandbox can seed the other.
 [sandbox]
-settings_file = "SYS4REG.INI"
+settings_file = "SYS3REG.INI"
 
 [sandbox.settings]
 "display.ScreenMode" = 1  # windowed; the default is the full screen

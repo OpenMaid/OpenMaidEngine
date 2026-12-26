@@ -1,3 +1,5 @@
+using Ome.Engine.Persistence;
+
 namespace Ome.Engine.Sys4;
 
 /// <summary>
@@ -11,11 +13,15 @@ namespace Ome.Engine.Sys4;
 /// <param name="CatalogMagic">The first four bytes of the catalog; a revision follows them.</param>
 /// <param name="AppendMagic">The same of an append catalog (<c>*.AAI</c>), or null: no SYS3 one is known.</param>
 /// <param name="ScriptFamily">The first four bytes of a script; a revision follows them.</param>
+/// <param name="SettingsFile">The file a profile keeps the engine's settings in. AGE 0.87D, a SYS3 build, has none and
+/// keeps them in the registry, which the port does not write.</param>
 public sealed record SysGeneration(
-    string Id, string CatalogFile, string CatalogMagic, string? AppendMagic, string ScriptFamily)
+    string Id, string CatalogFile, string CatalogMagic, string? AppendMagic, string ScriptFamily,
+    string SettingsFile)
 {
-    public static SysGeneration Sys3 { get; } = new("SYS3", "SYS3INI.BIN", "S3IC", null, "SYS3");
-    public static SysGeneration Sys4 { get; } = new("SYS4", "SYS4INI.BIN", "S4IC", "S4AC", "SYS4");
+    public static SysGeneration Sys3 { get; } = new("SYS3", "SYS3INI.BIN", "S3IC", null, "SYS3", "SYS3REG.INI");
+    public static SysGeneration Sys4 { get; } = new(
+        "SYS4", "SYS4INI.BIN", "S4IC", "S4AC", "SYS4", Sys4RegIniStore.FileName);
 
     /// <summary>Every generation, in the order a root's catalog is looked for: SYS4's before SYS3's, as AGE 4.38D
     /// does.</summary>

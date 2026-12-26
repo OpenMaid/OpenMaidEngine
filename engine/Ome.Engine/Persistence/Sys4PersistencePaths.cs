@@ -39,7 +39,7 @@ public readonly record struct Sys4PersistencePaths(
             root, startupSettings.GetValueOrDefault("REGFILEPATH"), "REGFILEPATH");
         return new Sys4PersistencePaths(
             saveDirectory,
-            Path.Combine(settingsDirectory, Sys4RegIniStore.FileName));
+            Path.Combine(settingsDirectory, startupSettings.SettingsFile));
     }
 
     public static Sys4PersistencePaths ResolveProfileOverride(
@@ -70,7 +70,7 @@ public readonly record struct Sys4PersistencePaths(
             .Aggregate(root, Path.Combine);
         return new Sys4PersistencePaths(
             saveDirectory,
-            Path.Combine(root, Sys4RegIniStore.FileName));
+            Path.Combine(root, startupSettings.SettingsFile));
     }
 
     private static string CombineWindowsRelativePath(

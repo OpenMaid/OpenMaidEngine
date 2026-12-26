@@ -1485,7 +1485,7 @@ def add_launch_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--attach", nargs="?", const="auto",
                          help="hook an AGE that is already running (pid or auto); its saves stay live")
     command.add_argument("--set", action="append", default=[], metavar="SECTION.KEY=VALUE",
-                         help="write this setting into the sandbox SYS4REG.INI before launch, after the "
+                         help="write this setting into the sandbox's settings file (SYS4REG.INI) before launch, after the "
                               "profile's (repeatable), e.g. --set message.MessageSpeed=100")
     command.add_argument("--foreground", action="store_true",
                          help="let AGE take the foreground as it does when a user starts it (default: AGE never "

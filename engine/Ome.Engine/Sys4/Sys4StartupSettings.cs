@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using Ome.Engine.Persistence;
 
 namespace Ome.Engine.Sys4;
 
@@ -19,9 +20,13 @@ public sealed class Sys4StartupSettings
     public IReadOnlyList<KeyValuePair<string, string>> Pairs => _pairs;
     public int Count => _pairs.Count;
 
-    private Sys4StartupSettings(List<KeyValuePair<string, string>> pairs)
+    /// <summary>The file a profile of this game keeps the engine's settings in: its catalog's generation's
+    /// (<see cref="SysGeneration.SettingsFile"/>), and SYS4's for settings that come from no catalog.</summary>
+    public string SettingsFile { get; private init; } = Sys4RegIniStore.FileName;
+
+    private Sys4StartupSettings(IReadOnlyList<KeyValuePair<string, string>> pairs)
     {
-        _pairs = new ReadOnlyCollection<KeyValuePair<string, string>>(pairs);
+        _pairs = new ReadOnlyCollection<KeyValuePair<string, string>>([.. pairs]);
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in pairs)
             values[pair.Key] = pair.Value;
@@ -31,6 +36,9 @@ public sealed class Sys4StartupSettings
     /// <summary>Settings from explicit ordered pairs (tests and tools; games read them from SYS4INI).</summary>
     public static Sys4StartupSettings FromPairs(IEnumerable<KeyValuePair<string, string>> pairs)
         => new(pairs.ToList());
+
+    /// <summary>These settings as a catalog of <paramref name="generation"/> holds them.</summary>
+    public Sys4StartupSettings Of(SysGeneration generation) => new(_pairs) { SettingsFile = generation.SettingsFile };
 
     public bool TryGetValue(string key, out string value)
         => _values.TryGetValue(key, out value!);

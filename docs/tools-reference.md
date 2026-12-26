@@ -1010,7 +1010,7 @@ use the last `input-wait` event in `timeline.jsonl` as the authoritative manual 
 - `--probe` — require an explicit `--game` and run it read-only for diagnostic inspection of an unknown or
   incomplete install. It disables save and `SYS4REG.INI` stores. Both built-in profiles write saves (Kamidori since `ce4eb1c`,
   2026-09-23), each in its own `games/<game>/` namespace.
-- `--data-root <directory>` — the profile root (`SAVE/`, `SYS4REG.INI`, `OME.INI`, `mods/`, `diagnostics/`)
+- `--data-root <directory>` — the profile root (`SAVE/`, `SYS4REG.INI` (`SYS3REG.INI` for a SYS3 game), `OME.INI`, `mods/`, `diagnostics/`)
   instead of `user://games/<game>/`. A relative path resolves against the launch directory, as `--game-root` and
   `--mod` do. Every run holds its root's `run.lock` (`RunLock`, `engine/Ome.Mods/Launch/`; launcher spec §5.5), on the
   default root too. The engine takes it after the root is known and before anything writes into it, and sets the
@@ -1551,7 +1551,7 @@ driving needs the Godot .NET console binary and `dotnet`.
 | `--sandbox NAME` | both | persistent named save sandbox; the default `fresh` is emptied at every start |
 | `--seed live\|native:NAME\|port:NAME\|DIR` | both | fill a new sandbox from the live save folder, another sandbox of either target, or a folder (a `backups/` stamp or a plain copy). The copy leaves the source's top-level `run.lock` and `profile.toml` out (launcher spec §5.5): the first is the source's run lock, and the second would make the sandbox a player profile, which refuses the `--game-root` a sandbox starts with. A sandbox that already exists is left as it is: the seed is skipped with only a `serve.log` note, so use a new name to re-seed. The source is read at start, so do not restart the source target in between, because that empties its `fresh` |
 | `--sound` | both | keep the sandbox's volume instead of writing `[sandbox.quiet]` |
-| `--set SECTION.KEY=VALUE` | both | write this `SYS4REG.INI` value into the sandbox before launch, after the profile's `[sandbox.settings]` and `[sandbox.quiet]` (repeatable), e.g. `--set message.MessageSpeed=100` for slow reveals. Native refuses it with `--live-saves` or `--attach` |
+| `--set SECTION.KEY=VALUE` | both | write this value of the settings file (`SYS4REG.INI`; `SYS3REG.INI` for a SYS3 game) into the sandbox before launch, after the profile's `[sandbox.settings]` and `[sandbox.quiet]` (repeatable), e.g. `--set message.MessageSpeed=100` for slow reveals. Native refuses it with `--live-saves` or `--attach` |
 | `--foreground` | both | leave the window where Windows puts it, and natively let AGE take the foreground as it does when a user starts it. By default the window goes to the bottom of the z-order without being activated, and native AGE never takes the foreground ("What the native hooks do inside AGE") |
 | `--timeout S` | both | seconds to wait for the game (native 90, port 180, which includes Godot's boot) |
 | `--exe PATH` | native | the AGE.EXE to spawn (default: the `native_scratch.py` copy) |

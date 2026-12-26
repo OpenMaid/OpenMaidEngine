@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
+using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
+using Ome.Launcher.Core;
 
 /// <summary><see cref="SysGeneration"/> and what follows from it: the catalog's canvas and append mounts, and a profile's
 /// statement of its generation (SYS3 design, §4).</summary>
@@ -34,6 +36,29 @@ public sealed class SysGenerationTests
         Assert.Contains("a SYS3 catalog mounts no append catalogs",
             Assert.Throws<InvalidDataException>(() => catalog.MountAppend(Sys4AssetCatalog.Parse(append, "APPEND02.AAI"))).Message);
         Assert.Equal("S4AC433 ", Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN"], "S4IC433 ")).AppendMagic);
+    }
+
+    /// <summary>A profile keeps the settings in the file of its game's generation.</summary>
+    [Theory]
+    [InlineData("S3IC087 ", "SYS3REG.INI")]
+    [InlineData("S4IC422 ", "SYS4REG.INI")]
+    public void TheSettingsFileIsTheGenerations(string magic, string file)
+    {
+        Sys4StartupSettings settings = Sys4AssetCatalog.Parse(
+            SyntheticCatalog.Build(["A.BIN"], [("SCREENMODE", "1")], magic, "x")).StartupSettings;
+        string root = Directory.CreateTempSubdirectory("ome-generation-").FullName;
+        try
+        {
+            Assert.Equal(Path.Combine(root, file),
+                         Sys4PersistencePaths.ResolveProfileOverride(settings, root).Sys4RegIniPath);
+            Assert.True(ProfileSettings.Load(root, settings).Windowed);
+            File.WriteAllText(Path.Combine(root, file), "[display]\r\nScreenMode=0\r\n");
+            Assert.False(ProfileSettings.Load(root, settings).Windowed);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     /// <summary>The header's default screen is the canvas where no setting overrides it.</summary>

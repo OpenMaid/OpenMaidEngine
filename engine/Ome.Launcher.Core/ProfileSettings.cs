@@ -34,7 +34,7 @@ public sealed record ProfileSettings(PortOptions Port, bool Windowed, bool Force
     public static ProfileSettings Load(string root, Sys4StartupSettings startup, SettingsRules? rules = null)
     {
         PortOptions port = new OmeIniStore(Path.Combine(root, PortOptions.FileName)).Load();
-        Sys4RegIniStore registry = Sys4RegIniStore.ForPath(startup, Path.Combine(root, Sys4RegIniStore.FileName), rules);
+        Sys4RegIniStore registry = Sys4RegIniStore.ForPath(startup, Path.Combine(root, startup.SettingsFile), rules);
         return new ProfileSettings(port, registry.LoadInt(DisplaySection, ScreenModeKey, 0) != 0,
                                    registry.Binds(DisplaySection, ForceScreenKey)
                                    && registry.LoadInt(DisplaySection, ForceScreenKey, 0) == 1);
@@ -66,7 +66,7 @@ public sealed record ProfileSettings(PortOptions Port, bool Windowed, bool Force
             store.Save(port(store.Load()));
         }
         if (windowed is { } value)
-            Sys4RegIniStore.ForPath(startup!, Path.Combine(root, Sys4RegIniStore.FileName), rules)
+            Sys4RegIniStore.ForPath(startup!, Path.Combine(root, startup!.SettingsFile), rules)
                 .SaveInt(DisplaySection, ScreenModeKey, value ? 1 : 0);
     }
 

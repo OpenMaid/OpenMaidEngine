@@ -130,7 +130,7 @@ public static partial class ProfileSaves
         }
         merged?.Save(selectorsPath);
         if (withSettings && source.Sys4RegIni is { } settings && File.Exists(settings))
-            Folders.CopyFile(settings, Path.Combine(root, Sys4RegIniStore.FileName), overwrite: true);
+            Folders.CopyFile(settings, Path.Combine(root, startup.SettingsFile), overwrite: true);
         return new SaveCopyResult(from.Keys.ToList(), replaced);
     }
 

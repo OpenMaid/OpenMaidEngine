@@ -60,7 +60,7 @@ def add_launch_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--foreground", action="store_true",
                          help="leave the window where Windows puts it (default: the bottom of the z-order)")
     command.add_argument("--set", action="append", default=[], metavar="SECTION.KEY=VALUE",
-                         help="write this setting into the sandbox SYS4REG.INI before launch, after the "
+                         help="write this setting into the sandbox's settings file (SYS4REG.INI) before launch, after the "
                               "profile's (repeatable), e.g. --set message.MessageSpeed=100")
     command.add_argument("--package", metavar="DIR",
                          help="run this exported package's engine (DIR/OME.exe, or DIR/OME on Linux) instead of the "
