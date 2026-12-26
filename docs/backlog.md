@@ -979,8 +979,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     "AGE 3.37C"), and AGE 0.87D has no code for them. The port mounts none in either (`SysGeneration.Sys3.AppendMagic` is null).
     bg2 ships none, so only a mod or 幻燐の姫将軍2 needs them. Done when the build says whether its engine mounts them and an
     `S3AC` catalog's records are found by their ids.
-  - **Next:** the mods (step 10), once the notes on them were gone over with the user. Playing the story to its ending is what
-    P4 asks for beyond the list above.
+  - **Next:** the mods (step 10). The user went over the notes on 2026-12-26, and the design is a draft for their review:
+    `superpowers/specs/2026-12-26-sys3-mods-design.md`, whose milestones 0 to 3 bring this game to M3. Playing the story to its
+    ending is what P4 asks for beyond the list above.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think
@@ -1034,9 +1035,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`vm-map/scripts-maidinbunny.toml`). The level stays unset, because M2 comes after M1 (below). Nothing is declared for the project's site:
     the names of items and places are pictures, and no table of the game holds a text.
   - **Mods need a design first.** The assembler writes a header with three tables and this game's scripts have two, and AGE
-    0.87D mounts no append catalog, so a package has nothing to be linked into (the spec's §9). Whether and how is the
-    user's. What is known and the open questions are in `superpowers/specs/2026-12-26-sys3-mods-notes.md`, to be taken up
-    again when bg2 runs too.
+    0.87D mounts no append catalog, so a package has nothing to be linked into (the spec's §9). The design is a draft for the
+    user's review (`superpowers/specs/2026-12-26-sys3-mods-design.md`, from the notes of the same day): new files continue the
+    game's list, and its milestones 4 and 5 bring this game to M3, after bg2.
   - **The port mounts no SYS3 append catalog.** 幻燐の姫将軍2 (`games/pg2`, AGE 3.09H) ships `APPEND.AAI` with the magic
     `S3AC309 `, in SYS4's layout, and `SysGeneration.Sys3.AppendMagic` is null. Done means the magic is the generation's,
     whether appends are mounted is the engine build's (0.87D has no code for it), and the intake lists pg2's append.

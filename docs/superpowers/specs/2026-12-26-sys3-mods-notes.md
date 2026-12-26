@@ -4,7 +4,8 @@
 **Status:** notes from a discussion with the user of that day. This is not a design: nothing here is accepted, and nothing
 is built. The user proposed to log the thoughts here, bring up 戦女神2 (bg2) as the second SYS3 game, and come back to mods
 once two games show what belongs to the generation and what to one game or engine revision. A design would start from these
-notes and settle §6. bg2 has run since, and §5 has what it showed; the talk with the user is still to come.
+notes and settle §6. bg2 has run since, and §5 has what it showed. The talk followed the same day, and the design is
+`2026-12-26-sys3-mods-design.md`, which settles §6 and goes further than §6 proposed: めいどいんばに～ gets new files too.
 **Checked against:** `feature/maidinbunny` at `16c2b184`, the five SYS3 installs in `games/` (§2), and the decompile of
 0.87D (`docs/engine-re.md`, "ARCGameEngine 0.87D"). Of the other four only the files were read, not the engines. Paths are relative to `age-reimpl/`.
 **The question:** what do the differences between SYS3 and SYS4 mean for the mod loader and the script toolchain
@@ -71,8 +72,9 @@ On SYS4 a mod's new files are an append catalog, and a file's id is `selector <<
 
 **Leaning:** plain ids after the catalog's last record (3,150 to 65,535), kept stable per mod as selectors are kept today.
 The alternative, a base mod that patches every place that cuts an id, would put those patches under every mod.
-An export of new files to the original would have to add records to `SYS3INI.BIN`. That is inferred from the decompile and
-untested, and all mods would share the one file.
+An export of new files to the original would have to add records to `SYS3INI.BIN`. 0.87D allocates its tables from the counts
+in that file (`docs/engine-re.md`, "ARCGameEngine 0.87D"), so a longer one should load; that is read and untested. All mods
+would share the one file.
 
 ### 4.2 Saves
 

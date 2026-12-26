@@ -43,6 +43,11 @@ in real play.
 
 **"Supported" means P3 and M3.** P4 is "verified". A release that carries a game below P3 says so.
 
+**A modding level means everything the game and its engine allow** (the user's decision of 2026-12-26). A gate that asks
+for something the game cannot have does not hold it back: めいどいんばに～ has no data tables, so its M3 has no data kind.
+What a modder cannot do there is listed beside the level, as its limits. The first game with limits brings the manifest entry
+for them (`superpowers/specs/2026-12-26-sys3-mods-design.md` §8, not built); until then its guide lists them.
+
 **A level includes its documents.** A game is not at a level until the references the level touched are written
 (`AGENTS.md`, "Mandatory reference closeout"). There is no separate "documented" level.
 
@@ -360,4 +365,4 @@ Written from めいどいんばに～ (AGE 0.87D), the first one, with what 戦�
 | 7, music | It may be the disc's audio tracks. `DiscMusic` finds them in an image or in files ripped from it, and never in a drive |
 | 8, verify | A field that runs in real time cannot be driven step by step on two targets: a key arrives a frame early or late, and the two part. Compare it inside both engines instead. Give each the same start (its integer bank), keys, random numbers and clock, and compare the whole bank and the drawing opcodes' operands at the top of the script's own frame. On native a Frida `CModule` replaces the entries of the opcode table for this, so thousands of frames a second run. Reset what the start does not set (the pointer bank), or a case sees the one before it. How far that went is in めいどいんばに～'s backlog item |
 | 9, data | 戦女神2 has `*INIT` tables as the SYS4 games do, and the step applies as written, but `SYSTEM3` calls them itself: `init_image.py` takes its calls where INIT2 makes none. A game may also have no table scripts at all (めいどいんばに～), so that there is nothing to extract, lay out or run at boot. Decode what each kind of script writes instead (a room, its objects, what is saved) and check the rule over all of them, as `maidinbunny-data-tables.md` does. Names that are pictures give a kind no text, so nothing is declared for the site. `global_map.py`, the registry, the script index and the script notes work as written. M2 without M1 is not a level: the manifest's `modding` stays `none`, and the backlog item says that step 9 is done |
-| 10, modding | Not possible yet: the assembler writes SYS4's three-table header, and no append catalog of SYS3 is known. It needs a design first (`backlog.md`, "Onboard めいどいんばに～") |
+| 10, modding | Not possible yet: the toolchain takes SYS4's scripts and append catalogs only. The design is `superpowers/specs/2026-12-26-sys3-mods-design.md`, a draft; nothing of it is built |

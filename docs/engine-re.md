@@ -4401,6 +4401,9 @@ compared with native. The file formats are in `sys4-format-notes.md`, "SYS3 cata
 - `catalog_open_file@0x41b6c0` opens a file by catalog id: a loose file of that name first, then the archive. A record at
   offset `0xffffffff` with no loose file opens the archive at its start with size 0, so the script loader's magic check
   fails.
+- `sys3ini_load@0x4033a0` reads `SYS3INI.BIN` once, at the start: packed (`S3IC`) or plain (`S3IN`), and no append catalog.
+  `catalog_parse_directory@0x41b540` allocates the archive names, the records and the music list from the counts in the file,
+  so the engine sets no limit of its own on their number (read 2026-12-26, not tried).
 - The seven operand accessors: read `0x407a50`, write `0x4089e0`, address `0x40b2a0`, write through a pointer `0x40b3f0`,
   reference slot `0x40b610`, and two that make an operand's text, `0x40b9f0` and `0x40c810`. Op `0x26` has three operands
   here and passes a constant 5 as the wipe's type, which SYS4 takes from a fourth. No script here uses it.
