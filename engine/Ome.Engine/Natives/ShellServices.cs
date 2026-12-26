@@ -46,6 +46,15 @@ namespace Ome.Engine.Natives;
 /// 0, as AGE 4.72's does: IAGEService +0x48 reads the XAudio2 BGM channel's stored level (0x4eaa40, channel 0x21's
 /// +0x49c), which the manager's constructor sets to 0 and only a volume set stores. OK writes the 0, and ｷｬﾝｾﾙ applies
 /// it. The builds before it read the sound object's level, 10000 until set.</param>
+/// <param name="SettingsInMenu">Whether the menu bar holds the settings itself, and there is no 設定 dialog: AGE 0.87D
+/// has no AGERC.DLL, and its MAIN.EXE's menu 110 has ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ's four items (<c>0x9c4d</c> to <c>0x9c50</c>), BGM's
+/// (<c>0x9c56</c>, <c>0x9c57</c>) and SE's (<c>0x9c58</c>, <c>0x9c59</c>), each of which sets the engine's value at once and
+/// launches no callback script (docs/engine-re.md, "ARCGameEngine 0.87D", "The menu bar and the dialogs").</param>
+/// <param name="StripHoldsGame">Whether the scripts stop while full screen's menu shows, as they do in AGE 0.87D
+/// (menu_window_open@0x404180 sets run-state 0x1000000, which engine_main_loop waits on). The later engines stop only the
+/// picture and the player's input.</param>
+/// <param name="StopsInBackground">Whether the scripts stop while another program is active: AGE 0.87D's window procedure
+/// (0x4216d0) sets run-state 0x1000000 at WM_ACTIVATEAPP. The later engines go on and only stop reading input.</param>
 /// <param name="Map">What AGERC.DLL's map functions are (<see cref="AgercMapRules"/>); null is
 /// <see cref="AgercMapRules.Classic"/>, the 17 functions of every DLL before AGE 4.72's.</param>
 public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoicePitch = true,
@@ -53,6 +62,7 @@ public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoice
                                 bool NameLengthExport = false, bool ForceScreenGraysFullScreen = false,
                                 bool SystemInfoGated = false, bool ScreenMenu = false,
                                 bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false,
+                                bool SettingsInMenu = false, bool StripHoldsGame = false, bool StopsInBackground = false,
                                 AgercMapRules? Map = null);
 
 /// <summary>message:MessageSpeed, MesWinAlpha and AutoMessageTime0/1, as the 設定 dialog reads and commits them, and
@@ -79,11 +89,28 @@ public enum ShellMenuRequestKind
 
     /// <summary>The 設定 dialog's OK (agerc_settings_apply): <see cref="ShellMenuRequest.Settings"/>.</summary>
     MessageSettings,
+
+    /// <summary>AGE 0.87D's menu 0x9c4d to 0x9c50: the glyph delay and its setting,
+    /// <see cref="ShellMenuRequest.Value"/> milliseconds.</summary>
+    MessageSpeed,
+
+    /// <summary>AGE 0.87D's menu 0x9c56 and 0x9c57 (set_music_mode@0x405b30): the music on (1) or off (0).</summary>
+    Music,
+
+    /// <summary>AGE 0.87D's menu 0x9c58 and 0x9c59 (set_sound_mode@0x405d20): the sound effects on (1) or off (0).
+    /// </summary>
+    SoundEffects,
 }
 
-/// <summary>One queued menu command, with the 設定 values for <see cref="ShellMenuRequestKind.MessageSettings"/>.
-/// </summary>
-public readonly record struct ShellMenuRequest(ShellMenuRequestKind Kind, MessageSettings Settings = default);
+/// <summary>One queued menu command, with the 設定 values for <see cref="ShellMenuRequestKind.MessageSettings"/> and
+/// <paramref name="Value"/> for a setting the menu itself holds.</summary>
+public readonly record struct ShellMenuRequest(ShellMenuRequestKind Kind, MessageSettings Settings = default,
+                                               int Value = 0)
+{
+    /// <summary>Whether CALLBACK_SETTING.BIN follows: after every AGERC command, and none of AGE 0.87D's menu's.</summary>
+    public bool LaunchesCallback => Kind is not (ShellMenuRequestKind.MessageSpeed or ShellMenuRequestKind.Music
+                                                 or ShellMenuRequestKind.SoundEffects);
+}
 
 /// <summary>
 /// The shell-services native (docs/superpowers/specs/2026-11-12-engine-layering-design.md §5.2, §8; plan §3.2,
@@ -222,12 +249,23 @@ public sealed partial class ShellServices
     public void RequestMessageSettings(MessageSettings settings)
         => QueueMenu(new(ShellMenuRequestKind.MessageSettings, settings));
 
+    /// <summary>The menu's ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ on a build whose menu holds the settings (<see cref="ShellRules.SettingsInMenu"/>).
+    /// </summary>
+    public void RequestMessageSpeed(int milliseconds)
+        => QueueMenu(new(ShellMenuRequestKind.MessageSpeed, Value: milliseconds));
+
+    /// <summary>Its BGMの設定.</summary>
+    public void RequestMusic(bool on) => QueueMenu(new(ShellMenuRequestKind.Music, Value: on ? 1 : 0));
+
+    /// <summary>Its SEの設定.</summary>
+    public void RequestSoundEffects(bool on) => QueueMenu(new(ShellMenuRequestKind.SoundEffects, Value: on ? 1 : 0));
+
     /// <summary>True while requests wait for <see cref="TakeMenuRequests"/>.</summary>
     public bool HasMenuRequests => _scene.RequestsPending;
 
-    /// <summary>The queued menu commands, oldest first, for the interpreter to apply on the engine thread; each is
-    /// followed by CALLBACK_SETTING.BIN (<see cref="RequestSettingCallback"/>), as AGERC's command handler launches it
-    /// after the service call. A screen-mode switch in the queue requests CALLBACK_WINDOW.BIN here.</summary>
+    /// <summary>The queued menu commands, oldest first, for the interpreter to apply on the engine thread; each that
+    /// <see cref="ShellMenuRequest.LaunchesCallback"/> is followed by CALLBACK_SETTING.BIN
+    /// (<see cref="RequestSettingCallback"/>), as AGERC's command handler launches it after the service call. A screen-mode switch in the queue requests CALLBACK_WINDOW.BIN here.</summary>
     public IReadOnlyList<ShellMenuRequest> TakeMenuRequests()
     {
         if (!_scene.RequestsPending) return [];

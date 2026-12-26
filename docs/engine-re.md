@@ -4486,7 +4486,8 @@ holds native's addresses, which mean nothing to the next process: a script has t
   `0x2f`), which the options page can change and `SAVEX.DAT` keeps. Z confirms, X cancels, C skips and V opens the menu.
 - `0x41d210` reads which keys are down (`GetDeviceState`) and `0x41d2b0` which went down since the last read
   (`GetDeviceData`). `0x41d390` and `0x41d4a0` do the same for a joystick: its x and y axes are the directions, and its
-  buttons are read; no hat is.
+  buttons are read; no hat is. A direction begins at half of an axis's range (`input_joystick_create@0x41ca10` sets a range of
+  1000 and a dead zone of 5000 in 10,000), as in the port.
 - Op `0xff` polls the keys that are down. The title looks every 100 ms, so it misses a shorter press.
 - The title takes no mouse. There is no mouse wheel and no Auto mode.
 
@@ -4516,9 +4517,10 @@ into `SaveBMPPath`'s field, so a saved `SaveBMPPath` is never read back. `NOSETM
 **The menu bar** (menu 110) and six dialogs are in the executable. `0x41e760` removes items by the catalog's `MENU_SAVE`,
 `MENU_RCLICK` and `MENU_MESWINA`, `0x41e7f0` checks the ones in force, and `0x41ea00` runs a command: message speeds 0, 5, 15
 and 30 (`0x9c4d` to `0x9c50`), music on and off (`0x9c56`, `0x9c57`: `Music` 0 and −1), sound on and off (`0x9c58`, `0x9c59`).
+The next section but two has them in full.
 A screenshot is a 24-bit `CGnnnnnn.BMP` in `SaveBMPPath`, or beside the executable while that is empty (`0x404c10`,
-`0x412f90`). It copies surface 0, the screen. In a window on this Windows 10 the file came out one colour, magenta, so it is
-no reference picture there (a driven run, 2026-12-25).
+`0x412f90`). F1 copies surface 0, the screen, and the menu surface 30, where the open menu keeps it. At the title both files
+are the port's byte for byte (driven 2026-12-25; in an earlier run they came out one colour, magenta).
 
 **Start-up and the window** (`WinMain@0x422460`; driven 2026-12-25).
 
@@ -4631,6 +4633,41 @@ What the main loop does for the text's wait bits, and what the player can do in 
 - **The mouse** is the window procedure's (above, "Start-up and the window"). The port's rule is
   `InputRules.WaitsTakeMouseButtons`; `RMouseEvent` 2, the settings as a popup, waits for the settings.
 
+### The menu bar and the dialogs of 0.87D (2026-12-25)
+
+There is no `AGERC.DLL` and no 設定 dialog: the settings are items of the menu bar, which is menu 110 of `MAIN.EXE`. The ids are
+the ones the later engines kept. The port's is `ShellMenu.TreeWithSettingsItems`, with the build's `ShellRules.SettingsInMenu`.
+
+| Popup | Items |
+|---|---|
+| ｹﾞｰﾑ(&G) | ｾｰﾌﾞ(&S) `0x9c43`, ﾛｰﾄﾞ(&L) `0x9c44`, a line, 終了(&X) `0x9c41` with ESC beside it |
+| 画像の保存(&C) | 表示画面を保存(&S) `0x9c46` with F1 beside it, 画像の保存場所(&P)... `0x9c47` |
+| 設定(&O) | 画面表示(&W): `0x9c5a` ﾌﾙｽｸﾘｰﾝ, `0x9c5b` ｳｲﾝﾄﾞｳ. ﾏｳｽの右ｸﾘｯｸ時の動作(&M): `0x9c49` to `0x9c4b`, `RMouseEvent` 0 to 2. ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ(&T): `0x9c4d` ﾉｰｳｴｲﾄ, `0x9c4e` 速い, `0x9c4f` 普通, `0x9c50` 遅い. ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳの透過(&A): `0x9c55`, `0x9c52` to `0x9c54`, `MesWinAlpha` 0, 4, 8 and 12. BGMの設定(&B): `0x9c56`, `0x9c57`. SEの設定(&S): `0x9c58`, `0x9c59` |
+| ﾍﾙﾌﾟ(&H), at the right | ﾊﾞｰｼﾞｮﾝ情報(&V) `0x9c45` |
+
+- **What the catalog removes** (`menu_bar_remove_items@0x41e760`): `MENU_SAVE` 0 the first line, ｾｰﾌﾞ and ﾛｰﾄﾞ, `MENU_RCLICK` 0
+  the right click and `MENU_MESWINA` 0 the opacity. This game's catalog has all three at 0, so what stays is 終了, the pictures'
+  two, the screen, the speed, BGM, SE and ﾊﾞｰｼﾞｮﾝ情報.
+- **The checks** are made again each time a menu opens (`WM_INITMENU`, `menu_bar_check_items@0x41e7f0`): the speed 0 is
+  ﾉｰｳｴｲﾄ, 2 to 10 速い, 11 to 20 普通 and more 遅い; 1 checks none. `Sound` 1 is on and everything else off, `Music` −1 is off
+  and everything else on.
+- **A command** (`menu_bar_command@0x41ea00`) acts at once, whatever the scripts wait for. A speed (0, 5, 15 or 30) becomes the text's delay
+  and `MessageSpeed`, so a text that is coming out goes on with it. BGM and SE run what ops `0xbc` and `0xbb` run
+  (`set_music_mode@0x405b30`, `set_sound_mode@0x405d20`). No script is launched after one, as AGERC launches
+  `CALLBACK_SETTING.BIN`; only the opacity launches `CALLBACK_MESWINA.BIN`, which this game has not.
+- **At the start** the text's delay is `MessageSpeed` (`0x404ed0`, once the opcodes are bound), and `RMouseEvent` 0 and 1 set what
+  the right button does. Op `0x74` changes the delay alone; `EUSHULLY` sets 0 for the logo and puts the old one back.
+- **In full screen** the menu is a window of its own (dialog 4) at the top of the screen, and the scripts stop while it shows
+  (run-state `0x1000000`; the port's `ShellRules.StripHoldsGame`). They stop in the same way while another program is active
+  (`ShellRules.StopsInBackground`), so nothing in the field moves then.
+- **The dialogs:** 1 システム設定, which the argument `SETTING` or a held Ctrl opens in place of the game (DirectDraw, DirectSound
+  and full screen's depth), 2 ﾊﾞｰｼﾞｮﾝ情報, 3 終了, 4 the menu's window, 5 ﾃﾞｰﾀの選択, 113 ﾃﾞﾊﾞｯｸ設定.
+- **終了** has プログラムを終了する(&E), タイトルに戻る(&T), OK and ｷｬﾝｾﾙ, as the later engines' has. タイトルに戻る starts the first
+  script over: driven on both, the title comes back, equal to the pixel.
+
+Driven on both targets with `tools/drive/scenarios/maidinbunny-menu.steps`: the labels, the checks before and after each
+command, the Option page afterwards and the settings written at the end are equal.
+
 ### 0.87D's shared opcodes against the port (2026-12-25)
 
 In place of a revision diff, each opcode the port already had is read in this image against the port's handler (the
@@ -4685,7 +4722,13 @@ the change that makes it. "Read" means the original's side is from its code alon
 | A track that starts again (milestone 5) | Waits for Windows to report the end, then has the drive go back to the start (read; how long that takes is the drive's) | Goes on from the track's end to its start with no gap. The two seconds of silence at a track's end are the disc's, and stay | The gap is the drive's, not the game's |
 | A track the disc does not have (milestone 5) | Tries again without end, and hangs (read) | Leaves the music that plays as it is | A hang helps nobody. No script asks for such a track; with only some tracks ripped, a player can meet it |
 | Where the settings are kept (milestone 6) | In the registry, under `Software\Eushully\` and the game's title | In the player's profile, in `SYS3REG.INI`, with the registry's names. The registry is neither read nor written | A profile holds everything of a player in one folder, and the file is the same on every system. The later engines keep theirs in such a file too (`SYS4REG.INI`) |
-| Another program in front (milestone 2) | Stops its scripts until its window is active again | Goes on, as it does for every other game | Kept for now, and looked at again with the shell in milestone 6 |
+| The folder chosen for pictures (milestone 6) | Writes `SaveBMPPath` when it ends, but loads another value in its place (read), so the folder chosen for the pictures is forgotten at each start | Keeps the folder | A bug that makes the choice useless |
+| Where a picture goes when no folder was chosen (milestone 6) | Beside the program | To the desktop | The later engines' rule. The game's folder may not be writable, and a player looks for a picture on the desktop |
+| ﾊﾞｰｼﾞｮﾝ情報 (milestone 6) | Shows a box with the engine's name, its version and its copyright | Opens the port's own panel: the game's name, version and copyright, the port's, and the port's options (the window's size, the language, the overlays) | The program is the port, and its options need a place. Every game has the panel |
+| システム設定 (milestone 6) | With `SETTING` as its argument, or Ctrl held at the start, shows a dialog for DirectDraw, DirectSound and full screen's depth in place of the game | Has no such dialog. The values stay in the settings file and change nothing | They choose between ways of drawing and playing that the port does not have |
+| The menu in full screen (milestone 6) | Opens when the pointer is in the top five lines (read) | Opens when it is in the screen's top two | One rule for every game. The screen's edge stops the pointer in either |
+| The right button as a menu (`RMouseEvent` 2, milestone 6) | Opens 設定 at the pointer (read) | Does nothing | The game's catalog takes the choice out of the menu, so only an edit of the registry could make it |
+| Sound effects without DirectSound (`UseDirectSound` 0, milestone 6) | Plays them through waveOut, where a new effect cuts the one before (read) | Mixes them, as with DirectSound | No script and no menu asks for waveOut: only システム設定 or an edit of the registry does |
 | A colour depth of 16 bits (milestone 3) | Blends in 16 bits, through tables, on a 16-bit screen (read) | Always blends in 32 | Screens are 32-bit today. The original's 32-bit path is what the port follows, to the pixel |
 | Op `0x1f` with its second source as its destination (milestone 3) | Reads one byte of it for the whole rectangle, and so blends with a flat grey (read) | Reads each pixel where it lies | A bug that no script meets |
 | A repeated callback (ops `0xcc` to `0xcf`) that another script registered (milestones 3 and 6) | Jumps to that offset of the wrong script (read) | Shows the engine's Depth error | The jump would run whatever lies there. No script is known to do it |

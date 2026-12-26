@@ -112,6 +112,72 @@ public class ShellModelTests
     }
 
     [Fact]
+    public void TheMenuOfAnEngineWithoutAgercHoldsTheSettings()
+    {
+        // MAIN.EXE's menu 110 (AGE 0.87D, RT_MENU, read 2026-12-25).
+        ShellRules rules = EngineBuilds.Age087D.Rules.Shell;
+        ShellStrings ja = Ja.For(rules);
+        Assert.Same(ShellStrings.JapaneseFor(rules), ja);
+        List<MenuItem> whole = ShellMenu.Build(ja, rules);
+        Assert.Equal(["ｹﾞｰﾑ(&G)", "画像の保存(&C)", "設定(&O)", "ﾍﾙﾌﾟ(&H)"], Labels(whole));
+        Assert.Equal(["ｾｰﾌﾞ(&S)", "ﾛｰﾄﾞ(&L)", "-", "終了(&X)\tESC"], Labels(whole[0].Children));
+        Assert.Equal(["表示画面を保存(&S) \tF1", "画像の保存場所(&P)..."], Labels(whole[1].Children));
+        Assert.Equal(["画面表示(&W)", "ﾏｳｽの右ｸﾘｯｸ時の動作(&M)", "ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ(&T)", "ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳの透過(&A)", "BGMの設定(&B)",
+                      "SEの設定(&S)"], Labels(whole[2].Children));
+        Assert.Equal(["ﾊﾞｰｼﾞｮﾝ情報(&V)"], Labels(whole[3].Children));
+        Assert.True(whole[3].RightJustified);
+        static IEnumerable<int> Ids(IEnumerable<MenuItem> items) => items.SelectMany(i =>
+            i.Kind == MenuItemKind.Popup ? Ids(i.Children) : i.Kind == MenuItemKind.Command ? [i.Id] : []);
+        Assert.Equal([0x9c43, 0x9c44, 0x9c41, 0x9c46, 0x9c47, 0x9c5a, 0x9c5b, 0x9c49, 0x9c4a, 0x9c4b, 0x9c4d, 0x9c4e,
+                      0x9c4f, 0x9c50, 0x9c55, 0x9c52, 0x9c53, 0x9c54, 0x9c56, 0x9c57, 0x9c58, 0x9c59, 0x9c45], Ids(whole));
+
+        // めいどいんばに～'s SYS3INI.BIN has the three keys, all 0.
+        List<MenuItem> bar = new ShellMenu(
+            ja, Settings(("MENU_SAVE", "0"), ("MENU_RCLICK", "0"), ("MENU_MESWINA", "0")), rules).CreateBar();
+        Assert.Equal(["終了(&X)\tESC"], Labels(bar[0].Children));
+        Assert.Equal(["画面表示(&W)", "ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ(&T)", "BGMの設定(&B)", "SEの設定(&S)"], Labels(bar[2].Children));
+        // The opacity goes from its own place while the right click stays.
+        bar = new ShellMenu(ja, Settings(("MENU_SAVE", "1"), ("MENU_MESWINA", "0")), rules).CreateBar();
+        Assert.Equal(4, bar[0].Children.Count);
+        Assert.Equal(["画面表示(&W)", "ﾏｳｽの右ｸﾘｯｸ時の動作(&M)", "ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ(&T)", "BGMの設定(&B)", "SEの設定(&S)"],
+                     Labels(bar[2].Children));
+
+        // Another language keeps its words, and the key beside 表示画面を保存 shows in it too.
+        Assert.Equal("&Save screenshot\tF1", ShellMenu.Build(ShellStrings.Load("en").For(rules), rules)[1].Children[0].Text);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0, ShellCommands.MessageSpeedNoWait)]
+    [InlineData(1)]   // menu_bar_check_items@0x41e7f0's ranges leave it out
+    [InlineData(2, ShellCommands.MessageSpeedFast)]
+    [InlineData(10, ShellCommands.MessageSpeedFast)]
+    [InlineData(11, ShellCommands.MessageSpeedNormal)]
+    [InlineData(20, ShellCommands.MessageSpeedNormal)]
+    [InlineData(21, ShellCommands.MessageSpeedSlow)]
+    public void TheSettingsItemsCheckWhatTheEngineHolds(int speed, params int[] wanted)
+    {
+        ShellRules rules = EngineBuilds.Age087D.Rules.Shell;
+        var menu = new ShellMenu(Ja.For(rules), Settings(), rules);
+        List<MenuItem> bar = menu.CreateBar();
+        var state = new ShellState(Windowed: true, new VmMenuState { MessageSpeed = speed, Music = true }, Rules: rules);
+        int[] settings = SettingsItems.Select(c => c.Id).ToArray();
+
+        menu.Refresh(bar, state);
+
+        Assert.All(settings, id => Assert.True(MenuItem.Find(bar, id)!.Enabled));
+        Assert.Equal([.. wanted, ShellCommands.BgmOn, ShellCommands.SeOff],
+                     settings.Where(id => MenuItem.Find(bar, id)!.Checked));
+        menu.Refresh(bar, state with { Vm = state.Vm with { Music = false, SoundEffects = true } });
+        Assert.Equal([.. wanted, ShellCommands.BgmOff, ShellCommands.SeOn],
+                     settings.Where(id => MenuItem.Find(bar, id)!.Checked));
+    }
+
+    /// <summary>The settings AGE 0.87D's menu holds, which are commands on its build alone.</summary>
+    private static readonly ShellCommand[] SettingsItems = ShellCommands.All
+        .Where(c => c.Kind == ShellCommandKind.Radio && c.Id is >= 0x9c4d and <= 0x9c59).ToArray();
+
+    [Fact]
     public void SettingFallsBackToTheRegisteredDefaults()
     {
         Func<string, int> setting = Settings(("MENU_SAVE", "0"), ("MENU_MESSAGE", "1"));
@@ -238,9 +304,10 @@ public class ShellModelTests
 
         menu.Refresh(bar, state with { Vm = state.Vm with { SystemMenuEnabled = false } });
 
-        ShellCommand[] held = ShellCommands.All.Where(c => MenuItem.Find(bar, c.Id) != null).ToArray();
+        ShellCommand[] commands = ShellCommands.All.Except(SettingsItems).ToArray();
+        ShellCommand[] held = commands.Where(c => MenuItem.Find(bar, c.Id) != null).ToArray();
         Assert.Equal([ShellCommands.WindowSizeReset, ShellCommands.WindowSizeFixed],
-                     ShellCommands.All.Except(held).Select(c => c.Id));
+                     commands.Except(held).Select(c => c.Id));
         foreach (ShellCommand command in held)
             Assert.Equal(!gated.Contains(command.Id), MenuItem.Find(bar, command.Id)!.Enabled);
         Assert.Equal(gated.Order(), ShellCommands.All.Where(c => c.SystemMenuGated).Select(c => c.Id).Order());
@@ -295,6 +362,14 @@ public class ShellModelTests
     [InlineData("version", "panel Info")]
     [InlineData("window-size-reset", "window size")]
     [InlineData("window-size-fixed", "sizeable")]
+    [InlineData("message-speed-no-wait", "MessageSpeed 0")]
+    [InlineData("message-speed-fast", "MessageSpeed 5")]
+    [InlineData("message-speed-normal", "MessageSpeed 15")]
+    [InlineData("message-speed-slow", "MessageSpeed 30")]
+    [InlineData("bgm-on", "Music 1")]
+    [InlineData("bgm-off", "Music 0")]
+    [InlineData("se-on", "SoundEffects 1")]
+    [InlineData("se-off", "SoundEffects 0")]
     public void EachCommandCallsItsService(string name, string call)
     {
         var recorder = new Recorder();
@@ -314,7 +389,7 @@ public class ShellModelTests
             ShellMenuRequestKind.MessageSkipToggle => "skip",
             ShellMenuRequestKind.AutoMessageToggle => "auto",
             ShellMenuRequestKind.ReadMessageSkipToggle => "read-skip",
-            _ => request.Kind.ToString(),
+            _ => $"{request.Kind} {request.Value}",
         }));
         Assert.Equal([call], recorder.Calls);
     }
@@ -567,6 +642,7 @@ public class ShellModelTests
         });
         return TreeKeys(ShellMenu.Tree)
             .Concat(TreeKeys(ShellMenu.TreeWithScreenMenu))
+            .Concat(TreeKeys(ShellMenu.TreeWithSettingsItems))
             .Concat(ShellCommands.All.SelectMany(c => new[] { c.LabelKey, c.AcceleratorKey }.OfType<string>()))
             .Append("command.hide.hidden")
             .Concat(["exit.title", "exit.prompt", "exit.quit", "exit.return-to-title", "dialog.ok", "dialog.cancel"])

@@ -530,8 +530,10 @@ public static class EngineBuilds
             // has the stamp and nothing after the banks (docs/sys4-format-notes.md, "SYS3 catalogs and scripts"). Its
             // screenshot is a 24-bit BMP (0x412f90).
             Saves: SaveRules.BanksOnly("087D"),
-            // No AGERC.DLL: the menu bar and the dialogs are its own, and the shell's rules do not describe them yet.
-            Shell: new ShellRules(AutoMessagePage: false),
+            // No AGERC.DLL: the menu bar and the dialogs are its own (menu_bar_command@0x41ea00), and the settings are the
+            // menu's items.
+            Shell: new ShellRules(AutoMessagePage: false, SettingsInMenu: true, StripHoldsGame: true,
+                                  StopsInBackground: true),
             // Op 0xfd gives each action its key, and op 0xff asks DirectInput for them (0x41d210). The joystick is
             // DirectInput's too: its x and y axes make the directions, and no hat is read (0x41d390, 0x41d4a0). It reads
             // no wheel. Its timed sequences poll the held keys (0x405fa0), and a mouse button is the wait's or the

@@ -3,7 +3,7 @@ using Ome.Engine.Model;
 namespace Ome.Engine.Vm;
 
 // Ops 0xbb to 0xbe of a build whose scripts choose what plays the sound effects and the music
-// (AudioRules.SwitchesStartOver: AGE 0.87D). The OPTION script turns each on and off with them. No SYS4 game's scripts
+// (AudioRules.SwitchesStartOver: AGE 0.87D). The OPTION script turns each on and off with them, and so does the menu bar. No SYS4 game's scripts
 // use them, so in those builds they stay unsupported.
 public sealed partial class VirtualMachine
 {
@@ -14,13 +14,19 @@ public sealed partial class VirtualMachine
     private StepResult OpSetSoundMode(Instruction ins, int pc)
     {
         if (!_rules.Audio.SwitchesStartOver) return UnsupportedOpcode(ins, pc);
-        int mode = unchecked((int)Read(ins.Args[0]));
-        if (mode is < 0 or > 2) return StepResult.Next;
+        SetSoundMode(unchecked((int)Read(ins.Args[0])));
+        return StepResult.Next;
+    }
+
+    private void SetSoundMode(int mode)
+    {
+        if (mode is < 0 or > 2) return;
         if (mode != 0)
             _saves.WriteSetting("sound", UseDirectSoundKey, mode == 1 ? 1 : 0);
         _audio.TrySetRouteEnabled((int)AudioMixerCategory.SoundEffect, mode != 0);
-        return StepResult.Next;
     }
+
+    private void SetMusicOn(bool on) => _audio.TrySetRouteEnabled((int)AudioMixerCategory.Music, on);
 
     // 0xbc (mode + 1) (op_0xbc_set_music_mode@0x40f1c0, set_music_mode@0x405b30): 0 no music, 1 the disc, 2 the MIDI files
     // the catalog lists. Another operand leaves native's pc on the instruction for good. No catalog known lists a MIDI
@@ -33,7 +39,7 @@ public sealed partial class VirtualMachine
         switch (operand)
         {
             case 0 or 1:
-                _audio.TrySetRouteEnabled((int)AudioMixerCategory.Music, operand == 1);
+                SetMusicOn(operand == 1);
                 return StepResult.Next;
             case 2:
                 _waits.ShowDiagnosticMessage(AgeBox(new AgeBoxParts(

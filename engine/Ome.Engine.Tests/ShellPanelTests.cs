@@ -73,7 +73,8 @@ public class ShellPanelTests
     public void EveryOptionHasOneRowInItsOwnSection(bool autoMessagePage)
     {
         var rows = new List<(string Option, ShellSection Section)>();
-        foreach (ShellPanelSection section in ShellPanel.SectionsWith(autoMessagePage))
+        var rules = new ShellRules(autoMessagePage);
+        foreach (ShellPanelSection section in ShellPanel.SectionsWith(rules))
             foreach (ShellPanelItem item in ShellPanel.GroupsWith(section, autoMessagePage).SelectMany(g => g.Items))
             {
                 if (item is ShellPanelSlider slider)
@@ -98,10 +99,22 @@ public class ShellPanelTests
         Assert.Equal(autoMessagePage ? ShellSection.Auto : ShellSection.Message,
                      rows.Single(r => r.Option == "auto-wait-text").Section);
         Assert.Equal(Enum.GetValues<ShellSection>().Where(s => autoMessagePage || s != ShellSection.Auto),
-                     ShellPanel.SectionsWith(autoMessagePage).Select(s => s.Section));
+                     ShellPanel.SectionsWith(rules).Select(s => s.Section));
         Assert.Equal(Enum.GetValues<ShellSection>(), ShellPanel.Sections.Select(s => s.Section));
         Assert.Equal([ShellSection.Message, ShellSection.Auto, ShellSection.Sound, ShellSection.Other],
                      ShellPanel.Sections.Where(s => s.ScriptShared).Select(s => s.Section));
+    }
+
+    [Fact]
+    public void ABuildWhoseMenuHoldsTheSettingsHasOnlyThePortsOwnSections()
+    {
+        // AGE 0.87D has no 設定; the panel opens from ﾊﾞｰｼﾞｮﾝ情報.
+        var build = EngineBuilds.Age087D.Rules;
+        Assert.Equal([ShellSection.Screen, ShellSection.Ome, ShellSection.Info],
+                     ShellPanel.SectionsWith(build.Shell).Select(s => s.Section));
+        Sys4StartupSettings none = Sys4StartupSettings.FromPairs([]);
+        Assert.DoesNotContain(ShellOptions.All, o => o.IsVisible(none, build.Shell, build.Settings));
+        Assert.Contains(ShellOptions.All, o => o.IsVisible(none, build.Shell with { SettingsInMenu = false }, build.Settings));
     }
 
     [Theory]

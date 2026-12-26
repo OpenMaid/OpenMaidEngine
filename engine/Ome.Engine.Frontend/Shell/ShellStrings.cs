@@ -35,6 +35,13 @@ public sealed partial class ShellStrings
     public static ShellStrings FullWidthJapanese { get; } =
         new(FallbackLanguage, FullWidthTable(), null, embedded: true);
 
+    /// <summary>The Japanese of an engine whose menu bar holds the settings themselves
+    /// (<c>ShellRules.SettingsInMenu</c>, AGE 0.87D): <see cref="Japanese"/> with the texts
+    /// <c>Strings/ja-settings-in-menu.json</c> gives as 0.87D's menu writes them.</summary>
+    public static ShellStrings SettingsInMenuJapanese { get; } =
+        new(FallbackLanguage, With(new(Japanese._table, StringComparer.Ordinal), "ja-settings-in-menu"), null,
+            embedded: true);
+
     private readonly IReadOnlyDictionary<string, string> _table;
     private readonly ShellStrings? _fallback;
     private readonly bool _embedded;   // the engine's own table for its language, not a package's or a game's text
@@ -66,19 +73,23 @@ public sealed partial class ShellStrings
     }
 
     /// <summary>The Japanese table the driver reports for an engine build's shell (spec §8).</summary>
-    public static ShellStrings JapaneseFor(ShellRules rules) => rules.FullWidthKatakana ? FullWidthJapanese : Japanese;
+    public static ShellStrings JapaneseFor(ShellRules rules) =>
+        rules.FullWidthKatakana ? FullWidthJapanese : rules.SettingsInMenu ? SettingsInMenuJapanese : Japanese;
 
-    /// <summary>These tables for an engine build's shell: with <see cref="FullWidthJapanese"/> in place of the embedded
-    /// Japanese where its rules say so. A package's or a game's entries stay as they are written.</summary>
-    public ShellStrings For(ShellRules rules) => rules.FullWidthKatakana ? WithFullWidthKatakana() : this;
+    /// <summary>These tables for an engine build's shell: with <see cref="JapaneseFor"/> in place of the embedded
+    /// Japanese where its rules give another. A package's or a game's entries stay as they are written.</summary>
+    public ShellStrings For(ShellRules rules) =>
+        JapaneseFor(rules) is var own && ReferenceEquals(own, Japanese) ? this : WithJapanese(own);
 
     /// <summary>These tables with <see cref="FullWidthJapanese"/> in place of the embedded Japanese at the chain's end.
     /// </summary>
-    public ShellStrings WithFullWidthKatakana()
+    public ShellStrings WithFullWidthKatakana() => WithJapanese(FullWidthJapanese);
+
+    private ShellStrings WithJapanese(ShellStrings japanese)
     {
         if (_fallback == null)
-            return _embedded && Language == FallbackLanguage ? FullWidthJapanese : this;
-        ShellStrings fallback = _fallback.WithFullWidthKatakana();
+            return _embedded && Language == FallbackLanguage ? japanese : this;
+        ShellStrings fallback = _fallback.WithJapanese(japanese);
         return ReferenceEquals(fallback, _fallback) ? this : new ShellStrings(Language, _table, fallback, _embedded);
     }
 
@@ -183,9 +194,16 @@ public sealed partial class ShellStrings
     {
         var table = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (key, text) in Japanese._table) table[key] = WidenKatakana(text);
-        foreach (var (key, text) in ReadResource("ja-full-width")!)
+        return With(table, "ja-full-width");
+    }
+
+    /// <summary><paramref name="table"/> with the texts of <c>Strings/&lt;<paramref name="name"/>&gt;.json</c>, which
+    /// holds only keys the table has.</summary>
+    private static Dictionary<string, string> With(Dictionary<string, string> table, string name)
+    {
+        foreach (var (key, text) in ReadResource(name)!)
         {
-            if (!table.ContainsKey(key)) throw new InvalidDataException($"ja-full-width.json names no text '{key}'");
+            if (!table.ContainsKey(key)) throw new InvalidDataException($"{name}.json names no text '{key}'");
             table[key] = text;
         }
         return table;

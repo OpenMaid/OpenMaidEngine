@@ -47,14 +47,14 @@ public sealed partial class VirtualMachine
     // more cell shown and leaves the rest of the run out of the picture for good; the port shows the rest.
     private void RevealSurfaceText(SurfaceText surface, int layout)
     {
-        int delay = _text.MessageGlyphDelayMilliseconds;
         long due = -1;
         bool served = WaitForSurfaceText(SurfaceTextWait.Reveal, now =>
         {
             _skip.ServiceRevealStart(InputBindings);
             if (AdvFastForwardActive) return null;
-            if (due < 0) due = now + delay;
-            for (; now >= due; due += delay)
+            // Each cell's delay is read as it begins: the menu can change it while the text comes out.
+            if (due < 0) due = now + _text.MessageGlyphDelayMilliseconds;
+            for (; now >= due; due += _text.MessageGlyphDelayMilliseconds)
                 if (!surface.PublishNextCell(layout)) return null;
             return due;
         });
@@ -165,7 +165,11 @@ public sealed partial class VirtualMachine
         _surfaceTextWait = wait;
         try
         {
-            return _waits.WaitForSurfaceText(wait, service, newPage);
+            return _waits.WaitForSurfaceText(wait, now =>
+            {
+                ApplyMenuToggles();   // the menu's command acts at once, whatever the scripts wait for
+                return service(now);
+            }, newPage);
         }
         finally
         {

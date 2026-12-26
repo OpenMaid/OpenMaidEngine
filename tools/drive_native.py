@@ -957,7 +957,7 @@ class Daemon:
     def static_info(self) -> dict[str, Any]:
         return {"target": "native", "profile": self.context.profile_id, "version": core.PROTOCOL_VERSION,
                 "capabilities": [name for name in CAPABILITIES if name != "options" or self.profile.agerc],
-                "agerc": self.profile.agerc, "game_pid": self.age_pid,
+                "game_pid": self.age_pid,
                 "mode": "attach" if self.arguments.attach is not None else "spawn", "saves": self.saves,
                 "background": self.arguments.attach is None and not self.arguments.foreground}
 

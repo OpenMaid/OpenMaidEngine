@@ -311,12 +311,14 @@ public partial class Main : IWindowDevice
     }
 
     /// <summary>system_menu_strip_show@0x407bd0 and AGERC host command 4. Native suspends presentation (the frame
-    /// stays as last presented) and turns input polling off while the strip shows; the game keeps running.</summary>
+    /// stays as last presented) and turns input polling off while the strip shows; the game keeps running, but for a build
+    /// with <c>ShellRules.StripHoldsGame</c>.</summary>
     private void ShowMenuStrip(string source)
     {
         _stripDwellStartMs = null;   // the dwell resets and its timer is killed
         if (_menuStrip == null || _menuStripShown || Windowed) return;
         _menuStripShown = true;
+        if (_engineBuild.Rules.Shell.StripHoldsGame) Shell.HoldVm(true);
         FreezePresentedFrame(true);
         _menuStrip.ResetState();
         _menuStrip.Bar.SetActive(true);
@@ -334,6 +336,7 @@ public partial class Main : IWindowDevice
         _menuStrip.ResetState();
         _menuStrip.Visible = false;
         FreezePresentedFrame(false);
+        if (_engineBuild.Rules.Shell.StripHoldsGame) Shell.HoldVm(false);
         GD.Print($"[display] system-menu strip hidden ({reason})");
     }
 

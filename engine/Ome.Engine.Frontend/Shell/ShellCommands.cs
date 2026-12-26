@@ -24,6 +24,8 @@ public sealed class ShellCommand
     public required string LabelKey { get; init; }
     /// <summary>The string-table key of the accelerator text drawn after the label, or null.</summary>
     public string? AcceleratorKey { get; init; }
+    /// <summary>Whether the menu draws <see cref="AcceleratorKey"/>'s text; every build's does by default.</summary>
+    public Func<ShellState, bool> AcceleratorRule { get; init; } = _ => true;
     /// <summary>In op 0x142's set: grayed while the script turns the system menu off (CONFIG runs).</summary>
     public bool SystemMenuGated { get; init; }
     /// <summary>The panel section a <see cref="ShellCommandKind.Section"/> command opens.</summary>
@@ -50,14 +52,16 @@ public sealed class ShellCommand
     /// <summary>The item text as a menu draws it: the label, then a tab and the accelerator text when it has one.
     /// </summary>
     public string Text(ShellStrings strings, ShellState state) =>
-        AcceleratorKey == null ? strings[LabelKeyFor(state)] : $"{strings[LabelKeyFor(state)]}\t{strings[AcceleratorKey]}";
+        AcceleratorKey == null || !AcceleratorRule(state) ? strings[LabelKeyFor(state)]
+            : $"{strings[LabelKeyFor(state)]}\t{strings[AcceleratorKey]}";
 
     public void Run(IShellHost host, ShellServices shell, IVmMenuServices vm) => Action(host, shell, vm);
 }
 
 /// <summary>The shell's command table (spec §5.1). ｾｰﾌﾞ/ﾛｰﾄﾞ (0x9c43/0x9c44) and the 設定 radio groups are not commands:
-/// both games prune them, and their native handlers are not decoded (<see cref="ShellMenu"/> draws them grayed when a
-/// profile keeps them).</summary>
+/// the games prune them (<see cref="ShellMenu"/> draws them grayed when a profile keeps them). The three groups AGE
+/// 0.87D's menu keeps, ﾒｯｾｰｼﾞｽﾋﾟｰﾄﾞ, BGM and SE, are commands on its build alone
+/// (<c>ShellRules.SettingsInMenu</c>).</summary>
 public static class ShellCommands
 {
     public const int Exit = 0x9c41, VersionInfo = 0x9c45, SaveScreen = 0x9c46, ImageFolder = 0x9c47;
@@ -72,6 +76,12 @@ public static class ShellCommands
     /// <summary>ウインドウサイズ初期化 and ウインドウサイズ固定, which only AGE 4.72's menu 110 has.</summary>
     public const int WindowSizeReset = 0x9c71, WindowSizeFixed = 0x9c72;
 
+    /// <summary>AGE 0.87D's settings items; every menu 110 has the ids.</summary>
+    public const int MessageSpeedNoWait = 0x9c4d, MessageSpeedFast = 0x9c4e, MessageSpeedNormal = 0x9c4f,
+                     MessageSpeedSlow = 0x9c50, BgmOn = 0x9c56, BgmOff = 0x9c57, SeOn = 0x9c58, SeOff = 0x9c59;
+
+    private static readonly Func<ShellState, bool> HoldsSettings = s => s.Rules?.SettingsInMenu == true;
+
     public static IReadOnlyList<ShellCommand> All { get; } =
     [
         new()
@@ -82,7 +92,9 @@ public static class ShellCommands
         },
         new()
         {
+            // Only AGE 0.87D's menu names the key beside it.
             Name = "save-screen", Id = SaveScreen, Kind = ShellCommandKind.Action, LabelKey = "command.save-screen",
+            AcceleratorKey = "command.save-screen.accelerator", AcceleratorRule = HoldsSettings,
             Action = (host, _, _) => host.SaveScreenshot(),   // IAGEService +0xa4: engine_save_screenshot_bmp
         },
         new()
@@ -144,6 +156,57 @@ public static class ShellCommands
             Name = "windowed", Id = Windowed, Kind = ShellCommandKind.Radio, LabelKey = "command.windowed",
             CheckedRule = s => s.Windowed,
             Action = (_, shell, _) => shell.SwitchScreenMode(windowed: true, "menu ｳｲﾝﾄﾞｳ"),   // IAGEService +0x1c(1)
+        },
+        // The settings AGE 0.87D's menu holds itself (menu_bar_command@0x41ea00), with the checks its refresh makes
+        // (menu_bar_check_items@0x41e7f0): each sets the engine's value at once, and the bar's other builds keep the
+        // items grayed where a profile does not prune them.
+        new()
+        {
+            Name = "message-speed-no-wait", Id = MessageSpeedNoWait, Kind = ShellCommandKind.Radio, LabelKey = "menu.message-speed.no-wait",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.MessageSpeed == 0,
+            Action = (_, shell, _) => shell.RequestMessageSpeed(0),
+        },
+        new()
+        {
+            Name = "message-speed-fast", Id = MessageSpeedFast, Kind = ShellCommandKind.Radio, LabelKey = "menu.message-speed.fast",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.MessageSpeed is > 1 and <= 10,
+            Action = (_, shell, _) => shell.RequestMessageSpeed(5),
+        },
+        new()
+        {
+            Name = "message-speed-normal", Id = MessageSpeedNormal, Kind = ShellCommandKind.Radio, LabelKey = "menu.message-speed.normal",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.MessageSpeed is > 10 and <= 20,
+            Action = (_, shell, _) => shell.RequestMessageSpeed(15),
+        },
+        new()
+        {
+            Name = "message-speed-slow", Id = MessageSpeedSlow, Kind = ShellCommandKind.Radio, LabelKey = "menu.message-speed.slow",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.MessageSpeed > 20,
+            Action = (_, shell, _) => shell.RequestMessageSpeed(30),
+        },
+        new()
+        {
+            Name = "bgm-on", Id = BgmOn, Kind = ShellCommandKind.Radio, LabelKey = "menu.bgm.on",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.Music,
+            Action = (_, shell, _) => shell.RequestMusic(true),   // set_music_mode(0): the disc
+        },
+        new()
+        {
+            Name = "bgm-off", Id = BgmOff, Kind = ShellCommandKind.Radio, LabelKey = "menu.bgm.off",
+            EnabledRule = HoldsSettings, CheckedRule = s => !s.Vm.Music,
+            Action = (_, shell, _) => shell.RequestMusic(false),   // set_music_mode(-1)
+        },
+        new()
+        {
+            Name = "se-on", Id = SeOn, Kind = ShellCommandKind.Radio, LabelKey = "menu.se.on",
+            EnabledRule = HoldsSettings, CheckedRule = s => s.Vm.SoundEffects,
+            Action = (_, shell, _) => shell.RequestSoundEffects(true),   // set_sound_mode(1): DirectSound
+        },
+        new()
+        {
+            Name = "se-off", Id = SeOff, Kind = ShellCommandKind.Radio, LabelKey = "menu.se.off",
+            EnabledRule = HoldsSettings, CheckedRule = s => !s.Vm.SoundEffects,
+            Action = (_, shell, _) => shell.RequestSoundEffects(false),   // set_sound_mode(0)
         },
         new()
         {

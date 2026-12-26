@@ -130,6 +130,7 @@ public partial class Main
     /// 決定 commits, CALLBACK_SETTING.BIN included.</summary>
     private System.Text.Json.Nodes.JsonObject DriveOption(string name, int value)
     {
+        RequireSettingsDialog();
         ShellOption option = ShellOptions.Find(name) ?? throw new DriveProtocolException($"there is no option '{name}'");
         if (option.Snap(value) != value)
             throw new DriveProtocolException(
@@ -161,6 +162,7 @@ public partial class Main
     /// native driver reads 設定's pages.</summary>
     private System.Text.Json.Nodes.JsonObject DriveOptions()
     {
+        RequireSettingsDialog();
         OptionsPanel panel = OpenPanelForDriver(ShellSection.Message);
         System.Text.Json.Nodes.JsonArray options = panel.ListOptions();
         panel.Press("cancel");
@@ -189,6 +191,12 @@ public partial class Main
         {
             ["language"] = _portOptions.Effective.Language, ["previous"] = previous, ["languages"] = languages,
         };
+    }
+
+    private void RequireSettingsDialog()
+    {
+        if (_engineBuild.Rules.Shell.SettingsInMenu)
+            throw new DriveProtocolException("this game has no 設定 dialog: its settings are menu items ('menu bgm-off')");
     }
 
     private OptionsPanel OpenPanelForDriver(ShellSection section)

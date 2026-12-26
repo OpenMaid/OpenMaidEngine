@@ -17,7 +17,8 @@ public sealed class Age087DPointersAndModesTests : IDisposable
     private const int Exit = 0x2, CallScript = 0x3, Mov = 0x55, Add = 0x50, Lookup = 0x61, TakeAddress = 0x63, Jcc = 0xa0,
                       Equal = 0x66, NotEqual = 0x67, Before = 0x68, BeforeOrEqual = 0x69, After = 0x6a, AfterOrEqual = 0x6b,
                       ExchangeBanks = 0x6d, SetSoundMode = 0xbb, SetMusicMode = 0xbc, GetSoundMode = 0xbd,
-                      GetMusicMode = 0xbe, LoadSound = 0xb4, StartSound = 0xb5, PlayMusicOnce = 0xb9;
+                      GetMusicMode = 0xbe, LoadSound = 0xb4, StartSound = 0xb5, PlayMusicOnce = 0xb9,
+                      GetDelay = 0x7f;
 
     private static readonly OpcodeTable Table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087");
     private static readonly AudioRules Rules = EngineBuilds.Age087D.Rules.Audio;
@@ -219,6 +220,35 @@ public sealed class Age087DPointersAndModesTests : IDisposable
         Assert.Equal("music-mode:3", vm.HaltReason);
     }
 
+    // ---- the menu's settings ----
+
+    [Fact]
+    public void TheMenusSettingsActAsTheOpsDoAndLaunchNoCallbackScript()
+    {
+        var rig = new AudioRig(rules: Rules);
+        var callback = Assemble("CALLBACK_SETTING", (0x55, [G(40), I(1)]), (Exit, []));
+        VirtualMachine vm = rig.Vm(
+            Assemble("ROOT", (PlayMusicOnce, [I(5)]), (LoadSound, [I(40), I(3)]), (StartSound, [I(3)]),
+                     (GetSoundMode, [G(20)]), (GetMusicMode, [G(21)]), (GetDelay, [G(22)]), (Exit, [])),
+            Table, new RecordingWaits(), provider: new Scripts(callback));
+        ShellServices shell = vm.Shell;
+        Assert.Equal((5, true, true), (vm.MenuState.MessageSpeed, vm.MenuState.Music, vm.MenuState.SoundEffects));
+
+        shell.RequestMessageSpeed(30);
+        shell.RequestMusic(false);
+        shell.RequestSoundEffects(false);
+        vm.Run();
+
+        Assert.Equal("exit", vm.HaltReason);
+        Assert.Equal((0, 0, 30), (vm.Globals[20], vm.Globals[21], vm.Globals[22]));
+        Assert.False(vm.Globals.ContainsKey(40));   // no CALLBACK_SETTING.BIN ran
+        Assert.Equal((30, false, false), (vm.MenuState.MessageSpeed, vm.MenuState.Music, vm.MenuState.SoundEffects));
+        Assert.False(rig.Audio.IsChannelPlaying(3));
+
+        // A later menu's command launches it.
+        Assert.True(new ShellMenuRequest(ShellMenuRequestKind.MessageSettings).LaunchesCallback);
+    }
+
     [Fact]
     public void ALaterBuildLeavesASwitchThatIsWhereItWas()
     {
@@ -257,6 +287,9 @@ public sealed class Age087DPointersAndModesTests : IDisposable
             Assert.DoesNotContain(unknown, text);
 
         mixer.TrySetRouteEnabled((int)AudioMixerCategory.Music, false, out _);
-        Assert.Contains("Music=-1\r\n", File.ReadAllText(path, Encoding.GetEncoding(932)));
+        text = File.ReadAllText(path, Encoding.GetEncoding(932));
+        Assert.Contains("Music=-1\r\n", text);
+        // The registry's order goes back and forth between the sections; the file has each once.
+        Assert.Equal(["[system]", "[sound]", "[message]", "[display]"], text.Split("\r\n").Where(l => l.StartsWith('[')));
     }
 }

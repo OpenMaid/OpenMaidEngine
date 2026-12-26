@@ -7,6 +7,7 @@
   "menu.image": "&Capture",
   "menu.screen-bar": "&Screen",
   "command.save-screen": "&Save screenshot",
+  "command.save-screen.accelerator": "F1",
   "command.image-folder": "Screenshot &folder...",
   "menu.message": "&Text",
   "command.skip": "&Skip",

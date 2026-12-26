@@ -239,6 +239,35 @@ public class Age087DTextTests
     }
 
     [Fact]
+    public void TheMenusSpeedTakesEffectWithTheNextCell()
+    {
+        var player = new Player();
+        var seen = new List<int[]>();
+        player.At(6, p => p.Vm.Shell.RequestMessageSpeed(30));   // the first cell came at 5, the second is due at 10
+        foreach (long time in new[] { 11, 39 }) player.At(time, _ => seen.Add(_playing!.Cells()));
+        Played played = Play(player, ["ＡＢＣ"], Text(0));
+        Assert.Equal([[White, White, Ground], [White, White, Ground]], seen);
+        Assert.Equal([White, White, White], played.Cells());
+        Assert.Equal([40L], played.Host.Ended);
+
+        // ﾉｰｳｴｲﾄ shows the rest at once.
+        player = new Player().At(6, p => p.Vm.Shell.RequestMessageSpeed(0));
+        played = Play(player, ["ＡＢＣ"], Text(0));
+        Assert.Equal([White, White, White], played.Cells());
+        Assert.Equal([10L], played.Host.Ended);
+    }
+
+    [Fact]
+    public void AMenusCommandActsWhileAPageWaits()
+    {
+        bool music = true;
+        var player = new Player().At(40, p => p.Vm.Shell.RequestMusic(false)).At(50, p => music = p.Vm.MenuState.Music)
+                                 .Press(60, 4);
+        Play(player, ["ＡＢＣ"], Text(0), Op(Wait, Layout));
+        Assert.False(music);
+    }
+
+    [Fact]
     public void TwoSingleByteCharactersAreOneCell()
     {
         Played played = Play(new Player(), ["abc"], Op(Delay, 5), Text(0));

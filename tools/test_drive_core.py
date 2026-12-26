@@ -584,10 +584,10 @@ def test_sys3_profile():
           "a foreground session leaves the game its topmost window")
     placed = bunny.registry.sections
     check(len(placed) == 15 and all(key.split(".")[0] == placed[key.split(".")[1]]
-                                    for key in (*bunny.settings, *bunny.quiet) if key != "sound.SE"),
+                                    for key in (*bunny.settings, *bunny.quiet)),
           "the fifteen values it writes are placed, and the sandbox's own settings agree with them")
-    check({key: int(value) for key, value in bunny.quiet.items()} == {"sound.Sound": 0, "sound.SE": 0},
-          "a quiet session turns the effects off by the game's own value, and by the one the port reads")
+    check({key: int(value) for key, value in bunny.quiet.items()} == {"sound.Sound": 0},
+          "a quiet session turns the effects off by the game's own value")
     check(raises(native.agent_config, bunny, None, engine_ctx, contains="sandbox folder"),
           "such a game is not driven without a sandbox")
     check(raises(native.agent_config, bunny, {}, engine_ctx, profile_root=Path("C:/箱"), contains="ASCII"),
@@ -790,16 +790,7 @@ def test_menu_step():
     check(ok and [r["op"] for r in server.requests[1:]] == ["menu", "menu"], "menu steps send the menu op")
     check([r["command"] for r in server.requests[1:]] == [0x9c63, 0x9c41], "the command id rides as 'command'")
     check(all(r["id"] != r["command"] for r in server.requests[1:]), "the request id stays the request's own")
-    server = FakeServer(lambda request: {"ok": True, "result": {"command": request.get("command"), "enabled": True}},
-                        hello={"agerc": False})
-    with tempfile.TemporaryDirectory() as directory:
-        with core.Client(server.port, "secret") as client:
-            executor = core.Executor(client, core.Profile(points={}), Path(directory))
-            results = []
-            executor.run(core.parse_steps(["menu 0x8009"]), results.append)
-            executor.run(core.parse_steps(["menu skip"]), results.append)
-    check([r["ok"] for r in results] == [True, False] and "command's number" in results[1]["error"],
-          "a game whose menu bar is not AGERC.DLL's takes a command by its number only")
+    check(core.menu_command("bgm-off") == 0x9c57, "the settings items of AGE 0.87D's menu have names")
 
 
 def test_option_step():

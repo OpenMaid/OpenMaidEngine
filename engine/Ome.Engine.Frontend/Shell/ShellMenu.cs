@@ -15,8 +15,9 @@ public sealed record ShellMenuPopup(string LabelKey, IReadOnlyList<ShellMenuNode
 /// <summary>An item that runs a shell command (<see cref="ShellCommands"/>).</summary>
 public sealed record ShellMenuCommand(string Name) : ShellMenuNode;
 
-/// <summary>An item menu 110 holds that the shell does not model: ｾｰﾌﾞ, ﾛｰﾄﾞ and the 設定 radio groups. Both games prune
-/// them; a profile that keeps one gets it drawn and grayed.</summary>
+/// <summary>An item menu 110 holds that the shell does not model: ｾｰﾌﾞ, ﾛｰﾄﾞ and the 設定 radio groups (but for the
+/// three AGE 0.87D's menu keeps, which are commands). The games prune them; a profile that keeps one gets it drawn and
+/// grayed.</summary>
 public sealed record ShellMenuInert(int Id, string LabelKey) : ShellMenuNode;
 
 public sealed record ShellMenuSeparator : ShellMenuNode
@@ -107,10 +108,28 @@ public sealed class ShellMenu
         Tree[4],
     ];
 
+    /// <summary>Menu 110 of an engine without AGERC.DLL (AGE 0.87D's MAIN.EXE, read 2026-12-25): the settings are the
+    /// menu's own items, and no command opens a dialog but 画像の保存場所, 終了 and ﾊﾞｰｼﾞｮﾝ情報. There is no ﾒｯｾｰｼﾞ popup and
+    /// no 文字表示. <see cref="PruneSettingsItems"/> prunes it.</summary>
+    public static IReadOnlyList<ShellMenuNode> TreeWithSettingsItems { get; } =
+    [
+        Tree[0],
+        Tree[1],
+        new ShellMenuPopup("menu.settings",
+        [
+            .. ((ShellMenuPopup)Tree[3]).Items.Take(2),
+            new ShellMenuPopup("menu.message-speed", [C("message-speed-no-wait"), C("message-speed-fast"),
+                C("message-speed-normal"), C("message-speed-slow")]),
+            ((ShellMenuPopup)Tree[3]).Items[4],
+            new ShellMenuPopup("menu.bgm", [C("bgm-on"), C("bgm-off")]),
+            new ShellMenuPopup("menu.se", [C("se-on"), C("se-off")]),
+        ]),
+        new ShellMenuPopup("menu.help", [C("version")], RightJustified: true),
+    ];
+
     private readonly ShellStrings _strings;
     private readonly Func<string, int> _setting;
-    private readonly IReadOnlyList<ShellMenuNode> _tree;
-    private readonly bool _pruneInOrder;
+    private readonly ShellRules _rules;
 
     /// <param name="rules">The engine build's shell rules, which pick the tree and the prune
     /// (<see cref="ShellRules.AutoMessagePage"/>, <see cref="ShellRules.ScreenMenu"/>).</param>
@@ -128,22 +147,23 @@ public sealed class ShellMenu
     {
         _strings = strings;
         _setting = setting;
-        _tree = TreeFor(rules);
-        _pruneInOrder = rules.ScreenMenu;
+        _rules = rules;
     }
 
-    /// <summary>The build's menu 110: <see cref="TreeWithScreenMenu"/>, <see cref="TreeWithAutoPage"/> or
-    /// <see cref="Tree"/>.</summary>
+    /// <summary>The build's menu 110: <see cref="TreeWithSettingsItems"/>, <see cref="TreeWithScreenMenu"/>,
+    /// <see cref="TreeWithAutoPage"/> or <see cref="Tree"/>.</summary>
     public static IReadOnlyList<ShellMenuNode> TreeFor(ShellRules rules)
-        => rules.ScreenMenu ? TreeWithScreenMenu : rules.AutoMessagePage ? TreeWithAutoPage : Tree;
+        => rules.SettingsInMenu ? TreeWithSettingsItems
+           : rules.ScreenMenu ? TreeWithScreenMenu : rules.AutoMessagePage ? TreeWithAutoPage : Tree;
 
     public ShellStrings Strings => _strings;
 
     /// <summary>A fresh copy of the bar: the tree in this language, pruned by the profile's <c>Menu_*</c> keys.</summary>
     public List<MenuItem> CreateBar()
     {
-        List<MenuItem> bar = Build(_tree, _strings);
-        if (_pruneInOrder) PruneInOrder(bar, _setting);
+        List<MenuItem> bar = Build(_strings, _rules);
+        if (_rules.SettingsInMenu) PruneSettingsItems(bar, _setting);
+        else if (_rules.ScreenMenu) PruneInOrder(bar, _setting);
         else Prune(bar, _setting);
         return bar;
     }
@@ -166,12 +186,13 @@ public sealed class ShellMenu
     /// <summary>The whole tree as menu items, before any pruning: <see cref="Tree"/>, or
     /// <see cref="TreeWithAutoPage"/>.</summary>
     public static List<MenuItem> Build(ShellStrings strings, bool autoMessagePage = false) =>
-        Build(autoMessagePage ? TreeWithAutoPage : Tree, strings);
+        Build(strings, new ShellRules(autoMessagePage));
 
     /// <summary>The build's whole tree as menu items, before any pruning (<see cref="TreeFor"/>).</summary>
-    public static List<MenuItem> Build(ShellStrings strings, ShellRules rules) => Build(TreeFor(rules), strings);
+    public static List<MenuItem> Build(ShellStrings strings, ShellRules rules) =>
+        Build(TreeFor(rules), strings, new ShellState { Rules = rules });
 
-    private static List<MenuItem> Build(IEnumerable<ShellMenuNode> nodes, ShellStrings strings)
+    private static List<MenuItem> Build(IEnumerable<ShellMenuNode> nodes, ShellStrings strings, ShellState state)
     {
         var items = new List<MenuItem>();
         foreach (ShellMenuNode node in nodes)
@@ -180,8 +201,8 @@ public sealed class ShellMenu
             {
                 ShellMenuPopup popup => new MenuItem(MenuItemKind.Popup, 0, strings[popup.LabelKey],
                                                      rightJustified: popup.RightJustified,
-                                                     children: Build(popup.Items, strings)),
-                ShellMenuCommand command => CommandItem(command, strings),
+                                                     children: Build(popup.Items, strings, state)),
+                ShellMenuCommand command => CommandItem(command, strings, state),
                 ShellMenuInert inert => new MenuItem(MenuItemKind.Command, inert.Id, strings[inert.LabelKey],
                                                      grayed: true),
                 _ => new MenuItem(MenuItemKind.Separator, 0, "", grayed: true),
@@ -190,11 +211,11 @@ public sealed class ShellMenu
         return items;
     }
 
-    private static MenuItem CommandItem(ShellMenuCommand node, ShellStrings strings)
+    private static MenuItem CommandItem(ShellMenuCommand node, ShellStrings strings, ShellState state)
     {
         ShellCommand command = ShellCommands.Find(node.Name)
                                ?? throw new InvalidOperationException($"the menu tree names no command {node.Name}");
-        return new MenuItem(MenuItemKind.Command, command.Id, command.Text(strings, default));
+        return new MenuItem(MenuItemKind.Command, command.Id, command.Text(strings, state));
     }
 
     /// <summary>The native registered value of a <c>set:Menu_*</c> key (engine_settings_register_defaults), unless
@@ -278,6 +299,22 @@ public sealed class ShellMenu
             else position++;
         }
         if (setting("MENU_MESSAGE") == 0) RemoveAt(bar, 2);
+    }
+
+    /// <summary>AGE 0.87D's prune (menu_bar_remove_items@0x41e760), of <see cref="TreeWithSettingsItems"/>: MENU_SAVE 0
+    /// removes ｹﾞｰﾑ's separator, ｾｰﾌﾞ and ﾛｰﾄﾞ as the later prunes do, MENU_RCLICK 0 設定's right click, and MENU_MESWINA 0
+    /// the window's opacity, a place earlier once the right click has gone. It reads no other key.</summary>
+    public static void PruneSettingsItems(List<MenuItem> bar, Func<string, int> setting)
+    {
+        if (setting("MENU_SAVE") == 0)
+        {
+            RemoveAt(SubMenu(bar, 0), 2);
+            RemoveCommand(bar, 0x9c43);
+            RemoveCommand(bar, 0x9c44);
+        }
+        bool rightClick = setting("MENU_RCLICK") != 0;
+        if (!rightClick) RemoveAt(SubMenu(bar, 2), 1);
+        if (setting("MENU_MESWINA") == 0) RemoveAt(SubMenu(bar, 2), rightClick ? 3 : 2);
     }
 
     /// <summary>agerc_refresh_system_menu_state: each command's enabled state, check mark and label from

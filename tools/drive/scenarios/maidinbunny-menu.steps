@@ -1,0 +1,44 @@
+# めいどいんばに～'s menu bar, which holds the settings itself (docs/engine-re.md, "The menu bar and the dialogs of 0.87D"):
+# each of 設定's items at the title, chosen twice so that the second result shows the check the first one made. The items take
+# effect at once; the Option page then shows the effects off, as the menu left them. The settings are written at the end.
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port start --sound
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port run tools/drive/scenarios/maidinbunny-menu.steps
+#   py -3.11 -X utf8 tools/drive.py --game maidinbunny native|port stop
+
+wait-state script=OP timeout=60
+wait-state top=TITLE timeout=60 click=adv.next every=2
+wait 2
+menu message-speed-no-wait
+wait 0.5
+menu message-speed-no-wait
+menu message-speed-normal
+wait 0.5
+menu message-speed-normal
+menu message-speed-slow
+wait 0.5
+menu message-speed-slow
+menu bgm-on
+wait 0.5
+menu bgm-on
+menu bgm-off
+wait 0.5
+menu bgm-off
+menu se-on
+wait 0.5
+menu se-on
+menu se-off
+wait 0.5
+menu se-off
+menu windowed
+wait 0.5
+key down hold=104          # the title's fourth item, Option
+wait 0.6
+key down hold=104
+wait 0.6
+key down hold=104
+wait 0.6
+key z hold=90
+wait-state script=OPTION timeout=30
+wait 1.5
+shot maidinbunny-menu-options
+state

@@ -429,7 +429,7 @@ class Profile:
     needs_disc: bool = False                    # it starts only with the catalog's CHECKVOLUME disc in a drive
     topmost: bool = False                       # it makes its window topmost; a background session keeps it at the bottom
     unsmoothed_text: bool = False               # it draws its text over a key colour, which font smoothing would mix in
-    agerc: bool = True                          # its menu bar and 設定 are AGERC.DLL's, which `menu` names and `option` know
+    agerc: bool = True                          # its 設定 is AGERC.DLL's, which `option` knows
     local_saves: str | None = None              # the suffix of the save files it keeps beside its executable
     registry: RegistrySettings | None = None    # its settings are registry values
 
@@ -665,6 +665,9 @@ MENU_COMMANDS = {
     "other-settings": 0x9c6e, "read-skip": 0x9c6f, "auto-settings": 0x9c70,
     # AGE 4.72's 画面 popup: ウインドウサイズ初期化 and ウインドウサイズ固定.
     "window-size-reset": 0x9c71, "window-size-fixed": 0x9c72,
+    # The settings AGE 0.87D's own menu holds; a later menu has the ids, and its game removes the items.
+    "message-speed-no-wait": 0x9c4d, "message-speed-fast": 0x9c4e, "message-speed-normal": 0x9c4f,
+    "message-speed-slow": 0x9c50, "bgm-on": 0x9c56, "bgm-off": 0x9c57, "se-on": 0x9c58, "se-off": 0x9c59,
 }
 # The commands whose handler calls SetWindowPos without SWP_NOACTIVATE (AGE 4.72's display_size_window_game_area and
 # display_toggle_window_flexible), which can lift the window above the user's: the native driver sends it back down.
@@ -1385,9 +1388,6 @@ class Executor:
                 self.on_window(result)
             return result
         elif step.name == "menu":
-            if self.client.hello.get("agerc") is False and step.args[0].lower() in MENU_COMMANDS:
-                raise DriveError(f"this game's menu bar is not AGERC.DLL's, whose commands the names are: give the "
-                                 f"command's number instead of {step.args[0]!r}")
             return self.client.call("menu", command=menu_command(step.args[0]))
         elif step.name == "option":
             name, value = option_value(*step.args)

@@ -1,0 +1,7 @@
+{
+  "command.save-screen": "表示画面を保存(&S) ",
+  "command.version": "ﾊﾞｰｼﾞｮﾝ情報(&V)",
+  "menu.game.load": "ﾛｰﾄﾞ(&L)",
+  "menu.game.save": "ｾｰﾌﾞ(&S)",
+  "menu.se": "SEの設定(&S)"
+}

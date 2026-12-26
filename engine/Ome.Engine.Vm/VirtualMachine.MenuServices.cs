@@ -1,10 +1,14 @@
+using Ome.Engine.Model;
 using Ome.Engine.Natives;
 
 namespace Ome.Engine.Vm;
 
-/// <summary>The engine state AGERC's menu refresh reads when a native menu opens (AGE:IAGEService).</summary>
+/// <summary>The engine state AGERC's menu refresh reads when a native menu opens (AGE:IAGEService). The last three are
+/// what the refresh of AGE 0.87D's own menu reads: message:MessageSpeed, and whether the music and the sound effects are
+/// on.</summary>
 public readonly record struct VmMenuState(bool MessageSkip, bool AutoMessage, bool ReadTextSkip, bool HiddenWindow,
-                                          bool TextWait, bool YieldHandler, bool SystemMenuEnabled);
+                                          bool TextWait, bool YieldHandler, bool SystemMenuEnabled,
+                                          int MessageSpeed = 0, bool Music = true, bool SoundEffects = true);
 
 /// <summary>The interpreter's side of the shell's message commands (AGE:IAGEService): the state a menu refresh reads,
 /// which the VM composes from each owner (engine layering plan §3.2, addition 4), and the hide request, which a wait
@@ -33,7 +37,10 @@ public sealed partial class VirtualMachine : IVmMenuServices
         HiddenWindow: _hiddenWindowWaiting,
         TextWait: _advTextWaitPolling,
         YieldHandler: _cur?.CoroutineYieldHandlerA is int handler && handler != -1,
-        SystemMenuEnabled: _shell.SystemMenuActionsEnabled != 0);
+        SystemMenuEnabled: _shell.SystemMenuActionsEnabled != 0,
+        MessageSpeed: _text.MessageSpeedSetting,
+        Music: _audio.TryGetRouteEnabled((int)AudioMixerCategory.Music, out bool music) && music,
+        SoundEffects: _audio.TryGetRouteEnabled((int)AudioMixerCategory.SoundEffect, out bool effects) && effects);
 
     /// <summary>The message settings as the 設定 dialog reads them (agerc_settings_message_page_proc): message:
     /// MessageSpeed (the setting; op 0x1b5 also writes it into the per-glyph delay, ctx+0x14e9c, which op 0x74 changes
@@ -54,7 +61,7 @@ public sealed partial class VirtualMachine : IVmMenuServices
             : TryRequestAdvWaitCoroutineYield();
 
     /// <summary>Apply the shell native's queued menu commands on the VM thread, then queue CALLBACK_SETTING.BIN (each
-    /// AGERC toggle command, and the 設定 dialog's OK, launches it after the service calls). A screen-mode switch has
+    /// AGERC toggle command, and the 設定 dialog's OK, launches it after the service calls; AGE 0.87D's own menu does not). A screen-mode switch has
     /// the native queue CALLBACK_WINDOW.BIN instead, and sets the device up again.</summary>
     private void ApplyMenuToggles()
     {
@@ -67,8 +74,11 @@ public sealed partial class VirtualMachine : IVmMenuServices
                 case ShellMenuRequestKind.AutoMessageToggle: ToggleAutoMessageFromMenu(); break;
                 case ShellMenuRequestKind.ReadMessageSkipToggle: ToggleReadMessageSkipFromMenu(); break;
                 case ShellMenuRequestKind.MessageSettings: ApplyMessageSettings(request.Settings); break;
+                case ShellMenuRequestKind.MessageSpeed: _text.SetMessageGlyphDelayMilliseconds(request.Value); break;
+                case ShellMenuRequestKind.Music: SetMusicOn(request.Value != 0); break;
+                case ShellMenuRequestKind.SoundEffects: SetSoundMode(request.Value); break;
             }
-            _shell.RequestSettingCallback();
+            if (request.LaunchesCallback) _shell.RequestSettingCallback();
         }
         if (!_shell.TakeDeviceSetup()) return;
         _graphics.SetUpDeviceTransforms();

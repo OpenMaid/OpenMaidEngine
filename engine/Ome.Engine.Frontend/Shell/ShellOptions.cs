@@ -57,11 +57,12 @@ public sealed record ShellOption(string Name, ShellSection Section, string Regis
     /// <summary>Whether a profile on an engine build with <paramref name="shell"/> (its <c>ShellRules</c>; null is a
     /// build without the ｵｰﾄﾒｯｾｰｼﾞ page and with every older control) shows the option, and on a build with
     /// <paramref name="boundKeys"/> (its <c>SettingsRules</c>) only if they bind the option's key: AGE 4.15D binds no
-    /// message:AdvanceMesOnWheel, and its 設定 has no wheel check. Null checks no binding.</summary>
+    /// message:AdvanceMesOnWheel, and its 設定 has no wheel check. Null checks no binding. A build whose menu holds the
+    /// settings has no 設定 to show one.</summary>
     public bool IsVisible(Sys4StartupSettings settings, ShellRules? shell = null, SettingsRules? boundKeys = null)
     {
         ShellRules rules = shell ?? ShellOptions.OldestShell;
-        return (!AutoPageOnly || rules.AutoMessagePage) && BuildRule(rules) && VisibleRule(settings)
+        return !rules.SettingsInMenu && (!AutoPageOnly || rules.AutoMessagePage) && BuildRule(rules) && VisibleRule(settings)
                && (boundKeys is null || boundKeys.Binds(RegistrySection, RegistryKey));
     }
 

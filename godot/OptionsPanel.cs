@@ -242,7 +242,7 @@ public partial class OptionsPanel : Control
     }
 
     /// <summary>The sections this build's panel lists.</summary>
-    private IReadOnlyList<ShellPanelSection> Sections => ShellPanel.SectionsWith(_context.Draft.AutoMessagePage);
+    private IReadOnlyList<ShellPanelSection> Sections => ShellPanel.SectionsWith(_context.Draft.Shell);
 
     private Control? Row(ShellPanelItem item, ShellPanelGroup group, bool locked) => item switch
     {

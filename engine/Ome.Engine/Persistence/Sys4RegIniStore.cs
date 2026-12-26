@@ -487,21 +487,20 @@ public sealed class Sys4RegIniStore
                     if (TryParseKey(line, out string? key, out _) && written.Add(Id(section, key!))) output.Add(line);
             }
 
-            string? open = null;
-            foreach ((string section, string key) in bound)
+            // AGE 0.87D's values, a registry key's, have no sections; the port's go back and forth between theirs, and each
+            // section is still written once.
+            foreach (var section in bound.GroupBy(b => b.Section, b => b.Key, StringComparer.OrdinalIgnoreCase))
             {
-                if (!string.Equals(open, section, StringComparison.OrdinalIgnoreCase))
+                output.Add($"[{section.Key}]");
+                foreach (string key in section)
                 {
-                    if (open != null) WriteUnbound(open);
-                    output.Add($"[{section}]");
-                    open = section;
+                    // The last occurrence wins, as TryGetInt reads it.
+                    (string Key, string Line) match = KeysOf(section.Key).LastOrDefault(
+                        k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
+                    if (match.Line != null && written.Add(Id(section.Key, key))) output.Add(match.Line);
                 }
-                // The last occurrence wins, as TryGetInt reads it.
-                (string Key, string Line) match = KeysOf(section).LastOrDefault(
-                    k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
-                if (match.Line != null && written.Add(Id(section, key))) output.Add(match.Line);
+                WriteUnbound(section.Key);
             }
-            if (open != null) WriteUnbound(open);
             foreach ((string name, List<(string Key, string Line)> keys) in sections)
             {
                 if (bound.Any(b => string.Equals(b.Section, name, StringComparison.OrdinalIgnoreCase))) continue;

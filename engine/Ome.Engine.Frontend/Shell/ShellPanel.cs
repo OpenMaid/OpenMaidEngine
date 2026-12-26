@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ome.Engine.Natives;
 
 namespace Ome.Engine.Frontend.Shell;
 
@@ -171,9 +172,11 @@ public static class ShellPanel
 
     public static ShellPanelSection Section(ShellSection section) => Sections.First(s => s.Section == section);
 
-    /// <summary>The sections a build's panel lists: all but ｵｰﾄﾒｯｾｰｼﾞ, or all with it.</summary>
-    public static IReadOnlyList<ShellPanelSection> SectionsWith(bool autoMessagePage) =>
-        Sections.Where(section => autoMessagePage || !section.AutoPageOnly).ToArray();
+    /// <summary>The sections a build's panel lists: all but ｵｰﾄﾒｯｾｰｼﾞ, or all with it; and only the port's own on a build
+    /// whose menu holds the settings (<see cref="ShellRules.SettingsInMenu"/>), which has no 設定.</summary>
+    public static IReadOnlyList<ShellPanelSection> SectionsWith(ShellRules rules) =>
+        Sections.Where(section => (rules.AutoMessagePage || !section.AutoPageOnly)
+                                  && !(rules.SettingsInMenu && section.ScriptShared)).ToArray();
 
     /// <summary>A section's groups on a build with or without the ｵｰﾄﾒｯｾｰｼﾞ page.</summary>
     public static IReadOnlyList<ShellPanelGroup> GroupsWith(ShellPanelSection section, bool autoMessagePage) =>

@@ -63,13 +63,28 @@ public partial class Main
             case NotificationApplicationFocusIn:
                 SetMenuBarActive(true);
                 _waits?.ApplicationActivated(true);   // WM_ACTIVATEAPP: AGE 4.82J's pad polls test it
+                HoldInBackground(false);
                 break;
             case NotificationApplicationFocusOut:
                 SetMenuBarActive(false);   // an inactive window grays its bar; deactivation ends a menu loop
                 _waits?.ApplicationActivated(false);
                 HideMenuStrip("the window lost focus");   // WM_ACTIVATE(WA_INACTIVE) on the strip
+                HoldInBackground(true);
                 break;
         }
+    }
+
+    private bool _heldInBackground;
+
+    /// <summary>AGE 0.87D's scripts stop while another program is active (<c>ShellRules.StopsInBackground</c>). A driven run
+    /// that takes no real input does not follow the real focus either.</summary>
+    private void HoldInBackground(bool hold)
+    {
+        if (hold == _heldInBackground || _waits == null) return;
+        if (hold && (_driveExclusiveInput || !_engineBuild.Rules.Shell.StopsInBackground)) return;
+        _heldInBackground = hold;
+        Shell.HoldVm(hold);
+        GD.Print($"[display] another program is active: {(hold ? "the scripts stop" : "no more, and the scripts go on")}");
     }
 
     /// <summary>The window's close button and the window manager's close (the taskbar's, Alt+F4): SC_CLOSE, which
