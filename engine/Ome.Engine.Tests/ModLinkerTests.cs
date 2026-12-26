@@ -292,7 +292,7 @@ public sealed class ModLinkerTests : IDisposable
         var store = new Sys4AssetStore(catalog, Paths.GameDir, Paths.GameDir);
         ModLinkBase Base(OpcodeTable table, OpcodeContracts contracts)
             => ModLinkBase.ForInstall("himegari", Paths.Sys4Ini, catalog, store, table, contracts);
-        static string KeyOf(ModLinkBase linkBase) => ModLinkCache.ComputeKey(linkBase, [], new Dictionary<string, int>());
+        static string KeyOf(ModLinkBase linkBase) => ModLinkCache.ComputeKey(linkBase, [], "");
 
         ModLinkBase reference = Base(StampTable(), StampContracts());
         ModLinkBase same = Base(StampTable(), StampContracts());

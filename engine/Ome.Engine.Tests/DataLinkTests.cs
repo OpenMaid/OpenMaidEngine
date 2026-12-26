@@ -563,8 +563,7 @@ public sealed class DataLinkTests : IDisposable
             ReadScript = name => name.Equals(AddExp, StringComparison.OrdinalIgnoreCase)
                 ? Encoding.ASCII.GetBytes("patched ADDEXP.BIN") : null,
         };
-        var none = new Dictionary<string, int>();
-        Assert.Equal(ModLinkCache.ComputeKey(linkBase, [owner, a], none), ModLinkCache.ComputeKey(patched, [owner, a], none));
+        Assert.Equal(ModLinkCache.ComputeKey(linkBase, [owner, a], ""), ModLinkCache.ComputeKey(patched, [owner, a], ""));
         ModStackResult again = ModStack.Prepare(patched, [owner, a], ["test.owner", "test.a"], mods);
         Assert.True(again.Succeeded, again.Report.Render());
         Assert.False(again.FromCache);

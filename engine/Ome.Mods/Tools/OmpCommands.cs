@@ -127,7 +127,7 @@ public static class OmpCommands
         text.Write(result.Report.Render());
         foreach (LinkedCatalog catalog in result.Catalogs)
             text.WriteLine($"catalog: {catalog.ModId} selector {catalog.Selector}: "
-                           + string.Join(", ", catalog.Records.Select((record, k) => $"0x{catalog.PackedId(k):x8} {record.CatalogName}")));
+                           + string.Join(", ", catalog.Records.Select(record => $"0x{record.Number:x8} {record.CatalogName}")));
         text.WriteLine($"omp check: {(result.Succeeded ? "links" : "does not link")}: {result.Report.Summary()}");
         return text.ToString();
     }
@@ -164,7 +164,7 @@ public static class OmpCommands
                         && !$"{modCatalog.ModId}:{record.Name}".Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
                     found = true;
                     console.WriteLine($"{record.CatalogName}: {modCatalog.ModId}'s append catalog {modCatalog.CatalogFile}, "
-                                      + $"record {k}, packed id 0x{modCatalog.PackedId(k):x8}"
+                                      + $"record {k}, packed id 0x{record.Number:x8}"
                                       + (record.Stub ? " (generated record-0 stub)" : ""));
                 }
             if (!found && catalog.ResolveMountedName(name) is { IsPlaceholder: false } entry)
@@ -236,12 +236,7 @@ public static class OmpCommands
                 Put(script.Name, script.Bytes);
             foreach (LinkedAsset asset in result.Assets.Values.OrderBy(asset => asset.Name, StringComparer.Ordinal))
                 Put(asset.Name, asset.Bytes);
-            foreach (LinkedCatalog catalog in result.Catalogs)
-            {
-                var (aai, alf) = catalog.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
-                Put(catalog.CatalogFile, aai);
-                Put(catalog.ArchiveFile, alf);
-            }
+            foreach (WrittenCatalogFile file in ModCatalogBuilder.Write(result.Catalogs, linkBase)) Put(file.Name, file.Bytes);
             foreach (string name in written) console.WriteLine($"  {name}");
             // Localization spec §9.4: native AGE has no presenter, so text, fonts and language assets stay with the port.
             var presenting = result.Order.Where(mod => mod.Layout.Text.Count > 0 || mod.Layout.Fonts.Count > 0

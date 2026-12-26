@@ -8,9 +8,13 @@ using Ome.Script.Syntax;
 
 namespace Ome.Mods.Linking;
 
-/// <summary>One record of a mod's append catalog: its catalog name, the manifest name scripts reach it by, and its
-/// bytes. <see cref="Stub"/> marks the generated record 0 of a mod without scripts.</summary>
-public sealed record LinkedRecord(string CatalogName, string Name, bool IsScript, bool Stub, byte[] Bytes);
+/// <summary>One record of a mod's append catalog: the number the game's scripts use for it (<see cref="NewFileNumbers"/>),
+/// its catalog name, the manifest name scripts reach it by, and its bytes. <see cref="Stub"/> marks the generated record 0
+/// of a mod without scripts.</summary>
+public sealed record LinkedRecord(uint Number, string CatalogName, string Name, bool IsScript, bool Stub, byte[] Bytes);
+
+/// <summary>A file that holds new files of a mod, as the game's folder has it.</summary>
+public sealed record WrittenCatalogFile(string Name, byte[] Bytes, LinkedCatalog Catalog);
 
 /// <summary>A mod's append catalog (spec §6.2): its selector, its records in packed-id order, and the
 /// <c>APPENDnn.AAI</c>/<c>APPENDnn.ALF</c> pair that holds them.</summary>
@@ -18,8 +22,6 @@ public sealed record LinkedCatalog(string ModId, int Selector, IReadOnlyList<Lin
 {
     public string CatalogFile => $"APPEND{Selector:00}.AAI";
     public string ArchiveFile => $"APPEND{Selector:00}.ALF";
-
-    public uint PackedId(int record) => (uint)(Selector << 24) | (uint)record;
 
     /// <param name="appendMagic"><see cref="ModLinkBase.AppendMagic"/>.</param>
     public (byte[] Catalog, byte[] Archive) Write(string? appendMagic, string title)
@@ -58,24 +60,35 @@ public static class ModCatalogBuilder
             .Distinct()
             .ToList();
 
-    /// <summary>The record layout of a mod, before anything is compiled: the names its references resolve to.</summary>
-    public static IReadOnlyList<(string Name, bool IsScript)> Layout(ModPackage mod)
+    /// <summary>The files that hold a link's new files, which the link cache mounts and an export copies into the game: each
+    /// mod's <c>APPENDnn.AAI</c> and <c>APPENDnn.ALF</c>, in load order.</summary>
+    public static IEnumerable<WrittenCatalogFile> Write(IEnumerable<LinkedCatalog> catalogs, ModLinkBase linkBase)
     {
-        var names = mod.Manifest.ScriptNames.Select(name => (name, true)).ToList();
-        if (names.Count == 0) names.Add((StubName, true));
-        names.AddRange(mod.Manifest.AssetNames.Select(name => (name, false)));
-        return names;
+        foreach (LinkedCatalog catalog in catalogs)
+        {
+            var (aai, alf) = catalog.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
+            yield return new WrittenCatalogFile(catalog.CatalogFile, aai, catalog);
+            yield return new WrittenCatalogFile(catalog.ArchiveFile, alf, catalog);
+        }
     }
 
     public static string CatalogName(int selector, string name, bool isScript)
         => $"${selector}${name}" + (isScript ? ".BIN" : "");
 
-    /// <summary>Compiles the mod's scripts with <paramref name="resolve"/> binding every resource reference, and
+    /// <summary>Compiles the mod's scripts with <paramref name="numbers"/> binding every resource reference, and
     /// gathers its new assets. Errors go to <paramref name="report"/>; the catalog is null when any record failed.</summary>
-    public static LinkedCatalog? Build(ModPackage mod, int selector, OmsResourceScope scope, ModLinkBase linkBase,
-                                       Func<string, uint> resolve, ModLinkReport report)
+    public static LinkedCatalog? Build(ModPackage mod, NewFileNumbers numbers, OmsResourceScope scope, ModLinkBase linkBase,
+                                       ModLinkReport report)
     {
+        int selector = numbers.Selectors[mod.Id];
+        IReadOnlyList<NewFile> files = numbers.FilesOf(mod.Id);
         var records = new List<LinkedRecord>();
+        // The records are added in the files' order. Once one failed the rest are only checked, and the catalog is null.
+        void Add(string catalogName, byte[] bytes)
+        {
+            NewFile file = files[records.Count];
+            records.Add(new LinkedRecord(file.Number, catalogName, file.Name, file.IsScript, file.Stub, bytes));
+        }
         bool failed = false;
         GameModule? Module(string name) => linkBase.Modules.FirstOrDefault(module => module.Name == name);
 
@@ -96,7 +109,7 @@ public static class ModCatalogBuilder
                 var warnings = new List<OmsWarning>();
                 IrScript compiled = OmsCompiler.Compile(unit, linkBase.Table.AbiId, linkBase.Table, null, linkBase.Intrinsics,
                     Module, warnings, scope);
-                compiled = compiled.ResolveResources(resolve);
+                compiled = compiled.ResolveResources(numbers.Of);
                 foreach (OmsWarning warning in warnings) report.Add(ModReportClass.Note, mod.Id, catalogName, warning.ToString());
                 if (ReferenceEquals(script, mod.Layout.Scripts[0]) && SceneOpsUsed(compiled, linkBase.Table) is { Count: > 0 } sceneOps)
                     report.Add(ModReportClass.Note, mod.Id, catalogName,
@@ -104,7 +117,7 @@ public static class ModCatalogBuilder
                         + $"{string.Join(", ", sceneOps)}; native AGE hangs at boot on a record 0 that shows text or "
                         + "waits for the player. Put a short boot script that ends with exit first in [scripts].names "
                         + "(docs/modding/packages.md, \"Record 0 runs at boot\")");
-                records.Add(new LinkedRecord(catalogName, script.Name, true, false, IrEncoder.Encode(compiled)));
+                Add(catalogName, IrEncoder.Encode(compiled));
             }
             catch (Exception error) when (error is OmsSyntaxException or OmsCompileException or InvalidDataException
                                               or KeyNotFoundException or ModPackageException)
@@ -117,21 +130,21 @@ public static class ModCatalogBuilder
         {
             string stubName = CatalogName(selector, StubName, true);
             ScriptUnit stub = Parser.ParseScript($"oms 1\nscript \"{stubName}\"\n\n    exit\n", "(generated record 0)");
-            records.Add(new LinkedRecord(stubName, StubName, true, true,
-                IrEncoder.Encode(OmsCompiler.Compile(stub, linkBase.Table.AbiId, linkBase.Table, null, linkBase.Intrinsics))));
+            Add(stubName, IrEncoder.Encode(OmsCompiler.Compile(stub, linkBase.Table.AbiId, linkBase.Table, null,
+                                                               linkBase.Intrinsics)));
         }
-        foreach (var (name, isScript) in Layout(mod))
-            if (CatalogName(selector, name, isScript).Length >= 64)
+        foreach (NewFile file in files)
+            if (CatalogName(selector, file.Name, file.IsScript).Length >= 64)
             {
-                report.Add(ModReportClass.Error, mod.Id, name,
-                    $"the record name {CatalogName(selector, name, isScript)} does not fit an append record's 63 bytes");
+                report.Add(ModReportClass.Error, mod.Id, file.Name,
+                    $"the record name {CatalogName(selector, file.Name, file.IsScript)} does not fit an append record's 63 bytes");
                 failed = true;
             }
         if (failed) return null;
         foreach (string name in mod.Manifest.AssetNames)
         {
             ModAssetFile file = mod.Layout.Assets.First(asset => asset.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            records.Add(new LinkedRecord(CatalogName(selector, name, false), name, false, false, mod.ReadAll(file.File)));
+            Add(CatalogName(selector, name, false), mod.ReadAll(file.File));
         }
         return failed ? null : new LinkedCatalog(mod.Id, selector, records);
     }

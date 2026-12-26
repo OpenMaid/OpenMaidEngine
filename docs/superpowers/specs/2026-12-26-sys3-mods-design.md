@@ -1,9 +1,9 @@
 # Mods for SYS3 games — design
 
-**Status: draft of 2026-12-26, for the user's review.** Written after the talk about the notes
-(`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's decisions. An agent checked the first
-draft against the code the same day, and its findings are folded in (§13). Nothing here is built.
-Paths are relative to `age-reimpl/`, and the code named is `feature/bg2` at `e12ed1a9`.
+**Status: accepted by the user 2026-12-26. Milestone 0 is built (§14); each further milestone starts at the user's word.**
+Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
+decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
+Paths are relative to `age-reimpl/`, and the code named is `feature/bg2` at `e12ed1a9`, before milestone 0.
 
 ## 1. Purpose
 
@@ -349,3 +349,30 @@ An agent that had not seen the talk checked the first draft against the code, th
   (§9).
 
 It also proposed the plain result object in place of a class per way (§5), and the header's length as the ABI's data (§4.4).
+
+## 14. What the build adds and departs from
+
+**Milestone 0 (2026-12-26): the numbers in one place.** `NewFileNumbers` and `NumberStore`, in `engine/Ome.Mods/Linking/`,
+replace `SelectorStore` and the five copies of the formula. No package, command, message or file changes.
+
+- **`NewFileNumbers` as built** differs from §5's sketch in its names. `Allocate` makes it, once per link attempt. `Of` takes
+  the whole reference (`mod.id:NAME`), as a compiled script and a plan hold it, so its errors can quote it. `Selectors` gives
+  every mod's selector in place of `SelectorOf`. `FilesOf` lists a mod's files in the order of its records.
+- **A linked record carries its number** (`LinkedRecord.Number`), so the Lua linker and `omp check` and `explain` read it and
+  compute nothing.
+- **Both cache keys take text** (`NewFileNumbers.KeyText`; `NumberStore.KeyText` for a link that skipped mods, whose key is
+  made before there are numbers).
+- **`NumberStore` is given the `mods/` folder,** never a file in it, and lists its files' names (`FileNames`). So
+  `files.toml` will change no caller: not the launcher's copying of saves, its duplicating of a profile, its library or
+  `--forget-mod`.
+- **`ModCatalogBuilder.Write`** is the one function that writes the new files, for the link cache and an export. Milestone 4
+  chooses there.
+- **`oms-patch` and `oms-append`** call the same formula (`NewFileNumbers.InAppend`). They are still to refuse on a longer list
+  (milestone 4).
+
+*Checked:* the same stacks were linked with the build before and after, on the installed 姫狩り, Kamidori and Arterial: example
+mods, and two made for this that name each other's files, with an own picture in a language and a Lua call into an own
+script. Each was launched six times (new, from the cache, in another order after `--forget-mod`, with mods that fail, and
+twice skipping those), then checked, explained and exported. All 167 files are the same, byte for byte: scripts, catalogs,
+cache keys, `link.json`, reports, stamps and `selectors.toml`. The toolchain's stamp was held fixed for this, since it
+names the build. `oms-patch` and `oms-append` with `--selector` write the same files too.

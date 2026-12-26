@@ -102,9 +102,9 @@ public sealed class RepeatedTomlKeyTests : IDisposable
     }
 
     [Fact]
-    public void TheSelectorStoreRefusesAKeyGivenTwice()
+    public void TheNumberStoreRefusesAKeyGivenTwice()
     {
-        var error = Assert.Throws<InvalidDataException>(() => SelectorStore.Parse(
+        var error = Assert.Throws<InvalidDataException>(() => NumberStore.ParseSelectors(
             "[selectors]\n\"example.a\" = 1\n\"example.a\" = 2\n", "selectors.toml"));
         Assert.StartsWith(@"selectors.toml: (3,1) : error : The key `selectors.""example.a""` is already defined", error.Message);
     }

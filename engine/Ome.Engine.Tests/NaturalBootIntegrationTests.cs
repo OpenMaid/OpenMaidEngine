@@ -1217,8 +1217,8 @@ public class NaturalBootIntegrationTests
 
             // Records 0 to 2 are AUTO, OFFER and SCENE: scene 9990's script, the chain's slot of selector 5, and
             // character_names[12][2] (GS[0x4154 + 6 * 12 + 2]).
-            Assert.Equal(linked.PackedId(2), (uint)session.Globals[0x214b71 + 0x2706]);
-            Assert.Equal(linked.PackedId(1), (uint)session.Globals[0x4525dd + 5]);
+            Assert.Equal(linked.Records[2].Number, (uint)session.Globals[0x214b71 + 0x2706]);
+            Assert.Equal(linked.Records[1].Number, (uint)session.Globals[0x4525dd + 5]);
             Assert.Equal(0x10001df, session.Globals[0x4525dd + 1]);   // the first append's $1$SCJUMP stays
             Assert.Equal("[MOD] 傷だらけの男", session.GlobalStrings[0x4154 + 6 * 12 + 2]);
         }

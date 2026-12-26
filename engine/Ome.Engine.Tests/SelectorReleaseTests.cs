@@ -1,5 +1,6 @@
 using Ome.Launcher.Core;
 using Ome.Mods.Launch;
+using Ome.Mods.Linking;
 using Xunit;
 
 namespace Ome.Engine.Tests;
@@ -15,10 +16,12 @@ public sealed class SelectorReleaseTests : IDisposable
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
     }
 
+    private static string StoreFile(string root) => Path.Combine(SelectorRelease.FolderFor(root), NumberStore.SelectorsFile);
+
     private void Selectors(string root, string body)
     {
         Directory.CreateDirectory(Path.Combine(root, ModLaunch.ModsFolder));
-        File.WriteAllText(SelectorRelease.PathFor(root), "[selectors]\n" + body);
+        File.WriteAllText(StoreFile(root), "[selectors]\n" + body);
     }
 
     [Fact]
@@ -30,15 +33,15 @@ public sealed class SelectorReleaseTests : IDisposable
                      SelectorRelease.Release(root, ["example.a", "example.c"]));
         Assert.Equal(new Dictionary<string, int> { ["example.b"] = 3 }, SelectorRelease.Held(root).Selectors);
 
-        DateTime written = File.GetLastWriteTimeUtc(SelectorRelease.PathFor(root));
-        File.SetLastWriteTimeUtc(SelectorRelease.PathFor(root), written.AddHours(-1));
+        DateTime written = File.GetLastWriteTimeUtc(StoreFile(root));
+        File.SetLastWriteTimeUtc(StoreFile(root), written.AddHours(-1));
         Assert.False(Assert.Single(SelectorRelease.Release(root, ["example.c"])).Held);
-        Assert.Equal(written.AddHours(-1), File.GetLastWriteTimeUtc(SelectorRelease.PathFor(root)));
+        Assert.Equal(written.AddHours(-1), File.GetLastWriteTimeUtc(StoreFile(root)));
 
         // A root with no selectors gains no file.
         string empty = Path.Combine(_root, "empty");
         Assert.False(Assert.Single(SelectorRelease.Release(empty, ["example.a"])).Held);
-        Assert.False(File.Exists(SelectorRelease.PathFor(empty)));
+        Assert.False(File.Exists(StoreFile(empty)));
     }
 
     [Fact]

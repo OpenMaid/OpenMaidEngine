@@ -12,16 +12,17 @@ namespace Ome.Launcher.Core;
 /// the last was written.</summary>
 public sealed record SaveCounts(int Saves, DateTime? LastWrittenUtc);
 
-/// <summary>Where saves are copied from (spec §8.3, §8.4): a save folder, the <c>selectors.toml</c> that goes with it,
-/// the <c>SYS4REG.INI</c> that may go with it, and the profile root to hold the lock of while copying.</summary>
-public sealed record SaveSource(string SaveDirectory, string? Selectors, string? Sys4RegIni, string? ProfileRoot)
+/// <summary>Where saves are copied from (spec §8.3, §8.4): a save folder, the <c>mods/</c> folder whose number store
+/// (<see cref="NumberStore"/>, the <c>selectors.toml</c>) goes with it, the <c>SYS4REG.INI</c> that may go with it, and the
+/// profile root to hold the lock of while copying.</summary>
+public sealed record SaveSource(string SaveDirectory, string? NumberFolder, string? Sys4RegIni, string? ProfileRoot)
 {
     /// <summary>A profile of the same game: its save folder by the game's <c>SAVEPATH</c>, and its selectors.</summary>
     public static SaveSource FromProfile(string profileRoot, Sys4StartupSettings startup)
     {
         Sys4PersistencePaths paths = Sys4PersistencePaths.ResolveProfileOverride(startup, profileRoot);
         return new SaveSource(paths.SaveDirectory,
-                              SelectorRelease.PathFor(profileRoot),
+                              SelectorRelease.FolderFor(profileRoot),
                               paths.Sys4RegIniPath, Path.GetFullPath(profileRoot));
     }
 
@@ -109,15 +110,15 @@ public static partial class ProfileSaves
             throw new ArgumentException($"{source.SaveDirectory} is the profile's own save folder");
 
         // Everything that can refuse the copy is checked before the first write.
-        string selectorsPath = SelectorRelease.PathFor(root);
-        SelectorStore? merged = null;
-        if (source.Selectors is { } sourceSelectors && File.Exists(sourceSelectors))
+        string numberFolder = SelectorRelease.FolderFor(root);
+        NumberStore? merged = null;
+        if (source.NumberFolder is { } sourceNumbers && NumberStore.ExistsIn(sourceNumbers))
         {
             var clashes = new List<string>();
-            merged = SelectorStore.Merge(SelectorStore.Load(selectorsPath), SelectorStore.Load(sourceSelectors), clashes);
+            merged = NumberStore.Merge(NumberStore.Load(numberFolder), NumberStore.Load(sourceNumbers), clashes);
             if (merged == null)
                 throw new SaveCopyRefusedException(
-                    $"the saves are not copied: their {SelectorStore.FileName} and the profile's clash ("
+                    $"the saves are not copied: their {NumberStore.SelectorsFile} and the profile's clash ("
                     + string.Join("; ", clashes) + "), and a save made inside a mod's script needs its own selector",
                     clashes);
         }
@@ -140,7 +141,7 @@ public static partial class ProfileSaves
             foreach (FileInfo file in files)
                 Folders.CopyFile(file.FullName, Path.Combine(targetSaves, file.Name), overwrite: false);
         }
-        merged?.Save(selectorsPath);
+        merged?.Save(numberFolder);
         if (withSettings && source.Sys4RegIni is { } settings && File.Exists(settings))
             Folders.CopyFile(settings, Path.Combine(root, startup.SettingsFile), overwrite: true);
         return new SaveCopyResult(from.Keys.ToList(), replaced);

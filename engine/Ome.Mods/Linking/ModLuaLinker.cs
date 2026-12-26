@@ -1122,17 +1122,17 @@ public static class ModLuaLinker
         if (!vm)
             report.Add(ModReportClass.Error, mod.Id, null,
                        "lua.calls: maid.vm.call is raw access, so a mod that lists calls needs the vm capability");
-        // The mods' new scripts, by catalog name and by packed id: (selector << 24) | record.
+        // The mods' new scripts, by catalog name and by number.
         var modScripts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var modIds = new Dictionary<uint, string>();
         var ownNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (LinkedCatalog catalog in catalogs)
-            for (int record = 0; record < catalog.Records.Count; record++)
-                if (catalog.Records[record] is { IsScript: true, Stub: false } script)
+            foreach (LinkedRecord script in catalog.Records)
+                if (script is { IsScript: true, Stub: false })
                 {
                     string catalogName = TextCatalog.NormalizeScriptName(script.CatalogName);
                     modScripts[catalogName] = script.Bytes;
-                    modIds[(uint)(catalog.Selector << 24) | (uint)record] = catalogName;
+                    modIds[script.Number] = catalogName;
                     if (catalog.ModId == mod.Id) ownNames[TextCatalog.NormalizeScriptName(script.Name)] = catalogName;
                 }
         byte[]? Bytes(string script)

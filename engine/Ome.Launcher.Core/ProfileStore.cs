@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Ome.Engine.Frontend.Shell;
 using Ome.Mods.Launch;
+using Ome.Mods.Linking;
 
 namespace Ome.Launcher.Core;
 
@@ -169,7 +170,11 @@ public static class ProfileStore
             Path.Combine(from, ProfileFile.FileName),
         };
         leftOut.AddRange(NeverCopied.Select(folder => Path.Combine(from, folder)));
-        if (saves != null) leftOut.AddRange([saves, Path.Combine(from, "mods", "selectors.toml")]);
+        if (saves != null)
+        {
+            leftOut.Add(saves);
+            leftOut.AddRange(NumberStore.FileNames.Select(file => Path.Combine(SelectorRelease.FolderFor(from), file)));
+        }
 
         bool created = !Directory.Exists(root);
         try

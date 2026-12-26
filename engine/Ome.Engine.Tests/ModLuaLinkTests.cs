@@ -805,10 +805,9 @@ public sealed class ModLuaLinkTests : IDisposable
     {
         ModPackage lua = Mod("m", PointHook(), Hooks(Doubles));
         ModPackage plain = Mod("plain", lua: "api = 1");   // a [lua] table takes part in the Lua link
-        var none = new Dictionary<string, int>();
         ModLinkBase withRuntime = SyntheticBase(), other = SyntheticBase() with { Lua = new LazyModRuntime("other", () => null!) };
-        Assert.NotEqual(ModLinkCache.ComputeKey(withRuntime, [lua], none), ModLinkCache.ComputeKey(other, [lua], none));
-        Assert.Equal(ModLinkCache.ComputeKey(withRuntime, [], none), ModLinkCache.ComputeKey(other, [], none));
+        Assert.NotEqual(ModLinkCache.ComputeKey(withRuntime, [lua], ""), ModLinkCache.ComputeKey(other, [lua], ""));
+        Assert.Equal(ModLinkCache.ComputeKey(withRuntime, [], ""), ModLinkCache.ComputeKey(other, [], ""));
         Assert.True(ModLuaLinker.ShipsLua(plain));
     }
 
@@ -889,8 +888,7 @@ public sealed class ModLuaLinkTests : IDisposable
         ModLinkCache.Write(cache, "key", dev, result);
         Assert.True(ModLinkCache.TryOpen(cache, "key")!.LuaStack.Mods.Single(mod => mod.Id == "writer").LuaDev);
         IReadOnlyList<ModPackage> stack = [BaseMod(), ScannedWriter()];
-        Assert.NotEqual(ModLinkCache.ComputeKey(dev, stack, new Dictionary<string, int>()),
-                        ModLinkCache.ComputeKey(SyntheticBase(), stack, new Dictionary<string, int>()));
+        Assert.NotEqual(ModLinkCache.ComputeKey(dev, stack, ""), ModLinkCache.ComputeKey(SyntheticBase(), stack, ""));
 
         // A packed mod's list is enforced.
         string packed = Path.Combine(_root, "writer-packed.omp");

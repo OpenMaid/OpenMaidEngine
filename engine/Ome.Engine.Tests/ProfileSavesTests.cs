@@ -73,7 +73,7 @@ public sealed class ProfileSavesTests : IDisposable
         Package(mods, "example.delta", target: "extended");
         Write(Path.Combine(mods, "broken", "manifest.toml"), "omp = 1\nid = \n");
         Write(Path.Combine(mods, ModLaunch.LoadOrderFile), "# the bare engine's order\nexample.bravo\n-example.charlie\nexample.gone\n");
-        Write(Path.Combine(mods, SelectorStore.FileName), "[selectors]\n\"example.alpha\" = 1\n");
+        Write(Path.Combine(mods, NumberStore.SelectorsFile), "[selectors]\n\"example.alpha\" = 1\n");
         Write(Path.Combine(data.Root, "SAVE", "SAVE01.DAT"), "save one");
         Write(Path.Combine(data.Root, "SAVE", "SAVE01.mods.toml"), "stamp");
         Write(Path.Combine(data.Root, "SAVE", "SAVE.DAT"), "shared");
@@ -95,7 +95,7 @@ public sealed class ProfileSavesTests : IDisposable
         Assert.Equal("save one", File.ReadAllText(Path.Combine(root, "SAVE", "SAVE01.DAT")));
         Assert.True(File.Exists(Path.Combine(root, "SAVE", "SAVE01.mods.toml")));
         Assert.True(File.Exists(Path.Combine(root, "SAVE", "SAVE.DAT")));
-        Assert.Equal(1, SelectorStore.Load(Path.Combine(root, "mods", SelectorStore.FileName)).Selectors["example.alpha"]);
+        Assert.Equal(1, NumberStore.Load(Path.Combine(root, "mods")).Selectors["example.alpha"]);
         Assert.Contains("ScreenMode=1", File.ReadAllText(Path.Combine(root, "SYS4REG.INI")));
         // The shared OME.INI is copied as it is, keys the port does not know included.
         Assert.Equal(File.ReadAllText(data.SharedOmeIni), File.ReadAllText(Path.Combine(root, PortOptions.FileName)));
@@ -136,14 +136,14 @@ public sealed class ProfileSavesTests : IDisposable
         Write(Path.Combine(local, "Eushully", "Kamidori", "SAVE", "SAVE02.STH"), "thumbnail");
         Write(Path.Combine(local, "Eushully", "Kamidori", "SYS4REG.INI"), "[display]\nScreenMode=0\n");
         SaveSource native = SaveSource.Native(Startup, _install, local);
-        Assert.Null(native.Selectors);
+        Assert.Null(native.NumberFolder);
 
         string root = ProfileStore.Create(_home, LauncherSettings.Defaults, "from-native", Document(), fill: root =>
             ProfileSaves.CopyInLocked(root, Startup, native, withSettings: true, replace: false)).Profile.Root;
         Assert.Equal("native", File.ReadAllText(Path.Combine(root, "SAVE", "SAVE02.DAT")));
         Assert.True(File.Exists(Path.Combine(root, "SAVE", "SAVE02.STH")));
         Assert.Contains("ScreenMode=0", File.ReadAllText(Path.Combine(root, "SYS4REG.INI")));
-        Assert.False(File.Exists(Path.Combine(root, "mods", SelectorStore.FileName)));
+        Assert.False(File.Exists(Path.Combine(root, "mods", NumberStore.SelectorsFile)));
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class ProfileSavesTests : IDisposable
                                                     withSettings: false, replace: false);
         Assert.Equal(["SAVE01"], result.Copied);
         Assert.Equal(new Dictionary<string, int> { ["example.alpha"] = 1, ["example.bravo"] = 2, ["example.zulu"] = 3 },
-                     SelectorStore.Load(Path.Combine(agrees, "mods", SelectorStore.FileName)).Selectors);
+                     NumberStore.Load(Path.Combine(agrees, "mods")).Selectors);
 
         string twoNumbers = Profile("two-numbers", ("mods/selectors.toml", "[selectors]\n\"example.alpha\" = 5\n"));
         var refused = Assert.Throws<SaveCopyRefusedException>(() => ProfileSaves.CopyIn(
@@ -169,7 +169,7 @@ public sealed class ProfileSavesTests : IDisposable
             twoPackages, Startup, SaveSource.FromProfile(source, Startup), withSettings: false, replace: false));
         Assert.Contains("selector 2 is example.yankee's in one and example.bravo's in the other", refused.Message);
         Assert.Equal("[selectors]\n\"example.yankee\" = 2\n",
-                     File.ReadAllText(Path.Combine(twoPackages, "mods", SelectorStore.FileName)));
+                     File.ReadAllText(Path.Combine(twoPackages, "mods", NumberStore.SelectorsFile)));
     }
 
     [Fact]

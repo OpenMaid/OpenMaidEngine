@@ -455,7 +455,7 @@ public sealed record MountedModLayer(string Directory, ModLinkManifest Manifest,
 /// <summary>
 /// The link cache of spec §6.4, under <c>mods/.cache/</c> in the profile's data root. The key is a SHA-256 over the
 /// profile and the base fingerprints of every touched script, each mod's id, version and package hash in load order,
-/// the selector allocation, and the toolchain stamp. An entry also records every other base script its link read
+/// the new files' numbers, and the toolchain stamp. An entry also records every other base script its link read
 /// (<see cref="ModLinkManifest.ScriptsRead"/>), which a fan patch's loose files can change under the same catalog, and
 /// is a miss when the install's differ. It holds only derived files; a directory is written under a temporary name and
 /// renamed, so a failed write never leaves half a cache.
@@ -465,8 +465,10 @@ public static class ModLinkCache
     public const string FolderName = ".cache";
     private static readonly ModsJsonContext Json = new(new JsonSerializerOptions { WriteIndented = true });
 
-    public static string ComputeKey(ModLinkBase linkBase, IReadOnlyList<ModPackage> order,
-                                    IReadOnlyDictionary<string, int> selectors)
+    /// <param name="numbers">The numbers the link gives, or those the profile remembers, as text
+    /// (<see cref="NewFileNumbers.KeyText"/>, <see cref="NumberStore.KeyText"/>): a layer linked with other numbers must
+    /// not be mounted.</param>
+    public static string ComputeKey(ModLinkBase linkBase, IReadOnlyList<ModPackage> order, string numbers)
     {
         var text = new StringBuilder();
         // 2: an entry records the scripts its link read (plan §12.6), so an entry written before is not used.
@@ -483,9 +485,7 @@ public static class ModLinkCache
         }
         foreach (ModPackage mod in order)
             text.Append("mod ").Append(mod.Id).Append(' ').Append(mod.Manifest.Version).Append(' ').Append(mod.Hash).Append('\n');
-        foreach (var (id, selector) in selectors.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            text.Append("selector ").Append(id).Append(' ').Append(selector).Append('\n');
-        text.Append("toolchain\n").Append(linkBase.ToolchainStamp).Append('\n');
+        text.Append(numbers).Append("toolchain\n").Append(linkBase.ToolchainStamp).Append('\n');
         // Launcher spec §5.3: an entry is used only on the machine that wrote it.
         text.Append("machine ").Append(linkBase.MachineValue ?? "none").Append('\n');
         // The runtime that checks the Lua files, only for a stack with Lua: other keys stay as they were.
@@ -703,16 +703,14 @@ public static class ModLinkCache
                 }
                 languageAssets[name] = entries;
             }
-            foreach (LinkedCatalog catalog in result.Catalogs)
+            foreach (WrittenCatalogFile file in ModCatalogBuilder.Write(result.Catalogs, linkBase))
             {
-                var (aai, alf) = catalog.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
-                File.WriteAllBytes(Path.Combine(catalogs, catalog.CatalogFile), aai);
-                File.WriteAllBytes(Path.Combine(catalogs, catalog.ArchiveFile), alf);
-                string detail = $"selector {catalog.Selector}, {catalog.Records.Count} records";
-                files[catalog.CatalogFile] = new ModLayerSource("catalog", [catalog.ModId], detail);
-                files[catalog.ArchiveFile] = new ModLayerSource("catalog", [catalog.ModId], detail);
-                foreach (LinkedRecord record in catalog.Records) records[record.CatalogName] = catalog.ModId;
+                File.WriteAllBytes(Path.Combine(catalogs, file.Name), file.Bytes);
+                files[file.Name] = new ModLayerSource("catalog", [file.Catalog.ModId],
+                    $"selector {file.Catalog.Selector}, {file.Catalog.Records.Count} records");
             }
+            foreach (LinkedCatalog catalog in result.Catalogs)
+                foreach (LinkedRecord record in catalog.Records) records[record.CatalogName] = catalog.ModId;
             foreach (ModRuntimeMod mod in result.Lua.Stack.Mods)
             {
                 foreach (ModSource source in mod.Files)
@@ -743,7 +741,7 @@ public static class ModLinkCache
                 Profile = linkBase.Profile,
                 Order = result.Order.Select(mod => new ModStackEntry(mod.Id, mod.Manifest.Version.ToString(), mod.Hash,
                     mod.PresentationOnly)).ToList(),
-                Selectors = result.Catalogs.ToDictionary(catalog => catalog.ModId, catalog => catalog.Selector, StringComparer.Ordinal),
+                Selectors = result.Numbers.Selectors,
                 Files = files,
                 Records = records,
                 Languages = result.Text.Languages.Select(LinkedLanguageEntry.Of).ToList(),

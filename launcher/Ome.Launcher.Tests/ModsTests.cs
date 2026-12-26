@@ -380,7 +380,7 @@ public sealed class ModsTests : IDisposable
         string documented = _home.Package("kamidori", "test.doc");
         File.WriteAllText(Path.Combine(documented, "README.md"), "# Test\nA plain read me.\n");
         Directory.CreateDirectory(Path.Combine(_profile.Root, ModLaunch.ModsFolder));
-        File.WriteAllText(SelectorRelease.PathFor(_profile.Root),
+        File.WriteAllText(Path.Combine(SelectorRelease.FolderFor(_profile.Root), NumberStore.SelectorsFile),
                           "[selectors]\n\"test.doc\" = 2\n\"test.gone\" = 3\n");
         var (model, host) = await Open();
         using (model)

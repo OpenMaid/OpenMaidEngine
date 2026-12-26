@@ -23,8 +23,8 @@ public sealed record LinkedScript(string Name, byte[] Bytes, string? ReplacedBy,
 public sealed record LinkedAsset(string Name, string ModId, byte[] Bytes);
 
 /// <summary>The outcome of a link: the resolved order, the changed scripts, the mods' append catalogs, the asset
-/// overrides, the text (catalogs, fonts and languages), the selector allocation after the link, and the report. When
-/// the report stops the link, the content holds what linked cleanly but must not be mounted, and the allocation must
+/// overrides, the text (catalogs, fonts and languages), the numbers of the mods' new files, and the report. When
+/// the report stops the link, the content holds what linked cleanly but must not be mounted, and the numbers' store must
 /// not be saved.</summary>
 public sealed record ModLinkResult(
     IReadOnlyList<ModPackage> Order,
@@ -41,7 +41,7 @@ public sealed record ModLinkResult(
     public LinkedText Text { get; init; } = LinkedText.None;
     /// <summary>The Lua mods, their handlers and the hook plan (Lua scripting spec §6, §7).</summary>
     public LinkedLua Lua { get; init; } = LinkedLua.None;
-    public SelectorStore Selectors { get; init; } = new();
+    public NewFileNumbers Numbers { get; init; } = NewFileNumbers.None;
 }
 
 /// <summary>
@@ -51,17 +51,18 @@ public sealed record ModLinkResult(
 /// </summary>
 public static class ModLinker
 {
-    /// <param name="selectors">The kept allocation (<c>mods/selectors.toml</c>). It is not changed: the result carries
-    /// the allocation after the link, for the caller to save when the link succeeds. Null starts from none.</param>
+    /// <param name="kept">What the profile remembers of its mods' numbers. It is not changed: the result's
+    /// <see cref="ModLinkResult.Numbers"/> carry the store after the link, for the caller to save when the link succeeds.
+    /// Null starts from none.</param>
     /// <param name="skipFailedMods">Drop every mod a stopping line names and link the rest again (spec §7).</param>
     public static ModLinkResult Link(ModLinkBase linkBase, IReadOnlyList<ModPackage> mods, IReadOnlyList<string> userOrder,
-                                     SelectorStore? selectors = null, bool skipFailedMods = false)
+                                     NumberStore? kept = null, bool skipFailedMods = false)
     {
         var dropped = new List<string>();
         var remaining = mods.ToList();
         while (true)
         {
-            ModLinkResult result = LinkOnce(linkBase, remaining, userOrder, (selectors ?? new SelectorStore()).Clone());
+            ModLinkResult result = LinkOnce(linkBase, remaining, userOrder, kept ?? new NumberStore());
             if (!skipFailedMods || result.Succeeded || result.Report.FailedMods.Count == 0)
             {
                 result.Report.Dropped = dropped;
@@ -79,7 +80,7 @@ public static class ModLinker
     }
 
     private static ModLinkResult LinkOnce(ModLinkBase linkBase, IReadOnlyList<ModPackage> mods,
-                                          IReadOnlyList<string> userOrder, SelectorStore selectors)
+                                          IReadOnlyList<string> userOrder, NumberStore kept)
     {
         var report = new ModLinkReport { Toolchain = linkBase.ToolchainSummary };
         IReadOnlyList<ModPackage> order = StackResolver.Resolve(mods, linkBase, userOrder, report);
@@ -130,25 +131,11 @@ public static class ModLinker
                 }
                 replacements[script] = (mod, bytes);
             }
-        // Selectors and record layouts (spec §6.2), so every reference resolves before anything is compiled.
-        IReadOnlyDictionary<string, int> allocated = selectors.Allocate(
-            order.Where(mod => mod.Manifest.NeedsCatalog).Select(mod => mod.Id), linkBase.InstallSelectors, report);
-        var layouts = order.Where(mod => allocated.ContainsKey(mod.Id))
-            .ToDictionary(mod => mod.Id, ModCatalogBuilder.Layout, StringComparer.Ordinal);
-        uint ResolveResource(string reference)
-        {
-            int colon = reference.LastIndexOf(':');
-            string modId = colon < 0 ? "" : reference[..colon], name = reference[(colon + 1)..];
-            if (!layouts.TryGetValue(modId, out var layout))
-                throw new InvalidDataException($"'{reference}' names a mod that has no append catalog in this stack");
-            int record = layout.ToList().FindIndex(entry => entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (record < 0) throw new InvalidDataException($"'{reference}': {modId} has no script or asset {name}");
-            return (uint)(allocated[modId] << 24) | (uint)record;
-        }
+        // The new files' numbers (spec §6.2), so every reference resolves before anything is compiled.
+        NewFileNumbers numbers = NewFileNumbers.Allocate(order, kept, linkBase, report);
         var catalogs = new List<LinkedCatalog>();
-        foreach (ModPackage mod in order.Where(mod => allocated.ContainsKey(mod.Id)))
-            if (ModCatalogBuilder.Build(mod, allocated[mod.Id], ScopeOf(mod, byId), linkBase, ResolveResource, report)
-                is { } catalog)
+        foreach (ModPackage mod in order.Where(mod => numbers.Selectors.ContainsKey(mod.Id)))
+            if (ModCatalogBuilder.Build(mod, numbers, ScopeOf(mod, byId), linkBase, report) is { } catalog)
                 catalogs.Add(catalog);
 
         // Asset overrides: an unlisted assets/ file names a base asset; later mods win (spec §4.4).
@@ -217,7 +204,7 @@ public static class ModLinker
         foreach (var (script, list) in replacements.Where(pair => !uses.ContainsKey(pair.Key)))
             scripts[script] = new LinkedScript(script, list.Bytes, list.Mod.Id, []);
         foreach (var (script, list) in uses.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            if (ApplyAll(script, list, Chosen(script)!, linkBase, ResolveResource, report) is { } patched)
+            if (ApplyAll(script, list, Chosen(script)!, linkBase, numbers.Of, report) is { } patched)
             {
                 string? replacedBy = replacements.TryGetValue(script, out var winner) ? winner.Mod.Id : null;
                 scripts[script] = new LinkedScript(script, patched.Bytes, replacedBy,
@@ -228,12 +215,12 @@ public static class ModLinker
                 };
             }
         LinkedText text = ModTextLinker.Link(order, linkBase, scripts, report);
-        var languageAssets = ModLanguageAssetLinker.Link(order, linkBase, allocated, report);
+        var languageAssets = ModLanguageAssetLinker.Link(order, linkBase, numbers, report);
         LinkedLua lua = ModLuaLinker.Link(order, linkBase, scripts, report, catalogs);
         return new ModLinkResult(order, scripts, report)
         {
             Catalogs = catalogs, Assets = assets, LanguageAssets = languageAssets, Text = text, Lua = lua,
-            Selectors = selectors,
+            Numbers = numbers,
         };
     }
 

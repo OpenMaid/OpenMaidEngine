@@ -91,13 +91,13 @@ public sealed class ProfileModsTests : IDisposable
         Assert.False(second.Failed, second.Report.Render());
         Assert.Equal(["gamma", "alpha"], first.Stack.Select(mod => mod.Id));
         Assert.Equal(["beta"], second.Stack.Select(mod => mod.Id));
-        string oneSelectors = File.ReadAllText(Path.Combine(one, ModLaunch.ModsFolder, SelectorStore.FileName));
-        string twoSelectors = File.ReadAllText(Path.Combine(two, ModLaunch.ModsFolder, SelectorStore.FileName));
+        string oneSelectors = File.ReadAllText(Path.Combine(one, ModLaunch.ModsFolder, NumberStore.SelectorsFile));
+        string twoSelectors = File.ReadAllText(Path.Combine(two, ModLaunch.ModsFolder, NumberStore.SelectorsFile));
         Assert.Contains("\"gamma\"", oneSelectors);
         Assert.DoesNotContain("\"beta\"", oneSelectors);
         Assert.Contains("\"beta\"", twoSelectors);
         Assert.DoesNotContain("\"gamma\"", twoSelectors);
-        Assert.False(File.Exists(Path.Combine(Library, SelectorStore.FileName)), "the library holds no profile's state");
+        Assert.False(File.Exists(Path.Combine(Library, NumberStore.SelectorsFile)), "the library holds no profile's state");
         Assert.Contains(second.Report.Lines, line => line.Mods.SequenceEqual(["alpha"]) && line.Message == "disabled by profile.toml");
     }
 

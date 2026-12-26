@@ -183,7 +183,7 @@ if (command == "oms-append")
             var compiled = Ome.Script.Compile.OmsCompiler.Compile(unit, table.AbiId, table, null, appendIntrinsics,
                 name => appendModules.FirstOrDefault(module => module.Name == name), warnings, scope);
             compiled = compiled.ResolveResources(reference =>
-                (uint)(selector << 24) | (uint)recordNames.IndexOf(reference[(reference.IndexOf(':') + 1)..]));
+                Ome.Mods.Linking.NewFileNumbers.InAppend(selector, recordNames.IndexOf(reference[(reference.IndexOf(':') + 1)..])));
             foreach (var warning in warnings) Console.Error.WriteLine(warning);
             records.Add(new Sys4AppendCatalogWriter.File(unit.Name, Ome.Script.Ir.IrEncoder.Encode(compiled)));
         }
@@ -202,7 +202,7 @@ if (command == "oms-append")
     File.WriteAllBytes(Path.Combine(outputDirectory, $"APPEND{selector:00}.AAI"), catalogBytes);
     File.WriteAllBytes(Path.Combine(outputDirectory, archiveName), archiveBytes);
     for (int k = 0; k < records.Count; k++)
-        Console.WriteLine($"  0x{(selector << 24) | k:x8} {records[k].Name} ({records[k].Bytes.Length} bytes)");
+        Console.WriteLine($"  0x{Ome.Mods.Linking.NewFileNumbers.InAppend(selector, k):x8} {records[k].Name} ({records[k].Bytes.Length} bytes)");
     Console.WriteLine($"oms-append: selector {selector}, {records.Count} scripts -> {outputDirectory}");
     return 0;
 }

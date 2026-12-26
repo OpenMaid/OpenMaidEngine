@@ -133,7 +133,7 @@ internal static class OmsPatchCommand
                             string local = reference[(reference.IndexOf(':') + 1)..];
                             int record = names.FindIndex(name => string.Equals(name, local, StringComparison.OrdinalIgnoreCase));
                             return selector is int chosen && record >= 0 && reference.StartsWith(modId + ":")
-                                ? (uint)(chosen << 24) | (uint)record
+                                ? Ome.Mods.Linking.NewFileNumbers.InAppend(chosen, record)
                                 : throw new InvalidDataException(
                                     $"{entry.Origin}: '{reference}' needs --mod-id, --names and --selector to bind it");
                         })).ToList();

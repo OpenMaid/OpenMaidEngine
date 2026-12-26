@@ -23,7 +23,7 @@ public sealed record LinkedLanguageAssetLayer(string ModId, bool Plain, IReadOnl
 public static class ModLanguageAssetLinker
 {
     public static IReadOnlyDictionary<string, IReadOnlyList<LinkedLanguageAssetLayer>> Link(
-        IReadOnlyList<ModPackage> order, ModLinkBase linkBase, IReadOnlyDictionary<string, int> selectors,
+        IReadOnlyList<ModPackage> order, ModLinkBase linkBase, NewFileNumbers numbers,
         ModLinkReport report)
     {
         var result = new Dictionary<string, IReadOnlyList<LinkedLanguageAssetLayer>>(StringComparer.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public static class ModLanguageAssetLinker
                     undefined.Add(file.Language);
                     continue;
                 }
-                string? name = EntryName(mod, file, linkBase, selectors, report, out bool own, out bool standsForImage);
+                string? name = EntryName(mod, file, linkBase, numbers, report, out bool own, out bool standsForImage);
                 if (name == null) continue;
                 byte[] bytes;
                 try
@@ -103,7 +103,7 @@ public static class ModLanguageAssetLinker
     /// base asset; null, with the reason reported, when it names neither or a script.
     /// <paramref name="standsForImage"/> is whether the file is a PNG standing for an AGF.</summary>
     private static string? EntryName(ModPackage mod, ModLanguageAssetFile file, ModLinkBase linkBase,
-                                     IReadOnlyDictionary<string, int> selectors, ModLinkReport report, out bool own,
+                                     NewFileNumbers numbers, ModLinkReport report, out bool own,
                                      out bool standsForImage)
     {
         own = false;
@@ -133,7 +133,8 @@ public static class ModLanguageAssetLinker
         {
             own = true;
             // Without a selector the allocation has already stopped the link.
-            return selectors.TryGetValue(mod.Id, out int selector) ? ModCatalogBuilder.CatalogName(selector, listed, false) : null;
+            return numbers.Selectors.TryGetValue(mod.Id, out int selector)
+                ? ModCatalogBuilder.CatalogName(selector, listed, false) : null;
         }
         if (linkBase.HasAsset(target)) return target;
         report.Add(ModReportClass.Error, mod.Id, file.Name,

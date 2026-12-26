@@ -535,7 +535,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │                                       check of a text's tables and keys before Tomlyn reads it (TomlStructure,
     │                                       TomlDocument), and the linker:
     │                                       stack resolution and load order, replacements, plan composition, the
-    │                                       spec §7 report, selector allocation, per-mod append catalogs, asset
+    │                                       spec §7 report, the numbers of the mods' new files (NewFileNumbers)
+    │                                       and what a profile remembers of them (NumberStore, selectors.toml),
+    │                                       per-mod append catalogs, asset
     │                                       overrides, the stack's text, fonts, languages and language assets, the
     │                                       Lua link (each mod's checked sources, handlers, events and the hook
     │                                       plan, ModLuaLinker), offset

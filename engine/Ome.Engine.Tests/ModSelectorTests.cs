@@ -64,35 +64,35 @@ public sealed class ModSelectorTests : IDisposable
     [Fact]
     public void TheStoreGivesTheLowestFreeSelectorAboveTheInstallsAndRoundTrips()
     {
-        var store = new SelectorStore();
+        var store = new NumberStore();
         var report = new ModLinkReport();
-        var first = store.Allocate(["b.mod", "a.mod"], new HashSet<int> { 1, 3 }, report);
+        var first = store.AllocateSelectors(["b.mod", "a.mod"], new HashSet<int> { 1, 3 }, report);
 
         Assert.False(report.Stops);
         Assert.Equal(2, first["b.mod"]);
         Assert.Equal(4, first["a.mod"]);
-        SelectorStore reread = SelectorStore.Parse(store.ToToml());
+        NumberStore reread = NumberStore.ParseSelectors(store.SelectorsToml());
         Assert.Equal(store.Selectors, reread.Selectors);
-        Assert.True(reread.Forget("b.mod"));
-        Assert.Equal(2, reread.Allocate(["c.mod"], new HashSet<int> { 1, 3 }, report)["c.mod"]);
+        Assert.True(reread.Release("b.mod"));
+        Assert.Equal(2, reread.AllocateSelectors(["c.mod"], new HashSet<int> { 1, 3 }, report)["c.mod"]);
     }
 
     [Fact]
     public void ExhaustionAndAnInstallCollisionAreErrorsThatNameTheAllocations()
     {
-        var store = new SelectorStore();
+        var store = new NumberStore();
         var report = new ModLinkReport();
-        store.Allocate(Enumerable.Range(0, 126).Select(k => $"m{k:000}"), new HashSet<int> { 1 }, report);
+        store.AllocateSelectors(Enumerable.Range(0, 126).Select(k => $"m{k:000}"), new HashSet<int> { 1 }, report);
         Assert.False(report.Stops);
 
-        store.Allocate(["late"], new HashSet<int> { 1 }, report);
+        store.AllocateSelectors(["late"], new HashSet<int> { 1 }, report);
         ModReportLine exhausted = Assert.Single(report.Lines);
         Assert.Contains("no append-catalog selector is free", exhausted.Message);
         Assert.Contains("m000=2", exhausted.Message);
         Assert.Contains("--forget-mod", exhausted.Message);
 
         var collision = new ModLinkReport();
-        store.Allocate(["m000"], new HashSet<int> { 1, 2 }, collision);
+        store.AllocateSelectors(["m000"], new HashSet<int> { 1, 2 }, collision);
         Assert.Contains("now used by the install's own catalog APPEND02.AAI", Assert.Single(collision.Lines).Message);
     }
 
@@ -101,7 +101,88 @@ public sealed class ModSelectorTests : IDisposable
     [InlineData("[selectors]\n\"a\" = 2\n\"b\" = 2\n", "allocated to both a and b")]
     [InlineData("other = 1\n", "only a [selectors] table")]
     public void AMalformedStoreIsRejected(string text, string reason)
-        => Assert.Contains(reason, Assert.Throws<InvalidDataException>(() => SelectorStore.Parse(text)).Message);
+        => Assert.Contains(reason, Assert.Throws<InvalidDataException>(() => NumberStore.ParseSelectors(text)).Message);
+
+    [Fact]
+    public void TheStoreIsKeptInTheModsFolder()
+    {
+        string mods = Path.Combine(_root, "mods");
+        Assert.False(NumberStore.ExistsIn(mods));
+        Assert.Empty(NumberStore.Load(mods).Selectors);
+
+        var store = new NumberStore();
+        store.AllocateSelectors(["b.mod", "a.mod"], new HashSet<int>(), new ModLinkReport());
+        store.Save(mods);
+
+        Assert.True(NumberStore.ExistsIn(mods));
+        Assert.Equal(NumberStore.FileNames.Order(), Directory.GetFiles(mods).Select(path => Path.GetFileName(path)).Order());
+        Assert.Equal(store.Selectors, NumberStore.Load(mods).Selectors);
+        Assert.Equal("selector a.mod 2\nselector b.mod 1\n", NumberStore.Load(mods).KeyText);
+    }
+
+    // ------------------------------------------------------------------------------------------- the numbers of a link
+
+    [Fact]
+    public void ALinksNumbersAreItsCatalogsRecordsAndTheKeptStoreStaysAsItWas()
+    {
+        var (library, app) = CrossModStack();
+        ModPackage art = Mod("example.art", "[assets]\nnames = [\"NEW.AGF\", \"MORE.AGF\"]\n", new Dictionary<string, string>
+        {
+            ["assets/NEW.AGF"] = "new",
+            ["assets/MORE.AGF"] = "more",
+        });
+        ModPackage plain = Mod("example.plain", "", new Dictionary<string, string>());
+        var kept = new NumberStore();
+        var report = new ModLinkReport();
+        NewFileNumbers numbers = NewFileNumbers.Allocate([library, plain, art, app], kept, SyntheticBase(), report);
+
+        Assert.Empty(report.Lines);
+        Assert.Equal([("example.lib", 2), ("example.art", 3), ("example.app", 4)],
+                     numbers.Selectors.Select(pair => (pair.Key, pair.Value)));   // in load order, without example.plain
+        Assert.Equal(0x02000001u, numbers.Of("example.lib:hello"));
+        Assert.Equal(0x03000002u, numbers.Of("example.art:MORE.AGF"));            // record 0 is the stub
+        Assert.Equal([true, false, false], numbers.FilesOf("example.art").Select(file => file.Stub));
+        Assert.Equal("selector example.app 4\nselector example.art 3\nselector example.lib 2\n", numbers.KeyText);
+        Assert.Empty(kept.Selectors);
+        Assert.Equal(numbers.Selectors.OrderBy(pair => pair.Key), numbers.Store.Selectors);
+
+        ModLinkResult result = ModLinker.Link(SyntheticBase(), [library, plain, art, app],
+                                              ["example.lib", "example.plain", "example.art", "example.app"], kept);
+        Assert.True(result.Succeeded, result.Report.Render());
+        Assert.Equal(numbers.KeyText, result.Numbers.KeyText);
+        foreach (LinkedCatalog catalog in result.Catalogs)
+            Assert.Equal(numbers.FilesOf(catalog.ModId),
+                         catalog.Records.Select(record => new NewFile(record.Name, record.IsScript, record.Stub, record.Number)));
+    }
+
+    [Fact]
+    public void AReferenceTheStackHasNoFileForIsRefusedByName()
+    {
+        NewFileNumbers numbers = NewFileNumbers.Allocate([ScriptMod("example.x")], new NumberStore(), SyntheticBase(),
+                                                         new ModLinkReport());
+
+        Assert.Equal("'example.y:AUTO' names a mod that has no append catalog in this stack",
+                     Assert.Throws<InvalidDataException>(() => numbers.Of("example.y:AUTO")).Message);
+        Assert.Equal("'example.x:GONE': example.x has no script or asset GONE",
+                     Assert.Throws<InvalidDataException>(() => numbers.Of("example.x:GONE")).Message);
+    }
+
+    [Fact]
+    public void ALayerLinkedWithOtherNumbersIsNotMounted()
+    {
+        ModPackage x = ScriptMod("example.x"), y = ScriptMod("example.y");
+        string mods = Path.Combine(_root, "mods");
+        ModStackResult first = ModStack.Prepare(SyntheticBase(), [x, y], ["example.x", "example.y"], mods);
+        Assert.Equal(2, first.Layer!.Manifest.Selectors["example.x"]);
+
+        // The same stack over a store that says otherwise, as one copied from another profile may.
+        NumberStore.ParseSelectors("[selectors]\n\"example.x\" = 3\n\"example.y\" = 2\n").Save(mods);
+        ModStackResult second = ModStack.Prepare(SyntheticBase(), [x, y], ["example.x", "example.y"], mods);
+
+        Assert.False(second.FromCache);
+        Assert.NotEqual(first.Layer.Key, second.Layer!.Key);
+        Assert.Equal(3, second.Layer.Manifest.Selectors["example.x"]);
+    }
 
     // ------------------------------------------------------------------------------------------- gate 3
 
@@ -110,29 +191,29 @@ public sealed class ModSelectorTests : IDisposable
     {
         ModLinkBase linkBase = SyntheticBase();
         ModPackage x = ScriptMod("example.x"), y = ScriptMod("example.y");
-        var store = new SelectorStore();
+        var store = new NumberStore();
 
         ModLinkResult first = ModLinker.Link(linkBase, [x, y], ["example.y", "example.x"], store);
         Assert.True(first.Succeeded, first.Report.Render());
         Assert.Equal(2, Selector(first, "example.y"));
         Assert.Equal(3, Selector(first, "example.x"));
         Assert.Empty(store.Selectors);  // the caller saves the allocation; the link does not change its input
-        store = first.Selectors;
+        store = first.Numbers.Store;
 
         ModLinkResult reordered = ModLinker.Link(linkBase, [x, y], ["example.x", "example.y"], store);
         Assert.Equal(["example.x", "example.y"], reordered.Report.Order);
         Assert.Equal(2, Selector(reordered, "example.y"));
         Assert.Equal(3, Selector(reordered, "example.x"));
 
-        ModLinkResult removed = ModLinker.Link(linkBase, [x], [], reordered.Selectors);
+        ModLinkResult removed = ModLinker.Link(linkBase, [x], [], reordered.Numbers.Store);
         Assert.Equal(3, Selector(removed, "example.x"));
-        Assert.Equal(2, removed.Selectors.Selectors["example.y"]);  // kept for the removed mod
+        Assert.Equal(2, removed.Numbers.Store.Selectors["example.y"]);  // kept for the removed mod
 
         ModPackage z = ScriptMod("example.z");
-        ModLinkResult added = ModLinker.Link(linkBase, [z, x], [], removed.Selectors);
+        ModLinkResult added = ModLinker.Link(linkBase, [z, x], [], removed.Numbers.Store);
         Assert.Equal(4, Selector(added, "example.z"));  // 2 still belongs to example.y
 
-        ModLinkResult readded = ModLinker.Link(linkBase, [y, z, x], [], added.Selectors);
+        ModLinkResult readded = ModLinker.Link(linkBase, [y, z, x], [], added.Numbers.Store);
         Assert.Equal(2, Selector(readded, "example.y"));
         Assert.Equal(3, Selector(readded, "example.x"));
         Assert.Equal(4, Selector(readded, "example.z"));
@@ -167,8 +248,8 @@ public sealed class ModSelectorTests : IDisposable
         Assert.Equal(2, lib.Selector);
         Assert.Equal(["$2$AUTO.BIN", "$2$HELLO.BIN"], lib.Records.Select(record => record.CatalogName));
         Assert.Equal("$3$MAIN.BIN", Assert.Single(main.Records).CatalogName);
-        Script parsed = Sys4Loader.Parse(main.Records[0].Bytes, Table, "$3$MAIN.BIN", main.PackedId(0));
-        Assert.Contains(parsed.Instructions, instruction => instruction.Args.Any(operand => operand.Value == lib.PackedId(1)));
+        Script parsed = Sys4Loader.Parse(main.Records[0].Bytes, Table, "$3$MAIN.BIN", main.Records[0].Number);
+        Assert.Contains(parsed.Instructions, instruction => instruction.Args.Any(operand => operand.Value == lib.Records[1].Number));
     }
 
     [Fact]
@@ -245,7 +326,7 @@ public sealed class ModSelectorTests : IDisposable
         ModStackResult first = ModStack.Prepare(linkBase, [app, library], [], mods);
         Assert.True(first.Succeeded, first.Report.Render());
         Assert.False(first.FromCache);
-        Assert.Contains("\"example.lib\" = 2", File.ReadAllText(Path.Combine(mods, SelectorStore.FileName)));
+        Assert.Contains("\"example.lib\" = 2", File.ReadAllText(Path.Combine(mods, NumberStore.SelectorsFile)));
         Assert.True(File.Exists(Path.Combine(first.Layer!.CatalogDirectory, "APPEND02.AAI")));
         Assert.Equal("record of example.app's append catalog", first.Layer.Explain("$3$MAIN.BIN"));
         Assert.Empty(Directory.EnumerateDirectories(Path.Combine(mods, ModLinkCache.FolderName), "*.tmp-*"));
@@ -264,7 +345,7 @@ public sealed class ModSelectorTests : IDisposable
         string fresh = Path.Combine(_root, "mods-fail");
         ModStackResult failed = ModStack.Prepare(linkBase, [broken], [], fresh);
         Assert.False(failed.Succeeded);
-        Assert.False(File.Exists(Path.Combine(fresh, SelectorStore.FileName)));
+        Assert.False(File.Exists(Path.Combine(fresh, NumberStore.SelectorsFile)));
         Assert.False(Directory.Exists(Path.Combine(fresh, ModLinkCache.FolderName))
                      && Directory.EnumerateFileSystemEntries(Path.Combine(fresh, ModLinkCache.FolderName)).Any());
     }

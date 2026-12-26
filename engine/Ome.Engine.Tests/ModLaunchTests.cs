@@ -107,9 +107,9 @@ public sealed class ModLaunchTests : IDisposable
         // Removing a package keeps its selector until --forget-mod.
         Directory.Delete(Path.Combine(mods, "first.mod"), recursive: true);
         ModLaunch.Run(SyntheticBase(), profile, diagnostics, options);
-        Assert.Contains("\"first.mod\" = 2", File.ReadAllText(Path.Combine(mods, SelectorStore.FileName)));
+        Assert.Contains("\"first.mod\" = 2", File.ReadAllText(Path.Combine(mods, NumberStore.SelectorsFile)));
         ModLaunchResult forgotten = ModLaunch.Run(SyntheticBase(), profile, diagnostics, options with { ForgetMods = ["first.mod"] });
-        Assert.DoesNotContain("first.mod", File.ReadAllText(Path.Combine(mods, SelectorStore.FileName)));
+        Assert.DoesNotContain("first.mod", File.ReadAllText(Path.Combine(mods, NumberStore.SelectorsFile)));
         Assert.Contains(forgotten.Report.Lines, line => line.Message.Contains("released its selector"));
 
         Assert.Null(ModLaunch.Run(SyntheticBase(), profile, diagnostics, options with { NoMods = true }).Layer);

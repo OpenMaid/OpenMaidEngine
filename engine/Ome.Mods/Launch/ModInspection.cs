@@ -56,9 +56,8 @@ public sealed class ModInspection : IDisposable
                                                     linkBase.Profile, linkBase.ProfileMode);
         if (discovery.FailedToOpen && !skipFailed)
             return new ModInspection(report, null, discovery.UserOrder, discovery.Packages);
-        SelectorStore selectors = profileRoot == null ? new SelectorStore()
-            : SelectorStore.Load(Path.Combine(modsDirectory, SelectorStore.FileName));
-        ModLinkResult link = ModLinker.Link(linkBase, discovery.Packages, discovery.UserOrder, selectors, skipFailed);
+        NumberStore kept = profileRoot == null ? new NumberStore() : NumberStore.Load(modsDirectory);
+        ModLinkResult link = ModLinker.Link(linkBase, discovery.Packages, discovery.UserOrder, kept, skipFailed);
         return new ModInspection(report, link, discovery.UserOrder, discovery.Packages);
     }
 

@@ -17,28 +17,26 @@ public sealed record ReleasedSelector(string Id, int? Selector)
 /// </summary>
 public static class SelectorRelease
 {
-    /// <summary>A data root's <c>mods/selectors.toml</c>, which stays there when a profile file names the packages'
-    /// folders (launcher spec §5.3).</summary>
-    public static string PathFor(string profileRoot)
-        => Path.Combine(profileRoot, ModLaunch.ModsFolder, SelectorStore.FileName);
+    /// <summary>The folder of a data root's number store, its <c>mods/</c>: the store stays there when a profile file names
+    /// the packages' folders (launcher spec §5.3).</summary>
+    public static string FolderFor(string profileRoot) => Path.Combine(profileRoot, ModLaunch.ModsFolder);
 
-    /// <summary>The selectors the data root holds.</summary>
-    public static SelectorStore Held(string profileRoot) => SelectorStore.Load(PathFor(profileRoot));
+    /// <summary>What the data root remembers of its mods' numbers.</summary>
+    public static NumberStore Held(string profileRoot) => NumberStore.Load(FolderFor(profileRoot));
 
-    /// <summary>Releases each id's selector and says, per id, which it held. Writes the file only when one was
+    /// <summary>Releases each id's selector and says, per id, which it held. Writes the store only when one was
     /// released.</summary>
     public static IReadOnlyList<ReleasedSelector> Release(string profileRoot, IReadOnlyList<string> ids)
     {
-        string path = PathFor(profileRoot);
-        SelectorStore store = SelectorStore.Load(path);
+        NumberStore store = Held(profileRoot);
         var released = new List<ReleasedSelector>();
         foreach (string id in ids)
         {
             int? selector = store.TryGet(id, out int value) ? value : null;
-            if (selector != null) store.Forget(id);
+            if (selector != null) store.Release(id);
             released.Add(new ReleasedSelector(id, selector));
         }
-        if (released.Any(entry => entry.Held)) store.Save(path);
+        if (released.Any(entry => entry.Held)) store.Save(FolderFor(profileRoot));
         return released;
     }
 }
