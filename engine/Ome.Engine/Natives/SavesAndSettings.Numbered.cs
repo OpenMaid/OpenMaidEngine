@@ -114,7 +114,8 @@ public sealed partial class SavesAndSettings
             NativeNumberedSaveFile? file = _store.LoadNumberedFile(slot);
             if (file == null) return NumberedLoad.Missing;
             NativeNumberedSaveState state = NativeNumberedSaveCodec.Decode(
-                file.Document.Payload, _store.Identity.NumberedGfxRecordSize, _store.Identity.NumberedSoundEffects);
+                file.Document.Payload, _store.Identity.NumberedGfxRecordSize, _store.Identity.NumberedSoundEffects,
+                _store.Identity.SaveVersion1);
             GfxPersistenceSnapshot gfxSnapshot = NativeGfxPersistenceCodec.Decode(state);
             NativeTextHistoryCodec.Decoded? history = restoreHistory && file.HistoryTail.Length != 0
                 ? NativeTextHistoryCodec.Decode(file.HistoryTail)

@@ -97,7 +97,7 @@ public sealed partial class Graphics
             return whole ? intervalMs : intervalMs / 16;
         }
         transition.Step = whole && !transition.Shakes ? LevelStep : 1;
-        if (!transition.Shakes) CreatePictureSurface(ScratchSurface, width, height);
+        if (!transition.Shakes) CreateOwnPictureSurface(ScratchSurface, width, height);
         transition.Level = transition.Shakes ? count
             : transition.Rises ? FineTransitions ? 1 : LevelStep
             : PictureSurfaceOps.FullLevel - (FineTransitions ? 1 : LevelStep);

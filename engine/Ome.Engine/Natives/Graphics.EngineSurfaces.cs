@@ -39,10 +39,10 @@ public sealed partial class Graphics
            && (slot is CompositeSurface or SecondCompositeSurface || slot == FrameSurface && GuardsFrameSurface);
 
     // Start-up's composite surfaces: render targets of kind 1 at pixel shader level 2 and of kind 2 below it. A native
-    // with no screen (Graphics.Headless) makes none.
+    // with no screen (Graphics.Headless) makes none, and neither does a build whose screen is a surface.
     private void CreateCompositeSurfaces()
     {
-        if (_screenWidth <= 0 || _screenHeight <= 0) return;
+        if (ScreenIsSurface || _screenWidth <= 0 || _screenHeight <= 0) return;
         long kind = PixelShaderLevel >= 2 ? 1 : 2;
         CreateSurface(CompositeSurface, _screenWidth, _screenHeight, kind);
         CreateSurface(SecondCompositeSurface, _screenWidth, _screenHeight, kind);

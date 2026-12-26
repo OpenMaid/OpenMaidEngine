@@ -68,6 +68,8 @@ public static class NativeSaveDiff
     // The 20-byte surface record (docs/sys4-format-notes.md, "Surface-record bookkeeping").
     private static readonly string[] SurfaceFields = ["id", "key", "reload", "lifecycle", "created"];
     private const int SurfaceRecordSize = 20;
+    // The 12-byte picture record of the builds before retained graphics, which SYS4's saves still hold.
+    private static readonly string[] PictureFields = ["id", "reload", "written"];
     private const int ResourceRecordSize = 12;
 
     /// <param name="unwritten">Sections of a numbered save to leave out of the comparison
@@ -87,8 +89,8 @@ public static class NativeSaveDiff
         try
         {
             if (soundEffects == 0) throw new InvalidDataException("the build's saves hold no scene");
-            left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects);
-            right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects);
+            left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects, saveLayout: a.Metadata.SaveVersion1);
+            right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects, saveLayout: b.Metadata.SaveVersion1);
         }
         catch (InvalidDataException exception)
         {
@@ -152,7 +154,7 @@ public static class NativeSaveDiff
         Add(d, Header, 0, "bgm", Value(a.BgmTrackId), Value(b.BgmTrackId));
         Add(d, Header, 0, "gfx-record-size", Hex(a.GraphicsRecordSize), Hex(b.GraphicsRecordSize));
         CompareInts(SoundEffects, a.SoundEffectResourceIds, b.SoundEffectResourceIds, d);
-        CompareRecords(ResourceRecords, a.ResourceRecords, b.ResourceRecords, ResourceRecordSize, null, d);
+        CompareRecords(ResourceRecords, a.ResourceRecords, b.ResourceRecords, ResourceRecordSize, PictureFields, d);
         CompareRecords(SurfaceRecords, a.SurfaceRecords, b.SurfaceRecords, SurfaceRecordSize, SurfaceFields, d);
         CompareFrames(a.Frames, b.Frames, d);
         CompareInts(IntegerGlobals, a.IntegerGlobals, b.IntegerGlobals, d);

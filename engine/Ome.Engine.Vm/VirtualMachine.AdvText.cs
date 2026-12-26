@@ -226,7 +226,7 @@ public sealed partial class VirtualMachine
         if (_rules.Gfx.Pictures != null)
         {
             // 3.37C's (0x43c730) gives the surface the default key colour again.
-            _graphics.CreatePictureSurface(layout.Slot + 0x14, layout.Width, layout.Height);
+            _graphics.CreateOwnPictureSurface(layout.Slot + 0x14, layout.Width, layout.Height);
             _graphics.SetPictureKey(layout.Slot + 0x14, PictureSurfaceOps.DefaultKey);
         }
         else _graphics.CreateSurface(layout.Slot + 0x14, layout.Width, layout.Height);
@@ -747,10 +747,13 @@ public sealed partial class VirtualMachine
         int destination = unchecked((int)Read(a[2])), y = unchecked((int)Read(a[4])), flags = unchecked((int)Read(a[6]));
         foreach ((int sourceX, int drawX) in GfxState.DecimalGlyphCells(
                      style, unchecked((int)Read(a[1])), unchecked((int)Read(a[3])), unchecked((int)Read(a[5])), flags))
+        {
+            Gfx.MarkSurfaceContentWritten(destination);
             if (_graphics.CopyPictureRect(new PictureCopy(
                     style.SurfaceSlot, destination, sourceX, style.AtlasY, style.DigitWidth, style.DigitHeight, drawX, y,
                     style.DigitWidth, style.DigitHeight, Opaque: (flags & 0x10000) != 0)) is { } trace)
                 ReportPictureTrace(ins, trace);
+        }
         return StepResult.Next;
     }
 

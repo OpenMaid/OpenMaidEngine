@@ -6,8 +6,8 @@ namespace Ome.Engine.Persistence;
 /// <summary>
 /// The save facts that belong to an engine build rather than to a game (docs/superpowers/specs/2026-11-12-engine-layering-design.md
 /// §7.5). The builds are declared in <c>Ome.Engine.Vm/EngineBuilds.cs</c>; a profile keeps the game's facts (magic,
-/// game id, SYS4INI SAVEVERSION, bank dimensions). A build whose saves hold a scene states the layout of its records;
-/// one whose saves hold the six banks and nothing else is <see cref="BanksOnly"/>.
+/// game id, SYS4INI SAVEVERSION, bank dimensions). A build whose saves hold a scene states the layout of its records, or
+/// is a <see cref="PictureScene"/>; one whose saves hold the six banks and nothing else is <see cref="BanksOnly"/>.
 /// </summary>
 public sealed record SaveRules
 {
@@ -60,18 +60,30 @@ public sealed record SaveRules
     public static SaveRules BanksOnly(string versionStamp)
         => new(versionStamp, holdsScene: false) { FloatSectionsFromMinor = 0, ThumbnailBitsPerPixel = 24 };
 
+    /// <summary>
+    /// The rules of a build whose scene is its picture surfaces (<c>GfxRules.Pictures</c>; AGE 3.37C): a numbered save holds
+    /// the script frames, the sound effects and which picture each surface had, and no retained graphics
+    /// (<see cref="NativeNumberedSaveCodec.PictureLayout"/>, the games' SAVEVERSION 200). Its writer and its reader step over
+    /// the floats and the pointers other than the integers'.
+    /// </summary>
+    public static SaveRules PictureScene(string versionStamp)
+        => new(versionStamp, holdsScene: true)
+        {
+            NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount, ThumbnailBitsPerPixel = 24,
+        };
+
     public string VersionStamp { get; }
 
     /// <summary>Whether a save holds the scene it was made in beside the banks. Without it
-    /// <see cref="NumberedGfxRecordSize"/> and <see cref="NumberedSoundEffects"/> are 0, which no save layout with a
-    /// scene has.</summary>
+    /// <see cref="NumberedGfxRecordSize"/> and <see cref="NumberedSoundEffects"/> are 0.</summary>
     public bool HoldsScene { get; }
 
+    /// <summary>The size of a retained object's record, 0 for a build whose saves hold none.</summary>
     public int NumberedGfxRecordSize { get; }
 
     public int? FloatSectionsFromMinor { get; private init; }
 
-    public int NumberedSoundEffects { get; }
+    public int NumberedSoundEffects { get; private init; }
 
     /// <summary>The bits a pixel of a save's thumbnail and of the screenshot has. A banks-only build has no thumbnail,
     /// and this is its screenshot's.</summary>

@@ -25,6 +25,16 @@ public sealed partial class VirtualMachine
         return values;
     }
 
+    // An op that draws into the surface its operand <destination> names. 3.37C marks that surface as drawn into, which a
+    // save keeps, before it looks at anything else (0x451400 to 0x451a80, the drawing object's own methods); what the
+    // engine draws for itself goes past those.
+    private StepResult PictureDraw(Instruction ins, int pc, int destination, Func<int[], string?> draw)
+        => PictureOp(ins, pc, a =>
+        {
+            Gfx.MarkSurfaceContentWritten(a[destination]);
+            return draw(a);
+        });
+
     private void ReportPictureTrace(Instruction ins, string trace)
         => _waits.ReportWarning($"{At(ins)}: skipped, as AGE skips it with the trace 「{trace}」");
 
@@ -40,7 +50,7 @@ public sealed partial class VirtualMachine
 
     // 0xb (source)(destination)(srcX)(srcY)(w)(h)(dstX)(dstY)(dstW)(dstH)(opaque)
     private StepResult OpStretchSurfaceRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.StretchPictureRect(
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.StretchPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] != 0), clipped: true));
 
     // 0xc: the back surface to the screen
@@ -53,7 +63,7 @@ public sealed partial class VirtualMachine
 
     // 0xe: op 0xb's operands and (mirror), 0 for none, 1 for left to right, anything else for top to bottom
     private StepResult OpStretchSurfaceRectMirrored(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.StretchPictureRect(
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.StretchPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] != 0,
                             a[11] switch
                             {
@@ -72,7 +82,7 @@ public sealed partial class VirtualMachine
 
     // 0x11 (source)(destination)(srcX)(srcY)(w)(h)(dstX)(dstY)(opaque)
     private StepResult OpCopyPictureRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.CopyPictureRect(
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.CopyPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[4], a[5], a[8] != 0)));
 
     // 0x12 (surface): native moves the surface to video memory, which shows in nothing
@@ -111,34 +121,34 @@ public sealed partial class VirtualMachine
 
     // 0x1e (source)(destination)(x)(y)(w)(h)(level)(colour)
     private StepResult OpBlendColorRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.BlendPictureColour(a[0], a[1], a[2], a[3], a[4], a[5],
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.BlendPictureColour(a[0], a[1], a[2], a[3], a[4], a[5],
                                                                 BlendLevel(a[6]), a[7]));
 
     // 0x1f (first)(second)(destination)(firstX)(firstY)(w)(h)(dstX)(dstY)(dstW)(dstH)(level)
     private StepResult OpBlendTwoSurfaces(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.BlendPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
+        => PictureDraw(ins, pc, destination: 2, a => _graphics.BlendPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
                                                            a[10], BlendLevel(a[11])));
 
     // 0x34, op 0x1f's operands: the first is added to the second
     private StepResult OpAddSurfaces(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.AddPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10],
+        => PictureDraw(ins, pc, destination: 2, a => _graphics.AddPictures(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10],
                                                          BlendLevel(a[11])));
 
     // 0x33 (source)(destination)(x)(y)(w)(h): in grey
     private StepResult OpGraySurfaceRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.GreyPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.GreyPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
 
     // 0x20 (surface)(x)(y)(w)(h)(colour)
     private StepResult OpFillPictureRect(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.FillPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
+        => PictureDraw(ins, pc, destination: 0, a => _graphics.FillPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
 
     // 0x32 and 0x35 where the screen is a surface: a copy whose pixels are averages, and one in squares
     private StepResult ScalePicture(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.ScalePictureRect(
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.ScalePictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true)));
 
     private StepResult MosaicPicture(Instruction ins, int pc)
-        => PictureOp(ins, pc, a => _graphics.MosaicPictureRect(
+        => PictureDraw(ins, pc, destination: 1, a => _graphics.MosaicPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true), a[10]));
 
     // 0x23 (surface)(interval ms): from white

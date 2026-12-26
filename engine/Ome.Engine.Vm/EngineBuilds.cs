@@ -568,8 +568,15 @@ public static class EngineBuilds
             // begin at 0x42b210.
             Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(
                 SurfaceCount: 100, ClipsBlends: true, Transitions: PictureTransitionSteps.Fine)),
-            // The stamp follows the version: a SAVE.DAT and a RT.DAT that native 3.37C wrote have it.
-            Saves = new SaveRules(versionStamp: "337C", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
+            // The stamp follows the version. A numbered save is written by 0x40d8c0 and read by 0x40ba10; a native save
+            // of SC2990's fourth page has this layout.
+            Saves = SaveRules.PictureScene("337C"),
+            // The keys a SYS3REG.INI that native 3.37C wrote has, in its order: 4.15D's without the Direct3D ones and
+            // the movie's sound, which this build has neither of (it registers no other, 0x44a330).
+            Settings = Age415D.Rules.Settings
+                .Without("display", "DeviceType").Without("display", "VertexProcessing")
+                .Without("display", "PresentInterval").Without("display", "TextureBit").Without("display", "PixelShader")
+                .Without("sound", "Movie").Without("sound", "Volume4"),
         },
     };
 

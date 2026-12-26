@@ -4904,7 +4904,29 @@ objects to show a glyph with, so what a SYS4 build binds this one copies. The po
 - **The backlog** is SYS4's records with a view of its own: op `0x84` and the wheel step through the groups, and
   `CALLBACK_TEXT.BIN` draws the window and calls op `0x82` with the grey `0xa0a07f`.
 
-The checks are synthetic so far (`Age337CTextTests`); no page has been compared with native yet.
+The first six pages of `SC2990` are native's to the pixel in the port, with the reading over a word on the second, but
+for the indicator, which turns by the clock (2026-12-26, `tools/drive/scenarios/bg2-opening.steps`).
+
+### Saves and settings in 3.37C
+
+Read 2026-12-26, and checked against files native wrote.
+
+- **Where they lie.** set:SavePath's default is `SAVE`, as 4.15D's is, and bg2's catalog names no other, so the saves are in
+  `SAVE\` beside the program. set:RegFilePath's is empty: `SYS3REG.INI` lies in the root. 0.87D has neither setting; its
+  scripts name their saves. The port tells the two apart by the `SAVEVERSION` that 0.87D's catalog does not state
+  (`Sys4PersistencePaths`).
+- **A numbered save** is of layout 2, and `SAVE.DAT` holds its marks unencrypted; both are in `sys4-format-notes.md`,
+  "Layout 2" and "Shared `SAVE.DAT` logical payload". The stamp is `337C`.
+- **A data-only load** (op `0x19f`) restores the banks and nothing else (`0x40ba10` with its fifth argument 0). 4.15D's
+  leaves out the surfaces' pictures, the BGM and the sound effects likewise. The port's restores them; no script of any
+  game read so far runs the op.
+- **Op `0x19e`** asks with a box before it writes over a file whose header is not this game's, as 4.15D's does; the port does
+  not ask yet (`backlog.md`, "Saving over a file that is not this game's save asks nothing"). Op `0x1a0` gives 1 for a missing file and 2 for a header it refuses, and op `0x1ab` 1 when the `.DAT` cannot be
+  deleted and 2 when the `.STH` cannot.
+- **Settings.** `SYS3REG.INI` has 4.15D's keys and order without display:DeviceType, VertexProcessing, PresentInterval,
+  TextureBit and PixelShader, sound:Movie and sound:Volume4 (`0x44a330`).
+- **Op `0x9`** releases no surface. It empties both surface tables and gives surfaces 0 to 2 their whole clip rectangle
+  again (`0x40b630`).
 
 ### Where the port differs from AGE 3.37C on purpose
 

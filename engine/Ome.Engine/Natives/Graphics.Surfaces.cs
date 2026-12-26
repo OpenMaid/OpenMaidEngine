@@ -58,9 +58,12 @@ public sealed partial class Graphics
     /// <paramref name="kind"/> is native's texture kind (gfx_surface_texture_create: 1 and 2 are render targets, 1 with
     /// an alpha channel; anything else a managed texture); the port keeps whether it is 1.</summary>
     public void CreateSurface(int slot, int width, int height, long kind = 0)
+        => CreateSurface(slot, width, height, kind, recorded: true);
+
+    private void CreateSurface(int slot, int width, int height, long kind, bool recorded)
     {
         ReleaseSurfacePixels(slot);
-        State.CreateSurface(slot);
+        State.CreateSurface(slot, recorded);
         CreateSurfacePixels(slot, width, height);
         if (kind == 1) _alphaRenderTargets.Add(slot);
         if (kind == 2)

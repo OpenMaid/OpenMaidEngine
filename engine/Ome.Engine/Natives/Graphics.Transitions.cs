@@ -492,11 +492,19 @@ public sealed partial class Graphics
     }
 
     /// <summary>scene_context_init_reset: the backbuffer publishes everything again over a clean frame, and a pending
-    /// screen transition or picture transition goes. A render target's capture stays with its surface.</summary>
+    /// screen transition or picture transition goes. A render target's capture stays with its surface. In a build whose
+    /// screen is a surface the three surfaces of the screen's size take a whole surface's clip rectangle again (3.37C's
+    /// 0x40b630); a scene's own surfaces keep theirs.</summary>
     public void ResetScene()
     {
         _scene = new();
+        if (ScreenIsSurface) ResetScreenSizedClips();
         RequestPresentation();
+    }
+
+    private void ResetScreenSizedClips()
+    {
+        for (int slot = ScreenSurface; slot <= WorkSurface; slot++) ResetPictureClip(slot);
     }
 
     private sealed class ScreenTransition

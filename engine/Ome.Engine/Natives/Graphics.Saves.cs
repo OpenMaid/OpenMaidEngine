@@ -12,6 +12,7 @@ public sealed partial class Graphics
     public NativeNumberedSaveState WriteSaveRecords(NativeNumberedSaveState state, int recordSize,
                                                     IReadOnlyList<AdvTextSourceObjects> sourceText)
     {
+        if (ScreenIsSurface) return state with { ResourceRecords = State.CapturePictureRecords(), GraphicsRecordSize = 0 };
         var gfx = NativeGfxPersistenceCodec.Capture(State, recordSize, sourceText);
         return state with
         {
@@ -35,9 +36,20 @@ public sealed partial class Graphics
     /// there (save_data_deserialize_and_begin_restore@0x410160, at 0x41023b to 0x410260), which a save holds none of
     /// either; in older builds both are empty. AGE 4.82J's clear (retained_gfx_objects_clear@0x4c4200, from 0x4354a5)
     /// empties its drawing map with them; the brush and text slots stay.
+    /// <para>A build whose surfaces are pictures (AGE 3.37C's 0x40ba10) loads each flagged one as op 0xa does, and leaves
+    /// every other surface as it is: its CALLBACK_LOAD puts the scene together from them.</para>
     /// </summary>
     public void ReadSaveRecords(GfxPersistenceSnapshot snapshot, bool releaseAllSurfaces, bool clearPolygons = false)
     {
+        if (ScreenIsSurface)
+        {
+            foreach (GfxSurfacePersistenceState surface in snapshot.Surfaces
+                         .Where(item => item.ReloadOnRestore && item.ResourceId >= 0))
+                if (LoadPictureSurface(surface.Slot, surface.ResourceId) is { } refused)
+                    _print($"load: surface {surface.Slot} not restored: {refused.Text(AgeBoxText.JapaneseText)} "
+                           + "(AGE writes it to its trace and goes on)");
+            return;
+        }
         if (releaseAllSurfaces) ReleaseSurfaceRange(0, 1000);
         if (clearPolygons)
         {

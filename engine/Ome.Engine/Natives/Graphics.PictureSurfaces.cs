@@ -51,7 +51,8 @@ public sealed partial class Graphics
         _pictureClips = new PictureEdges[rules.SurfaceCount];
         _pictureKeys = new int[rules.SurfaceCount];
         Array.Fill(_pictureKeys, PictureSurfaceOps.DefaultKey);
-        for (int slot = ScreenSurface; slot <= WorkSurface; slot++) CreatePictureSurface(slot, _screenWidth, _screenHeight);
+        State.ClearSurfaceRecords();
+        for (int slot = ScreenSurface; slot <= WorkSurface; slot++) CreateOwnPictureSurface(slot, _screenWidth, _screenHeight);
     }
 
     private bool IsPictureSlot(int slot) => slot >= 0 && slot < _pictureClips.Length;
@@ -138,6 +139,14 @@ public sealed partial class Graphics
     /// <summary>Op 0xd: a surface of the given size, in place of the one the slot held. Native leaves its pixels as the
     /// memory was; the port's are black. The memory it asks for (the fourth operand) shows in nothing.</summary>
     public string? CreatePictureSurface(int slot, int width, int height)
+        => CreatePictureSurface(slot, width, height, recorded: true);
+
+    /// <summary>A surface the engine makes for itself: the screen's, a text layout's, a transition's copy. 3.37C makes it
+    /// with the worker below op 0xd's (0x4249f0, not 0x451ce0), so what a save says of the slot does not change.</summary>
+    public string? CreateOwnPictureSurface(int slot, int width, int height)
+        => CreatePictureSurface(slot, width, height, recorded: false);
+
+    private string? CreatePictureSurface(int slot, int width, int height, bool recorded)
     {
         if (!IsPictureSlot(slot)) return "関数：ddCSpriteSurface エラー：不正なサーフェイス";
         _pictureAlphas.Remove(slot);
@@ -146,7 +155,7 @@ public sealed partial class Graphics
             ReleaseSurface(slot);
             return $"関数：ddCSpriteSurface エラー：画面外サーフェスの設定に失敗しました。W{width} H{height} SPRITE = {slot}";
         }
-        CreateSurface(slot, width, height);
+        CreateSurface(slot, width, height, kind: 0, recorded);
         ResetPictureClip(slot);
         PictureSurfaceOps.Fill(_surfaceImages[slot], 0, 0, width, height, 0);
         ShowScreenWrite(slot);

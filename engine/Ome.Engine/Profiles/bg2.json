@@ -16,8 +16,7 @@
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "bg2",
-    "writesEnabled": false,
-    "readOnlyReason": "the port does not write AGE 3.37C's saves yet",
+    "writesEnabled": true,
     "magic": "S3SD",
     "gameId": "戦女神2",
     "expectedPackedSaveVersion": 200,

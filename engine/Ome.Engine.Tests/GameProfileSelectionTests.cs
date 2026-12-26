@@ -399,8 +399,8 @@ public sealed class GameProfileSelectionTests
                    profile => Assert.True(profile.Persistence.CatalogStatesSaveVersion));
     }
 
-    /// <summary>戦女神2, the second SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
-    /// are not written yet. Its scripts have two revisions, and its build is 4.15D's child, of another generation.</summary>
+    /// <summary>戦女神2, the second SYS3 game, is being added (docs/adding-a-game.md): it plays from its boot to its
+    /// prologue (P2). Its scripts have two revisions, and its build is 4.15D's child, of another generation.</summary>
     [Fact]
     public void IkusaMegami2IsAddedBesideMaidInBunny()
     {
@@ -412,7 +412,8 @@ public sealed class GameProfileSelectionTests
         Assert.True(bg2.Matches(new GameCatalogIdentity("S3IC288", "戦女神2")));
         Assert.Equal(("P2", "none"), (bg2.Support.PlayId, bg2.Support.ModdingId));
         Assert.False(bg2.Support.IsPlayable);
-        Assert.False(bg2.PersistenceWritesEnabled);
+        Assert.True(bg2.PersistenceWritesEnabled);
+        Assert.Null(bg2.Persistence.ReadOnlyReason);
         Assert.True(bg2.Persistence.CatalogStatesSaveVersion);
         Assert.Equal(200, bg2.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([163370, 1, 903, 1, 1, 1], bg2.Persistence.BankDimensions.ToArray());

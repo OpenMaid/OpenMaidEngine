@@ -402,7 +402,7 @@ After decoding the common container, the shared payload is sequential:
 
 | Order | Field |
 |---:|---|
-| 1 | `catalog_count:u32`, then the encrypted base-catalog unlock table |
+| 1 | `catalog_count:u32`, then the base-catalog unlock table, encrypted from version 2.10 on |
 | 2 | `integer_count:u32`, then `integer_entries[integer_count]`, 16 bytes each |
 | 3 | `string_count:u32`, `string_blob_dwords:u32`, then the DWORD-padded string blob |
 | 4 | for version 3.10 or later, `selector_counts[256]:u32` for append-catalog unlock tables |
@@ -441,6 +441,12 @@ with two header DWORDs:
 | `0` | private exponent XOR `0x87912345` |
 | `1` | modular-exponentiation modulus |
 | `index + 2` | zero when locked/unseen; otherwise the encrypted resource marker |
+
+Below version 2.10 the table is not encrypted: it has no header, and each slot's DWORD is the marker as it is in memory,
+`index * 0x053d6f99 + 0xb0b0b0b0`, or zero (`shared_profile_save`, 3.37C `0x40d290`; its loader at `0x40d5a0` keeps the
+low word, sign-extended, so a marker written again later has only that). 戦女神2 is the one game read that saves so, with
+version 2.0: its file's `catalog_count` is the slot count. The port turns either form into the encrypted one when it reads
+a file and back when it writes one (`CatalogUnlockTable`).
 
 `catalog_count` is the length of the header and the table together: the slot count plus 2. AGE 4.15D (戦女神ZERO)
 passes the slot count itself (`shared_profile_save@0x40fe70`, the count at `ctx+0x9ab64`), so its file ends two slots
@@ -530,7 +536,7 @@ The decoded layout-3 body begins:
 | `0x004` | 4 | the cutoff frame's parent context, its frame record's `+0x000` below (`context_state_serialize`; read 2026-11-29 in Himegari's `0x40d320` and 4.60B's `0x40cd10`) |
 | `0x008` | 4 | current direct-name BGM track id |
 | `0x00c` | `0x28` | ten packed SFX resource ids, one per retained channel |
-| `0x034` | `0x4b0` | 100 resource-reload records of three DWORDs; empty is `(-1, 0, 0)` |
+| `0x034` | `0x4b0` | 100 resource-reload records of three DWORDs, layout 2's picture surfaces, which these builds have no use for; empty is `(-1, 0, 0)` |
 | `0x4e4` | `0x4e20` | 1,000 surface-reload records of 20 bytes |
 | `0x5304` | `(cutoff + 1) * 0x414` | saved script-frame records |
 | `0x5718 + cutoff * 0x414` | variable | global banks and retained graphics |
@@ -705,6 +711,42 @@ as follows:
 
 The restore does not copy the saved table back. It only reopens records flagged in `+0x08`.
 
+#### Layout 2: pictures and no retained graphics (AGE 3.37C) — CONFIRMED (2026-12-26)
+
+戦女神2 saves with `SAVEVERSION` 200, `SaveVersion1=2` and `SaveVersion2=0`. Its engine has no retained objects: a scene is
+what the scripts copied into 100 picture surfaces (`engine-re.md`, "Drawing in 3.37C"). The layout is layout 3 without the
+parts for objects (writer `0x40d8c0`, reader `0x40ba10`):
+
+| Offset | Size | Field |
+|---:|---:|---|
+| `0x000` | `0x34` | the cutoff, its parent context, the BGM id and ten SFX ids, as in layout 3 |
+| `0x034` | `0x4b0` | 100 surface records of three DWORDs |
+| `0x4e4` | `(cutoff + 1) * 0x414` | saved script-frame records, layout 3's |
+| `0x8f8 + cutoff * 0x414` | variable | the six counts and the banks, layout 3's |
+
+Nothing follows the string pointers. The writer steps over the floats, the float pointers and the string pointers, and
+allocates `cutoff * 0x105 + 0x5ca` DWORDs with the banks', the strings' and one for the strings' length; two of them are
+the container's. Integers are plain in the file, though the engine keeps them scrambled in memory.
+
+A surface record is `{resource id, reload flag, written flag}`. The live table is `ctx+0x3c98`; op `0x71` copies it to
+`ctx+0x4148`, which a save writes.
+
+- A load of a picture (op `0xa`, or op `0x86`'s) writes its id and written `0`; one that fails writes id `-1`.
+- Op `0xd` writes id `-1` and written `1`, and op `0xf` id `-1`.
+- Each op that draws into a surface writes `1` in its destination's record before it looks at anything else
+  (`0x451400` to `0x451a80`).
+- Ops `0xb2` and `0xb3` write the reload flag in both tables.
+- What the engine makes or draws for itself writes nothing: the three surfaces of the screen's size, a layout's, and the
+  transitions' surface 32.
+
+A load opens the picture of each record whose reload flag is 1 and whose id is not negative, into its slot. One that
+fails is written to the trace, and the load goes on. It releases nothing first and leaves the tables alone. Then it
+restores the BGM id and the sound effects and starts `CALLBACK_LOAD.BIN`, as layout 3's reader does.
+
+The appended history tail is layout 3's. Evidence: a native save of `SC2990`'s fourth page decodes, and encodes to the same
+665,024 bytes; the port's save of that page differs from it in the time and the play time alone, and so does its
+`SAVE.DAT`; and each target loads the other's file (`tools/drive/scenarios/bg2-save-load.steps`).
+
 #### Kamidori 3.20 layout
 
 Kamidori's installed `SAVE00.DAT` reaches the same six-count variable-bank position and records
@@ -854,8 +896,7 @@ The following are complete enough for compatible import/export:
 
 The remaining uncertainty is deliberately narrower:
 
-- numbered layouts 1 and 2 are structurally identified but are not the implemented or installed
-  Himegari compatibility target;
+- numbered layout 1 is structurally identified, but no game read so far uses it, and the port does not read it;
 - some shared selected cells and the nine-DWORD tail remain opaque at the game-semantic level;
 - the `0x2d4` retained-graphics record is byte-bounded, but not every field is named.
 

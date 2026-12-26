@@ -34,6 +34,8 @@ public static class NativeGfxPersistenceCodec
 
     public static GfxPersistenceSnapshot Decode(NativeNumberedSaveState state)
     {
+        if (!state.HoldsRetainedGraphics)
+            return new GfxPersistenceSnapshot(DecodePictures(state.ResourceRecords), [], 0, 0, new GfxState.GfxObject());
         var surfaces = new List<GfxSurfacePersistenceState>();
         for (int slot = 0; slot < SurfaceCount; slot++)
         {
@@ -55,6 +57,21 @@ public static class NativeGfxPersistenceCodec
         return new GfxPersistenceSnapshot(
             surfaces, objects, state.RangeTransformFirst, state.RangeTransformCount,
             DecodeObject(state.RangeTransformRecord, state.LegacyTightGfxLayout));
+    }
+
+    // The 100 picture records of a save of layout 2: resource id, reload flag, and whether something was drawn over the
+    // picture. They hold no colour key.
+    private static List<GfxSurfacePersistenceState> DecodePictures(byte[] records)
+    {
+        var surfaces = new List<GfxSurfacePersistenceState>();
+        for (int at = 0; at < records.Length; at += GfxState.PictureRecordSize)
+        {
+            int resourceId = ReadInt(records, at);
+            (bool reload, bool written) = (ReadInt(records, at + 4) == 1, ReadInt(records, at + 8) == 1);
+            if (resourceId >= 0 || reload || written)
+                surfaces.Add(new GfxSurfacePersistenceState(at / GfxState.PictureRecordSize, resourceId, -1, written, reload));
+        }
+        return surfaces;
     }
 
     // The offsets below are a 4.33G record's (NativeGfxSaveLayout.RotationCacheRecordSize); At places those from the

@@ -7,6 +7,9 @@ namespace Ome.Engine.Persistence;
 /// Resolves the two native AGE persistence locations from one SYS4INI profile. Native mode follows
 /// USEAPPDATAFOLDER plus the independent SAVEPATH and REGFILEPATH values. A profile override replaces
 /// the resolved REGFILEPATH directory while preserving SAVEPATH's relative tail beneath it.
+/// <para>A catalog without a SAVEPATH saves into the engine's default, the folder SAVE (set:SavePath as 3.37C registers it,
+/// 0x482154, and 4.15D). AGE 0.87D has no such setting: its scripts name their saves, which lie beside the program. Its
+/// catalog is told by the SAVEVERSION it does not state either.</para>
 /// </summary>
 public readonly record struct Sys4PersistencePaths(
     string SaveDirectory,
@@ -34,7 +37,7 @@ public readonly record struct Sys4PersistencePaths(
             throw new InvalidDataException("Native AGE persistence root is unavailable.");
 
         string saveDirectory = CombineWindowsRelativePath(
-            root, startupSettings.GetValueOrDefault("SAVEPATH"), "SAVEPATH");
+            root, SavePath(startupSettings), "SAVEPATH");
         string settingsDirectory = CombineWindowsRelativePath(
             root, startupSettings.GetValueOrDefault("REGFILEPATH"), "REGFILEPATH");
         return new Sys4PersistencePaths(
@@ -52,7 +55,7 @@ public readonly record struct Sys4PersistencePaths(
         IReadOnlyList<string> settingsComponents = ParseWindowsRelativePath(
             startupSettings.GetValueOrDefault("REGFILEPATH"), "REGFILEPATH");
         IReadOnlyList<string> saveComponents = ParseWindowsRelativePath(
-            startupSettings.GetValueOrDefault("SAVEPATH"), "SAVEPATH");
+            SavePath(startupSettings), "SAVEPATH");
         if (settingsComponents.Count > saveComponents.Count
             || !settingsComponents
                 .Select((component, index) => string.Equals(
@@ -72,6 +75,10 @@ public readonly record struct Sys4PersistencePaths(
             saveDirectory,
             Path.Combine(root, startupSettings.SettingsFile));
     }
+
+    private static string? SavePath(Sys4StartupSettings startupSettings)
+        => startupSettings.GetValueOrDefault("SAVEPATH")
+           ?? (startupSettings.GetValueOrDefault("SAVEVERSION") == null ? null : "SAVE");
 
     private static string CombineWindowsRelativePath(
         string root,

@@ -47,6 +47,13 @@ public sealed partial class GfxState
         for (int slot = 0; slot < SurfaceRecordCount; slot++) table[slot * SurfaceRecordDwords] = -1;
     }
 
+    /// <summary>The tables of a build whose start-up makes no composite surfaces: every record is empty.</summary>
+    public void ClearSurfaceRecords()
+    {
+        ResetSurfaceRecordTable(_scene.SurfaceRecords);
+        ResetSurfaceRecordTable(_scene.SurfaceRecordSnapshot);
+    }
+
     private void WriteSurfaceRecord(int slot, int field, int value)
     {
         if ((uint)slot < SurfaceRecordCount) _scene.SurfaceRecords[slot * SurfaceRecordDwords + field] = value;
@@ -88,6 +95,25 @@ public sealed partial class GfxState
     {
         var bytes = new byte[_scene.SurfaceRecordSnapshot.Length * 4];
         Buffer.BlockCopy(_scene.SurfaceRecordSnapshot, 0, bytes, 0, bytes.Length);
+        return bytes;
+    }
+
+    /// <summary>The bytes of a picture surface's record, in a build with 100 of them (<see cref="CapturePictureRecords"/>).
+    /// </summary>
+    public const int PictureRecordSize = 12;
+
+    /// <summary>The snapshot as a build whose surfaces are pictures saves it (AGE 3.37C, whose tables are at ctx+0x3c98 and
+    /// ctx+0x4148): 100 records of a resource id, the reload flag and whether something was drawn over the picture.</summary>
+    public byte[] CapturePictureRecords()
+    {
+        const int records = 100;
+        var bytes = new byte[records * PictureRecordSize];
+        for (int slot = 0; slot < records; slot++)
+        {
+            ReadOnlySpan<int> record = _scene.SurfaceRecordSnapshot.AsSpan(slot * SurfaceRecordDwords, SurfaceRecordDwords);
+            int[] saved = [record[RecordResourceId], record[RecordReload], record[RecordCreated]];
+            Buffer.BlockCopy(saved, 0, bytes, slot * PictureRecordSize, PictureRecordSize);
+        }
         return bytes;
     }
 
@@ -180,10 +206,15 @@ public sealed partial class GfxState
         MarkRetainedMutation();
     }
 
-    public void CreateSurface(int slot)
+    /// <param name="recorded">False for a surface that AGE 3.37C makes for itself, whose record stays as it was
+    /// (<see cref="Natives.Graphics.CreateOwnPictureSurface"/>).</param>
+    public void CreateSurface(int slot, bool recorded = true)
     {
-        WriteSurfaceRecord(slot, RecordResourceId, -1);   // gfx_surface_create_blank@0x477370
-        WriteSurfaceRecord(slot, RecordCreated, 1);
+        if (recorded)
+        {
+            WriteSurfaceRecord(slot, RecordResourceId, -1);   // gfx_surface_create_blank@0x477370
+            WriteSurfaceRecord(slot, RecordCreated, 1);
+        }
         _surfaces[slot] = (0, -1); // create-texture: real mutable pixels, no asset id or color key
         _createdSurfaces.Add(slot);
         _scene.MovieStopTimesMs.Remove(slot);

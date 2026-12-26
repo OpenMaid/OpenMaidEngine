@@ -8,7 +8,8 @@ namespace Ome.Engine.Persistence;
 /// <summary>
 /// Typed logical contents of AGE's shared SAVE.DAT payload. CatalogCompatibilityValues retains the
 /// historical codec-facing name but carries AGE's encrypted base resource-unlock table; the selector
-/// and extended arrays carry the parallel append-catalog tables.
+/// and extended arrays carry the parallel append-catalog tables. A file older than SaveVersion 2.10 holds that table as
+/// it is in memory, and the codec turns it into the encrypted form here, so the rest knows one.
 /// </summary>
 public sealed class SharedProfilePayload
 {
@@ -76,7 +77,9 @@ public static class SharedProfilePayloadCodec
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true);
 
-        WriteDwordArray(writer, payload.CatalogCompatibilityValues);
+        WriteDwordArray(writer, HasEncryptedCatalog(metadata)
+            ? payload.CatalogCompatibilityValues
+            : CatalogUnlockTable.ToMarks(payload.CatalogCompatibilityValues));
 
         KeyValuePair<int, uint>[] integers = payload.IntegerCells
             .OrderBy(entry => entry.Key)
@@ -122,6 +125,7 @@ public static class SharedProfilePayloadCodec
         var reader = new PayloadReader(source);
 
         uint[] catalog = reader.ReadDwordArray("catalog compatibility");
+        if (!HasEncryptedCatalog(metadata)) catalog = CatalogUnlockTable.FromMarks(catalog);
 
         int integerCount = reader.ReadCount("integer entry", FixedIntegerEntrySize);
         var integers = new Dictionary<int, uint>(integerCount);
@@ -261,6 +265,11 @@ public static class SharedProfilePayloadCodec
         foreach (uint value in values) writer.Write(value);
     }
 
+    // shared_profile_save tests the versions so in 3.37C (0x40d290) and in 4.15D (0x40fe70).
+    private static bool HasEncryptedCatalog(NativeSaveMetadata metadata)
+        => metadata.SaveVersion1 > 2
+           || metadata.SaveVersion1 == 2 && metadata.SaveVersion2 >= 10;
+
     private static bool HasExtendedSections(NativeSaveMetadata metadata)
         => metadata.SaveVersion1 > 3
            || metadata.SaveVersion1 == 3 && metadata.SaveVersion2 >= 10;
@@ -332,17 +341,89 @@ public static class SharedProfilePayloadCodec
 }
 
 /// <summary>
+/// The table of the resources a player has seen, one value per catalog slot. In memory a seen slot holds a mark made from
+/// its index, of which only the low word is tested; from SaveVersion 2.10 a file holds each mark encrypted, after two
+/// values of the key (docs/sys4-format-notes.md, "Shared SAVE.DAT payload").
+/// </summary>
+internal static class CatalogUnlockTable
+{
+    private const uint PrivateExponentMask = 0x87912345;
+    private const uint PrivateExponent = 127;
+    private const uint PublicExponent = 14_478_031;
+    private const uint Modulus = 1_838_797_217;
+
+    /// <summary>The two values of the key, before the slots' values.</summary>
+    public const int KeyDwords = 2;
+
+    /// <summary>An encrypted table in which no slot is seen.</summary>
+    public static uint[] New(int slotCount)
+    {
+        var result = new uint[checked(slotCount + KeyDwords)];
+        result[0] = PrivateExponent ^ PrivateExponentMask;
+        result[1] = Modulus;
+        return result;
+    }
+
+    /// <summary>A seen slot's value in a table <see cref="New"/> made.</summary>
+    public static uint Encrypted(int index) => ModularPow(unchecked((ushort)Mark(index)), PublicExponent, Modulus);
+
+    /// <summary>The slots a table marks seen, among <paramref name="count"/> of them from
+    /// <paramref name="first"/> on.</summary>
+    public static IEnumerable<int> Seen(IReadOnlyList<uint> encrypted, int first, int count)
+    {
+        if (encrypted.Count < KeyDwords || encrypted[1] == 0) yield break;
+        uint exponent = encrypted[0] ^ PrivateExponentMask;
+        uint modulus = encrypted[1];
+        for (int index = 0; index < count && first + index + KeyDwords < encrypted.Count; index++)
+        {
+            uint cipher = encrypted[first + index + KeyDwords];
+            if (cipher != 0 && unchecked((ushort)ModularPow(cipher, exponent, modulus) == (ushort)Mark(index)))
+                yield return index;
+        }
+    }
+
+    /// <summary>The marks as they are in memory, from an encrypted table.</summary>
+    public static uint[] ToMarks(IReadOnlyList<uint> encrypted)
+    {
+        var marks = new uint[Math.Max(0, encrypted.Count - KeyDwords)];
+        foreach (int index in Seen(encrypted, 0, marks.Length)) marks[index] = Mark(index);
+        return marks;
+    }
+
+    /// <summary>An encrypted table from the marks as they are in memory.</summary>
+    public static uint[] FromMarks(IReadOnlyList<uint> marks)
+    {
+        uint[] encrypted = New(marks.Count);
+        for (int index = 0; index < marks.Count; index++)
+            if (unchecked((ushort)marks[index] == (ushort)Mark(index)))
+                encrypted[index + KeyDwords] = Encrypted(index);
+        return encrypted;
+    }
+
+    private static uint Mark(int index) => unchecked((uint)index * 0x053d6f99u + 0xb0b0b0b0u);
+
+    private static uint ModularPow(uint value, uint exponent, uint modulus)
+    {
+        if (modulus == 0) return 0;
+        ulong result = 1;
+        ulong factor = value % modulus;
+        for (int bit = 0; bit < 32; bit++)
+        {
+            if ((exponent & (1u << bit)) != 0)
+                result = result * factor % modulus;
+            factor = factor * factor % modulus;
+        }
+        return unchecked((uint)result);
+    }
+}
+
+/// <summary>
 /// Profile-lifetime selected cells, catalog resource-unlock markers, and independent RT.DAT read
 /// history. VM opcodes and successful catalog opens mutate this object; explicit Load/Save calls own
 /// both filesystem lifecycles.
 /// </summary>
 public sealed class SharedProfile
 {
-    private const uint CatalogPrivateExponentMask = 0x87912345;
-    private const uint CanonicalCatalogPrivateExponent = 127;
-    private const uint CanonicalCatalogPublicExponent = 14_478_031;
-    private const uint CanonicalCatalogModulus = 1_838_797_217;
-
     private uint[] _catalogCompatibilityValues = Array.Empty<uint>();
     private readonly Dictionary<int, uint> _integerCells = new();
     private readonly Dictionary<int, string> _stringCells = new();
@@ -644,22 +725,13 @@ public sealed class SharedProfile
         int encodedOffset,
         int selector)
     {
-        if (encoded.Count < 2 || encoded[1] == 0) return;
-        uint exponent = encoded[0] ^ CatalogPrivateExponentMask;
-        uint modulus = encoded[1];
-        for (int index = 0; index < count && encodedOffset + index + 2 < encoded.Count; index++)
-        {
-            uint cipher = encoded[encodedOffset + index + 2];
-            if (cipher == 0) continue;
-            uint plain = ModularPow(cipher, exponent, modulus);
-            if (unchecked((ushort)plain) != CatalogUnlockStamp(index)) continue;
+        foreach (int index in CatalogUnlockTable.Seen(encoded, encodedOffset, count))
             _unlockedCatalogResources.Add(unchecked(((uint)selector << 24) | (uint)index));
-        }
     }
 
     private (uint[] Catalog, uint[] Selectors, uint[] Extended) EncodeCatalogUnlockSections()
     {
-        uint[] catalog = NewEncodedCatalogTable(_baseCatalogSlotCount);
+        uint[] catalog = CatalogUnlockTable.New(_baseCatalogSlotCount);
         uint[] selectors = new uint[SharedProfilePayloadCodec.ExtendedSelectorCount];
         int extendedSlotCount = 0;
         for (int selector = 0; selector < selectors.Length; selector++)
@@ -668,7 +740,7 @@ public sealed class SharedProfile
             selectors[selector] = checked((uint)count);
             extendedSlotCount = checked(extendedSlotCount + count);
         }
-        uint[] extended = NewEncodedCatalogTable(extendedSlotCount);
+        uint[] extended = CatalogUnlockTable.New(extendedSlotCount);
 
         int[] selectorOffsets = new int[selectors.Length];
         int offset = 0;
@@ -682,10 +754,7 @@ public sealed class SharedProfile
         {
             int selector = (int)(id >> 24);
             int index = (int)(id & 0x00ff_ffff);
-            uint cipher = ModularPow(
-                CatalogUnlockStamp(index),
-                CanonicalCatalogPublicExponent,
-                CanonicalCatalogModulus);
+            uint cipher = CatalogUnlockTable.Encrypted(index);
             if (selector == 0)
             {
                 if (index < _baseCatalogSlotCount) catalog[index + 2] = cipher;
@@ -697,31 +766,6 @@ public sealed class SharedProfile
             }
         }
         return (catalog, selectors, extended);
-    }
-
-    private static uint[] NewEncodedCatalogTable(int slotCount)
-    {
-        var result = new uint[checked(slotCount + 2)];
-        result[0] = CanonicalCatalogPrivateExponent ^ CatalogPrivateExponentMask;
-        result[1] = CanonicalCatalogModulus;
-        return result;
-    }
-
-    private static ushort CatalogUnlockStamp(int index)
-        => unchecked((ushort)((uint)index * 0x053d6f99u + 0xb0b0b0b0u));
-
-    private static uint ModularPow(uint value, uint exponent, uint modulus)
-    {
-        if (modulus == 0) return 0;
-        ulong result = 1;
-        ulong factor = value % modulus;
-        for (int bit = 0; bit < 32; bit++)
-        {
-            if ((exponent & (1u << bit)) != 0)
-                result = result * factor % modulus;
-            factor = factor * factor % modulus;
-        }
-        return unchecked((uint)result);
     }
 
     private static void ValidateAddress(int address)

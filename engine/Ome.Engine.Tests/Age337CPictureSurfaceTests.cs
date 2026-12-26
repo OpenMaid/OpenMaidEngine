@@ -408,6 +408,24 @@ public class Age337CPictureSurfaceTests
         Assert.Equal(0, SavedReload(graphics, 60));
     }
 
+    [Fact]
+    public void ASurfaceIsMarkedAsDrawnIntoByTheScriptsDrawingAlone()
+    {
+        Graphics graphics = Screen();
+        Run(graphics, Op(Create, 60, 4, 4, 0), Op(FromBlack, 1, 0), Op(Fill, 61, 0, 0, 1, 1, Red));
+        // A transition's drawing is the engine's; a fill marks its surface before it finds none there.
+        Assert.Equal([60, 61], Drawn(graphics));
+        Run(graphics, Op(Copy, 60, 2, 0, 0, 1, 1, 0, 0, 1), Op(BlendTwo, 60, 60, 1, 0, 0, 1, 1, 0, 0, 1, 1, 8));
+        Assert.Equal([1, 2, 60, 61], Drawn(graphics));
+    }
+
+    private static int[] Drawn(Graphics graphics)
+    {
+        graphics.State.SnapshotSurfaceRecords();
+        byte[] records = graphics.State.CapturePictureRecords();
+        return [.. Enumerable.Range(0, 100).Where(slot => BitConverter.ToInt32(records, slot * 12 + 8) == 1)];
+    }
+
     private static int[] Reloaded(Graphics graphics)
         => [.. graphics.State.CapturePersistenceSnapshot().Surfaces.Where(surface => surface.ReloadOnRestore).Select(surface => surface.Slot)];
 

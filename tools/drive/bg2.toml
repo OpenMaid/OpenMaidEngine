@@ -14,6 +14,13 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "title.room" = [400, 414]        # Eushully-chan Room
 "title.option" = [400, 468]      # Option
 "title.quit" = [400, 522]        # Quit
+# The menu a right click on a page opens (MENU) is a wheel of icons; these are the middles of two of them. A slot of the
+# page they open (SAVE) is a row, 50 pixels from the next, and it asks its question in SBUNKI.
+"menu.save" = [553, 250]
+"menu.load" = [627, 262]
+"slot.0" = [400, 50]
+"confirm.yes" = [400, 286]       # the first of the two answers
+"confirm.no" = [400, 316]
 
 [sandbox]
 settings_file = "SYS3REG.INI"

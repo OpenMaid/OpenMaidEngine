@@ -74,10 +74,7 @@ internal static class SaveInfoCommand
                                   + (frame.StoppedAtUnmatchedReturn ? " (stopped at an unmatched return)" : ""));
             }
             PrintBanks(info.BankCounts!);
-            Console.WriteLine($"graphics   record size 0x{state.GraphicsRecordSize:x}, {state.GfxObjects.Count} objects"
-                              + (state.GfxObjects.Count == 0 ? ""
-                                  : $" (handles 0x{state.GfxObjects.Min(o => o.Handle):x} to 0x{state.GfxObjects.Max(o => o.Handle):x})")
-                              + $", range first 0x{state.RangeTransformFirst:x} count {state.RangeTransformCount}");
+            PrintGraphics(state);
             survives = PrintCodec(info);
         }
         else if (info.Banks is not null)
@@ -94,6 +91,23 @@ internal static class SaveInfoCommand
             Console.WriteLine($"profile    agrees with '{profileId}' on engine build {buildId}");
         foreach (string mismatch in mismatches) Console.WriteLine($"profile    DIFFERS: {mismatch}");
         return mismatches.Count == 0 && survives ? 0 : 1;
+    }
+
+    private static void PrintGraphics(NativeNumberedSaveState state)
+    {
+        if (!state.HoldsRetainedGraphics)
+        {
+            string[] pictures = NativeGfxPersistenceCodec.Decode(state).Surfaces.Where(surface => surface.ResourceId >= 0)
+                .Select(surface => $"{surface.Slot}=0x{surface.ResourceId:x}{(surface.ReloadOnRestore ? " (reload)" : "")}")
+                .ToArray();
+            Console.WriteLine($"graphics   no retained objects; surfaces with a picture: "
+                              + (pictures.Length == 0 ? "none" : string.Join(", ", pictures)));
+            return;
+        }
+        Console.WriteLine($"graphics   record size 0x{state.GraphicsRecordSize:x}, {state.GfxObjects.Count} objects"
+                          + (state.GfxObjects.Count == 0 ? ""
+                              : $" (handles 0x{state.GfxObjects.Min(o => o.Handle):x} to 0x{state.GfxObjects.Max(o => o.Handle):x})")
+                          + $", range first 0x{state.RangeTransformFirst:x} count {state.RangeTransformCount}");
     }
 
     private static void PrintBanks(int[] counts)

@@ -106,7 +106,7 @@ public sealed class SurfaceText
     {
         Layout layout = _layouts[slot];
         (layout.X, layout.Y, layout.Width, layout.Height) = (x, y, width, height);
-        _graphics.CreatePictureSurface(FirstLayoutSurface + slot, width, height);
+        _graphics.CreateOwnPictureSurface(FirstLayoutSurface + slot, width, height);
     }
 
     /// <summary>Op 0x71 (0x41bae0): the layout has no text, and the next cell starts at the reset position. What is on the

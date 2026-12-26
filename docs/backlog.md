@@ -315,6 +315,14 @@ Gaps the 2026-11-10 codebase review found and the fixes that followed it left op
   focus on a phone, or a quiet moment some minutes after a change), without a write in the middle of a script's own
   save; or it is decided that native's rule stays.
 
+- **Saving over a file that is not this game's save asks nothing.** Op `0x19e` reads the header of the file already in the
+  slot, and where that names another game, or cannot be read, native asks first: 「すでにセーブデータが存在していますが、
+  このセーブデータはこのゲームのセーブデータではありません。上書きすると他のゲームに影響を及ぼすかもしれません。本当に上書きして
+  よろしいですか？」, titled 「セーブデータが不正です」 (`0x47b288` in 3.37C, `0x54c6d8` in 4.15D). No leaves the file and gives
+  the script result 1. The port writes over it. A player meets it with a damaged slot, whose save is lost either way, or
+  with a file put there by hand. Done when the op asks with that box, in the player's language as the engine's other boxes
+  are, and No gives 1.
+
 - **A damaged or overwritten save has little to fall back on.** As native does, the port keeps one `SAVE.BAK`, which a
   load falls back to, and an `RT.BAK` that no load reads; a numbered save has no backup, so one that is damaged, or
   saved over by mistake, is gone. A downstream Android project (Tyranor-Next-AGE, MIT, read 2026-12-23) says it keeps
