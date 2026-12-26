@@ -146,7 +146,7 @@ public sealed partial class VirtualMachine
         public DebugFrameReturnRequest? DebugFrameReturnRequest;
         public HostedSceneEntry? HostedSceneEntry;   // pending until the coordinator frame enters
         public long? HostedScenePackedId;            // set once the coordinator returned, until the scene enters
-        public ExecFrame? InteractiveFrame;
+        public HotspotRegistry Hotspots = new();     // one for every frame, as native's (ops 0x90 to 0x97)
         public ExecFrame? RawInputFrame;
         public int MouseWheelDelta;
         public int MouseHorizontalWheelDelta;   // AGE 4.38D, ctx+0x1c38: op 0x2e5 reads and clears it
@@ -240,7 +240,7 @@ public sealed partial class VirtualMachine
         _audio = audio ?? Audio.Silent(_skip, rules: _rules.Audio);
         _tick = tick ?? new EngineTick(_audio);
         // Without a front end the graphics native has no catalog and no screen (Graphics.Headless).
-        _graphics = graphics ?? Graphics.Headless();
+        _graphics = graphics ?? Graphics.Headless(pictures: _rules.Gfx.Pictures);
         // Without a front end no movie resolves (Movies.Headless); composition gives the one over the decoder.
         _movies = movies ?? Movies.Headless(_graphics);
         // Without a front end the text native draws nothing (TextManager.Headless); it keeps the history it is given,
@@ -341,12 +341,11 @@ public sealed partial class VirtualMachine
     /// consumed.</summary>
     public bool TryActivatePointer(int x, int y)
     {
-        bool consumed = false;
+        bool consumed;
         // Windows delivers a WM_MOUSEMOVE before a button message at a new point. The click itself hit-tests
         // nothing: it activates the current hit, which op 0x7c may have cleared under a still pointer.
         MovePointerTo(x, y);
-        if (_scene.InteractiveFrame != null)
-            consumed = _scene.InteractiveFrame.Hotspots.Activate();
+        consumed = _scene.Hotspots.Activate();
         if (consumed) _waits.WakeInputCallbackService();
         return consumed;
     }
@@ -362,7 +361,7 @@ public sealed partial class VirtualMachine
             _scene.SurfaceChoice = surface.ChoiceAt(x, y);   // the window procedure's hit test, which the wait draws
             return true;
         }
-        return _scene.InteractiveFrame?.Hotspots.MovePointer(x, y) == true;
+        return _scene.Hotspots.MovePointer(x, y);
     }
 
     /// <summary>Queue the first armed hotspot callback bound by op 0x97 to any action in
@@ -370,7 +369,7 @@ public sealed partial class VirtualMachine
     public bool TryActivateInputActions(int actionMask)
     {
         bool consumed;
-        consumed = _scene.InteractiveFrame?.Hotspots.ActivateBoundActions(actionMask) == true;
+        consumed = _scene.Hotspots.ActivateBoundActions(actionMask);
         if (consumed) _waits.WakeInputCallbackService();
         return consumed;
     }
@@ -1426,9 +1425,12 @@ public sealed partial class VirtualMachine
 
     private FrameOutcome RunOneFrame(ExecFrame frame, FrameCause cause, long callId)
     {
-        ExecFrame? previousInteractiveFrame;
+        Scene scene = _scene;
+        HotspotRegistry hotspots = scene.Hotspots;
+        // A Lua script call leaves the hooked frame's hotspots as it found them (Lua scripting spec §10), so the script
+        // gets a table of its own. Any other script shares the scene's.
+        if (cause == FrameCause.ModCall) scene.Hotspots = new();
         ExecFrame? previousRawInputFrame;
-        previousInteractiveFrame = _scene.InteractiveFrame;
         previousRawInputFrame = _scene.RawInputFrame;
         var prev = _cur; _cur = frame; _depth++;
         ExecFrame? previousDebugActiveFrame;
@@ -1513,13 +1515,7 @@ public sealed partial class VirtualMachine
                 _activeExecutionFrames.RemoveAt(_activeExecutionFrames.Count - 1);
             _scene.DebugActiveFrame = previousDebugActiveFrame;
             _scene.DebugActiveFrameId = previousDebugActiveFrameId;
-            if (cause == FrameCause.CallScript)
-                _scene.InteractiveFrame = previousInteractiveFrame?.Hotspots.Armed == true
-                    ? previousInteractiveFrame : null;
-            // A Lua script call leaves the hooked frame's hotspots as it found them (Lua scripting spec §10).
-            else if (cause == FrameCause.ModCall) _scene.InteractiveFrame = previousInteractiveFrame;
-            else if (ReferenceEquals(_scene.InteractiveFrame, frame))
-                _scene.InteractiveFrame = null;
+            if (cause == FrameCause.ModCall) scene.Hotspots = hotspots;
             if (ReferenceEquals(_scene.RawInputFrame, frame)) _scene.RawInputFrame = previousRawInputFrame;
             try
             {
@@ -1724,21 +1720,18 @@ public sealed partial class VirtualMachine
     /// frame.</summary>
     private bool DispatchHotspotCallback(Action returned)
     {
-        int target;
-        ExecFrame owner;
-        if (_scene.InteractiveFrame == null || !_scene.InteractiveFrame.Hotspots.TryDequeue(out target)) return false;
-        owner = _scene.InteractiveFrame;
-        // Native keeps one hotspot table and records the script that registered it (+0x7494 of the table at
+        if (!_scene.Hotspots.TryDequeue(out int target) || _scene.Hotspots.Owner is not { } owner) return false;
+        // Native keeps one hotspot table and records the script that registered last (+0x7494 of the table at
         // ctx+0x5248). Every hotspot dispatch from an ADV wait first checks that owner against the running frame
         // (FUN_004079b0): a script `run` from a scene whose menu bindings are still armed cannot take them, and AGE
         // stops with "Depth が不正です <running> != <owner>" (docs/engine-re.md).
-        if (!ReferenceEquals(owner, _cur))
+        if (!IsSameScript(owner, _cur.Script))
         {
             // The dequeued callback is gone either way: 再試行 and 無視 keep waiting without it, with the owner's
             // bindings still armed (natively, the next right click raises the error again).
-            if (PresentWaitScriptError(DepthError(owner.Script)) == ScriptErrorChoice.Abort)
+            if (PresentWaitScriptError(DepthError(owner)) == ScriptErrorChoice.Abort)
                 throw new ScriptErrorException();
-            owner.Hotspots.RearmAfterCallback(_pointerX, _pointerY);
+            _scene.Hotspots.Rearm(_pointerX, _pointerY);
             return false;
         }
         if (_cur.Script.IndexByOffset.TryGetValue(target, out int pc))
@@ -1768,7 +1761,7 @@ public sealed partial class VirtualMachine
             return false;
         // The handlers run with the wait's poll stopped (native clears run-state 0x80000000), so no hover or click
         // dispatches until the frame is back on the wait; RearmAfterWaitCallback resumes it.
-        _scene.InteractiveFrame?.Hotspots.SuspendDispatch();
+        _scene.Hotspots.SuspendDispatch();
         RunWaitCallback(EnterCoroutineYieldHandlerA(_cur.Pc + 1, resumesTextWait: true));
         RearmAfterWaitCallback();
         return true;
@@ -1948,11 +1941,7 @@ public sealed partial class VirtualMachine
 
     private void RearmAfterWaitCallback()
     {
-        // History/Hide callbacks cancel the active registry, run a nested script, then republish the
-        // parent frame's definitions. Nested RunFrame deliberately clears the disarmed interactive
-        // pointer, so restore the still-running parent before rearming its rebuilt registry.
-        if (_scene.InteractiveFrame == null && _cur.Hotspots.HasDefinitions) _scene.InteractiveFrame = _cur;
-        _scene.InteractiveFrame?.Hotspots.RearmAfterCallback(_pointerX, _pointerY);
+        _scene.Hotspots.Rearm(_pointerX, _pointerY);
         _waits.InputCallbackCompleted();
     }
 

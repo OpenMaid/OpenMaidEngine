@@ -113,7 +113,7 @@ public sealed partial class VirtualMachine
         {
             _textViewOpen = false;
             _text.SetTextViewOpen(false);
-            _scene.InteractiveFrame?.Hotspots.PauseDispatch();
+            _scene.Hotspots.PauseDispatch();
         }
     }
 
@@ -122,7 +122,7 @@ public sealed partial class VirtualMachine
         ApplyMenuToggles();
         return _heldTriggers != 0 || (_shell.CallbackPending && !_tick.StatementBlockOpen)
                || _stopAndReload.StopRequested || _stopAndReload.ReloadRequested
-               || _scene.InteractiveFrame?.Hotspots.HasPendingTargets == true;
+               || _scene.Hotspots.HasPendingTargets;
     }
 
     // One turn of the view. False when there was nothing to serve: a stand-in for the waits has no input to give.
@@ -132,7 +132,7 @@ public sealed partial class VirtualMachine
         int triggers = TakeHeldTriggers();
         if ((triggers & AdvanceTrigger) != 0)
         {
-            if (_scene.InteractiveFrame?.Hotspots.Activate() != true)
+            if (!_scene.Hotspots.Activate())
             {
                 _text.History.ViewNewest();
                 _scene.TextViewDirection = 0;
@@ -163,7 +163,7 @@ public sealed partial class VirtualMachine
     // The hotspots' hover callbacks wait until the script is done.
     private void RunTextViewScript()
     {
-        _scene.InteractiveFrame?.Hotspots.PauseDispatch();
+        _scene.Hotspots.PauseDispatch();
         RunScriptInsideWait(TextViewScript);
     }
 }

@@ -326,3 +326,13 @@ ran the same scenarios on native AGE.
   `TITLE.BIN`; the translated one has the same code at the same offsets, and the fragment names its fingerprint.
 
 Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one into a `.omp` with stored plans.
+
+- `example.bg2-prologue-line` is 戦女神2's first mod (`docs/modding/games/bg2.md`), and the first of a SYS3 game: a page
+  before the first one of its prologue (SC2990, site 0xfa7, the instruction that resets the text layout), through
+  `bg2.adv`. `NaturalBootIntegrationTests.IkusaMegami2PrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/bg2-prologue-line.steps` plays it on both targets, native AGE on the exported `SC2990.BIN`.
+- `example.bg2-new-scene` adds two scripts in its own append catalog. AUTO, its startup script, renames 飛翔の耳飾り; the
+  link adds the call that runs it, since the game has none. SCENE is two pages with the game's own scene header, which the
+  prologue runs before its first page, and the second shows the new name. It targets `native`.
+  `NaturalBootIntegrationTests.IkusaMegami2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/bg2-new-scene.steps` plays it on both targets, with a save made in the scene and its load.

@@ -11,7 +11,8 @@ namespace Ome.Mods.Linking;
 /// the base), and the mods whose patches it carries, in load order.</summary>
 public sealed record LinkedScript(string Name, byte[] Bytes, string? ReplacedBy, IReadOnlyList<string> PatchedBy)
 {
-    /// <summary>The plans applied, in order, as <c>mod.id (patches/stem)</c>.</summary>
+    /// <summary>The plans applied, in order, as <c>mod.id (patches/stem)</c>; the linker's own is
+    /// <see cref="ModLinker.StartupCallLabel"/>.</summary>
     public IReadOnlyList<string> Plans { get; init; } = [];
 
     /// <summary>Where the base instructions went, for a patched script that no mod replaces (localization spec
@@ -74,10 +75,11 @@ public static class ModLinker
         }
     }
 
-    private sealed record PatchUse(ModPackage Mod, string Stem, OmsPatchPlan Plan)
-    {
-        public string Label => $"{Mod.Id} (patches/{Stem})";
-    }
+    /// <summary>The label of the linker's own plan (<see cref="AddStartupCall"/>), which no mod wrote.</summary>
+    public const string StartupCallLabel = "the link's call that runs the mods' startup scripts";
+
+    /// <summary>A plan for a script: a mod's fragment, or the linker's own, which has no mod.</summary>
+    private sealed record PatchUse(ModPackage? Mod, string Label, OmsPatchPlan Plan);
 
     private static ModLinkResult LinkOnce(ModLinkBase linkBase, IReadOnlyList<ModPackage> mods,
                                           IReadOnlyList<string> userOrder, NumberStore kept)
@@ -207,6 +209,8 @@ public static class ModLinker
                     list.Add(use);
                 }
         }
+        AddStartupCall(order, linkBase, Chosen, script => replacements.TryGetValue(script, out var winner) ? winner.Mod : null,
+                       uses, report);
 
         var scripts = new Dictionary<string, LinkedScript>(StringComparer.OrdinalIgnoreCase);
         foreach (var (script, list) in replacements.Where(pair => !uses.ContainsKey(pair.Key)))
@@ -216,7 +220,7 @@ public static class ModLinker
             {
                 string? replacedBy = replacements.TryGetValue(script, out var winner) ? winner.Mod.Id : null;
                 scripts[script] = new LinkedScript(script, patched.Bytes, replacedBy,
-                    list.Select(use => use.Mod.Id).Distinct().ToList())
+                    ModsOf(list))
                 {
                     Plans = list.Select(use => use.Label).ToList(),
                     Offsets = replacedBy == null ? ScriptOffsetMap.From(patched) : null,
@@ -231,6 +235,62 @@ public static class ModLinker
             Numbers = numbers,
         };
     }
+
+    /// <summary>
+    /// SYS3 mods design §6. AGE runs the first script of every append catalog where one of the game's scripts has op 0x143, as each
+    /// SYS4 game's <c>INIT2</c> does. A game with no such op names the place instead, with a patch point of the role
+    /// <see cref="OmsPatchPoint.StartupScriptsRole"/>, and when a mod of the stack has a script to run, the link puts the op
+    /// there: as a plan before every mod's, so it runs before what they insert at the same place. When it cannot, the link
+    /// stops, since a startup script that never runs would show nowhere. Such a line names only the mod whose change is in
+    /// the way, so <c>--skip-failed-mods</c> leaves that one out, or no mod.
+    /// </summary>
+    private static void AddStartupCall(IReadOnlyList<ModPackage> order, ModLinkBase linkBase, Func<string, byte[]?> chosen,
+                                       Func<string, ModPackage?> replacedBy, Dictionary<string, List<PatchUse>> uses,
+                                       ModLinkReport report)
+    {
+        if (linkBase.PatchPoints?.StartupScripts is not { } point) return;
+        var starting = order.Where(mod => mod.Manifest.ScriptNames.Count > 0).Select(mod => mod.Id).ToList();
+        if (starting.Count == 0) return;
+        string script = point.Script.ToUpperInvariant();
+        string lost = $"so the startup scripts of {string.Join(", ", starting)} would not run";
+        if (chosen(script) is not { } bytes)
+        {
+            report.Add(ModReportClass.Error, [], script, $"the install has no such script, {lost}");
+            return;
+        }
+        string fingerprint = OmsPatchPlan.FingerprintOf(bytes);
+        if (point.At.FirstOrDefault(at => at.Fingerprint.Equals(fingerprint, StringComparison.OrdinalIgnoreCase)) is not { } place)
+        {
+            if (replacedBy(script) is { } replacer)
+                report.Add(ModReportClass.Error, replacer.Id, script,
+                    $"its replacement leaves no known place to run the mods' startup scripts from, {lost}; change this script "
+                    + "with a fragment in patches/ instead of a whole file in replace/");
+            else
+                report.Add(ModReportClass.Error, [], script,
+                    $"this install's is {fingerprint}, which patch point {point.Name} does not know, {lost}");
+            return;
+        }
+        if (linkBase.StartupCall(script, fingerprint, point.Name, place.Site) is not { } call)
+        {
+            report.Add(ModReportClass.Error, [], script, $"{linkBase.Engine.Name} has no op that runs them, {lost}");
+            return;
+        }
+        List<PatchUse> plans = uses.TryGetValue(script, out var list) ? list : [];
+        var inTheWay = plans.Where(use => use.Plan.Operations.Any(operation => operation.Kind == OmsPatchOperationKind.Replace
+            && operation.Site <= place.Site && place.Site <= (operation.Through ?? operation.Site))).ToList();
+        foreach (PatchUse use in inTheWay)
+            report.Add(ModReportClass.Error, use.Mod!.Id, script,
+                $"{use.Label} replaces the instruction at 0x{place.Site:x} ({point.Name}), where the mods' startup scripts are "
+                + $"run from, {lost}; insert before or after it instead");
+        if (inTheWay.Count > 0) return;
+        plans.Insert(0, new PatchUse(null, StartupCallLabel, call));
+        uses[script] = plans;
+        report.Add(ModReportClass.Note, starting, script, $"the link adds the call that runs their startup scripts at "
+                                                          + $"0x{place.Site:x} ({point.Name})");
+    }
+
+    private static List<string> ModsOf(IEnumerable<PatchUse> uses)
+        => uses.Where(use => use.Mod != null).Select(use => use.Mod!.Id).Distinct().ToList();
 
     /// <summary>A package's PNG record, which must be a PNG the port decodes, as a language asset's PNG must
     /// (<see cref="ModLanguageAssetLinker"/>): the port's Live2D texture load reads it with the same decoder. Null, with
@@ -263,6 +323,7 @@ public static class ModLinker
     private static PatchUse? PlanFor(ModPackage mod, ModPatchFiles patch, OmsResourceScope scope, ModLinkBase linkBase,
                                      Func<string, byte[]?> chosen, Func<string, string> replacedNote, ModLinkReport report)
     {
+        string label = $"{mod.Id} (patches/{patch.Stem})";
         OmsPatchPlan? stored = null;
         ScriptUnit? unit = null;
         if (patch.Plan is { } planEntry)
@@ -310,7 +371,7 @@ public static class ModLinker
         }
         string fingerprint = OmsPatchPlan.FingerprintOf(bytes);
         if (stored != null && stored.Fingerprint.Equals(fingerprint, StringComparison.OrdinalIgnoreCase))
-            return new PatchUse(mod, patch.Stem, stored);
+            return new PatchUse(mod, label, stored);
         if (unit == null)
         {
             report.Add(ModReportClass.Error, mod.Id, target,
@@ -329,7 +390,7 @@ public static class ModLinker
             report.Add(ModReportClass.Note, mod.Id, target, $"compiled patches/{patch.Stem}.oms at load time ("
                 + (stored == null ? "no stored plan" : $"its stored plan targets {stored.Fingerprint}") + ")");
             foreach (OmsWarning warning in warnings) report.Add(ModReportClass.Note, mod.Id, target, warning.ToString());
-            return new PatchUse(mod, patch.Stem, plan);
+            return new PatchUse(mod, label, plan);
         }
         catch (Exception error) when (error is OmsCompileException or OmsPatchException or InvalidDataException)
         {
@@ -355,16 +416,15 @@ public static class ModLinker
             }
             catch (Exception error) when (error is InvalidDataException or KeyNotFoundException)
             {
-                report.Add(ModReportClass.Error, use.Mod.Id, script, $"{use.Label}: {error.Message}");
+                report.Add(ModReportClass.Error, ModsOf([use]), script, $"{use.Label}: {error.Message}");
                 return null;
             }
         }
         var labels = uses.Select(use => use.Label).ToList();
         List<string> Involved(string text)
         {
-            var named = uses.Where(use => text.Contains(use.Label, StringComparison.Ordinal)).Select(use => use.Mod.Id)
-                .Distinct().ToList();
-            return named.Count > 0 ? named : uses.Select(use => use.Mod.Id).Distinct().ToList();
+            var named = uses.Where(use => text.Contains(use.Label, StringComparison.Ordinal)).ToList();
+            return ModsOf(named.Count > 0 ? named : uses);
         }
         try
         {
@@ -372,7 +432,7 @@ public static class ModLinker
             foreach (string interaction in result.Interactions)
                 report.Add(ModReportClass.OrderedInteraction, Involved(interaction), script, interaction);
             foreach (string note in result.Notes)
-                report.Add(ModReportClass.Note, uses.Select(use => use.Mod.Id), script, note);
+                report.Add(ModReportClass.Note, ModsOf(uses), script, note);
             return result;
         }
         catch (OmsPatchException error)

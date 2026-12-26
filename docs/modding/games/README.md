@@ -18,7 +18,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Castle Meister | `amayui` | `SYS4450` | P3 (complete) | M3 (base mod) | [the guide](amayui.md) |
 | Soukoku no Arterial | `arterial` | `SYS4438` | P3 (complete) | M3 (base mod) | [the guide](arterial.md) |
 | Ikusa Megami ZERO | `bg0` | `SYS4415` | P3 (complete) | M3 (base mod) | [the guide](bg0.md) |
-| Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | none | [the guide](bg2.md) |
+| Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | M1 (scripts) | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
@@ -97,18 +97,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `bg2` (`--game bg2`) |
 | Title | Ikusa Megami 2 (戦女神2) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M1 (scripts) |
 | Engine build | AGE `3.37C` |
 | Engine ABI | `SYS3288` |
 | Catalog revision | `S3IC288` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/bg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/bg2/` of the engine's data folder) |
-| OMS modules | `bg2.globals`, `bg2.scripts` (generated) |
+| OMS modules | `bg2.globals`, `bg2.scripts` (generated); `bg2.adv` ([its source in `bg2-base`](../../../mods/bg2-base/oms/adv.oms)) |
 | Speakers | no dialogue prelude yet |
 | Tables | `item[6000]` (53 fields), `skill[600]` (1 fields), `element[20]` (2 fields), `enemy[1000]` (46 fields), `place[40]` (6 fields), `character[20]` (57 fields), `map[200]` (11 fields), `chip[200]` (9 fields), `map_object[100]` (8 fields), `battle_slot[20]` (37 fields) ([reference](../../global-reference-bg2.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `bg2.boot.data_layered` ([reference](../../patch-point-reference-bg2.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Ikusa Megami 2's guide](bg2.md) |
 
 ## Fuukan no Grasesta

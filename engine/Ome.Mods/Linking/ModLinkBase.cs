@@ -43,6 +43,20 @@ public sealed record ModLinkBase
     public string? ToolchainError { get; init; }
     public OmsIdioms? Idioms { get; init; }
     public OmsPatchPoints? PatchPoints { get; init; }
+    /// <summary>The semantic name of the opcode that runs the first script of every append catalog: op 0x143.</summary>
+    public const string StartupScriptsOpcode = "run-mounted-append-autoruns";
+
+    /// <summary>The plan that puts that opcode before a site of a script, or null where the engine has no such op (SYS3 mods
+    /// design §6).</summary>
+    public OmsPatchPlan? StartupCall(string script, string fingerprint, string point, int site)
+        => Table.Entries.FirstOrDefault(entry => entry.SemanticName == StartupScriptsOpcode) is not { } entry ? null
+            : new OmsPatchPlan
+            {
+                Script = script, Fingerprint = fingerprint, Abi = Table.AbiId,
+                Operations = [new OmsPatchOperation { Kind = OmsPatchOperationKind.Before, Site = site, Block = 0, Point = point }],
+                Blocks = [[new OmsPatchInstruction(entry.Opcode, [])]],
+            };
+
     /// <summary><c>--lua-dev</c> (Lua scripting spec §9.3, §13): an unpacked mod's write to a name its <c>[lua] writes</c>
     /// lacks goes through and is reported. A packed mod's list is enforced.</summary>
     public bool LuaDev { get; init; }

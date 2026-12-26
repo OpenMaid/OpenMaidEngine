@@ -38,6 +38,9 @@ use <game>.globals
 
 The tables and their fields are listed in the game's global reference, linked from its identity block.
 
+Most games run this script themselves. In one that does not, the link adds the call to the game's first script, and its
+report says so. Your game guide names the place.
+
 **Does the edit survive loading a save?** Saves keep only a prefix of each global bank. Boot runs on every start, so
 a table cell above the saved range is rebuilt with your edit each time, and the edit holds after a load. A cell
 inside the saved range is overwritten by the loaded save. Your game guide gives the range; check your cells against
@@ -53,6 +56,11 @@ click handlers. If the player right-clicks during a text wait inside the called 
 that belongs to the caller while the callee runs. It stops with the error *"Depth が不正です"* (the engine's "invalid
 depth" error). Native AGE and the port both do this. Short pages inserted with a patch are fine, because they run in
 the scene's own frame. A run of pages in a separate script needs its own scene.
+
+**A script leaves its buttons behind.** The engine keeps one list of buttons and keys for all scripts, and a script that
+ends does not empty it. A scene of yours that another scene goes on after must end with `cancel_hotspot_wait()` before
+`exit`. Without it, the next click or key can run a wrong piece of the scene that follows. Some games insert scenes into
+others in this way, with the caller giving up its buttons first; your game guide has the form if yours does.
 
 ## A scene of your own
 

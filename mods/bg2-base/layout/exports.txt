@@ -1,0 +1,730 @@
+# DO NOT EDIT -- generated from vm-map/globals-bg2.toml by tools/base_mod_build.py --build
+# The names bg2-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+affinity_percents
+battle_action_column
+battle_action_items
+battle_actor_slot
+battle_aim_x
+battle_aim_y
+battle_attack_counts
+battle_attack_item_overrides
+battle_attack_override_on
+battle_attacks
+battle_background_picture
+battle_character_ex_won
+battle_condition_from_equipment
+battle_condition_levels
+battle_condition_recoveries
+battle_condition_sources
+battle_condition_strengths
+battle_condition_ticks
+battle_condition_turns
+battle_cursor_x
+battle_cursor_y
+battle_defense_counts
+battle_defenses
+battle_early_end_scene
+battle_early_end_time
+battle_effects_skipped
+battle_elements
+battle_enemy_count
+battle_enemy_count_at_start
+battle_ex
+battle_ex_won
+battle_formation_enemies
+battle_formation_x
+battle_formation_y
+battle_hp
+battle_levels
+battle_luck
+battle_magic_attacks
+battle_magic_defenses
+battle_max_hp
+battle_max_mp
+battle_max_tp
+battle_mental_resistances
+battle_mental_speeds
+battle_money_won
+battle_mp
+battle_outcome
+battle_party_count
+battle_party_count_at_start
+battle_physical_resistances
+battle_physical_speeds
+battle_roll
+battle_set_id
+battle_sizes
+battle_slot_grid
+battle_start_kind
+battle_target_masks
+battle_target_slot
+battle_tp
+battle_unit_grid
+battle_unit_ids
+battle_wait_starts
+battle_waits
+battle_window_picture
+battle_x
+battle_y
+change_arg_kind
+change_arg_value
+change_arg_x
+change_arg_y
+chapter_title
+character_accessories
+character_affection
+character_agility_limit_bases
+character_agility_limit_level_divisors
+character_agility_limit_sum_divisors
+character_arg_id
+character_attack_counts
+character_attacking_hands
+character_attacks
+character_bag_counts
+character_bags
+character_battle_pictures
+character_battle_portraits
+character_bodies
+character_charm_limit_bases
+character_charm_limit_level_divisors
+character_charm_limit_sum_divisors
+character_condition_from_equipment
+character_condition_levels
+character_condition_turns
+character_defense_counts
+character_defenses
+character_dexterity_limit_bases
+character_dexterity_limit_level_divisors
+character_dexterity_limit_sum_divisors
+character_display_names
+character_ex
+character_flags
+character_hp
+character_hp_rates
+character_intelligence_limit_bases
+character_intelligence_limit_level_divisors
+character_intelligence_limit_sum_divisors
+character_left_hands
+character_levels
+character_luck
+character_magic_attacks
+character_magic_defenses
+character_max_hp
+character_max_mp
+character_max_tp
+character_mental_resistances
+character_mental_speeds
+character_mp
+character_parameter_costs
+character_parameters
+character_physical_resistances
+character_physical_speeds
+character_right_hands
+character_rite_flags
+character_short_names
+character_skill_experience
+character_skill_ranks
+character_spirit_limit_bases
+character_spirit_limit_level_divisors
+character_spirit_limit_sum_divisors
+character_strength_limit_bases
+character_strength_limit_level_divisors
+character_strength_limit_sum_divisors
+character_tp
+character_vitality_limit_bases
+character_vitality_limit_level_divisors
+character_vitality_limit_sum_divisors
+chip_battle_backgrounds
+chip_flags
+chip_heights
+chip_minimap_x
+chip_minimap_y
+chip_offsets
+chip_source_x
+chip_source_y
+chip_widths
+choice_count
+choice_result
+choice_texts
+choice_values
+config_window_style
+control
+control_step_limit
+control_steps
+current_place_id
+current_scene_script_id
+demon_formation_counts
+demon_formation_enemies
+demon_formation_x
+demon_formation_y
+demons_beaten
+developer_start
+effect_frame_times
+effect_frames
+effect_pictures
+effect_scripts
+effects_skipped
+element_names
+encounter_chances
+encounter_step_limits
+encounters_off
+ending_reached
+enemy_action_chances
+enemy_action_items
+enemy_action_pictures
+enemy_action_targets
+enemy_attack_count_growth
+enemy_attack_counts
+enemy_attack_growth
+enemy_attacks
+enemy_base_levels
+enemy_battle_pictures
+enemy_defense_count_growth
+enemy_defense_counts
+enemy_defense_growth
+enemy_defenses
+enemy_drop_chances
+enemy_drop_items
+enemy_elements
+enemy_ex
+enemy_hp
+enemy_hp_growth
+enemy_luck
+enemy_luck_growth
+enemy_magic_attack_growth
+enemy_magic_attacks
+enemy_magic_defense_growth
+enemy_magic_defenses
+enemy_max_hp
+enemy_max_levels
+enemy_max_mp
+enemy_max_tp
+enemy_mental_resistance_growth
+enemy_mental_resistances
+enemy_mental_speed_growth
+enemy_mental_speeds
+enemy_money
+enemy_mp
+enemy_mp_growth
+enemy_names
+enemy_physical_resistance_growth
+enemy_physical_resistances
+enemy_physical_speed_growth
+enemy_physical_speeds
+enemy_ranks
+enemy_sizes
+enemy_strength_level
+enemy_tp
+enemy_tp_growth
+enemy_unread_flags
+ex_gain_count
+ex_gain_rows
+field_enter_kind
+field_facing
+field_frame_time
+field_leave_request
+field_minimap_window_picture
+field_music_track
+field_sprite
+field_talk_request
+field_window_picture
+field_x
+field_y
+formation
+formation_front_size
+fusion_crystal_id
+fusion_results
+game_cleared
+item_area_heights
+item_area_widths
+item_arg_id
+item_attack_bonuses
+item_attack_count_bonuses
+item_buy_prices
+item_charge_times
+item_classes
+item_condition_levels
+item_condition_turns
+item_conditions
+item_consumed_flags
+item_counts
+item_critical
+item_cursed_flags
+item_defense_bonuses
+item_defense_count_bonuses
+item_effect_texts
+item_elements
+item_equip_condition_levels
+item_equip_conditions
+item_equip_slots
+item_evasion
+item_experience_parameters
+item_found_flags
+item_heal_hp
+item_heal_mp
+item_heal_tp
+item_hit
+item_luck_bonuses
+item_magic_attack_bonuses
+item_magic_defense_bonuses
+item_max_hp_bonuses
+item_max_hp_rates
+item_max_mp_bonuses
+item_max_tp_bonuses
+item_mental_resistance_bonuses
+item_mental_speed_bonuses
+item_min_charge_times
+item_min_recovery_times
+item_mp_costs
+item_names
+item_physical_resistance_bonuses
+item_physical_speed_bonuses
+item_power_rates
+item_powers
+item_random_amounts
+item_ranks
+item_reach
+item_recovery_times
+item_required_items
+item_sell_prices
+item_targets
+item_tp_costs
+item_use_flags
+item_user_masks
+map_backdrop_frames
+map_backdrop_picture
+map_change_cells
+map_change_counts
+map_change_values
+map_changed
+map_chip_picture
+map_chips
+map_chips_as_loaded
+map_draw_surface
+map_event_done_flags
+map_event_flags
+map_event_id
+map_event_script_id
+map_event_stay_undone
+map_event_x
+map_event_y
+map_events
+map_explored_bits
+map_id
+map_minimap_picture
+map_moving_object_heights
+map_moving_object_offset_x
+map_moving_object_offset_y
+map_moving_object_offsets
+map_moving_object_source_x
+map_moving_object_source_y
+map_moving_object_widths
+map_object_flags
+map_object_frame_times
+map_object_heights
+map_object_next_kinds
+map_object_offsets
+map_object_picture
+map_object_source_x
+map_object_source_y
+map_object_widths
+map_objects
+map_party_picture
+map_reload_request
+map_script_id
+map_script_self
+map_upper_chips
+menu_entries_enabled
+message_skip_on
+message_window_alpha
+message_window_picture
+message_window_shown
+message_window_y
+minimap_shows_chips
+mode_after_battle
+money
+next_field_facing
+next_field_x
+next_field_y
+options_initialized
+pad_button_action_0
+pad_button_action_1
+pad_button_action_2
+pad_button_action_3
+place_chooser_on
+place_down_neighbors
+place_entry_asking
+place_entry_labels
+place_entry_shown
+place_left_neighbors
+place_names
+place_right_neighbors
+place_states
+place_title
+place_up_neighbors
+preview_equipment
+preview_item_id
+preview_parameter_steps
+preview_stats
+save_chapter_titles
+save_page
+save_page_mode
+save_party_levels
+save_party_names
+save_place_titles
+save_question_count
+save_question_result
+save_question_texts
+save_questions_shown
+scene_background_offset_y
+scene_background_shown
+scene_flags
+scene_keep_voice
+scene_picture_scrolled
+scene_portrait_1_height
+scene_portrait_1_shown
+scene_portrait_1_width
+scene_portrait_1_x
+scene_portrait_2_height
+scene_portrait_2_shown
+scene_portrait_2_width
+scene_portrait_2_x
+scene_portrait_3_height
+scene_portrait_3_shown
+scene_portrait_3_width
+scene_portrait_3_x
+scene_replay
+scene_screen_kind
+scene_top_picture_height
+scene_top_picture_shown
+scene_top_picture_width
+scene_top_picture_x
+scene_window_picture
+shop_item_story_flags
+shop_items
+shop_kind
+skill_arg_id
+skill_descriptions
+skill_names
+skill_rank_thresholds
+store_open
+story_flags
+system_mode
+target_names
+team_character_flags
+team_facing
+team_formations
+team_in_play
+team_item_count
+team_items
+team_map_scripts
+team_x
+team_y
+tower_first_shop_flags
+tower_floor
+tower_floor_beaten_flags
+tower_second_shop_flags
+travel_target_place_id
+warp_circle_facing
+warp_circle_flags
+warp_circle_map_scripts
+warp_circle_names
+warp_circle_x
+warp_circle_y
+warp_circles_explained
+window_frame_shown
+window_left_button_lit
+window_lower_button_1_lit
+window_lower_button_2_lit
+window_right_button_lit
+window_side_buttons_shown
+world_map_window_picture
+table battle_slot
+table character
+table chip
+table element
+table enemy
+table item
+table map
+table map_object
+table place
+table skill
+field battle_slot.action_item
+field battle_slot.aim_x
+field battle_slot.aim_y
+field battle_slot.attack
+field battle_slot.attack_count
+field battle_slot.condition_from_equipment
+field battle_slot.condition_levels
+field battle_slot.condition_recoveries
+field battle_slot.condition_sources
+field battle_slot.condition_strengths
+field battle_slot.condition_ticks
+field battle_slot.condition_turns
+field battle_slot.defense
+field battle_slot.defense_count
+field battle_slot.element
+field battle_slot.ex
+field battle_slot.hp
+field battle_slot.level
+field battle_slot.luck
+field battle_slot.magic_attack
+field battle_slot.magic_defense
+field battle_slot.max_hp
+field battle_slot.max_mp
+field battle_slot.max_tp
+field battle_slot.mental_resistance
+field battle_slot.mental_speed
+field battle_slot.mp
+field battle_slot.physical_resistance
+field battle_slot.physical_speed
+field battle_slot.size
+field battle_slot.target_mask
+field battle_slot.tp
+field battle_slot.unit_id
+field battle_slot.wait
+field battle_slot.wait_start
+field battle_slot.x
+field battle_slot.y
+field character.accessory
+field character.affection
+field character.agility_limit_base
+field character.agility_limit_level_divisor
+field character.agility_limit_sum_divisor
+field character.attack
+field character.attack_count
+field character.attacking_hand
+field character.bag_count
+field character.bags
+field character.body
+field character.charm_limit_base
+field character.charm_limit_level_divisor
+field character.charm_limit_sum_divisor
+field character.condition_from_equipment
+field character.condition_levels
+field character.condition_turns
+field character.defense
+field character.defense_count
+field character.dexterity_limit_base
+field character.dexterity_limit_level_divisor
+field character.dexterity_limit_sum_divisor
+field character.ex
+field character.flags
+field character.hp
+field character.hp_rate
+field character.intelligence_limit_base
+field character.intelligence_limit_level_divisor
+field character.intelligence_limit_sum_divisor
+field character.left_hand
+field character.level
+field character.luck
+field character.magic_attack
+field character.magic_defense
+field character.max_hp
+field character.max_mp
+field character.max_tp
+field character.mental_resistance
+field character.mental_speed
+field character.mp
+field character.physical_resistance
+field character.physical_speed
+field character.right_hand
+field character.rite_flags
+field character.short_name
+field character.skill_experience
+field character.skill_ranks
+field character.spirit_limit_base
+field character.spirit_limit_level_divisor
+field character.spirit_limit_sum_divisor
+field character.strength_limit_base
+field character.strength_limit_level_divisor
+field character.strength_limit_sum_divisor
+field character.tp
+field character.vitality_limit_base
+field character.vitality_limit_level_divisor
+field character.vitality_limit_sum_divisor
+field chip.battle_background
+field chip.flags
+field chip.height
+field chip.minimap_x
+field chip.minimap_y
+field chip.offset
+field chip.source_x
+field chip.source_y
+field chip.width
+field element.affinity_percents
+field element.name
+field enemy.action_chances
+field enemy.action_items
+field enemy.action_picture
+field enemy.action_targets
+field enemy.attack
+field enemy.attack_count
+field enemy.attack_count_growth
+field enemy.attack_growth
+field enemy.base_level
+field enemy.battle_picture
+field enemy.defense
+field enemy.defense_count
+field enemy.defense_count_growth
+field enemy.defense_growth
+field enemy.drop_chances
+field enemy.drop_items
+field enemy.element
+field enemy.ex
+field enemy.hp
+field enemy.hp_growth
+field enemy.luck
+field enemy.luck_growth
+field enemy.magic_attack
+field enemy.magic_attack_growth
+field enemy.magic_defense
+field enemy.magic_defense_growth
+field enemy.max_hp
+field enemy.max_level
+field enemy.max_mp
+field enemy.max_tp
+field enemy.mental_resistance
+field enemy.mental_resistance_growth
+field enemy.mental_speed
+field enemy.mental_speed_growth
+field enemy.money
+field enemy.mp
+field enemy.mp_growth
+field enemy.name
+field enemy.physical_resistance
+field enemy.physical_resistance_growth
+field enemy.physical_speed
+field enemy.physical_speed_growth
+field enemy.rank
+field enemy.size
+field enemy.tp
+field enemy.tp_growth
+field item.area_height
+field item.area_width
+field item.attack
+field item.attack_count
+field item.buy_price
+field item.charge_time
+field item.class
+field item.condition
+field item.condition_level
+field item.condition_turns
+field item.consumed_flag
+field item.critical
+field item.cursed
+field item.defense
+field item.defense_count
+field item.effect_text
+field item.element
+field item.equip_condition
+field item.equip_condition_level
+field item.equip_slot
+field item.evasion
+field item.experience_parameter
+field item.heal_hp
+field item.heal_mp
+field item.heal_tp
+field item.hit
+field item.luck
+field item.magic_attack
+field item.magic_defense
+field item.max_hp
+field item.max_hp_rate
+field item.max_mp
+field item.max_tp
+field item.mental_resistance
+field item.mental_speed
+field item.min_charge_time
+field item.min_recovery_time
+field item.mp_cost
+field item.name
+field item.physical_resistance
+field item.physical_speed
+field item.power
+field item.power_rate
+field item.random_amount
+field item.rank
+field item.reach
+field item.recovery_time
+field item.required_item
+field item.sell_price
+field item.target
+field item.tp_cost
+field item.use_flags
+field item.user_mask
+field map.change_cells
+field map.change_count
+field map.change_values
+field map.event_done_flags
+field map.explored_bits
+field map.warp_circle_facing
+field map.warp_circle_flag
+field map.warp_circle_map_script
+field map.warp_circle_name
+field map.warp_circle_x
+field map.warp_circle_y
+field map_object.flags
+field map_object.frame_time
+field map_object.height
+field map_object.next_kind
+field map_object.offset
+field map_object.source_x
+field map_object.source_y
+field map_object.width
+field place.down
+field place.left
+field place.name
+field place.right
+field place.state
+field place.up
+field skill.name
+module bg2.adv.background
+module bg2.adv.black_screen
+module bg2.adv.character_left
+module bg2.adv.character_middle
+module bg2.adv.character_right
+module bg2.adv.clear_character_left
+module bg2.adv.clear_character_middle
+module bg2.adv.clear_character_right
+module bg2.adv.clear_overlay
+module bg2.adv.draw_scene
+module bg2.adv.fade_scene
+module bg2.adv.full_picture
+module bg2.adv.hide_button_click
+module bg2.adv.hide_button_enter
+module bg2.adv.hide_button_leave
+module bg2.adv.hide_message_window
+module bg2.adv.line
+module bg2.adv.menu_key
+module bg2.adv.menu_key_enter
+module bg2.adv.menu_key_leave
+module bg2.adv.move_button_click
+module bg2.adv.move_button_enter
+module bg2.adv.move_button_leave
+module bg2.adv.narration
+module bg2.adv.overlay
+module bg2.adv.page
+module bg2.adv.register_adv_hotspots
+module bg2.adv.resume_scene
+module bg2.adv.scene_header
+module bg2.adv.scene_pictures
+module bg2.adv.show_message_window
+module bg2.adv.skip_button_click
+module bg2.adv.skip_button_enter
+module bg2.adv.skip_button_leave
+module bg2.adv.speaks
+module bg2.adv.text_back_click
+module bg2.adv.text_back_enter
+module bg2.adv.text_back_leave
+module bg2.adv.text_forward_click
+module bg2.adv.text_forward_enter
+module bg2.adv.text_forward_leave
+module bg2.adv.wait_page
+module bg2.adv.white_screen
+module bg2.adv.window

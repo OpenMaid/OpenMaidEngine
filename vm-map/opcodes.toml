@@ -787,8 +787,8 @@ composes = []
 observation_profile_id = "bg2"
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/bg2/catalog-opcode-coverage.json"
-evidence_scope = "S3IC288 / SYS3288 complete decoded corpus snapshot (38 loose scripts say SYS3290)"
-members = []
+evidence_scope = "S3IC288 / SYS3288 complete decoded corpus snapshot (38 loose scripts say SYS3290), and op 0x143, which no script of the game uses and AGE.EXE 3.37C's dispatch table handles (Ghidra /bg2/3.37C, 0x410cc0)"
+members = [0x143]
 contracts = []
 removes = []
 
@@ -2612,7 +2612,7 @@ abi_source = "kelebek+decode-validated"
 [opcode.semantics]
 name = "register-hotspot-callbacks"
 category = "input"
-summary = "(x)(y)(w)(h)(on_enter_pc)(on_leave_pc)(on_activate_pc) - append an inclusive cursor rectangle and three callback PCs to the current script frame's native input registry. This opcode only registers; the ADV input service dispatches callbacks later."
+summary = "(x)(y)(w)(h)(on_enter_pc)(on_leave_pc)(on_activate_pc) - append an inclusive cursor rectangle and three callback PCs to the engine's one hotspot table (at most 100 records; the owner of all of them is the script that registered last). This opcode only registers; the ADV input service dispatches callbacks later. A script's exit leaves its records in the table."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -2699,7 +2699,7 @@ abi_source = "kelebek+decode-validated"
 [opcode.semantics]
 name = "cancel-hotspot-wait"
 category = "input"
-summary = "Reset the current frame's hotspot registry/input wait and clear native run-state bit 0x00800000. Used before opening History, Menu, or HIDEWIN flows."
+summary = "Empty the engine's hotspot table, disarm its input wait and clear native run-state bit 0x00800000. Used before opening History, Menu, or HIDEWIN flows."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -4436,7 +4436,10 @@ leaves = ["falls", "calls", "ends"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x143_run_mounted_append_autoruns@0x4172f0 scans mounted_aai_catalogs[1..255] at EngineCtx+0x9f278, enqueues selector<<24 through script_launch_queue_enqueue@0x40f820 while dispatch is suppressed, advances the caller PC, then tail-dispatches through script_launch_queue_dispatch_next@0x40f6e0. Positive queue entries load in reserved frame 37 with return sentinel -10; op_0x2_exit_or_return_frame@0x417940 dispatches the next queued entry or restores the suspended caller. Corpus: the sole site is INIT2@0x17f, after its 23 base INIT children and global/array setup and immediately before TUNE.BIN."
+evidence = [
+  { method = "native-re", artifact = "Himegari AGE.EXE Ghidra /v2 and decoded script corpus", scope = "SYS4422 handler and its one site", profile_ids = ["himegari"], engine_revisions = ["SYS4422"], confidence = "high", text = "Ghidra /v2: op_0x143_run_mounted_append_autoruns@0x4172f0 scans mounted_aai_catalogs[1..255] at EngineCtx+0x9f278, enqueues selector<<24 through script_launch_queue_enqueue@0x40f820 while dispatch is suppressed, advances the caller PC, then tail-dispatches through script_launch_queue_dispatch_next@0x40f6e0. Positive queue entries load in reserved frame 37 with return sentinel -10; op_0x2_exit_or_return_frame@0x417940 dispatches the next queued entry or restores the suspended caller. Corpus: the sole site is INIT2@0x17f, after its 23 base INIT children and global/array setup and immediately before TUNE.BIN." },
+  { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler, which no script of the game uses", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x410cc0 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x65ec0, enqueues selector<<24 for each through script_launch_queue_enqueue with dispatch held (ctx+0x482e0), advances the caller's pc by one instruction and dispatches the queue. The game ships no append and has no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
+]
 details = """
 The opcode does not look up an AUTORUN filename. For each non-null mounted catalog pointer in selector
 slots 1 through 255, it constructs the packed id `selector << 24`, whose low 24-bit record index is zero.

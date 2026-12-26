@@ -91,7 +91,8 @@ public sealed record LinkedLanguageAssetEntry(
     [property: JsonPropertyName("files")] IReadOnlyDictionary<string, string> Files);
 
 /// <summary>Which mods supplied a file of the linked layer (spec §6.5): for a script, the replacing mod and the
-/// patching mods; for an asset override or a catalog, its mod.</summary>
+/// patching mods, or none for one that only the link itself changed (SYS3 mods design §6); for an asset override or a
+/// catalog, its mod.</summary>
 public sealed record ModLayerSource(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("mods")] IReadOnlyList<string> Mods,
@@ -445,7 +446,7 @@ public sealed record MountedModLayer(string Directory, ModLinkManifest Manifest,
                 .Select(tag => $"{tag} from {layer.Mod}")))
             : null;
         if (Manifest.Files.TryGetValue(name, out ModLayerSource? file))
-            return $"{file.Kind} from {string.Join(", ", file.Mods)}" + (file.Detail.Length > 0 ? $" ({file.Detail})" : "")
+            return $"{file.Kind} from {(file.Mods.Count > 0 ? string.Join(", ", file.Mods) : "the link")}" + (file.Detail.Length > 0 ? $" ({file.Detail})" : "")
                    + languages;
         if (Manifest.Records.TryGetValue(name, out string? mod)) return $"record of {mod}'s append catalog" + languages;
         return languages == null ? null : "the base" + languages;
@@ -663,7 +664,8 @@ public static class ModLinkCache
                 mods.AddRange(script.PatchedBy.Where(mod => !mods.Contains(mod)));
                 files[script.Name] = new ModLayerSource("script", mods,
                     (script.ReplacedBy != null ? $"replaced by {script.ReplacedBy}" : "base")
-                    + (script.PatchedBy.Count > 0 ? $", patched by {string.Join(", ", script.PatchedBy)}" : ""));
+                    + (script.PatchedBy.Count > 0 ? $", patched by {string.Join(", ", script.PatchedBy)}" : "")
+                    + (script.Plans.Contains(ModLinker.StartupCallLabel) ? $", with {ModLinker.StartupCallLabel}" : ""));
             }
             foreach (LinkedAsset asset in result.Assets.Values.OrderBy(asset => asset.Name, StringComparer.Ordinal))
             {

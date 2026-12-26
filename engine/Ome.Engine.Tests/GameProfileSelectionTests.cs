@@ -399,9 +399,9 @@ public sealed class GameProfileSelectionTests
                    profile => Assert.True(profile.Persistence.CatalogStatesSaveVersion));
     }
 
-    /// <summary>戦女神2, the second SYS3 game: every opcode has a handler and it saves (P3; docs/adding-a-game.md), with
-    /// no modding, which SYS3 has no design for yet. Its scripts have two revisions, and its build is 4.15D's child, of
-    /// another generation.</summary>
+    /// <summary>戦女神2, the second SYS3 game: every opcode has a handler and it saves (P3; docs/adding-a-game.md), its
+    /// scripts rebuild from Open Maid Script, and its base mod carries their toolchain (M1). Its scripts have two
+    /// revisions, and its build is 4.15D's child, of another generation.</summary>
     [Fact]
     public void IkusaMegami2IsAddedBesideMaidInBunny()
     {
@@ -411,8 +411,11 @@ public sealed class GameProfileSelectionTests
                      (bg2.SysGenerationId, bg2.EngineBuildId, bg2.EngineAbiId, bg2.NaturalBootScript));
         Assert.Equal(["SYS3288", "SYS3290"], bg2.ScriptRevisions);
         Assert.True(bg2.Matches(new GameCatalogIdentity("S3IC288", "戦女神2")));
-        Assert.Equal(("P3", "none"), (bg2.Support.PlayId, bg2.Support.ModdingId));
+        Assert.Equal(("P3", "M1"), (bg2.Support.PlayId, bg2.Support.ModdingId));
         Assert.True(bg2.Support.IsPlayable);
+        // The publisher's site has the box art of its 2002 edition and no banner for this game.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv004.png", bg2.Launcher!.Cover!.Url.ToString());
+        Assert.Null(bg2.Launcher.Banner);
         Assert.Equal(["E5BF6040-BE4F-4E2D-B1B9-705D159241E0"], bg2.InstallerKeys);
         Assert.True(bg2.PersistenceWritesEnabled);
         Assert.Null(bg2.Persistence.ReadOnlyReason);

@@ -65,9 +65,10 @@ public sealed partial class Graphics
 
     /// <summary>A native with no catalog and no screen, for a VM run without a front end: a created surface has its
     /// size, a loaded one loads nothing and reads 0 × 0, and slot 0 is empty. Its generator is
-    /// <paramref name="gameRandom"/>, or one seeded from the tick count.</summary>
-    public static Graphics Headless(CrtRandom? gameRandom = null)
-        => new(null, new FrameClock(), new Sys4LogicalCanvas(0, 0), gameRandom: gameRandom);
+    /// <paramref name="gameRandom"/>, or one seeded from the tick count. <paramref name="pictures"/> is the build's
+    /// <c>GfxRules.Pictures</c>, for a build whose scripts draw into the screen.</summary>
+    public static Graphics Headless(CrtRandom? gameRandom = null, PictureSurfaceRules? pictures = null)
+        => new(null, new FrameClock(), new Sys4LogicalCanvas(0, 0), gameRandom: gameRandom, pictures: pictures);
 
     /// <summary>The retained objects, the surface records and the presentation channels.</summary>
     public GfxState State { get; } = new();

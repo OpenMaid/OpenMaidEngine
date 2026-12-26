@@ -197,9 +197,7 @@ public sealed partial class VirtualMachine
             ResetCoroutineYield();
             // Op 0x7c also clears the current hotspot hit (ctx+0xc6f8) and keeps the hovered record: the
             // next poll leaves it, and only a pointer move hits it again.
-            bool hitCleared;
-            hitCleared = _scene.InteractiveFrame?.Hotspots.InvalidateHit() == true;
-            if (hitCleared) _waits.WakeInputCallbackService();
+            if (_scene.Hotspots.InvalidateHit()) _waits.WakeInputCallbackService();
             if (hiddenWindow && WaitInHiddenWindow(resumePc, resumesTextWait) is >= 0 and int handlerB)
                 return StepResult.Jump(handlerB);
             _text.SetAdvPagePresentationSuspended(Gfx, false);

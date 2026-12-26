@@ -31,7 +31,7 @@ public sealed record LinkedCatalog(string ModId, int Selector, IReadOnlyList<Lin
 
 /// <summary>
 /// Builds a mod's append catalog: its new scripts in <c>[scripts].names</c> order, then its new assets in
-/// <c>[assets].names</c> order. Record 0 is what op 0x143 runs at INIT2, so a mod without scripts gets a generated
+/// <c>[assets].names</c> order. Record 0 is what op 0x143 runs at the game's start, so a mod without scripts gets a generated
 /// stub there. Records are named <c>$selector$NAME</c> (as <c>oms-append</c> names them), which keeps their basenames
 /// apart from the base's and from other mods' for loose lookup.
 /// </summary>
@@ -40,7 +40,7 @@ public static class ModCatalogBuilder
     public const string StubName = "OMPSTUB";
 
     /// <summary>Ops that mark a script as a scene: text display and the waits for the player (input, hotspot menus,
-    /// the choice table, the ADV coroutine yield). Record 0 runs inside INIT2 (native op 0x143), before the title
+    /// the choice table, the ADV coroutine yield). Record 0 runs at the game's start (native op 0x143), before the title
     /// screen, and native AGE hangs at boot on any of them.</summary>
     private static readonly HashSet<string> SceneOps = new(StringComparer.Ordinal)
     {
@@ -110,7 +110,7 @@ public static class ModCatalogBuilder
                 foreach (OmsWarning warning in warnings) report.Add(ModReportClass.Note, mod.Id, catalogName, warning.ToString());
                 if (ReferenceEquals(script, mod.Layout.Scripts[0]) && SceneOpsUsed(compiled, linkBase.Table) is { Count: > 0 } sceneOps)
                     report.Add(ModReportClass.Note, mod.Id, catalogName,
-                        $"warning: record 0 runs at boot (INIT2), but scripts/{script.Name}.oms uses "
+                        $"warning: record 0 runs at boot, before the title, but scripts/{script.Name}.oms uses "
                         + $"{string.Join(", ", sceneOps)}; native AGE hangs at boot on a record 0 that shows text or "
                         + "waits for the player. Put a short boot script that ends with exit first in [scripts].names "
                         + "(docs/modding/packages.md, \"Record 0 runs at boot\")");

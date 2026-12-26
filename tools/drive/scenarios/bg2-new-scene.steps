@@ -1,0 +1,57 @@
+# 戦女神2's prologue with oms/examples/mods/example.bg2-new-scene: the title, Game Start, the chapter picture, the two
+# pages of the mod's own scene, a save on the second, the prologue's first page, and the save loaded back. Native AGE
+# takes the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game bg2 --output-dir build/games/bg2/export-new-scene --mod oms/examples/mods/example.bg2-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game bg2 --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native start --exe build/games/bg2/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game bg2 port start --mod oms/examples/mods/example.bg2-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game bg2 <target> run tools/drive/scenarios/bg2-new-scene.steps
+# The export has the mod's catalog (APPEND01.AAI and .ALF), SC2990, which runs the scene, and SYSTEM3 with the call that
+# runs the startup script. The second page shows the item name that script wrote. Native AGE 3.37C and the port pass
+# through the same positions, and their shots are the same to the pixel but for the mark that turns at the window's
+# lower right (2026-12-26).
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+click title.start
+wait-state top=$1$SCENE@0xfe timeout=40    # the scene's first page
+settle timeout=20
+shot bg2-new-scene-page1
+advance
+expect top=$1$SCENE@0x16e                  # its second
+shot bg2-new-scene-page2
+
+rclick adv.next                            # save here
+wait-state script=MENU timeout=20
+settle timeout=20
+click menu.save
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait-state top=$1$SCENE@0x16e timeout=30
+settle timeout=20
+
+advance
+expect top=SC2990@0x1021                   # the prologue's first page
+shot bg2-new-scene-prologue
+rclick adv.next                            # and load it
+wait-state script=MENU timeout=20
+settle timeout=20
+click menu.load
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait-state top=$1$SCENE@0x16e timeout=60
+settle timeout=20
+state
+shot bg2-new-scene-loaded
+advance
+expect top=SC2990@0x1021
+shot bg2-new-scene-loaded-prologue

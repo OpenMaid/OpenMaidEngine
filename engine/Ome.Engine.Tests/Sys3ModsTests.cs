@@ -8,6 +8,10 @@ using Ome.Engine.Vm;
 using Ome.Mods.Linking;
 using Ome.Mods.Packages;
 using Ome.Script.Abi;
+using Ome.Script.Compile;
+using Ome.Script.Ir;
+using Ome.Script.Patch;
+using Ome.Script.Syntax;
 using Ome.Scripting.Lua;
 
 /// <summary>Mods for the games of a generation before SYS4 (docs/superpowers/specs/2026-12-26-sys3-mods-design.md): one
@@ -117,6 +121,117 @@ public sealed class Sys3ModsTests : IDisposable
         Assert.Equal(["two.scripts"], skipped.Report.Dropped);
         Assert.Equal("other", Encoding.ASCII.GetString(skipped.Scripts["T.BIN"].Bytes));
         Assert.Empty(skipped.Catalogs);
+    }
+
+    // ------------------------------------------------------------------------------------------- startup scripts
+
+    private const string StartPoint = "bg2.boot.start";
+
+    /// <summary>A game whose boot script runs no append's script, and says with a patch point where the link may: at the op
+    /// 0xae that G[0x10] = 1 is before and G[0x11] after.</summary>
+    private (ModLinkBase Base, byte[] Boot, int Site) BootBase()
+    {
+        ModLinkBase linkBase = Base("bg2");
+        byte[] boot = Compiled(linkBase, """
+            oms 1
+            script "BOOT.BIN"
+
+                G[0x10] = 1
+                continue_save_load_stack_restore()
+                G[0x11] = G[0x100]
+                exit
+
+            """);
+        int site = IrDecoder.Decode(boot, linkBase.Table, Contracts, "BOOT.BIN").Code
+            .TakeWhile(instruction => instruction.Opcode != 0xae).Sum(instruction => instruction.SizeInDwords);
+        return (Base("bg2", ("BOOT.BIN", boot)) with { PatchPoints = Points(OmsPatchPlan.FingerprintOf(boot), site) }, boot, site);
+    }
+
+    private static byte[] Compiled(ModLinkBase linkBase, string source)
+        => IrEncoder.Encode(OmsCompiler.Compile(Parser.ParseScript(source, "t.oms"), linkBase.Table.AbiId, linkBase.Table, null,
+                                                linkBase.Intrinsics));
+
+    private static OmsPatchPoints Points(string fingerprint, int site) => new([
+        new OmsPatchPoint(StartPoint, "BOOT.BIN", null, [new OmsPatchPointSite(fingerprint, site)])
+        {
+            Role = OmsPatchPoint.StartupScriptsRole,
+        },
+    ]);
+
+    /// <summary>A mod's first script runs at the place the game names, before what another mod inserts there; the link's
+    /// own call is no mod's patch.</summary>
+    [Fact]
+    public void AGameThatRunsNoAppendsScriptsGetsTheCallThatRunsAModsStartupScript()
+    {
+        var (linkBase, boot, _) = BootBase();
+        ModPackage patches = Mod("patches", Game("bg2"), ("patches/boot.oms",
+            $"oms 1\npatch \"BOOT.BIN\" fingerprint \"{OmsPatchPlan.FingerprintOf(boot)}\"\n\n"
+            + $"before site {StartPoint} {{\n    G[0x12] = G[0x101] + 1\n}}\n"));
+        ModStackResult prepared = ModStack.Prepare(linkBase, [patches, NewScripts("bg2")], [], Path.Combine(_root, "mods"));
+        Assert.True(prepared.Succeeded, prepared.Report.Render());
+        MountedModLayer layer = prepared.Layer!;
+        Assert.Contains(prepared.Report.Lines, line => line.Class == ModReportClass.Note && line.Mods.SequenceEqual(["two.scripts"])
+            && line.Message.Contains("adds the call that runs their startup scripts", StringComparison.Ordinal));
+        Assert.Equal($"script from patches (base, patched by patches, with {ModLinker.StartupCallLabel})", layer.Explain("BOOT.BIN"));
+
+        string game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        string ini = Path.Combine(game, "SYS3INI.BIN");
+        File.WriteAllBytes(ini, SyntheticCatalog.Build(["BOOT.BIN"], "S3IC288 "));
+        File.WriteAllBytes(Path.Combine(game, "BOOT.BIN"), boot);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(ini, linkBase.Engine.NewFiles, [layer.CatalogDirectory]);
+        var provider = new Sys4ScriptProvider(linkBase.Table, catalog, new Sys4AssetStore(catalog, game, layer.LooseRoot, game));
+        var vm = new VirtualMachine(provider.GetById(0)!, linkBase.Table, new RecordingWaits(), provider: provider);
+        vm.Run();
+        // AUTO wrote 7 and ran HELLO, which wrote 8; the fragment then read HELLO's, and the script's own code AUTO's.
+        Assert.Equal((1L, 7L, 9L, "exit"), (vm.Globals[0x10], vm.Globals[0x11], vm.Globals[0x12], vm.HaltReason));
+    }
+
+    [Fact]
+    public void WithNoStartupScriptInTheStackTheBootScriptStaysAsItIs()
+    {
+        ModPackage asset = Mod("asset", Game("bg2") + "\n[assets]\nnames = [\"NEW.TXT\"]", ("assets/NEW.TXT", "x"));
+        ModLinkResult linked = ModLinker.Link(BootBase().Base, [asset], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.Empty(linked.Scripts);
+        Assert.Single(linked.Catalogs);
+
+        ModLinkResult started = ModLinker.Link(BootBase().Base, [NewScripts("bg2")], []);
+        LinkedScript script = Assert.Single(started.Scripts.Values);
+        Assert.Equal(("BOOT.BIN", null, 0), (script.Name, script.ReplacedBy, script.PatchedBy.Count));
+        Assert.Equal([ModLinker.StartupCallLabel], script.Plans);
+    }
+
+    /// <summary>A mod that changes the place names itself alone, so a link that skips the failed mods goes on without it;
+    /// one that inserts there is in nobody's way.</summary>
+    [Fact]
+    public void AModThatTakesThePlaceOfTheStartupCallIsRefusedAlone()
+    {
+        var (linkBase, boot, site) = BootBase();
+        string patch = $"oms 1\npatch \"BOOT.BIN\" fingerprint \"{OmsPatchPlan.FingerprintOf(boot)}\"\n\n";
+        ModPackage replaces = Mod("replaces", Game("bg2"), ("replace/BOOT.BIN", "another"));
+        ModPackage region = Mod("region", Game("bg2"), ("patches/boot.oms", patch + $"replace site 0x0 through 0x{site:x} {{\n    G[0x12] = 1\n}}\n"));
+        ModPackage starts = NewScripts("bg2");
+
+        Assert.Equal(["replaces"], Stop(ModLinker.Link(linkBase, [replaces, starts], []), "leaves no known place to run").Mods);
+        Assert.Equal(["region"], Stop(ModLinker.Link(linkBase, [region, starts], []), $"replaces the instruction at 0x{site:x} ({StartPoint})").Mods);
+        foreach (ModPackage inTheWay in new[] { replaces, region })
+        {
+            ModLinkResult skipped = ModLinker.Link(linkBase, [inTheWay, starts], [], skipFailedMods: true);
+            Assert.True(skipped.Succeeded, skipped.Report.Render());
+            Assert.Equal([inTheWay.Id], skipped.Report.Dropped);
+            // Without a startup script in the stack, there is no call to be in the way of.
+            Assert.True(ModLinker.Link(linkBase, [inTheWay], []).Succeeded);
+        }
+    }
+
+    [Fact]
+    public void AnInstallWhoseBootScriptThePointDoesNotKnowStopsTheLinkAndNamesNoMod()
+    {
+        var (linkBase, boot, site) = BootBase();
+        ModLinkResult linked = ModLinker.Link(linkBase with { PatchPoints = Points(Installed, site) }, [NewScripts("bg2")], [], skipFailedMods: true);
+        ModReportLine line = Stop(linked, $"this install's is {OmsPatchPlan.FingerprintOf(boot)}");
+        Assert.Empty(line.Mods);
+        Assert.Contains("the startup scripts of two.scripts would not run", line.Message);
     }
 
     // ------------------------------------------------------------------------------------------- saves and text

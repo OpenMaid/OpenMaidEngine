@@ -5064,6 +5064,7 @@ is the same file byte for byte.
 | A click during a reveal in strips (ops `0x26` to `0x28`), with system:EffectSkipOnClick on | Overflows for some widths: the strip then grows backwards and the game stands still for hours (read) | Ends the reveal | The click is meant to |
 | ﾊﾞｰｼﾞｮﾝ情報 and 設定 | Two dialogs of `AGERC.DLL`; ﾊﾞｰｼﾞｮﾝ情報 shows the game's version, the engine's and the copy's product ID | Both open the port's own panel, with 設定's options, the game's name, version and copyright, and the port's own data and options | The program is the port, and its options need a place. Every game has the panel |
 | The version ﾊﾞｰｼﾞｮﾝ情報 shows | Looks for the reissue's installer only, and shows 1.00.0000 for any other copy | Looks for the reissue's installer, then for the one the catalog names | A copy from the first edition shows its real version too |
+| The first script of an append catalog | Op `0x143` runs it, and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after the table scripts (patch point `bg2.boot.data_layered`). An export has the changed `SYSTEM3` too | Mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged: the original runs the op as the port does |
 | The start-up settings (page 103) | With `SETTING` as its argument, Ctrl held at the start, or a Yes after a start that failed, shows a dialog in place of the game: full screen or a window, the colour depth, DirectDraw's emulation, sound and MMX (read; "The start-up settings dialog") | Has no such dialog. The launcher and the panel set the screen mode; the other values stay in the settings file and change nothing | They choose between ways of drawing and playing that the port does not have |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
@@ -6129,7 +6130,7 @@ until its step limit. Neither path is reachable without the developer menu.
 - **A save load resumes before the gate.** A load from TITLE's Data Load re-enters SC0000 from its start and
   re-registers the control strip at `0x7e`. Then `continue-save-load-stack-restore` at `0x447` jumps to the saved
   position (`0x877` for a page-3 save), so the gate at `0x450` is never reached (Frida-traced).
-- **No retail text wait follows an orphan `0x93`.** Native `0x93` empties the frame's registry
+- **No retail text wait follows an orphan `0x93`.** Native `0x93` empties the hotspot table
   (`input_hotspot_reset`). A linear scan finds that 1,623 of the corpus's 1,766 `0x93` sites re-register before
   any text wait. SC0000's sites show the pattern: `0x93`, a call into History, Menu, HIDEWIN or INPUTNAME, then
   `call label_8c`. The other 143 are advend blocks:
@@ -8687,7 +8688,8 @@ should not invent a sound asset or host audio event for this interaction.
 The `/v2` Ghidra image names/comments the opcode handlers, registry/hit-test/dispatch helpers, message-skip,
 auto-message, read-skip, cursor, and coroutine operations described above; saved 2026-07-18.
 
-**Port implementation (2026-07-18).** The C# VM now models the per-frame registry and dispatches its three
+**Port implementation (2026-07-18; one table for the engine, as native has, since 2026-12-26: see "Callbacks belong to the
+script that registered them").** The C# VM models the registry and dispatches its three
 local callbacks on the VM thread through a callback-only host wake channel, leaving the surrounding ADV input
 wait parked. Godot feeds scaled native-screen pointer coordinates and consumes activation before ordinary
 page advance. The blocking-host model retains the registered definitions across a normal action callback to
@@ -13917,6 +13919,19 @@ asks GDI (`CreatePolygonRgn`, `PtInRegion`), not the x87.
   with the same message, protects the op-`0xcc` mouse callback (`mouse_callback_owner_script_id`, `ctx+0x5f6ac`,
   checked by op `0xcd`), coroutine resume (`coroutine_yield_owner_script_id`, `ctx+0x5f6bc`, checked by op `0x7c`),
   op `0xcf` and `timed_callback_sequence_tick`.
+  - **What a script leaves in the table (read in 4.24J and 3.37C, driven on 3.37C, 2026-12-26).** `exit` does not touch it. Only
+    op `0x93`, a modal wait's end (`0x96` and its kin), a load and op `0x9` empty it, and op `0x94`'s
+    `hotspot_wait_armed` is cleared only with it. The owner is the script that registered last, for the whole table. So a
+    script that registers its own records and ends leaves them ahead of the next one's: hit tests and op `0x97` take the
+    first record that fits, and the owner check passes, since the next script has registered since. Its click then runs
+    the old record's offset in the new script. The scenes of 戦女神2 insert one another this way and end without `0x93`,
+    and nothing shows, because their header is the same to the instruction and the offsets agree. A mod's scene with another
+    header crashed AGE 3.37C at the next right click: 続行不可能なエラー, `SC2990.BIN ADDRESS=B78 COMMAND=-(0)`.
+    `example.bg2-new-scene` therefore ends with `cancel-hotspot-wait`. The 101st record throws flags `0x10005` with
+    選択肢が多すぎます．, 選択肢は最大20までです．
+    - **The port** kept a table per script frame until then, and so missed both effects. `HotspotRegistry` is now one table of
+      100 records for the scene stack, with its owner, and the full table raises native's error. A Lua mod's script call gets a
+      table of its own, and the scene's comes back when it ends (`HotspotInputTests`).
   - The main loop's catch (`engine_main_tick_with_exception_policy`) shows the error through
     `age_show_message_box` mode 7: caption `エラーが発生しました`, body = message + the `デバック情報` coordinate +
     the "プログラムを続行しますか？" abort/retry/ignore explanation (`0x570558`), MessageBoxA style `0x112`

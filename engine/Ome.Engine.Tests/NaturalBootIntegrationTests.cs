@@ -637,6 +637,8 @@ public class NaturalBootIntegrationTests
     {
         private long _now, _titleSince = -1;
         public VirtualMachine Vm = null!;
+        /// <summary>The text wait the run ends at: 1 is the first.</summary>
+        public int LastPage = 1;
         public readonly List<string> Entered = [];
 
         public bool TracingSteps => false;
@@ -659,26 +661,31 @@ public class NaturalBootIntegrationTests
             Vm.UpdateMouseButtonState(0x1, here is >= 600 and < 900);
         }
 
-        public override void WaitForInput(Func<bool> serviceInputCallback) => throw new ReachedTitleWaitException();
+        public override void WaitForInput(Func<bool> serviceInputCallback)
+        {
+            if (++Waits >= LastPage) throw new ReachedTitleWaitException();
+        }
     }
 
-    [Fact]
-    [Trait("Profile", "bg2")]
-    public void IkusaMegami2System3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    /// <summary>Boots 戦女神2, starts a new game and runs to that text wait. <paramref name="layer"/> is a folder of files
+    /// a link made: loose scripts, which win over the install's, and append catalogs.</summary>
+    private static (IkusaMegami2NewGame Player, Graphics Graphics, AudioRig Rig) RunIkusaMegami2NewGame(
+        int lastPage = 1, string? layer = null)
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("bg2");
         string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
         Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("bg2")!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs);
-        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        string[] layers = layer == null ? [] : [layer];
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs, layers);
+        var store = new Sys4AssetStore(catalog, gameRoot, [.. layers, gameRoot]);
         var scripts = new Sys4ScriptProvider(table, catalog, store);
         EngineBuild build = EngineBuilds.ForProfile(profile);
         var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
                                     pictures: build.Rules.Gfx.Pictures);
         var rig = new AudioRig(rules: build.Rules.Audio, assets: new ResourceAudioAssets(new ResourceMap(catalog, store)));
-        var player = new IkusaMegami2NewGame();
+        var player = new IkusaMegami2NewGame { LastPage = lastPage };
         var vm = new VirtualMachine(scripts.RequireByName(profile.NaturalBootScript), table, player,
                                     new VmOptions(MaxSteps: 20_000_000), scripts, player, build: build,
                                     skipAndAuto: rig.Skip, audio: rig.Audio, tick: rig.Tick, graphics: graphics);
@@ -687,12 +694,93 @@ public class NaturalBootIntegrationTests
         Assert.True(end is ReachedTitleWaitException,
                     $"exception={end}; halt={vm.HaltReason}; entered={string.Join(",", player.Entered)}");
         Assert.Null(vm.CompatibilityFailure);
+        Assert.Empty(player.Warnings);
+        return (player, graphics, rig);
+    }
+
+    /// <summary>Links an example mod of the repository against the installed 戦女神2 and writes what the link made into a
+    /// folder, which the caller deletes.</summary>
+    private static string LinkedIkusaMegami2Example(string example)
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("bg2");
+        string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
+        Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288");
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("bg2", TestEngine.Of("bg2"),
+            catalogFile, catalog, new Sys4AssetStore(catalog, gameRoot, [gameRoot]), table,
+            Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), Ome.Mods.Linking.GameToolchain.Shipped("bg2"));
+        using var mod = Ome.Mods.Packages.ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", example));
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+        string layer = Directory.CreateTempSubdirectory("ome-bg2-").FullName;
+        foreach (var (name, script) in link.Scripts) File.WriteAllBytes(Path.Combine(layer, name), script.Bytes);
+        foreach (Ome.Mods.Linking.LinkedCatalog linked in link.Catalogs)
+        {
+            var (index, archive) = linked.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
+            File.WriteAllBytes(Path.Combine(layer, linked.CatalogFile), index);
+            File.WriteAllBytes(Path.Combine(layer, linked.ArchiveFile), archive);
+        }
+        return layer;
+    }
+
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against 戦女神2's
+    /// prologue through the game's ADV module, and its page is the first of a natural new game.</summary>
+    [Fact]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2PrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedIkusaMegami2Example("example.bg2-prologue-line");
+        try
+        {
+            var (player, _, _) = RunIkusaMegami2NewGame(lastPage: 2, layer);
+            Assert.Equal("SC2990.BIN", player.Entered[^1]);
+            Assert.Equal(["[OMS] A mod put this page before the first.", "若い兵士", "　気温、湿度、変化なし…と。これで…いいんですか、",
+                          "　シルエラ隊長？"], player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog beside 戦女神2's one (SYS3 mods design §6): SYSTEM3 runs its startup script by the
+    /// call the link adds, which renames an item, and the prologue runs its scene, whose second page shows that name.
+    /// The scene gives the prologue back as it was.</summary>
+    [Fact]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedIkusaMegami2Example("example.bg2-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC2990.BIN", "SYSTEM3.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunIkusaMegami2NewGame(lastPage: 3, layer);
+            // INIT2 is the last of the five table scripts, and the startup script comes before the logo.
+            Assert.Equal(["INIT2.BIN", "$1$AUTO.BIN", "LOGO.BIN"], player.Entered.SkipWhile(name => name != "INIT2.BIN").Take(3));
+            Assert.Equal(["SC2990.BIN", "$1$SCENE.BIN"], player.Entered.TakeLast(2));
+            Assert.Equal(["[OMS] This scene is in the mod's own catalog.", "The prologue runs it before its first page.",
+                          "The bag of a new game holds", "[MOD] The mod's earring",
+                          "若い兵士", "　気温、湿度、変化なし…と。これで…いいんですか、", "　シルエラ隊長？"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Profile", "bg2")]
+    public void IkusaMegami2System3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunIkusaMegami2NewGame();
         Assert.Equal(["SYSTEM3.BIN", "ITINIT.BIN", "AMINIT.BIN", "EPINIT.BIN", "CHINIT2.BIN", "INIT2.BIN", "LOGO.BIN",
                       "FINIT.BIN", "CHINIT.BIN", "INIT.BIN", "CALCBATP.BIN", "TITLE.BIN", "SC2990.BIN"],
                      player.Entered.Distinct());
         Assert.Equal(["若い兵士", "　気温、湿度、変化なし…と。これで…いいんですか、", "　シルエラ隊長？"],
                      player.Lines.Select(line => line.Text));
-        Assert.Empty(player.Warnings);
         // The scene's picture and the message window over it, as native AGE has them there.
         Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
         Assert.Equal([165, 76, 81, 255], graphics.PixelAt(0, 400, 100));

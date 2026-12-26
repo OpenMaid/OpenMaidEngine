@@ -1,0 +1,34 @@
+# Named patch points for 戦女神2 (mod loader spec §5: docs/superpowers/specs/2026-11-03-mod-loader-design.md).
+#
+# A point gives fragments a stable site name: `before site bg2.boot.data_layered { ... }`.
+# Each [[point.at]] entry is one revision of the script: the SHA-256 of its bytes as the catalog serves them
+# (`Ome.Cli oms-patch --fingerprint NAME.BIN --game bg2`) and the original dword offset of the instruction the
+# point names. The point's description says what holds when control reaches that instruction.
+#
+# Source data. Run `py -3.11 -X utf8 tools/patch_points_build.py --game bg2 --build` after editing; it
+# validates every entry against the installed base and generates build/games/bg2/patch-points.json and
+# docs/patch-point-reference-bg2.md. Then run `tools/base_mod_build.py --build`, which copies the points into the
+# base mod.
+#
+# A script can have two revisions: the one in the archives (SYS3288) and the one an update put beside them as a loose
+# file (SYS3290), which the game opens first. A point in such a script has a place in both.
+
+[[point]]
+name = "bg2.boot.data_layered"
+script = "SYSTEM3.BIN"
+role = "startup-scripts"
+description = """
+The op 0xae after the five table scripts SYSTEM3 runs itself: ITINIT, AMINIT, EPINIT, CHINIT2 and INIT2. The game has \
+no script that runs an append catalog's scripts, so with a mod that has a startup script the link puts op 0x143 here, \
+before everything mods insert: an insertion here, and a hook here, find the tables as the startup scripts left them. \
+Control reaches here at every boot, and again while a load restores, with the save's cells back already \
+(docs/bg2-data-tables.md, "The start" and "What is saved"). At a boot SYSTEM3 goes on to LOGO, then \
+to FINIT, CHINIT and INIT, which write the start values, and to TITLE."""
+
+[[point.at]]                    # the loose file (SYS3290), which this install runs
+fingerprint = "sha256:584c4b2952e1f02b7225dc1b19f741da1129a0f57e249e38a728d3eae47cd757"
+site = 0x1fb
+
+[[point.at]]                    # the one in DATA1.ALF (SYS3288)
+fingerprint = "sha256:785032e43ee1f4796cb25ea2f9a46934bac5c76878d6d1bb95b2af67b058a08f"
+site = 0x1f8

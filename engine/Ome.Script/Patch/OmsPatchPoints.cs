@@ -9,12 +9,20 @@ public sealed record OmsPatchPointSite(
     [property: JsonPropertyName("fingerprint")] string Fingerprint,
     [property: JsonPropertyName("site")] int Site);
 
-/// <summary>A named patch point (mod loader spec §5): a stable site name with one site per supported revision.</summary>
+/// <summary>A named patch point (mod loader spec §5): a stable site name with one site per supported revision. One with a
+/// <see cref="Role"/> also tells the linker something of the game.</summary>
 public sealed record OmsPatchPoint(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("script")] string Script,
     [property: JsonPropertyName("description")] string? Description,
-    [property: JsonPropertyName("at")] IReadOnlyList<OmsPatchPointSite> At);
+    [property: JsonPropertyName("at")] IReadOnlyList<OmsPatchPointSite> At)
+{
+    /// <summary>The place where the mods' startup scripts run, in a game whose own scripts run none (SYS3 mods design
+    /// §6): the link puts the op that runs them before the instruction there.</summary>
+    public const string StartupScriptsRole = "startup-scripts";
+
+    [JsonPropertyName("role")] public string? Role { get; init; }
+}
 
 /// <summary>
 /// A profile's named patch points, as <c>tools/patch_points_build.py --build</c> generates them from
@@ -32,6 +40,8 @@ public sealed class OmsPatchPoints
         foreach (OmsPatchPoint point in points)
             if (!_points.TryAdd(point.Name, point))
                 throw new InvalidDataException($"patch point {point.Name} is defined twice");
+        if (_points.Values.Count(point => point.Role == OmsPatchPoint.StartupScriptsRole) > 1)
+            throw new InvalidDataException($"two patch points have the role {OmsPatchPoint.StartupScriptsRole}");
     }
 
     internal sealed record Document(
@@ -46,6 +56,10 @@ public sealed class OmsPatchPoints
     }
 
     public static OmsPatchPoints Load(string path) => FromJson(File.ReadAllText(path));
+
+    /// <summary>The point of the role <see cref="OmsPatchPoint.StartupScriptsRole"/>, or null for a game that runs its
+    /// append catalogs' scripts itself.</summary>
+    public OmsPatchPoint? StartupScripts => _points.Values.FirstOrDefault(point => point.Role == OmsPatchPoint.StartupScriptsRole);
 
     public bool TryGet(string name, out OmsPatchPoint point) => _points.TryGetValue(name, out point!);
 

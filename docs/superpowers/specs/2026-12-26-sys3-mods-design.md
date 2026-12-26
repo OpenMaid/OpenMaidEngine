@@ -1,6 +1,6 @@
 # Mods for SYS3 games — design
 
-**Status: accepted by the user 2026-12-26. Milestones 0 and 1 are built (§14). The user asked for milestones 1 to 3 in one go the
+**Status: accepted by the user 2026-12-26. Milestones 0 to 2 are built (§14). The user asked for milestones 1 to 3 in one go the
 same day; 4 and 5 start at their word.**
 Written after the talk about the notes (`2026-12-26-sys3-mods-notes.md`), whose open points it settles; §2 has the user's
 decisions. An agent checked the first draft against the code the same day, and its findings are folded in (§13).
@@ -398,3 +398,27 @@ names the build. `oms-patch` and `oms-append` with `--selector` write the same f
 めいどいんばに～'s 1,537. An export of a package with two new scripts is an `S3AC288` catalog that mounts beside bg2's real one, and
 the scripts in it find each other. The same package is refused for めいどいんばに～. The comparison of milestone 0 was run again on 姫狩り,
 Kamidori and Arterial, and its 167 files differ only in the id of the build that is part of the cache's keys.
+
+**Milestone 2 (2026-12-26): 戦女神2 at M1.**
+
+- **The startup call** is `ModLinker.AddStartupCall`. The plan is a `PatchUse` with no mod, first in the script's list, under the
+  label `ModLinker.StartupCallLabel`. `ModLinkBase.StartupCall` makes it from the ABI's op, so the linker reads no ABI. The link's
+  report has a note of it, `omp explain` names it among the plans of `SYSTEM3.BIN`, and it is part of the link cache's key.
+- **The role is on the point,** not beside it: `OmsPatchPoint.Role`, one of a list of one so far, and at most one point of a game
+  has it. `patch_points_build.py` checks both.
+- **Op `0x143`** is in the layer `SYS3288`. The port's handler is the one every other build has.
+- **`bg2-base`** has the layout, the point and `bg2.adv`. The game's scenes name no speaker by number, so a page is written in
+  parts and the module has no speaker enum. Its templates lift 64 of every 100 instructions of the scenes.
+- **Not foreseen: the hotspot table.** The example's scene ran in the port, and native AGE stopped at the next right click. A
+  script's records stay in the engine's one table when it ends, which the port did not model: it kept a table per script. The
+  port now has native's one table, and the example's scene empties it before it ends (`engine-re.md`, "What a script leaves in
+  the table").
+- **Not foreseen: the oldest scenes.** Five scenes number the compiler's temporaries under their own locals (SC0450, SC0470,
+  SC0550, SC2590 and SC2990). The decompiler folds none of them, so their sidecars pin each lifted statement. The source compiles
+  back to the same bytes.
+
+*Checked:* `oms-roundtrip` at both levels returns all 567 scripts, with `--fixed-point` too; `oms-rebuild` runs the 144 scenes it can
+alike at both levels; the patch probe gives every script back. `omp check` links both examples. Both were played on native AGE
+3.37C, exported, and in the port: the same positions, and shots that differ only in the turning mark, with a save made inside
+the mod's scene and its load. The scene's page shows the name the startup script wrote, so native mounts the exported catalog
+and `SYSTEM3` runs its script. An English package drew the prologue's first pages in the port.

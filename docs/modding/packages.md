@@ -202,8 +202,8 @@ One OMS script unit per file, named like its `[scripts].names` entry (`scripts/D
 
 ### Record 0 runs at boot
 
-The first name in `[scripts].names` is record 0 of the mod's append catalog. When the engine starts (INIT2, after the
-game's data tables are built), it runs record 0 of every mounted catalog once, in selector order, before the title
+The first name in `[scripts].names` is record 0 of the mod's append catalog. When the engine starts (in most games in
+INIT2, after the game's data tables are built; in one that has no such call, where the link puts it), it runs record 0 of every mounted catalog once, in selector order, before the title
 screen. Record 0 is the mod's entry point, for a data edit at boot for example ([new scenes](new-scenes.md), "Data edits
 at boot"), and whatever script is listed first runs then:
 

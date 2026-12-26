@@ -64,16 +64,9 @@ public sealed partial class VirtualMachine : IInterpreterInput
         EnterTextWait();
         // Faithful headless: no player => halt here rather than plow past every prompt (see VmOptions).
         if (_o.HaltAtWaitForInput) { HaltReason ??= "wait-for-input"; return StepResult.Halt; }
-        // Re-arm definitions that an earlier 0x93 left as a template (HotspotRegistry.Reset). Only
-        // direct-scene runs reach this: they force the scene's developer-loop 0x93 at 0x622. On retail
-        // paths every 0x93 is re-registered before a text wait (2026-11-04; docs/backlog.md).
-        bool wakeAtWait = false;
-        if (_cur.Hotspots.HasDefinitions && !_cur.Hotspots.Armed)
-        {
-            _scene.InteractiveFrame = _cur;
-            wakeAtWait = _cur.Hotspots.Arm(_pointerX, _pointerY);
-        }
-        if (wakeAtWait) _waits.WakeInputCallbackService();
+        // A wait polls the one table whoever filled it: a page that a callback's script shows meets the records of the
+        // script the callback belongs to.
+        if (_scene.Hotspots.Rearm(_pointerX, _pointerY)) _waits.WakeInputCallbackService();
         WaitAtAdvInputPoll((int)Read(a[0]), textPage: true);
         return StepResult.Next;
     }
@@ -82,26 +75,24 @@ public sealed partial class VirtualMachine : IInterpreterInput
     private StepResult OpRegisterHotspotCallbacks(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _cur.Hotspots.Register((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), (int)Read(a[3]),
-                               (int)Read(a[4]), (int)Read(a[5]), (int)Read(a[6]));
-        return StepResult.Next;
+        bool added = _scene.Hotspots.Register(_cur.Script,
+            (int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), (int)Read(a[3]),
+            (int)Read(a[4]), (int)Read(a[5]), (int)Read(a[6]));
+        // Native throws flags 0x10005 for a record past its hundredth, in words that say 20.
+        return added ? StepResult.Next : YesNoScriptError(AgeBoxMessage.Keyed(AgeBoxText.HotspotTableFull), pc);
     }
 
     // 0x93
     private StepResult OpCancelHotspotWait(Instruction ins, int pc)
     {
-        _cur.Hotspots.Reset();
-        if (ReferenceEquals(_scene.InteractiveFrame, _cur)) _scene.InteractiveFrame = null;
+        _scene.Hotspots.Reset();
         return StepResult.Next;
     }
 
     // 0x94
     private StepResult OpArmHotspotWait(Instruction ins, int pc)
     {
-        bool wake;
-        _scene.InteractiveFrame = _cur;
-        wake = _cur.Hotspots.Arm(_pointerX, _pointerY);
-        if (wake) _waits.WakeInputCallbackService();
+        if (_scene.Hotspots.Arm(_pointerX, _pointerY)) _waits.WakeInputCallbackService();
         return StepResult.Next;
     }
 
@@ -109,8 +100,8 @@ public sealed partial class VirtualMachine : IInterpreterInput
     private StepResult OpBindHotspotKey(Instruction ins, int pc)
     {
         var a = ins.Args;
-        _cur.Hotspots.BindKey((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]),
-                              (int)Read(a[3]), (int)Read(a[4]));
+        _scene.Hotspots.BindKey((int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]),
+                                (int)Read(a[3]), (int)Read(a[4]));
         return StepResult.Next;
     }
 

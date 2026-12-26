@@ -1,0 +1,12 @@
+oms 1
+// A page before the first one of 戦女神2's prologue, SC2990, which every new game starts with. A page of this game starts
+// at the instruction that resets the text layout: 0xfa7 is that instruction of the first page.
+patch "SC2990.BIN" fingerprint "sha256:78a04e8b44509901788693a7f7dfcccf8160168050d4ee6e885985980995f345"
+use bg2.adv
+
+before site 0xfa7 {
+    page()
+    narration(0x39)
+    "[OMS] A mod put this page before the first."
+    wait_page()
+}

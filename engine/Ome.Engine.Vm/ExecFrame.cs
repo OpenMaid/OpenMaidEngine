@@ -32,7 +32,6 @@ internal sealed class ExecFrame
     public readonly int[] InputCallbackStepTargets = Enumerable.Repeat(-1, 33 * InputCallbackStepCount).ToArray();
     public int InputCallbackStep;
     public int InputCallbackScanLimit;
-    public readonly HotspotRegistry Hotspots = new();
     // 無視 after an interpreter error: native adds the frame's last decoded instruction length to its pc. A
     // waiting frame's native pc is already past the wait, so the port applies the dwords to the wait's successor.
     public int IgnoredDwords;

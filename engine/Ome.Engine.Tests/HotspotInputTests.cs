@@ -273,7 +273,6 @@ public class HotspotInputTests
         // re-arm under the still pointer fires no second enter (native, driven 2026-11-04).
         Assert.Equal(5, host.InputCallbackFrames);
         Assert.Equal("exit", vm.HaltReason);
-        Assert.False(vm.TryActivatePointer(30, 40)); // the script frame has exited, so no hotspot remains active
     }
 
     private sealed class HoverAfterClickHost : RecordingWaits
@@ -369,6 +368,95 @@ public class HotspotInputTests
         Assert.Equal(new AgeBoxLocation("INNER", 3, -1, "-", 2, 1), parts.Location);
         Assert.Equal(AgeBoxButtons.AbortRetryIgnore, parts.Buttons);
         Assert.Equal(shown.Text, AgeBoxText.Compose(parts, AgeBoxText.JapaneseText));
+    }
+
+    // OUTER cancels its hotspots, runs INNER, binds the menu key to its callback at 35 and waits. INNER binds the same
+    // rectangle and key to its own callback at 41, where OUTER has another statement.
+    private static (VirtualMachine Vm, BoundActionHost Host) AfterAnInnerScriptWithAMenuKey(bool innerCancels,
+                                                                                            bool outerRegisters = true)
+    {
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        static List<(int, Operand[])> MenuKey(long target) =>
+        [
+            (0x90, [I(-1000), I(-1000), I(1), I(1), I(-1), I(-1), I(target)]),
+            (0x97, [I(-1000), I(-1000), I(1), I(1), I(7)]),
+            (0x94, []),
+        ];
+        var outer = ScriptAssembler.Assemble(table, "OUTER",
+        [
+            (0x93, []),                                  // 0
+            (0x3, [I(5)]),                               // 1
+            .. outerRegisters ? MenuKey(35) : [],        // 4
+            (0x72, [I(1)]),                              // 31
+            (0x2, []),                                   // 34
+            (0x55, [G(0x110), I(1)]),                    // 35: OUTER's callback
+            (0x5, []),                                   // 40
+            (0x55, [G(0x111), I(1)]),                    // 41: where INNER's lies in INNER
+            (0x5, []),
+        ], []);
+        List<(int, Operand[])> cancel = innerCancels ? [(0x93, [])] : [];
+        var inner = ScriptAssembler.Assemble(table, "INNER", [.. MenuKey(41), .. cancel, (0x2, [])], []);
+        var host = new BoundActionHost();
+        var vm = new VirtualMachine(outer, table, host, provider: new MapProvider(new() { [5] = inner }));
+        host.Vm = vm;
+        vm.Run();
+        return (vm, host);
+    }
+
+    /// <summary>A script's return leaves the hotspot table as it is (3.37C, driven 2026-12-26 with the example mod
+    /// example.bg2-new-scene before its scene cancelled its own): the record it left is the first the key fits, so
+    /// the next script runs that callback's offset in its own code. The games' scenes never show it, as their handlers
+    /// lie at the same offsets in every one.</summary>
+    [Fact]
+    public void ARecordAnInnerScriptLeftComesBeforeTheOuterScriptsOwn()
+    {
+        var (vm, host) = AfterAnInnerScriptWithAMenuKey(innerCancels: false);
+
+        Assert.True(host.Consumed);
+        Assert.Equal((0, 1), (vm.Globals.GetValueOrDefault(0x110), vm.Globals.GetValueOrDefault(0x111)));
+        Assert.Equal("exit", vm.HaltReason);
+    }
+
+    [Fact]
+    public void AnInnerScriptThatCancelsItsHotspotsLeavesTheOuterScriptsOwn()
+    {
+        var (vm, host) = AfterAnInnerScriptWithAMenuKey(innerCancels: true);
+
+        Assert.True(host.Consumed);
+        Assert.Equal((1, 0), (vm.Globals.GetValueOrDefault(0x110), vm.Globals.GetValueOrDefault(0x111)));
+        Assert.Equal("exit", vm.HaltReason);
+    }
+
+    /// <summary>The table stays armed too: a page of the outer script that registers nothing meets the inner script's
+    /// record, whose owner is not the running script.</summary>
+    [Fact]
+    public void ARecordAnInnerScriptLeftIsADepthErrorWhereTheOuterScriptRegistersNothing()
+    {
+        var (vm, _) = AfterAnInnerScriptWithAMenuKey(innerCancels: false, outerRegisters: false);
+
+        Assert.Equal("script-error: Depth が不正です OUTER != INNER", vm.HaltReason);
+    }
+
+    /// <summary>Native's table holds 100 records (input_hotspot_register_rect_callbacks), and op 0x90 throws flags 0x10005
+    /// for the next one, in the words of a menu's choices.</summary>
+    [Fact]
+    public void AHundredAndFirstRecordIsNativesYesNoError()
+    {
+        var table = OpcodeTableJson.Load(Paths.OpcodesJson);
+        (int, Operand[]) record = (0x90, [I(10), I(20), I(20), I(20), I(-1), I(-1), I(-1)]);
+        VirtualMachine Run(int records, RecordingWaits host)
+        {
+            var vm = new VirtualMachine(ScriptAssembler.Assemble(table, "MANY",
+                [.. Enumerable.Repeat(record, records), (0x55, [G(0x110), I(1)]), (0x2, [])], []), table, host);
+            vm.Run();
+            return vm;
+        }
+
+        Assert.Equal("exit", Run(100, new RecordingWaits()).HaltReason);
+        var host = new RecordingWaits();
+        VirtualMachine full = Run(101, host);
+        Assert.Equal("script-error: 選択肢が多すぎます．\n選択肢は最大20までです．", full.HaltReason);
+        Assert.Equal(AgeBoxButtons.YesNo, Assert.Single(host.Diagnostics).Parts!.Buttons);
     }
 
     /// <summary>The Depth error's box answered 再試行 or 無視 (driven natively 2026-11-04). The callee waits at

@@ -348,9 +348,11 @@ That is all 159 map scripts.
 `AMINIT` names 35 places and says where each arrow key goes from them. `place_states` says which are open; the scenes set it.
 `ALLMAP` is the world map the player moves on, `ALLMAPMV` the one a scene moves the party on (`travel_target_place_id`).
 
-**A town** is a scene script. Its start sets `place_entry_shown` for each of its up to 50 labels from the story flags, and
-`SELMOVE` offers those that are 1; the label chosen is the next event or a place of the town. So the town and its events are
-one script, and what it offers is code, not a table.
+**A town** is a scene script with up to 50 places, each a piece of its own code (`place_entry_labels`). While
+`place_chooser_on` is 1 the town calls all 50 with `place_entry_asking` on, and each sets its `place_entry_shown` when the
+story flags allow it. `SELMOVE` then offers those that are 1, and the town calls the chosen one's code again to run it: the
+next event, or a place such as a shop. When the first place (0) is offered, `SELMOVE` asks nothing and it runs at once; that
+is how a scene plays by itself. So the town and its events are one script, and what it offers is code, not a table.
 
 **Shops** go by `current_place_id`. `SHINIT` fills three pages of eight items for the kind (`shop_kind`: 0 goods in `SC0140`, 1
 arms in `SC0210`, 2 fusion in `SC0280`). A row of the third page can wait for a story flag (`shop_item_story_flags`).
@@ -425,7 +427,7 @@ in there, by address:
 |---|---|
 | `0x0`–`0x234` | the mode, the options, the text box, the portraits on the screen |
 | `0x235`, `0xded` | story flags, the scene's own flags |
-| `0xe52`, `0xe85` | the place chooser |
+| `0xe51`–`0xeb6` | the place chooser |
 | `0xeb7`–`0xec5` | the place on the map, and the map's scripts and pictures |
 | `0xec6`, `0x6966`, `0xb786`, `0x153c6`, `0x1f006` | by map: what was seen, which events are done, what changed |
 | `0x1f0ce`–`0x1f4b5` | the teleport circles |

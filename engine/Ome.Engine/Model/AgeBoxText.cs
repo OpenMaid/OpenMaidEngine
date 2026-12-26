@@ -50,6 +50,9 @@ public static class AgeBoxText
     public const string BadFirstArgument = "error.argument.first";
     /// <summary>Op 0x60's bound is 0.</summary>
     public const string RandomBoundZero = "error.random-zero";
+    /// <summary>Op 0x90 has no room for another hotspot. AGE uses its words for a menu's choices, whose number is wrong here:
+    /// the table holds 100.</summary>
+    public const string HotspotTableFull = "error.hotspots-full";
     /// <summary>Op 0x8 names a frame slot no script was loaded into: <c>{0}</c> is the slot.</summary>
     public const string EmptyScriptSlot = "error.script-slot-empty";
     /// <summary>Op 0xb4 could not decode a sound effect: <c>{0}</c> is its file.</summary>
@@ -111,6 +114,7 @@ public static class AgeBoxText
         [BadArgument] = "{0}の引数が不正です．",
         [BadFirstArgument] = "{0}の第１引数が不正です．",
         [RandomBoundZero] = "RANDOMの最大値が0になっています．",
+        [HotspotTableFull] = "選択肢が多すぎます．\n選択肢は最大20までです．",
         [EmptyScriptSlot] = "この階層にはファイルが読み込まれていません．Depth={0}",
         [WaveLoadFailed] = "WAVファイル {0} の読み込みに失敗しました",
         [MeshLoadFailed] = "メッシュファイル {0} の読み込みに失敗しました",

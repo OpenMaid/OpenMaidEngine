@@ -1,0 +1,20 @@
+# 戦女神2's prologue with oms/examples/mods/example.bg2-prologue-line: the title, Game Start, the chapter picture and
+# SC2990's first page, which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game bg2 --output-dir build/games/bg2/export-prologue-line --mod oms/examples/mods/example.bg2-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game bg2 --name prologue --replace --overlay build/games/bg2/export-prologue-line/SC2990.BIN
+#   py -3.11 -X utf8 tools/drive.py --game bg2 native start --exe build/games/bg2/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game bg2 port start --mod oms/examples/mods/example.bg2-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game bg2 <target> run tools/drive/scenarios/bg2-prologue-line.steps
+# Both targets show the mod's page at SC2990@0x100c and the game's first page after it at SC2990@0x107c (0x1014
+# unpatched), and their shots are the same to the pixel but for the turning mark (2026-12-26).
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+click title.start
+wait-state top=SC2990@0x100c timeout=40
+settle timeout=20
+shot bg2-prologue-line-page1
+advance
+expect top=SC2990@0x107c
+shot bg2-prologue-line-page2

@@ -1549,6 +1549,16 @@ public class OmsCoreTests
     public void InstalledBg2CorpusRoundTripsThroughCoreSource(bool fixedPoint)
         => AssertCorpus("bg2", "SYS3288", fixedPoint, raw: 1);
 
+    /// <summary>Five scenes (SC0450, SC0470, SC0550, SC2590, SC2990) number their temporaries under their own locals, so none
+    /// of them folds, and each statement a template takes from them is pinned.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "bg2")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledBg2CorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("bg2", "SYS3288", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 10);
+
     /// <summary>Its rooms are written out as calls with literals, so fewer of its instructions belong to an
     /// expression.</summary>
     [Trait("Category", "Workspace")]
@@ -1561,7 +1571,7 @@ public class OmsCoreTests
 
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
-                                     int folding = 8)
+                                     int folding = 8, int pinned = 20)
     {
         InstalledCorpus corpus = InstalledCorpus.Open(game);
         Assert.Equal(abiId, corpus.Table.AbiId);
@@ -1595,6 +1605,6 @@ public class OmsCoreTests
         // Stage C2: most compiler temporaries fold back into expressions, and the canonical allocator reproduces
         // all but a small residue of statements (the rest carry sidecar slot overrides).
         Assert.True(report.FoldedInstructions > report.Instructions / folding, $"folded {report.FoldedInstructions}");
-        Assert.True(report.TempOverrides < report.FoldedInstructions / 20, $"overrides {report.TempOverrides}");
+        Assert.True(report.TempOverrides < report.FoldedInstructions / pinned, $"overrides {report.TempOverrides}");
     }
 }

@@ -932,8 +932,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed
   (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). Work is on `feature/bg2`,
-  over `feature/maidinbunny`, and stays off `develop` until the user says so. It stands at **P3** since 2026-12-26 (its
-  manifest's `support`), and has no modding level.
+  over `feature/maidinbunny`, and stays off `develop` until the user says so. It stands at **P3** and **M1** since 2026-12-26 (its
+  manifest's `support`).
   - **Steps 1 to 3 are done (2026-12-26).** Every intake check passes (`build/games/bg2/intake.json`): 567 scripts, 85 of
     them loose, no append; 1,188,574 instructions, 195 distinct opcodes; 15,531 catalog entries in four archives, 611 of
     them placeholders. Saved prefix `[163370, 1, 903, 1, 1, 1]`, full banks `[577374, 2, 15824, 2, 2, 2]`. 23 settings pairs,
@@ -952,10 +952,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     loads the other's save, and the settings, the menu bar and the dialogs are 3.37C's (`engine-re.md`, "AGE 3.37C", whose
     last section lists the deliberate differences). `bg2-options.steps` leaves the same `SYS3REG.INI` on both targets.
   - **Step 9 is done (2026-12-26):** `bg2-data-tables.md` covers the tables, `vm-map/globals-bg2.toml` names 436 globals and
-    declares ten tables, and the script index and the script notes are there. As with めいどいんばに～, M2 without M1 is not
-    a level, so the manifest's `modding` stays `none`. Not declared: what the project site would publish
-    (`vm-map/entities-bg2.toml`). The exporter reads the tables at a patch point of the boot, which this game gets with
-    step 10.
+    declares ten tables, and the script index and the script notes are there. Not declared: what the project site would publish
+    (`vm-map/entities-bg2.toml`). The exporter reads the tables at a patch point of the boot, which this game has since step 10.
   - **The targeted comparisons of step 8 are done (2026-12-26). The play to the ending is not**, so the game stays at P3.
     Both targets were driven alike with `rand-seed 13`, and every page compared to
     the pixel. What differs is only the phase of a turning mark.
@@ -975,8 +973,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
       failed ("ADV skip/input-state refresh" there).
     - **Not compared:** the story past SC0110 as one play, and the two galleries and the scenes not to be shown, which alone
       use op `0x19d` and play a message's voice again from the history.
-  - **Next:** the mods (step 10), whose design the user accepted on 2026-12-26: `superpowers/specs/2026-12-26-sys3-mods-design.md`.
-    Milestones 0 and 1 are built, and 2 and 3 bring this game to M3. Playing the story to its ending is what P4 asks for beyond the
+  - **Step 10's script part is done (2026-12-26), M1:** milestone 2 of `superpowers/specs/2026-12-26-sys3-mods-design.md`, whose §14
+    has what it built. A mod's page, its own scene, its startup script and a save inside the scene run on native AGE 3.37C as in
+    the port.
+  - **Next:** the base mod (milestone 3 of that design), which brings this game to M3. Playing the story to its ending is what P4 asks for beyond the
     list above.
 
   Done at P3 and M3, or where the user stops it.

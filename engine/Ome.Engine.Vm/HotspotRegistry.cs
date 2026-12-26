@@ -1,7 +1,12 @@
+using Ome.Engine.Model;
+
 namespace Ome.Engine.Vm;
 
-/// <summary>Per-script-frame registry populated by SYS4 ops 0x90/0x94/0x97.</summary>
-/// <remarks>Native keeps two indices (registry at ctx+0x5248). The current hit (+0x74b0) changes only when
+/// <summary>The hotspot table that ops 0x90, 0x94 and 0x97 fill.</summary>
+/// <remarks>Native has one table for the engine (ctx+0x5248 in 4.24J) and not one per frame. A script's return leaves
+/// it as it is, so records an inner script did not cancel stay in front of those the outer one registers next, and a
+/// scan takes the first that fits. Only op 0x93, the modal waits, a load and op 0x9 empty it.
+/// Native keeps two indices. The current hit (+0x74b0) changes only when
 /// <c>age_main_window_proc</c> hit-tests a WM_MOUSEMOVE at a new point, when the first arm after a registration
 /// hit-tests the cursor, and when ops 0x90 and 0x7c clear it. The hovered record (+0xefc) follows the hit only when a
 /// wait polls (<c>input_hotspot_poll_hover_callback@0x4040b0</c>): a difference dispatches leave, then enter. A click
@@ -18,18 +23,30 @@ internal sealed class HotspotRegistry
             => x >= Left && x <= Right && y >= Top && y <= Bottom;
     }
 
+    /// <summary>Native's table holds 100 records; op 0x90 throws past that.</summary>
+    public const int Capacity = 100;
+
     private readonly List<Entry> _entries = new();
     private readonly Queue<int> _pendingTargets = new();
     private int _hovered = -1;
     private int _hit = -1;
     private bool _hitTestedSinceRegister;
+    // hotspot_wait_armed (ctx+0xc6e4): op 0x94 sets it, and only emptying the table clears it. A wait polls no table
+    // without it.
+    private bool _waitArmed;
+    /// <summary>Whether the table takes input now: armed by op 0x94, and no callback or coroutine handler under way.
+    /// </summary>
     public bool Armed { get; private set; }
-    public bool HasDefinitions => _entries.Count != 0;
+    /// <summary>The script that registered last (table +0x7494): every callback is checked against it.</summary>
+    public Script? Owner { get; private set; }
     public bool HasPendingTargets => _pendingTargets.Count != 0;
 
-    public void Register(int x, int y, int width, int height,
+    /// <summary>Adds a record for <paramref name="owner"/>; false when the table is full.</summary>
+    public bool Register(Script owner, int x, int y, int width, int height,
                          int enterTarget, int leaveTarget, int activateTarget)
     {
+        if (_entries.Count >= Capacity) return false;
+        Owner = owner;
         _entries.Add(new Entry
         {
             Left = x, Top = y, Right = x + width, Bottom = y + height,
@@ -40,8 +57,10 @@ internal sealed class HotspotRegistry
         // the next arm hit-tests the cursor again.
         _hit = -1;
         _hitTestedSinceRegister = false;
+        return true;
     }
 
+    /// <summary>Op 0x97: binds an action to the first record with this rectangle, whoever registered it.</summary>
     public void BindKey(int x, int y, int width, int height, int logicalAction)
     {
         int right = x + width, bottom = y + height;
@@ -54,6 +73,7 @@ internal sealed class HotspotRegistry
     /// (<c>input_hotspot_arm_cursor_tracking@0x404230</c>); later arms keep the current hit.</summary>
     public bool Arm(int pointerX, int pointerY)
     {
+        _waitArmed = true;
         Armed = true;
         if (!_hitTestedSinceRegister)
         {
@@ -123,7 +143,7 @@ internal sealed class HotspotRegistry
         // and hovered record unchanged, no re-registration). So the definitions and the hovered record stay:
         // the clicked control's enter fires again only after the pointer has left it, while the neighbour's
         // enter fires on a direct move. Disarming only stops dispatch while the callback runs, as native
-        // polls nothing then; RearmAfterCallback resumes it. (The registry-resetting
+        // polls nothing then; Rearm resumes it. (The registry-resetting
         // input_hotspot_take_click_callback@0x404330 serves the modal ops 0x91/0x92/0x95, which the port
         // does not implement.)
         SuspendDispatch();
@@ -132,7 +152,7 @@ internal sealed class HotspotRegistry
     }
 
     /// <summary>Stop dispatch, keeping the definitions and the hovered record, as an activation does: native polls
-    /// nothing while a callback or coroutine handler runs. RearmAfterCallback resumes it.</summary>
+    /// nothing while a callback or coroutine handler runs. Rearm resumes it.</summary>
     public void SuspendDispatch()
     {
         _pendingTargets.Clear();
@@ -140,11 +160,12 @@ internal sealed class HotspotRegistry
     }
 
     /// <summary>Stop dispatch and keep the callbacks queued so far, for a script the engine runs between two of a wait's
-    /// polls. RearmAfterCallback resumes it.</summary>
+    /// polls. Rearm resumes it.</summary>
     public void PauseDispatch() => Armed = false;
 
-    public bool RearmAfterCallback(int pointerX, int pointerY)
-        => !Armed && _entries.Count != 0 && Arm(pointerX, pointerY);
+    /// <summary>Resume dispatch where a callback or a script inside a wait stopped it, or at the next wait.</summary>
+    public bool Rearm(int pointerX, int pointerY)
+        => !Armed && _waitArmed && Arm(pointerX, pointerY);
 
     public bool TryDequeue(out int target) => _pendingTargets.TryDequeue(out target);
 
@@ -157,7 +178,9 @@ internal sealed class HotspotRegistry
         _hovered = -1;
         _hit = -1;
         _hitTestedSinceRegister = false;
+        _waitArmed = false;
         Armed = false;
+        Owner = null;
     }
 
     private int FindHit(int x, int y)

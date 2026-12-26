@@ -84,12 +84,13 @@ public sealed partial class GameSession
         SkipAndAuto skip = SkipAndAuto.WithSystemClock();
         var shell = ShellServices.Headless(DiagnosticOutput, AgercMap);
         shell.WakeWaitsWith(waits.WakeInputCallbackService);
+        EngineRules rules = EngineBuilds.ForVm(build, table).Rules;
         var vm = new VirtualMachine(
             script, table, waits, options, provider, sink, TextHistory,
             saves: new SavesAndSettings(SharedProfile, NativeDatStore), shell: shell, build: build, skipAndAuto: skip,
             audio: audio?.Invoke(skip)
-                   ?? Audio.Silent(skip, AudioMixerSettings, EngineBuilds.ForVm(build, table).Rules.Audio),
-            graphics: random is null ? null : Graphics.Headless(random),
+                   ?? Audio.Silent(skip, AudioMixerSettings, rules.Audio),
+            graphics: random is null ? null : Graphics.Headless(random, rules.Gfx.Pictures),
             scripting: scripting);
         if (textListener != null) vm.Text.Listen(textListener);
         if (presenter != null)

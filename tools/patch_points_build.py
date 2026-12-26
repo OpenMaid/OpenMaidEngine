@@ -15,7 +15,8 @@ Source: vm-map/patch-points-<game>.toml (hand-edited). Generates
                      the reference doc differs from what --build would write (a content-free validation gate)
 
 Validation: names are dotted lowercase identifiers led by the profile id; the script is in the installed
-catalog; every [[point.at]] fingerprint is well formed and listed once; for the installed revision of the
+catalog; a `role` is a known one and no other point has it; every [[point.at]] fingerprint is well formed and listed
+once; for the installed revision of the
 script (the bytes the catalog serves), the site is an instruction start. A point with no site for the
 installed revision is a warning: it may describe another game revision.
 
@@ -43,7 +44,9 @@ REFERENCE_DOC = paths.CONTEXT.patch_point_reference_doc
 
 NAME = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 FINGERPRINT = re.compile(r"^sha256:[0-9a-f]{64}$")
-POINT_KEYS = {"name", "script", "description", "at"}
+POINT_KEYS = {"name", "script", "description", "role", "at"}
+# What a point tells the linker besides its place, each at most once in a game (OmsPatchPoint.StartupScriptsRole).
+ROLES = {"startup-scripts": "the link puts the call that runs the mods' startup scripts here"}
 AT_KEYS = {"fingerprint", "site"}
 
 
@@ -78,6 +81,7 @@ def validate(points: list[dict], read_script: Callable[[str], bytes | None] | No
     warnings: list[str] = []
     normalized: list[dict] = []
     seen: set[str] = set()
+    roles: dict[str, str] = {}
     decoded: dict[str, tuple[str, set[int]]] = {}
 
     for k, point in enumerate(points):
@@ -104,6 +108,14 @@ def validate(points: list[dict], read_script: Callable[[str], bytes | None] | No
         description = point.get("description")
         if description is not None and not isinstance(description, str):
             errors.append(f"{where}: description must be a string")
+        role = point.get("role")
+        if role is not None:
+            if role not in ROLES:
+                errors.append(f"{where}: role {role!r} is not one of {sorted(ROLES)}")
+            elif role in roles:
+                errors.append(f"{where}: {roles[role]} has the role {role} already")
+            else:
+                roles[role] = name
 
         installed = decoded.get(script)
         if installed is None and read_script is not None:
@@ -138,7 +150,8 @@ def validate(points: list[dict], read_script: Callable[[str], bytes | None] | No
         elif installed and installed[0] not in listed:
             warnings.append(f"{where}: no site for the installed {script} ({installed[0]})")
         normalized.append({"name": name, "script": script,
-                           "description": " ".join((description or "").split()) or None, "at": sites})
+                           "description": " ".join((description or "").split()) or None,
+                           **({"role": role} if role is not None else {}), "at": sites})
     return normalized, errors, warnings
 
 
@@ -154,6 +167,8 @@ def render_reference(points: list[dict], source: str) -> str:
         lines += [f"## `{point['name']}`", "", f"Script: `{point['script']}`", ""]
         if point["description"]:
             lines += [point["description"], ""]
+        if point.get("role") in ROLES:
+            lines += [f"Role `{point['role']}`: {ROLES[point['role']]}.", ""]
         lines += ["| Revision | Site |", "|---|---|"]
         lines += [f"| `{at['fingerprint']}` | `0x{at['site']:x}` |" for at in point["at"]]
         lines.append("")

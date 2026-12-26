@@ -1,0 +1,9 @@
+omp = 1
+id = "example.bg2-prologue-line"
+name = "戦女神2 prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 戦女神2's prologue."
+
+[game]
+profile = "bg2"
+target = "native"

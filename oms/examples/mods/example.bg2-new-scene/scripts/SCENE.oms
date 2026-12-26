@@ -1,0 +1,38 @@
+oms 1
+// A scene from the mod's own append catalog, in the form of the game's inserted scenes (SP + a number): the header, the
+// label a load goes on from, the pages, and an exit that goes back to the scene that ran it.
+//
+// The one line the game's own scenes do not have is the last cancel_hotspot_wait(). The engine keeps one list of buttons
+// and keys for all scripts, and a script that ends leaves its own in it. The game's scenes can, since their handlers lie
+// at the same place in every one. This one's do not, and without the line the next right click runs a wrong piece of the
+// prologue: AGE 3.37C stops with an error.
+script "SCENE"
+use bg2.globals
+use bg2.adv
+
+    scene_header()
+    goto start
+start:
+    continue_save_load_stack_restore()
+    window(0x1)
+    fade_scene(0x19)
+    sleep(0x64)
+    page()
+    narration(0x28)
+    "[OMS] This scene is in the mod's own catalog."
+    "The prologue runs it before its first page."
+    wait_page()
+
+    // A line in parts: show_text stays on the line, and end_text_line ends it. The name is the one AUTO wrote.
+    page()
+    narration(0x28)
+    "The bag of a new game holds"
+    show_text(0x0, item[0x12c].name)
+    end_text_line(0x0)
+    wait_page()
+    sleep(0x64)
+    window(0x0)
+    fade_scene(0x19)
+    sleep(0x9b)
+    cancel_hotspot_wait()
+    exit

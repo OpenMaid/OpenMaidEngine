@@ -206,6 +206,15 @@ scene's menu. Insert the pages into the scene with a patch, or make the script a
 ([new scenes](new-scenes.md)). The port shows the same box as native AGE, with 中止 (abort), 再試行 (retry) and 無視
 (ignore); with an English shell it reads "An error occurred" and "Invalid depth SCRIPT != OWNER".
 
+**"続行不可能なエラー" at a click or a key after your own scene ended.** The scene left its buttons in the engine's list, and
+the next script ran code of its own at their offsets. End the scene with `cancel_hotspot_wait()` before `exit`
+([new scenes](new-scenes.md), "Calling your scripts").
+
+**"the startup scripts of MOD would not run".** The game has no call for them, so the link adds it to the game's first script,
+and another mod is in the way: it replaces that script whole, or the instruction the call goes to. Change that mod to insert
+before or after the instruction, or leave it out. If the line names no mod, the install's script is a revision the engine
+does not know; report its fingerprint.
+
 **"エラーが発生しました" with "画像ファイル NAME の読み込みに失敗しました", or "ファイル番号 N は不正な値です．".** A
 script loaded a picture (`set_texture`, op `0x1f9`, or op `0x249`) that the engine cannot read. With a file number, the
 id selects no file of the catalog. With a name, it selects the file `NAME`, which is no picture: a script, a sound or

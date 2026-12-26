@@ -100,6 +100,7 @@
   "error.argument": "Invalid argument to {0}.",
   "error.argument.first": "Invalid first argument to {0}.",
   "error.random-zero": "The RANDOM bound is 0.",
+  "error.hotspots-full": "Too many choices.\n20 is the most.",
   "error.script-slot-empty": "No file is loaded at this depth. Depth={0}",
   "error.wave-load": "Could not read the WAV file {0}",
   "error.mesh-load": "Could not read the mesh file {0}",

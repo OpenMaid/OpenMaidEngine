@@ -50,11 +50,22 @@ def test_rejections():
         (point(at=[]), "needs at least one [[point.at]] entry"),
         (point(at=[{"fingerprint": OTHER, "site": 1}, {"fingerprint": OTHER, "site": 2}]), "is listed twice"),
         (point(extra=1), "unknown keys ['extra']"),
+        (point(role="start"), "role 'start' is not one of ['startup-scripts']"),
     ]
     for value, reason in cases:
         errors = errors_of([value])
         check(any(reason in error for error in errors), f"rejected: {reason} ({errors})")
     check(any("defined twice" in error for error in errors_of([point(), point()])), "rejected: a duplicate name")
+
+
+def test_a_role_belongs_to_one_point():
+    points, errors, _ = run([point(role="startup-scripts"), point(name="himegari.boot.ready")])
+    check(not errors and points[0]["role"] == "startup-scripts" and "role" not in points[1],
+          "a role is kept, and a point without one has no such key")
+    check("Role `startup-scripts`: " in build.render_reference(points, "x.toml"), "the reference shows a role")
+    errors = errors_of([point(role="startup-scripts"), point(name="himegari.boot.ready", role="startup-scripts")])
+    check(any("himegari.experience.after_calculation has the role startup-scripts already" in error for error in errors),
+          f"rejected: a role two points have ({errors})")
 
 
 def test_other_revisions_are_a_warning():
@@ -124,6 +135,7 @@ def test_build_without_the_install():
 def main():
     test_valid_point()
     test_rejections()
+    test_a_role_belongs_to_one_point()
     test_other_revisions_are_a_warning()
     test_reference_lists_each_revision()
     test_reference_check_needs_no_install()

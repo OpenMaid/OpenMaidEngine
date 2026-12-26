@@ -137,8 +137,6 @@ public sealed partial class VirtualMachine
             TryRequestTextView(held);
             return;
         }
-        bool activated;
-        activated = _scene.InteractiveFrame?.Hotspots.Activate() == true;
-        if (!activated) _waits.EndInputWait();
+        if (!_scene.Hotspots.Activate()) _waits.EndInputWait();
     }
 }

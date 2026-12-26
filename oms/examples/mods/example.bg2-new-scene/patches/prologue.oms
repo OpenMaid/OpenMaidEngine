@@ -1,0 +1,11 @@
+oms 1
+// SC2990 is the prologue. 0xf50 follows the fade to its first picture, before the message window comes: SCENE plays there,
+// over the same picture. The three lines are how the game's own scenes run an inserted one.
+patch "SC2990.BIN" fingerprint "sha256:78a04e8b44509901788693a7f7dfcccf8160168050d4ee6e885985980995f345"
+use bg2.adv
+
+before site 0xf50 {
+    cancel_hotspot_wait()
+    run asset "SCENE"
+    resume_scene()
+}

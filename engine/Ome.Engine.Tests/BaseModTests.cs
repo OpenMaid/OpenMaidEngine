@@ -61,8 +61,8 @@ public sealed class BaseModTests : IDisposable
     public void TheEngineShipsABaseModForEachGameWithARegistryAndItIsTheRepositorysFolder()
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
-        Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "fuukan-base", "himegari-base", "kamidori-base",
-            "koukaku-base", "labyrinth-base", "ladea-base", "ome-records", "rhapsody-base", "sankai-base", "tenmei-base",
+        Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "bg2-base", "fuukan-base", "himegari-base",
+            "kamidori-base", "koukaku-base", "labyrinth-base", "ladea-base", "ome-records", "rhapsody-base", "sankai-base", "tenmei-base",
             "verita-base"],
             ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))

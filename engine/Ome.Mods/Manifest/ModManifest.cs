@@ -96,7 +96,8 @@ public sealed record ModManifest
     public IReadOnlyList<string> After { get; init; } = [];
     public IReadOnlyList<string> Before { get; init; } = [];
 
-    /// <summary>The append catalog's first records, in order; record 0 runs at INIT2 (spec §6.2).</summary>
+    /// <summary>The append catalog's first records, in order; record 0 runs at the game's start (spec §6.2, and SYS3
+    /// mods design §6 for a game whose scripts run none).</summary>
     public IReadOnlyList<string> ScriptNames { get; init; } = [];
     /// <summary>New assets, as the catalog records after the scripts.</summary>
     public IReadOnlyList<string> AssetNames { get; init; } = [];
