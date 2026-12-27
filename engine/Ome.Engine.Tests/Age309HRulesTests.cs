@@ -134,6 +134,7 @@ public class Age309HRulesTests
         AutoRules rules = EngineBuilds.Age309H.Rules.Auto;
         Assert.Equal((1L, 1L, 2L, 2000L), (rules.TimedDelay(0), rules.ZeroDelay(0), rules.TimedDelay(2), rules.TimedDelay(2000)));
         Assert.Equal(0, EngineBuilds.Age337C.Rules.Auto.ZeroDelay(0));      // which its timer runs as 100
+        Assert.False(rules.ToggleEndsWait);     // and turning Auto on leaves a text wait running
     }
 
     [Fact]

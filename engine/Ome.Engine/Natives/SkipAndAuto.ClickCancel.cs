@@ -13,6 +13,8 @@ namespace Ome.Engine.Natives;
 /// queued through script_launch_queue_enqueue@0x40f820 and the tick returns without dispatching;</item>
 /// <item>bit clear otherwise: state 1.</item>
 /// </list>
+/// AGE 3.21F has an earlier form (<see cref="AutoRules.ClickCancelsOnPress"/>): with the bit set it removes it and
+/// clears the same fields but read skip's active one, with no state, flush or callback.
 /// A nonzero setting also withholds the tick's hotspot hover/click dispatch during fast-forward, so the front end routes
 /// an action-4 click to <see cref="TryLatchCancelClick"/> instead of hotspots or page advance. This native runs the
 /// state machine and clears its own state; the interpreter flushes the input, clears the setting and queues the
@@ -21,7 +23,6 @@ namespace Ome.Engine.Natives;
 public sealed partial class SkipAndAuto
 {
     private const int AdvanceActionMask = 1 << InputBindings.AdvanceAction;
-
 
     /// <summary>True while a completed action-4 click would cancel fast-forward instead of reaching hotspots.</summary>
     public bool ClickCancelArmed => Settings.CancelMessageSkipOnClick != 0 && _fastForward;
@@ -37,8 +38,9 @@ public sealed partial class SkipAndAuto
 
     /// <summary>One adv_interpreter_tick pass of the state machine; nothing with the setting off.</summary>
     /// <returns>True when a release in state 2 cancels Skip: the caller flushes the input triggers, clears
-    /// message:ReadTextSkip and calls <see cref="CancelMessageSkipFromClick"/>.</returns>
-    public bool ServiceClickCancel(InputBindings input)
+    /// message:ReadTextSkip and calls <see cref="CancelMessageSkipFromClick"/>. With <paramref name="onPress"/> the press
+    /// does, and the caller leaves the triggers alone.</returns>
+    public bool ServiceClickCancel(InputBindings input, bool onPress = false)
     {
         if (Settings.CancelMessageSkipOnClick == 0) return false;
         if (!_fastForward)
@@ -49,6 +51,7 @@ public sealed partial class SkipAndAuto
         bool clicked = _scene.ClickCancelTriggers != 0;
         _scene.ClickCancelTriggers = 0;
         bool held = (input.PollActionMask() & AdvanceActionMask) != 0;
+        if (onPress) return held || clicked;
         if (held || clicked)
         {
             if (_scene.ClickCancelState == 1) _scene.ClickCancelState = 2;
@@ -60,7 +63,8 @@ public sealed partial class SkipAndAuto
     }
 
     /// <summary>The cancel's own part: state 0, both Skip fields, read skip and run-state 0x08000000 cleared. A held
-    /// action 6 starts fast-forward again at the next reveal.</summary>
+    /// action 6 starts fast-forward again at the next reveal. 3.21F leaves read skip's field to the next text op, which
+    /// clears it with message:ReadTextSkip off; before that only ops 0x19c and 0x1c9 look at it.</summary>
     public void CancelMessageSkipFromClick()
     {
         _scene.ClickCancelState = 0;

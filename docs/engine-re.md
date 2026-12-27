@@ -5120,7 +5120,7 @@ the 207 opcodes that the scripts use were compared from both images. Addresses a
 | Input | ops `0x86` to `0x88`, `0x8b`, `0x8c`, `0x90`, `0x93`, `0x94`, `0x97`, `0xcd`, `0xfa`, `0xfb`, `0xfe` to `0x104`, `0x106` to `0x10e`, `0x12c`, `0x12e`, `0x19b`, `0x19c`, `0x1b8`, `0x1b9`; helpers `0x442fa0`=`0x444ab0`, `0x443370`=`0x444740` | the same in practice, but for the joystick's directions ("Where the port differs from AGE 3.09H on purpose"). Ops `0x101`, `0x19b` and `0x19c` lack the field of `set:CoexistMesSkip`, which is 0 in both games |
 | Frames, waits and coroutines | ops `0x1` to `0x3`, `0x5`, `0x6`, `0x8`, `0x9`, `0x7c`, `0x7f`, `0xa0`, `0xae`, `0xc8`, `0xcc`, `0xce`, `0xd0`, `0xd3` to `0xd6`, `0xd8`, `0xd9`, `0x140`, `0x142`, `0x149`, `0x199`, `0x19a`; helpers `0x403420`=`0x401c50`, `0x407180`=`0x4047f0`, `0x407970`=`0x405000`, `0x445240`=`0x445e70` | the same in practice. Op `0x2` brings back the run-state it saved together with the bits `0x400c` of the present one |
 | Op `0xcf`'s catch-up | op `0xcf` (`0x419250`=`0x41a6c0`) | real, built: 0.87D's, `InputRules.CatchUpKeepsTime` |
-| The delays of Auto and the reveal | op `0x72`, and the Auto command (`0x409800`) | real, built: `AutoRules.ZeroDelayEndsAtOnce`. A time of 0 is over at once, where 3.37C makes it 100 ms |
+| The delays of Auto and the reveal | op `0x72`, and the Auto command (`0x409800`) | real, built: `AutoRules.ZeroDelayEndsAtOnce` (a time of 0 is over at once, where 3.37C makes it 100 ms) and `AutoRules.ToggleEndsWait` ("Auto, input and sound in 3.09H") |
 | No message is marked as read | op `0x72`, and `0x71` and `0x6e` | real, built: `SaveRules.KeepsReadText` ("Saves and settings in 3.09H") |
 | Memory, queues and marks | ops `0x50` to `0x61`, `0x63`, `0x64`, `0x6c`, `0x74`, `0x12d`, `0x12f`, `0x130`, `0x132` to `0x13d`, `0x13f`, `0x191` to `0x195`, `0x1a2` to `0x1a4`, `0x1a6` to `0x1aa`, `0x1bb`, `0x1c1`; helpers `0x4095c0`, `0x4096b0`=`0x41fab0`, `0x4386d0`=`0x43b020`, `0x4387f0`=`0x43b2d0`, `0x438890`=`0x43b3b0`, `0x438bb0`=`0x43ad50` and the unpaired `0x405500`, `0x406f50`, `0x4385f0` | the same in practice. A cell in memory is XORed with the key and not rotated, which nothing outside it sees. Op `0x13b` has no branch for flag 4; the scripts pass `0x10000` and `0x10001` only |
 | Sound | ops `0xb4` to `0xba`, `0xbf`, `0xc0`, `0xc2` to `0xc7`, `0x1ba`, `0x1bc`, `0x1bf`, `0x1c4`; helper `0x44fb30`=`0x44e730` | the same in practice. Op `0xc4` has no flags for the next voice, and op `0x1bf` only arms the duck's release: the ops that would set more, `0x1cf` and `0x1d5`, are not in this build |
@@ -5186,7 +5186,8 @@ are too. In the others only the wait indicator differs, which turns by the clock
 
 ### Auto, input and sound in 3.09H
 
-- **Auto** (`0x409800`). Turning it on always turns the message skip off and never ends the wait that is on. Its timer runs
+- **Auto** (`0x409800`). Turning it on always turns the message skip off and never ends the wait that is on, where every other
+  build with Auto ends it while the skip service runs (`AutoRules.ToggleEndsWait`, built 2026-12-27). Its timer runs
   while the text view's direction is not 0, which only a game loaded inside the view could show; the port holds it as 3.37C
   does.
 - **The wheel** (`0x451360`). At a text wait, in a reveal and in the text view a turn up raises action 3 and a turn down action
@@ -5278,6 +5279,86 @@ All twelve accessors aligned unanimously against pg2, and the seven that bg2 can
 
 **The image** is `/kuutei/3.21F/AGE.EXE`. `ghidra_port_names.py` carried 431 names and plates over from `/pg2/3.09H/AGE.EXE`
 and 9 more from `/bg2/3.37C`.
+
+### 3.09H against 3.21F, triaged (2026-12-27)
+
+Every one of the report's 36 opcodes that differ and 38 with a minor difference has a disposition (`adding-a-game.md`, step 4),
+and so have its nine helpers that are not the same. The two are the same compiler's work, so the pairs that no opcode reaches
+(the main tick, the window procedure, the menu's commands, the settings, the text object) were compared line by line from both
+images too. Addresses are 3.21F's, or `3.09H=3.21F`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| How a cell lies in memory | ops `0x12e`, `0x12f`, `0x132`, `0x137`, `0x147`, `0x194` to `0x196`, `0x60`, `0x64`, `0xfb`, `0xfd`, `0xfe`, `0x100`, `0x102`, `0x10c`, `0x12d`, `0xc8`, `0x1a9` | the same in practice. An integer is XORed with the key (`ctx+0x2e528`) and turned left by 21 bits, where 3.09H only XORs it. Nothing outside the memory sees it, and a save holds the plain values; the native driver decodes it |
+| No message was marked as read | ops `0x6e`, `0x71`, `0x72`, `0x73`, `0x19c`, `0xaa`, `0x19d`, `0x19e` | real, built: 3.37C's marks and `RT.DAT` again (`SaveRules.KeepsReadText`), message:ReadTextSkip and ops `0x1c9` to `0x1cc` with them |
+| The delays of Auto | op `0x72`, and the Auto command (`0x409e40`) and poll (`0x40ab20`) | real, built: 3.37C's `AutoRules` again, a time of 0 as 100 ms and a toggle that ends the wait |
+| A click that cancels Skip | none (`adv_skip_tick@0x40a680`) | real, built: `AutoRules.ClickCancelsOnPress`, "Auto and Skip in 3.21F" |
+| The copy of a turned picture | op `0x38` (new) | real, built: "Drawing in 3.21F" |
+| Setting a face, and the cache of glyphs | op `0x1a5` (`0x418740`), with `0x43fbe0` and `0x440040`; ops `0x75`, `0x82`, `0x89`, `0x8a`, `0x90` | the same in practice. The face is looked for in the list of the installed ones, and the cache tells faces apart ("Text in 3.21F") |
+| Inlined or moved code of the surfaces | ops `0x2`, `0x3`, `0x9`, `0xa`, `0xc`, `0xf`, `0x14`, `0x17`, `0x20`, `0x32`, `0x86`, `0x87`, `0x94`, `0x7c`, `0x84`, `0xc6`, `0xd5`, `0x140`, `0x1a2`, `0x1c0`, `0x1c8`, `0x6`; helpers `0x427d40`=`0x42b7d0`, `0x428b80`=`0x42c560`, `0x429a90`=`0x42d0b0`, `0x4047f0`=`0x404b00`, `0x41f8b0`=`0x40ca70`, the unpaired `0x429300` and the three minor ones | the same in practice: the graphics object's table has one method more, for op `0x38`, and the copy to the screen is part of its callers |
+| Loading a numbered save | op `0x1a1` (`0x408210`) | the same in practice ("Saves and settings in 3.21F") |
+| The random numbers | op `0x60` | the same C `rand` |
+| Opcodes no script of the game uses | ops `0x4`, `0x8`, `0xe`, `0x2c`, `0x2d`, `0x33`, `0x7d`, `0x8d`, `0xab`, `0xad`, `0xd1`, `0xd2`, `0x143`, `0x144`, `0x190`, `0x19f`, `0x1c5`, `0x1c6` | not modelled as 3.21F's: a script that ran one would get what the port has for 3.09H. Op `0xd2`'s mark goes on from the time it fell due (`0x43ccd0`), where 3.09H's grid stands |
+
+### Drawing in 3.21F
+
+It is 3.09H's: the same surfaces, clip rectangles, blends and transitions (`KeepsToClips` is off). One op is new.
+
+- **Op `0x38`** (source, destination, a rectangle of the source, a pivot in the source, a place in the destination, an angle, a
+  flag; `0x412c10`, `0x43c050`, the 32-bit worker `0x43c530`) copies a picture turned anticlockwise by whole degrees, with the
+  pivot at the given place. The sine and the cosine are kept as floats. The rectangle's corners are turned forwards; the
+  rectangle around them, without its right and lower edges and cut to the destination's clip rectangle, is what is drawn into.
+  Each pixel there is turned back, and takes the source's pixel it comes to when that lies in the source's rectangle. Green, the
+  key colour that no op changes for it, stays out unless the flag is set. Every product is cut off towards zero, not rounded,
+  so a picture turned by a right angle loses a row or a column. An empty slot leaves a trace, and nothing marks the destination
+  as written. `SC_DEBUG@0x92f0` has the one site, a test page that turns a picture round twice.
+  (`PictureSurfaceOps.Rotate`.)
+
+### Text in 3.21F
+
+It is 3.09H's text in every rule (`TextRules`): the wrap (`0x440840`), the records without line breaks, a ruby that is not raised
+(`0x440e10`), the third text version and its backgrounds (`0x443fe0`, `0x444f60`, `0x441e60`), and a redraw by what changes
+(`0x441370`). The catalog says `ANTIFONTVERSION` 3 as well. What is new:
+
+- **The glyph cache** tells faces apart: its key is the size, the face's place in the list of installed fonts, and the character.
+- **The mark of the messages read** is 3.37C's (`0x44bd70`, `0x44bc30`, `0x44b730`): each message as its script and place, in
+  `SAVE\RT.DAT`.
+
+### Auto and Skip in 3.21F
+
+- **Auto** (`0x409e40`) is 3.37C's: turning it on ends the text wait when the skip service is on, and a time of 0 is 100 ms.
+- **Skip** (`0x409f10`) starts the fast-forward at once and ends the text wait.
+- **A click that cancels Skip.** The catalog sets `CANCELMESSKIPONCLICK` to 1, and 3.21F is the first build that reads it
+  (`0x40a680`). While fast-forward runs, a held action 4 or a click ends it before the next op: the message skip and the injected
+  one are off, and message:ReadTextSkip is 0. There is no state in between, no flush of the input and no script to call, where
+  the builds from 3.37C on wait until the button comes up. The page's wait is then an ordinary one. Since `CLICKONUP` is 1, the
+  button that comes up is a click for it, so one click ends the skip and turns the page it ends on. It leaves the field that op
+  `0x1c9` reads (`ctx+0x46f30`) to the next text op; the port clears both at once, and no script of the game has that op.
+- **The wheel, the keys and the joystick** are 3.09H's (the window procedure `0x4585c0`), as is op `0xcf`'s catch-up.
+- **The main tick** (`0x40b5f0`) serves a timed sequence before the fast-forward, where 3.09H does so after it. A script never
+  has both at once.
+
+### Saves and settings in 3.21F
+
+- **A numbered save** (`0x4077b0`, read by `0x408210`) is 3.09H's of layout 2, with the stamp `321F`; the catalog's `SAVEVERSION` is 200.
+  The code also has a layout from save version 2.10 on, with one more header in `SAVE.DAT`, that the catalog does not choose.
+- **`SAVE\RT.DAT`** is written through `SAVE\$$RT.DAT` and keeps the last one as `SAVE\RT.BAK` (`0x4091c0`, `0x409420`), as 3.37C's.
+- **`SYS3REG.INI`** has 3.09H's keys with message:ReadTextSkip behind the Auto times (defaults `0x44d3f0`, loader `0x44f020`).
+
+### The menu bar and the dialogs of 3.21F
+
+`/kuutei/3.21F/AGERC.DLL` (dated 2004-10-25, 94,208 bytes) has 3.09H's menus and dialogs byte for byte, so the build has 3.09H's
+`ShellRules`. Its code knows one command more, `0x9c6f`, which turns message:ReadTextSkip over and is enabled and checked with
+the others; no menu has an item for it, so the read skip is the scripts' to set.
+
+### Where the port differs from AGE 3.21F on purpose
+
+"Read" means the original's side is from its code alone. The rows of 3.09H's table above hold here too, and with them the
+rows of 3.37C's that it takes over, but for "Two faces of one size", which 3.21F has put right.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| Op `0x38` with a source rectangle that crosses its surface's edge | Reads whatever lies there in memory (`0x43c530`, read) | Draws nothing and warns | There is nothing there to show, and it could crash. The one site stays inside |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

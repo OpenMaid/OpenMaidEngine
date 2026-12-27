@@ -19,8 +19,14 @@ namespace Ome.Engine.Natives;
 /// <param name="ZeroDelayEndsAtOnce">Whether an Auto time of 0 turns the page a millisecond later: AGE 3.09H's op 0x72
 /// (0x413b60), its Auto toggle (0x409800) and its poll hand the setting to a timer that takes 0 for 1. 3.37C's and every
 /// later build's run 0 as 100 ms (docs/engine-re.md, "Text in 3.09H").</param>
+/// <param name="ToggleEndsWait">Whether turning Auto on with the skip service enabled ends a polling text wait and sets the
+/// injected skip from the persistent one, as every build's does but AGE 3.09H's (0x409800).</param>
+/// <param name="ClickCancelsOnPress">Whether set:CancelMesSkipOnClick ends fast-forward while action 4 is down, as AGE
+/// 3.21F's adv_skip_tick@0x40a680 does. It leaves the input's triggers alone and launches no script. The builds after it
+/// wait for the release (<see cref="SkipAndAuto.ServiceClickCancel"/>), and 3.09H has no such setting.</param>
 public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false,
-                               bool ZeroDelayEndsAtOnce = false)
+                               bool ZeroDelayEndsAtOnce = false, bool ToggleEndsWait = true,
+                               bool ClickCancelsOnPress = false)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();

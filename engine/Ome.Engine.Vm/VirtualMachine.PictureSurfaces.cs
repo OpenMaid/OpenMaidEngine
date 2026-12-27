@@ -131,6 +131,12 @@ public sealed partial class VirtualMachine
         => PictureOp(ins, pc, a => _graphics.BlurPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true), a[10]));
 
+    // 0x38 (source)(destination)(srcX)(srcY)(w)(h)(pivotX)(pivotY)(dstX)(dstY)(degrees)(opaque): a rectangle turned about
+    // its pivot, which comes to lie at the destination's place. It marks nothing.
+    private StepResult OpRotatePictureRect(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.RotatePictureRect(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
+                                                               a[10], a[11] != 0));
+
     // 0x1e (source)(destination)(x)(y)(w)(h)(level)(colour)
     private StepResult OpBlendColorRect(Instruction ins, int pc)
         => PictureDraw(ins, pc, destination: 1, a => _graphics.BlendPictureColour(a[0], a[1], a[2], a[3], a[4], a[5],

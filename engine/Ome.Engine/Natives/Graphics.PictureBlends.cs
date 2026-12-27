@@ -228,6 +228,29 @@ public sealed partial class Graphics
             walksDestination: true);
     }
 
+    /// <summary>
+    /// Op 0x38 (3.21F's 0x43c050): a rectangle of the source turned anticlockwise by whole degrees about a pivot, which
+    /// comes to lie at (<paramref name="x"/>, <paramref name="y"/>), cut to the destination's clip rectangle. Pixels of
+    /// the default key colour stay out unless <paramref name="opaque"/>. Native does not test the source's rectangle.
+    /// </summary>
+    public string? RotatePictureRect(int source, int destination, int sourceX, int sourceY, int width, int height,
+                                     int pivotX, int pivotY, int x, int y, int degrees, bool opaque)
+    {
+        if (BlendSlotRefusal("GrtoR", destination, source) is { } empty) return empty;
+        if (width <= 0 || height <= 0) return null;
+        if (ReadsOutside(source, sourceX, sourceY, width, height) is { } outside) return outside;
+        var turn = new PictureTurn(degrees, pivotX, pivotY, x, y);
+        (int Left, int Top, int Right, int Bottom) turned = turn.Bounds(sourceX, sourceY, width, height);
+        (int W, int H) size = _slotDims[destination];
+        PictureEdges to = Intersect(Intersect(new PictureEdges(turned.Left, turned.Top, turned.Right, turned.Bottom),
+                                              BlendClip(destination)), new PictureEdges(0, 0, size.W, size.H));
+        if (to.IsEmpty) return null;
+        WritePictureSurface(source, destination, (from, target) =>
+            PictureSurfaceOps.Rotate(from, target, turn, sourceX, sourceY, width, height, to.Left, to.Top, to.Width,
+                                     to.Height, opaque), sameIsStable: false);
+        return null;
+    }
+
     private string? ReworkPictureRect(string worker, PictureCopy copy, Action<RgbaImage, RgbaImage> write,
                                       bool walksDestination = false)
     {

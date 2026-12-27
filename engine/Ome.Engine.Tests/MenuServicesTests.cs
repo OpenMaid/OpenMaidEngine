@@ -177,6 +177,27 @@ public class MenuServicesTests
         Assert.Equal(1, vm.Globals.GetValueOrDefault(CallbackRan));
     }
 
+    // AGE 3.09H's adv_toggle_auto_mode@0x409800 sets the two fields and nothing else.
+    [Fact]
+    public void AutoToggleOfABuildThatLeavesTheWait()
+    {
+        EngineBuild build = EngineBuilds.Age424J with
+        {
+            AbiId = Table.AbiId, Rules = EngineBuilds.Age424J.Rules with { Auto = new AutoRules(ToggleEndsWait: false) },
+        };
+        var host = new MenuHost();
+        var vm = new VirtualMachine(Build("MENU_AUTO_LEAVES", (0x88, new[] { I(1) }), (0x72, new[] { I(0) })), Table, host,
+                                    new VmOptions(), SettingCallback(), build: build);
+        host.Vm = vm;
+        host.AtWait = v => v.Shell.RequestAutoMessageToggle();
+
+        vm.Run();
+
+        Assert.Equal(0, host.EndedWaits);
+        Assert.Equal(1, vm.Globals.GetValueOrDefault(AutoOut));
+        Assert.Equal(0, vm.Globals.GetValueOrDefault(SkipOut));
+    }
+
     [Fact]
     public void AutoToggleWithTheSkipServiceSuspendedLeavesTheWait()
     {

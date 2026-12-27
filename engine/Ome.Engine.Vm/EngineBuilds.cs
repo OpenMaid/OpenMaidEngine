@@ -631,8 +631,9 @@ public static class EngineBuilds
             // The window procedure (0x451360) reads the wheel, which 3.37C's does not: a turn at a text wait raises action
             // 3 or 1. A timed sequence that fell behind goes on from the times it fell due (0x41a6c0).
             Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
-            // Op 0x72 (0x413b60) and the Auto toggle (0x409800) hand the times to the timer as they are.
-            Auto = Age337C.Rules.Auto with { ZeroDelayEndsAtOnce = true },
+            // Op 0x72 (0x413b60) and the Auto toggle (0x409800) hand the times to the timer as they are, and the toggle
+            // leaves a text wait running.
+            Auto = Age337C.Rules.Auto with { ZeroDelayEndsAtOnce = true, ToggleEndsWait = false },
             // The stamp follows the version. No message is marked as read, and there is no RT.DAT (0x407310, 0x407e40).
             Saves = SaveRules.PictureScene("309H", keepsReadText: false),
             // The keys a SYS3REG.INI that native 3.09H wrote has, in its order: 3.37C's without the read skip and the
@@ -650,8 +651,15 @@ public static class EngineBuilds
         AbiId = "SYS3321",
         Rules = Age309H.Rules with
         {
-            // The stamp follows the version, as every build's does; no save of it has been read.
+            // An Auto time of 0 is 100 ms again (0x409e40, 0x40ab20), and the toggle ends a text wait, as in 3.37C. The
+            // click that cancels Skip is new, and works as the button goes down (0x40a680).
+            Auto = Age337C.Rules.Auto with { ClickCancelsOnPress = true },
+            // The stamp follows the version. The messages read are marked again, in RT.DAT (0x4091c0, 0x409420). A
+            // numbered save (0x4077b0) has 3.09H's layout.
             Saves = SaveRules.PictureScene("321F"),
+            // The keys a SYS3REG.INI that native 3.21F wrote has, in its order: 3.37C's without the movies' way (its
+            // loader 0x44f020).
+            Settings = Age337C.Rules.Settings.Without("display", "UseIVideoWindow"),
         },
     };
 

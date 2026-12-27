@@ -11007,84 +11007,89 @@ argc = 12
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419DA0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "rotate-picture-rect"
+category = "draw"
+summary = "(source)(destination)(srcX)(srcY)(w)(h)(pivotX)(pivotY)(dstX)(dstY)(degrees)(opaque) - copies a rectangle turned anticlockwise about a pivot, which comes to lie at the destination's place."
+details = "The turned rectangle is cut to the destination's clip rectangle, and each pixel in it takes the source's one that lies there turned back; one of the default key colour, green, stays out unless the last operand is set. Sine and cosine are floats, and every product is cut off towards zero, so a turn by a right angle is a pixel out on one side. An empty slot leaves a trace; the source's rectangle is not tested against its surface, and the port refuses one that crosses the edge. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.21F)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "空帝戦騎 AGE.EXE Ghidra /kuutei/3.21F and decoded script corpus", scope = "op_0x38_handler@0x412c10, 0x43c050 and the 32-bit worker 0x43c530; the one site is SC_DEBUG@0x92f0, which turns a picture of 158 by 158 pixels about its top centre from 0 to 720 degrees", profile_ids = ["kuutei"], engine_revisions = ["SYS3321"], confidence = "high", text = "The angle is multiplied by 0.0174532925 at 0x476440; the corners are turned forwards for the rectangle, and each pixel backwards." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "source x"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "source y"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "source width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "source height"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "pivot x in the source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "pivot y in the source"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "destination x of the pivot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "destination y of the pivot"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "angle in degrees, anticlockwise"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 12
-role = ""
+role = "nonzero copies the key colour too"
 observed_types = ["imm"]
 access = ["read"]
 

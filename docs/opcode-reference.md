@@ -3487,6 +3487,18 @@ The handler sets run-state 8, arms the interval timer with operand 3 and begins 
 
 With n = 2^shift, the samples lie at -n, -n+2 and so on to 0 and at 4, 6 and so on to n. One before the rectangle takes the row's first pixel, one behind the surface's row its last. What the division drops is carried into the next pixel, through the whole rectangle. The walk goes over the destination's extent. An empty slot, the same surface twice, a shift of 0 and a rectangle that crosses an edge leave a trace. A shift of 1 never ends in native and draws nothing in the port. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.09H).
 
+### 0x38 `rotate-picture-rect` (u00419DA0, argc 12)
+- **observed by:** kuutei (SYS3321)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3321`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(srcX)(srcY)(w)(h)(pivotX)(pivotY)(dstX)(dstY)(degrees)(opaque) - copies a rectangle turned anticlockwise about a pivot, which comes to lie at the destination's place.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=kuutei; revisions=SYS3321; artifact=`空帝戦騎 AGE.EXE Ghidra /kuutei/3.21F and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x38`; scope=op_0x38_handler@0x412c10, 0x43c050 and the 32-bit worker 0x43c530; the one site is SC_DEBUG@0x92f0, which turns a picture of 158 by 158 pixels about its top centre from 0 to 720 degrees. The angle is multiplied by 0.0174532925 at 0x476440; the corners are turned forwards for the rectangle, and each pixel backwards.
+
+The turned rectangle is cut to the destination's clip rectangle, and each pixel in it takes the source's one that lies there turned back; one of the default key colour, green, stays out unless the last operand is set. Sine and cosine are floats, and every product is cut off towards zero, so a turn by a right angle is a pixel out on one side. An empty slot leaves a trace; the source's rectangle is not tested against its surface, and the port refuses one that crosses the edge. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.21F).
+
 ### 0x80 `set-default-gfx-object-slot` (u0041AF00, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), bg2 (SYS3288), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), kuutei (SYS3321), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`, `SYS3321`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -6156,15 +6168,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x31`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x38 `u00419DA0` (u00419DA0, argc 12)
-- **observed by:** kuutei (SYS3321)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3321`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read · `12` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x38`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x65 `u00414AA0` (u00414AA0, argc 2)
 - **observed by:** none in recorded corpora

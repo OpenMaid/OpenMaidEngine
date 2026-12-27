@@ -278,12 +278,11 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "pg2")]
     public void InstalledGenrinNoKishougun2ReadsAsItsObservationRecordsIt() => AssertInstalled("pg2");
 
-    /// <summary>The fourth SYS3 game. Its debug script still uses one opcode the port has no handler for
-    /// (docs/backlog.md, "Onboard 空帝戦騎").</summary>
+    /// <summary>The fourth SYS3 game (docs/backlog.md, "Onboard 空帝戦騎").</summary>
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "kuutei")]
-    public void InstalledKuuteiSenkiReadsAsItsObservationRecordsIt() => AssertInstalled("kuutei", complete: false);
+    public void InstalledKuuteiSenkiReadsAsItsObservationRecordsIt() => AssertInstalled("kuutei");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

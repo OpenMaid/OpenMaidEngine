@@ -351,6 +351,7 @@ public sealed partial class VirtualMachine
             ["set-surface-color-key"] = static (vm, ins, pc) => vm.OpSetSurfaceColorKey(ins, pc),
             ["mirror-picture-surface"] = static (vm, ins, pc) => vm.OpMirrorPictureSurface(ins, pc),
             ["blur-picture-rect"] = static (vm, ins, pc) => vm.OpBlurPictureRect(ins, pc),
+            ["rotate-picture-rect"] = static (vm, ins, pc) => vm.OpRotatePictureRect(ins, pc),
             ["blend-color-rect"] = static (vm, ins, pc) => vm.OpBlendColorRect(ins, pc),
             ["blend-surfaces-by-mask"] = static (vm, ins, pc) => vm.OpBlendByMask(ins, pc),
             ["blend-two-surfaces"] = static (vm, ins, pc) => vm.OpBlendTwoSurfaces(ins, pc),

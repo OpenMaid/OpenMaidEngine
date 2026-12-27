@@ -35,7 +35,7 @@ public sealed partial class VirtualMachine
     private FrameOutcome? ServiceInstructionBoundary()
     {
         _tick.Service();
-        if (_skip.ServiceClickCancel(InputBindings)) CancelMessageSkipFromClick();
+        if (_skip.ServiceClickCancel(InputBindings, _rules.Auto.ClickCancelsOnPress)) CancelMessageSkipFromClick();
         ApplyMenuToggles();
         // Native's launch queue runs one launched script at a time (ctx+0x86218): a callback queued while op 0xd8's
         // interrupt runs waits for it to exit.
@@ -61,10 +61,11 @@ public sealed partial class VirtualMachine
 
     private void CancelMessageSkipFromClick()
     {
-        _scene.QueuedInputCallbackMask = 0;   // input_flush_action_triggers
-        FlushActionTriggers();
         _saves.Profile.ReadMessageSkipEnabled = false;
         _skip.CancelMessageSkipFromClick();
+        if (_rules.Auto.ClickCancelsOnPress) return;
+        _scene.QueuedInputCallbackMask = 0;   // input_flush_action_triggers
+        FlushActionTriggers();
         if (_skip.Settings.CancelMessageSkipOnClick == 2) _shell.RequestSettingCallback();
     }
 

@@ -264,9 +264,9 @@ public sealed partial class SkipAndAuto
     /// wait arms its auto timer the same way when it first sees Auto enabled. With the skip service enabled, enabling
     /// also clears run-state 0x80000000, so a polling text wait ends at once and the next page comes without input. It
     /// sets ctx+0x13dc (the injected skip action) from the persistent Skip but leaves run-state 0x08000000 to the next
-    /// page's op 0xfa.</summary>
+    /// page's op 0xfa. AGE 3.09H's (0x409800) does neither: <paramref name="endsWait"/>.</summary>
     /// <returns>Whether the toggle clears run-state 0x80000000: the caller ends a polling text wait.</returns>
-    public bool ToggleAutoMessageFromMenu()
+    public bool ToggleAutoMessageFromMenu(bool endsWait = true)
     {
         if (_scene.AutoMessageEnabled)
         {
@@ -275,8 +275,9 @@ public sealed partial class SkipAndAuto
         }
         _scene.AutoMessageEnabled = true;
         if (!Settings.CoexistMessageSkip) _scene.MessageSkipEnabled = false;
-        if (_scene.AdvSkipServiceEnabled) _scene.MessageSkipInjected = _scene.MessageSkipEnabled;
-        return _scene.AdvSkipServiceEnabled;
+        if (!endsWait || !_scene.AdvSkipServiceEnabled) return false;
+        _scene.MessageSkipInjected = _scene.MessageSkipEnabled;
+        return true;
     }
 
     /// <summary>Auto (ops 0x1b6/0x1b7 and the menu's toggle).</summary>
