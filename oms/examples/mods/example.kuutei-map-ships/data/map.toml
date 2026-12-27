@@ -1,0 +1,8 @@
+# The part for the first map (MP05), written each time it begins, after its own scripts (MP05, EPINIT) and before the game
+# works the ships' values out. A map is named by ten times its number, and 1 to 4 more for the letters A to D: 50 is 05, 91
+# would be 09A. Ship 1 is the player's; the map has 2 to 5.
+[field.50.ship.3]
+name = "巡視艇"                         # 警備艇Ａ
+level = 3                               # 1. The difficulty adds its own: 1 for NORMAL. 20 is the highest
+money = 5000                            # 1000: the winner of a battle takes some of it
+battle_cards.6 = 307                    # 0, an empty slot: a second 人力弓

@@ -1,0 +1,47 @@
+# The boot's data and a play's start (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "kuutei.data.layered"
+point = "kuutei.boot.data_layered"
+description = """
+At boot, once INIT2 and the seven table scripts have written the game's tables (cards, abilities, the combination \
+attacks, ships, routines, the places of the world map, the effects, the captains' start) and every mod's startup script \
+has run after them. Nothing has used the tables yet. A handler that edits a table changes it until the tables are built \
+again. The tables are not saved: a load builds them again and raises this again while it restores \
+(maid.session.restoring is true), so the handler makes its edit again. The save's own cells are back by then, so a \
+handler that writes one, a captain's money for example, takes the save's value away. The data files of kuutei.tables \
+write their boot tables here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "kuutei.start.written"
+point = "kuutei.start.written"
+description = """
+The values a new game starts with are written, before the title shows: the four captains' ships, crew, cards and money \
+(captain). Raised at each boot and each time the title comes back, not by a load. A captain who has finished a play \
+goes on with the ship, the cards and the storage of that play instead."""
+
+[[event]]
+name = "kuutei.game.started"
+point = "kuutei.game.started"
+description = """
+A play begins: the player has chosen a captain and the difficulty, and the prologue's first picture has not come yet. \
+The story flags and the places are at their start, and the captain has the ship, the cards and the money of the start, \
+or of the play before for one who has finished a play. What a mod gives the player at the start belongs here: a card \
+through the base mod's store_card, a story flag, money. With such a captain a gift given here is given again. A load \
+does not raise this."""
+
+[[event.field]]
+name = "captain"
+at = "chosen_captain"           # 0 to 3
+type = "int"
+
+[[event.field]]
+name = "difficulty"
+at = "difficulty"               # 3 the hardest, 0 the easiest
+type = "int"
+
+[[event.field]]
+name = "arena"
+at = "arena_mode"               # 1 for the arena alone, GAMESTART's fifth entry
+type = "int"

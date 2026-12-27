@@ -1,0 +1,49 @@
+# Port only (scenarios/port/): 空帝戦騎's data file part for one map, and what a Lua mod gives its ships, both of
+# example.kuutei-map-ships. example.kuutei-test-start turns the title's Quit into a start on the first map (MP05), where the
+# data file makes 警備艇Ａ the 巡視艇, stronger and richer, and the mod's handler of kuutei.ships.built halves every enemy's HP
+# and gives the player a ９マス推進.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port start --mod oms/examples/mods/example.kuutei-test-start --mod oms/examples/mods/example.kuutei-map-ships
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port run tools/drive/scenarios/port/kuutei-map-ships.steps
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait-state script=TITLE timeout=60 click=adv.next every=2   # a click ends the movie, once it plays
+wait 9                                     # its clouds and its entries fade in
+settle timeout=20
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.hero
+wait 0.5
+click start.hero hold=200
+wait 4                                     # the bands fold up, and the difficulties fade in
+settle timeout=20
+move start.normal
+wait 0.5
+click start.normal hold=200
+wait-state script=MAPINFO timeout=90 click=adv.next every=1     # the map's opening, and what it takes to win
+wait-state script=SALLYMES timeout=30 click=adv.next every=1
+wait-state top=FIELD waiting=menu timeout=30 click=adv.next every=1
+wait 1
+# 巡視艇: level 3 and one more for NORMAL. The other enemies keep their levels. The three on the map
+# have half their HP; ship 5 comes later, and is whole.
+lua local t = maid.names.table assert(t("ship_names")[3] == "巡視艇" and t("ship_levels")[3] == 4 and t("ship_levels")[4] == 2) assert(t("ship_money")[3] == 5000 and t("ship_battle_cards")[3][6] == 307)
+lua local hp, most, forces = maid.names.table("ship_hp"), maid.names.table("ship_max_hp"), maid.names.table("ship_forces") assert(hp[1] == most[1]) for i = 2, 4 do assert(forces[i] == 2 and hp[i] == math.floor(most[i] / 2), "ship " .. i .. " has " .. hp[i] .. " of " .. most[i]) end
+lua local hp, most, forces = maid.names.table("ship_hp"), maid.names.table("ship_max_hp"), maid.names.table("ship_forces") assert(forces[5] == 0 and hp[5] == most[5])
+lua local cards = maid.names.table("ship_event_cards")[1] assert(cards[8] == 512 and cards[9] == 0)
+move 97 275
+wait 0.4
+click 97 275 hold=200
+wait-state script=CARD timeout=20
+wait 1
+move 325 54
+wait 0.4
+click 325 54 hold=200
+wait 1
+move 600 302
+wait 1
+shot kuutei-map-ships-cards

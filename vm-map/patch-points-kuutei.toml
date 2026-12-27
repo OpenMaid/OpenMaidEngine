@@ -101,7 +101,8 @@ script = "FIELD.BIN"
 description = """
 A round of the map has begun: map_round has its number, the ships that come with it stand on their cells, and \
 the events of the round have run. The first ship's turn comes next. The first round, map_round 1, comes here \
-too, after the map's opening. A load of a save does not come here."""
+too, after the map's opening. A load of a save made on the map comes here again: FIELD puts turn_index at the end \
+and starts the round over, without counting map_round up and without new ships."""
 
 [[point.at]]                    # the loose file, which this install runs
 fingerprint = "sha256:afaf3014c08d1506f83cbc678e3ce5c69471184f1d72c991ab1b7f5a5c560347"
@@ -117,7 +118,8 @@ script = "FIELD.BIN"
 description = """
 A ship's turn begins: battle_attacker is the ship, 1 for the player's, and turn_abilities what its crew can do. \
 The cards laid on the map have not aged yet, and the ship has not turned the roulette. Control reaches here for \
-every ship of turn_order, once a turn. A load of a save made in the turn does not come here."""
+every ship of turn_order, once a turn. After a load of a save made on the map the round starts over, with the first \
+ship's turn."""
 
 [[point.at]]                    # the loose file, which this install runs
 fingerprint = "sha256:afaf3014c08d1506f83cbc678e3ce5c69471184f1d72c991ab1b7f5a5c560347"

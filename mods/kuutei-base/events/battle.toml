@@ -1,0 +1,40 @@
+# A battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports.
+
+[[event]]
+name = "kuutei.battle.prepared"
+point = "kuutei.battle.before_calc"
+description = """
+A round of a battle is about to be worked out: both sides have set their cards (battle_cards, the five posts of the \
+ship with the lower number and then those of the other), and no die is thrown. attacker and defender are ships \
+(ship[...]), attacker the one who began it. A handler that changes a ship's values or a card changes this round. A \
+battle has three rounds at most and raises this in each, so count and give nothing here. kuutei.battle.done comes once \
+for all of it."""
+
+[[event.field]]
+name = "attacker"
+at = "battle_attacker"
+type = "int"
+
+[[event.field]]
+name = "defender"
+at = "battle_defender"
+type = "int"
+
+[[event]]
+name = "kuutei.battle.done"
+point = "kuutei.battle.done"
+description = """
+A battle on the map is over, and ship has the HP each of the two has left. FIELD has not looked at them yet: a ship with \
+no HP is sunk, and where both live the game judges who won. The winner takes money and cards next. So a handler that \
+gives a sunk ship HP back here keeps it on the map."""
+
+[[event.field]]
+name = "attacker"
+at = "battle_attacker"
+type = "int"
+
+[[event.field]]
+name = "defender"
+at = "battle_defender"
+type = "int"

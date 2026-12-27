@@ -1,0 +1,25 @@
+omp = 4
+id = "example.kuutei-map-ships"
+name = "A map's ships (空帝戦騎)"
+version = "1.0.0"
+description = "Changes the first map (MP05): by a data file 警備艇Ａ has another name, two levels more and more money; by a Lua handler the enemies that stand there from the start have half their HP, and the player gets a ９マス推進 (card 512)."
+
+[game]
+profile = "kuutei"
+target = "extended"
+
+[lua]
+api = 1
+writes = ["ship_hp"]
+
+[[requires]]
+id = "kuutei-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "kuutei.tables"
+file = "map.toml"
+
+[[hooks]]
+event = "kuutei.ships.built"
+handler = "ships.lua:on_built"

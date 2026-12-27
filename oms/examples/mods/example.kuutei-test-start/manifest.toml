@@ -1,0 +1,9 @@
+omp = 1
+id = "example.kuutei-test-start"
+name = "空帝戦騎 test start"
+version = "1.0.0"
+description = "Turns the title's Quit into a test start: the first map, with the captain and the difficulty the player picks. For trying a mod without playing there."
+
+[game]
+profile = "kuutei"
+target = "native"

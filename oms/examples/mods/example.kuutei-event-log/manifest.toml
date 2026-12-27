@@ -1,0 +1,68 @@
+omp = 3
+id = "example.kuutei-event-log"
+name = "Event log (空帝戦騎)"
+version = "1.0.0"
+description = "Logs every event 空帝戦騎's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and puts one 鉄球砲 (card 301) into the captain's storage at the start of a play through the base mod's helper."
+
+[game]
+profile = "kuutei"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "kuutei-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "kuutei.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.map.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.ships.built"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.round.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.turn.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.card.used"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.battle.prepared"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.battle.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.map.won"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.world_map.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kuutei.shop.opened"
+handler = "event_log.lua:on_event"

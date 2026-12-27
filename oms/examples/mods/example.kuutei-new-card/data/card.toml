@@ -1,0 +1,26 @@
+# A new battle card on a free id: the game's own battle cards are 301 to 428. The picture, the sound and what the shot looks
+# like are those of 鉄球砲 (card 301).
+[card.429]
+name = "試作鉄球砲"
+type = 2                                # a battle card
+number = 129                            # its place in the card book, after the game's 128
+picture = 0x4606
+kind = 2                                # 水平: it reaches a ship at the same height
+rank_names.0 = "大砲カード"
+power = 120                             # 88
+shots = 1
+hit = 90                                # 78
+critical = 20                           # 8
+durability = 100                        # 70: it is never used up
+tradable = 1                            # a shop sells it once the captain has had one
+price = 1200                            # 320
+sell_price = 360                        # 96
+battle_effect = 0x45f5
+battle_effect_kind = 1
+sound = 0x45f6
+texts.0 = "【大砲／水平】　　耐久率１００"     # the lines a page shows, 15 full-width characters each
+texts.1 = "鉄球砲の試作品。"
+texts.2 = "命中、攻撃力ともに高く、"
+texts.3 = "壊れることがない。"
+texts.5 = "購入額：　　１２００"
+texts.6 = "売却額：　　　３６０"

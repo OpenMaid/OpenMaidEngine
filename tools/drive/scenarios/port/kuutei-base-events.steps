@@ -1,0 +1,252 @@
+# Port only (scenarios/port/): 空帝戦騎's base mod in play (docs/adding-a-game.md, M3), every one of its events. Three example
+# mods: example.kuutei-event-log lists every event of kuutei-base, and puts one 鉄球砲 into the captain's storage at
+# kuutei.game.started through the base mod's helper; example.kuutei-new-card adds card 429 by a data file and gives the first
+# captain one at the start; example.kuutei-test-start turns the title's Quit into a start on the first map (MP05). A new game
+# first, then the title again and the test start: a save on the map with the captain's 記憶の書 (card 502), its load from the
+# title, Eushully's shop, called by card 596, which sells the new card, the second round, and a battle with the enemy's main
+# ship, which wins the map. The console hands the player the two cards the run needs, puts the enemy on the next cell with 1 HP
+# and lets the others rest. The story goes on from there with a scene that is not run here: the console sends the game to the
+# world map instead.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port start --mod oms/examples/mods/example.kuutei-test-start --mod oms/examples/mods/example.kuutei-event-log --mod oms/examples/mods/example.kuutei-new-card
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port run tools/drive/scenarios/port/kuutei-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait-state script=TITLE timeout=60 click=adv.next every=2   # a click ends the movie, once it plays
+wait 9                                     # its clouds and its entries fade in
+settle timeout=20
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ") assert(log == "kuutei.data.layered; kuutei.start.written", log) return log
+lua local s = maid.names.table("card_names")[429] assert(s == "試作鉄球砲", s) return s
+
+# ---- a new game
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.hero
+wait 0.5
+click start.hero hold=200
+wait 4                                     # the bands fold up, and the difficulties fade in
+settle timeout=20
+move start.normal
+wait 0.5
+click start.normal hold=200
+wait-state top=SC000@0x1210 timeout=60     # the prologue's first page
+lua mod=example.kuutei-event-log assert(seen[3] == "kuutei.game.started captain=0 difficulty=1 arena=0 stored=1" and #seen == 3, table.concat(seen, "; ")) return seen[3]
+# The new card in the captain's hold and marked as had, by GAMESTART, and the helper's in the storage.
+lua local t = maid.names.table local s = table.concat({ t("captain_battle_cards")[0][21], t("captain_cards_owned")[0][429], t("captain_storage")[0][301] }, " ") assert(s == "429 1 1", s) return s
+
+# ---- the title again, which writes the start values again (a new session, so the list starts again), and the test start
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+wait 9
+settle timeout=20
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ") assert(log == "kuutei.data.layered; kuutei.start.written", log) return log
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.hero
+wait 0.5
+click start.hero hold=200
+wait 4
+settle timeout=20
+move start.normal
+wait 0.5
+click start.normal hold=200
+wait-state script=MAPINFO timeout=90 click=adv.next every=1     # the map's opening, and what it takes to win
+wait-state script=SALLYMES timeout=30 click=adv.next every=1
+wait-state top=FIELD waiting=menu timeout=30 click=adv.next every=1
+wait 1
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ", 4) assert(log == "kuutei.map.loaded map=05; kuutei.ships.built map=05; kuutei.round.started map=05 round=1; kuutei.turn.started round=1 ship=1", log) return log
+shot kuutei-events-map
+
+# ---- a save on the map: 記憶の書, the first of the captain's event cards
+move 97 275                                # カード
+wait 0.4
+click 97 275 hold=200
+wait-state script=CARD timeout=20
+wait 1
+move 200 54                                # バトル
+wait 0.4
+click 200 54 hold=200
+wait 1
+move 620 400
+wheel down 5
+wait 0.5
+move 620 492                               # the new card, last in the list
+wait 1
+shot kuutei-events-card
+move 325 54                                # イベント
+wait 0.4
+click 325 54 hold=200
+wait 1
+move 600 110
+wait 0.5
+click 600 110 hold=200
+wait-state script=SBUNKI timeout=20
+wait 1
+move 400 490                               # カード使用
+wait 0.4
+click 400 490 hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0 hold=150
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes hold=150
+wait-state top=FIELD waiting=menu timeout=60
+wait 1
+lua mod=example.kuutei-event-log assert(#seen == 8 and seen[8] == "kuutei.card.used card=502 ship=1 target=1", table.concat(seen, "; ", 8)) return seen[8]
+
+# ---- its load, from the title: the tables are built again, the map with its ships comes from the save, and the game
+# starts the round over
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+wait 9
+settle timeout=20
+move title.load
+wait 0.5
+click title.load hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0 hold=150
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes hold=150
+wait-state top=FIELD waiting=menu timeout=60 click=adv.next every=2
+wait 1
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ") assert(log == "kuutei.data.layered; kuutei.round.started map=05 round=1; kuutei.turn.started round=1 ship=1", log) return log
+lua local t = maid.names.table local s = t("card_names")[429] .. " " .. t("ship_names")[3] .. " " .. maid.names.g.map_round assert(s == "試作鉄球砲 警備艇Ａ 1", s) return s
+
+# ---- the shop, by 出前の笛 (card 596), which the console puts first among the event cards, with １マス推進 (504) after it
+lua local t = maid.names.table local cards, rest = t("ship_event_cards")[1], t("ship_turns_to_rest") cards[0], cards[1] = 596, 504 t("ship_money")[1] = 5000 for ship = 2, 5 do rest[ship] = 1 end return cards[0], cards[1]
+move 97 275
+wait 0.4
+click 97 275 hold=200
+wait-state script=CARD timeout=20
+wait 1
+move 325 54
+wait 0.4
+click 325 54 hold=200
+wait 1
+move 600 110
+wait 0.5
+click 600 110 hold=200
+wait-state script=SBUNKI timeout=20
+wait 1
+move 400 490
+wait 0.4
+click 400 490 hold=200
+wait-state script=SHOP timeout=30
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ", 4) assert(log == "kuutei.card.used card=596 ship=1 target=1; kuutei.shop.opened", log) return log
+wait-state script=BUNKI timeout=30 click=adv.next every=1
+wait 1
+settle timeout=20
+move 390 461                               # 購入
+wait 0.4
+click 390 461 hold=200
+wait-state script=SHOPSUB timeout=20
+wait 1
+settle timeout=20
+move 416 295                               # バトル
+wait 0.4
+click 416 295 hold=200
+wait 1
+move 500 500
+wheel down 20
+wait 1
+move 705 540                               # one more of the new card, the last line
+wait 0.4
+click 705 540 hold=100
+wait 0.6
+shot kuutei-events-shop
+move 430 570                               # 購入決定
+wait 0.4
+click 430 570 hold=200
+wait 1.5
+move 698 570                               # 終了
+wait 0.4
+click 698 570 hold=200
+wait-state script=BUNKI timeout=20         # the hold goes back to the ship
+lua local t = maid.names.table local s = t("ship_battle_cards")[1][22] .. " " .. t("ship_money")[1] assert(s == "429 3800", s) return s
+wait 1
+move 404 551                               # 店を出る
+wait 0.4
+click 404 551 hold=200
+
+# ---- the others rest, and the second round begins
+wait 3
+wait-state top=FIELD waiting=menu timeout=90 click=adv.next every=1
+wait 1
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ", 6) assert(log == "kuutei.turn.started round=1 ship=2; kuutei.turn.started round=1 ship=3; kuutei.turn.started round=1 ship=4; kuutei.round.started map=05 round=2; kuutei.turn.started round=2 ship=1", log) return log
+
+# ---- a battle: the enemy's main ship on the next cell with 1 HP and no card to mend itself, and the new card in every slot
+# of the hold, so that the hand has it whatever is dealt. １マス推進 makes the roulette give 1.
+lua local t = maid.names.table local hold, theirs = t("ship_battle_cards")[1], t("ship_battle_cards")[2] for slot = 0, 49 do hold[slot] = 429 theirs[slot] = 0 end t("ship_x")[2], t("ship_y")[2], t("ship_hp")[2] = t("ship_x")[1] + 1, t("ship_y")[1], 1 return t("ship_x")[2], t("ship_y")[2]
+move 97 275
+wait 0.4
+click 97 275 hold=200
+wait-state script=CARD timeout=20
+wait 1
+move 325 54
+wait 0.4
+click 325 54 hold=200
+wait 1
+move 600 110
+wait 0.5
+click 600 110 hold=200
+wait-state script=SELTARGET timeout=20
+wait 1.5
+move 400 172                               # on the player's own ship
+wait 0.5
+click 400 172 hold=200
+wait-state script=SBUNKI timeout=20
+wait 1
+move 400 490
+wait 0.4
+click 400 490 hold=200
+wait 2
+wait-state top=FIELD waiting=menu timeout=30
+wait 1
+move 97 195                                # 移動
+wait 0.4
+click 97 195 hold=200
+wait 2
+move 750 545                               # stops the roulette
+wait 0.3
+click 750 545 hold=200
+wait-state script=BTL timeout=60 click=adv.next every=1
+wait-state top=BTL waiting=menu timeout=60
+wait 1
+rand-seed 13                               # the same hits in every run
+move 460 470                               # the new card, for ガウェン
+wait 0.6
+shot kuutei-events-hand
+click 460 470 hold=200
+wait 1.5
+wait-state top=BTL waiting=menu timeout=20
+move 380 470                               # and for シェイド
+wait 0.6
+click 380 470 hold=200
+wait 2
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ", 11) assert(log == "kuutei.card.used card=504 ship=1 target=1; kuutei.battle.prepared attacker=1 defender=2", log) return log
+wait-state script=STAGECLEAR timeout=150 click=adv.next every=1
+lua mod=example.kuutei-event-log local log = table.concat(seen, "; ", #seen - 1) assert(log == "kuutei.battle.done attacker=1 defender=2; kuutei.map.won map=05 rank=3", log) return log
+
+# ---- the world map, in place of the scene that follows
+lua local g = maid.names.g g.current_scene_script_id = 0x7de assert(g.current_scene_script_id == 0x7de) return g.current_scene_script_id
+wait-state top=ALLMAP waiting=menu timeout=90 click=adv.next every=1
+lua mod=example.kuutei-event-log assert(seen[#seen] == "kuutei.world_map.entered", seen[#seen]) return seen[#seen]
+settle timeout=20
+shot kuutei-events-world-map

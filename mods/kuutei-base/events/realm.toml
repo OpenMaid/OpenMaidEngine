@@ -1,0 +1,17 @@
+# The world map and the shop (Lua scripting spec §9.2). Hand-written: each event names its point.
+
+[[event]]
+name = "kuutei.world_map.entered"
+point = "kuutei.world_map.entered"
+description = """
+The world map comes up, and nothing is drawn yet. place_states says which places the captain knows, and \
+place_has_event where something waits. A handler that sets bit 0 of a place's state opens it. Raised each time the \
+player comes to the world map, and by the load of a save made there."""
+
+[[event]]
+name = "kuutei.shop.opened"
+point = "kuutei.shop.opened"
+description = """
+The player enters Eushully's shop, from a map's cell, by a card or at a place, and nothing is shown yet. The shop sells \
+every card the captain ever had (captain[...].cards_owned) that may be traded (card[...].tradable) and has a number in \
+the card book, and it makes the list when the player buys. So a handler that marks a card as owned here puts it on sale."""

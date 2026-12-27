@@ -3,8 +3,8 @@
 空帝戦騎-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#kuutei-senki).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1), and a fragment can change its
-data tables. Its base mod, `kuutei-base`, carries the script toolchain. The generated page says which level it is at.
+Script mods, new scripts and scenes, text packages, data files and Lua mods work for this game (modding level M3). Its base
+mod, `kuutei-base`, carries the script toolchain, thirteen game events, two helpers and the data kind `kuutei.tables`.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the
 opening, three turns of a map with a battle, a battle of the developers' test menu, the shop, the base and the world map. The
@@ -165,16 +165,137 @@ larger has been tried on this game.
 
 ## Data edits
 
-A fragment can read and write the game's tables (`use kuutei.globals`, `card[301].price = 50`). Data files
-([data files](../data-files.md)) are not there yet for this game. The tables and their fields are in
-[the global reference](../../global-reference-kuutei.md), and what they hold is in
-[空帝戦騎's data tables](../../kuutei-data-tables.md).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `kuutei-base` accepts
+the kind `kuutei.tables`. This one makes 鉄球砲 cost less; the comments give the game's own values:
 
-## Patch points
+```toml
+# data/prices.toml; the manifest names it with [[data]] kind = "kuutei.tables", file = "prices.toml"
+[card.301]
+price = 200                             # 320
+texts.5 = "購入額：　　　２００"        # 購入額：　　　３２０
+```
 
-[The point reference](../../patch-point-reference-kuutei.md) names thirteen places for a fragment, and says what holds at each:
-the tables written, a new game's values, a play begun, a map before its ships are built and after, a round, a turn, a card
-used, a battle worked out and over, a map won, the world map, and the shop.
+A card's page shows its prices out of its own text, so change both. A fragment can read and write the same tables
+(`use kuutei.globals`, `card[301].price = 200`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-kuutei.md), "Tables", and what they
+hold is in [空帝戦騎's data tables](../../kuutei-data-tables.md).
+
+| In the file | Records | Written at |
+|---|---|---|
+| `card`, `ability`, `combo` | the crew, battle, event and important cards in one id space; the crew's abilities; the combination attacks | `kuutei.data.layered` |
+| `ship_type`, `routine` | the ships with their values for each level; what the others' ships do on a map and in a battle | `kuutei.data.layered` |
+| `place`, `effect` | the world map's places; the effects shown on a map | `kuutei.data.layered` |
+| `captain_start` | the important cards of a captain who has finished a play (`other_cards`). The game reads none of its other fields | `kuutei.data.layered` |
+| `field.<map>.ship`, `field.<map>.tile`, `field.<map>.object`, `field.<map>.event` | a map's ships, its kinds of cell, what lies on it and when its events come | `kuutei.map.loaded` |
+
+- **`<map>` is a number made of the map's code:** ten times its number, and 1 to 4 more for the letters A to D. `05` is 50, `09A`
+  is 91 and `19D` is 194. [The data tables](../../kuutei-data-tables.md), "A map", list the maps with their names.
+- **A ship's level:** the difficulty adds its own to what you write (1 for NORMAL), and the highest is 20.
+- **Ship 1 is the player's.** The game writes its name, type and cards from the captain after your file, so a part for it does not
+  hold. Change the captain instead, from Lua.
+- **A map's part reaches maps begun after it.** A save made on a map holds the whole map, so a load goes on with it as it
+  was, with the mod or without it.
+- **Not in a file:** what a save holds (`captain`, `ship`), since a load would bring the old value back. The link refuses them
+  and names the line. Change them from Lua.
+
+**What an old save keeps.** The boot's tables are in no save, so an edit reaches old saves too. The captain's own values and cards
+are in the save, and so is a map that has begun.
+
+## A new card
+
+[example.kuutei-new-card](../../../oms/examples/mods/example.kuutei-new-card/) adds 試作鉄球砲, a battle card that is never used
+up, with a data file and one Lua handler.
+
+1. **Take a free id.** Free among the battle cards are 429 to 450.
+2. **Write its record**, `[card.429]`. Start from the values of a card like it. `type` 2 is a battle card, and `kind` says whom it
+   reaches. `texts.0` to `texts.6` are the lines of its page, up to 15 full-width characters each; the last two show the prices.
+3. **Give it a number in the card book** (`number`) that no other card of its type has. The game's battle cards go up to 128.
+   Without a number neither the shops nor the storage list the card.
+4. **Choose its picture.** The game's card pictures have the card's name and text drawn in them, so a borrowed one shows the other
+   card's name. The number on it is drawn by the game.
+5. **Bring it into the game:** among the cards a captain starts with (`captain_battle_cards` at `kuutei.start.written`), on an
+   enemy's ship (`field.<map>.ship.<ship>.battle_cards.<slot>`), or with the helpers below. With `tradable = 1` the shops sell each
+   card the captain has ever had.
+
+A save names the card by its number. Without the mod that number has an empty record: no name, no picture and no strength.
+
+**An event card is more work.** What one does is in the game's script `USECARD`, which chooses it by the card's id. A new one does
+nothing there until a fragment of yours says what. Nothing of the kind has been tried.
+
+## Patch points and events
+
+`kuutei-base` declares thirteen game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same place
+for a fragment. [The point reference](../../patch-point-reference-kuutei.md) says what holds at each.
+
+| Event | Fields | When | Point |
+|---|---|---|---|
+| `kuutei.data.layered` | none | the tables are written, at each start of the game and each load | `kuutei.boot.data_layered` |
+| `kuutei.start.written` | none | the values the captains start with are written, each time before the title shows | the same name |
+| `kuutei.game.started` | `captain`, `difficulty`, `arena` | a play begins, before the prologue's first picture | the same name |
+| `kuutei.map.loaded` | `map` | a map is written, and its ships' values are not worked out yet | `kuutei.map.after_loader` |
+| `kuutei.ships.built` | `map` | every ship of the map has its values | `kuutei.ships.after_build` |
+| `kuutei.round.started` | `map`, `round` | a round begins, from round 1 on, and who comes with it is there | `kuutei.round.began` |
+| `kuutei.turn.started` | `round`, `ship` | a ship's turn begins, before the roulette. A ship that rests raises it too | `kuutei.turn.began` |
+| `kuutei.card.used` | `card`, `ship`, `target` | an event card is used on the map, and has done nothing yet | the same name |
+| `kuutei.battle.prepared` | `attacker`, `defender` | both sides have set their cards, once for each of a battle's rounds | `kuutei.battle.before_calc` |
+| `kuutei.battle.done` | `attacker`, `defender` | a battle is over, and a ship without HP is not sunk yet | the same name |
+| `kuutei.map.won` | `map`, `rank` (rw) | a map is won, before its points, money and cards | the same name |
+| `kuutei.world_map.entered` | none | the world map comes up | the same name |
+| `kuutei.shop.opened` | none | the player enters the shop, and its list is not made yet | the same name |
+
+**What the numbers mean:** `map` is the code as a text (`"05"`, `"09A"`). `ship`, `attacker`, `defender` and `target` are
+ships of the map: 1 is the player's, 2 to 9 the others. `rank` is 1 for gold, 2 for silver and 3 for bronze. `captain` counts from 0.
+
+**A load of a save made on a map starts the saved round over.** It raises `kuutei.data.layered`, and then `kuutei.round.started`
+and `kuutei.turn.started` again, with the same `round`. So a gift given at a round's start is given twice. Give it at
+`kuutei.ships.built`, which comes once a map and not at a load.
+
+**Where the player's cards are.** `captain[<captain>]` holds the player's ship, cards and money between the maps. While a map
+is played, the cards and the money are those of ship 1 (`ship_battle_cards[1]`, `ship_event_cards[1]`, `ship_money[1]`). The
+game copies them to the captain while the player shops or looks through the cards, and at the map's end. So change ship 1 on a
+map, and the captain elsewhere.
+
+**Where to change the start of a game:**
+
+- **A captain's ship, crew, cards or money:** at `kuutei.start.written`. The cards a captain has then count as had, so the
+  shops sell them.
+- **A gift, a story flag:** at `kuutei.game.started`. It comes in a play after an ending too, which keeps the ship, the cards
+  and the storage. So a gift given here is given again there.
+
+**The helpers** change the game as it does itself:
+
+```lua
+local game = require("kuutei-base")
+game.store_card(301, 3)       -- three 鉄球砲 for the captain's storage; returns how many found room
+game.give_ship_card(1, 512)   -- a ９マス推進 on board the player's ship on a map; false when it has no free slot
+```
+
+- `store_card(card, count)` puts crew, battle and event cards into the storage, 99 of a kind at most. The player takes them out at
+  the base.
+- `give_ship_card(ship, card)` runs `GETCARDSUB`, as a map's events do. The other ships take crew cards too.
+
+All thirteen were raised in a run of the port (the [kuutei-base-events](../../../tools/drive/scenarios/port/kuutei-base-events.steps)
+scenario, 2026-12-27), and the [kuutei-map-ships](../../../tools/drive/scenarios/port/kuutei-map-ships.steps) scenario changes a
+map's ships. `ModLuaLinkTests` checks that each has its place in both revisions of the scripts, the loose files' and the archives'.
+
+## A test start
+
+The developers' own test menu is still in the title, behind an exit request that ends the game first.
+[example.kuutei-test-start](../../../oms/examples/mods/example.kuutei-test-start/) turns Quit into one entry of it: the first map,
+ハインズ島 (`05`), with the captain and the difficulty you pick. So a mod can be tried without the prologue. It works in the
+original too: exported, it starts the same map there (2026-12-27).
+
+For another map, write its script's id into `map_script_id` in a fragment of your own. The game sets the story up as it is before
+that map. The ids of the `MP…` scripts are in the module `kuutei.scripts`.
+
+The driver's console can send the game on from the map, with a mod in the stack that requires `kuutei-base`. This is the world
+map, which knows one place at that point of the story:
+
+```lua
+local g = maid.names.g
+g.system_mode, g.map_over = 2, 1
+```
 
 ## Saves and settings
 
@@ -208,3 +329,10 @@ locator and the driver.
   prologue's first.
 - [example.kuutei-new-scene](../../../oms/examples/mods/example.kuutei-new-scene/): a scene of its own and a startup script that
   renames a card. The scene's second page shows the new name.
+- [example.kuutei-new-card](../../../oms/examples/mods/example.kuutei-new-card/): a new battle card by a data file, and one of it
+  among the cards ガウェン starts with, from Lua.
+- [example.kuutei-event-log](../../../oms/examples/mods/example.kuutei-event-log/): a Lua mod that logs every event of
+  `kuutei-base` with its fields, and puts one 鉄球砲 into the storage when a play begins.
+- [example.kuutei-map-ships](../../../oms/examples/mods/example.kuutei-map-ships/): a data file's part for one map, in which a
+  ship has another name, a higher level and more money, and from Lua half the HP for the enemies there and a card for the player.
+- [example.kuutei-test-start](../../../oms/examples/mods/example.kuutei-test-start/): the test start above.

@@ -375,6 +375,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   its first page, the second with a speaker's name and the card's new one. It targets `native`.
   `NaturalBootIntegrationTests.KuuteiSenkiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
   `tools/drive/scenarios/kuutei-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.kuutei-event-log` logs every event `kuutei-base` raises, with its fields, puts one card into the captain's storage at
+  `kuutei.game.started` through the base mod's `store_card`, and keeps the list for the driver's `lua` step.
+  `example.kuutei-new-card` is 空帝戦騎's data file example (M3): battle card 429 with its record, and one of it in the hold a
+  captain starts with, from Lua. `example.kuutei-test-start` turns the title's Quit into a start on the first map
+  (`docs/modding/games/kuutei.md`, "A test start"). It targets `native`: the exported `TITLE.BIN` starts the same map on native
+  AGE. `tools/drive/scenarios/port/kuutei-base-events.steps` runs the three through a new game, the storage, a map with a card
+  used, the shop where the new card is sold, a save on the map and its load, a battle won with it, and the map's end.
+- `example.kuutei-map-ships` is a data file's part for one map of 空帝戦騎, where a ship has another name, a higher level and more
+  money, and a Lua handler that halves the HP of the enemies there and puts a card on board the player's ship.
+  `tools/drive/scenarios/port/kuutei-map-ships.steps` checks both.
 
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines

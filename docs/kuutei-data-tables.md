@@ -505,8 +505,9 @@ in there, by address:
 | `GS[0x0]`–`GS[0x131]` | the save page's lines, names of the chapter, the map and its ships, the results, the map's goal and objects |
 
 The map in play is in the save as it is, with its kinds of cell, objects and ships. A load goes on with those and does not
-run `MP…` or `EPINIT` again. The world map's places, the ships' types, the cards, abilities, effects and routines are not
-in it, only the ids that point at them.
+run `MP…` or `EPINIT` again. It starts the saved round over: the round's events run once more, and the first ship of the
+round is in turn, but `map_round` stays and no new ships come. The world map's places, the ships' types, the cards,
+abilities, effects and routines are not in it, only the ids that point at them.
 
 The save page keeps its lines, and each slot's captain, level, difficulty and finished plays, beside the saves in the
 shared profile.

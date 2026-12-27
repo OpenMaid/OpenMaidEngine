@@ -1,0 +1,15 @@
+oms 1
+// 空帝戦騎's title has the developers' own test menu behind Quit's exit request (TITLE@0x916), where no run comes. One of its
+// entries starts a map on its own (0x9f6): it asks for a map's file with a dialog (op 0x140, which only the original has),
+// runs GAMESTART, where a play's captain and difficulty are chosen, asks whether the map runs with the developers' help, and
+// runs DEBUGSCSET, which sets the story up as it is before that map. Here Quit goes straight to that entry, for the first map
+// and without the dialog and the developers' help.
+patch "TITLE.BIN" fingerprint "sha256:51bf7986f8a7382cb0ffbf6416df45bd8b9282a8dedb5f97b513fcd0530e6142"
+use kuutei.globals
+
+replace site 0x916 through 0xa02 {      // the exit request, the menu, the file picked the last time, the dialog, storing it
+    map_script_id = 0x2a1d              // MP05
+}
+replace site 0xa15 through 0xa80 {      // the question after GAMESTART
+    G[0x3e448] = 0x0                    // without the help
+}

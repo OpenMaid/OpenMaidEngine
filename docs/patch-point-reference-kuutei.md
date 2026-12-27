@@ -84,7 +84,7 @@ STAGECLEAR's first instruction: a map ends well for the player, and nothing is s
 
 Script: `FIELD.BIN`
 
-A round of the map has begun: map_round has its number, the ships that come with it stand on their cells, and the events of the round have run. The first ship's turn comes next. The first round, map_round 1, comes here too, after the map's opening. A load of a save does not come here.
+A round of the map has begun: map_round has its number, the ships that come with it stand on their cells, and the events of the round have run. The first ship's turn comes next. The first round, map_round 1, comes here too, after the map's opening. A load of a save made on the map comes here again: FIELD puts turn_index at the end and starts the round over, without counting map_round up and without new ships.
 
 | Revision | Site |
 |---|---|
@@ -127,7 +127,7 @@ INIT's exit: the values a new game starts with are written (CHINIT): the four ca
 
 Script: `FIELD.BIN`
 
-A ship's turn begins: battle_attacker is the ship, 1 for the player's, and turn_abilities what its crew can do. The cards laid on the map have not aged yet, and the ship has not turned the roulette. Control reaches here for every ship of turn_order, once a turn. A load of a save made in the turn does not come here.
+A ship's turn begins: battle_attacker is the ship, 1 for the player's, and turn_abilities what its crew can do. The cards laid on the map have not aged yet, and the ship has not turned the roulette. Control reaches here for every ship of turn_order, once a turn. After a load of a save made on the map the round starts over, with the first ship's turn.
 
 | Revision | Site |
 |---|---|

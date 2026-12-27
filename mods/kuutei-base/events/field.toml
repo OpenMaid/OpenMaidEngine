@@ -1,0 +1,114 @@
+# A map, its ships, its rounds and turns, and the cards used on it (Lua scripting spec §9.2). Hand-written: each event
+# names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "kuutei.map.loaded"
+point = "kuutei.map.after_loader"
+description = """
+A map begins, and its scripts have run (MP..., EIINIT, EPINIT): the cells, the objects, the events, what it takes to \
+win and what it pays, and the ships that play (map_ship) with their level, crew, cards, money and routines. FIELD has \
+not used them yet: it works the ships' values out next (kuutei.ships.built). A handler that rewrites them changes the \
+map the player plays. Raised once for each time a map begins, and once more when the save the game keeps of the map's \
+start is loaded. A save made on the map holds all of this, so its load goes on with it and does not raise the event. \
+The data files of kuutei.tables write their parts for the map here."""
+
+[[event.field]]
+name = "map"
+at = "map_code"                 # as in the scripts' names: "05", "09A"
+type = "string"
+
+[[event]]
+name = "kuutei.ships.built"
+point = "kuutei.ships.after_build"
+description = """
+Every ship of the map has its values (ship): HP, attack, armor, speed and how many cards it takes, worked out from its \
+record, its level, the difficulty and the ship's type, the player's from the captain's own. The ships that come later \
+have theirs too, but the game gives each of those its full HP (max_hp) as it comes. A handler that changes them changes \
+this map's ships alone. The values are in a save made on the map, \
+so its load does not raise this."""
+
+[[event.field]]
+name = "map"
+at = "map_code"
+type = "string"
+
+[[event]]
+name = "kuutei.round.started"
+point = "kuutei.round.began"
+description = """
+A round of the map has begun: the ships that come with it stand on their cells, and the events of the round have run. \
+The first ship's turn comes next. The first round, round 1, raises this too, after the map's opening. A load of a save \
+made on the map raises it again: the game starts the round over there, with the ships where they were. So a gift given \
+here is given once more by such a load; kuutei.ships.built comes once a map."""
+
+[[event.field]]
+name = "map"
+at = "map_code"
+type = "string"
+
+[[event.field]]
+name = "round"
+at = "map_round"
+type = "int"
+
+[[event]]
+name = "kuutei.turn.started"
+point = "kuutei.turn.began"
+description = """
+A ship's turn begins: ship is the one in turn, 1 the player's, and it has not turned the roulette. What its crew's \
+abilities do this turn is drawn already (turn_abilities). Raised for every ship on the map, once a turn, and for one that \
+has to rest too. After a load of a \
+save made on the map the round starts over (kuutei.round.started), so its first ship's turn raises this again."""
+
+[[event.field]]
+name = "round"
+at = "map_round"
+type = "int"
+
+[[event.field]]
+name = "ship"
+at = "battle_attacker"          # FIELD keeps the ship in turn here
+type = "int"
+
+[[event]]
+name = "kuutei.card.used"
+point = "kuutei.card.used"
+description = """
+An event card is used, and has done nothing yet: card is the card, ship the one in turn, which uses it, and target the \
+ship it is used on. The player's cards and the others' both raise this, and so do the cells of good and bad luck, which \
+play some cards. The cards of a battle do not: kuutei.battle.prepared has those."""
+
+[[event.field]]
+name = "card"
+at = "card_in_use"
+type = "int"
+
+[[event.field]]
+name = "ship"
+at = "battle_attacker"
+type = "int"
+
+[[event.field]]
+name = "target"
+at = "card_user"
+type = "int"
+
+[[event]]
+name = "kuutei.map.won"
+point = "kuutei.map.won"
+description = """
+A map ends well for the player, and nothing is shown yet. rank is 1 for gold, 2 for silver, 3 for bronze: the points, \
+the money and the cards of that rank come next, so a handler that changes it changes what the player gets. What the \
+story makes of the rank is the map's own, which decides it before this. What a mod gives for a victory belongs here. A \
+map that is lost does not raise this."""
+
+[[event.field]]
+name = "map"
+at = "map_code"
+type = "string"
+
+[[event.field]]
+name = "rank"
+at = "map_won_rank"
+type = "int"
+access = "rw"

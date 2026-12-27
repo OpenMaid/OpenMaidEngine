@@ -117,7 +117,8 @@ public sealed class BaseModTests : IDisposable
             // party.loaded and shop.loaded. 天冥のコンキスタ's are a map and a class's look, at map.loaded and
             // class_look.loaded. 天結いラビリンスマイスター's are a stage, a town and a shop, at stage.loaded, town.loaded
             // and shop.loaded. 戦女神2's are a map, a shop and a crystal of the fusion, at map.loaded, shop.loaded and
-            // fusion.loaded, and 幻燐の姫将軍2's the same three, with a material for the crystal.
+            // fusion.loaded, and 幻燐の姫将軍2's the same three, with a material for the crystal. 空帝戦騎's are a
+            // map's.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -129,6 +130,7 @@ public sealed class BaseModTests : IDisposable
                           ("bg2.shop.loaded", "tables.lua:apply_shop"), ("bg2.fusion.loaded", "tables.lua:apply_fusion")],
                 "pg2" => [("pg2.data.layered", "tables.lua:apply_boot"), ("pg2.map.loaded", "tables.lua:apply_field"),
                           ("pg2.shop.loaded", "tables.lua:apply_shop"), ("pg2.fusion.loaded", "tables.lua:apply_fusion")],
+                "kuutei" => [("kuutei.data.layered", "tables.lua:apply_boot"), ("kuutei.map.loaded", "tables.lua:apply_field")],
                 "arterial" => [("arterial.data.layered", "tables.lua:apply_boot"), ("arterial.area.loaded", "tables.lua:apply_area")],
                 "verita" => [("verita.data.layered", "tables.lua:apply_boot"), ("verita.map.loaded", "tables.lua:apply_dungeon"),
                              ("verita.data.ready", "tables.lua:apply_loaded_dungeon")],

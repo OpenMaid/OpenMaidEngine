@@ -1806,6 +1806,8 @@ public sealed class ModLuaLinkTests : IDisposable
 
     private static readonly InstalledGame Pg2 =
         new("pg2", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3309"), EngineBuilds.Age309H, "SYS3INI.BIN");
+    private static readonly InstalledGame Kuutei =
+        new("kuutei", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3321"), EngineBuilds.Age321F, "SYS3INI.BIN");
     private static readonly InstalledGame MaidInBunny =
         new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
@@ -2496,6 +2498,189 @@ public sealed class ModLuaLinkTests : IDisposable
         session.Globals[LayoutAddress(Pg2, "shop_kind")] = 0;
         Assert.Contains("pg2.shop.loaded shop=0", RunInstalled(Pg2, session, linked, scripts, "SHOP.BIN", 2_000_000));
         Assert.Equal(196, session.Globals[LayoutAddress(Pg2, "shop_items") + 3 * 16 + 10]);
+    }
+
+    // ---------------------------------------------------------------------------------------------- 空帝戦騎
+
+    [Theory]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void KuuteiSenkisBaseModRaisesEachOfItsEventsAtEitherRevisionOfItsScripts(bool looseFiles)
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, whose loose scripts an
+        // update put there, and on the archives' own revisions, which an install without that update runs.
+        var (linkBase, _) = InstallBase(Kuutei, looseFiles);
+        string[] events = ["data.layered", "start.written", "game.started", "map.loaded", "ships.built", "round.started",
+                           "turn.started", "card.used", "battle.prepared", "battle.done", "map.won", "world_map.entered", "shop.opened"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Kuutei, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x26b], Offsets(linked, "SYSTEM3"));
+        Assert.Equal([0x3], Offsets(linked, "INIT"));
+        Assert.Equal([looseFiles ? 0xee0 : 0xe2b], Offsets(linked, "GAMESTART"));
+        Assert.Equal(looseFiles ? [0x3cf, 0x20c0, 0x2ada, 0x3b48] : [0x3cf, 0x203d, 0x2a57, 0x3ac5], Offsets(linked, "FIELD").Order());
+        Assert.Equal([looseFiles ? 0xa9a : 0x862], Offsets(linked, "SETENP"));
+        Assert.Equal([0x0], Offsets(linked, "USECARD"));
+        Assert.Equal([0x0], Offsets(linked, "CALCBTL"));
+        Assert.Equal([0x0], Offsets(linked, "STAGECLEAR"));
+        Assert.Equal([0xa], Offsets(linked, "ALLMAP"));
+        Assert.Equal([0x0], Offsets(linked, "SHOP"));
+
+        string[] Fields(string name) => [.. linked.Lua.Stack.Event($"kuutei.{name}")!.Fields.Select(field => field.Name)];
+        Assert.Equal(["captain", "difficulty", "arena"], Fields("game.started"));
+        Assert.Equal(["round", "ship"], Fields("turn.started"));
+        Assert.Equal(["card", "ship", "target"], Fields("card.used"));
+        Assert.Equal(["attacker", "defender"], Fields("battle.prepared"));
+        Assert.Equal([("map", EventFieldType.String, false), ("rank", EventFieldType.Int, true)],
+                     linked.Lua.Stack.Event("kuutei.map.won")!.Fields.Select(field => (field.Name, field.Type, field.Writable)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkisBootAndMapPartsAreWrittenAfterTheTablesAndTheMapsScripts()
+    {
+        // SYSTEM3 runs INIT2 with its seven table scripts and stops in the title at the step budget. FIELD then runs map 05's
+        // scripts (MP05, EIINIT, EPINIT), whose ship 3 the file's part gives another level, before SETENP works the ships'
+        // values out. A map is named by its code times ten and its letter (docs/kuutei-data-tables.md): the parts for 09A and
+        // for map 06 are not written.
+        var (linkBase, scripts) = InstallBase(Kuutei);
+        ModPackage file = DataFile(Kuutei, """
+            [card.301]
+            name = "[MOD] cannon"
+            price = 1
+            [field.50.ship.3]
+            name = "[MOD] ship"
+            level = 9
+            [field.60.ship.4]
+            level = 9
+            [field.91.ship.4]
+            level = 9
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Kuutei, ["data.layered", "start.written", "map.loaded", "ships.built"], """
+            if e.map then
+                local names, levels, hp = game.table("ship_names"), game.table("ship_levels"), game.table("ship_max_hp")
+                maid.log.info(e.event .. " " .. e.map .. " " .. names[3] .. " " .. levels[3] .. " " .. levels[4] .. " " .. tostring(hp[3] > hp[4]))
+            else
+                maid.log.info(e.event .. " " .. game.table("card_names")[301] .. " " .. game.table("card_prices")[301])
+            end
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Kuutei, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["kuutei.data.layered [MOD] cannon 1", "kuutei.start.written [MOD] cannon 1"],
+                     boot.Where(text => text.StartsWith("kuutei.", StringComparison.Ordinal)));
+        session.Globals[LayoutAddress(Kuutei, "map_script_id")] = 0x2a1d;               // MP05
+        string[] field = RunInstalled(Kuutei, session, linked, scripts, "FIELD.BIN", 2_000_000);
+        Assert.Contains("kuutei.map.loaded 05 [MOD] ship 9 1 false", field);
+        Assert.Contains("kuutei.ships.built 05 [MOD] ship 9 1 true", field);
+    }
+
+    [Theory]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    [InlineData(0x2a1d, 50)]                                                            // MP05
+    [InlineData(0x2c8a, 91)]                                                            // MP09A
+    [InlineData(0x2c91, 92)]                                                            // MP09B
+    [InlineData(0x338b, 194)]                                                           // MP19D
+    [InlineData(0x3426, 250)]                                                           // MP25
+    public void KuuteiSenkisMapIdsFollowTheMapsCode(int script, int id)
+    {
+        var (linkBase, scripts) = InstallBase(Kuutei);
+        ModPackage file = DataFile(Kuutei, $"""
+            [field.{id}.ship.2]
+            level = 17
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Kuutei, ["ships.built"], """
+            maid.log.info("level " .. game.table("ship_levels")[2])
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Kuutei, session, linked, scripts, "SYSTEM3.BIN");
+        session.Globals[LayoutAddress(Kuutei, "map_script_id")] = script;
+        Assert.Contains("level 17", RunInstalled(Kuutei, session, linked, scripts, "FIELD.BIN", 2_000_000));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkisHelpersGiveCardsAsTheGameDoes()
+    {
+        // The storage takes 99 of a card, lists crew, battle and event cards alone, and marks a card as had. On a map
+        // GETCARDSUB puts a card into a ship's first free slot; where no slot is free it would write over a card, so the
+        // helper refuses. Ship 2 of map 05 has ten battle cards.
+        var (linkBase, scripts) = InstallBase(Kuutei);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Kuutei, ["shop.opened", "ships.built"], """
+            if e.event == "kuutei.shop.opened" then
+                local storage, owned = game.table("captain_storage")[0], game.table("captain_cards_owned")[0]
+                maid.log.info("storage " .. game.store_card(402, 3) .. " " .. storage[402] .. " " .. game.store_card(402, 99) .. " " ..
+                              storage[402] .. " " .. game.store_card(402) .. " " .. owned[402] .. " " .. owned[403])
+                maid.log.info("refused " .. tostring(pcall(game.store_card, 201)) .. " " .. tostring(pcall(game.store_card, 904)) .. " " ..
+                              tostring(pcall(game.store_card, 430)) .. " " .. tostring(pcall(game.store_card, 301, 0)))
+            else
+                game.g.card_user, game.g.cards_given_count = 7, 8
+                game.table("cards_given")[0] = 9
+                local cards, slots = game.table("ship_battle_cards")[2], game.table("ship_battle_slots")
+                maid.log.info("before " .. cards[9] .. " " .. cards[10])
+                maid.log.info("given " .. tostring(game.give_ship_card(2, 402)) .. " " .. cards[10] .. " " .. cards[11])
+                local more = 0
+                while game.give_ship_card(2, 402) do more = more + 1 end
+                maid.log.info("full " .. tostring(more == slots[2] - 11) .. " " .. cards[0] .. " " .. cards[slots[2] - 1])
+                maid.log.info("event " .. tostring(game.give_ship_card(1, 512)) .. " crew " .. tostring(game.give_ship_card(2, 52)) .. " " ..
+                              tostring(pcall(game.give_ship_card, 1, 52)))
+                maid.log.info("cells " .. game.g.card_user .. " " .. game.g.cards_given_count .. " " .. game.table("cards_given")[0])
+            end
+            """, "card_user", "cards_given_count", "cards_given"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Kuutei, session, linked, scripts, "SYSTEM3.BIN");                  // the tables and the start values
+        string[] shop = RunInstalled(Kuutei, session, linked, scripts, "SHOP.BIN", 200_000);
+        Assert.Contains("storage 3 3 96 99 0 1 0", shop);
+        Assert.Contains(shop, text => text.StartsWith("refused false", StringComparison.Ordinal) && !text.Contains("true", StringComparison.Ordinal));
+        session.Globals[LayoutAddress(Kuutei, "map_script_id")] = 0x2a1d;               // MP05
+        string[] field = RunInstalled(Kuutei, session, linked, scripts, "FIELD.BIN", 2_000_000);
+        Assert.Contains("before 409 0", field);
+        Assert.Contains("given true 402 0", field);
+        Assert.Contains("full true 301 402", field);
+        Assert.Contains(field, text => text.StartsWith("event true crew true false", StringComparison.Ordinal));
+        Assert.Contains("cells 7 8 9", field);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkisExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The four base mod examples on the install, the fragment of TITLE included. The new card has its record at the boot
+        // and the first captain starts with one; the first map has another ship at half its HP; the event log has a line for
+        // each event. tools/drive/scenarios/port/kuutei-base-events.steps and kuutei-map-ships.steps play them.
+        var (linkBase, scripts) = InstallBase(Kuutei);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.kuutei-test-start", "example.kuutei-new-card", "example.kuutei-map-ships", "example.kuutei-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Kuutei, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["kuutei.data.layered", "kuutei.start.written"], boot.Where(text => text.StartsWith("kuutei.", StringComparison.Ordinal)));
+        Assert.Equal("試作鉄球砲", session.GlobalStrings[LayoutAddress(Kuutei, "card_names") + 429]);
+        int hold = LayoutAddress(Kuutei, "captain_battle_cards");
+        Assert.Equal((0x1a8, 429), (session.Globals[hold + 20], session.Globals[hold + 21]));
+        session.Globals[LayoutAddress(Kuutei, "map_script_id")] = 0x2a1d;               // MP05
+        string[] field = RunInstalled(Kuutei, session, linked, scripts, "FIELD.BIN", 2_000_000);
+        Assert.Contains("kuutei.map.loaded map=05", field);
+        Assert.Contains("kuutei.ships.built map=05", field);
+        Assert.Equal("巡視艇", session.GlobalStrings[LayoutAddress(Kuutei, "ship_names") + 3]);
+        int hp = LayoutAddress(Kuutei, "ship_hp"), most = LayoutAddress(Kuutei, "ship_max_hp");
+        Assert.Equal(session.Globals[most + 1], session.Globals[hp + 1]);
+        Assert.InRange(session.Globals[hp + 3], 1, session.Globals[most + 3] / 2);
     }
 
     // ------------------------------------------------------------------------------------------------ めいどいんばに～

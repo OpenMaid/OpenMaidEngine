@@ -1,0 +1,1482 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "DO NOT EDIT -- generated from vm-map/globals-kuutei.toml and engine/Ome.Engine/Profiles/kuutei.json by tools/base_mod_build.py --build. The shape of kuutei.tables, the kind kuutei-base accepts (data patches spec §7): a file's record tables by name, each record by its id in decimal, each field by name, and each scope's tables by its id and their short names. A field the save holds, a scoped table's own name, a table the format does not edit and a named column's number take no value, and say why. The base mod still checks, at a file's first delivery, what a shape cannot say: text the save's code page cannot encode, one cell named twice through an old name, and a part at an event this install does not raise.",
+  "type": "object",
+  "properties": {
+    "ability": {
+      "$ref": "#/definitions/records.ability"
+    },
+    "captain": {
+      "description": "captain is built by play, which kuutei.tables does not edit",
+      "type": "null"
+    },
+    "captain_start": {
+      "$ref": "#/definitions/records.captain_start"
+    },
+    "card": {
+      "$ref": "#/definitions/records.card"
+    },
+    "combo": {
+      "$ref": "#/definitions/records.combo"
+    },
+    "effect": {
+      "$ref": "#/definitions/records.effect"
+    },
+    "field": {
+      "$ref": "#/definitions/scope.field"
+    },
+    "map_event": {
+      "description": "map_event is reached through its scope: write field.<id>.event",
+      "type": "null"
+    },
+    "map_object": {
+      "description": "map_object is reached through its scope: write field.<id>.object",
+      "type": "null"
+    },
+    "map_ship": {
+      "description": "map_ship is reached through its scope: write field.<id>.ship",
+      "type": "null"
+    },
+    "map_tile": {
+      "description": "map_tile is reached through its scope: write field.<id>.tile",
+      "type": "null"
+    },
+    "place": {
+      "$ref": "#/definitions/records.place"
+    },
+    "routine": {
+      "$ref": "#/definitions/records.routine"
+    },
+    "ship": {
+      "description": "ship is built by setenp, which kuutei.tables does not edit",
+      "type": "null"
+    },
+    "ship_type": {
+      "$ref": "#/definitions/records.ship_type"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "record.ability": {
+      "description": "ability: one record's fields, by name; write ability.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "ability.kind: ability_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "ability.name: ability_names, text the save's code page (932) can encode",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.captain_start": {
+      "description": "captain_start: one record's fields, by name; write captain_start.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "battle_cards": {
+          "description": "captain_start.battle_cards: start_battle_cards, a row of 30 columns by number, 0 to 29; write battle_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 29
+          },
+          "additionalProperties": {
+            "description": "captain_start.battle_cards.<column>: a column of start_battle_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "crew": {
+          "description": "captain_start.crew: start_crew, a row of 11 columns by number, 0 to 10; write crew.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 10
+          },
+          "additionalProperties": {
+            "description": "captain_start.crew.<column>: a column of start_crew, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "crew_order": {
+          "description": "captain_start.crew_order: start_crew_order, a row of 5 columns by number, 0 to 4; write crew_order.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "captain_start.crew_order.<column>: a column of start_crew_order, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "event_cards": {
+          "description": "captain_start.event_cards: start_event_cards, a row of 30 columns by number, 0 to 29; write event_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 29
+          },
+          "additionalProperties": {
+            "description": "captain_start.event_cards.<column>: a column of start_event_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "other_cards": {
+          "description": "captain_start.other_cards: start_other_cards, a row of 10 columns by number, 0 to 9; write other_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "captain_start.other_cards.<column>: a column of start_other_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.card": {
+      "description": "card: one record's fields, by name; write card.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "abilities": {
+          "description": "card.abilities: crew_abilities, a row of 6 columns by number, 0 to 5; write abilities.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "card.abilities.<column>: a column of crew_abilities, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "ability_chances": {
+          "description": "card.ability_chances: crew_ability_chances, a row of 6 columns by number, 0 to 5; write ability_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "card.ability_chances.<column>: a column of crew_ability_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "act_again": {
+          "description": "card.act_again: card_act_again_flags, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "attack_percents": {
+          "description": "card.attack_percents: crew_attack_percents, a row of 6 columns by number, 0 to 5; write attack_percents.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "card.attack_percents.<column>: a column of crew_attack_percents, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_effect": {
+          "description": "card.battle_effect: card_battle_effects, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "battle_effect_kind": {
+          "description": "card.battle_effect_kind: card_battle_effect_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "battle_effect_value": {
+          "description": "card.battle_effect_value: card_battle_effect_values, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "critical": {
+          "description": "card.critical: card_criticals, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "defense_down": {
+          "description": "card.defense_down: card_defenses_down, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "defense_level": {
+          "description": "card.defense_level: card_defenses_level, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "defense_up": {
+          "description": "card.defense_up: card_defenses_up, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "durability": {
+          "description": "card.durability: card_durabilities, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "duration": {
+          "description": "card.duration: card_durations, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hit": {
+          "description": "card.hit: card_hits, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hit_bonuses": {
+          "description": "card.hit_bonuses: crew_hit_bonuses, a row of 6 columns by number, 0 to 5; write hit_bonuses.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "card.hit_bonuses.<column>: a column of crew_hit_bonuses, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "kind": {
+          "description": "card.kind: card_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "card.name: card_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "number": {
+          "description": "card.number: card_numbers, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "picture": {
+          "description": "card.picture: card_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "power": {
+          "description": "card.power: card_powers, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "price": {
+          "description": "card.price: card_prices, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "rank_names": {
+          "description": "card.rank_names: card_rank_names, a row of 6 columns by number, 0 to 5; write rank_names.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "card.rank_names.<column>: a column of card_rank_names, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "rarity": {
+          "description": "card.rarity: card_rarities, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "repair": {
+          "description": "card.repair: card_repairs, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sell_price": {
+          "description": "card.sell_price: card_sell_prices, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "shots": {
+          "description": "card.shots: card_shots, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sound": {
+          "description": "card.sound: card_sounds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "speed": {
+          "description": "card.speed: card_speeds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "texts": {
+          "description": "card.texts: card_texts, a row of 10 columns by number, 0 to 9; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "card.texts.<column>: a column of card_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "tradable": {
+          "description": "card.tradable: card_tradable, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "type": {
+          "description": "card.type: card_types, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.combo": {
+      "description": "combo: one record's fields, by name; write combo.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "card": {
+          "description": "combo.card: combo_cards, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "crew": {
+          "description": "combo.crew: combo_crew, a row of 5 columns by number, 0 to 4; write crew.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "combo.crew.<column>: a column of combo_crew, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "effect": {
+          "description": "combo.effect: combo_effects, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "max_hp_percent": {
+          "description": "combo.max_hp_percent: combo_max_hp_percents, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name_picture": {
+          "description": "combo.name_picture: combo_name_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "pictures": {
+          "description": "combo.pictures: combo_pictures, a row of 4 columns by number, 0 to 3; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "combo.pictures.<column>: a column of combo_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.effect": {
+      "description": "effect: one record's fields, by name; write effect.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "frame_time": {
+          "description": "effect.frame_time: effect_frame_times, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "motion": {
+          "description": "effect.motion: effect_motions, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "picture": {
+          "description": "effect.picture: effect_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sound": {
+          "description": "effect.sound: effect_sounds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "strength": {
+          "description": "effect.strength: effect_strengths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.map_event": {
+      "description": "map_event: one record's fields, by name; write field.<id>.event.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "flags": {
+          "description": "map_event.flags: map_event_flags, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "lap": {
+          "description": "map_event.lap: map_event_laps, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "not_ship_1": {
+          "description": "map_event.not_ship_1: map_event_not_ship_1, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "not_ship_2": {
+          "description": "map_event.not_ship_2: map_event_not_ship_2, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "not_ship_3": {
+          "description": "map_event.not_ship_3: map_event_not_ship_3, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "only_ship_1": {
+          "description": "map_event.only_ship_1: map_event_only_ship_1, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "only_ship_2": {
+          "description": "map_event.only_ship_2: map_event_only_ship_2, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "only_ship_3": {
+          "description": "map_event.only_ship_3: map_event_only_ship_3, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "round": {
+          "description": "map_event.round: map_event_rounds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "story_flag_1": {
+          "description": "map_event.story_flag_1: map_event_story_flag_1, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "story_flag_2": {
+          "description": "map_event.story_flag_2: map_event_story_flag_2, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "story_flag_3": {
+          "description": "map_event.story_flag_3: map_event_story_flag_3, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "uses": {
+          "description": "map_event.uses: map_event_uses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.map_object": {
+      "description": "map_object: one record's fields, by name; write field.<id>.object.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "counts": {
+          "description": "map_object.counts: map_object_counts, a row of 4 columns by number, 0 to 3; write counts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "map_object.counts.<column>: a column of map_object_counts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "difficulties": {
+          "description": "map_object.difficulties: map_object_difficulties, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "kind": {
+          "description": "map_object.kind: map_object_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "money": {
+          "description": "map_object.money: map_object_money, a row of 4 columns by number, 0 to 3; write money.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "map_object.money.<column>: a column of map_object_money, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.map_ship": {
+      "description": "map_ship: one record's fields, by name; write field.<id>.ship.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "battle_cards": {
+          "description": "map_ship.battle_cards: ship_battle_cards, a row of 100 columns by number, 0 to 99; write battle_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 99
+          },
+          "additionalProperties": {
+            "description": "map_ship.battle_cards.<column>: a column of ship_battle_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_routine": {
+          "description": "map_ship.battle_routine: ship_battle_routines, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "comes_back": {
+          "description": "map_ship.comes_back: ship_comes_back, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "crew": {
+          "description": "map_ship.crew: ship_crew, a row of 5 columns by number, 0 to 4; write crew.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "map_ship.crew.<column>: a column of ship_crew, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "crew_ranks": {
+          "description": "map_ship.crew_ranks: ship_crew_ranks, a row of 5 columns by number, 0 to 4; write crew_ranks.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "map_ship.crew_ranks.<column>: a column of ship_crew_ranks, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "event_cards": {
+          "description": "map_ship.event_cards: ship_event_cards, a row of 100 columns by number, 0 to 99; write event_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 99
+          },
+          "additionalProperties": {
+            "description": "map_ship.event_cards.<column>: a column of ship_event_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "force": {
+          "description": "map_ship.force: ship_forces, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "level": {
+          "description": "map_ship.level: ship_levels, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "main": {
+          "description": "map_ship.main: ship_main_flags, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "map_routine": {
+          "description": "map_ship.map_routine: ship_map_routines, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "money": {
+          "description": "map_ship.money: ship_money, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "map_ship.name: ship_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "scene_portraits": {
+          "description": "map_ship.scene_portraits: ship_scene_portraits, a row of 2 columns by number, 0 to 1; write scene_portraits.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "map_ship.scene_portraits.<column>: a column of ship_scene_portraits, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "shopping": {
+          "description": "map_ship.shopping: ship_shopping, a row of 3 columns by number, 0 to 2; write shopping.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "map_ship.shopping.<column>: a column of ship_shopping, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "type": {
+          "description": "map_ship.type: ship_types, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "wanted_cards": {
+          "description": "map_ship.wanted_cards: ship_wanted_cards, a row of 10 columns by number, 0 to 9; write wanted_cards.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "map_ship.wanted_cards.<column>: a column of ship_wanted_cards, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "wanted_chances": {
+          "description": "map_ship.wanted_chances: ship_wanted_chances, a row of 10 columns by number, 0 to 9; write wanted_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "map_ship.wanted_chances.<column>: a column of ship_wanted_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.map_tile": {
+      "description": "map_tile: one record's fields, by name; write field.<id>.tile.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "battle_picture": {
+          "description": "map_tile.battle_picture: tile_battle_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "kind": {
+          "description": "map_tile.kind: tile_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "max_uses": {
+          "description": "map_tile.max_uses: tile_max_uses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "ship": {
+          "description": "map_tile.ship: tile_ships, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "value": {
+          "description": "map_tile.value: tile_values, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "warp_x": {
+          "description": "map_tile.warp_x: tile_warp_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "warp_y": {
+          "description": "map_tile.warp_y: tile_warp_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.place": {
+      "description": "place: one record's fields, by name; write place.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "down": {
+          "description": "place.down: place_down_neighbors, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "height": {
+          "description": "place.height: place_height, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "left": {
+          "description": "place.left: place_left_neighbors, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "place.name: place_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "outline_count": {
+          "description": "place.outline_count: place_outline_counts, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "outline_x": {
+          "description": "place.outline_x: place_outline_x, a row of 40 columns by number, 0 to 39; write outline_x.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 39
+          },
+          "additionalProperties": {
+            "description": "place.outline_x.<column>: a column of place_outline_x, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "outline_y": {
+          "description": "place.outline_y: place_outline_y, a row of 40 columns by number, 0 to 39; write outline_y.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 39
+          },
+          "additionalProperties": {
+            "description": "place.outline_y.<column>: a column of place_outline_y, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "picture_x": {
+          "description": "place.picture_x: place_picture_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "picture_y": {
+          "description": "place.picture_y: place_picture_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "right": {
+          "description": "place.right: place_right_neighbors, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "scene": {
+          "description": "place.scene: place_scene_script_ids, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "up": {
+          "description": "place.up: place_up_neighbors, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "width": {
+          "description": "place.width: place_width, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "x": {
+          "description": "place.x: place_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "y": {
+          "description": "place.y: place_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.routine": {
+      "description": "routine: one record's fields, by name; write routine.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "battle_actions": {
+          "description": "routine.battle_actions: routine_battle_actions, a row of 10 columns by number, 0 to 9; write battle_actions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.battle_actions.<column>: a column of routine_battle_actions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_chances": {
+          "description": "routine.battle_chances: routine_battle_chances, a row of 10 columns by number, 0 to 9; write battle_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.battle_chances.<column>: a column of routine_battle_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_values_a": {
+          "description": "routine.battle_values_a: routine_battle_values_a, a row of 10 columns by number, 0 to 9; write battle_values_a.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.battle_values_a.<column>: a column of routine_battle_values_a, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_values_b": {
+          "description": "routine.battle_values_b: routine_battle_values_b, a row of 10 columns by number, 0 to 9; write battle_values_b.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.battle_values_b.<column>: a column of routine_battle_values_b, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_values_c": {
+          "description": "routine.battle_values_c: routine_battle_values_c, a row of 10 columns by number, 0 to 9; write battle_values_c.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.battle_values_c.<column>: a column of routine_battle_values_c, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_actions": {
+          "description": "routine.map_actions: routine_map_actions, a row of 10 columns by number, 0 to 9; write map_actions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.map_actions.<column>: a column of routine_map_actions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_chances": {
+          "description": "routine.map_chances: routine_map_chances, a row of 10 columns by number, 0 to 9; write map_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.map_chances.<column>: a column of routine_map_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_values_a": {
+          "description": "routine.map_values_a: routine_map_values_a, a row of 10 columns by number, 0 to 9; write map_values_a.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.map_values_a.<column>: a column of routine_map_values_a, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_values_b": {
+          "description": "routine.map_values_b: routine_map_values_b, a row of 10 columns by number, 0 to 9; write map_values_b.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.map_values_b.<column>: a column of routine_map_values_b, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "map_values_c": {
+          "description": "routine.map_values_c: routine_map_values_c, a row of 10 columns by number, 0 to 9; write map_values_c.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "routine.map_values_c.<column>: a column of routine_map_values_c, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.ship_type": {
+      "description": "ship_type: one record's fields, by name; write ship_type.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "armor_down": {
+          "description": "ship_type.armor_down: ship_type_armor_down_steps, a row of 21 columns by number, 0 to 20; write armor_down.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.armor_down.<column>: a column of ship_type_armor_down_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "armor_level": {
+          "description": "ship_type.armor_level: ship_type_armor_level_steps, a row of 21 columns by number, 0 to 20; write armor_level.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.armor_level.<column>: a column of ship_type_armor_level_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "armor_up": {
+          "description": "ship_type.armor_up: ship_type_armor_up_steps, a row of 21 columns by number, 0 to 20; write armor_up.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.armor_up.<column>: a column of ship_type_armor_up_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_down": {
+          "description": "ship_type.attack_down: ship_type_attack_down_steps, a row of 21 columns by number, 0 to 20; write attack_down.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.attack_down.<column>: a column of ship_type_attack_down_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_level": {
+          "description": "ship_type.attack_level: ship_type_attack_level_steps, a row of 21 columns by number, 0 to 20; write attack_level.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.attack_level.<column>: a column of ship_type_attack_level_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_up": {
+          "description": "ship_type.attack_up: ship_type_attack_up_steps, a row of 21 columns by number, 0 to 20; write attack_up.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.attack_up.<column>: a column of ship_type_attack_up_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_pictures": {
+          "description": "ship_type.battle_pictures: ship_type_battle_pictures, a row of 2 columns by number, 0 to 1; write battle_pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "ship_type.battle_pictures.<column>: a column of ship_type_battle_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "battle_slots": {
+          "description": "ship_type.battle_slots: ship_type_battle_slots, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "crew_slots": {
+          "description": "ship_type.crew_slots: ship_type_crew_slots, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "default_card": {
+          "description": "ship_type.default_card: ship_type_default_cards, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "evasion": {
+          "description": "ship_type.evasion: ship_type_evasion_steps, a row of 21 columns by number, 0 to 20; write evasion.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.evasion.<column>: a column of ship_type_evasion_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "event_slots": {
+          "description": "ship_type.event_slots: ship_type_event_slots, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "ex": {
+          "description": "ship_type.ex: ship_type_ex, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "faction": {
+          "description": "ship_type.faction: ship_type_factions, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hp": {
+          "description": "ship_type.hp: ship_type_hp_steps, a row of 21 columns by number, 0 to 20; write hp.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.hp.<column>: a column of ship_type_hp_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "name": {
+          "description": "ship_type.name: ship_type_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "picture": {
+          "description": "ship_type.picture: ship_type_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "portraits": {
+          "description": "ship_type.portraits: ship_type_portraits, a row of 3 columns by number, 0 to 2; write portraits.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "ship_type.portraits.<column>: a column of ship_type_portraits, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "protection": {
+          "description": "ship_type.protection: ship_type_protection_steps, a row of 21 columns by number, 0 to 20; write protection.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.protection.<column>: a column of ship_type_protection_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "repair_cost": {
+          "description": "ship_type.repair_cost: ship_type_repair_costs, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "thrust": {
+          "description": "ship_type.thrust: ship_type_thrust_steps, a row of 21 columns by number, 0 to 20; write thrust.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 20
+          },
+          "additionalProperties": {
+            "description": "ship_type.thrust.<column>: a column of ship_type_thrust_steps, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "records.ability": {
+      "description": "ability: records by id, 0 to 999; write ability.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.ability"
+      }
+    },
+    "records.captain_start": {
+      "description": "captain_start: records by id, 0 to 3; write captain_start.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 3
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.captain_start"
+      }
+    },
+    "records.card": {
+      "description": "card: records by id, 0 to 999; write card.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.card"
+      }
+    },
+    "records.combo": {
+      "description": "combo: records by id, 0 to 49; write combo.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 49
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.combo"
+      }
+    },
+    "records.effect": {
+      "description": "effect: records by id, 0 to 999; write effect.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.effect"
+      }
+    },
+    "records.map_event": {
+      "description": "map_event: records by id, 0 to 99; write field.<id>.event.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 99
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.map_event"
+      }
+    },
+    "records.map_object": {
+      "description": "map_object: records by id, 0 to 199; write field.<id>.object.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.map_object"
+      }
+    },
+    "records.map_ship": {
+      "description": "map_ship: records by id, 0 to 9; write field.<id>.ship.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 9
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.map_ship"
+      }
+    },
+    "records.map_tile": {
+      "description": "map_tile: records by id, 0 to 199; write field.<id>.tile.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.map_tile"
+      }
+    },
+    "records.place": {
+      "description": "place: records by id, 0 to 49; write place.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 49
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.place"
+      }
+    },
+    "records.routine": {
+      "description": "routine: records by id, 0 to 199; write routine.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.routine"
+      }
+    },
+    "records.ship_type": {
+      "description": "ship_type: records by id, 0 to 499; write ship_type.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 499
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.ship_type"
+      }
+    },
+    "scope.field": {
+      "description": "field: each field's tables by its id, 10 to 999; write field.<id>.event or object or ship or tile.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 10,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "description": "one field's tables, by short name; write field.<id>.event or object or ship or tile.<id>.<field> = ...",
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/definitions/records.map_event"
+          },
+          "object": {
+            "$ref": "#/definitions/records.map_object"
+          },
+          "ship": {
+            "$ref": "#/definitions/records.map_ship"
+          },
+          "tile": {
+            "$ref": "#/definitions/records.map_tile"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

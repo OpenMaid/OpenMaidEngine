@@ -500,7 +500,8 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>空帝戦騎, the fourth SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild
-    /// from Open Maid Script, and its base mod carries their toolchain (M1). Its build is 3.09H's child.</summary>
+    /// from Open Maid Script, and its base mod carries their toolchain, events, helpers and data kind (M3). Its build is
+    /// 3.09H's child.</summary>
     [Fact]
     public void KuuteiSenkiIsAddedBesideGenrinNoKishougun2()
     {
@@ -510,7 +511,7 @@ public sealed class GameProfileSelectionTests
                      (kuutei.SysGenerationId, kuutei.EngineBuildId, kuutei.EngineAbiId, kuutei.NaturalBootScript));
         Assert.Equal(["SYS3321"], kuutei.ScriptRevisions);
         Assert.True(kuutei.Matches(new GameCatalogIdentity("S3IC321", "空帝戦騎")));
-        Assert.Equal(("P3", "M1"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
         // The publisher's site has the box art and no banner for this game.
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv006.png", kuutei.Launcher!.Cover!.Url.ToString());
         Assert.Null(kuutei.Launcher.Banner);

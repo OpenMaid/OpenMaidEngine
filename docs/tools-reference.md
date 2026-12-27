@@ -1954,7 +1954,10 @@ load, a purchase of the example's new item and the fusion that makes it. `bg2-ma
 that map and a battle whose enemies a Lua mod chose (both 2026-12-26). `pg2-base-events.steps` does the same for 幻燐の姫将軍2's
 three and every event of `pg2-base`: a new game, a test start on the first map, a round's end with its save and the load, a
 fight won, a week passed, a purchase and a fusion; `pg2-map-units.steps` checks a data file's part for that map and the values a
-Lua mod gives its enemies (both 2026-12-27). `maidinbunny-base-events.steps` checks every event of
+Lua mod gives its enemies (both 2026-12-27). `kuutei-base-events.steps` does it for 空帝戦騎's three and every event of
+`kuutei-base`: a new game, a test start on the first map, a save there and its load, the shop, a second round, a battle won with
+the example's new card and the world map (about four and a half minutes); `kuutei-map-ships.steps` checks a data file's part for
+that map and what a Lua mod gives its ships (both 2026-12-27). `maidinbunny-base-events.steps` checks every event of
 `maidinbunny-base` the same way, from a new game (its opening at eight times the speed, about two minutes) to the load of the
 save it makes in the first room (2026-12-26). `fuukan-base-events-play.steps`,
 `labyrinth-base-events-play.steps` and `tenmei-base-events-play.steps` run after their game's core loop scenario
