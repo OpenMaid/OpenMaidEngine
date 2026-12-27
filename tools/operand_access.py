@@ -145,6 +145,8 @@ HAND_READ = {
     # 3.09H's edit-fullwidth-string-dialog (0x41ece0) switches over operand 1's kind and reads it as a string itself
     # (0x41ed56), as the string buffer reader does it calls for operand 2. Read by hand 2026-12-26.
     ("pg2", 0x144): {1: ("read-string",)},
+    # 3.21F's (0x421ff0) is the same code. Read by hand 2026-12-27.
+    ("kuutei", 0x144): {1: ("read-string",)},
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
@@ -510,6 +512,23 @@ _PG2_ACCESSORS = {
     0x4181F0: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 空帝戦騎's 3.21F (SYS3), from --align-accessors against pg2, every alignment unanimous (2026-12-27); bg2 agrees on the
+# seven it has.
+_KUUTEI_ACCESSORS = {
+    0x40ED90: Accessor("read", 1, "vm_operand_fetch"),
+    0x414B70: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x410560: Accessor("write", 1, "vm_operand_write"),
+    0x4138E0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x413AF0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x4136F0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x413D10: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40D500: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x417620: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x4183D0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x41B1F0: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x41AC00: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -600,6 +619,14 @@ ENGINES: dict[str, EngineFacts] = {
                        no_return=(0x461EDD,), switches=True, literals_in_data=True,
                        inline_statics={0x48A1C4: 0x40D680, 0x48A1BC: 0x40EC90, 0x48A1AC: 0x4162B0,
                                        0x489570: 0x4187E0}),
+    # 空帝戦騎, AGE 3.21F (SYS3), laid out from its AGE.EXE 2026-12-27, which is not packed. The ctx constructor at 0x402ef0
+    # fills 512 dwords at ctx+0x62420 with the default handler 0x40de90 (mov ecx, 0x200; rep stosd at 0x403646), then
+    # stores 285 handlers. The C runtime starts at operator delete 0x468520; operator new is 0x468e55 and
+    # _CxxThrowException 0x4693cd. The compiler is 3.09H's, with the same four readers and writers copied into handlers.
+    "kuutei": EngineFacts(0x402EF0, 0x62420, _KUUTEI_ACCESSORS, runtime_start=0x468520, version="3.21F", table_slots=0x200,
+                          no_return=(0x4693CD,), switches=True, literals_in_data=True,
+                          inline_statics={0x491784: 0x40ED90, 0x49177C: 0x410560, 0x49176C: 0x4183D0,
+                                          0x490B20: 0x41B1F0}),
 }
 
 

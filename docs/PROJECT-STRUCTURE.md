@@ -110,6 +110,13 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         (`APPEND.AAI`, `APPEND.ALF`), the opening (`OP.mpg`), an image of its
 │   │                                         disc (`幻燐の姫将軍II_SCN.iso`) and another disc's in `V2.0/`,
 │   │                                         `SYS3REG.INI` and `SAVE/`. Its `AGE.EXE` is not packed.
+│   ├── kuutei/                               空帝戦騎 (AGE 3.21F, catalog `S3IC321`), the fourth SYS3 game, being
+│   │                                         added (backlog "Onboard 空帝戦騎"). 58 loose .BIN scripts,
+│   │                                         `SYS3INI.BIN`, the engine's own `SYS3AB.BIN` and 7 .AGF files sit in
+│   │                                         its root, beside `DATA1.ALF` to `DATA5.ALF`, the opening (`OP.mpg`),
+│   │                                         an image of its disc (`Kuutei.iso`), two installers that no tool runs
+│   │                                         (`KUUTEI_102.exe`, `KUUTEI_102M.exe`) and `SYS3REG.INI`. Its
+│   │                                         `AGE.EXE` is not packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

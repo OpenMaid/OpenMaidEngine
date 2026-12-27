@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Fifteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Seventeen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -200,9 +200,10 @@ revision changes; a sweep then checks the rows that matter. Fifteen builds have 
 | `labyrinth` | 天結いラビリンスマイスター, being added | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
 | `bg2` | 戦女神2 (SYS3), being added | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
 | `pg2` | 幻燐の姫将軍2 (SYS3), being added | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
+| `kuutei` | 空帝戦騎 (SYS3), being added | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
-("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", and pg2's in "AGE 3.09H".
+("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", and kuutei's in "AGE 3.21F".
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -5261,6 +5262,22 @@ rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.09H refuses as the
 | The menu and the wheel on a page with a timed callback | The text wait is off while the callback runs, and the engine takes many of its window's messages just then. A menu opened in that moment has ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを消す grayed (79 of 150 refreshes on the first page of `SC000`, measured 2026-12-26), and a turn of the wheel does not page the text view: it goes to the delta that op `0x10d` reads (`0x451e1a`; seen) | Both work for as long as the page waits | Whether they work would be a matter of luck. Space and the Left and Right keys do the same in both |
 | A movie that op `0x1c0` cannot open | Says so in a box ("ムービーを再生できません．コーデックがインストールされていない可能性があります．", `0x419930`), whose はい goes on after the op and whose いいえ ends the game (read) | Logs a line and goes on after the op, as はい does | The port brings its own decoder, so what is left is a missing file, and the story can go on without its movie. The port's other movie ops do the same |
 | The first script of an append catalog | Op `0x143` runs it (`0x41ec30`), and no script of the game has that op. So the game's own append's `$1$AUTORUN` never runs, and neither would a mod's | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `pg2.boot.data_layered`). It then runs `$1$AUTORUN` too, which does nothing. An export has the changed `SYSTEM3` too | As in 3.37C's row: mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
+
+## AGE 3.21F: 空帝戦騎, the fourth SYS3 engine read (2026-12-27)
+
+`games/kuutei/AGE.EXE` is AGE 3.21F (version resource; 593,920 bytes, dated 2004-11-06, SHA-256
+`6ab6e9962ff262847a5685ee66dc21a7624806f8285a6b5e3fbfb322a0262721`). It is not packed: `dump_engine.py --from-file` laid it
+out from the file, based at `0x400000` over 606,208 bytes (`engine-dump/`). The compiler is 3.09H's, which copies the operand
+readers into some handlers and keeps string literals beside the variables.
+
+**It stands next to 3.09H.** The constructor `0x402ef0` fills 512 slots at `ctx+0x62420` with the default handler `0x40de90`
+and stores 285 handlers, `0x1` to `0x1cc`. They are 3.09H's 277 and eight more, `0x38`, `0xa1` to `0xa3` and `0x1c9` to
+`0x1cc`, all of which 3.37C has too; 3.37C adds 18 to them. `revision_diff.py pg2 kuutei` finds 203 of the 277 the same and
+36 that differ, where the same comparison with 3.37C marks every opcode, since its compiler lays out all code otherwise.
+All twelve accessors aligned unanimously against pg2, and the seven that bg2 can be aligned with agree.
+
+**The image** is `/kuutei/3.21F/AGE.EXE`. `ghidra_port_names.py` carried 431 names and plates over from `/pg2/3.09H/AGE.EXE`
+and 9 more from `/bg2/3.37C`.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -925,6 +925,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
+  bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/kuutei`, from `feature/sys3`, and
+  stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 419 scripts and no append; 3,381,399 instructions,
+    198 distinct opcodes, one of them without a handler (`0x38`, at one site of `SC_DEBUG`) and 10 that 幻燐の姫将軍2 never uses;
+    12,344 catalog entries in five archives, 10,015 of them placeholders, and one name without a file (`OP.MPG`, which lies
+    loose). Saved prefix `[42773, 1, 306, 1, 1, 1]`, full banks `[260305, 2, 18877, 2, 2, 2]`. 24 settings pairs, no key and no
+    file type the other games lack. The engine is pinned and compared with 3.09H and 3.37C (`engine-re.md`, "AGE 3.21F").
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
   (`APPEND.AAI`). The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says so. It stands at **P3** and
