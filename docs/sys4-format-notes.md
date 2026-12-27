@@ -444,7 +444,7 @@ with two header DWORDs:
 
 Below version 2.10 the table is not encrypted: it has no header, and each slot's DWORD is the marker as it is in memory,
 `index * 0x053d6f99 + 0xb0b0b0b0`, or zero (`shared_profile_save`, 3.37C `0x40d290`; its loader at `0x40d5a0` keeps the
-low word, sign-extended, so a marker written again later has only that). 戦女神2 and 幻燐の姫将軍2 save so, with
+low word, sign-extended, so a marker written again later has only that). 戦女神2, 幻燐の姫将軍2 and 空帝戦騎 save so, with
 version 2.0: their file's `catalog_count` is the slot count. The port turns either form into the encrypted one when it reads
 a file and back when it writes one (`CatalogUnlockTable`).
 
@@ -713,8 +713,8 @@ The restore does not copy the saved table back. It only reopens records flagged 
 
 #### Layout 2: pictures and no retained graphics (AGE 3.37C) — CONFIRMED (2026-12-26)
 
-戦女神2 saves with `SAVEVERSION` 200, `SaveVersion1=2` and `SaveVersion2=0`, and so does 幻燐の姫将軍2 under AGE 3.09H, whose stamp is
-`309H`. Their engines have no retained objects: a scene is
+戦女神2 saves with `SAVEVERSION` 200, `SaveVersion1=2` and `SaveVersion2=0`, and so do 幻燐の姫将軍2 under AGE 3.09H, whose stamp is
+`309H`, and 空帝戦騎 under AGE 3.21F, whose stamp is `321F`. Their engines have no retained objects: a scene is
 what the scripts copied into 100 picture surfaces (`engine-re.md`, "Drawing in 3.37C"). The layout is layout 3 without the
 parts for objects (writer `0x40d8c0`, reader `0x40ba10`):
 
@@ -1235,15 +1235,16 @@ The most widely shared Himegari bodies form the ADV include present in about 300
 
 ## SYS3 catalogs and scripts — OBSERVED (2026-12-25)
 
-Read from three installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
-戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C) and 幻燐の姫将軍2 (`games/pg2`, `S3IC309 `, `SYS3309 `, AGE 3.09H; read
-2026-12-26). What native does with them is in `engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C" and "AGE 3.09H".
+Read from four installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
+戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C), 幻燐の姫将軍2 (`games/pg2`, `S3IC309 `, `SYS3309 `, AGE 3.09H; read
+2026-12-26) and 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27). What native does with them is in
+`engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C", "AGE 3.09H" and "AGE 3.21F".
 
 **The catalog**, `SYS3INI.BIN`, has `SYS4INI.BIN`'s layout: the title at `+0x8`, the bank dimensions at `+0xf0`, the sizes
 at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the settings trailer.
-`tools/parse_sys4ini.py` reads all three unchanged. In めいどいんばに～'s:
+`tools/parse_sys4ini.py` reads all four unchanged. In めいどいんばに～'s:
 
-- the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2 and pg2 have
+- the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2, pg2 and kuutei have
   both sets, as SYS4 does;
 - the default screen is 640×480 at 16 bits, as in every SYS4 header read, and no setting overrides it;
 - 3,150 records: 1,551 `.BIN`, 1,515 `.AGF`, 63 `.WAV`, 19 `.DAT` and two others. 38 of them have offset `0xffffffff` and
@@ -1261,20 +1262,20 @@ record `@` at offset `0xffffffff`. Every installed list of either generation has
 `+0x130`.
 
 **An append catalog** has SYS4's layout too, with `S3AC` for `S4AC`. 幻燐の姫将軍2 ships one: `APPEND.AAI` (`S3AC309 `, the same
-title) with `APPEND.ALF`, selector 1, 677 records. How 3.37C and 3.09H mount it is in `engine-re.md`; 0.87D has no code for one.
+title) with `APPEND.ALF`, selector 1, 677 records. How 3.37C, 3.09H and 3.21F mount it is in `engine-re.md`; 0.87D has no code for one.
 
 **The script header** has the length field that SYS4's F6 is (`+0x20`), and it differs between the games:
 
 | Field at `+0x20` | Header | Tables | Seen in |
 |---|---|---|---|
 | `0x14` | 52 bytes (`0x34`) | T1 and T2 | `SYS3087` |
-| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, every SYS4 script |
+| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, `SYS3321`, every SYS4 script |
 
 T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The instruction encoding, the inline strings and the inline arrays are SYS4's, and so
 are the local counts at `+0x8`, except that `SYS3087`'s are the highest index used plus 3 (2 for a bank that is not used)
 where the others' are plus 2 (and 1): 1,528 of its 1,537 scripts follow that. All 1,537 of めいどいんばに～'s scripts decode
 with the registry's operand counts (423,613 instructions, 116 opcodes, its five loose scripts read in place of the
-archive's), bg2's 567 do, and pg2's 572 with 207 opcodes. `compiler_census.py` finds SYS4's compiler already in them: T1 and T2 follow the code, and
+archive's), bg2's 567 do, pg2's 572 with 207 opcodes, and kuutei's 419 with 198. `compiler_census.py` finds SYS4's compiler already in them: T1 and T2 follow the code, and
 every conditional jump has one of its shapes. It has no statement blocks (`0x1f4`, `0x1f5`) and no routine shared across
 50 scripts. Op `0x4` was the one count these scripts corrected: it takes one operand, where the registry
 had the upstream catalog's two, and no SYS4 script read so far uses it.

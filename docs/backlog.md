@@ -927,7 +927,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/kuutei`, from `feature/sys3`, and
-  stays off `develop` with it.
+  stays off `develop` with it. It stands at **P3** and **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 419 scripts and no append; 3,381,399 instructions,
     198 distinct opcodes, one of them without a handler (`0x38`, at one site of `SC_DEBUG`) and 10 that 幻燐の姫将軍2 never uses;
     12,344 catalog entries in five archives, 10,015 of them placeholders, and one name without a file (`OP.MPG`, which lies
@@ -955,7 +955,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 10 is done (2026-12-27), M3:** every script rebuilds from Open Maid Script at the three levels, and `kuutei-base`
     carries the toolchain, thirteen events with their patch points, two helpers and the data kind `kuutei.tables`. Six examples
     play in the port, three of them on both targets. The guide is `modding/games/kuutei.md`.
-  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
+  - **Step 11 is done (2026-12-27):** the references are current, and the engine's suite and the workspace gates pass.
+  - **Open:** the play to the ending (P4), which is the user's.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
   (`APPEND.AAI`). The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says so. It stands at **P3** and

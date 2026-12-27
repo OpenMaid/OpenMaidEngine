@@ -188,19 +188,19 @@ revision changes; a sweep then checks the rows that matter. Seventeen builds hav
 | `kamidori` | Kamidori (EU12), clean install | 4.33G | `0x413e70` | `ctx+0x9f704` | 437 | `0x556878` |
 | `kamidori-433f` | Kamidori, the English translation | 4.33F | `0x413e50` | `ctx+0x9f700` | 437 | `0x556878` |
 | `arterial` | 創刻のアテリアル (EU13) | 4.38D | `0x414e10` | `ctx+0xa4b9c` | 473 | `0x583dd8` |
-| `verita` | 戦女神VERITA, being added | 4.24N | `0x414180` | `ctx+0x9b2b8` | 420 | `0x550cce` |
-| `bg0` | 戦女神ZERO, being added | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
+| `verita` | 戦女神VERITA | 4.24N | `0x414180` | `ctx+0x9b2b8` | 420 | `0x550cce` |
+| `bg0` | 戦女神ZERO | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
-| `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
-| `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
-| `sankai` | 珊海王の円環, being added | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
-| `amayui` | 天結いキャッスルマイスター, being added | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
-| `fuukan` | 封緘のグラセスタ, being added | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
-| `tenmei` | 天冥のコンキスタ, being added | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
-| `labyrinth` | 天結いラビリンスマイスター, being added | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
-| `bg2` | 戦女神2 (SYS3), being added | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
-| `pg2` | 幻燐の姫将軍2 (SYS3), being added | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
-| `kuutei` | 空帝戦騎 (SYS3), being added | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
+| `ladea` | 天秤のLa DEA。 | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
+| `rhapsody` | 神のラプソディ | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
+| `sankai` | 珊海王の円環 | 4.48I | `0x415150` | `ctx+0xa5004` | 523 | `0x5f4aa8` |
+| `amayui` | 天結いキャッスルマイスター | 4.60B | `0x415640` | `ctx+0xa509c` | 544 | `0x4e6db8` |
+| `fuukan` | 封緘のグラセスタ | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
+| `tenmei` | 天冥のコンキスタ | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
+| `labyrinth` | 天結いラビリンスマイスター | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
+| `bg2` | 戦女神2 (SYS3) | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
+| `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
+| `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
 ("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", and kuutei's in "AGE 3.21F".
