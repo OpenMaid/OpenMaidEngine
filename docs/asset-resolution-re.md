@@ -566,6 +566,8 @@ depend on the movie service itself to park until EOF/input cancellation before t
 The modal wait (`InputAndWaits.PlayModalMovieToSurface`, over `Movies.StartModal`) is distinct from the non-modal call
 for lifecycle only: it reuses the asynchronous FFmpeg decoder and retained compositor but parks the VM thread until
 EOF or mouse/Accept/Cancel input. The wrapper's following release then tears down the completed/cancelled movie.
+Op `0x1c0` of AGE 3.09H plays its movie over the whole screen instead, with no surface of its own
+(`InputAndWaits.PlayModalMovieOnScreen`, over `Movies.StartOnScreen`; `engine-re.md`, "Auto, input and sound in 3.09H").
 Native attaches the movie renderer to the already-created target without replacing that surface's resource identity or
 color key. The port now does the same: `MovieSurfaceRegistry` resolves the live instance pixels while the VM retains
 the mutable surface's `resourceId=0, colorKey=-1`. The former synthetic `colorKey=0` binding made exact-black MPEG

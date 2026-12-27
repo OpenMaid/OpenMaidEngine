@@ -336,6 +336,34 @@ public sealed partial class Graphics
         return null;
     }
 
+    /// <summary>
+    /// Op 0x17 (3.09H's 0x429670): a surface turned over in place, its picture's alpha with it. Native copies the surface
+    /// into surface 32 within its clip rectangle, copies that back mirrored and releases surface 32.
+    /// </summary>
+    public string? MirrorPictureSurface(int slot, PictureMirror mirror)
+    {
+        const string Function = "関数：ddMirrorSurface エラー：";
+        if (!IsPictureSlot(slot)) return Function + "surface指定が不正．";
+        if (!HoldsPictureSurface(slot)) return Function + $"サーフェイスに画像が読み込まれていません SURFACE={slot}";
+        (int width, int height) = _slotDims[slot];
+        CreateOwnPictureSurface(MirrorCopySurface, width, height);
+        CopyPlainPictureRect(new PictureCopy(slot, MirrorCopySurface, 0, 0, width, height, 0, 0, width, height, Opaque: true),
+                             _pictureClips[MirrorCopySurface]);
+        WritePictureSurface(MirrorCopySurface, slot, (from, to) => PictureSurfaceOps.Stretch(
+            from, to, 0, 0, width, height, 0, 0, width, height, opaque: true, mirror));
+        ReleasePictureSurface(MirrorCopySurface);
+        if (_pictureAlphas.TryGetValue(slot, out RgbaImage? alpha))
+        {
+            RgbaImage turned = CopyOf(alpha);   // the picture itself may be the catalog's, which others show
+            PictureSurfaceOps.Stretch(alpha, turned, 0, 0, alpha.Width, alpha.Height, 0, 0, alpha.Width, alpha.Height,
+                                      opaque: true, mirror);
+            _pictureAlphas[slot] = turned;
+        }
+        return null;
+    }
+
+    private const int MirrorCopySurface = 0x20;
+
     /// <summary>The text native draws glyphs into a surface: <paramref name="draw"/> gets its opaque pixels, and an empty
     /// slot draws nothing.</summary>
     internal void DrawIntoPictureSurface(int slot, Action<RgbaImage> draw)
@@ -390,9 +418,33 @@ public sealed partial class Graphics
         if (slot == ScreenSurface) RequestPresentation();
     }
 
-    // The screen's pixels, at the bottom of the frame.
+    /// <summary>The movie over the whole screen is over (<see cref="Movies.StartOnScreen"/>): its last picture stays in
+    /// the third surface, where native's movie draws, and on the screen, where its tick copied it stretched.</summary>
+    internal void KeepScreenMovie(RgbaImage last)
+    {
+        WritePictureSurface(WorkSurface, WorkSurface, (_, work) => PictureSurfaceOps.Copy(
+            last, work, 0, 0, Math.Min(last.Width, work.Width), Math.Min(last.Height, work.Height), 0, 0, opaque: true),
+            sameIsStable: false);
+        WritePictureSurface(ScreenSurface, ScreenSurface, (_, screen) => PictureSurfaceOps.Stretch(
+            last, screen, 0, 0, last.Width, last.Height, 0, 0, screen.Width, screen.Height, opaque: true,
+            PictureMirror.None), sameIsStable: false);
+        _pixels.LetGo(last);
+    }
+
+    // The screen's pixels, at the bottom of the frame, or the movie that covers it.
     private void LowerScreenSurface(List<FrameItem> items)
     {
+        if (_movies.TryResolveScreen(out MovieSurfaceFrame? movie) && movie != null)
+        {
+            RgbaImage picture = movie.Image;
+            NoteResolved(picture);
+            items.Add(new FrameItem(FrameItemKind.Texture, picture, movie.AssetId, true, WorkSurface, -1, 0, 0,
+                                    picture.Width, picture.Height,
+                                    new Affine2D(_screenWidth / (double)picture.Width, 0, 0,
+                                                 _screenHeight / (double)picture.Height, 0, 0), 1f, 0xffffff, 0, true,
+                                    BlendKind.Alpha));
+            return;
+        }
         if (ResolveSurfaceTexture(ScreenSurface, 0) is not { } screen) return;
         items.Add(new FrameItem(FrameItemKind.Texture, screen.Image, screen.AssetId, true, ScreenSurface, -1, 0, 0,
                                 screen.Image.Width, screen.Image.Height, new Affine2D(1, 0, 0, 1, 0, 0), 1f, 0xffffff, 0,

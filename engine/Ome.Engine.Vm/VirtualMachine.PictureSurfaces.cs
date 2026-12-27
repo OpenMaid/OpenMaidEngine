@@ -8,7 +8,8 @@ namespace Ome.Engine.Vm;
 // 0x35 of AGE 0.87D and 3.37C; docs/engine-re.md, "ARCGameEngine 0.87D" and "AGE 3.37C"). The surfaces and what is drawn
 // in them are the graphics native's (Natives/Graphics.PictureSurfaces.cs). Native's workers refuse with a line in the
 // trace and the script goes on, so each refusal is a warning here. On a build without the rule the opcodes that are
-// theirs alone stop the run, as one the port does not implement does: no SYS4 game's scripts run them.
+// theirs alone stop the run, as one the port does not implement does: no SYS4 game's scripts run them. Ops 0x17 and 0x37,
+// which 幻燐の姫将軍2 is the first game to use, are AGE 3.09H's.
 public sealed partial class VirtualMachine
 {
     private StepResult PictureOp(Instruction ins, int pc, Func<int[], string?> draw)
@@ -118,6 +119,17 @@ public sealed partial class VirtualMachine
 
     // The blends' levels are sixteenths in the operands.
     private static int BlendLevel(int sixteenths) => unchecked(sixteenths * 16);
+
+    // 0x17 (surface)(mirror), 1 for left to right and anything else for top to bottom: the surface itself. Native's worker
+    // is called past the methods that mark a surface as drawn into.
+    private StepResult OpMirrorPictureSurface(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.MirrorPictureSurface(
+            a[0], a[1] == 1 ? PictureMirror.LeftToRight : PictureMirror.TopToBottom));
+
+    // 0x37: op 0x35's operands with (shift) last: a copy blurred along its rows. It marks nothing either.
+    private StepResult OpBlurPictureRect(Instruction ins, int pc)
+        => PictureOp(ins, pc, a => _graphics.BlurPictureRect(
+            new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true), a[10]));
 
     // 0x1e (source)(destination)(x)(y)(w)(h)(level)(colour)
     private StepResult OpBlendColorRect(Instruction ins, int pc)

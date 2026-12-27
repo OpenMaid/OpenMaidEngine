@@ -476,6 +476,18 @@ It indexes the layout table itself, so 0 is layout object 0, and an empty slot i
 
 It indexes the layout table itself, so 0 is layout object 0, and an empty slot is left alone. The timed reveal and op 0x82 copy each cell from the layout's own surface (layout + 20) there, at the layout's origin. A script writes a page into surface 2 or 14 that way, to blend it in whole. It outlasts a loaded save. A SYS4 build shows its text with objects, and the port stops there with a compatibility failure.
 
+### 0x1c5 `read-text-history-message` (u00425800, argc 4)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (out text)(layout)(record)(limit) - the text of the message that starts at a history record, cut to so many full-width characters.
+- **operand access:** `1` write-string · `2` read · `3` read · `4` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2; revisions=SYS3309; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c5`; scope=op_0x1c5_handler@0x415df0 and 0x43dfc0; the one site is SAVE@0x11dc, which names a save by the message on the screen. The worker appends each record's string and stops when the record after it has flag 1.
+
+The records' texts from the record on, up to where the next message starts. One longer than 2 x limit bytes keeps 2 x limit - 6 of them and ends in three full-width dots. An index that is no record gives the empty string. The layout is not read. Op 0x83 gives the record. SYS4 builds were not read for it, and the port stops there with a compatibility failure (docs/engine-re.md, Text in 3.09H).
+
 ### 0x1ce `set-adv-wait-indicator-enabled` (u0041B9F0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -3199,6 +3211,18 @@ It holds until the surface's next create or load, which set it to the whole surf
 
 The slot keeps it over a create, a load and a release. A blend (ops 0x1e, 0x1f, 0x34) goes on looking for pure green, the colour every slot starts with. On a build whose screen is not a surface the port stops at it with a compatibility failure.
 
+### 0x17 `mirror-picture-surface` (u00418560, argc 2)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (surface)(mirror) - turns a surface over in place: left to right for 1, top to bottom for anything else.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2; revisions=SYS3309; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x17`; scope=op_0x17_handler@0x40ef90 and its worker 0x429670; five sites in BTL, BTL2 and DRAWLVUP. The worker copies the surface into slot 0x20 and blits it back with DDBLTFX_MIRRORLEFTRIGHT or DDBLTFX_MIRRORUPDOWN, then turns the alpha plane over byte by byte.
+
+The whole surface, and a picture's own alpha with it. Native keeps the copy in surface 0x20 meanwhile and releases it (0x429670). A slot past the surfaces, or an empty one, leaves a trace and does nothing. It does not mark the surface as drawn into, so a save does not know of it. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.09H).
+
 ### 0x1e `blend-color-rect` (u004185B0, argc 8)
 - **observed by:** bg2 (SYS3288), maidinbunny (SYS3087), pg2 (SYS3309)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3087`, `SYS3288`, `SYS3309`
@@ -3448,6 +3472,18 @@ The destination's record reads created first, whatever follows. A missing surfac
 
 The handler sets run-state 8, arms the interval timer with operand 3 and begins legacy screen transition mode 9 with the parameter 0xa0, then polls the triggered actions and clears them. Begin copies the two surfaces to 0x24 and 0x25 through gfx_copy_surface_rect, which tests neither slot, creates scratch 0x20 blank and sets its counter to 1. Each tick adds the missed periods to its counter and caps it at 0xa0; below 0x50 it fills 0x20 from 0x24 with MosaicTexture at a dot of the counter, else from 0x25 at a dot of 0xa0 - counter + 1; it then adds 1, renders the frame, draws 0x20 over it and presents. The transition is over when the counter reaches 0xa0, where the tick creates 0x24 and 0x25 again at the screen's size: the 159th tick, since the counter starts at 1 (native 4.38D ran 159 ticks, 2026-12-13; docs/engine-re.md, 'The mosaic transition'). MosaicTexture gives every pixel the top-left pixel of its dot x dot block, the blocks counted from the rectangle's corner, and refuses a dot of 0 with the trace 「関数：MosaicTexture エラー：モザイクサイズの指定が不正ですsize = 0」, which this op never passes: the first period's dot is 1, the source as it is. Action 4 forces the counter to its cap, which shows the target at a dot of 1. With fast-forward set at dispatch the handler finishes on the target at once (screen_transition_finalize: a negative slot fills 0x20 with black). The records of 0x24 and 0x25 are created from the engine's start (engine_initialize_graphics_from_settings), so a save shows no change in them. 創刻のアテリアル has 8 sites in 6 scripts; the first site of each script passes (1, 2, 3 ms) or (1, 2, 20 ms). Neither Himegari nor Kamidori calls it.
 
+### 0x37 `blur-picture-rect` (u00419C90, argc 11)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (source)(destination)(srcX)(srcY)(w)(h)(dstX)(dstY)(dstW)(dstH)(shift) - copies a rectangle blurred along its rows; each pixel is the mean of 2^shift samples.
+- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2; revisions=SYS3309; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x37`; scope=op_0x37_handler@0x4110e0, 0x437f10 and the 32-bit MMX worker 0x438da0; the one site is BTL@0x178, with a shift of 4 over the whole screen. The worker adds the samples as 16-bit channels, shifts the sums, and keeps the remainders in a register it never clears.
+
+With n = 2^shift, the samples lie at -n, -n+2 and so on to 0 and at 4, 6 and so on to n. One before the rectangle takes the row's first pixel, one behind the surface's row its last. What the division drops is carried into the next pixel, through the whole rectangle. The walk goes over the destination's extent. An empty slot, the same surface twice, a shift of 0 and a rectangle that crosses an edge leave a trace. A shift of 1 never ends in native and draws nothing in the port. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.09H).
+
 ### 0x80 `set-default-gfx-object-slot` (u0041AF00, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), bg2 (SYS3288), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3288`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -3554,6 +3590,18 @@ Status is 0 on success, 1 when the file cannot be created/opened, and 2 when sur
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1af`; scope=Himegari SYS4422. Ghidra /v2: op_0x1af_load_numbered_save_thumbnail@0x428240 opens SAVE%2.2d.STH and passes it plus operand 3's surface slot to the active renderer decoder. Corpus: one call in SAVE.BIN.
 
 Status is 0 on success, 1 when the file cannot be opened, and 2 when image decoding fails. The thumbnail format is owned by the renderer codec and is not embedded in the numbered `.DAT` payload. Port status (2026-07-24): implemented with 24-bit BMP decode and host surface replacement.
+
+### 0x1c0 `play-modal-movie-on-screen` (u0041DB70, argc 1)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (resource) - plays a movie over the whole screen; the script goes on when it is over or a click ends it.
+- **operand access:** `1` read
+- **control (port handler):** waits may; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2; revisions=SYS3309; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c0`; scope=op_0x1c0_handler@0x419930 and engine_main_tick@0x40ae70; the one site is SC000@0xaefc, the opening movie. The handler makes the DirectShow stream object at ctx+0x2cd20, opens the file by its catalog name, sets the volume from sound:Music and starts it; the tick updates the sample, blits surface 2 to surface 0 and tests the trigger mask for 0x10.
+
+Native draws the movie into surface 2, and its tick copies that to the screen, stretched, while run-state bit 0x2000 is on. The sound follows the music's volume. A held action 4 ends the movie, which no flag forbids. The last picture stays on the screen and in surface 2. SYS4 builds play their movies with ops 0x20f and 0x236, and the port stops at this one there with a compatibility failure (docs/engine-re.md, Auto, input and sound in 3.09H).
 
 ### 0x1f6 `clear-retained-gfx-objects` (clear-retained-gfx-objects, argc 0)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -6074,15 +6122,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x10`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x17 `u00418560` (u00418560, argc 2)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x17`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x2c `u00419010` (u00419010, argc 5)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -6114,15 +6153,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x31`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x37 `u00419C90` (u00419C90, argc 11)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read · `4` read · `5` read · `6` read · `7` read · `8` read · `9` read · `10` read · `11` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x37`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x38 `u00419DA0` (u00419DA0, argc 12)
 - **observed by:** none in recorded corpora
@@ -6251,24 +6281,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x190`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1c0 `u0041DB70` (u0041DB70, argc 1)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c0`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1c5 `u00425800` (u00425800, argc 4)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write-string · `2` read · `3` read · `4` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c5`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x1c6 `u0041DD80` (u0041DD80, argc 2)
 - **observed by:** none in recorded corpora

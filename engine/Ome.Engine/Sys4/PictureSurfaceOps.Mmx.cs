@@ -211,4 +211,52 @@ public static partial class PictureSurfaceOps
             for (int column = 0; column < to.Length; column++) to[column] = from[column - column % dot];
         }
     }
+
+    /// <summary>
+    /// Op 0x37 (3.09H's 0x438da0): the rectangle blurred along its rows. With n = 2^<paramref name="shift"/>, a pixel is
+    /// the mean of the n samples at -n, -n + 2 and so on to 0 and at 4, 6 and so on to n; native steps over the one at 2.
+    /// A sample before the rectangle is the row's first pixel, and one more than a surface's width behind that pixel is the
+    /// last one within it, so near the right edge the next row's pixels come in. What the division drops is carried into
+    /// the pixels that follow, through the whole rectangle. The two images differ.
+    /// </summary>
+    public static void BlurAcross(RgbaImage source, RgbaImage destination, int sourceX, int sourceY, int x, int y,
+                                  int width, int height, int shift)
+    {
+        int count = 1 << shift, rest = count - 1;
+        ReadOnlySpan<byte> from = source.Pixels;
+        int last = from.Length / 4 - 1, corner = sourceY * source.Width + sourceX;
+        int carriedRed = 0, carriedGreen = 0, carriedBlue = 0;
+        for (int row = 0; row < height; row++)
+        {
+            int first = corner + row * source.Width;
+            // Native moves this end by the destination's width from row to row.
+            int end = Math.Min(corner + source.Width - 1 + row * destination.Width, last);
+            Span<byte> to = destination.Pixels.AsSpan(((y + row) * destination.Width + x) * 4, width * 4);
+            for (int column = 0; column < width; column++)
+            {
+                int red = 0, green = 0, blue = 0;
+                for (int offset = -count; offset <= count; offset += 2)
+                {
+                    if (offset == 2) continue;
+                    int at = first + column + offset;
+                    at = 4 * (at < first ? first : Math.Min(at, end));
+                    red += from[at];
+                    green += from[at + 1];
+                    blue += from[at + 2];
+                }
+                to[column * 4] = Mean(red, ref carriedRed);
+                to[column * 4 + 1] = Mean(green, ref carriedGreen);
+                to[column * 4 + 2] = Mean(blue, ref carriedBlue);
+                to[column * 4 + 3] = 255;
+            }
+        }
+
+        byte Mean(int sum, ref int carried)
+        {
+            carried += sum & rest;
+            int mean = (sum >> shift) + (carried >> shift);
+            carried &= rest;
+            return (byte)Math.Min(mean, 255);
+        }
+    }
 }

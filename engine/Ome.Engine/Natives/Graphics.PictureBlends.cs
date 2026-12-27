@@ -212,6 +212,22 @@ public sealed partial class Graphics
             walksDestination: true);
     }
 
+    /// <summary>Op 0x37 (3.09H's 0x437f10): a copy blurred along its rows, over the destination's extent, whose pixels are
+    /// means of 2^<paramref name="shift"/> (<see cref="PictureSurfaceOps.BlurAcross"/>). Native refuses a shift of 0 alone.
+    /// With one of 1 it never ends, and past 8 its sums do not fit: both draw nothing here.</summary>
+    public string? BlurPictureRect(PictureCopy copy, int shift)
+    {
+        if (shift is < 2 or > 8 && HoldsPictureSurface(copy.Source) && HoldsPictureSurface(copy.Destination)
+            && copy.Source != copy.Destination)
+            return shift == 0
+                ? "関数：GrtoMG エラー：dotの指定が不正ですdot = 0"
+                : $"関数：GrtoMG dot = {shift}, which AGE does not test: with 1 it never ends, and the port draws nothing";
+        return ReworkPictureRect("GrtoMG", copy, (from, to) =>
+            PictureSurfaceOps.BlurAcross(from, to, copy.SourceX, copy.SourceY, copy.DestinationX, copy.DestinationY,
+                                         copy.DestinationWidth, copy.DestinationHeight, shift),
+            walksDestination: true);
+    }
+
     private string? ReworkPictureRect(string worker, PictureCopy copy, Action<RgbaImage, RgbaImage> write,
                                       bool walksDestination = false)
     {

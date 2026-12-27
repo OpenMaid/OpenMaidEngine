@@ -9774,24 +9774,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00418560"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "mirror-picture-surface"
+category = "draw"
+summary = "(surface)(mirror) - turns a surface over in place: left to right for 1, top to bottom for anything else."
+details = "The whole surface, and a picture's own alpha with it. Native keeps the copy in surface 0x20 meanwhile and releases it (0x429670). A slot past the surfaces, or an empty one, leaves a trace and does nothing. It does not mark the surface as drawn into, so a save does not know of it. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.09H)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus", scope = "op_0x17_handler@0x40ef90 and its worker 0x429670; five sites in BTL, BTL2 and DRAWLVUP", profile_ids = ["pg2"], engine_revisions = ["SYS3309"], confidence = "high", text = "The worker copies the surface into slot 0x20 and blits it back with DDBLTFX_MIRRORLEFTRIGHT or DDBLTFX_MIRRORUPDOWN, then turns the alpha plane over byte by byte." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "surface slot"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "1 for left to right, anything else for top to bottom"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -10873,78 +10878,83 @@ argc = 11
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419C90"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "blur-picture-rect"
+category = "draw"
+summary = "(source)(destination)(srcX)(srcY)(w)(h)(dstX)(dstY)(dstW)(dstH)(shift) - copies a rectangle blurred along its rows; each pixel is the mean of 2^shift samples."
+details = "With n = 2^shift, the samples lie at -n, -n+2 and so on to 0 and at 4, 6 and so on to n. One before the rectangle takes the row's first pixel, one behind the surface's row its last. What the division drops is carried into the next pixel, through the whole rectangle. The walk goes over the destination's extent. An empty slot, the same surface twice, a shift of 0 and a rectangle that crosses an edge leave a trace. A shift of 1 never ends in native and draws nothing in the port. SYS4 builds draw objects, and the port stops there with a compatibility failure (docs/engine-re.md, Drawing in 3.09H)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus", scope = "op_0x37_handler@0x4110e0, 0x437f10 and the 32-bit MMX worker 0x438da0; the one site is BTL@0x178, with a shift of 4 over the whole screen", profile_ids = ["pg2"], engine_revisions = ["SYS3309"], confidence = "high", text = "The worker adds the samples as 16-bit channels, shifts the sums, and keeps the remainders in a register it never clears." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "source surface"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "destination surface"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "source x"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "source y"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "source width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "source height"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 7
-role = ""
+role = "destination x"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 8
-role = ""
+role = "destination y"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 9
-role = ""
+role = "destination width"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 10
-role = ""
+role = "destination height"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 11
-role = ""
+role = "binary logarithm of the number of samples"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -13232,18 +13242,23 @@ argc = 1
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041DB70"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "play-modal-movie-on-screen"
+category = "draw"
+summary = "(resource) - plays a movie over the whole screen; the script goes on when it is over or a click ends it."
+details = "Native draws the movie into surface 2, and its tick copies that to the screen, stretched, while run-state bit 0x2000 is on. The sound follows the music's volume. A held action 4 ends the movie, which no flag forbids. The last picture stays on the screen and in surface 2. SYS4 builds play their movies with ops 0x20f and 0x236, and the port stops at this one there with a compatibility failure (docs/engine-re.md, Auto, input and sound in 3.09H)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus", scope = "op_0x1c0_handler@0x419930 and engine_main_tick@0x40ae70; the one site is SC000@0xaefc, the opening movie", profile_ids = ["pg2"], engine_revisions = ["SYS3309"], confidence = "high", text = "The handler makes the DirectShow stream object at ctx+0x2cd20, opens the file by its catalog name, sets the volume from sound:Music and starts it; the tick updates the sample, blits surface 2 to surface 0 and tests the trigger mask for 0x10." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "universal packed resource id of the movie"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -13347,36 +13362,41 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00425800"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "read-text-history-message"
+category = "adv"
+summary = "(out text)(layout)(record)(limit) - the text of the message that starts at a history record, cut to so many full-width characters."
+details = "The records' texts from the record on, up to where the next message starts. One longer than 2 x limit bytes keeps 2 x limit - 6 of them and ends in three full-width dots. An index that is no record gives the empty string. The layout is not read. Op 0x83 gives the record. SYS4 builds were not read for it, and the port stops there with a compatibility failure (docs/engine-re.md, Text in 3.09H)."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H and decoded script corpus", scope = "op_0x1c5_handler@0x415df0 and 0x43dfc0; the one site is SAVE@0x11dc, which names a save by the message on the screen", profile_ids = ["pg2"], engine_revisions = ["SYS3309"], confidence = "high", text = "The worker appends each record's string and stops when the record after it has flag 1." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "receives the text"
 observed_types = ["l-str"]
 access = ["write-string"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "layout slot, unused"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "history record index"
 observed_types = ["l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "the longest text, in full-width characters"
 observed_types = ["imm"]
 access = ["read"]
 

@@ -5176,7 +5176,11 @@ and `Text/GlyphBackdrop.cs`.
 - **The glyph cache** knows a glyph by the font's height and the character, not by its face ("Where the port differs from AGE 3.09H
   on purpose").
 - **Op `0x1c5`** (text, *a*, *b*, limit; `0x415df0`) gives the text of a message: the records from *b* on, up to where the next message
-  starts (`0x43dfc0`), cut to limit × 2 bytes. A longer one loses six bytes more for the `…` behind it. SAVE names a save by it.
+  starts (`0x43dfc0`), cut to limit × 2 bytes. A longer one loses six bytes more for the `．．．` behind it. SAVE names a save by it.
+
+**Checked** on screen (2026-12-26). With `tools/drive/scenarios/pg2-opening.steps` the title, CONFIG's page and the first
+pages of `SC000` are native's to the pixel in the port, and with `pg2-text-view.steps` the seven screens of the text view
+are too. In the others only the wait indicator differs, which turns by the clock.
 
 ### Auto, input and sound in 3.09H
 
@@ -5223,7 +5227,8 @@ rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.09H refuses as the
 | A sequence that falls behind (op `0xcf`) | Runs one step more than the whole intervals that have passed as soon as one is passed by a millisecond, and starts counting again (read) | Runs one step for each whole interval and keeps the rest for the next | The port asks once a frame, where the original asks many times in an interval. Its rule would move the maps at up to twice their pace there. 0.87D's row is the same |
 | A joystick held up or down | Raises action 0 or 2 again at every poll (`0x444ab0`, read) | Raises it once each time the stick goes that way, as 3.37C does | Holding the stick would run through a menu faster than anyone can follow |
 | Two faces of one size | The cache of drawn glyphs does not tell faces apart, so a character drawn before in one face comes back in it when the script has set the other (`0x4402e0`, read) | Draws each character in the face that was set | It depends on what was drawn before, and it is an oversight |
-| Op `0x37` with a shift of 1 | Its loop never ends, and the game hangs (read) | Draws nothing and warns | No script passes it, and a hang helps nobody |
+| Op `0x37` with a shift of 1, or above 8 | With 1 its loop never ends, and the game hangs. Above 8 the sum of a channel's samples does not fit its 16 bits, and the picture comes out wrong (read) | Draws nothing and warns | No script passes either, and a hang helps nobody |
+| A movie that op `0x1c0` cannot open | Says so in a box ("ムービーを再生できません．コーデックがインストールされていない可能性があります．", `0x419930`), whose はい goes on after the op and whose いいえ ends the game (read) | Logs a line and goes on after the op, as はい does | The port brings its own decoder, so what is left is a missing file, and the story can go on without its movie. The port's other movie ops do the same |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -13075,6 +13080,15 @@ the frame record of 4.15D with `cur_ctx_index` at `ctx+0x2d2a0`, `input_set_poll
 - The game's disc is not needed. `0x406700` looks for the drive that holds `CDLABEL`'s disc only for archives that are
   not beside the program (it empties `set:CheckVolume` when `0x4384c0` finds them all there), and the install has all
   four.
+
+**幻燐の姫将軍2 (SYS3309, AGE 3.09H, 2026-12-26).** `tools/drive/pg2.toml` names its own values, each found from 戦女神2's by its
+code (`/pg2/3.09H`; the file's comments give each instruction). A driven native run confirmed them the same day
+(`tools/drive/scenarios/pg2-opening.steps`):
+- The boot, the saves and the settings lie as 戦女神2's do, and the disc is not needed either.
+- Game Start goes to GAMESTART, whose left picture is the novel and whose right one is the game. The game starts with
+  CONFIG's page over `SC000`. Both scripts poll the button themselves: the pointer has to be on the choice first, and the
+  button held for a moment. `SC000`'s first page then waits at `0x2ae1`, and the next at `0x2b2f`, `0x2b7d` and `0x2bcb`.
+- The registration box above does appear on a scratch copy, a minute or more after the start (`0x40ae70`). `pg2.toml` answers it.
 
 The driver uses those values in place of `engine-ctx.toml` ([tools-reference.md](tools-reference.md), "Game driver").
 

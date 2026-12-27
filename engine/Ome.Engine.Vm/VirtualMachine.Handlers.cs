@@ -310,6 +310,7 @@ public sealed partial class VirtualMachine
             ["fill-int-array"] = static (vm, ins, pc) => vm.OpFillIntArray(ins, pc),
             // VirtualMachine.Movie.cs
             ["play-modal-movie-to-surface"] = static (vm, ins, pc) => vm.OpPlayModalMovieToSurface(ins, pc),
+            ["play-modal-movie-on-screen"] = static (vm, ins, pc) => vm.OpPlayModalMovieOnScreen(ins, pc),
             ["play-movie-to-surface"] = static (vm, ins, pc) => vm.OpPlayMovieToSurface(ins, pc),
             ["query-movie-surface-active"] = static (vm, ins, pc) => vm.OpQueryMovieSurfaceActive(ins, pc),
             ["query-surface-stop-time-ms"] = static (vm, ins, pc) => vm.OpQuerySurfaceStopTimeMs(ins, pc),
@@ -348,6 +349,8 @@ public sealed partial class VirtualMachine
             ["release-scene-surfaces"] = static (vm, ins, pc) => vm.OpReleaseSceneSurfaces(ins, pc),
             ["set-surface-clip"] = static (vm, ins, pc) => vm.OpSetSurfaceClip(ins, pc),
             ["set-surface-color-key"] = static (vm, ins, pc) => vm.OpSetSurfaceColorKey(ins, pc),
+            ["mirror-picture-surface"] = static (vm, ins, pc) => vm.OpMirrorPictureSurface(ins, pc),
+            ["blur-picture-rect"] = static (vm, ins, pc) => vm.OpBlurPictureRect(ins, pc),
             ["blend-color-rect"] = static (vm, ins, pc) => vm.OpBlendColorRect(ins, pc),
             ["blend-surfaces-by-mask"] = static (vm, ins, pc) => vm.OpBlendByMask(ins, pc),
             ["blend-two-surfaces"] = static (vm, ins, pc) => vm.OpBlendTwoSurfaces(ins, pc),
@@ -483,6 +486,7 @@ public sealed partial class VirtualMachine
             ["set-display-background-picture"] = static (vm, ins, pc) => vm.OpSetDisplayBackgroundPicture(ins, pc),
             // VirtualMachine.TextHistory.cs
             ["redraw-retained-text-group"] = static (vm, ins, pc) => vm.OpRedrawRetainedTextGroup(ins, pc),
+            ["read-text-history-message"] = static (vm, ins, pc) => vm.OpReadTextHistoryMessage(ins, pc),
             ["query-current-text-redraw"] = static (vm, ins, pc) => vm.OpQueryCurrentTextRedraw(ins, pc),
             ["step-text-view"] = static (vm, ins, pc) => vm.OpStepTextView(ins, pc),
             ["set-text-background-surface"] = static (vm, ins, pc) => vm.OpSetTextBackgroundSurface(ins, pc),

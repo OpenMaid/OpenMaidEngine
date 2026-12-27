@@ -1,0 +1,47 @@
+# 幻燐の姫将軍2's text view on the opening's eighth page: the Left and Right keys, then the window's two arrows, page
+# back and forward through the messages shown before, which come up in grey (docs/engine-re.md, "Text in 3.09H").
+# It goes on from tools/drive/scenarios/pg2-opening.steps, in the same session.
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native|port run tools/drive/scenarios/pg2-text-view.steps
+
+expect top=SC000@0x2ed2                    # page 8
+key left                                   # page 7 in grey
+wait 0.7
+shot pg2-view-key-back1
+key left
+wait 0.7
+shot pg2-view-key-back2
+key right
+wait 0.7
+shot pg2-view-key-forward1
+key right                                  # the newest message: the view is over
+wait 0.7
+shot pg2-view-key-forward2
+expect top=SC000@0x2ed2
+key right                                  # nothing newer
+wait 0.7
+shot pg2-view-key-forward3
+key left
+wait 0.7
+click adv.next                             # a click ends the view and does not advance
+wait 0.7
+shot pg2-view-click
+expect top=SC000@0x2ed2
+move text.older                            # the arrow lights up
+wait 0.7
+shot pg2-view-arrow-hover
+click text.older
+wait 0.9
+shot pg2-view-arrow-back1
+click text.older
+wait 0.9
+shot pg2-view-arrow-back2
+click text.newer
+wait 0.9
+shot pg2-view-arrow-forward1
+click adv.next
+wait 0.9
+shot pg2-view-arrow-click
+expect top=SC000@0x2ed2
+advance 1
+expect top=SC000@0x2f20                    # page 9
+shot pg2-view-page9

@@ -717,6 +717,11 @@ public sealed class AdvTextHistory
                        .Where(record => record.Flags.HasFlag(AdvTextHistoryRecordFlags.VoicePair))
                        .Select(record => (record.Value, (int)record.AuxValue))];
 
+    /// <summary>The text of the records from <paramref name="firstRecordIndex"/> on, up to where the next message starts
+    /// (op 0x1c5; 3.09H's 0x43dfc0); empty for an index that is none.</summary>
+    public string MessageText(int firstRecordIndex)
+        => string.Concat(EnumerateGroup(firstRecordIndex).Select(record => record.Text));
+
     private void AppendLineBreak(int slot, AdvTextStyle style)
     {
         if (RecordsLineBreaks)

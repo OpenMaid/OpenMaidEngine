@@ -133,6 +133,16 @@ public static class Cp932Text
         return encoding.GetString(bytes, start, length);
     }
 
+    /// <summary>AGE 3.09H's op 0x1c5: a string of more than <paramref name="limit"/> full-width characters' bytes loses
+    /// what is past the limit less three, and three full-width dots end it. A cut inside a double-byte character leaves its
+    /// first byte, which takes the first dot's first byte in, as native's does.</summary>
+    public static string CutWithDots(string value, int limit, Encoding encoding)
+    {
+        byte[] bytes = EncodeCString(value, encoding);
+        if (bytes.Length <= limit * 2L) return value;
+        return encoding.GetString([.. bytes.AsSpan(0, Math.Max(0, limit * 2 - 6)), .. encoding.GetBytes("．．．")]);
+    }
+
     public static FullwidthTextValidationError ValidateFullwidthName(
         string value, Encoding encoding, int byteLimit = NativeNameByteLimit)
     {

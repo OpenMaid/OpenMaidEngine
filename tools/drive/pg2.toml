@@ -14,6 +14,10 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "title.room" = [400, 414]        # Eushully-chan Room
 "title.option" = [400, 468]      # Option
 "title.quit" = [400, 522]        # Quit
+"start.game" = [600, 300]        # GAMESTART's right picture: the game (the left one is the novel)
+"config.done" = [716, 352]       # CONFIG, as a new game calls it: the settings are taken and the story starts
+"text.older" = [759, 572]        # the window's page arrows: the message before, and the one after
+"text.newer" = [779, 572]
 
 [sandbox]
 settings_file = "SYS3REG.INI"
@@ -55,3 +59,9 @@ op60_rand_return = 0x41174b
 
 [native.build."3.09H"]
 sha256 = "27b65e54a510bb559f4e40e193b9b73166e979ffed4dd650eefac46bebdf5304"   # as installed
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
+# engine_main_tick (0x40ae70) shows it every 60 to 180 seconds, seen on the scratch copy on 2026-12-26.

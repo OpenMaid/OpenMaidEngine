@@ -733,10 +733,14 @@ public class NaturalBootIntegrationTests
         }
     }
 
-    /// <summary>戦女神2's player: a title that polls the mouse between sleeps, and the first text wait ends the run.</summary>
-    private sealed class IkusaMegami2NewGame : RecordingWaits, ITraceSink
+    /// <summary>The player of a SYS3 game whose title and choices poll the mouse between sleeps: it presses each of
+    /// <paramref name="choices"/> in the script that asks, and ends the run at a text wait.</summary>
+    /// <param name="choices">For a script by its name, the point it presses.</param>
+    private sealed class System3NewGame(params (string Script, int X, int Y)[] choices) : RecordingWaits, ITraceSink
     {
-        private long _now, _titleSince = -1;
+        private readonly Stack<string> _running = [];
+        private long _now, _since;
+        private int _asking = -1;
         public VirtualMachine Vm = null!;
         /// <summary>The text wait the run ends at: 1 is the first.</summary>
         public int LastPage = 1;
@@ -747,18 +751,26 @@ public class NaturalBootIntegrationTests
 
         public void Emit(in TraceEvent e)
         {
-            if (e.Kind == TraceEventKind.FrameEnter && e.Name != null) Entered.Add(e.Name);
+            if (e.Kind == TraceEventKind.FrameEnter)
+            {
+                _running.Push(e.Name ?? "");
+                if (e.Name != null) Entered.Add(e.Name);
+            }
+            else if (e.Kind == TraceEventKind.FrameExit) _running.TryPop(out _);
         }
 
         public override void Sleep(long duration)
         {
             base.Sleep(duration);
             _now += Math.Max(1, duration);
-            if (Entered.LastOrDefault() != "TITLE.BIN") return;
-            if (_titleSince < 0) _titleSince = _now;
-            // Its callback runs every 100 ms, finds the entry under a pointer that moved, and starts on the release.
-            long here = _now - _titleSince;
-            Vm.UpdatePointer(400, here < 300 ? 200 : 307);
+            // The innermost of them: one can call the next, and a script that asks draws through others that it calls.
+            string? script = _running.FirstOrDefault(name => choices.Any(choice => choice.Script == name));
+            int asked = Array.FindIndex(choices, choice => choice.Script == script);
+            if (asked != _asking) (_asking, _since) = (asked, _now);
+            if (asked < 0) return;
+            // Its callback runs every 100 ms, finds the choice under a pointer that moved, and takes it on the release.
+            long here = _now - _since;
+            Vm.UpdatePointer(choices[asked].X, here < 300 ? 200 : choices[asked].Y);
             Vm.UpdateMouseButtonState(0x1, here is >= 600 and < 900);
         }
 
@@ -768,15 +780,21 @@ public class NaturalBootIntegrationTests
         }
     }
 
-    /// <summary>Boots 戦女神2, starts a new game and runs to that text wait. <paramref name="layer"/> is a folder of files
-    /// a link made: loose scripts, which win over the install's, and append catalogs.</summary>
-    private static (IkusaMegami2NewGame Player, Graphics Graphics, AudioRig Rig) RunIkusaMegami2NewGame(
+    /// <summary>Boots 戦女神2, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>).</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunIkusaMegami2NewGame(
         int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("bg2", new System3NewGame(("TITLE.BIN", 400, 307)) { LastPage = lastPage }, layer);
+
+    /// <summary>Boots a SYS3 game that keeps its music in files, and runs it until its player ends the run.
+    /// <paramref name="layer"/> is a folder of files a link made: loose scripts, which win over the install's, and append
+    /// catalogs.</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunSystem3NewGame(
+        string game, System3NewGame player, string? layer = null)
     {
-        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("bg2");
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
         string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
-        Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
-        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("bg2")!;
+        Assert.True(File.Exists(catalogFile), $"{game} install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(game)!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
         string[] layers = layer == null ? [] : [layer];
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs, layers);
@@ -786,9 +804,8 @@ public class NaturalBootIntegrationTests
         var graphics = new Graphics(new ResourceMap(catalog, store), new FrameClock(), catalog.LogicalCanvas,
                                     pictures: build.Rules.Gfx.Pictures);
         var rig = new AudioRig(rules: build.Rules.Audio, assets: new ResourceAudioAssets(new ResourceMap(catalog, store)));
-        var player = new IkusaMegami2NewGame { LastPage = lastPage };
         var vm = new VirtualMachine(scripts.RequireByName(profile.NaturalBootScript), table, player,
-                                    new VmOptions(MaxSteps: 20_000_000), scripts, player, build: build,
+                                    new VmOptions(MaxSteps: 40_000_000), scripts, player, build: build,
                                     skipAndAuto: rig.Skip, audio: rig.Audio, tick: rig.Tick, graphics: graphics);
         player.Vm = vm;
         Exception? end = Record.Exception(() => vm.Run());
@@ -888,6 +905,28 @@ public class NaturalBootIntegrationTests
         Assert.Equal([123, 12, 18, 255], graphics.PixelAt(0, 600, 200));
         Assert.Equal([52, 58, 17, 255], graphics.PixelAt(0, 40, 480));
         Assert.Equal(["play 11 BGM021.OGG once 0.0dB", "play 11 BGM007.OGG loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
+    /// <summary>幻燐の姫将軍2's own boot and new game: GAMESTART asks for the game or its novel, CONFIG for the settings it is
+    /// played with, and SC000 shows its first page.</summary>
+    [Fact]
+    [Trait("Profile", "pg2")]
+    public void GenrinNoKishougun2System3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunSystem3NewGame("pg2", new System3NewGame(
+            ("TITLE.BIN", 400, 307), ("GAMESTART.BIN", 600, 300), ("CONFIG.BIN", 716, 352)));
+        Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "ITINIT.BIN", "CHINIT2.BIN", "EPINIT.BIN", "AMINIT.BIN", "LNINIT.BIN",
+                      "SHRINIT.BIN", "SPINIT.BIN", "CNINIT.BIN", "NINIT.BIN", "LOGO.BIN", "INIT.BIN", "CHINIT.BIN",
+                      "TITLE.BIN", "GAMESTART.BIN", "SC000.BIN", "CONFIG.BIN", "FANIME.BIN"], player.Entered.Distinct());
+        Assert.Equal(["現在の設定でゲームを開始します。", "　　　 ～カルッシャ王国・ユーリエの街周辺～"],
+                     player.Lines.Select(line => line.Text));
+        // The scene's picture and the message window over it, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([129, 65, 79, 255], graphics.PixelAt(0, 400, 100));
+        Assert.Equal([94, 41, 71, 255], graphics.PixelAt(0, 600, 200));
+        Assert.Equal([66, 134, 122, 255], graphics.PixelAt(0, 40, 480));
+        Assert.Equal(["play 11 BGM021.OGG once 0.0dB", "play 11 BGM039.OGG loop 0.0dB"],
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 

@@ -5,8 +5,8 @@ namespace Ome.Engine.Vm;
 
 public sealed partial class VirtualMachine
 {
-    // The movie native (Ome.Engine/Natives/Movies.cs) plays every movie op but 0x20f's modal wait, which is the input
-    // and waits native's (IInputAndWaits.PlayModalMovieToSurface).
+    // The movie native (Ome.Engine/Natives/Movies.cs) plays every movie op but the modal waits of 0x20f and 0x1c0, which
+    // are the input and waits native's (IInputAndWaits.PlayModalMovieToSurface and PlayModalMovieOnScreen).
     private readonly Movies _movies;
 
     // 0x20f (packed resource)(surface)(movie flags)
@@ -24,6 +24,18 @@ public sealed partial class VirtualMachine
         long movieFlags = Read(a[2]);
         if (MovieFlagBits.IsServiceMovie(movieFlags)) OfferHeldTriggersToModalMovie();
         _waits.PlayModalMovieToSurface(resourceId, surfaceSlot, movieFlags);
+        return StepResult.Next;
+    }
+
+    // 0x1c0 (resource) of a build whose screen is a surface (3.09H's 0x419930): a movie over the whole screen at the
+    // music's volume, which a click always ends. The flags say so in the later builds' terms: the music's route, a service
+    // movie, and a last picture that stays.
+    private StepResult OpPlayModalMovieOnScreen(Instruction ins, int pc)
+    {
+        if (!_graphics.ScreenIsSurface) return UnsupportedOpcode(ins, pc);
+        const long MusicRoute = 0x20000, Service = 4, KeepsLastPicture = 2;
+        OfferHeldTriggersToModalMovie();
+        _waits.PlayModalMovieOnScreen(Read(ins.Args[0]), MusicRoute | Service | KeepsLastPicture);
         return StepResult.Next;
     }
 

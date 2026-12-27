@@ -78,8 +78,10 @@ public interface IInputAndWaits
     // cancels it, which only a service movie allows (MovieFlagBits.IsServiceMovie). The decoder stays asynchronous; the
     // wait keeps the front end's frames coming.
     void PlayModalMovieToSurface(long resourceId, int surfaceSlot, long movieFlags) { }
+    // Op 0x1c0 of AGE 3.09H: the same over the whole screen, whose last picture stays.
+    void PlayModalMovieOnScreen(long resourceId, long movieFlags) { }
     // The modal movie service polls native's input latch on its first tick, and a held action 4 stops a service movie:
-    // the next PlayModalMovieToSurface returns as cancelled at once (VirtualMachine.InputLatch.cs).
+    // the next modal movie returns as cancelled at once (VirtualMachine.InputLatch.cs).
     void CancelNextModalMovie() { }
 
     // ---- presentation and screen transitions ----

@@ -135,6 +135,10 @@ public interface IGraphicsMovies
     /// <summary>A movie is bound to the surface, with or without a frame yet.</summary>
     bool IsBound(int surfaceSlot);
 
+    /// <summary>The frame of the movie that covers the whole screen (<see cref="Movies.StartOnScreen"/>); false when none
+    /// does, or before its first.</summary>
+    bool TryResolveScreen(out MovieSurfaceFrame? frame);
+
     /// <summary>The frame of a playing movie of this resource.</summary>
     bool TryResolveResource(long resourceId, out MovieSurfaceFrame? frame);
 
@@ -180,6 +184,12 @@ internal sealed class NoGraphicsMovies : IGraphicsMovies
     }
 
     public bool IsBound(int surfaceSlot) => false;
+
+    public bool TryResolveScreen(out MovieSurfaceFrame? frame)
+    {
+        frame = null;
+        return false;
+    }
 
     public bool TryResolveResource(long resourceId, out MovieSurfaceFrame? frame)
     {

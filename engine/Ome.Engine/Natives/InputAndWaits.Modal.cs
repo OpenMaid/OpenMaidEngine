@@ -6,12 +6,12 @@ using Ome.Engine.Sys4;
 namespace Ome.Engine.Natives;
 
 // The modal waits: the engine thread blocks, running nothing, while the shell native's dialog is open (native's
-// message boxes and AGERC's dialogs freeze its main loop); and op 0x20f's modal movie (run-state 0x2000), which runs the
-// tick, since native services its main loop during one.
+// message boxes and AGERC's dialogs freeze its main loop); and the modal movies of ops 0x20f and 0x1c0 (run-state 0x2000),
+// which run the tick, since native services its main loop during one.
 public sealed partial class InputAndWaits
 {
 
-    /// <summary>Op 0x20f's modal movie parks the engine thread.</summary>
+    /// <summary>A modal movie, op 0x20f's or 0x1c0's, parks the engine thread.</summary>
     public bool IsModalMovieWaiting => _scene.ModalMovieWaiting;
 
     /// <summary>A recoverable runtime discrepancy: the shell native writes it where the front end's log goes, in its
@@ -86,6 +86,15 @@ public sealed partial class InputAndWaits
     /// its end or the player cancels it, which only a service movie allows (<see cref="MovieFlagBits.IsServiceMovie"/>).
     /// The decoder stays asynchronous; the front end keeps publishing frames.</summary>
     public void PlayModalMovieToSurface(long resourceId, int surfaceSlot, long movieFlags)
+        => PlayModalMovie(resourceId, surfaceSlot, movieFlags, wholeScreen: false);
+
+    /// <summary>Op 0x1c0 of a build whose screen is a surface: <see cref="PlayModalMovieToSurface"/> over the whole screen
+    /// (<see cref="Movies.StartOnScreen"/>). No surface release follows it, so the wait ends the movie itself, and its last
+    /// picture stays.</summary>
+    public void PlayModalMovieOnScreen(long resourceId, long movieFlags)
+        => PlayModalMovie(resourceId, Graphics.WorkSurface, movieFlags, wholeScreen: true);
+
+    private void PlayModalMovie(long resourceId, int surfaceSlot, long movieFlags, bool wholeScreen)
     {
         bool skippable = MovieFlagBits.IsServiceMovie(movieFlags);
         bool cancelAtStart = _scene.ModalMovieCancelPending && skippable;
@@ -97,9 +106,12 @@ public sealed partial class InputAndWaits
         _scene.ModalMovieSkippable = skippable;
         _scene.ModalMovieWaiting = true;
         bool scriptSuspended = false;
+        long playbackId = 0;
         try
         {
-            if (!_movies.StartModal(asset, resourceId, surfaceSlot, movieFlags, out long playbackId)) return;
+            if (!(wholeScreen
+                    ? _movies.StartOnScreen(asset, resourceId, movieFlags, out playbackId)
+                    : _movies.StartModal(asset, resourceId, surfaceSlot, movieFlags, out playbackId))) return;
             _timeline?.State("modal-movie-wait", new()
             {
                 ["resource"] = resourceId, ["playback"] = playbackId,
@@ -115,7 +127,7 @@ public sealed partial class InputAndWaits
 
             // Cancellation is a completed modal presentation from the script's perspective. The
             // wrapper's following surface-release opcode performs the ordinary decoder teardown.
-            if (_scene.ModalMovieCancelled)
+            if (_scene.ModalMovieCancelled && !wholeScreen)
                 _movies.MarkCompleted(playbackId);
             _timeline?.State("running", new()
             {
@@ -125,6 +137,7 @@ public sealed partial class InputAndWaits
         }
         finally
         {
+            if (wholeScreen) _movies.EndPlayback(playbackId);
             ResumeScriptAfterPresentation(scriptSuspended);
             _scene.ModalMovieWaiting = false;
             _scene.ModalMovieCancelled = false;

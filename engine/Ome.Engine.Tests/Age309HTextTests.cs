@@ -17,7 +17,7 @@ public class Age309HTextTests
     private const int Exit = 0x2, Fill = 0x20, Create = 0xd, Show = 0x6e, EndLine = 0x6f, Define = 0x70, Reset = 0x71,
                       Wait = 0x72, Indicator = 0x73, Delay = 0x74, Size = 0x75, Colour = 0x76, EffectColour = 0x77,
                       Mode = 0x78, ResetCursor = 0x79, Redraw = 0x82, Integer = 0x8a, ShowRuby = 0x196, RubySize = 0x197,
-                      EffectOffset = 0x1a4, Background = 0x1c2, Target = 0x1c3;
+                      EffectOffset = 0x1a4, Background = 0x1c2, Target = 0x1c3, Message = 0x1c5;
     private const int Red = 0xff0000, Blue = 0x0000ff, White = 0xffffff, Grey = 0x505050, Window = 0x304050,
                       Scene = 0x607080, Other = 0x203010;
     private const int Width = 40, Height = 30;
@@ -186,6 +186,25 @@ public class Age309HTextTests
         Assert.Equal((Red, Grey), (At(played.Graphics, LayoutSurface, ruby.Right - 1, ruby.Top),
                                    At(played.Graphics, LayoutSurface, ruby.Right, ruby.Top)));
     }
+
+    // ---- the text of a message ----
+
+    [Theory]
+    [InlineData(0, 9, "あい")]          // a wrap or an op 0x6f inside the message leaves nothing in it
+    [InlineData(2, 4, "うえおか")]
+    [InlineData(2, 3, "．．．")]        // four characters in three: the dots take the place of the last three
+    [InlineData(9, 9, "")]              // no such record
+    public void AMessagesTextIsReadUpToTheNextOne(int record, int limit, string text)
+    {
+        Player played = Play(["あ", "い", "うえおか"], Text(0), Op(EndLine, Layout), Text(1), Op(Reset, Layout), Text(2),
+                             (Message, [new Operand(5, 0x10), I(Layout), I(record), I(limit)]));
+        Assert.Equal(text, played.Vm.GlobalStrings[0x10]);
+    }
+
+    [Fact]
+    public void ACutInsideACharacterLeavesItsFirstByte()
+        // 0x82 of い and 0x81 of the first dot make ａ, and that dot's 0x44 is a D.
+        => Assert.Equal("aａD．．", Cp932Text.CutWithDots("aいうえお", 4, Sys4TextEncoding.Replacing));
 
     // ---- numbers ----
 

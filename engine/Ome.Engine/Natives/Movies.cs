@@ -19,7 +19,7 @@ namespace Ome.Engine.Natives;
 /// publishes them (<see cref="PublishServiced"/>). The graphics native asks which surfaces a movie shows
 /// (<see cref="IGraphicsMovies"/>) and tells this one when a surface is released (<see cref="ISurfaceListener"/>).
 /// Op 0x20f's modal movie is a wait of the input and waits native, over <see cref="ResolveModal"/> and
-/// <see cref="StartModal"/>.</para>
+/// <see cref="StartModal"/>, and so is op 0x1c0's, over <see cref="StartOnScreen"/>.</para>
 /// </remarks>
 public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
 {
@@ -34,6 +34,9 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     private Action _wake = static () => { };
 
     private readonly MovieSurfaceRegistry _surfaces;
+
+    // Engine thread only: the playback that covers the whole screen (StartOnScreen), 0 for none.
+    private long _screenPlayback;
 
     private sealed record MaskPlayback(MovieMaskTransitionRequest Request, RgbaImage Captured);
 
@@ -173,7 +176,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     /// clear holds an effect wait until it completes (<see cref="MovieSurfaceRegistry.HoldsServiceWait"/>).</summary>
     public bool HoldsServiceWait => _surfaces.HoldsServiceWait;
 
-    /// <summary>Op 0x20f's movie, before the input and waits native's modal wait begins; null, with a log line, when the resource names
+    /// <summary>A modal movie, before the input and waits native's wait for it begins; null, with a log line, when the resource names
     /// none.</summary>
     public AssetEntry? ResolveModal(long resourceId)
     {
@@ -188,6 +191,18 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
                       initialPositionMs: 0, startDelayMs: 0, presentationDurationMs: null, mask: null,
                       out _, out playbackId);
 
+    /// <summary>Start a movie over the whole screen of a build whose screen is a surface (op 0x1c0 of AGE 3.09H, 0x419930).
+    /// Native's draws into the third surface, and its tick copies that to the screen, stretched, turn after turn; the
+    /// frames here go to the screen themselves (<see cref="IGraphicsMovies.TryResolveScreen"/>), and the last one stays in
+    /// both surfaces. Until the first the screen shows what it did. False when it cannot play; it is then over.</summary>
+    public bool StartOnScreen(AssetEntry movie, long resourceId, long movieFlags, out long playbackId)
+        => StartMovie(movie, resourceId, Graphics.WorkSurface, movieFlags, modal: true,
+                      initialPositionMs: 0, startDelayMs: 0, presentationDurationMs: null, mask: null,
+                      out _, out playbackId, wholeScreen: true);
+
+    /// <summary>End a playback now, as at its end: its last picture stays. Nothing for one that has ended.</summary>
+    public void EndPlayback(long playbackId) => Complete(playbackId);
+
     /// <summary>The modal wait was cancelled, which the script cannot tell from the movie's end; the wrapper's following
     /// surface release stops the decoder. A movie that reaches its end has already been unbound
     /// (<see cref="MovieSurfaceRegistry.End"/>), so this does nothing for it.</summary>
@@ -196,7 +211,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     private bool StartMovie(AssetEntry asset, long resourceId, int surfaceSlot, long movieFlags,
                             bool modal, long initialPositionMs, long startDelayMs,
                             long? presentationDurationMs, MaskPlayback? mask,
-                            out long? stopTimeMs, out long playbackId)
+                            out long? stopTimeMs, out long playbackId, bool wholeScreen = false)
     {
         stopTimeMs = null;
         // A playback is a surface-owned instance, not the shared resource id. BTL can schedule the same
@@ -204,11 +219,12 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         // The renderer copies samples into the slot's texture, so the created contents stay visible until the first
         // sample (MovieSurfaceRegistry.Begin). Without them the compositor would take the object for a surfaceless fill.
         RgbaImage? surfaceContents = null;
-        if (mask == null)
+        if (mask == null && !wholeScreen)
             surfaceContents = _graphics.TakeSurfacePixels(surfaceSlot);
         MovieSurfaceBinding binding = _surfaces.Begin(
             surfaceSlot, resourceId, movieFlags, out var replaced, surfaceContents);
         playbackId = binding.PlaybackId;
+        if (wholeScreen) _screenPlayback = playbackId;
         if (replaced is { } prior)
         {
             AbandonMask(prior.PlaybackId);
@@ -306,6 +322,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         if (!_surfaces.End(playbackId, out MovieSurfaceBinding binding, out RgbaImage? lastShown)) return;
         int slot = binding.SurfaceSlot;
         if (mask != null) ForgetMaskSurface(slot, playbackId);
+        else if (lastShown != null && playbackId == _screenPlayback) _graphics.KeepScreenMovie(lastShown);
         else if (lastShown != null) _graphics.PublishSurfacePixels(slot, lastShown, updateSize: false);
         bool cleared = MovieSurfaceRegistry.ClearsSurfaceAtEnd(binding.MovieFlags) && ClearSurface(slot);
         RequestStop(playbackId);
@@ -412,6 +429,14 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         => _surfaces.TryResolveSurface(surfaceSlot, out frame);
 
     bool IGraphicsMovies.IsBound(int surfaceSlot) => _surfaces.IsBound(surfaceSlot);
+
+    bool IGraphicsMovies.TryResolveScreen(out MovieSurfaceFrame? frame)
+    {
+        frame = null;
+        return _surfaces.TryGetBinding(Graphics.WorkSurface, out MovieSurfaceBinding binding)
+               && binding.PlaybackId == _screenPlayback
+               && _surfaces.TryResolveSurface(Graphics.WorkSurface, out frame);
+    }
 
     bool IGraphicsMovies.TryResolveResource(long resourceId, out MovieSurfaceFrame? frame)
         => _surfaces.TryResolveResource(resourceId, out frame);

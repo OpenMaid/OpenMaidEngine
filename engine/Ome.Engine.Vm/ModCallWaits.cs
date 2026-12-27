@@ -18,6 +18,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     [
         nameof(ShowDiagnosticMessage), nameof(ShowScriptError), nameof(EditFullwidthString), nameof(ConfirmSaveNeeds),
         nameof(Sleep), nameof(WaitForTimedCallbackDeadline), nameof(PlayModalMovieToSurface),
+        nameof(PlayModalMovieOnScreen),
         nameof(WaitForForegroundTransition), nameof(FadeSurfaceWithBlack), nameof(FadeSurfaceToWhite),
         nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(MosaicSurfaces),
         nameof(WaitForPictureTransition),
@@ -97,6 +98,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     {
         Refuse(nameof(PlayModalMovieToSurface));
         inner.PlayModalMovieToSurface(resourceId, surfaceSlot, movieFlags);
+    }
+
+    public void PlayModalMovieOnScreen(long resourceId, long movieFlags)
+    {
+        Refuse(nameof(PlayModalMovieOnScreen));
+        inner.PlayModalMovieOnScreen(resourceId, movieFlags);
     }
 
     public void CancelNextModalMovie() => inner.CancelNextModalMovie();

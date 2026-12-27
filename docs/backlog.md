@@ -937,6 +937,14 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-26), P1:** the profile, the engine build 3.09H (3.37C's child) and the ABI layer `SYS3309`. The
     catalog scan agrees with the intake, and no script passes an operand its handler does not read, but for the one of op
     `0x1a7`, which every build ignores alike.
+  - **Steps 4 and 5 are done (2026-12-26):** what differs from 3.37C is read, and the build has 3.09H's rules
+    (`engine-re.md`, "AGE 3.09H"). `drive.py --game pg2 native` drives the original.
+  - **Step 6 is done (2026-12-26), P2:** every opcode its scripts use has a handler. The boot reaches `SC000`'s first page with none
+    skipped, in the natural boot test and in `pg2-opening.steps`, and the screens are native's to the pixel but for the
+    turning wait mark.
+  - **Next:** step 7, the saves, the settings and the menu.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed

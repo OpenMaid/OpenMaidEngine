@@ -1,4 +1,5 @@
 using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Vm;
 
@@ -58,6 +59,17 @@ public sealed partial class VirtualMachine
             Write(a[1], -1);
             Write(a[2], -1);
         }
+        return StepResult.Next;
+    }
+
+    // 0x1c5 (out text)(layout)(record)(limit) of a build whose screen is a surface (3.09H's 0x415df0): the message that
+    // starts at the record, cut to the limit in full-width characters. The layout is read and unused.
+    private StepResult OpReadTextHistoryMessage(Instruction ins, int pc)
+    {
+        if (!_graphics.ScreenIsSurface) return UnsupportedOpcode(ins, pc);
+        var a = ins.Args;
+        WriteStr(a[0], Cp932Text.CutWithDots(_text.History.MessageText(unchecked((int)Read(a[2]))),
+                                             unchecked((int)Read(a[3])), _memory.Encoding));
         return StepResult.Next;
     }
 

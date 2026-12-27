@@ -462,8 +462,8 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age337C, Ome.Engine.Vm.EngineBuilds.ForProfile(bg2));
     }
 
-    /// <summary>幻燐の姫将軍2, the third SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its
-    /// saves are not written yet. Its build is 3.37C's child, and its install is the first of SYS3 with an append.</summary>
+    /// <summary>幻燐の姫将軍2, the third SYS3 game, is being added (docs/adding-a-game.md): it plays to its first
+    /// scene (P2) and its saves are not written yet. Its build is 3.37C's child, and its install is the first of SYS3 with an append.</summary>
     [Fact]
     public void GenrinNoKishougun2IsAddedBesideIkusaMegami2()
     {
@@ -473,7 +473,7 @@ public sealed class GameProfileSelectionTests
                      (pg2.SysGenerationId, pg2.EngineBuildId, pg2.EngineAbiId, pg2.NaturalBootScript));
         Assert.Equal(["SYS3309"], pg2.ScriptRevisions);
         Assert.True(pg2.Matches(new GameCatalogIdentity("S3IC309", "幻燐の姫将軍2")));
-        Assert.Equal(("P1", "none"), (pg2.Support.PlayId, pg2.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (pg2.Support.PlayId, pg2.Support.ModdingId));
         Assert.False(pg2.Support.IsPlayable);
         Assert.False(pg2.PersistenceWritesEnabled);
         Assert.True(pg2.Persistence.CatalogStatesSaveVersion);

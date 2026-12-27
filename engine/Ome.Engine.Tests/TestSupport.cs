@@ -262,6 +262,8 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
     }
     public void PlayModalMovieToSurface(long resourceId, int surfaceSlot, long movieFlags)
         => ModalMovies.Add((resourceId, surfaceSlot, movieFlags));
+    public void PlayModalMovieOnScreen(long resourceId, long movieFlags)
+        => ModalMovies.Add((resourceId, Graphics.WorkSurface, movieFlags));
     // Native's input latch handing a held click to the next modal movie (VirtualMachine.InputLatch.cs); the text native
     // keeps what it hands the next reveal (TextManager.TextRevealsFinishedUntilWait).
     public int ModalMovieCancels;
