@@ -1,0 +1,78 @@
+# Driving facts for 峰深き瀬にたゆたう唄, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS3INI SCREENX, SCREENY). Its engine is AGE 3.32I (SYS3324),
+# whose EngineCtx is laid out differently from Himegari's 4.24J (vm-map/engine-ctx.toml describes Himegari's), so the
+# native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE" and "AGE 3.32I".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries are the middles of the hit rectangles TITLE@0x0 sets up: 340 by 50 pixels from (230, 296), 50 apart.
+[points]
+"adv.next" = [400, 200]
+"title.start" = [400, 321]       # a new game (-> GAMESTART)
+"title.load" = [400, 371]        # load (-> SAVE)
+"title.room" = [400, 421]        # Eushully-chan's room (-> ROOM), once it is open
+"title.option" = [400, 471]      # the options (-> CONFIG)
+"title.quit" = [400, 521]        # the exit request
+"start.game" = [632, 384]        # ゲーム開始 on GAMESTART's page of settings (-> SC0000, the prologue)
+# The buttons on the text window's upper edge, 32 by 20 pixels each, and the one at its lower right that puts it away
+# (CALLBACK_TEXT@0x250 draws them).
+"text.auto" = [608, 419]
+"text.skip" = [650, 419]
+"text.read-skip" = [692, 419]
+"text.older" = [726, 419]
+"text.newer" = [760, 419]
+"text.hide" = [780, 581]
+
+[sandbox]
+settings_file = "SYS3REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1  # windowed; the default is the full screen
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+[native]
+local_saves_folder = "SAVE"     # SAVE\SAVE.DAT and its kin, beside the program: this build writes that folder into the path
+
+# The [native.*] tables are for the install's AGE.EXE, AGE 3.32I; its unpacked image is build/games/tayuuta/engine-dump
+# (Ghidra /tayuuta/3.32I). Each value was found on 2026-12-27 from 3.30D's by its code:
+# - g_pEngineCtx is 0x492df8: WinMain calls the constructor 0x40da90 on its allocation at 0x44eb21 and stores the result
+#   there, and the window procedure (0x44dc60) reads the ctx through it.
+# - The frame record is 3.30D's, 0x70 bytes: ctx+0x2d264 is the current one's index, which op 0x60's handler (0x413f70)
+#   multiplies by 0x70. The pc is at ctx+0x2d27c, the codebase at ctx+0x2d278 and the resource id at ctx+0x2d2b4, as
+#   adv_skip_tick@0x409550 and adv_toggle_read_skip_and_refresh@0x404d30 read them.
+[native.engine]
+ctx_global = 0x492df8
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x2d264
+frame_codebase = 0x2d278
+frame_pc = 0x2d27c
+frame_script_resource_id = 0x2d2b4
+
+# input_set_polling_enabled is 0x43f6a0 (input manager +0x1820, ctx+0x1c28). The window procedure calls it for WM_ACTIVATE
+# with (windowed && wParam == WA_INACTIVE), windowed being ctx+0x3bb0; the call at 0x44de78 returns to 0x44de7d.
+[native.keep_polling]
+setter = 0x43f6a0
+activate_return = 0x44de7d
+gate = 0x1c28
+
+# Op 0x60's handler (0x413f70) calls rand (0x464890, by its 0x343fd multiplier) at 0x413fa8, before it fetches an operand.
+[native.rand]
+op60_rand_return = 0x413fad
+
+[native.build."3.32I"]
+sha256 = "aa1403ff391a56f45904b582962cd6a38d8134cfce9bcf127f5e12f14bb77648"   # packed, as installed
+
+# A start after a run that did not quit (its marker $$AGE.TMP is still there), as 4.72's (tools/drive/fuukan.toml).
+[[native.dialog]]
+match = "前回プログラムが正常に終了しなかったこと検知しました．"
+answer = "no"
+reason = "the check after a run that did not quit; No starts the game with its settings unchanged"
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
