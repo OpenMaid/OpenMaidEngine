@@ -23,6 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
+| Kuutei Senki | `kuutei` | `SYS3321` | P1 (recognized) | none | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
@@ -191,6 +192,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `koukaku.boot.data_layered`, `koukaku.boot.data_ready`, `koukaku.battlefield.after_map_loaders_field`, `koukaku.battlefield.after_map_loaders_reign`, `koukaku.battlefield.after_map_loaders_palace`, `koukaku.battlefield.after_map_loaders_checkreg`, `koukaku.battlefield.after_map_loaders_occupy`, `koukaku.battlefield.after_map_loaders_delcn`, `koukaku.turn.before_week_advance`, `koukaku.experience.before_add` ([reference](../../patch-point-reference-koukaku.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Madou Koukaku's guide](koukaku.md) |
+
+## Kuutei Senki
+
+| Fact | Value |
+|---|---|
+| Game id | `kuutei` (`--game kuutei`) |
+| Title | Kuutei Senki (空帝戦騎) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.21F` |
+| Engine ABI | `SYS3321` |
+| Catalog revision | `S3IC321` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/kuutei/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `kuutei.scripts` (generated; no `kuutei.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Kuutei Senki's guide](kuutei.md) |
 
 ## Amayui Labyrinth Meister
 

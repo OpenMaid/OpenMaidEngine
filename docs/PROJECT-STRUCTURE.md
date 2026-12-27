@@ -17,7 +17,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
 `extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
-めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/` and 幻燐の姫将軍2's `extracted-pg2/` (needed by
+めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/` and
+空帝戦騎's `extracted-kuutei/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -110,8 +111,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         (`APPEND.AAI`, `APPEND.ALF`), the opening (`OP.mpg`), an image of its
 │   │                                         disc (`幻燐の姫将軍II_SCN.iso`) and another disc's in `V2.0/`,
 │   │                                         `SYS3REG.INI` and `SAVE/`. Its `AGE.EXE` is not packed.
-│   ├── kuutei/                               空帝戦騎 (AGE 3.21F, catalog `S3IC321`), the fourth SYS3 game, being
-│   │                                         added (backlog "Onboard 空帝戦騎"). 58 loose .BIN scripts,
+│   ├── kuutei/                               空帝戦騎 (AGE 3.21F, catalog `S3IC321`), the fourth SYS3 game, the
+│   │                                         `kuutei` profile's install (backlog "Onboard 空帝戦騎"). 58 loose .BIN scripts,
 │   │                                         `SYS3INI.BIN`, the engine's own `SYS3AB.BIN` and 7 .AGF files sit in
 │   │                                         its root, beside `DATA1.ALF` to `DATA5.ALF`, the opening (`OP.mpg`),
 │   │                                         an image of its disc (`Kuutei.iso`), two installers that no tool runs
@@ -186,6 +187,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 ├── extracted-bg2/                           ← DERIVED — 戦女神2's archives, regenerable the same way
 ├── extracted-pg2/                           ← DERIVED — 幻燐の姫将軍2's archives (2.2 GB), regenerable the same way: `DATA1/` to
 │                                               `DATA6/` (five of its scripts are in `DATA4/`) and the append's `APPEND/`
+├── extracted-kuutei/                        ← DERIVED — 空帝戦騎's archives (1.6 GB), regenerable the same way: `DATA1/` to
+│                                               `DATA5/`
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

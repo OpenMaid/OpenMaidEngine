@@ -933,6 +933,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     12,344 catalog entries in five archives, 10,015 of them placeholders, and one name without a file (`OP.MPG`, which lies
     loose). Saved prefix `[42773, 1, 306, 1, 1, 1]`, full banks `[260305, 2, 18877, 2, 2, 2]`. 24 settings pairs, no key and no
     file type the other games lack. The engine is pinned and compared with 3.09H and 3.37C (`engine-re.md`, "AGE 3.21F").
+  - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.21F (3.09H's child) and the ABI layer `SYS3321`. The
+    catalog scan agrees with the intake, and no script passes an operand its handler does not read, but for the one of op
+    `0x1a7`, which every build ignores alike.
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
   (`APPEND.AAI`). The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says so. It stands at **P3** and

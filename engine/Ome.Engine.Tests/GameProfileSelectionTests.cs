@@ -498,6 +498,36 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("pg2");
     }
 
+    /// <summary>空帝戦騎, the fourth SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
+    /// are not written yet. Its build is 3.09H's child.</summary>
+    [Fact]
+    public void KuuteiSenkiIsAddedBesideGenrinNoKishougun2()
+    {
+        GameProfileManifest kuutei = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("kuutei"));
+
+        Assert.Equal(("SYS3", "3.21F", "SYS3321", "SYSTEM3.BIN"),
+                     (kuutei.SysGenerationId, kuutei.EngineBuildId, kuutei.EngineAbiId, kuutei.NaturalBootScript));
+        Assert.Equal(["SYS3321"], kuutei.ScriptRevisions);
+        Assert.True(kuutei.Matches(new GameCatalogIdentity("S3IC321", "空帝戦騎")));
+        Assert.Equal(("P1", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        Assert.False(kuutei.Support.IsPlayable);
+        Assert.False(kuutei.PersistenceWritesEnabled);
+        Assert.True(kuutei.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(200, kuutei.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([42773, 1, 306, 1, 1, 1], kuutei.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age321F, Ome.Engine.Vm.EngineBuilds.ForProfile(kuutei));
+    }
+
+    /// <summary>空帝戦騎's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    public void InstalledKuuteiSenkiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("kuutei");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kuutei");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
