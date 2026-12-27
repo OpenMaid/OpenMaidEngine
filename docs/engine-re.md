@@ -4812,7 +4812,7 @@ with a comment, so the code after them reads. Which API each of those calls is s
 `SAVE\SAVE.DAT` and `SAVE\RT.DAT` (its saves, beside the program too), `AGERC.DLL` and `AGEHELP.DLL`.
 
 **Append catalogs** work as in SYS4 ("S4AC append catalogs and packed resource ids" has that mechanism); the game ships
-none, so this is read and not seen running. Once the reader of `SYS3INI.BIN` (`0x4072f0`) has applied the settings, it calls
+none, but an exported mod's runs there (`example.bg2-new-scene`, 2026-12-26). Once the reader of `SYS3INI.BIN` (`0x4072f0`) has applied the settings, it calls
 `asset_mount_append_catalogs@0x438930` (at `0x40794b`), which hands each `*.AAI` beside the program to
 `aai_catalog_load@0x401070`. That one takes the magic `S3AC` with a packed body or `S3AI` with a plain one, does not compare
 the digits after it, and refuses a file whose title, at `+0x8`, is not the base catalog's. The high byte of an id selects the catalog

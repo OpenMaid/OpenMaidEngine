@@ -927,7 +927,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
-  (`APPEND.AAI`). The work is on `feature/pg2`, from `feature/sys3`, and stays off `develop` with it.
+  (`APPEND.AAI`). The work is on `feature/pg2`, from `feature/sys3`, and stays off `develop` with it. It stands at **P3** and
+  **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-26), P0.** Every intake check passes: 572 scripts, 21 of them the append's; 1,620,397
     instructions, 207 distinct opcodes, 6 of them without a handler (`0x17`, `0x37`, `0x1c0`, `0x1c2`, `0x1c3`, `0x1c5`; 1,350
     sites, 1,340 of them `0x1c3`'s) and 22 that 戦女神2 never uses; 13,052 catalog entries in six archives, 862 of them placeholders
@@ -953,7 +954,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 10 is done (2026-12-27), M3:** every script rebuilds from Open Maid Script at the three levels, and `pg2-base` carries
     the toolchain, thirteen events, fourteen patch points, two helpers and the data kind `pg2.tables`. Six examples play in the
     port, three of them on both targets. The guide is `modding/games/pg2.md`.
-  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
+  - **Step 11 is done (2026-12-27):** the references are current, and the engine's suite and the workspace gates pass.
+  - **Open:** the play to the ending (P4), which is the user's.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
