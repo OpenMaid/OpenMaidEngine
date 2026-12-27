@@ -378,17 +378,17 @@ public partial class Main
             _fullwidthTextEditor.QueueFree();
         }
 
-        var editor = new FullwidthTextEditorDialog(
-            _shellStrings, _selectedProfile.Profile.TextEntry.WithMaxCharacters(entry.Request.MaxCharacters));
+        GameTextEntry rule = _selectedProfile.Profile.TextEntry.WithMaxCharacters(entry.Request.MaxCharacters);
+        var editor = new FullwidthTextEditorDialog(_shellStrings, rule);
         _fullwidthTextEditor = editor;
-        editor.EditCompleted += (accepted, text) =>
+        editor.EditCompleted += (accepted, text, secondText) =>
         {
             if (_fullwidthTextEditor == editor) _fullwidthTextEditor = null;
-            entry.Answer(accepted, text);
+            entry.Answer(accepted, text, secondText);
             editor.QueueFree();
         };
         AddChild(editor);
-        editor.Open(entry.Request.InitialText);
+        editor.Open(rule.InitialText(entry.Request.CurrentText, entry.Request.InitialText));
     }
 
     // The d-pad held, as WinMM's joyGetPosEx reports a hat: its POV (JOYINFOEX.dwPOV), which AGE 4.45D's directions

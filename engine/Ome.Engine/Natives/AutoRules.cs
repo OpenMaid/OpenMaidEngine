@@ -1,5 +1,21 @@
 namespace Ome.Engine.Natives;
 
+/// <summary>How a click ends fast-forward with set:CancelMesSkipOnClick on (<see cref="SkipAndAuto.ServiceClickCancel"/>).
+/// </summary>
+public enum SkipCancelClick
+{
+    /// <summary>As the button comes up, if it was seen up before it went down: a button already held as fast-forward
+    /// begins does not count. AGE 3.37C (0x408ce0) and the builds after it.</summary>
+    Release,
+
+    /// <summary>As the button comes up, whenever it went down. AGE 3.32I (adv_skip_tick@0x409550).</summary>
+    ReleaseOfAnyPress,
+
+    /// <summary>While the button is down. AGE 3.21F (adv_skip_tick@0x40a680) and 3.30D (0x4062a0), which leave the input's
+    /// triggers alone and launch no script.</summary>
+    Press,
+}
+
 /// <summary>
 /// The Auto rules an engine build gives <see cref="SkipAndAuto"/> (docs/superpowers/specs/2026-11-12-engine-layering-design.md
 /// §7.3). The builds that differ are declared in <c>Ome.Engine.Vm/EngineBuilds.cs</c>.
@@ -21,15 +37,13 @@ namespace Ome.Engine.Natives;
 /// later build's run 0 as 100 ms (docs/engine-re.md, "Text in 3.09H").</param>
 /// <param name="ToggleEndsWait">Whether turning Auto on with the skip service enabled ends a polling text wait and sets the
 /// injected skip from the persistent one, as every build's does but AGE 3.09H's (0x409800).</param>
-/// <param name="ClickCancelsOnPress">Whether set:CancelMesSkipOnClick ends fast-forward while action 4 is down, as AGE
-/// 3.21F's adv_skip_tick@0x40a680 does. It leaves the input's triggers alone and launches no script. The builds after it
-/// wait for the release (<see cref="SkipAndAuto.ServiceClickCancel"/>), and 3.09H has no such setting.</param>
+/// <param name="CancelClick">When set:CancelMesSkipOnClick ends fast-forward. 3.09H has no such setting.</param>
 /// <param name="TurnMarksRead">Whether a page that Auto turns is marked as read, as a click marks it. AGE 3.21F's
 /// adv_input_service_poll@0x40ab20 and 3.30D's (0x409580) only end the wait, so the read skip stops at such a page
 /// later.</param>
 public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false,
                                bool ZeroDelayEndsAtOnce = false, bool ToggleEndsWait = true,
-                               bool ClickCancelsOnPress = false, bool TurnMarksRead = true)
+                               SkipCancelClick CancelClick = SkipCancelClick.Release, bool TurnMarksRead = true)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();

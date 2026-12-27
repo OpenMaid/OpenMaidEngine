@@ -13,8 +13,9 @@ namespace Ome.Engine.Natives;
 /// queued through script_launch_queue_enqueue@0x40f820 and the tick returns without dispatching;</item>
 /// <item>bit clear otherwise: state 1.</item>
 /// </list>
-/// AGE 3.21F has an earlier form (<see cref="AutoRules.ClickCancelsOnPress"/>): with the bit set it removes it and
-/// clears the same fields but read skip's active one, with no state, flush or callback.
+/// Two earlier builds have a simpler form (<see cref="AutoRules.CancelClick"/>). AGE 3.32I keeps one flag in place of the
+/// state: the bit sets it, and the bit clear with the flag on cancels. AGE 3.21F and 3.30D cancel with the bit set: they
+/// remove it and clear the same fields but read skip's active one, with no state, flush or callback.
 /// A nonzero setting also withholds the tick's hotspot hover/click dispatch during fast-forward, so the front end routes
 /// an action-4 click to <see cref="TryLatchCancelClick"/> instead of hotspots or page advance. This native runs the
 /// state machine and clears its own state; the interpreter flushes the input, clears the setting and queues the
@@ -38,9 +39,9 @@ public sealed partial class SkipAndAuto
 
     /// <summary>One adv_interpreter_tick pass of the state machine; nothing with the setting off.</summary>
     /// <returns>True when a release in state 2 cancels Skip: the caller flushes the input triggers, clears
-    /// message:ReadTextSkip and calls <see cref="CancelMessageSkipFromClick"/>. With <paramref name="onPress"/> the press
-    /// does, and the caller leaves the triggers alone.</returns>
-    public bool ServiceClickCancel(InputBindings input, bool onPress = false)
+    /// message:ReadTextSkip and calls <see cref="CancelMessageSkipFromClick"/>. With <see cref="SkipCancelClick.Press"/> the
+    /// press does, and the caller leaves the triggers alone.</returns>
+    public bool ServiceClickCancel(InputBindings input, SkipCancelClick when = SkipCancelClick.Release)
     {
         if (Settings.CancelMessageSkipOnClick == 0) return false;
         if (!_fastForward)
@@ -51,10 +52,10 @@ public sealed partial class SkipAndAuto
         bool clicked = _scene.ClickCancelTriggers != 0;
         _scene.ClickCancelTriggers = 0;
         bool held = (input.PollActionMask() & AdvanceActionMask) != 0;
-        if (onPress) return held || clicked;
+        if (when == SkipCancelClick.Press) return held || clicked;
         if (held || clicked)
         {
-            if (_scene.ClickCancelState == 1) _scene.ClickCancelState = 2;
+            if (_scene.ClickCancelState == 1 || when == SkipCancelClick.ReleaseOfAnyPress) _scene.ClickCancelState = 2;
             return false;
         }
         if (_scene.ClickCancelState == 2) return true;

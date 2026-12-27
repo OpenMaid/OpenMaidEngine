@@ -95,6 +95,26 @@ public class TextEntryRuleTests
     }
 
     [Fact]
+    public void TayuutasCommentIsTwoStringsOfThirtyBytes()
+    {
+        // 3.32I's AGERC, 0x100016d0: "%s%s" of the op's two strings, then as many whole characters as fit in 30 bytes in the
+        // first and the rest in the second; 字数オーバーです when the rest has more than 30 too.
+        GameTextEntry comment = Entry("tayuuta");
+        Assert.Equal("一二三四", comment.InitialText("一二", "三四"));
+        Assert.Equal("三四", Entry("himegari").InitialText("一二", "三四"));
+        string row = new('あ', 15);
+        Assert.Equal(new TextEntryCheck(FullwidthTextValidationError.None, "abc", ""), comment.Check("abc"));
+        Assert.Equal(new TextEntryCheck(FullwidthTextValidationError.None, row, ""), comment.Check(row));
+        Assert.Equal(new TextEntryCheck(FullwidthTextValidationError.None, row, row), comment.Check(row + row));
+        Assert.Equal(FullwidthTextValidationError.TooLong, comment.Check(row + row + "a").Error);
+        // A character that would straddle the end goes to the second string whole, so 60 bytes may be too many.
+        string offset = "a" + new string('あ', 14);
+        Assert.Equal(new TextEntryCheck(FullwidthTextValidationError.None, offset, row), comment.Check(offset + row));
+        Assert.Equal(new TextEntryCheck(FullwidthTextValidationError.None, offset + "b", "c"), comment.Check(offset + "bc"));
+        Assert.Equal(FullwidthTextValidationError.TooLong, comment.Check(offset + row + "a").Error);
+    }
+
+    [Fact]
     public void EveryProfilesWordsAreShellKeysInJapaneseAndEnglish()
     {
         foreach (GameProfileManifest profile in GameProfileRegistry.BuiltIn.Profiles)

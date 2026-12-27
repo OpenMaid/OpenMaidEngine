@@ -125,7 +125,8 @@ public sealed class TextEntry : ShellDialog
         }
     }
 
-    public void Answer(bool accepted, string text) => TryAnswer(() => _result = new(accepted, text));
+    public void Answer(bool accepted, string text, string? secondText = null)
+        => TryAnswer(() => _result = new(accepted, text, secondText));
 }
 
 /// <summary>The question before a numbered load of a save its mods marked as needing them, when the running stack

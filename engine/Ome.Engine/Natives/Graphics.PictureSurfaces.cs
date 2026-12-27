@@ -330,12 +330,12 @@ public sealed partial class Graphics
                                            _screenWidth, _screenHeight, Opaque: true));
 
     /// <summary>Op 0x20 (0.87D's 0x4154f0, 3.09H's 0x429a90, 3.37C's 0x426210): a rectangle filled with 0xRRGGBB, cut to
-    /// the surface, or in 3.37C to its clip rectangle. Its left and top edges are cut after its right and bottom ones were
-    /// taken from them.</summary>
+    /// the surface, or in 3.32I and 3.37C to its clip rectangle. Its left and top edges are cut after its right and bottom
+    /// ones were taken from them.</summary>
     public string? FillPictureRect(int slot, int x, int y, int width, int height, int rgb)
     {
         if (!HoldsPictureSurface(slot)) return "関数：ddCpySpriteSurface エラー：不正なdestsurface";
-        PictureEdges clip = _pictures!.KeepsToClips
+        PictureEdges clip = _pictures!.FillKeepsToClip
             ? _pictureClips[slot]
             : new PictureEdges(0, 0, _slotDims[slot].W, _slotDims[slot].H);
         int right = unchecked(x + width), bottom = unchecked(y + height);

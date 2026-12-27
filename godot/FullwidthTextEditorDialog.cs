@@ -19,7 +19,7 @@ public partial class FullwidthTextEditorDialog : Window
     private readonly GameTextEntry _entry;
     private bool _completed;
 
-    public event Action<bool, string>? EditCompleted;
+    public event Action<bool, string, string?>? EditCompleted;
 
     public FullwidthTextEditorDialog(ShellStrings strings, GameTextEntry entry)
     {
@@ -81,16 +81,16 @@ public partial class FullwidthTextEditorDialog : Window
             _edit.GrabFocus();
             return;
         }
-        Complete(true, check.Text);
+        Complete(true, check.Text, check.SecondText);
     }
 
     private void Cancel() => Complete(false, _edit.Text);
 
-    private void Complete(bool accepted, string text)
+    private void Complete(bool accepted, string text, string? secondText = null)
     {
         if (_completed) return;
         _completed = true;
         Hide();
-        EditCompleted?.Invoke(accepted, text);
+        EditCompleted?.Invoke(accepted, text, secondText);
     }
 }

@@ -267,7 +267,9 @@ public sealed partial class VirtualMachine
         string initial = ReadStr(a[1]);
         FullwidthTextEditResult result =
             _waits.EditFullwidthString(new(current, initial, _shell.AgercMap.NameLengthMax));
-        if (result.Accepted) WriteStr(a[0], result.Text);
+        if (!result.Accepted) return StepResult.Next;
+        WriteStr(a[0], result.Text);
+        if (result.SecondText is { } second) WriteStr(a[1], second);
         return StepResult.Next;
     }
 

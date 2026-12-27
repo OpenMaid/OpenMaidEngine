@@ -25,10 +25,13 @@ public enum PictureTransitionSteps
 /// rectangles of ops 0x1f and 0x34 together, and go by the alpha channel a loaded picture brought
 /// (PictureSurfaceOps.Mmx.cs). 0.87D works in sixteenths, refuses a rectangle that crosses an edge, and has no picture
 /// with an alpha channel.</param>
-/// <param name="KeepsToClips">Whether a stretched copy, a colour blend and a fill (ops 0xb, 0x1e, 0x20) are cut to the
-/// clip rectangles of their surfaces, as in 3.37C. 0.87D and 3.09H refuse the first two when a rectangle crosses an edge
-/// (3.09H's 0x430300), and cut the fill to the whole surface (0x429a90). 3.09H has clip rectangles, and the plain copy
-/// (op 0x11) and the blends of three surfaces keep to them; in 0.87D the surface is the only one there is.</param>
+/// <param name="KeepsToClips">Whether a stretched copy and a colour blend (ops 0xb, 0x1e) are cut to the clip rectangles
+/// of their surfaces, as in 3.37C. 0.87D, 3.09H and the builds up to 3.32I refuse them when a rectangle crosses an edge
+/// (3.09H's 0x430300). 3.09H has clip rectangles, and the plain copy (op 0x11) and the blends of three surfaces keep to
+/// them; in 0.87D the surface is the only one there is.</param>
+/// <param name="FillKeepsToClip">Whether a fill (op 0x20) is cut to its surface's clip rectangle, as in 3.32I (0x4247e0)
+/// and 3.37C (0x426210). The builds before them cut it to the whole surface (3.09H's 0x429a90).</param>
 /// <param name="Transitions">The steps of the screen transitions.</param>
 public sealed record PictureSurfaceRules(int SurfaceCount, bool MmxBlends = false, bool KeepsToClips = false,
+                                         bool FillKeepsToClip = false,
                                          PictureTransitionSteps Transitions = PictureTransitionSteps.Sixteenths);

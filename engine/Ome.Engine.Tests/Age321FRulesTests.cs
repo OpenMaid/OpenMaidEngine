@@ -134,8 +134,8 @@ public class Age321FRulesTests
     public void AutoIsAsIn337CAndTheWheelAsIn309H()
     {
         AutoRules rules = EngineBuilds.Age321F.Rules.Auto;
-        Assert.Equal((0L, true, true), (rules.ZeroDelay(0), rules.ToggleEndsWait, rules.ClickCancelsOnPress));
-        Assert.False(EngineBuilds.Age337C.Rules.Auto.ClickCancelsOnPress);
+        Assert.Equal((0L, true, SkipCancelClick.Press), (rules.ZeroDelay(0), rules.ToggleEndsWait, rules.CancelClick));
+        Assert.Equal(SkipCancelClick.Release, EngineBuilds.Age337C.Rules.Auto.CancelClick);
         Assert.Equal(EngineBuilds.Age309H.Rules.Input, EngineBuilds.Age321F.Rules.Input);
     }
 

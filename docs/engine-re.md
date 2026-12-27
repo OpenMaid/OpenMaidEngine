@@ -4000,6 +4000,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 珊海王の円環 | コメント編集: "コメントを入力してください。（最大全角18文字）" | 神のラプソディ's procedure (`0x6fe921d0`) with 18 for a double-byte character, 9 for any other byte, at most 324 | `SAVE@0x887`, a save's comment |
 | 天結いキャッスルマイスター | コメント編集, its prompt written at init: "コメントを入力してください。(最大全角%d文字)" with what `_SetNameLenMax@20` stored | 珊海王の円環's widths, 18 and 9, at most 18 times the stored number, 18 at the DLL's load (`+0x2200`, `0x70672200` in the running game) | `SAVE@0x896`, a save's comment; `SAVE@0x0` stores 18 first |
 | 戦女神ZERO | コメントの入力 | not read | no script |
+| 峰深き瀬にたゆたう唄 | コメントの入力: "コメントを入力してください。(最大全角30文字)" | The box opens with the op's two strings one after the other. OK splits the text into two strings of at most 30 bytes on whole characters, the first as long as it can be; where the second would be longer, 字数オーバーです and the dialog stays open. Both of the op's strings are written (`agerc_comment_dialog_proc@0x100016d0`) | `SAVE@0x615`, a save's comment in two lines |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
 `.rsrc` shorter than its virtual size), so their code and resources exist only in the running game. A Frida script
@@ -4016,7 +4017,7 @@ at `+0x1040`, `_ShowDialog@12` at `+0x1050` (`agerc_host_callback_export`, which
 `+0x1070`.
 
 **Port.** The profile's `textEntry` gives the rule (`limit`: `fullwidth-bytes` or `bytes` with `maxBytes`, or `width`
-with `doubleByteWidth`, `singleByteWidth` and `maxWidth`) and the dialog's words by language, keyed by the shell's
+with `doubleByteWidth`, `singleByteWidth` and `maxWidth`, or `two-strings` with `maxBytes` for each) and the dialog's words by language, keyed by the shell's
 `name-entry.*` keys (`GameTextEntry`); a profile without it has Himegari's. `ShellStrings.WithGameText` puts a game's
 words directly above the shell's own table for that language and below a language package's entries. Before, every
 game had Himegari's rule, so 創刻のアテリアル's deck names refused half-width characters. In a build whose DLL has
@@ -5122,7 +5123,7 @@ the 207 opcodes that the scripts use were compared from both images. Addresses a
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| Surfaces | ops `0xa` to `0xd`, `0xf`, `0x11`, `0x13` to `0x15`, `0x1e` to `0x23`, `0x25`, `0x26`, `0x28`, `0x2a`, `0x32` to `0x34`, `0xb2`, `0xb3`; helpers `0x401540`=`0x401530`, `0x401640`, `0x403410`=`0x401c40`, `0x404b90`=`0x444740`, `0x406670`=`0x42b6c0`, `0x420b50`=`0x4224b0`, `0x4227b0`=`0x4248d0`, `0x423620`=`0x401c40`, `0x4237b0`=`0x42ab00`, `0x4249f0`=`0x427d40`, `0x425850`=`0x428b80`, `0x426210`=`0x429a90`, `0x42b210`=`0x42b820`, `0x436910`=`0x4392e0`, `0x44e150`=`0x44dd00` | real for the clip rectangles, built: `PictureSurfaceRules.KeepsToClips`, "Drawing in 3.09H". The rest is the same in practice |
+| Surfaces | ops `0xa` to `0xd`, `0xf`, `0x11`, `0x13` to `0x15`, `0x1e` to `0x23`, `0x25`, `0x26`, `0x28`, `0x2a`, `0x32` to `0x34`, `0xb2`, `0xb3`; helpers `0x401540`=`0x401530`, `0x401640`, `0x403410`=`0x401c40`, `0x404b90`=`0x444740`, `0x406670`=`0x42b6c0`, `0x420b50`=`0x4224b0`, `0x4227b0`=`0x4248d0`, `0x423620`=`0x401c40`, `0x4237b0`=`0x42ab00`, `0x4249f0`=`0x427d40`, `0x425850`=`0x428b80`, `0x426210`=`0x429a90`, `0x42b210`=`0x42b820`, `0x436910`=`0x4392e0`, `0x44e150`=`0x44dd00` | real for the clip rectangles, built: `PictureSurfaceRules.KeepsToClips` and `FillKeepsToClip`, "Drawing in 3.09H". The rest is the same in practice |
 | Two picture ops the port had none for | ops `0x17`, `0x37` | the same code in both; no script of bg2 has them, and this game's do ("Drawing in 3.09H") |
 | Text and its records | ops `0x6e` to `0x73`, `0x75` to `0x7b`, `0x82`, `0x85`, `0x89`, `0x8a`, `0x8f`, `0x196` to `0x198`, `0x1a5`, `0x1c2`, `0x1c3`, `0x1c5`; helpers `0x439000`=`0x43c9c0` and the unpaired `0x43ca90` | real, built: seven members of `TextRules`, and the third text version, "Text in 3.09H" |
 | The text view | ops `0x83`, `0x84` | the same in practice ("The text view of 3.37C") |
@@ -5302,7 +5303,7 @@ images too. Addresses are 3.21F's, or `3.09H=3.21F`.
 | How a cell lies in memory | ops `0x12e`, `0x12f`, `0x132`, `0x137`, `0x147`, `0x194` to `0x196`, `0x60`, `0x64`, `0xfb`, `0xfd`, `0xfe`, `0x100`, `0x102`, `0x10c`, `0x12d`, `0xc8`, `0x1a9` | the same in practice. An integer is XORed with the key (`ctx+0x2e528`) and turned left by 21 bits, where 3.09H only XORs it. Nothing outside the memory sees it, and a save holds the plain values; the native driver decodes it |
 | No message was marked as read | ops `0x6e`, `0x71`, `0x72`, `0x73`, `0x19c`, `0xaa`, `0x19d`, `0x19e` | real, built: 3.37C's marks and `RT.DAT` again (`SaveRules.KeepsReadText`), message:ReadTextSkip and ops `0x1c9` to `0x1cc` with them |
 | The delays of Auto | op `0x72`, and the Auto command (`0x409e40`) and poll (`0x40ab20`) | real, built: 3.37C's `AutoRules` again, a time of 0 as 100 ms and a toggle that ends the wait |
-| A click that cancels Skip | none (`adv_skip_tick@0x40a680`) | real, built: `AutoRules.ClickCancelsOnPress`, "Auto and Skip in 3.21F" |
+| A click that cancels Skip | none (`adv_skip_tick@0x40a680`) | real, built: `AutoRules.CancelClick` is `Press`, "Auto and Skip in 3.21F" |
 | The copy of a turned picture | op `0x38` (new) | real, built: "Drawing in 3.21F" |
 | Setting a face, and the cache of glyphs | op `0x1a5` (`0x418740`), with `0x43fbe0` and `0x440040`; ops `0x75`, `0x82`, `0x89`, `0x8a`, `0x90` | the same in practice. The face is looked for in the list of the installed ones, and the cache tells faces apart ("Text in 3.21F") |
 | Inlined or moved code of the surfaces | ops `0x2`, `0x3`, `0x9`, `0xa`, `0xc`, `0xf`, `0x14`, `0x17`, `0x20`, `0x32`, `0x86`, `0x87`, `0x94`, `0x7c`, `0x84`, `0xc6`, `0xd5`, `0x140`, `0x1a2`, `0x1c0`, `0x1c8`, `0x6`; helpers `0x427d40`=`0x42b7d0`, `0x428b80`=`0x42c560`, `0x429a90`=`0x42d0b0`, `0x4047f0`=`0x404b00`, `0x41f8b0`=`0x40ca70`, the unpaired `0x429300` and the three minor ones | the same in practice: the graphics object's table has one method more, for op `0x38`, and the copy to the screen is part of its callers |
@@ -5313,7 +5314,7 @@ images too. Addresses are 3.21F's, or `3.09H=3.21F`.
 
 ### Drawing in 3.21F
 
-It is 3.09H's: the same surfaces, clip rectangles, blends and transitions (`KeepsToClips` is off). One op is new.
+It is 3.09H's: the same surfaces, clip rectangles, blends and transitions (`KeepsToClips` and `FillKeepsToClip` are off). One op is new.
 
 - **Op `0x38`** (source, destination, a rectangle of the source, a pivot in the source, a place in the destination, an angle, a
   flag; `0x412c10`, `0x43c050`, the 32-bit worker `0x43c530`) copies a picture turned anticlockwise by whole degrees, with the
@@ -5447,10 +5448,10 @@ Addresses are 3.30D's, or `3.37C=3.30D`. What 3.30D lacks is mostly what 3.21F l
 |---|---|---|
 | Text: the wrap, the records of a line break, a raised ruby | ops `0x6e`, `0x6f`, `0x7d`, `0x196`; helpers `0x43dea0`=`0x43af40`, `0x43de10`=`0x437f50`, `0x43d1d0`=`0x43a310` | real, built: 3.09H's `LineEnd`, `RecordsLineBreaks` and `Ruby` ("Text in 3.30D") |
 | Text: the effects | ops `0x82`, `0x89`, `0x8a`; helpers `0x43f6a0`=`0x43c6d0`, `0x439400`=`0x437210`, `0x439cb0`=`0x4379a0`, `0x439640`=`0x4373a0` | the same in practice. Render mode 3 draws as mode 1 does, with one shadow where 3.37C draws four; the scripts set mode 1 once, in `SYSTEM3`, and no other. Op `0x82` leaves no records of line breaks out, for there are none |
-| The clip rectangles | none (`0x4254d0`=`0x4238f0`, `0x426210`=`0x4244a0`, `0x435370`=`0x433610`) | real, built: `PictureSurfaceRules.KeepsToClips` is off, as in 3.09H |
+| The clip rectangles | none (`0x4254d0`=`0x4238f0`, `0x426210`=`0x4244a0`, `0x435370`=`0x433610`) | real, built: `PictureSurfaceRules.KeepsToClips` and `FillKeepsToClip` are off, as in 3.09H |
 | The wheel | none (the window procedure `0x44ce40`) | real, built: `InputRules.ReadsWheel` |
 | Op `0xcf`'s catch-up | op `0xcf` (`0x4178b0`) | real, built: `InputRules.CatchUpKeepsTime` |
-| A click that cancels Skip | none (`adv_skip_tick@0x4062a0`) | real, built: `AutoRules.ClickCancelsOnPress`, 3.21F's |
+| A click that cancels Skip | none (`adv_skip_tick@0x4062a0`) | real, built: `AutoRules.CancelClick` is 3.21F's |
 | A page that Auto turns | none (`adv_input_service_poll@0x409580`) | real, built: `AutoRules.TurnMarksRead` ("Auto and Skip in 3.30D"). 3.21F has the same and had been missed |
 | The indicator under a callback | the same code; the catalog is the first of these games' to set `CONTROLDISIBLECURSOR` | real, built: `Sys4StartupSettings.KeepsIndicatorForCallbacks` |
 | Ten settings 3.30D does not have | ops `0x9`, `0xa2`, `0xaa`, `0x140`, `0x144`, `0x19c`, `0x19e` to `0x1a2`, `0x1ab` to `0x1af`; the unpaired helpers `0x4066a0`, `0x40b020`, `0x40b250`, `0x40c420`, `0x436d10`, `0x437160`, `0x4371a0`, `0x437210`, `0x437280`, `0x4372f0` (all of them find the folder set:SavePath names) | the same in practice. set:CoexistMesSkip, ReDrawTextOnKey, AutoLineFeed, NoChangeClipOnBackup, UseAppDataFolder, SavePath, RegFilePath, RegSubKey and KeepMusicVolume work as 3.37C's defaults do, and the saves are in `SAVE\` ("Saves and settings in 3.30D"). display:UseIVideoWindow is the settings file's business too: `Settings` leaves it out |
@@ -5586,6 +5587,59 @@ page is blanked as in that image.
 engine build names the opcodes of its layer that it lacks (`EngineBuild.AbsentOpcodes`): 3.30D lacks `0x10f` and `0x1cf`, whose
 slots there hold the default handler (`0x410080`), which stops the game. The port takes them out of that build's table, so neither
 a script nor a mod for 冥色の隷姫 can use them.
+
+### 3.30D against 3.32I, triaged (2026-12-27)
+
+Every one of the report's 15 opcodes that differ and 18 with a minor difference has a disposition (`adding-a-game.md`, step 4),
+and so has the one helper. As for 3.30D, all code that pairs was compared statement by statement from both images: of 1,215
+functions 1,117 are equal, and the other 98 were read, beside 3.37C's where they are not 3.30D's. Most of what changed is 3.37C's
+code. Addresses are 3.32I's, or `3.30D=3.32I`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| A fill keeps to the clip rectangle | helper `0x4244a0`=`0x4247e0` | real, built: `PictureSurfaceRules.FillKeepsToClip`, 3.37C's `0x426210` ("Drawing in 3.32I") |
+| A click that cancels Skip | none (`adv_skip_tick@0x409550`) | real, built: `AutoRules.CancelClick` is `ReleaseOfAnyPress`, a form of its own ("Auto and Skip in 3.32I") |
+| A page that Auto turns | none (`adv_input_service_poll@0x4097c0`) | real, built: marked as read, as in 3.37C |
+| Auto and Skip at once | none (the toggles `0x404c60` and `0x4062a0`) | real: set:CoexistMesSkip is back, and the catalog sets it to 1. The port had it from the later builds |
+| The menu's commands | none (`AGERC.DLL`, and the engine's `0x404d30`) | real, built: 4.15D's `ShellRules` ("The menu bar and the dialogs of 3.32I") |
+| Movies | ops `0x1c0`, `0x1c6` (`0x4175b0`, `0x4177c0`) | the same in practice: 3.37C's two ways to play one, by display:UseIVideoWindow. The key is in the settings file again (`Settings`) |
+| Two flags for the next voice, and the music's volume under it | ops `0x82`, `0xc4`, `0x1bd`; `voice_bgm_duck_begin` (`0x404d30`=`0x404e30`) | the same as 3.37C's, and op `0x1cf` sets the flags. No script of the game has the op |
+| A mask for the keys | op `0x10f` and the window procedure (`0x44dc60`) | the same as 3.37C's; bit 0 is F1's and bit 9 F10's. No script of the game has the op |
+| Saving | ops `0xaa`, `0x19e`, `0x1ae` (`0x404880`, `0x40b370`, `0x416510`, `0x416bb0`) | the same in practice. `SAVE\` is made where it is missing, and the shared save is then written, where 3.30D leaves off after making the folder. The port always has the folder |
+| Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40bf60`=`0x40c270`) | the same in practice: set:EnableMemFlip is gone, which no catalog has |
+| How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x14a` | the same in practice: 3.37C's form, turned by seven bits more than 3.30D's. The native driver decodes it |
+| Text | ops `0x6e`, `0x7d`, `0x8e`, `0x95`, `0x196` (the wrap `0x43b260`), `0x83` | the same in practice: 3.30D's wrap, laid out otherwise |
+| Leaving a script, a scene's reset, moved fields | ops `0x8`, `0x9`, `0x1bf`, `0xbc`, `0xc6`, `0x101`, `0x19b`, `0x19c`, `0x1ba` | the same in practice. Three fields more go to 0 with a scene (`0x40beb0`) |
+
+### Drawing in 3.32I
+
+It is 3.30D's but for the fill: op `0x20` is cut to its surface's clip rectangle (`0x4247e0`), as in 3.37C. A stretched copy
+(`0x423c30`) reads no clip rectangle, and a colour blend (`0x433960`) that crosses its surface's edge is refused with a trace.
+
+### Text in 3.32I
+
+It is 3.30D's in every rule: only a two-byte character wraps (`0x43b260`), a line break leaves no record, and a ruby is not
+raised. The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, as 冥色の隷姫's does.
+
+### Auto and Skip in 3.32I
+
+- **A click that cancels Skip** (`0x409550`) has its third form here. While fast-forward runs, a held action 4 or a click sets a
+  flag, and the first op that finds the button up again ends the fast-forward, flushes the input and sets message:ReadTextSkip to
+  0. 3.30D ends it while the button is down. 3.37C (`0x408ce0`) also waits for the release, but it does not count a button that was
+  held before the fast-forward began. The catalog's `CANCELMESSKIPONCLICK` is 2, so `CALLBACK_SETTING.BIN` runs too.
+- **Auto** (`0x4097c0`) marks a page it turns as read, as 3.37C does. The delays are 3.37C's.
+- **Both at once.** `COEXISTMESSKIP` is 1, so turning Skip on (`0x404c60`) leaves Auto on, and the other way round (`0x4062a0`).
+- **The wheel, the joystick and op `0xcf`'s catch-up** are 3.30D's.
+
+### The menu bar and the dialogs of 3.32I
+
+`/tayuuta/3.32I/AGERC.DLL` (dated 2006-07-26, 81,920 bytes) is a new build of 3.21F's with the same items in menu 110, in Japanese;
+表示画面を保存 alone no longer names its key, F1. Dialog 2's years are 1999-2006. The refresh (`0x10002400`) and the commands
+(`0x100028a0`) are 4.15D's in what they do: 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ (`0x9c6f`) asks the engine (`0x404d30`), which ends the wait of a page
+that was read, and it, ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾓｰﾄﾞ launch `CALLBACK_SETTING.BIN`. So the build has 4.15D's `ShellRules`.
+
+**Dialog 10** is new: the comment of a save ("AGERC's dialog 10 in each game"). `SAVE@0x615` opens it with op `0x144`, and it is
+the first dialog 10 that writes both of the op's strings.
 
 ### The transition area (op `0x31`)
 

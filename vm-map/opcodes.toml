@@ -4623,7 +4623,7 @@ abi_source = "kelebek+decode-validated"
 [opcode.semantics]
 name = "edit-fullwidth-string-dialog"
 category = "input"
-summary = "(result_inout)(initial_text) - synchronously open AGERC's modal full-width text editor. Accept writes at most eight valid CP932 double-byte characters to operand 1; cancel leaves operand 1 unchanged. Operand 2 supplies the initial edit text and is preserved."
+summary = "(result_inout)(initial_text) - synchronously open AGERC's modal full-width text editor. Accept writes at most eight valid CP932 double-byte characters to operand 1; cancel leaves operand 1 unchanged. Operand 2 supplies the initial edit text and is preserved. The dialog is each game's own (docs/engine-re.md, \"AGERC's dialog 10 in each game\"); 峰深き瀬にたゆたう唄's edits both operands as one text and writes both."
 noop_headless = false
 waits = "always"
 leaves = ["falls"]
@@ -4641,7 +4641,8 @@ Port status (2026-07-29): implemented. The VM issues an explicit accept/cancel r
 (InputAndWaits.EditFullwidthString);
 headless hosts preserve the inout value by default. Godot parks the VM worker, opens a main-thread modal
 LineEdit, keeps it open on either native validation error, and resumes the worker only after valid accept
-or cancel. Accept replaces operand 1 and cancel leaves it untouched; operand 2 is never modified.
+or cancel. Accept replaces operand 1 and cancel leaves it untouched. Operand 2 is modified only where the profile's
+textEntry has the limit two-strings.
 """
 
 [[opcode.semantics.args]]

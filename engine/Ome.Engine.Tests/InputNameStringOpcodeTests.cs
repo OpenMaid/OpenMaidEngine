@@ -101,6 +101,31 @@ public class InputNameStringOpcodeTests
         Assert.Equal("魔王", vm.GlobalStrings[0x621]);
     }
 
+    [Theory]
+    [InlineData(true, "一二三", "四")]
+    [InlineData(false, "前", "後")]
+    public void AnEditorOfTwoStringsWritesBoth(bool accepted, string first, string second)
+    {
+        int move = Table.ByLabel("mov")!.Value;
+        Script script = ScriptAssembler.Assemble(Table, "SAVE_COMMENT.BIN",
+        [
+            (move, [LS(0), S(0)]),
+            (move, [LS(1), S(1)]),
+            (0x144, [LS(0), LS(1)]),
+            (move, [GS(0x640), LS(0)]),
+            (move, [GS(0x641), LS(1)]),
+            Exit(),
+        ], ["前", "後"]);
+        var vm = new VirtualMachine(script, Table, new RecordingWaits
+        {
+            OnFullwidthTextEdit = _ => new(accepted, "一二三", "四"),
+        });
+
+        vm.Run();
+
+        Assert.Equal((first, second), (vm.GlobalStrings[0x640], vm.GlobalStrings[0x641]));
+    }
+
     [Fact]
     public void ModalEditorCancelLeavesResultOperandUnchanged()
     {

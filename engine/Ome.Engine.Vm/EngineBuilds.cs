@@ -585,7 +585,8 @@ public static class EngineBuilds
             // No retained objects: the scripts draw into a hundred surfaces (0x451c20's methods), whose transitions
             // begin at 0x42b210.
             Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(
-                SurfaceCount: 100, MmxBlends: true, KeepsToClips: true, Transitions: PictureTransitionSteps.Fine)),
+                SurfaceCount: 100, MmxBlends: true, KeepsToClips: true, FillKeepsToClip: true,
+                Transitions: PictureTransitionSteps.Fine)),
             // The window procedure has no case for the wheel.
             Input = Age415D.Rules.Input with { ReadsWheel = false },
             // Its AGERC.DLL is 4.15D's without the read-skip command and the map functions, which its scripts do not ask
@@ -631,7 +632,10 @@ public static class EngineBuilds
             },
             // The surfaces and the MMX workers of 3.37C, but a stretched copy, a colour blend (0x430300) and a fill
             // (0x429a90) do not read the clip rectangles.
-            Gfx = Age337C.Rules.Gfx with { Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false } },
+            Gfx = Age337C.Rules.Gfx with
+            {
+                Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false, FillKeepsToClip = false },
+            },
             // The window procedure (0x451360) reads the wheel, which 3.37C's does not: a turn at a text wait raises action
             // 3 or 1. A timed sequence that fell behind goes on from the times it fell due (0x41a6c0).
             Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
@@ -658,7 +662,7 @@ public static class EngineBuilds
             // An Auto time of 0 is 100 ms again (0x409e40, 0x40ab20), and the toggle ends a text wait, as in 3.37C. The
             // click that cancels Skip is new, and works as the button goes down (0x40a680). A page that Auto turns is not
             // marked as read (0x40ab20).
-            Auto = Age337C.Rules.Auto with { ClickCancelsOnPress = true, TurnMarksRead = false },
+            Auto = Age337C.Rules.Auto with { CancelClick = SkipCancelClick.Press, TurnMarksRead = false },
             // The stamp follows the version. The messages read are marked again, in RT.DAT (0x4091c0, 0x409420). A
             // numbered save (0x4077b0) has 3.09H's layout.
             Saves = SaveRules.PictureScene("321F"),
@@ -690,7 +694,7 @@ public static class EngineBuilds
                 RecordsLineBreaks = false,
             },
             // A stretched copy (0x4238f0), a colour blend (0x433610) and a fill (0x4244a0) do not read the clip rectangles.
-            Gfx = Age337C.Rules.Gfx with { Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false } },
+            Gfx = Age309H.Rules.Gfx,
             // The window procedure (0x44ce40) reads the wheel, and op 0xcf (0x4178b0) goes on from the times that fell due.
             Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
             // 3.21F's: the click that cancels Skip works as the button goes down (0x4062a0), and a page that Auto turns is
@@ -707,15 +711,26 @@ public static class EngineBuilds
     };
 
     /// <summary>AGE 3.32I, 峰深き瀬にたゆたう唄's (its version resource; docs/engine-re.md, "AGE 3.32I"), a SYS3 build of 2006.
-    /// It is a child of 3.30D: the games' scripts are of one ABI, and this build has two opcodes more.</summary>
+    /// It is a child of 3.30D: the games' scripts are of one ABI, and this build has two opcodes more. Its changes are the
+    /// real rows of the revision diff's triage, most of them 3.37C's code.</summary>
     public static EngineBuild Age332I { get; } = Age330D with
     {
         Id = "3.32I",
         AbsentOpcodes = new HashSet<int>(),
         Rules = Age330D.Rules with
         {
-            // The stamp follows the version.
+            // A fill reads its surface's clip rectangle again (0x4247e0), and a stretched copy (0x423c30) and a colour blend
+            // (0x433960) still do not.
+            Gfx = Age330D.Rules.Gfx with { Pictures = Age330D.Rules.Gfx.Pictures! with { FillKeepsToClip = true } },
+            // 3.37C's, which marks a page that Auto turns as read (0x4097c0), with a cancelling click of its own (0x409550).
+            Auto = Age337C.Rules.Auto with { CancelClick = SkipCancelClick.ReleaseOfAnyPress },
+            // Its AGERC.DLL's refresh (0x10002400) and commands (0x100028a0) are 4.15D's: the engine turns the read skip over
+            // and looks at the page, and the three toggles launch CALLBACK_SETTING.
+            Shell = Age415D.Rules.Shell,
+            // The stamp follows the version. The numbered saves have 3.37C's layout.
             Saves = SaveRules.PictureScene("332I"),
+            // 3.37C's keys, the movies' way among them (its writer 0x445090).
+            Settings = Age337C.Rules.Settings,
         },
     };
 

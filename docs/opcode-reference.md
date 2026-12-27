@@ -5759,7 +5759,7 @@ Port status (2026-07-29): implemented as an EngineCtx-lifetime signed-dword fiel
 - **observed by:** amayui (SYS4450), arterial (SYS4438), fuukan (SYS4472), himegari (SYS4422), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tayuuta (SYS3324), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS3324`, `SYS4422`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
 - **semantic status:** investigated
-- **summary:** (result_inout)(initial_text) - synchronously open AGERC's modal full-width text editor. Accept writes at most eight valid CP932 double-byte characters to operand 1; cancel leaves operand 1 unchanged. Operand 2 supplies the initial edit text and is preserved.
+- **summary:** (result_inout)(initial_text) - synchronously open AGERC's modal full-width text editor. Accept writes at most eight valid CP932 double-byte characters to operand 1; cancel leaves operand 1 unchanged. Operand 2 supplies the initial edit text and is preserved. The dialog is each game's own (docs/engine-re.md, "AGERC's dialog 10 in each game"); 峰深き瀬にたゆたう唄's edits both operands as one text and writes both.
 - **operand access:** `1` read-string+write-string · `2` read-string+write-string
 - **control (port handler):** waits always; leaves falls
 - **grounding:** source=investigation, confidence=high
@@ -5774,7 +5774,8 @@ Port status (2026-07-29): implemented. The VM issues an explicit accept/cancel r
 (InputAndWaits.EditFullwidthString);
 headless hosts preserve the inout value by default. Godot parks the VM worker, opens a main-thread modal
 LineEdit, keeps it open on either native validation error, and resumes the worker only after valid accept
-or cancel. Accept replaces operand 1 and cancel leaves it untouched; operand 2 is never modified.
+or cancel. Accept replaces operand 1 and cancel leaves it untouched. Operand 2 is modified only where the profile's
+textEntry has the limit two-strings.
 
 
 ### 0x147 `point-in-polygon` (point-in-polygon, argc 6)

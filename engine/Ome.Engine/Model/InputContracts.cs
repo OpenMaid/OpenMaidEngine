@@ -11,6 +11,7 @@ public readonly record struct AdvAutoWaitState(
 
 /// <summary>AGERc command 10's synchronous full-width text edit request and result. <paramref name="MaxCharacters"/> is
 /// what AGERC's <c>_SetNameLenMax@20</c> last stored (<c>AgercMap.NameLengthMax</c>), null while the DLL holds its own
-/// value.</summary>
+/// value. <paramref name="CurrentText"/> is the op's first string and <paramref name="InitialText"/> its second. The result's
+/// <paramref name="SecondText"/> is the second one's new value, null where the game's dialog leaves it alone.</summary>
 public readonly record struct FullwidthTextEditRequest(string CurrentText, string InitialText, int? MaxCharacters = null);
-public readonly record struct FullwidthTextEditResult(bool Accepted, string Text);
+public readonly record struct FullwidthTextEditResult(bool Accepted, string Text, string? SecondText = null);
