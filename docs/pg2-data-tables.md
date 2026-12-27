@@ -33,7 +33,9 @@ scripts.
 **A new game** is the scene `SC000` (`INIT` puts its id there). `INIT` gives 3,000 in money. `GAMESTART` and `CONFIG` come first:
 the player picks the difficulty (`difficulty`), and `CONFIG` clears the story flags.
 
-**A play after the ending** adds one to `play_number`. `CONFIG` then lets the player take more along (`play_extra_flags`).
+**A play after the ending.** `SC550` adds one to `plays_finished` at an ending, clears the story flags and goes back to `SC000`,
+which offers to save first. `CONFIG` then lets the player take more along (`play_extra_flags`), by how many plays were
+finished.
 
 ## Where the data is
 
@@ -64,8 +66,9 @@ that kind keeps nothing when the next one is asked for.
 
 **Saved or not.** A save keeps the integer globals below `0x2234e` and the string globals below `0x57c`. `CHINIT` and `INIT`
 write below, so what they write is the start of a new game only, and a save carries its own. The other tables lie above,
-so a load has them as the game's files say, with one exception: the terrain's numbers (`terrain_move_costs`,
-`terrain_water_flags`, `terrain_bonuses`) lie below, at `0x3c19` to `0x4190`. A save brings its own terrain back.
+so a load has them as the game's files say. So has the terrain, whose numbers (`terrain_move_costs`, `terrain_water_flags`,
+`terrain_bonuses`) lie below, at `0x3c19` to `0x4190`: a load puts the save's cells back first and then starts `SYSTEM3` over,
+and `LNINIT` writes them again.
 
 **Tooling.** All from `age-reimpl/` with `--game pg2` ([the tools reference](tools-reference.md)): `init_image.py` runs the ten
 scripts of the start and writes what each wrote; `init_layout.py <TABLE>` lays an item, ability, terrain, enemy, place, class
@@ -158,7 +161,7 @@ the character's. ＳＧ－７ (163) works on five characters and adds 50 to `cha
 `enemy` in the registry: 203 of ids 80 to 291. An enemy's values are written for its own level (`enemy_levels`), with a growth
 for each; `SETENPSUB` builds the unit:
 
-    level = the party's average (party_level) + unit_extra_levels + (5 + play_number) × field_difficulty
+    level = the party's average (party_level) + unit_extra_levels + (5 + conquest_level) × field_difficulty
     value = its own + growth × (level − enemy_levels)      (its own where the level is lower)
 
 The level the player sees leaves the difficulty out, so a harder play shows the same levels with higher values. Difficulty
@@ -254,8 +257,9 @@ frees them for 250 × the level × (times caught + 1).
 Every array of cells is `[y][x]`. The map's changes go through `APFIELD`: a script writes `map_terrain_changes`, `map_object_changes`
 or `map_unit_changes` and sets `map_changes_pending`.
 
-**Units.** The player's are 1 to 29, the enemies 30 to 99 (`unit` in the registry). `unit_records` says who one is: a character
-below 79, an enemy from there. `SETCHP` fills in the first from the character, `SETENP` and `SETENPSUB` the others.
+**Units.** The player's are 1 to 29, the enemies 30 to 99 (`unit` in the registry, and `map_unit` for what a map's script sets
+down). `unit_records` says who one is: a character below 79, an enemy from there. `SETCHP` fills in the first from the character,
+`SETENP` and `SETENPSUB` the others.
 
 **Time.** A round is 500 frames (`round`, `round_frame`). The unit whose wait is over acts, and its next wait is the sum of
 `unit_turn_actions`: 60 less its agility and what the things it wears add to that, then the 行動力 of each thing it did, 5 for each
@@ -324,15 +328,16 @@ not a table.
 scene set a term, three story events come twelve weeks after another, and the shops' rare finds are drawn. A place can
 be invaded (`invasion_scene_script_id`, `INROAD`).
 
-`law` `G[0x759]` and `chaos` `G[0x75a]` are the ruler's two gauges, 0 to 999. Scenes raise them and ask for them.
+`law` `G[0x759]` and `chaos` `G[0x75a]` are the ruler's two gauges, 0 to 999. Scenes raise them and ask for them. `conquest_level`
+`G[0x75b]`, 制圧レベル on the save page, goes up by one with each realm that is taken.
 
 ### Shops and fusion
 
 There are two shops (`shop_kind`): 0 ラギールの店 (`SC120`) and 1 秘密の店 (`SC600`). `SHINIT` fills five pages of
 sixteen items, each with the story flag it waits for (`shop_item_story_flags`). Beside them stand up to ten rare finds
 (`rare_find_stock`): 1000 × the weeks they stay + the item. `NEXTWEEK` fills an empty one: it rolls 0 to 99 and adds twice the
-party's level, five for each play after the second and five for each `rare_find_level`; the first entry of `SHRINIT`'s hundred whose
-rolls hold the number comes. With each `rare_find_level` it rolls once more, and the rarest counts.
+party's level, five for each `conquest_level` after the first and five for each of `plays_finished`; the first entry of `SHRINIT`'s hundred whose
+rolls hold the number comes. For each finished play, up to four, it rolls once more, and the rarest counts.
 
 `SHOPA` fuses: a crest (`fusion_crest_id`) turns an item into another, by the table `CIINIT` writes for it.
 
@@ -389,9 +394,9 @@ there, by address:
 |---|---|
 | `0x0`–`0x252` | the mode, the options, the save pages' lines, the text box, the portraits on the screen |
 | `0x253`, `0x63b` | story flags, the scene's own flags |
-| `0x759`–`0x75c` | law and chaos, the play, the rare finds' level |
+| `0x759`–`0x75c` | law and chaos, the conquest level, the plays finished |
 | `0x75d`–`0x3c18` | the map in play: pictures, terrain, units, objects, events |
-| `0x3c19`–`0x4190` | the terrain's numbers |
+| `0x3c19`–`0x4190` | the terrain's numbers, which a load writes over again |
 | `0x4191`–`0x4454` | the map's events and what `FIELD` is at |
 | `0x4455`–`0x4be6` | the week, the known people and places, the known items, the rare finds |
 | `0x4bee`–`0x13842`, `0x20486`–`0x21a67` | the units and their routine |

@@ -5221,6 +5221,25 @@ byte. The prune (`0x10002180`), the refresh (`0x100022d0`), the commands (`0x100
 3.37C's code, so the build has 3.37C's `ShellRules`. One thing differs: ﾊﾞｰｼﾞｮﾝ情報 (`0x10001340`) shows set:GameVersion, as 4.15D's
 does, which the engine sets from the `DisplayVersion` of the installer that the catalog's `VERREGPOS` names (`0x44a7e0`).
 
+### Fights, the world map, the shops and a map against the original (2026-12-26)
+
+The parts that the opening does not reach were played on both side by side, with the random numbers made equal
+(`rand-seed 13`). The developers left a test menu in `TITLE`, behind an exit request (`TITLE@0x363`); a copy of the install
+whose request was made the no-op `0x1a8` opens it with the title's last entry on both.
+
+| What | How it compares |
+|---|---|
+| Fights (`BTL`): an attack that hits, one that hits hard, a miss, an enemy's, and healing on both sides | 433 of 465 of the original's pictures are in the port to the pixel. The others are steps of a fade, a sliding box or a counter that the two were not caught at in the same moment. A fight takes 6.2 s on both. The mirror (op `0x17`) and the blur (op `0x37`) are in them |
+| The world map: a place under the pointer, the small map, the wheel of commands, four information pages, the end of a week | the same to the pixel |
+| The shops: six pages of goods, choosing, buying, selling, hiring | the same to the pixel, amounts included. The test menu gives no shopkeeper's picture, so there the original's error box comes on both |
+| The first map (`MP00`, from `SC100`): before the fight, the enemies' turns, the forecast, two fights, a unit lost, the game over, the map played again from its own save | The same moves, forecasts, hits and HP, and the same pictures but for what moves by the clock: the water, the blinking marks and the wings |
+
+The camera goes to the next unit faster in the port, as the first row below says: a turn of the enemies with three such ways
+was over about 1.5 s sooner than in the original under the driver. The round's own clock runs alike.
+
+**Not compared:** the opening movie. The catalog names `OP.MPG`, which is on the game's disc and not in this install, so neither can
+play it.
+
 ### Where the port differs from AGE 3.09H on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about

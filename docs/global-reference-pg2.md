@@ -228,18 +228,14 @@ What a save keeps of the player's 47 characters, keyed by character id (0 to 46 
 
 Built by: `field`.
 
-The units of the map in play: from 1 the player's own, from 30 on the map's, which its script gives a place, a record and a routine; SETCHP, SETENP and SETENPSUB fill in the rest.
+The units of the map in play: from 1 the player's own, from 30 on the map's. map_unit has what the map's script sets of one; SETCHP, SETENP and SETENPSUB work these values out of it and of the character's or the enemy's record.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
 | name | unit_names | `GS 0x386` | `string[100]` | |
 | class_name | unit_classes | `GS 0x3ea` | `string[100]` | |
-| title | unit_titles | `GS 0x44e` | `string[100]` | |
-| record | unit_records | `0x204eb` | `int[100]` | |
 | level | unit_levels | `0x464c` | `int[100]` | |
 | ex | unit_ex | `0x214ef` | `int[100]` | |
-| x | unit_x | `0x20617` | `int[100]` | |
-| y | unit_y | `0x2067b` | `int[100]` | |
 | wait | unit_wait | `0x205b3` | `int[100]` | |
 | turns | unit_turns | `0x1cb59` | `int[100]` | |
 | moves | unit_moves | `0x206df` | `int[100]` | |
@@ -258,11 +254,6 @@ The units of the map in play: from 1 the player's own, from 30 on the map's, whi
 | agility | unit_agility | `0x20b8f` | `int[100]` | |
 | luck | unit_luck | `0x20bf3` | `int[100]` | |
 | element | unit_elements | `0x4bee` | `int[100]` | `element` (0 names record 0) |
-| accessory | unit_accessories | `0x21553` | `int[100]` | `item` (0 names record 0) |
-| armor | unit_armors | `0x215b7` | `int[100]` | `item` (0 names record 0) |
-| weapon | unit_weapons | `0x2161b` | `int[100]` | `item` (0 names record 0) |
-| bags | unit_bags | `0x2167f` | `int[100][10]` | `item` (0 names record 0) |
-| bag_size | unit_bag_sizes | `0x21a67` | `int[100]` | |
 | weapon_kind | unit_weapon_kinds | `0x17215` | `int[100]` | |
 | armor_kind | unit_armor_kinds | `0x17279` | `int[100]` | |
 | attacks | unit_attacks | `0x20d1f` | `int[100][5]` | `item` (0 names record 0) |
@@ -278,11 +269,31 @@ The units of the map in play: from 1 the player's own, from 30 on the map's, whi
 | battle_picture | unit_battle_pictures | `0x20cbb` | `int[100]` | |
 | steal_chance | unit_steal_chances | `0x1ca91` | `int[100]` | |
 | steal_item | unit_steal_items | `0x1caf5` | `int[100]` | `item` (0 names record 0) |
-| fall_event | unit_fall_events | `0x43ec` | `int[100]` | |
+
+### map_unit[100]
+
+Built by: `field`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+A unit as the map's own script sets it down, by the unit's number, which unit has too: from 30 on. record is the enemy (0 for none), x and y its cell, first_round and last_round when it comes, extra_level what its level has on top, needed_flag the story flag it asks for, and ai_* its routine, up to a hundred lines tried from the first. FIELD clears these cells and runs the script when a map begins; SETENP then works the unit out of them. A save made on the map holds them.
+
+| field | global | address | type | refers to |
+|---|---|---|---|---|
+| record | unit_records | `0x204eb` | `int[100]` | `enemy` (0 names record 0) |
+| title | unit_titles | `GS 0x44e` | `string[100]` | |
+| x | unit_x | `0x20617` | `int[100]` | |
+| y | unit_y | `0x2067b` | `int[100]` | |
 | first_round | unit_first_rounds | `0x13716` | `int[100]` | |
 | last_round | unit_last_rounds | `0x1377a` | `int[100]` | |
 | extra_level | unit_extra_levels | `0x137de` | `int[100]` | |
 | needed_flag | unit_needed_flags | `0x13842` | `int[100]` | |
+| fall_event | unit_fall_events | `0x43ec` | `int[100]` | |
+| accessory | unit_accessories | `0x21553` | `int[100]` | `item` (0 names record 0) |
+| armor | unit_armors | `0x215b7` | `int[100]` | `item` (0 names record 0) |
+| weapon | unit_weapons | `0x2161b` | `int[100]` | `item` (0 names record 0) |
+| bag_size | unit_bag_sizes | `0x21a67` | `int[100]` | |
+| bags | unit_bags | `0x2167f` | `int[100][10]` | `item` (0 names record 0) |
 | ai_conditions | unit_ai_conditions | `0x4cb6` | `int[100][100]` | |
 | ai_chances | unit_ai_chances | `0x73c6` | `int[100][100]` | |
 | ai_actions | unit_ai_actions | `0x9ad6` | `int[100][100]` | |
@@ -294,6 +305,8 @@ The units of the map in play: from 1 the player's own, from 30 on the map's, whi
 
 Built by: `field`.
 
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
 The events of the map in play, keyed by the number its cells carry (map_cell_events). The map's script writes them.
 
 | field | global | address | type |
@@ -304,6 +317,8 @@ The events of the map in play, keyed by the number its cells carry (map_cell_eve
 ### field_terrain[200]
 
 Built by: `field`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
 
 The battle background of each kind of terrain on the map in play, keyed as the terrain table. The map's script writes it.
 
@@ -336,11 +351,11 @@ What an item becomes with the crest in play, keyed by item id: CIINIT writes it 
 
 Ids 0 to 69. A data file reaches each table below as `field.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
 
-A map, by map_id. Its own script (MP...) writes these tables when FIELD opens it, and again on a load.
+A map, by map_id. Its own script (MP...) writes these tables when the map begins. A save made on the map holds them, so a load goes on with them as they were and does not run the script again.
 
 | name | table |
 |---|---|
-| unit | unit |
+| unit | map_unit |
 | event | map_event |
 | terrain | field_terrain |
 
@@ -439,8 +454,8 @@ What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this
 | `0x752` | portrait_animation_interval | med | investigation | The time between two steps of the portraits, in milliseconds, as op 0xd8 takes it (100). Set by DEVILMES@0xb07, FITEMMES@0xb17, FROOMMES@0xd02, GOODBYMES@0xb90 and 27 more scripts; read by ALLMAP@0x21b2, DEVILMES@0x731, EUSHULLY@0x4da, EXPUP@0x83d and 183 more scripts. |
 | `0x759` | law | high | investigation | The ruler's Law, 0 to 999, the left gauge of the state page (INFO1). Scenes raise it and ask for a range of it. Set by CONFIG@0x2454, MAPTALKMES@0x1d73f, SC000@0x11efa, SC050@0xec2 and 42 more scripts; read by INFO1@0x2c5, MAPTALKMES@0x871, SC000@0x1233, SC001@0x9a7 and 44 more scripts. |
 | `0x75a` | chaos | high | investigation | The ruler's Chaos, 0 to 999, the right gauge of the state page (INFO1). Scenes raise it and ask for a range of it, and the item ＳＧ－７ adds 50 (CHANGECLASS@0xc9c). Inside MAPTALKMES both hold scratch values. Set by CHANGECLASS@0x7bf, CONFIG@0x2459, MAPTALKMES@0x88c, SC000@0x11f01 and 36 more scripts; read by CHANGECLASS@0x7bf, INFO1@0x311, MAPTALKMES@0x876, SC000@0x124f and 40 more scripts. |
-| `0x75b` | play_number | med | investigation | Which play this is: 0 the first, one more for each play carried on after the ending. Enemies gain with it. Set by CONFIG@0x245e, SC000@0x117a0d, SC190@0xb6c, SC220@0xcc4 and 8 more scripts; read by FIELD@0x3fb2, INFO1@0x591, NEXTWEEK@0x15c, RTC056@0x9 and 14 more scripts. |
-| `0x75c` | rare_find_level | med | investigation | How good the shops' rare finds are: SC550 raises it, NEXTWEEK (up to 4) and MPEV39 (up to 5) roll once more and higher for each, and SAVE keeps it in the slot's first save_line_values. Set by SC550@0x1fca7; read by CONFIG@0x2080, NEXTWEEK@0x539, SAVE@0x142b, MPEV39@0x8c and 2 more scripts. |
+| `0x75b` | conquest_level | med | investigation | 制圧レベル, as the save page titles it: 0 at the start of a play, one more with each realm that is taken or falls (SC190 to SC540, whose scenes say 制圧レベルＵＰ). Each step also sets the story flag 0x3d4 + the level. Enemies and the shops' rare finds grow with it. Set by CONFIG@0x245e, SC000@0x117a0d, SC190@0xb6c, SC220@0xcc4 and 8 more scripts; read by FIELD@0x3fb2, INFO1@0x591, NEXTWEEK@0x15c, RTC056@0x9 and 14 more scripts. |
+| `0x75c` | plays_finished | med | investigation | How many plays were finished: SC550 adds one at an ending and goes back to SC000, which then offers to save and has CONFIG let the player take more along. NEXTWEEK (up to 4) and MPEV39 (up to 5) roll once more and higher for each, and SAVE keeps it in the slot's first save_line_values. Set by SC550@0x1fca7; read by CONFIG@0x2080, NEXTWEEK@0x539, SAVE@0x142b, MPEV39@0x8c and 2 more scripts. |
 | `0x75d` | map_view_x | high | investigation | The column the view begins at. It shows 21 columns and 14 rows. Set by FIELD@0x33d, FIELDMV@0x53, RTA052@0x85; read by CHANGEIT@0x4be, DRAWMAP@0x8d, FIELD@0x347, FIELDMV@0x7c and 6 more scripts. |
 | `0x75e` | map_view_y | high | investigation | The row the view begins at. Set by FIELD@0x342, FIELDMV@0x58, RTA052@0x8a; read by CHANGEIT@0x4e8, DRAWMAP@0x9b, FIELD@0x35a, FIELDMV@0x81 and 6 more scripts. |
 | `0x3c15` | map_view_max_x | high | investigation | The rightmost column the view can begin at. Set by MP00@0x13e1, MP01@0x2ece, MP02@0x2585, MP03@0x2d61 and 66 more scripts; read by ATSEEK@0x198, ATSEEK2@0x449, CHANGEIT@0x19b, DRAWMAP@0xdc7 and 13 more scripts. |
@@ -712,7 +727,7 @@ What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this
 | `0x23a29` | shop_items | high | investigation | The items on sale, sixteen to a page of the shop. SHINIT fills them. Set by SHINIT@0x0, SHOP@0x12fa; read by SHOP@0x12cc. |
 | `0x23a79` | shop_item_story_flags | high | investigation | For each of shop_items the story flag that must be set for it to be on sale. Set by SHINIT@0x5; read by SHOP@0x12bc. |
 | `0x23ac9` | rare_find_items | high | investigation | What a shop's rare find can be (SHRINIT). Set by SHRINIT@0x0; read by NEXTWEEK@0x217. |
-| `0x23b91` | rare_find_min_rolls | high | investigation | The lowest roll that gives it: 0 to 99 and what the party's level, the play and rare_find_level add. Set by SHRINIT@0x5; read by NEXTWEEK@0x1de. |
+| `0x23b91` | rare_find_min_rolls | high | investigation | The lowest roll that gives it: 0 to 99 and what the party's level, conquest_level and plays_finished add. Set by SHRINIT@0x5; read by NEXTWEEK@0x1de. |
 | `0x23c59` | rare_find_max_rolls | high | investigation | One past the highest roll that gives it. Set by SHRINIT@0xa, NEXTWEEK@0x1f7; read by NEXTWEEK@0x229. |
 | `0x23d21` | rare_find_min_weeks | high | investigation | The fewest weeks it stays. Set by SHRINIT@0xf, NEXTWEEK@0x32d; read by NEXTWEEK@0x2fa. |
 | `0x23de9` | rare_find_max_weeks | high | investigation | The most. Set by SHRINIT@0x14; read by NEXTWEEK@0x2ef. |
@@ -850,7 +865,7 @@ What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this
 | `0x21cd9` | novel_page_script | low | investigation | The script ADVNOVELSYS runs after a page. Set by SC000@0x108761; read by ADVNOVELSYS@0x237. |
 | `0x21d40` | shop_pictures | low | investigation | The pictures of the shop and of who keeps it. Set by CONFIG@0x2756, SC120@0x89f, SC600@0x89f; read by INFO3@0x1e, RITE@0xf9, SHOP@0x188e, SHOPA@0x99a and 3 more scripts. |
 | `0x21d4e` | difficulty | high | investigation | The difficulty of the play, chosen in CONFIG. Set by CONFIG@0x2825; read by CONFIG@0x2183, FIELD@0x1c4, INFO1@0x5ef. Values: -2 ヘタレ, -1 易しい, 0 普通, 1 難しい, 2 達人, 4 超人, 10 姫神. |
-| `0x21d4f` | field_difficulty | high | investigation | The difficulty of the field in play, which the formation page can change: an enemy's level is (5 + play_number) x this above the party's average. Set by FIELD@0x1c4, STANDBY@0x7b0; read by FIELD@0x84a, SETENPSUB@0x41b, STANDBY@0x6c7. |
+| `0x21d4f` | field_difficulty | high | investigation | The difficulty of the field in play, which the formation page can change: an enemy's level is (5 + conquest_level) x this above the party's average. Set by FIELD@0x1c4, STANDBY@0x7b0; read by FIELD@0x84a, SETENPSUB@0x41b, STANDBY@0x6c7. |
 | `0x2234e` | save_page_mode | med | investigation | What SAVE is opened for. Set by FIELD@0x432e, MENU@0xc83, TITLE@0x2b9, SC000@0x247d; read by SAVE@0x712. Values: 0 Save, 1 Load. |
 | `0x22352` | portrait_picture_arg | high | investigation | The portrait's picture id, which the caller sets before SETAMC, SETAML or SETAMR: they set the places of the eyes and the mouth by it. Set by DEVILMES@0xbdd, FITEMMES@0xbed, FROOMMES@0xdd8, GOODBYMES@0xc66 and 75 more scripts; read by SETAMC@0x0, SETAML@0x0, SETAMR@0x0. |
 | `0x2235f` | choice_window_kind | low | investigation | Which window BUNKI draws the question in and where; the caller sets it. Set by ALLMAP@0x20b8, BUNKI@0x5, CHANGEIT@0x26b9, DEVILMES@0x5edb and 19 more scripts; read by BUNKI@0x5, BUNKIMOVE@0x63, SAVE@0xf74. |

@@ -1043,19 +1043,19 @@ confidence = "med"
 
 [[global]]
 address = "0x75b"
-name = "play_number"
+name = "conquest_level"
 category = "counter"
 type = "int"
-usage = "Which play this is: 0 the first, one more for each play carried on after the ending. Enemies gain with it. Set by CONFIG@0x245e, SC000@0x117a0d, SC190@0xb6c, SC220@0xcc4 and 8 more scripts; read by FIELD@0x3fb2, INFO1@0x591, NEXTWEEK@0x15c, RTC056@0x9 and 14 more scripts."
+usage = "制圧レベル, as the save page titles it: 0 at the start of a play, one more with each realm that is taken or falls (SC190 to SC540, whose scenes say 制圧レベルＵＰ). Each step also sets the story flag 0x3d4 + the level. Enemies and the shops' rare finds grow with it. Set by CONFIG@0x245e, SC000@0x117a0d, SC190@0xb6c, SC220@0xcc4 and 8 more scripts; read by FIELD@0x3fb2, INFO1@0x591, NEXTWEEK@0x15c, RTC056@0x9 and 14 more scripts."
 source = "investigation"
 confidence = "med"
 
 [[global]]
 address = "0x75c"
-name = "rare_find_level"
+name = "plays_finished"
 category = "counter"
 type = "int"
-usage = "How good the shops' rare finds are: SC550 raises it, NEXTWEEK (up to 4) and MPEV39 (up to 5) roll once more and higher for each, and SAVE keeps it in the slot's first save_line_values. Set by SC550@0x1fca7; read by CONFIG@0x2080, NEXTWEEK@0x539, SAVE@0x142b, MPEV39@0x8c and 2 more scripts."
+usage = "How many plays were finished: SC550 adds one at an ending and goes back to SC000, which then offers to save and has CONFIG let the player take more along. NEXTWEEK (up to 4) and MPEV39 (up to 5) roll once more and higher for each, and SAVE keeps it in the slot's first save_line_values. Set by SC550@0x1fca7; read by CONFIG@0x2080, NEXTWEEK@0x539, SAVE@0x142b, MPEV39@0x8c and 2 more scripts."
 source = "investigation"
 confidence = "med"
 
@@ -4469,7 +4469,7 @@ address = "0x21d4f"
 name = "field_difficulty"
 category = "index-pointer"
 type = "int"
-usage = "The difficulty of the field in play, which the formation page can change: an enemy's level is (5 + play_number) x this above the party's average. Set by FIELD@0x1c4, STANDBY@0x7b0; read by FIELD@0x84a, SETENPSUB@0x41b, STANDBY@0x6c7."
+usage = "The difficulty of the field in play, which the formation page can change: an enemy's level is (5 + conquest_level) x this above the party's average. Set by FIELD@0x1c4, STANDBY@0x7b0; read by FIELD@0x84a, SETENPSUB@0x41b, STANDBY@0x6c7."
 source = "investigation"
 confidence = "high"
 
@@ -4690,7 +4690,7 @@ address = "0x23b91"
 name = "rare_find_min_rolls"
 category = "data-table"
 type = "int[2][100]"
-usage = "The lowest roll that gives it: 0 to 99 and what the party's level, the play and rare_find_level add. Set by SHRINIT@0x5; read by NEXTWEEK@0x1de."
+usage = "The lowest roll that gives it: 0 to 99 and what the party's level, conquest_level and plays_finished add. Set by SHRINIT@0x5; read by NEXTWEEK@0x1de."
 source = "investigation"
 confidence = "high"
 
@@ -5561,17 +5561,13 @@ abilities = { table = "ability", zero = true }
 name = "unit"
 records = 100
 built_by = "field"
-usage = "The units of the map in play: from 1 the player's own, from 30 on the map's, which its script gives a place, a record and a routine; SETCHP, SETENP and SETENPSUB fill in the rest."
+usage = "The units of the map in play: from 1 the player's own, from 30 on the map's. map_unit has what the map's script sets of one; SETCHP, SETENP and SETENPSUB work these values out of it and of the character's or the enemy's record."
 
 [table.fields]
 name = "unit_names"
 class_name = "unit_classes"
-title = "unit_titles"
-record = "unit_records"
 level = "unit_levels"
 ex = "unit_ex"
-x = "unit_x"
-y = "unit_y"
 wait = "unit_wait"
 turns = "unit_turns"
 moves = "unit_moves"
@@ -5590,11 +5586,6 @@ magic_defense = "unit_magic_defense"
 agility = "unit_agility"
 luck = "unit_luck"
 element = "unit_elements"
-accessory = "unit_accessories"
-armor = "unit_armors"
-weapon = "unit_weapons"
-bags = "unit_bags"
-bag_size = "unit_bag_sizes"
 weapon_kind = "unit_weapon_kinds"
 armor_kind = "unit_armor_kinds"
 attacks = "unit_attacks"
@@ -5610,11 +5601,35 @@ portrait = "unit_portraits"
 battle_picture = "unit_battle_pictures"
 steal_chance = "unit_steal_chances"
 steal_item = "unit_steal_items"
-fall_event = "unit_fall_events"
+
+[table.refs]
+element = { table = "element", zero = true }
+attacks = { table = "item", zero = true }
+abilities = { table = "ability", zero = true }
+steal_item = { table = "item", zero = true }
+
+[[table]]
+name = "map_unit"
+records = 100
+built_by = "field"
+saved = "as_built"
+usage = "A unit as the map's own script sets it down, by the unit's number, which unit has too: from 30 on. record is the enemy (0 for none), x and y its cell, first_round and last_round when it comes, extra_level what its level has on top, needed_flag the story flag it asks for, and ai_* its routine, up to a hundred lines tried from the first. FIELD clears these cells and runs the script when a map begins; SETENP then works the unit out of them. A save made on the map holds them."
+
+[table.fields]
+record = "unit_records"
+title = "unit_titles"
+x = "unit_x"
+y = "unit_y"
 first_round = "unit_first_rounds"
 last_round = "unit_last_rounds"
 extra_level = "unit_extra_levels"
 needed_flag = "unit_needed_flags"
+fall_event = "unit_fall_events"
+accessory = "unit_accessories"
+armor = "unit_armors"
+weapon = "unit_weapons"
+bag_size = "unit_bag_sizes"
+bags = "unit_bags"
 ai_conditions = "unit_ai_conditions"
 ai_chances = "unit_ai_chances"
 ai_actions = "unit_ai_actions"
@@ -5623,19 +5638,17 @@ ai_values_b = "unit_ai_values_b"
 ai_values_c = "unit_ai_values_c"
 
 [table.refs]
-element = { table = "element", zero = true }
+record = { table = "enemy", zero = true }
 accessory = { table = "item", zero = true }
 armor = { table = "item", zero = true }
 weapon = { table = "item", zero = true }
 bags = { table = "item", zero = true }
-attacks = { table = "item", zero = true }
-abilities = { table = "ability", zero = true }
-steal_item = { table = "item", zero = true }
 
 [[table]]
 name = "map_event"
 records = 100
 built_by = "field"
+saved = "as_built"
 usage = "The events of the map in play, keyed by the number its cells carry (map_cell_events). The map's script writes them."
 
 [table.fields]
@@ -5646,6 +5659,7 @@ round = "map_event_rounds"
 name = "field_terrain"
 records = 200
 built_by = "field"
+saved = "as_built"
 usage = "The battle background of each kind of terrain on the map in play, keyed as the terrain table. The map's script writes it."
 
 [table.fields]
@@ -5682,10 +5696,10 @@ result = { table = "item", zero = true }
 name = "field"
 first = 0
 last = 69
-usage = "A map, by map_id. Its own script (MP...) writes these tables when FIELD opens it, and again on a load."
+usage = "A map, by map_id. Its own script (MP...) writes these tables when the map begins. A save made on the map holds them, so a load goes on with them as they were and does not run the script again."
 
 [scope.tables]
-unit = "unit"
+unit = "map_unit"
 event = "map_event"
 terrain = "field_terrain"
 

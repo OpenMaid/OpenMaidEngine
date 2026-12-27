@@ -947,8 +947,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 9 is done (2026-12-26):** `pg2-data-tables.md` covers the tables, the maps' format, the enemies' routine and what a save
     keeps; `vm-map/globals-pg2.toml` names 586 globals and declares 13 tables and 3 scopes; the script index and the notes on
     93 scripts are there. Not declared: what the project site would publish (`vm-map/entities-pg2.toml`).
-  - **Next:** step 8, the parts the opening does not reach (a battle's blur and mirror, the field, the opening movie), then
-    step 10, M1 and M3.
+  - **Step 8 is done (2026-12-26):** fights, the world map, the shops and the first map were played on both side by side, and
+    no difference was found that is not on record (`engine-re.md`, "Fights, the world map, the shops and a map against the
+    original"). The opening movie is not in the install, so it was not compared.
+  - **Next:** step 10, M1 and M3.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging

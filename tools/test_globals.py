@@ -616,7 +616,7 @@ def test_scopes_lint():
         "globals-bg2.toml": [("field", 0, 199, {"chip": "chip", "object": "map_object"}),
                              ("shop", 1, 239, {"page": "shop_page", "row": "shop_row"}),
                              ("crystal", 210, 239, {"fusion": "fusion"})],
-        "globals-pg2.toml": [("field", 0, 69, {"unit": "unit", "event": "map_event", "terrain": "field_terrain"}),
+        "globals-pg2.toml": [("field", 0, 69, {"unit": "map_unit", "event": "map_event", "terrain": "field_terrain"}),
                              ("shop", 0, 1, {"page": "shop_page"}), ("crest", 162, 195, {"fusion": "fusion"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
