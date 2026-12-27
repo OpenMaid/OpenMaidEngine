@@ -235,6 +235,39 @@ public class MenuServicesTests
         Assert.Equal(1, vm.Globals.GetValueOrDefault(CallbackRan));
     }
 
+    private static Script WithMessageAtTheStart(Script source) => new()
+    {
+        Name = source.Name, Header = source.Header, Instructions = source.Instructions, IndexByOffset = source.IndexByOffset,
+        Strings = source.Strings, BodyDwords = source.BodyDwords, ReadMessageOffsets = [0],
+    };
+
+    [Theory]
+    [InlineData(false, true)]   // 4.15D's and later: the engine looks at the page that waits, which was read
+    [InlineData(true, false)]   // 3.21F's: the setting alone, for the next text op
+    public void ReadSkipToggleAtAReadPagesWait(bool onlySets, bool skipping)
+    {
+        EngineRules rules = EngineBuilds.Age424J.Rules;
+        EngineBuild build = EngineBuilds.Age424J with
+        {
+            AbiId = Table.AbiId, Rules = rules with { Shell = rules.Shell with { ReadSkipCommandOnlySets = onlySets } },
+        };
+        var profile = new Ome.Engine.Persistence.SharedProfile { ReadMessageSkipEnabled = false };
+        // One message, at the layout reset, and it was read.
+        Script script = WithMessageAtTheStart(Build("MENU_READ_SKIP_AT_WAIT", (0x71, new[] { I(0) }), (0x72, new[] { I(0) }),
+                                                    (0x1cb, new[] { G(ReadSkipAfter) })));
+        profile.ReadText.Replace(new([new(script.PackedId, new uint[] { 1 })]));
+        SkipAndAuto skip = SkipAndAuto.WithSystemClock(null);
+        var host = new MenuHost();
+        var vm = new VirtualMachine(script, Table, host, new VmOptions(), SettingCallback(), skipAndAuto: skip, build: build,
+                                    saves: new SavesAndSettings(profile: profile));
+        host.Vm = vm;
+        host.AtWait = v => v.Shell.RequestReadMessageSkipToggle();
+
+        vm.Run();
+
+        Assert.Equal((skipping, 1L), (skip.ReadSkipActive, vm.Globals.GetValueOrDefault(ReadSkipAfter)));
+    }
+
     [Fact]
     public void ReadSkipStartsFromTheSavedSettingAndTheMenuStateFollowsTheToggle()
     {

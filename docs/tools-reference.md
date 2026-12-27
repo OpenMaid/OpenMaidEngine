@@ -1685,7 +1685,9 @@ its menu bar, 設定 and Option page. Both pass on both targets, and the last le
 `kuutei-opening.steps` plays 空帝戦騎's opening from its movie through the title and GAMESTART's hero and difficulty to the
 thirteenth page of SC000, the game's P2 gate. `kuutei-text-view.steps` goes on from there and pages back through its messages
 with the keys and the window's arrows. Both targets pass both, and their shots are the same pixels but for the wait mark
-(2026-12-27).
+(2026-12-27). `kuutei-save-load.steps` is its save round trip, through the ring its pages' right click opens, and
+`kuutei-options.steps` its menu bar, 設定 and Option page. Both pass on both targets, and the last leaves identical
+`SYS3REG.INI` files (2026-12-27).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).

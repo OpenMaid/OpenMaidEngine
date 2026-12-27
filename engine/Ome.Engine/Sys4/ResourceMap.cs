@@ -273,11 +273,12 @@ public sealed class ResourceMap
     /// AGE games store MPEG program streams under .AGF and .MPG basenames, and AGE 4.82J MP4 and ASF under .MP4 and
     /// .WMV; the container's signature (<see cref="MovieContainers"/>) remains the authoritative payload check.
     /// </summary>
-    public MoviePayload ReadMovie(AssetEntry entry)
+    /// <param name="byName">See <see cref="IAssetStore.ReadByName"/>.</param>
+    public MoviePayload ReadMovie(AssetEntry entry, bool byName = false)
     {
         if (entry.IsPlaceholder)
             throw new InvalidDataException($"placeholder movie asset: {entry.Name}");
-        byte[] bytes = _store.ReadAll(entry);
+        byte[] bytes = byName ? _store.ReadByName(entry) : _store.ReadAll(entry);
         if (MovieContainers.Identify(bytes) == MovieContainer.None)
             throw new InvalidDataException($"not an MPEG program stream, MP4 or ASF movie: {entry.Name}");
         return new MoviePayload(entry.Name, bytes);

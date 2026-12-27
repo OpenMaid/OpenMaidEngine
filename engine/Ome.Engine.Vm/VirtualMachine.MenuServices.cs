@@ -115,11 +115,12 @@ public sealed partial class VirtualMachine : IVmMenuServices
     }
 
     /// <summary>0x406cd0: toggle message:ReadTextSkip, then (at a text wait) re-check the current message against
-    /// ReadTextDB. A read message starts fast-forward; turning the setting off clears adv_read_skip_state.</summary>
+    /// ReadTextDB. A read message starts fast-forward; turning the setting off clears adv_read_skip_state. In 3.21F it sets
+    /// the setting alone (ShellRules.ReadSkipCommandOnlySets).</summary>
     private void ToggleReadMessageSkipFromMenu()
     {
         _saves.Profile.ReadMessageSkipEnabled = !_saves.Profile.ReadMessageSkipEnabled;
-        if (!_advTextWaitPolling) return;
+        if (!_advTextWaitPolling || _rules.Shell.ReadSkipCommandOnlySets) return;
         ApplyReadTextSkip();   // with the setting off, it clears adv_read_skip_state
     }
 

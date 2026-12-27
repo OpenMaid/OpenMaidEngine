@@ -660,6 +660,8 @@ public static class EngineBuilds
             // The keys a SYS3REG.INI that native 3.21F wrote has, in its order: 3.37C's without the movies' way (its
             // loader 0x44f020).
             Settings = Age337C.Rules.Settings.Without("display", "UseIVideoWindow"),
+            // Its AGERC.DLL's menu has 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ, and is 3.09H's otherwise.
+            Shell = Age309H.Rules.Shell with { ReadSkipCommand = true, ReadSkipCommandOnlySets = true },
         },
     };
 

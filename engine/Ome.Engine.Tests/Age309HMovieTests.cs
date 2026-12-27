@@ -46,6 +46,7 @@ public class Age309HMovieTests
         MovieRig rig = Rig();
         Prepare(rig.Graphics);
         Assert.True(rig.Movies.StartOnScreen(rig.Assets.Resolve(Movie)!, Movie, Flags, out _));
+        Assert.Equal([FakeMovieAssets.NameOf(Movie)], rig.Assets.ReadByName);
         rig.ServiceFrame();
         FrameItem before = Shown(rig);                      // no picture yet: the screen as it was
         Assert.Equal((800, 600, 1.0), (before.Width, before.Height, before.Matrix.XX));

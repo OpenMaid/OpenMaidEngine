@@ -9,16 +9,25 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 # The title's entries are the middles of the hit rectangles TITLE@0x0 sets up: 230 by 30 pixels from (285, 407), 30 apart.
 [points]
 "adv.next" = [400, 300]
-"title.start" = [400, 422]       # a new game
-"title.load" = [400, 452]        # -> SAVE
-"title.room" = [400, 482]        # -> EUSHULLY
-"title.option" = [400, 512]      # -> CONFIG
-"title.quit" = [400, 542]        # the exit request
+"title.start" = [400, 422]       # Game Start (-> SC000, which calls GAMESTART)
+"title.load" = [400, 452]        # Load Data (-> SAVE)
+"title.room" = [400, 482]        # Eushully-chan Room (-> EUSHULLY)
+"title.option" = [400, 512]      # Option (-> CONFIG)
+"title.quit" = [400, 542]        # Quit: the exit request
 # GAMESTART, which SC000 calls: a band of 150 pixels for each of the four heroes, then five difficulties in rows of 50.
 "start.hero" = [400, 75]         # the first of them, ガウェン
 "start.normal" = [400, 425]      # NORMAL, the third row
 "text.older" = [776, 505]        # the window's page arrows: the message before, and the one after
 "text.newer" = [776, 541]
+# The menu a right click on a page opens (MENU) is a ring of six: スキップ in front, and to the right SAVE, 環境設定, カード一覧,
+# 情報 and LOAD (other places have 勝利条件 and 閉じる too). An arrow turns it by one, and the middle takes the one in front. The
+# slots of the page SAVE and LOAD open are in two columns of five, 100 pixels apart, and one asks its question in SBUNKI.
+"menu.front" = [400, 352]
+"menu.left" = [318, 352]
+"menu.right" = [482, 352]
+"slot.0" = [150, 60]
+"confirm.yes" = [380, 284]       # the first of the two answers
+"confirm.no" = [380, 316]
 
 [sandbox]
 settings_file = "SYS3REG.INI"

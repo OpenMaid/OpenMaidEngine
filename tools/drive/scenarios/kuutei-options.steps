@@ -1,0 +1,67 @@
+# 空帝戦騎's menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.21F"): 終了 over the title cancels; on
+# SC000's first page Space hides the window and shows it again, `menu` turns 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, and `option` steps set
+# controls of 設定's three pages; 終了's タイトルに戻る then resets the scene at once, and the title's CONFIG shows the values the
+# ﾒｯｾｰｼﾞ page set. Natively AGERC's dialogs, on the port the engine shell.
+#
+# Compare the CONFIG shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game kuutei native|port start
+#   py -3.11 -X utf8 tools/drive.py --game kuutei native|port run tools/drive/scenarios/kuutei-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game kuutei native|port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 9                                     # its clouds and its entries fade in
+close-request                              # 終了 over the title
+wait 1
+dialogs text=終了
+answer ｷｬﾝｾﾙ
+wait 1
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.hero
+wait 0.5
+click start.hero hold=200
+wait 4                                     # the bands fold up, and the difficulties fade in
+settle timeout=20
+move start.normal
+wait 0.5
+click start.normal hold=200
+wait-state top=SC000@0x1210 timeout=60     # page 1
+settle timeout=20
+shot kuutei-options-page
+key space
+wait 1.5
+shot kuutei-options-hidden
+key space
+wait 1.5
+shot kuutei-options-shown
+
+options                                    # the sandbox's values
+menu read-skip                             # it shows its check from then on, and the page goes on waiting
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+expect top=SC000@0x1210
+
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90         # at once, without the logo and the movie
+wait 9
+move title.option
+wait 0.5
+click title.option hold=200
+wait-state script=CONFIG timeout=10
+settle timeout=20
+shot kuutei-options-config

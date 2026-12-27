@@ -5196,8 +5196,8 @@ are too. In the others only the wait indicator differs, which turns by the clock
 - **Keys.** The text view's keys have no setting (3.37C's set:ReDrawTextOnKey). F1 saves the picture, and ESC opens the
   終了 dialog. In full screen Alt shows the menu bar.
 - **Op `0x1c0`** (resource id; `0x419930`) plays a movie over the whole screen, and the script waits until it is over. The movie
-  object is a DirectShow multimedia stream (`0x445010`, `0x445420`), opened by the file's name, at the music's volume (sound:Music
-  and the music's level). While run-state bit `0x2000` is on, the tick (`0x40ae70`) copies the movie's picture from surface 2 to the
+  object is a DirectShow multimedia stream (`0x445010`, `0x445420`), opened by the file's name, so the shared profile does not mark
+  the movie seen, at the music's volume (sound:Music and the music's level). While run-state bit `0x2000` is on, the tick (`0x40ae70`) copies the movie's picture from surface 2 to the
   screen, stretched, turn after turn. A held action 4 (the left button) ends it at any time: there is no flag that forbids it, as
   4.x's op `0x20f` has. The last picture stays on the screen. `SC000` has the one site, the opening movie `OP.MPG`
   (800x600, 30 frames a second). Op `0x1c6` is the same with one more argument, and no script uses it.
@@ -5349,11 +5349,19 @@ clock.
 - **`SAVE\RT.DAT`** is written through `SAVE\$$RT.DAT` and keeps the last one as `SAVE\RT.BAK` (`0x4091c0`, `0x409420`), as 3.37C's.
 - **`SYS3REG.INI`** has 3.09H's keys with message:ReadTextSkip behind the Auto times (defaults `0x44d3f0`, loader `0x44f020`).
 
+**Checked** (2026-12-27). `tools/drive/scenarios/kuutei-save-load.steps` passes on both targets with the same pictures, and each
+engine loads the other's save and goes on from its page. `SAVE00.DAT` and `SAVE.DAT` differ in their time stamps and play time
+alone, `SAVE00.STH` is the same file, and `RT.DAT` differs only in a record pointer that native ignores.
+`kuutei-options.steps`, and a press on each control of the Option page, leave the same pictures and identical `SYS3REG.INI`
+files. Skip, 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ chosen on a waiting page, Auto and the click that ends a skip act alike on both.
+
 ### The menu bar and the dialogs of 3.21F
 
-`/kuutei/3.21F/AGERC.DLL` (dated 2004-10-25, 94,208 bytes) has 3.09H's menus and dialogs byte for byte, so the build has 3.09H's
-`ShellRules`. Its code knows one command more, `0x9c6f`, which turns message:ReadTextSkip over and is enabled and checked with
-the others; no menu has an item for it, so the read skip is the scripts' to set.
+`/kuutei/3.21F/AGERC.DLL` (dated 2004-10-25, 94,208 bytes) has 3.09H's menus and dialogs but for one item and dialog 2's
+copyright years (1999-2004), so the build has 3.09H's `ShellRules` with that item. 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ (`0x9c6f`) is back in the
+ﾒｯｾｰｼﾞ popup, behind ﾒｯｾｰｼﾞｽｷｯﾌﾟ, enabled with the others and checked by message:ReadTextSkip (the refresh `0x100022d0`).
+The command (`0x10002760`) turns the setting over and does nothing else (`ReadSkipCommandOnlySets`): a page that waits goes on
+waiting, whether it was read or not, and the next text op skips. 4.15D's asks the engine, which ends the wait of a read page.
 
 ### Where the port differs from AGE 3.21F on purpose
 

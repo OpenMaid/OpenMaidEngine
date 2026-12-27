@@ -92,8 +92,14 @@ internal sealed class FakeMovieAssets : IMovieAssets
         ? null
         : new AssetEntry(NameOf(resourceId), "TEST.ALF", 0, 4, RawIndex: (int)(resourceId & 0xffffff));
 
-    public MoviePayload Read(AssetEntry movie)
-        => ReadFailure != null ? throw ReadFailure : new(movie.Name, [0, 0, 1, 0xba]);
+    /// <summary>The movies read by their names (op 0x1c0).</summary>
+    public readonly List<string> ReadByName = new();
+
+    public MoviePayload Read(AssetEntry movie, bool byName = false)
+    {
+        if (byName) ReadByName.Add(movie.Name);
+        return ReadFailure != null ? throw ReadFailure : new(movie.Name, [0, 0, 1, 0xba]);
+    }
 }
 
 /// <summary>A stream that records what is queued on it; a test sets what has been heard.</summary>

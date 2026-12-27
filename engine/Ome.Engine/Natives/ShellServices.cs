@@ -58,6 +58,9 @@ namespace Ome.Engine.Natives;
 /// <param name="ReadSkipCommand">Whether the ﾒｯｾｰｼﾞ popup has 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ (<c>0x9c6f</c>): every AGERC read from
 /// 4.15D on does. AGE 3.37C's menu 110 has none, and its refresh and command handler do not know the id
 /// (docs/engine-re.md, "The menu bar and the dialogs of 3.37C").</param>
+/// <param name="ReadSkipCommandOnlySets">Whether 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ only turns message:ReadTextSkip over, which the next text
+/// op then reads: AGE 3.21F's AGERC (0x10002760) writes the setting itself. 4.15D's and the later ones ask the engine, which
+/// looks at the page a text wait shows too (adv_toggle_read_skip_and_refresh).</param>
 /// <param name="TogglesLaunchCallback">Whether ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾒｯｾｰｼﾞ launch CALLBACK_SETTING.BIN, as 4.15D's AGERC
 /// and the later ones do. 3.37C's (0x10002890) launches it only from 設定's OK.</param>
 /// <param name="HiddenWindowKeepsCommand">Whether ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する stays enabled whenever the window is hidden, as
@@ -73,7 +76,8 @@ public sealed record ShellRules(bool AutoMessagePage, bool VoiceEndDisablesVoice
                                 bool SystemInfoGated = false, bool ScreenMenu = false,
                                 bool FullWidthKatakana = false, bool UnsetMusicVolumeReadsZero = false,
                                 bool SettingsInMenu = false, bool StripHoldsGame = false, bool StopsInBackground = false,
-                                bool ReadSkipCommand = true, bool TogglesLaunchCallback = true,
+                                bool ReadSkipCommand = true, bool ReadSkipCommandOnlySets = false,
+                                bool TogglesLaunchCallback = true,
                                 bool HiddenWindowKeepsCommand = true, bool ScreenshotKeyShown = false,
                                 AgercMapRules? Map = null);
 

@@ -319,6 +319,17 @@ public class ShellModelTests
     }
 
     [Fact]
+    public void Age321FsMenuHasTheReadSkipAgain()
+    {
+        // 空帝戦騎's AGERC.DLL, menu 110 (2026-12-27): 3.09H's with the one item more.
+        List<MenuItem> bar = new ShellMenu(Ja, Settings(ShippedMenuKeys), EngineBuilds.Age321F.Rules.Shell).CreateBar();
+        Assert.Equal(["ﾒｯｾｰｼﾞｽｷｯﾌﾟ(&S)", "既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ(&R)", "ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを消す(&H)", "ｵｰﾄﾒｯｾｰｼﾞ(&A)", "-",
+                      "ﾒｯｾｰｼﾞの設定(&M)..."], Labels(bar[2].Children));
+        Assert.Null(MenuItem.Find(new ShellMenu(Ja, Settings(ShippedMenuKeys), EngineBuilds.Age309H.Rules.Shell).CreateBar(),
+                                  ShellCommands.ReadMessageSkip));
+    }
+
+    [Fact]
     public void Op142GraysTheNativeSetAndNothingElse()
     {
         // 4.38D's tree holds every command: the other builds' and ｵｰﾄﾒｯｾｰｼﾞの設定.

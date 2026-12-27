@@ -325,11 +325,15 @@ public class SharedProfileTests
         var available = new AssetEntry("A.BIN", "DATA1.ALF", 0, 1, RawIndex: 3);
         var missing = new AssetEntry("MISSING.BIN", "DATA1.ALF", 0, 1, RawIndex: 4);
 
+        var byName = new AssetEntry("OP.MPG", "DATA1.ALF", 0, 1, RawIndex: 5);
+
         Assert.Equal(new byte[] { 42 }, tracker.ReadAll(available));
         Assert.Throws<FileNotFoundException>(() => tracker.ReadAll(missing));
+        Assert.Equal(new byte[] { 42 }, tracker.ReadByName(byName));
 
         Assert.True(profile.IsCatalogResourceUnlocked(3));
         Assert.False(profile.IsCatalogResourceUnlocked(4));
+        Assert.False(profile.IsCatalogResourceUnlocked(5));     // SYS3's op 0x1c0 opens its movie by its name
     }
 
     [Fact]

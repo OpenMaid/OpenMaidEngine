@@ -6,6 +6,10 @@ public interface IAssetStore
     Stream Open(AssetEntry entry);
     byte[] ReadAll(AssetEntry entry);
 
+    /// <summary><see cref="ReadAll"/> of a file that AGE opens by its name and not through its catalog, so that the shared
+    /// profile does not mark it opened (<see cref="CatalogTrackingAssetStore"/>).</summary>
+    byte[] ReadByName(AssetEntry entry) => ReadAll(entry);
+
     /// <summary>Whether there is a file for <paramref name="entry"/>: its archive's, or for a record that only names one
     /// (<see cref="AssetEntry.InArchive"/>) a file the store serves in its place. It opens nothing.</summary>
     bool Holds(AssetEntry entry) => entry is { IsPlaceholder: false, InArchive: true };
@@ -76,6 +80,8 @@ public sealed class CatalogTrackingAssetStore : IAssetStore
         stream.ReadExactly(bytes);
         return bytes;
     }
+
+    public byte[] ReadByName(AssetEntry entry) => _inner.ReadByName(entry);
 
     public (byte[] Bytes, bool Png) ReadImage(AssetEntry entry)
     {

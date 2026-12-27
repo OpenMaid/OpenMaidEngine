@@ -10,7 +10,8 @@ public interface IMovieAssets
 
     /// <summary>The movie's file. Throws when it cannot be read or is not an MPEG program stream, MP4 or ASF movie.
     /// </summary>
-    MoviePayload Read(AssetEntry movie);
+    /// <param name="byName">AGE opens it by its name (op 0x1c0), which does not mark it seen.</param>
+    MoviePayload Read(AssetEntry movie, bool byName = false);
 }
 
 /// <summary>No movies: every lookup answers null.</summary>
@@ -20,7 +21,7 @@ public sealed class NoMovieAssets : IMovieAssets
 
     public AssetEntry? Resolve(long resourceId) => null;
 
-    public MoviePayload Read(AssetEntry movie)
+    public MoviePayload Read(AssetEntry movie, bool byName = false)
         => throw new System.IO.FileNotFoundException($"no movie assets: {movie.Name}");
 }
 
@@ -29,5 +30,5 @@ public sealed class ResourceMovieAssets(ResourceMap resources) : IMovieAssets
 {
     public AssetEntry? Resolve(long resourceId) => resources.ResolveMovie(resourceId);
 
-    public MoviePayload Read(AssetEntry movie) => resources.ReadMovie(movie);
+    public MoviePayload Read(AssetEntry movie, bool byName = false) => resources.ReadMovie(movie, byName);
 }

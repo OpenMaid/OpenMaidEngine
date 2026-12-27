@@ -509,9 +509,10 @@ public sealed class GameProfileSelectionTests
                      (kuutei.SysGenerationId, kuutei.EngineBuildId, kuutei.EngineAbiId, kuutei.NaturalBootScript));
         Assert.Equal(["SYS3321"], kuutei.ScriptRevisions);
         Assert.True(kuutei.Matches(new GameCatalogIdentity("S3IC321", "空帝戦騎")));
-        Assert.Equal(("P2", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
-        Assert.False(kuutei.Support.IsPlayable);
-        Assert.False(kuutei.PersistenceWritesEnabled);
+        Assert.Equal(("P3", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        Assert.True(kuutei.Support.IsPlayable);
+        Assert.True(kuutei.PersistenceWritesEnabled);
+        Assert.Null(kuutei.Persistence.ReadOnlyReason);
         Assert.True(kuutei.Persistence.CatalogStatesSaveVersion);
         Assert.Equal(200, kuutei.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([42773, 1, 306, 1, 1, 1], kuutei.Persistence.BankDimensions.ToArray());
