@@ -949,8 +949,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     93 scripts are there. Not declared: what the project site would publish (`vm-map/entities-pg2.toml`).
   - **Step 8 is done (2026-12-26):** fights, the world map, the shops and the first map were played on both side by side, and
     no difference was found that is not on record (`engine-re.md`, "Fights, the world map, the shops and a map against the
-    original"). The opening movie is not in the install, so it was not compared.
-  - **Next:** step 10, M1 and M3.
+    original"). So was the opening movie, by its length, its end at a click and a test clip in its place.
+  - **Step 10 is at M1 (2026-12-26):** every script rebuilds from Open Maid Script at the three levels, `pg2-base` carries the
+    toolchain (`oms/adv.oms`) and thirteen patch points, and two examples play on both targets. The guide is
+    `modding/games/pg2.md`.
+  - **Next:** M3, the base mod's events, helper and data files.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging

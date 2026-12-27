@@ -5126,7 +5126,8 @@ the 207 opcodes that the scripts use were compared from both images. Addresses a
 | The settings the scripts ask for | ops `0x131`, `0x141`, `0x1b5` to `0x1b7` | the same in practice |
 | Saves | ops `0x19d`, `0x19e`, `0x1a0`, `0x1a1`, `0x1ab` to `0x1ae`, `0x1af`, `0x1b0`, `0x1b1`; helpers `0x4054b0`, `0x4066a0`, `0x40b020`, `0x40b250`, `0x40c420`, `0x436d10`, `0x437160`, `0x4371a0`, `0x437210`, `0x437280`, `0x4372f0`, all unpaired | real for the read text, built. The unpaired helpers find the save folder set:SavePath names; this build's ops write `SAVE\` into the path themselves and make the folder when it is missing ("Saves and settings in 3.09H") |
 | The debug text | ops `0x1b2` to `0x1b4`, `0x1c8` | the same in practice: `wsprintf` in place of `StringCchPrintf` |
-| Opcodes no script of the game uses | ops `0x4`, `0x7`, `0xe`, `0x10`, `0x12`, `0x16`, `0x24`, `0x27`, `0x2b` to `0x31`, `0x35`, `0x36`, `0x62`, `0x65` to `0x6b`, `0x6d`, `0x7d`, `0x7e`, `0x80`, `0x81`, `0x8d`, `0x8e`, `0x91`, `0x92`, `0x95`, `0x96`, `0xaa` to `0xad`, `0xaf` to `0xb1`, `0xbb` to `0xbe`, `0xc1`, `0xc9` to `0xcb`, `0xd1`, `0xd2`, `0xd7`, `0xfc`, `0xfd`, `0x105`, `0x13e`, `0x143` to `0x148`, `0x190`, `0x19f`, `0x1bd`, `0x1be`, `0x1c6`, `0x1c7` | not modelled as 3.09H's: a script that ran one would get what the port has for 3.37C, or stop where it has nothing |
+| The first scripts of the append catalogs | op `0x143` (`0x410cc0`=`0x41ec30`), with `script_launch_queue_dispatch_next` (`0x4090a0`) | the same code. No script of the game has it; the mod linker adds it to `SYSTEM3` for a mod's startup script |
+| Opcodes no script of the game uses | ops `0x4`, `0x7`, `0xe`, `0x10`, `0x12`, `0x16`, `0x24`, `0x27`, `0x2b` to `0x31`, `0x35`, `0x36`, `0x62`, `0x65` to `0x6b`, `0x6d`, `0x7d`, `0x7e`, `0x80`, `0x81`, `0x8d`, `0x8e`, `0x91`, `0x92`, `0x95`, `0x96`, `0xaa` to `0xad`, `0xaf` to `0xb1`, `0xbb` to `0xbe`, `0xc1`, `0xc9` to `0xcb`, `0xd1`, `0xd2`, `0xd7`, `0xfc`, `0xfd`, `0x105`, `0x13e`, `0x144` to `0x148`, `0x190`, `0x19f`, `0x1bd`, `0x1be`, `0x1c6`, `0x1c7` | not modelled as 3.09H's: a script that ran one would get what the port has for 3.37C, or stop where it has nothing |
 
 ### Drawing in 3.09H
 
@@ -5237,8 +5238,14 @@ whose request was made the no-op `0x1a8` opens it with the title's last entry on
 The camera goes to the next unit faster in the port, as the first row below says: a turn of the enemies with three such ways
 was over about 1.5 s sooner than in the original under the driver. The round's own clock runs alike.
 
-**Not compared:** the opening movie. The catalog names `OP.MPG`, which is on the game's disc and not in this install, so neither can
-play it.
+**The opening movie** (op `0x1c0`, the install's `OP.mpg`), played on both from a page of `SC000` by a throwaway fragment:
+
+- It is over after 165.3 s on native and 165.5 s in the port, and its own length is 165.3 s. A click ends it on both at once, and the
+  script goes on.
+- A clip made for the test took its place for the pictures: 800x600 at 30 frames a second, as the movie is, with colour bars, a grey
+  ramp and its frame's number. Both show the frames at the same pace, over the whole screen, and the last one stays under the next
+  page. Plain areas differ by 2 levels at most. Along the edges of the bars it is up to 26, since the two decoders smooth the colours
+  there each in its own way.
 
 ### Where the port differs from AGE 3.09H on purpose
 
@@ -5253,6 +5260,7 @@ rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.09H refuses as the
 | Op `0x37` with a shift of 1, or above 8 | With 1 its loop never ends, and the game hangs. Above 8 the sum of a channel's samples does not fit its 16 bits, and the picture comes out wrong (read) | Draws nothing and warns | No script passes either, and a hang helps nobody |
 | The menu and the wheel on a page with a timed callback | The text wait is off while the callback runs, and the engine takes many of its window's messages just then. A menu opened in that moment has ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを消す grayed (79 of 150 refreshes on the first page of `SC000`, measured 2026-12-26), and a turn of the wheel does not page the text view: it goes to the delta that op `0x10d` reads (`0x451e1a`; seen) | Both work for as long as the page waits | Whether they work would be a matter of luck. Space and the Left and Right keys do the same in both |
 | A movie that op `0x1c0` cannot open | Says so in a box ("ムービーを再生できません．コーデックがインストールされていない可能性があります．", `0x419930`), whose はい goes on after the op and whose いいえ ends the game (read) | Logs a line and goes on after the op, as はい does | The port brings its own decoder, so what is left is a missing file, and the story can go on without its movie. The port's other movie ops do the same |
+| The first script of an append catalog | Op `0x143` runs it (`0x41ec30`), and no script of the game has that op. So the game's own append's `$1$AUTORUN` never runs, and neither would a mod's | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `pg2.boot.data_layered`). It then runs `$1$AUTORUN` too, which does nothing. An export has the changed `SYSTEM3` too | As in 3.37C's row: mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

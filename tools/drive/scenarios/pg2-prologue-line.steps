@@ -1,0 +1,30 @@
+# 幻燐の姫将軍2's prologue with oms/examples/mods/example.pg2-prologue-line: the title, a new game and SC000's first page,
+# which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game pg2 --output-dir build/games/pg2/export-prologue-line --mod oms/examples/mods/example.pg2-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game pg2 --name prologue --replace --overlay build/games/pg2/export-prologue-line/SC000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native start --exe build/games/pg2/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port start --mod oms/examples/mods/example.pg2-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game pg2 <target> run tools/drive/scenarios/pg2-prologue-line.steps
+# Both targets show the mod's page at SC000@0x2ae1 and the game's first page after it at SC000@0x2b2f (0x2ae1 unpatched),
+# and their shots are the same to the pixel but for the turning mark (2026-12-26).
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+click title.start
+wait-state script=GAMESTART timeout=30
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=300
+wait-state script=CONFIG timeout=60
+settle timeout=20
+move config.done
+wait 0.5
+click config.done hold=200
+wait-state top=SC000@0x2ae1 timeout=60
+settle timeout=20
+shot pg2-prologue-line-page1
+advance
+expect top=SC000@0x2b2f
+shot pg2-prologue-line-page2

@@ -1,0 +1,871 @@
+# DO NOT EDIT -- generated from vm-map/globals-pg2.toml by tools/base_mod_build.py --build
+# The names pg2-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+ability_battle_flags
+ability_chances
+ability_gain_character
+ability_gain_slot
+ability_icons
+ability_names
+ability_texts
+ability_values
+action_target_x
+action_target_y
+add_x
+add_y
+ai_last_action
+ai_last_unit
+ai_row
+attack_slots
+attacker
+battle_abilities
+battle_animation_blend
+battle_animation_lengths
+battle_animations_shown
+battle_attack
+battle_counter_kind
+battle_critical
+battle_damage
+battle_defense
+battle_effect_frame
+battle_effect_rows
+battle_frame
+battle_ground_picture
+battle_hit
+battle_layer
+battle_layer_frames
+battle_layer_pictures
+battle_layer_x
+battle_layer_y
+battle_left_animation
+battle_left_effect
+battle_right_animation
+battle_right_effect
+battle_side
+battle_test_animations
+battle_test_mode
+cg_list
+chaos
+character_abilities
+character_ability_levels
+character_accessories
+character_agility
+character_agility_growth
+character_agility_growth_rest
+character_armor_kinds
+character_armors
+character_attack
+character_attack_animations
+character_attack_critical_animations
+character_attack_growth
+character_attack_growth_rest
+character_attack_miss_animations
+character_attacks
+character_bag_sizes
+character_bags
+character_battle_pictures
+character_capture_counts
+character_classes
+character_defense
+character_defense_growth
+character_defense_growth_rest
+character_elements
+character_ex
+character_flags
+character_hp
+character_hp_growth
+character_hp_growth_rest
+character_levels
+character_list_pictures
+character_luck
+character_luck_growth
+character_luck_growth_rest
+character_magic_attack
+character_magic_attack_growth
+character_magic_attack_growth_rest
+character_magic_defense
+character_magic_defense_growth
+character_magic_defense_growth_rest
+character_map_pictures
+character_max_hp
+character_max_mp
+character_max_sp
+character_movers
+character_moves
+character_mp
+character_mp_growth
+character_mp_growth_rest
+character_names
+character_portraits
+character_rite
+character_sortie_flags
+character_sp
+character_sp_growth
+character_sp_growth_rest
+character_step_kinds
+character_titles
+character_weapon_kinds
+character_weapons
+choice_count
+choice_offset_x
+choice_offset_y
+choice_result
+choice_texts
+choice_values
+choice_window_kind
+class_change_abilities
+class_change_ability_levels
+class_change_agility
+class_change_agility_growth
+class_change_attack
+class_change_attack_animations
+class_change_attack_critical_animations
+class_change_attack_growth
+class_change_attack_miss_animations
+class_change_attacks
+class_change_bag_size
+class_change_battle_picture
+class_change_defense
+class_change_defense_growth
+class_change_element
+class_change_hp_growth
+class_change_luck
+class_change_luck_growth
+class_change_magic_attack
+class_change_magic_attack_growth
+class_change_magic_defense
+class_change_magic_defense_growth
+class_change_max_hp
+class_change_max_mp
+class_change_max_sp
+class_change_mover
+class_change_moves
+class_change_mp_growth
+class_change_sp_growth
+class_change_step
+class_change_step_kind
+class_levels
+class_names
+command_names
+command_window_x
+command_window_y
+conquest_level
+current_place_id
+current_scene_script_id
+cursor_nudge
+defender
+demon_came
+difficulty
+effects_skipped
+element_names
+enemies_unwounded
+enemy_abilities
+enemy_ability_levels
+enemy_agility
+enemy_agility_growth
+enemy_attack
+enemy_attack_animations
+enemy_attack_critical_animations
+enemy_attack_growth
+enemy_attack_miss_animations
+enemy_attacks
+enemy_bag_sizes
+enemy_battle_pictures
+enemy_boss_flags
+enemy_classes
+enemy_defense
+enemy_defense_growth
+enemy_elements
+enemy_experience
+enemy_hp_growth
+enemy_levels
+enemy_luck
+enemy_luck_growth
+enemy_magic_attack
+enemy_magic_attack_growth
+enemy_magic_defense
+enemy_magic_defense_growth
+enemy_map_pictures
+enemy_max_hp
+enemy_max_mp
+enemy_max_sp
+enemy_movers
+enemy_moves
+enemy_mp_growth
+enemy_names
+enemy_portraits
+enemy_sp_growth
+enemy_steal_chances
+enemy_steal_items
+enemy_step_kinds
+enemy_titles
+enemy_turn_cut
+enemy_unit_count
+enemy_unit_end
+field_callbacks_lost
+field_cursor_cell
+field_difficulty
+field_enter_kind
+field_frame_time
+field_input_mode
+field_leave_request
+field_music_track
+field_panels
+field_restart_kept
+field_state
+field_talk_count
+field_title
+field_window_picture
+forecast_window_x
+forecast_window_y
+fusion_material_id
+fusion_results
+gain_popup_count
+gain_popups
+hover_menu
+hover_text_view
+in_field
+in_formation_page
+invasion_scene_script_id
+item_action_costs
+item_after_move_flags
+item_agility
+item_area_shapes
+item_arg_id
+item_attack
+item_buy_prices
+item_conditions
+item_defense
+item_durations
+item_evasion
+item_found_flags
+item_heal_hp
+item_heal_mp
+item_heal_sp
+item_hit
+item_hp_costs
+item_icons
+item_kinds
+item_known_flags
+item_luck
+item_magic_attack
+item_magic_defense
+item_max_ranges
+item_min_ranges
+item_move
+item_mp_costs
+item_names
+item_radii
+item_sell_prices
+item_sp_costs
+item_targets
+item_texts
+known_character_flags
+known_character_read_flags
+known_place_flags
+known_place_read_flags
+last_line_text
+law
+look_marker_x
+look_marker_y
+loop_i
+loop_j
+map_animation_item
+map_animation_x
+map_animation_y
+map_cell_battle_pictures
+map_cell_events
+map_changes_pending
+map_chip_picture
+map_defeat_texts
+map_draw_surface
+map_effect_area
+map_event_count
+map_event_done
+map_event_flags
+map_event_id
+map_event_refused
+map_event_rounds
+map_event_script_id
+map_event_x
+map_event_y
+map_goal_texts
+map_ground_items
+map_id
+map_note_texts
+map_object_changes
+map_object_pictures
+map_objects
+map_picture
+map_reach
+map_reach_work
+map_script_id
+map_script_self
+map_target_range
+map_target_reach
+map_terrain
+map_terrain_at_start
+map_terrain_changes
+map_treasure_flags
+map_treasure_values
+map_unit_changes
+map_units
+map_units_at_start
+map_view_max_x
+map_view_max_y
+map_view_min_x
+map_view_min_y
+map_view_target_x
+map_view_target_y
+map_view_x
+map_view_y
+menu_entries_enabled
+menu_opening
+menu_result
+message_skip_on
+message_window_alpha
+message_window_picture
+message_window_shown
+message_window_y
+money
+move_target_x
+move_target_y
+nation_names
+nation_shown_flags
+next_scene_script_id
+novel_chapter_count
+novel_chapter_names
+novel_chapter_order
+novel_chapter_scripts
+novel_layout
+novel_page_ran
+novel_page_script
+novel_picture_heights
+novel_picture_shown
+novel_picture_shown_kept
+novel_picture_widths
+novel_picture_x
+novel_picture_y
+novel_redraw_direction
+novel_redraw_record
+novel_redraw_slot
+novel_scene_read_flags
+novel_text_x
+novel_text_y
+options_initialized
+own_unit_count
+own_unit_end
+own_units_returned
+pad_buttons
+party_level
+place_chooser_on
+place_down_neighbors
+place_entry_asking
+place_incomes
+place_left_neighbors
+place_names
+place_right_neighbors
+place_states
+place_up_neighbors
+place_visitors
+play_extra_flags
+plays_finished
+portrait_animation_interval
+portrait_animation_on
+portrait_center_blink_frame
+portrait_center_blink_frames
+portrait_center_blink_order
+portrait_center_blink_wait
+portrait_center_eyes_height
+portrait_center_eyes_move
+portrait_center_eyes_width
+portrait_center_eyes_x
+portrait_center_eyes_y
+portrait_center_mouth_frame
+portrait_center_mouth_frames
+portrait_center_mouth_height
+portrait_center_mouth_moves
+portrait_center_mouth_width
+portrait_center_mouth_x
+portrait_center_mouth_y
+portrait_left_blink_frame
+portrait_left_blink_frames
+portrait_left_blink_order
+portrait_left_blink_wait
+portrait_left_eyes_height
+portrait_left_eyes_move
+portrait_left_eyes_width
+portrait_left_eyes_x
+portrait_left_eyes_y
+portrait_left_mouth_frame
+portrait_left_mouth_frames
+portrait_left_mouth_height
+portrait_left_mouth_moves
+portrait_left_mouth_width
+portrait_left_mouth_x
+portrait_left_mouth_y
+portrait_picture_arg
+portrait_right_blink_frame
+portrait_right_blink_frames
+portrait_right_blink_order
+portrait_right_blink_wait
+portrait_right_eyes_height
+portrait_right_eyes_move
+portrait_right_eyes_width
+portrait_right_eyes_x
+portrait_right_eyes_y
+portrait_right_mouth_frame
+portrait_right_mouth_frames
+portrait_right_mouth_height
+portrait_right_mouth_moves
+portrait_right_mouth_width
+portrait_right_mouth_x
+portrait_right_mouth_y
+rare_enemy_step
+rare_find_items
+rare_find_max_rolls
+rare_find_max_weeks
+rare_find_min_rolls
+rare_find_min_weeks
+rare_find_stock
+required_character
+rite_offered_flags
+rite_scenes_short
+round
+round_frame
+save_choice_count
+save_choice_kind
+save_choice_result
+save_choice_texts
+save_dates
+save_line_values
+save_lines
+save_page
+save_page_mode
+save_questions_shown
+save_titles
+save_weeks
+saved_window_x
+saved_window_y
+scene_background_shown
+scene_flags
+scene_keep_voice
+scene_keys_off
+scene_list_flags
+scene_picture_offset_y
+scene_picture_scrolled
+scene_portrait_center_height
+scene_portrait_center_shown
+scene_portrait_center_width
+scene_portrait_center_x
+scene_portrait_left_height
+scene_portrait_left_shown
+scene_portrait_left_width
+scene_portrait_left_x
+scene_portrait_right_height
+scene_portrait_right_shown
+scene_portrait_right_width
+scene_portrait_right_x
+scene_screen_kind
+scene_started
+scene_title
+scene_top_picture_height
+scene_top_picture_shown
+scene_top_picture_width
+scene_top_picture_x
+scene_window_picture
+scratch_x
+scratch_y
+seek_ally_in_range
+seek_enemy_in_range
+seek_found_count
+seek_mover
+seek_x
+seek_y
+shop_item_story_flags
+shop_items
+shop_kind
+shop_mode
+shop_money_spent
+shop_pictures
+status_of_unit
+status_page
+status_window_x
+status_window_y
+store_counts
+stored_window_picture
+story_flags
+summoner_returned
+system_mode
+terrain_battle_pictures
+terrain_bonuses
+terrain_move_costs
+terrain_names
+terrain_water_flags
+text_font
+travel_target_place_id
+travel_unseen
+turn_list_first
+turn_order
+unit_abilities
+unit_ability_levels
+unit_accessories
+unit_agility
+unit_ai_actions
+unit_ai_chances
+unit_ai_conditions
+unit_ai_values_a
+unit_ai_values_b
+unit_ai_values_c
+unit_armor_kinds
+unit_armors
+unit_attack
+unit_attack_animations
+unit_attack_critical_animations
+unit_attack_miss_animations
+unit_attacks
+unit_bag_sizes
+unit_bags
+unit_battle_pictures
+unit_classes
+unit_conditions
+unit_count
+unit_defense
+unit_elements
+unit_ex
+unit_extra_levels
+unit_fall_events
+unit_first_rounds
+unit_guard
+unit_hp
+unit_last_rounds
+unit_levels
+unit_lost
+unit_luck
+unit_magic_attack
+unit_magic_defense
+unit_map_pictures
+unit_max_hp
+unit_max_mp
+unit_max_sp
+unit_movers
+unit_moves
+unit_mp
+unit_names
+unit_needed_flags
+unit_portraits
+unit_records
+unit_sp
+unit_steal_chances
+unit_steal_items
+unit_step_kinds
+unit_titles
+unit_turn_actions
+unit_turn_flags
+unit_turn_item_cost
+unit_turns
+unit_wait
+unit_weapon_kinds
+unit_weapons
+unit_x
+unit_y
+week
+weeks_left
+weeks_since_flags
+window_closing
+window_frame_shown
+window_left_button_lit
+window_lower_button_1_lit
+window_lower_button_2_lit
+window_right_button_lit
+window_side_buttons_shown
+work_character
+work_item
+work_unit
+world_map_view_kept
+world_map_view_x
+world_map_view_y
+x
+y
+table ability
+table character
+table element
+table enemy
+table field_terrain
+table fusion
+table item
+table map_event
+table map_unit
+table place
+table rare_find_shop
+table shop_page
+table terrain
+table unit
+field ability.battle
+field ability.chances
+field ability.icons
+field ability.names
+field ability.texts
+field ability.values
+field character.abilities
+field character.ability_levels
+field character.accessory
+field character.agility
+field character.agility_growth
+field character.armor
+field character.armor_kind
+field character.attack
+field character.attack_animations
+field character.attack_critical_animations
+field character.attack_growth
+field character.attack_miss_animations
+field character.attacks
+field character.bag_size
+field character.bags
+field character.battle_picture
+field character.capture_count
+field character.class_levels
+field character.class_name
+field character.class_names
+field character.defense
+field character.defense_growth
+field character.element
+field character.ex
+field character.flags
+field character.hp
+field character.hp_growth
+field character.level
+field character.list_picture
+field character.luck
+field character.luck_growth
+field character.magic_attack
+field character.magic_attack_growth
+field character.magic_defense
+field character.magic_defense_growth
+field character.map_picture
+field character.max_hp
+field character.max_mp
+field character.max_sp
+field character.mover
+field character.moves
+field character.mp
+field character.mp_growth
+field character.name
+field character.portrait
+field character.sortie_flags
+field character.sp
+field character.sp_growth
+field character.step_kind
+field character.title
+field character.weapon
+field character.weapon_kind
+field element.name
+field enemy.abilities
+field enemy.ability_levels
+field enemy.agility
+field enemy.agility_growth
+field enemy.attack
+field enemy.attack_animations
+field enemy.attack_critical_animations
+field enemy.attack_growth
+field enemy.attack_miss_animations
+field enemy.attacks
+field enemy.bag_size
+field enemy.battle_picture
+field enemy.boss
+field enemy.class_name
+field enemy.defense
+field enemy.defense_growth
+field enemy.element
+field enemy.experience
+field enemy.hp_growth
+field enemy.level
+field enemy.luck
+field enemy.luck_growth
+field enemy.magic_attack
+field enemy.magic_attack_growth
+field enemy.magic_defense
+field enemy.magic_defense_growth
+field enemy.map_picture
+field enemy.max_hp
+field enemy.max_mp
+field enemy.max_sp
+field enemy.mover
+field enemy.moves
+field enemy.mp_growth
+field enemy.name
+field enemy.portrait
+field enemy.sp_growth
+field enemy.steal_chances
+field enemy.steal_items
+field enemy.step_kind
+field enemy.title
+field field_terrain.battle_picture
+field fusion.result
+field item.action_cost
+field item.after_move
+field item.agility
+field item.area_shape
+field item.attack
+field item.buy_price
+field item.condition
+field item.defense
+field item.duration
+field item.evasion
+field item.heal_hp
+field item.heal_mp
+field item.heal_sp
+field item.hit
+field item.hp_cost
+field item.icon
+field item.kind
+field item.luck
+field item.magic_attack
+field item.magic_defense
+field item.max_range
+field item.min_range
+field item.move
+field item.mp_cost
+field item.name
+field item.radius
+field item.sell_price
+field item.sp_cost
+field item.target
+field item.text
+field map_event.flags
+field map_event.round
+field map_unit.accessory
+field map_unit.ai_actions
+field map_unit.ai_chances
+field map_unit.ai_conditions
+field map_unit.ai_values_a
+field map_unit.ai_values_b
+field map_unit.ai_values_c
+field map_unit.armor
+field map_unit.bag_size
+field map_unit.bags
+field map_unit.extra_level
+field map_unit.fall_event
+field map_unit.first_round
+field map_unit.last_round
+field map_unit.needed_flag
+field map_unit.record
+field map_unit.title
+field map_unit.weapon
+field map_unit.x
+field map_unit.y
+field place.down
+field place.income
+field place.left
+field place.name
+field place.right
+field place.state
+field place.up
+field place.visitors
+field rare_find_shop.items
+field rare_find_shop.max_rolls
+field rare_find_shop.max_weeks
+field rare_find_shop.min_rolls
+field rare_find_shop.min_weeks
+field rare_find_shop.stock
+field shop_page.items
+field shop_page.story_flags
+field terrain.name
+field terrain.water
+field unit.abilities
+field unit.ability_levels
+field unit.agility
+field unit.armor_kind
+field unit.attack
+field unit.attack_animations
+field unit.attack_critical_animations
+field unit.attack_miss_animations
+field unit.attacks
+field unit.battle_picture
+field unit.class_name
+field unit.conditions
+field unit.defense
+field unit.element
+field unit.ex
+field unit.guard
+field unit.hp
+field unit.level
+field unit.luck
+field unit.magic_attack
+field unit.magic_defense
+field unit.map_picture
+field unit.max_hp
+field unit.max_mp
+field unit.max_sp
+field unit.mover
+field unit.moves
+field unit.mp
+field unit.name
+field unit.portrait
+field unit.sp
+field unit.steal_chance
+field unit.steal_item
+field unit.step_kind
+field unit.turns
+field unit.wait
+field unit.weapon_kind
+scope field
+scope field.event
+scope field.terrain
+scope field.unit
+scope material
+scope material.fusion
+scope shop
+scope shop.page
+module pg2.adv.background
+module pg2.adv.black_screen
+module pg2.adv.clear_portrait_left
+module pg2.adv.clear_portrait_middle
+module pg2.adv.clear_portrait_right
+module pg2.adv.clear_portraits
+module pg2.adv.draw_scene
+module pg2.adv.fade_scene
+module pg2.adv.full_picture
+module pg2.adv.hide_button_click
+module pg2.adv.hide_button_enter
+module pg2.adv.hide_button_leave
+module pg2.adv.hide_message_window
+module pg2.adv.line
+module pg2.adv.menu_key
+module pg2.adv.menu_key_enter
+module pg2.adv.menu_key_leave
+module pg2.adv.move_button_click
+module pg2.adv.move_button_enter
+module pg2.adv.move_button_leave
+module pg2.adv.move_portraits
+module pg2.adv.narration
+module pg2.adv.page
+module pg2.adv.portrait_left
+module pg2.adv.portrait_middle
+module pg2.adv.portrait_right
+module pg2.adv.register_adv_hotspots
+module pg2.adv.resume_scene
+module pg2.adv.scene_header
+module pg2.adv.scene_pictures
+module pg2.adv.show_message_window
+module pg2.adv.skip_button_click
+module pg2.adv.skip_button_enter
+module pg2.adv.skip_button_leave
+module pg2.adv.speaks
+module pg2.adv.speaks_left
+module pg2.adv.speaks_middle
+module pg2.adv.speaks_right
+module pg2.adv.stop_portraits
+module pg2.adv.text_back_click
+module pg2.adv.text_back_enter
+module pg2.adv.text_back_leave
+module pg2.adv.text_forward_click
+module pg2.adv.text_forward_enter
+module pg2.adv.text_forward_leave
+module pg2.adv.wait_page
+module pg2.adv.white_screen
+module pg2.adv.window

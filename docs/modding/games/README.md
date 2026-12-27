@@ -26,7 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
-| Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | none | [the guide](pg2.md) |
+| Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M1 (scripts) | [the guide](pg2.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -258,18 +258,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `pg2` (`--game pg2`) |
 | Title | Genrin no Kishougun 2 (幻燐の姫将軍2) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M1 (scripts) |
 | Engine build | AGE `3.09H` |
 | Engine ABI | `SYS3309` |
 | Catalog revision | `S3IC309` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/pg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/pg2/` of the engine's data folder) |
-| OMS modules | `pg2.globals`, `pg2.scripts` (generated) |
+| OMS modules | `pg2.globals`, `pg2.scripts` (generated); `pg2.adv` ([its source in `pg2-base`](../../../mods/pg2-base/oms/adv.oms)) |
 | Speakers | no dialogue prelude yet |
 | Tables | `item[1000]` (30 fields), `ability[100]` (6 fields), `terrain[200]` (2 fields), `element[7]` (1 fields), `enemy[500]` (40 fields), `place[60]` (8 fields), `rare_find_shop[2]` (6 fields), `character[100]` (52 fields), `unit[100]` (37 fields), `map_unit[100]` (20 fields), `map_event[100]` (2 fields), `field_terrain[200]` (1 fields), `shop_page[5]` (2 fields), `fusion[500]` (1 fields) ([reference](../../global-reference-pg2.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `pg2.boot.data_layered`, `pg2.characters.written`, `pg2.start.written`, `pg2.game.started`, `pg2.map.after_loader`, `pg2.unit.after_build`, `pg2.round.after_arrivals`, `pg2.map.won`, `pg2.attack.after_setup`, `pg2.attack.done`, `pg2.week.passed`, `pg2.shop.after_loader`, `pg2.fusion.after_loader` ([reference](../../patch-point-reference-pg2.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Genrin no Kishougun 2's guide](pg2.md) |
 
 ## Kami no Rhapsody

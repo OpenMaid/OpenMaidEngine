@@ -1,0 +1,9 @@
+omp = 1
+id = "example.pg2-prologue-line"
+name = "幻燐の姫将軍2 prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 幻燐の姫将軍2's prologue."
+
+[game]
+profile = "pg2"
+target = "native"

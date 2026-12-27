@@ -361,7 +361,9 @@ def build_gate_plan(
                 "--filter", workspace_filter, "-m:1", "-p:UseSharedCompilation=false",
                 "-p:BuildInParallel=false", "-p:DebugType=None", "-p:DebugSymbols=false",
             ),
-            300,
+            # A guard against a hang, not a budget: a corpus of 1.6 million instructions takes three minutes,
+            # and more than five on a machine that other work keeps busy.
+            900,
             low_memory_profile_environment,
         ))
         # The script rebuild is M1's gate: a game below it has no scene that runs yet.

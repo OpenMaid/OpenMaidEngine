@@ -1559,6 +1559,27 @@ public class OmsCoreTests
     public void InstalledBg2CorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
         => AssertCorpus("bg2", "SYS3288", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 10);
 
+    /// <summary>Its one raw statement is 戦女神2's. Its catalog names 23 scripts that no archive holds. A quarter of its code is
+    /// the maps' and tables' plain writes of a literal, which have nothing to fold.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "pg2")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledPg2CorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("pg2", "SYS3309", fixedPoint, absent: 23, raw: 1, folding: 12, pinned: 15);
+
+    /// <summary>SC000 and SC550 number their temporaries as 戦女神2's five scenes do, and SC000 alone is an eighth of the
+    /// corpus: 20,000 of the 36,000 pinned statements are these two's.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "pg2")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledPg2CorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("pg2", "SYS3309", fixedPoint, absent: 23, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel,
+                        folding: 12, pinned: 4);
+
     /// <summary>Its rooms are written out as calls with literals, so fewer of its instructions belong to an
     /// expression.</summary>
     [Trait("Category", "Workspace")]

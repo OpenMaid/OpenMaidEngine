@@ -11,7 +11,7 @@ Open Maid Script tables (design spec §5.3): `table[record].field` is the field'
 
 Built by: `boot`.
 
-ITINIT's records keyed by item id (564 named, 1 to 945): 1 to 16 the actions every unit has, 100 to 156 things used up, sold or given, 157 to 195 the crests and the materials of fusion, 200 to 499 weapons, armor and accessories, 500 to 599 magic, 600 to 699 magic on the map, 700 to 799 techniques, 800 to 899 techniques on the map, 900 to 945 the enemies' own attacks. The counts and the found flags are the player's and no field here.
+ITINIT's records keyed by item id (564 named, 1 to 945): 1 to 16 the actions every unit has, 100 to 156 things used up, sold or given, 157 to 163 what changes a class, 164 to 195 the materials of fusion, 200 to 499 weapons, armor and accessories, 500 to 599 magic, 600 to 699 magic on the map, 700 to 799 techniques, 800 to 899 techniques on the map, 900 to 945 the enemies' own attacks. The counts and the found flags are the player's and no field here.
 
 | field | global | address | type |
 |---|---|---|---|
@@ -226,7 +226,7 @@ What a save keeps of the player's 47 characters, keyed by character id (0 to 46 
 
 ### unit[100]
 
-Built by: `field`.
+Built by: `setunit`.
 
 The units of the map in play: from 1 the player's own, from 30 on the map's. map_unit has what the map's script sets of one; SETCHP, SETENP and SETENPSUB work these values out of it and of the character's or the enemy's record.
 
@@ -341,7 +341,7 @@ The five pages of the shop in play, each of sixteen item ids, 0 for an empty row
 
 Built by: `fusion`.
 
-What an item becomes with the crest in play, keyed by item id: CIINIT writes it each time the player has chosen a crest in SHOPA.
+What an item becomes with the material in play, keyed by item id: CIINIT writes it each time the player has chosen a material in SHOPA.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
@@ -369,11 +369,11 @@ A shop, by shop_kind. SHINIT clears these tables and fills them each time the sh
 |---|---|
 | page | shop_page |
 
-### Scope crest
+### Scope material
 
-Ids 162 to 195. A data file reaches each table below as `crest.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
+Ids 164 to 195. A data file reaches each table below as `material.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
 
-What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this table and fills it each time the player has chosen one in SHOPA.
+What an item is fused with, by its item id (fusion_material_id). CIINIT clears this table and fills it each time the player has chosen one in SHOPA.
 
 | name | table |
 |---|---|
@@ -731,7 +731,7 @@ What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this
 | `0x23c59` | rare_find_max_rolls | high | investigation | One past the highest roll that gives it. Set by SHRINIT@0xa, NEXTWEEK@0x1f7; read by NEXTWEEK@0x229. |
 | `0x23d21` | rare_find_min_weeks | high | investigation | The fewest weeks it stays. Set by SHRINIT@0xf, NEXTWEEK@0x32d; read by NEXTWEEK@0x2fa. |
 | `0x23de9` | rare_find_max_weeks | high | investigation | The most. Set by SHRINIT@0x14; read by NEXTWEEK@0x2ef. |
-| `0x23eb1` | fusion_results | high | investigation | What an item becomes when it is fused with the crest, by the item; 0 for none. Set by CIINIT@0x0; read by SHOPA@0x7d9. |
+| `0x23eb1` | fusion_results | high | investigation | What an item becomes when it is fused with the material, by the item; 0 for none. Set by CIINIT@0x0; read by SHOPA@0x7d9. |
 | `0x240a6` | gain_popups | med | investigation | What EXPUP shows rising: the row's name picture, the kind's picture and the number. Set by EXPUP@0x843, MAPTALKMES@0x32a2, SCTMP@0xa71, SC000@0x7915f and 34 more scripts; read by EXPUP@0x151. |
 | `0x244ad` | item_kinds | high | investigation | What the item is: 1 gloves and claws, 2 daggers, 3 swords, 4 whip swords, 5 axes, 6 spears, 7 bows, 8 light armor and clothes, 9 medium armor, 10 heavy armor, 11 magic armor, 13 accessories, 14 magic, 15 techniques, 16 staffs, 0 anything else. Set by ITINIT@0x366; read by CALCASSIST@0x1c5, CALCSP@0x23a, CHANGEIT@0x1eed, DRAWCHS@0x1c45 and 4 more scripts. |
 | `0x24895` | item_hp_costs | high | investigation | HP the action takes; what is worn adds its own. Set by ITINIT@0x24e5; read by DRAWCHS@0x2d41, FIELD@0x4d42, RTC001@0x96, RTC002@0x92 and 20 more scripts. |
@@ -883,7 +883,7 @@ What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this
 | `0x23a23` | status_page | high | investigation | The page of a character's window DRAWCHS draws, 0 to 2. Set by CHSTATUS@0x268, FIELD@0x70fb, SHOPF@0x807, STANDBY2@0x187c and 1 more script; read by CHSTATUS@0x25a, DRAWCHS@0x12c9, FIELD@0x70c9, SHOPF@0x475 and 2 more scripts. |
 | `0x23a27` | shop_kind | high | investigation | Which shop SHINIT fills: 0 ラギールの店 (SC120), 1 秘密の店 (SC600). Set by SC120@0x7220, SC600@0x1978; read by SHINIT@0xa, SHOP@0x12, SHOPA@0x12. |
 | `0x23a28` | shop_mode | high | investigation | What SHOP is opened for. Set by TITLE@0x661, SC120@0x72ea, SC600@0x1a42; read by SHOP@0xb, SHOPA@0xb. Values: 0 Buy, 1 Sell. |
-| `0x240a5` | fusion_crest_id | high | investigation | The item (162 to 195) that SHOPA fuses into another; CIINIT fills fusion_results for it. Set by SHOPA@0x5fe; read by CIINIT@0x5, SHOPA@0x5e9. |
+| `0x240a5` | fusion_material_id | high | investigation | The material (item 164 to 195) that SHOPA fuses another item with; CIINIT fills fusion_results for it. Set by SHOPA@0x5fe; read by CIINIT@0x5, SHOPA@0x5e9. |
 | `0x2c97d` | work_item | high | investigation | The item a called script works on, or that is being used. Set by ATSEEK2@0x3d, BTL@0x31c, BTL2@0xaa, CHANGEIT@0x273f and 73 more scripts; read by ATSEEK@0x10, ATSEEK2@0x0, BTL@0x321, BTL2@0xd5 and 28 more scripts. |
 | `0x2d216` | class_change_step | high | investigation | The class CCINIT is to give the numbers of; 0 the first one, for a rebirth. Set by CHANGECLASS@0xa; read by CCINIT@0x7, CHANGECLASS@0x1e1. |
 | `0x2d220` | class_change_element | high | investigation | The element the class gives. Set by CCINIT@0x26; read by CHANGECLASS@0x535. |

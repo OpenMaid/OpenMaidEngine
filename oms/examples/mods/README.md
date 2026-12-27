@@ -346,6 +346,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
 - `example.bg2-map-battle` is a data file's part for one map of 戦女神2, where closed chests are drawn open, and a Lua handler
   that makes the map's first battle two enemies in place of one. `tools/drive/scenarios/port/bg2-map-battle.steps` plays both.
 
+- `example.pg2-prologue-line` is 幻燐の姫将軍2's first mod (`docs/modding/games/pg2.md`): a page before the first one of its
+  prologue (SC000, site 0x2a96, the instruction that resets the text layout), through `pg2.adv`.
+  `NaturalBootIntegrationTests.GenrinNoKishougun2PrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/pg2-prologue-line.steps` plays it on both targets, native AGE on the exported `SC000.BIN`.
+- `example.pg2-new-scene` adds two scripts in its own append catalog, the second selector beside the game's own append. AUTO,
+  its startup script, renames 治癒の水・小 through a call the link adds, and SCENE is two pages that the prologue runs before its
+  first page, the second with the new name. It targets `native`.
+  `NaturalBootIntegrationTests.GenrinNoKishougun2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/pg2-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
   name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into

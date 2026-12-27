@@ -4723,10 +4723,10 @@ confidence = "high"
 
 [[global]]
 address = "0x240a5"
-name = "fusion_crest_id"
+name = "fusion_material_id"
 category = "index-pointer"
 type = "int"
-usage = "The item (162 to 195) that SHOPA fuses into another; CIINIT fills fusion_results for it. Set by SHOPA@0x5fe; read by CIINIT@0x5, SHOPA@0x5e9."
+usage = "The material (item 164 to 195) that SHOPA fuses another item with; CIINIT fills fusion_results for it. Set by SHOPA@0x5fe; read by CIINIT@0x5, SHOPA@0x5e9."
 source = "investigation"
 confidence = "high"
 
@@ -4735,7 +4735,7 @@ address = "0x23eb1"
 name = "fusion_results"
 category = "data-table"
 type = "int[500]"
-usage = "What an item becomes when it is fused with the crest, by the item; 0 for none. Set by CIINIT@0x0; read by SHOPA@0x7d9."
+usage = "What an item becomes when it is fused with the material, by the item; 0 for none. Set by CIINIT@0x0; read by SHOPA@0x7d9."
 source = "investigation"
 confidence = "high"
 
@@ -5328,7 +5328,7 @@ confidence = "low"
 name = "item"
 records = 1000
 built_by = "boot"
-usage = "ITINIT's records keyed by item id (564 named, 1 to 945): 1 to 16 the actions every unit has, 100 to 156 things used up, sold or given, 157 to 195 the crests and the materials of fusion, 200 to 499 weapons, armor and accessories, 500 to 599 magic, 600 to 699 magic on the map, 700 to 799 techniques, 800 to 899 techniques on the map, 900 to 945 the enemies' own attacks. The counts and the found flags are the player's and no field here."
+usage = "ITINIT's records keyed by item id (564 named, 1 to 945): 1 to 16 the actions every unit has, 100 to 156 things used up, sold or given, 157 to 163 what changes a class, 164 to 195 the materials of fusion, 200 to 499 weapons, armor and accessories, 500 to 599 magic, 600 to 699 magic on the map, 700 to 799 techniques, 800 to 899 techniques on the map, 900 to 945 the enemies' own attacks. The counts and the found flags are the player's and no field here."
 
 [table.fields]
 name = "item_names"
@@ -5560,7 +5560,7 @@ abilities = { table = "ability", zero = true }
 [[table]]
 name = "unit"
 records = 100
-built_by = "field"
+built_by = "setunit"
 usage = "The units of the map in play: from 1 the player's own, from 30 on the map's. map_unit has what the map's script sets of one; SETCHP, SETENP and SETENPSUB work these values out of it and of the character's or the enemy's record."
 
 [table.fields]
@@ -5682,7 +5682,7 @@ items = { table = "item", zero = true }
 name = "fusion"
 records = 500
 built_by = "fusion"
-usage = "What an item becomes with the crest in play, keyed by item id: CIINIT writes it each time the player has chosen a crest in SHOPA."
+usage = "What an item becomes with the material in play, keyed by item id: CIINIT writes it each time the player has chosen a material in SHOPA."
 
 [table.fields]
 result = "fusion_results"
@@ -5713,10 +5713,10 @@ usage = "A shop, by shop_kind. SHINIT clears these tables and fills them each ti
 page = "shop_page"
 
 [[scope]]
-name = "crest"
-first = 162
+name = "material"
+first = 164
 last = 195
-usage = "What an item is fused with, by its item id (fusion_crest_id). CIINIT clears this table and fills it each time the player has chosen one in SHOPA."
+usage = "What an item is fused with, by its item id (fusion_material_id). CIINIT clears this table and fills it each time the player has chosen one in SHOPA."
 
 [scope.tables]
 fusion = "fusion"

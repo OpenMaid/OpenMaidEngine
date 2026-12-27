@@ -816,22 +816,22 @@ public class NaturalBootIntegrationTests
         return (player, graphics, rig);
     }
 
-    /// <summary>Links an example mod of the repository against the installed 戦女神2 and writes what the link made into a
-    /// folder, which the caller deletes.</summary>
-    private static string LinkedIkusaMegami2Example(string example)
+    /// <summary>Links an example mod of the repository against the installed game, one of SYS3 with append catalogs, and
+    /// writes what the link made into a folder, which the caller deletes.</summary>
+    private static string LinkedSystem3Example(string game, string example)
     {
-        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("bg2");
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
         string catalogFile = Path.Combine(gameRoot, "SYS3INI.BIN");
-        Assert.True(File.Exists(catalogFile), $"bg2 install not found at {gameRoot}");
-        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288");
+        Assert.True(File.Exists(catalogFile), $"{game} install not found at {gameRoot}");
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, GameProfileRegistry.BuiltIn.Find(game)!.EngineAbiId);
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogFile, NewFiles.AppendCatalogs);
-        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("bg2", TestEngine.Of("bg2"),
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall(game, TestEngine.Of(game),
             catalogFile, catalog, new Sys4AssetStore(catalog, gameRoot, [gameRoot]), table,
-            Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), Ome.Mods.Linking.GameToolchain.Shipped("bg2"));
+            Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson), Ome.Mods.Linking.GameToolchain.Shipped(game));
         using var mod = Ome.Mods.Packages.ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", example));
         var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
         Assert.True(link.Succeeded, link.Report.Render());
-        string layer = Directory.CreateTempSubdirectory("ome-bg2-").FullName;
+        string layer = Directory.CreateTempSubdirectory($"ome-{game}-").FullName;
         foreach (var (name, script) in link.Scripts) File.WriteAllBytes(Path.Combine(layer, name), script.Bytes);
         foreach (Ome.Mods.Linking.LinkedCatalog linked in link.Catalogs)
         {
@@ -848,7 +848,7 @@ public class NaturalBootIntegrationTests
     [Trait("Profile", "bg2")]
     public void IkusaMegami2PrologueFragmentIsTheFirstPage()
     {
-        string layer = LinkedIkusaMegami2Example("example.bg2-prologue-line");
+        string layer = LinkedSystem3Example("bg2", "example.bg2-prologue-line");
         try
         {
             var (player, _, _) = RunIkusaMegami2NewGame(lastPage: 2, layer);
@@ -869,7 +869,7 @@ public class NaturalBootIntegrationTests
     [Trait("Profile", "bg2")]
     public void IkusaMegami2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
     {
-        string layer = LinkedIkusaMegami2Example("example.bg2-new-scene");
+        string layer = LinkedSystem3Example("bg2", "example.bg2-new-scene");
         try
         {
             Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC2990.BIN", "SYSTEM3.BIN"],
@@ -908,14 +908,64 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
-    /// <summary>幻燐の姫将軍2's own boot and new game: GAMESTART asks for the game or its novel, CONFIG for the settings it is
-    /// played with, and SC000 shows its first page.</summary>
+    /// <summary>Boots 幻燐の姫将軍2, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>):
+    /// GAMESTART asks for the game or its novel, and CONFIG for the settings it is played with.</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunGenrinNoKishougun2NewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("pg2", new System3NewGame(
+            ("TITLE.BIN", 400, 307), ("GAMESTART.BIN", 600, 300), ("CONFIG.BIN", 716, 352)) { LastPage = lastPage }, layer);
+
+    /// <summary>M1's sample package for 幻燐の姫将軍2, as 戦女神2's.</summary>
+    [Fact]
+    [Trait("Profile", "pg2")]
+    public void GenrinNoKishougun2PrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedSystem3Example("pg2", "example.pg2-prologue-line");
+        try
+        {
+            var (player, _, _) = RunGenrinNoKishougun2NewGame(lastPage: 2, layer);
+            Assert.Equal(["現在の設定でゲームを開始します。", "[OMS] A mod put this page before the first.",
+                          "　　　 ～カルッシャ王国・ユーリエの街周辺～"], player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog beside 幻燐の姫将軍2's own: the game's own append is the first selector, so the
+    /// mod's is the second. Its startup script runs after INIT2 and what INIT2 calls, and before the logo; the game's
+    /// append has a first script too, which ends at once.</summary>
+    [Fact]
+    [Trait("Profile", "pg2")]
+    public void GenrinNoKishougun2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedSystem3Example("pg2", "example.pg2-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND02.AAI", "APPEND02.ALF", "SC000.BIN", "SYSTEM3.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunGenrinNoKishougun2NewGame(lastPage: 3, layer);
+            Assert.Equal(["NINIT.BIN", "$1$AUTORUN.BIN", "$2$AUTO.BIN", "LOGO.BIN"],
+                         player.Entered.SkipWhile(name => name != "NINIT.BIN").Take(4));
+            Assert.Contains("$2$SCENE.BIN", player.Entered);
+            Assert.Equal(["現在の設定でゲームを開始します。", "[OMS] This scene is in the mod's own catalog.",
+                          "The prologue runs it before its first page.", "The first item of the game is now called",
+                          "[MOD] The mod's water", "　　　 ～カルッシャ王国・ユーリエの街周辺～"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>幻燐の姫将軍2's own boot and new game, to SC000's first page.</summary>
     [Fact]
     [Trait("Profile", "pg2")]
     public void GenrinNoKishougun2System3Root_NewGameSelectionNaturallyReachesTheFirstPage()
     {
-        var (player, graphics, rig) = RunSystem3NewGame("pg2", new System3NewGame(
-            ("TITLE.BIN", 400, 307), ("GAMESTART.BIN", 600, 300), ("CONFIG.BIN", 716, 352)));
+        var (player, graphics, rig) = RunGenrinNoKishougun2NewGame();
         Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "ITINIT.BIN", "CHINIT2.BIN", "EPINIT.BIN", "AMINIT.BIN", "LNINIT.BIN",
                       "SHRINIT.BIN", "SPINIT.BIN", "CNINIT.BIN", "NINIT.BIN", "LOGO.BIN", "INIT.BIN", "CHINIT.BIN",
                       "TITLE.BIN", "GAMESTART.BIN", "SC000.BIN", "CONFIG.BIN", "FANIME.BIN"], player.Entered.Distinct());

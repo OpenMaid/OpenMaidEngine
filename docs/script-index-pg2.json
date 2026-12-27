@@ -2091,6 +2091,9 @@
         "unit_weapons": [0, 0, 3],
         "work_unit": [0, 1, 0]
       },
+      "patch_points": {
+        "pg2.attack.done": "0x0"
+      },
       "waits": {
         "run-timed-callback-sequence": 1,
         "sleep": 1
@@ -2574,6 +2577,9 @@
         "character_titles": [0, 50, 0],
         "character_weapon_kinds": [0, 47, 0],
         "character_weapons": [0, 41, 0]
+      },
+      "patch_points": {
+        "pg2.characters.written": "0x376f"
       }
     },
     "CHINIT2.BIN": {
@@ -2617,7 +2623,7 @@
         "SHOPA.BIN"
       ],
       "globals": {
-        "fusion_crest_id": [32, 0, 0],
+        "fusion_material_id": [32, 0, 0],
         "fusion_results": [0, 1103, 1]
       }
     },
@@ -3943,6 +3949,9 @@
         "x": [0, 1, 0],
         "y": [0, 1, 0]
       },
+      "patch_points": {
+        "pg2.map.after_loader": "0x32d"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "fade-surface-in-from-black": 1,
@@ -4966,6 +4975,9 @@
         "current_scene_script_id": [0, 1, 0],
         "money": [0, 1, 0],
         "system_mode": [0, 1, 0]
+      },
+      "patch_points": {
+        "pg2.start.written": "0x44"
       }
     },
     "INIT2.BIN": {
@@ -11891,6 +11903,9 @@
         "unit_y": [0, 0, 1],
         "work_unit": [28, 1, 0]
       },
+      "patch_points": {
+        "pg2.round.after_arrivals": "0x2e3"
+      },
       "waits": {
         "crossfade-surfaces": 1
       }
@@ -11927,6 +11942,9 @@
         "week": [1, 1, 0],
         "weeks_left": [2, 1, 0],
         "weeks_since_flags": [6, 3, 0]
+      },
+      "patch_points": {
+        "pg2.week.passed": "0x552"
       }
     },
     "NINIT.BIN": {
@@ -15124,6 +15142,9 @@
         "window_side_buttons_shown": [2, 0, 0]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "pg2.game.started": "0x294c"
+      },
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 3196,
@@ -22041,6 +22062,9 @@
         "unit_x": [0, 0, 3],
         "unit_y": [0, 0, 3],
         "work_item": [2, 0, 0]
+      },
+      "patch_points": {
+        "pg2.attack.after_setup": "0x1540"
       }
     },
     "SETCHP.BIN": {
@@ -22334,6 +22358,9 @@
         "unit_wait": [0, 0, 3],
         "unit_weapons": [0, 0, 1],
         "work_unit": [139, 0, 0]
+      },
+      "patch_points": {
+        "pg2.unit.after_build": "0xc4f"
       }
     },
     "SETGRIT.BIN": {
@@ -22412,6 +22439,9 @@
         "story_flags": [0, 3, 1],
         "text_font": [4, 4, 0]
       },
+      "patch_points": {
+        "pg2.shop.after_loader": "0x1291"
+      },
       "waits": {
         "crossfade-surfaces": 2,
         "sleep": 1
@@ -22440,7 +22470,7 @@
         "choice_values": [0, 0, 2],
         "choice_window_kind": [0, 1, 0],
         "effects_skipped": [2, 0, 0],
-        "fusion_crest_id": [7, 2, 0],
+        "fusion_material_id": [7, 2, 0],
         "fusion_results": [0, 0, 8],
         "item_buy_prices": [0, 0, 2],
         "item_found_flags": [0, 0, 2],
@@ -22464,6 +22494,9 @@
         "store_counts": [0, 0, 12],
         "story_flags": [0, 3, 0],
         "text_font": [9, 9, 0]
+      },
+      "patch_points": {
+        "pg2.fusion.after_loader": "0x7cd"
       },
       "waits": {
         "crossfade-surfaces": 2,
@@ -29465,6 +29498,9 @@
       "globals": {
         "field_restart_kept": [0, 1, 0]
       },
+      "patch_points": {
+        "pg2.map.won": "0x0"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "run-timed-callback-sequence": 1,
@@ -29792,6 +29828,9 @@
         "window_lower_button_2_lit": [0, 1, 0],
         "window_right_button_lit": [0, 1, 0],
         "window_side_buttons_shown": [1, 2, 0]
+      },
+      "patch_points": {
+        "pg2.boot.data_layered": "0x1c7"
       },
       "waits": {
         "show-and-clear-diagnostic": 1

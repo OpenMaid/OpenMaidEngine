@@ -104,11 +104,11 @@ class_change_step = "the class, 0 for a rebirth"
 
 [[script]]
 name = "CIINIT"
-summary = "What each item becomes when it is fused with one crest."
+summary = "What each item becomes when it is fused with one material."
 source = "docs/pg2-data-tables.md (Shops and fusion)"
 
 [script.arguments]
-fusion_crest_id = "the crest"
+fusion_material_id = "the material"
 
 [[script]]
 name = "CLINIT"

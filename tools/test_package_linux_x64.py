@@ -113,8 +113,9 @@ def write_font_fixture(root: Path, files: dict[str, bytes] | None = None) -> tup
 
 
 def fake_engine(body: str) -> list[str]:
-    """A stand-in for `OME --headless -- --package-smoke --hold`: a Python program running `body`."""
-    return [sys.executable, "-c", "import sys\n" + body]
+    """A stand-in for `OME --headless -- --package-smoke --hold`: a Python program running `body`. -E keeps a
+    PYTHONUNBUFFERED of the shell's out of it, which would flush the line a test holds back."""
+    return [sys.executable, "-E", "-c", "import sys\n" + body]
 
 
 class PackageSmokeTests(unittest.TestCase):

@@ -1,0 +1,10 @@
+oms 1
+// The mod's startup script: the first name of [scripts]. The game runs no append's first script by itself, so the link
+// puts the call into SYSTEM3, after the scripts that fill the data tables (docs/modding/games/pg2.md, "Startup scripts").
+// It runs at every start of the game and at every load.
+script "AUTO"
+use pg2.globals
+
+    // The first item for use. Names are in no save, so each start and each load writes this one again.
+    item[0x64].name = set_string("[MOD] The mod's water")   // 治癒の水・小
+    exit

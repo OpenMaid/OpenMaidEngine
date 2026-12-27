@@ -1,0 +1,71 @@
+# 幻燐の姫将軍2's prologue with oms/examples/mods/example.pg2-new-scene: the title, a new game, the two pages of the mod's
+# own scene, a save on the second, the prologue's first page, and the save loaded back. Native AGE takes the exported
+# files in a scratch copy of its own:
+#   Ome.Cli omp export --game pg2 --output-dir build/games/pg2/export-new-scene --mod oms/examples/mods/example.pg2-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game pg2 --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native start --exe build/games/pg2/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port start --mod oms/examples/mods/example.pg2-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game pg2 <target> run tools/drive/scenarios/pg2-new-scene.steps
+# The export has the mod's catalog (APPEND02.AAI and .ALF: the install's own append is the first), SC000, which runs the
+# scene, and SYSTEM3 with the call that runs the startup script. The second page shows the item name that script wrote. AGE 3.09H and the
+# port pass through the same positions, and their shots are the same to the pixel but for the mark that turns at the
+# window's lower right (2026-12-26).
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+click title.start
+wait-state script=GAMESTART timeout=30
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=300
+wait-state script=CONFIG timeout=60
+settle timeout=20
+move config.done
+wait 0.5
+click config.done hold=200
+wait-state top=$2$SCENE@0x12f timeout=60    # the scene's first page
+settle timeout=20
+shot pg2-new-scene-page1
+advance
+expect top=$2$SCENE@0x185                  # its second
+shot pg2-new-scene-page2
+
+rclick adv.next                            # save here
+wait-state script=MENU timeout=20
+settle timeout=20
+move menu.save
+wait 0.4
+click menu.save
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait-state top=$2$SCENE@0x185 timeout=30
+settle timeout=20
+
+advance
+expect top=SC000@0x2aed                   # the prologue's first page
+shot pg2-new-scene-prologue
+rclick adv.next                            # and load it
+wait-state script=MENU timeout=20
+settle timeout=20
+move menu.load
+wait 0.4
+click menu.load
+wait-state script=SAVE timeout=20
+settle timeout=20
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait-state top=$2$SCENE@0x185 timeout=60
+settle timeout=20
+state
+shot pg2-new-scene-loaded
+advance
+expect top=SC000@0x2aed
+shot pg2-new-scene-loaded-prologue

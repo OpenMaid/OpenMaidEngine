@@ -54,7 +54,7 @@ finished.
 | `CHINIT` | before the title | the characters' start: values, growth, equipment, actions, abilities, pictures |
 | `INIT` | before the title | the rest of a new game's start |
 | `CCINIT` | `CHANGECLASS` | what one class gives one character |
-| `CIINIT` | `SHOPA` | what an item becomes with the chosen crest |
+| `CIINIT` | `SHOPA` | what an item becomes with the chosen material |
 | `CLINIT` | `TITLE`, `CONFIG` | the start of `character_rite` for every character |
 | `EIINIT` | `SETEI`, for `FIELD` and `STANDBY1` | a map in words, and who has to go |
 | `SHINIT` | `SHOP` | what the shop in play sells |
@@ -339,7 +339,8 @@ sixteen items, each with the story flag it waits for (`shop_item_story_flags`). 
 party's level, five for each `conquest_level` after the first and five for each of `plays_finished`; the first entry of `SHRINIT`'s hundred whose
 rolls hold the number comes. For each finished play, up to four, it rolls once more, and the rarest counts.
 
-`SHOPA` fuses: a crest (`fusion_crest_id`) turns an item into another, by the table `CIINIT` writes for it.
+`SHOPA` fuses: a material (`fusion_material_id`, items 164 to 195) turns an item into another, by the table `CIINIT` writes for it.
+It costs half of what the result costs to buy, and 500 at least.
 
 ## Story
 
