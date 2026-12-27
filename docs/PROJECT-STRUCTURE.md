@@ -18,7 +18,7 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
 `extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
 めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/`,
-空帝戦騎's `extracted-kuutei/` and 冥色の隷姫's `extracted-reiki/` (needed by
+空帝戦騎's `extracted-kuutei/`, 冥色の隷姫's `extracted-reiki/` and 峰深き瀬にたゆたう唄's `extracted-tayuuta/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -125,8 +125,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         append disc (`MEISHOKU_append.bin`), a fan translation's
 │   │                                         `README.txt`, `SYS3REG.INI` and `SAVE/`. No script lies loose. Its
 │   │                                         `AGE.EXE` is packed.
-│   ├── tayuuta/                              峰深き瀬にたゆたう唄 (AGE 3.32I, catalog `S3IC324`), the sixth SYS3 game,
-│   │                                         being added (backlog "Onboard 峰深き瀬にたゆたう唄"). 39 loose .BIN scripts,
+│   ├── tayuuta/                              峰深き瀬にたゆたう唄 (AGE 3.32I, catalog `S3IC324`), the sixth SYS3 game, the
+│   │                                         `tayuuta` profile's install (backlog "Onboard 峰深き瀬にたゆたう唄"). 39 loose .BIN scripts,
 │   │                                         `SYS3INI.BIN` and the engine's own `SYS3AB.BIN` sit in its root, beside
 │   │                                         `DATA1.ALF` to `DATA5.ALF`, an image of its disc (`TAYUUTA.ISO`), two
 │   │                                         packages of its update 1.01 that no tool runs (`TAYUUTA_101.exe`,
@@ -204,6 +204,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                               `DATA5/`
 ├── extracted-reiki/                         ← DERIVED — 冥色の隷姫's archives (2.3 GB), regenerable the same way: `DATA1/` to
 │                                               `DATA5/`
+├── extracted-tayuuta/                       ← DERIVED — 峰深き瀬にたゆたう唄's archives (2.7 GB), regenerable the same way: `DATA1/`
+│                                               to `DATA5/`
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

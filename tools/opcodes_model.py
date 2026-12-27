@@ -93,7 +93,7 @@ class AbiLayer:
     id: str
     kind: str
     composes: tuple[str, ...]
-    observation_profile_id: str
+    observation_profile_ids: tuple[str, ...]
     evidence_method: str
     evidence_artifact: str
     evidence_scope: str
@@ -195,7 +195,7 @@ def load(path) -> Model:
             id=layer_id,
             kind=raw.get("kind", ""),
             composes=tuple(raw.get("composes", [])),
-            observation_profile_id=raw.get("observation_profile_id", ""),
+            observation_profile_ids=tuple(raw.get("observation_profile_ids", [])),
             evidence_method=raw.get("evidence_method", ""),
             evidence_artifact=raw.get("evidence_artifact", ""),
             evidence_scope=raw.get("evidence_scope", ""),
@@ -331,14 +331,20 @@ def lint(model: Model) -> tuple[list[str], list[str]]:
         unknown_parents = set(layer.composes) - known_layers
         if unknown_parents:
             errors.append(f"{tag}: unknown parents {sorted(unknown_parents)}")
-        if layer.observation_profile_id:
-            observation = model.observations.get(layer.observation_profile_id)
+        for profile_id in layer.observation_profile_ids:
+            observation = model.observations.get(profile_id)
             if observation is None:
-                errors.append(f"{tag}: unknown observation profile")
+                errors.append(f"{tag}: unknown observation profile {profile_id!r}")
             elif observation.engine_abi_id != layer.id:
-                errors.append(f"{tag}: observation ABI differs from layer id")
+                errors.append(f"{tag}: observation[{profile_id}]'s ABI differs from layer id")
+        # A layer that leaves out one of its games would refuse that game's own scripts.
+        unnamed = sorted(observation.profile_id for observation in model.observations.values()
+                         if observation.engine_abi_id == layer.id
+                         and observation.profile_id not in layer.observation_profile_ids)
+        if unnamed:
+            errors.append(f"{tag}: observation_profile_ids leaves out {unnamed}")
         if layer.kind == "complete-observed-snapshot":
-            if not layer.observation_profile_id:
+            if not layer.observation_profile_ids:
                 errors.append(f"{tag}: complete snapshot requires an observation profile")
             if layer.composes:
                 errors.append(f"{tag}: complete snapshot cannot claim parent layers")

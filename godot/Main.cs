@@ -462,7 +462,7 @@ public partial class Main : Godot.Control
         _clock.Speed = System.Math.Clamp(speed, 0.05, 8.0);
         ReportRenderer();
 
-        var table = OmeRuntimeMetadata.LoadOpcodeTable(engineBuild.AbiId);
+        var table = OmeRuntimeMetadata.LoadOpcodeTable(engineBuild.AbiId).Without(engineBuild.AbsentOpcodes);
         _opcodeTable = table;
         GD.Print($"[profile] opcode-layers={string.Join(",", table.ResolvedLayers)} " +
                  $"contracts={table.Count}");

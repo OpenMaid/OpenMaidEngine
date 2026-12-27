@@ -106,7 +106,7 @@ if (selectedProfile.SupportDiagnostic is { } supportDiagnostic)
     Console.Error.WriteLine($"warning: {supportDiagnostic}");
 // The engine is put together here: the profile's build gives every rule, and its ABI picks the opcode table.
 EngineBuild engineBuild = EngineBuilds.ForProfile(selectedProfile.Profile);
-var table = OpcodeTableJson.Load(Paths.OpcodesJson, engineBuild.AbiId);
+var table = OpcodeTableJson.Load(Paths.OpcodesJson, engineBuild.AbiId).Without(engineBuild.AbsentOpcodes);
 // call-script execution: resolves ids -> scripts. Product paths pass this so subroutines run;
 // `trace` stays provider-less on purpose (the base-ISA offset oracle).
 var catalog = Sys4AssetCatalog.Load(sys4Ini, engineBuild.NewFiles);

@@ -92,6 +92,18 @@ public sealed partial class Graphics
         return null;
     }
 
+    // The crossfade's: both sources from their corners, into the destination at a place of its own.
+    private string? CrossfadePictures(int first, int second, int destination, int width, int height, int x, int y, int level)
+    {
+        if (!_pictures!.MmxBlends)
+            return BlendPlainPictures(first, second, destination, 0, 0, width, height, x, y, width, height, level);
+        return BlendSlotRefusal("GrtoT", destination, first, second)
+               ?? BlendThree(first, second, destination, PictureEdges.Of(0, 0, width, height),
+                             PictureEdges.Of(x, y, width, height), (from, two, to, cut) =>
+                   PictureSurfaceOps.BlendTwoMmx(from, two, to, cut.FirstX, cut.FirstY, cut.SecondX, cut.SecondY, cut.Width,
+                                                 cut.Height, cut.X, cut.Y, level), PictureEdges.Of(0, 0, width, height));
+    }
+
     /// <summary>Op 0x34 (3.37C's 0x434040): <paramref name="level"/> of the first source added to the second, read at the
     /// destination's place.</summary>
     public string? AddPictures(int first, int second, int destination, int firstX, int firstY, int width, int height, int x,
@@ -142,11 +154,11 @@ public sealed partial class Graphics
 
     // 3.37C's blends of three surfaces: their rectangles are cut together (0x42d130), the destination's first, then the
     // first source's and the second's, and what is cut off one comes off the other two. The second is read at the
-    // destination's place. Then the workers walk the destination's extent.
+    // destination's place unless it has its own. Then the workers walk the destination's extent.
     private string? BlendThree(int first, int second, int destination, PictureEdges firstAt, PictureEdges at,
-                               Action<RgbaImage, RgbaImage, RgbaImage, BlendCut> blend)
+                               Action<RgbaImage, RgbaImage, RgbaImage, BlendCut> blend, PictureEdges? secondAt = null)
     {
-        PictureEdges to = at, one = firstAt, two = at, clip = BlendClip(destination);
+        PictureEdges to = at, one = firstAt, two = secondAt ?? at, clip = BlendClip(destination);
         int left = Math.Max(0, clip.Left - to.Left), top = Math.Max(0, clip.Top - to.Top);
         (to, one, two) = (Cut(to, left, top, 0, 0), Cut(one, left, top, 0, 0), Cut(two, left, top, 0, 0));
         // The destination's right and lower edges are taken from the first source's extent.

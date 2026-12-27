@@ -144,7 +144,7 @@ public sealed class CommandInputs
         if (selected.SupportDiagnostic is { } support) error.WriteLine($"warning: {support}");
         // The engine is put together here: the profile's build gives every rule, and its ABI picks the opcode table.
         EngineBuild build = EngineBuilds.ForProfile(selected.Profile);
-        OpcodeTable table = defaults.OpcodeTable(build.AbiId);
+        OpcodeTable table = defaults.OpcodeTable(build.AbiId).Without(build.AbsentOpcodes);
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, build.NewFiles);
         AssetLaunchOptions assetOptions = AssetLaunchOptions.Resolve(args, gameRoot).Under(build.Rules.Gfx);
         var assetStore = new Sys4AssetStore(catalog, gameRoot, [.. assetOptions.LooseRoots]);

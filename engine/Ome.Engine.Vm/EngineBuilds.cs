@@ -22,9 +22,13 @@ public sealed record EngineRules(TextRules Text, GfxRules Gfx, AudioRules Audio,
 /// hands it to the catalog reader and to the mod loader.</param>
 public sealed record EngineBuild(string Id, string AbiId, EngineRules Rules, NewFiles NewFiles)
 {
+    /// <summary>The opcodes of the ABI's table that this build has no handler for. An ABI's table holds what every game with
+    /// its scripts uses, and two of its games can run on two builds, the later with more opcodes.</summary>
+    public IReadOnlySet<int> AbsentOpcodes { get; init; } = new HashSet<int>();
+
     /// <summary>What a link for this build has to know of it.</summary>
     public EngineModding Modding => new(Id, AbiId, NewFiles, SavesHoldScene: Rules.Saves.HoldsScene,
-                                        DrawsText: !Rules.Text.DrawsIntoSurfaces);
+                                        DrawsText: !Rules.Text.DrawsIntoSurfaces) { AbsentOpcodes = AbsentOpcodes };
 }
 
 /// <summary>
@@ -673,6 +677,8 @@ public static class EngineBuilds
     {
         Id = "3.30D",
         AbiId = "SYS3324",
+        // Its dispatch table has the default handler (0x410080) for both, which stops the game. 3.32I has them.
+        AbsentOpcodes = new HashSet<int> { 0x10f, 0x1cf },
         Rules = Age337C.Rules with
         {
             // 3.09H's wrap of two-byte characters alone (0x43af40), its records without line breaks (0x437f50) and its
@@ -700,11 +706,24 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 3.32I, 峰深き瀬にたゆたう唄's (its version resource; docs/engine-re.md, "AGE 3.32I"), a SYS3 build of 2006.
+    /// It is a child of 3.30D: the games' scripts are of one ABI, and this build has two opcodes more.</summary>
+    public static EngineBuild Age332I { get; } = Age330D with
+    {
+        Id = "3.32I",
+        AbsentOpcodes = new HashSet<int>(),
+        Rules = Age330D.Rules with
+        {
+            // The stamp follows the version.
+            Saves = SaveRules.PictureScene("332I"),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
          Age485Q, Age087D, Age337C, Age309H,
-         Age321F, Age330D];
+         Age321F, Age330D, Age332I];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

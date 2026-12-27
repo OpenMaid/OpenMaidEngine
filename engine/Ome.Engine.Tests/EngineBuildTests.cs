@@ -75,8 +75,25 @@ public sealed class EngineBuildTests
     {
         static IEnumerable<string> Of(TextRedrawStyle style)
             => EngineBuilds.All.Where(build => build.Rules.Text.Redraw == style).Select(build => build.Id);
-        Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.30D"], Of(TextRedrawStyle.RecordMode));
+        Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.30D", "3.32I"], Of(TextRedrawStyle.RecordMode));
         Assert.Equal(["3.09H", "3.21F"], Of(TextRedrawStyle.RecordChanges));
+    }
+
+    /// <summary>Two games have scripts of <c>SYS3324</c>, and AGE 3.30D lacks two opcodes that the later game uses. What it
+    /// lacks is named by its build, and neither a script nor a mod for it can use one.</summary>
+    [Fact]
+    public void ABuildLeavesOutTheOpcodesItsDispatchTableLacks()
+    {
+        OpcodeTable both = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324");
+        Assert.Same(both, both.Without(EngineBuilds.Age332I.AbsentOpcodes));
+        OpcodeTable earlier = both.Without(EngineBuilds.Age330D.AbsentOpcodes);
+        Assert.Equal([0x10f, 0x1cf], both.Entries.Select(entry => entry.Opcode).Except(earlier.Entries.Select(entry => entry.Opcode)).Order());
+        Assert.Equal((both.AbiId, both.ScriptHeader, false), (earlier.AbiId, earlier.ScriptHeader, earlier.TryGet(0x1cf, out _, out _)));
+        Assert.Throws<ArgumentException>(() => both.Without(new HashSet<int> { 0x9999 }));
+        Assert.Equal(EngineBuilds.Age330D.AbsentOpcodes, EngineBuilds.Age330D.Modding.AbsentOpcodes);
+        // Every opcode of its games' scripts is left to each build.
+        foreach (GameProfileManifest profile in GameProfileRegistry.BuiltIn.Profiles)
+            Assert.Empty(both.Observations[profile.Id].Opcodes.Intersect(EngineBuilds.ForProfile(profile).AbsentOpcodes));
     }
 
     [Fact]
@@ -284,9 +301,10 @@ public sealed class EngineBuildTests
     public void EachBuildSaysWhatALinkMayDo()
     {
         foreach (EngineBuild build in EngineBuilds.All)
-            Assert.Equal(build == EngineBuilds.Age087D
+            Assert.Equal((build == EngineBuilds.Age087D
                     ? new EngineModding("0.87D", "SYS3087", NewFiles.LongerList, SavesHoldScene: false, DrawsText: false)
-                    : new EngineModding(build.Id, build.AbiId, NewFiles.AppendCatalogs, SavesHoldScene: true, DrawsText: true),
+                    : new EngineModding(build.Id, build.AbiId, NewFiles.AppendCatalogs, SavesHoldScene: true, DrawsText: true))
+                with { AbsentOpcodes = build.AbsentOpcodes },
                 build.Modding);
     }
 

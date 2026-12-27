@@ -38,11 +38,12 @@ public sealed partial class Graphics
 
     private abstract class PictureTransition;
 
-    // Width and Height: the part of the source and the screen the transition covers, from their corners.
-    private sealed class LevelTransition(PictureTransitionKind kind, int source, int target, int width, int height)
-        : PictureTransition
+    // Width and Height: the part of the source the transition shows, from its corner, at the area's place.
+    private sealed class LevelTransition(PictureTransitionKind kind, int source, int target, PictureEdges area, int width,
+                                         int height) : PictureTransition
     {
         public readonly PictureTransitionKind Kind = kind;
+        public readonly PictureEdges Area = area;
         public readonly int Source = source, Target = target, Width = width, Height = height;
         public int Level, Step;
 
@@ -54,9 +55,10 @@ public sealed partial class Graphics
 
     // A reveal in strips: each is Extent pixels across the way it grows, and Lag more pixels behind for each strip after
     // the first to start.
-    private sealed class StripTransition(int source, int width, int height, int type, int count, int extent, int perStep,
-                                         bool staggered) : PictureTransition
+    private sealed class StripTransition(int source, PictureEdges area, int width, int height, int type, int count,
+                                         int extent, int perStep, bool staggered) : PictureTransition
     {
+        public readonly PictureEdges Area = area;
         public readonly int Source = source, Width = width, Height = height, Type = type, Count = count, Extent = extent,
                             PerStep = perStep;
         public readonly bool Staggered = staggered;
@@ -72,6 +74,16 @@ public sealed partial class Graphics
     /// (AGE 3.37C).</summary>
     public bool PictureTransitionKeepsGrid => PictureTransitionRunning && FineTransitions;
 
+    /// <summary>Op 0x31 (3.32I's 0x413490): the part of the screen the picture transitions work in, until the next one or a
+    /// return to the root script. A transition shows its picture from the corner on, at the area's place, and a fade's colour
+    /// fills the area alone. Native tests nothing.</summary>
+    public void SetPictureTransitionArea(int x, int y, int width, int height)
+        => _scene.PictureTransitionArea = PictureEdges.Of(x, y, width, height);
+
+    // The whole screen until a script says otherwise.
+    private PictureEdges PictureTransitionArea
+        => _scene.PictureTransitionArea ?? new PictureEdges(0, 0, _screenWidth, _screenHeight);
+
     /// <summary>
     /// Begins a picture transition: its first picture goes to the screen and the back surface, black or white for a fade
     /// in and the source for the rest. <paramref name="intervalMs"/> is the operand's, a sixteenth of the whole fade; a
@@ -81,8 +93,9 @@ public sealed partial class Graphics
     /// </summary>
     public long BeginPictureTransition(PictureTransitionKind kind, int source, int target, int count, long intervalMs)
     {
-        (int width, int height) = FineTransitions ? TransitionArea(source) : (_screenWidth, _screenHeight);
-        var transition = new LevelTransition(kind, source, target, width, height);
+        PictureEdges area = PictureTransitionArea;
+        (int width, int height) = FineTransitions ? ShownSize(source) : (_screenWidth, _screenHeight);
+        var transition = new LevelTransition(kind, source, target, area, width, height);
         bool whole = !FineTransitions || transition.Shakes || intervalMs <= LongestSixteenth;
         _scene.PictureTransition = transition;
         if (FineTransitions && kind == PictureTransitionKind.Crossfade && _slotDims.GetValueOrDefault(source)
@@ -111,8 +124,8 @@ public sealed partial class Graphics
             PresentBackSurface();
             return intervalMs;
         }
-        if (fromColour) FillPictureRect(ScreenSurface, 0, 0, _screenWidth, _screenHeight, transition.Colour);
-        else TraceTransition(CopyFromCorner(source, ScreenSurface, width, height, 0, 0));
+        if (fromColour) FillPictureRect(ScreenSurface, area, transition.Colour);
+        else TraceTransition(CopyFromCorner(source, ScreenSurface, width, height, area.Left, area.Top));
         // Native's fade from white copies the back surface to itself here.
         if (kind != PictureTransitionKind.FromWhite) CopyWholeScreen(ScreenSurface, BackSurface);
         return whole ? intervalMs : intervalMs / 16;
@@ -123,29 +136,35 @@ public sealed partial class Graphics
     /// to the screen. Kinds 0 to 3 are one strip that grows <paramref name="perStep"/> pixels a picture, 4 to 7 that many
     /// strips which grow a pixel together, and 8 to 11 the same with each strip a picture behind the one before; each
     /// four are from the left, the right, the top and the bottom. Returns native's refusal, for a kind past 11 or where
-    /// the screen's extent is no multiple of <paramref name="perStep"/>.
+    /// the area's extent is no multiple of <paramref name="perStep"/>.
     /// </summary>
     public string? BeginPictureStrips(int source, int perStep, int kind)
     {
         const string Function = "関数：SetLineFade エラー：";
         if (kind is < 0 or > 11) return Function + "タイプが不正です．";
-        int extent = (kind & 2) == 0 ? _screenWidth : _screenHeight;
+        PictureEdges area = PictureTransitionArea;
+        int extent = (kind & 2) == 0 ? area.Width : area.Height;
         if (perStep <= 0 || extent % perStep != 0)   // native divides by 0 and stops; it lets a number below 0 through
             return Function + $"{(kind < 4 ? "分割サイズ" : "分割数")}が不正です．"
                    + $"画面の{((kind & 2) == 0 ? "幅" : "高さ")}で割り切れるようにしてください．";
-        (int width, int height) = TransitionArea(source);
-        TraceTransition(CopyFromCorner(source, BackSurface, width, height, 0, 0));
+        (int width, int height) = ShownSize(source);
+        TraceTransition(CopyFromCorner(source, BackSurface, width, height, area.Left, area.Top));
         bool one = kind < 4;
-        _scene.PictureTransition = new StripTransition(source, width, height, kind & 3, one ? 1 : perStep,
+        // Native's one strip from below takes its place from the area's left edge, not from its top.
+        if (kind == 3) area = new PictureEdges(area.Left, area.Left, area.Right, area.Left + area.Height);
+        _scene.PictureTransition = new StripTransition(source, area, width, height, kind & 3, one ? 1 : perStep,
                                                        one ? extent : extent / perStep, one ? perStep : 1, kind >= 8);
         return null;
     }
 
-    // The size a 3.37C transition works in: the smaller of the screen and the source.
-    private (int Width, int Height) TransitionArea(int source)
-        => HoldsPictureSurface(source)
-            ? (Math.Min(_screenWidth, _slotDims[source].W), Math.Min(_screenHeight, _slotDims[source].H))
-            : (_screenWidth, _screenHeight);
+    // The size of what a 3.37C transition shows: the smaller of the area and the source.
+    private (int Width, int Height) ShownSize(int source)
+    {
+        PictureEdges area = PictureTransitionArea;
+        return HoldsPictureSurface(source)
+            ? (Math.Min(area.Width, _slotDims[source].W), Math.Min(area.Height, _slotDims[source].H))
+            : (area.Width, area.Height);
+    }
 
     /// <summary>
     /// The transition's next picture, <paramref name="late"/> intervals further on than the one after the last (0.87D's
@@ -171,12 +190,13 @@ public sealed partial class Graphics
         int level = transition.Rises
             ? Math.Min(PictureSurfaceOps.FullLevel, transition.Level + jump)
             : Math.Max(0, transition.Level - jump);
+        PictureEdges area = transition.Area;
         int width = transition.Width, height = transition.Height;
         switch (transition.Kind)
         {
             case PictureTransitionKind.Crossfade:
-                TraceTransition(BlendPlainPictures(transition.Source, transition.Target, ScreenSurface, 0, 0, width, height,
-                                                   0, 0, width, height, level));
+                TraceTransition(CrossfadePictures(transition.Source, transition.Target, ScreenSurface, width, height,
+                                                  area.Left, area.Top, level));
                 break;
             case >= PictureTransitionKind.ShakeVertical:
                 int x = transition.Kind switch
@@ -186,13 +206,16 @@ public sealed partial class Graphics
                     _ => 0,
                 };
                 int y = transition.Kind == PictureTransitionKind.ShakeHorizontal ? 0 : ShakeOffsets[level % 26];
-                FillPictureRect(BackSurface, 0, 0, _screenWidth, _screenHeight, 0);
-                TraceTransition(CopyFromCorner(transition.Source, BackSurface, width, height, x, y));
+                FillPictureRect(BackSurface, area, 0);
+                // What the shake moves out of the shown size is cut off, on either side.
+                TraceTransition(CopyPlainPart(transition.Source, BackSurface, Math.Max(0, -x), Math.Max(0, -y),
+                                              width - Math.Abs(x), height - Math.Abs(y), area.Left + Math.Max(0, x),
+                                              area.Top + Math.Max(0, y)));
                 PresentBackSurface();
                 break;
             default:
-                TraceTransition(BlendPictureColour(transition.Source, ScreenSurface, 0, 0, width, height, level,
-                                                   transition.Colour));
+                TraceTransition(BlendPictureColour(transition.Source, ScreenSurface, 0, 0, width, height, area.Left,
+                                                   area.Top, level, transition.Colour));
                 break;
         }
         transition.Level = level + (transition.Rises ? transition.Step : -transition.Step);
@@ -200,20 +223,27 @@ public sealed partial class Graphics
         if (transition.Rises ? transition.Level <= PictureSurfaceOps.FullLevel : transition.Level >= 0) return true;
         // The last picture stays in the back surface. 3.37C puts it on the screen too where its pictures were sixteen
         // levels apart, since the last of them was not the end of the fade.
-        if (FineTransitions && !transition.Shakes && transition.Step != 1) ShowLastPicture(transition, ScreenSurface);
-        ShowLastPicture(transition, BackSurface);
+        if (FineTransitions && !transition.Shakes && transition.Step != 1)
+            ShowLastPicture(transition, ScreenSurface, fromCorner: false);
+        ShowLastPicture(transition, BackSurface, fromCorner: false);
         if (!transition.Shakes) ReleaseSurface(ScratchSurface);
         return false;
     }
 
-    private void ShowLastPicture(LevelTransition transition, int slot)
+    // The picture a transition ends on. At the end of a fade in or a shake native takes the source at the area's own place,
+    // where every picture before it was from the source's corner (0x429df0). A transition that is not run takes the corner.
+    private void ShowLastPicture(LevelTransition transition, int slot, bool fromCorner)
     {
+        PictureEdges area = transition.Area;
         if (transition.Kind is PictureTransitionKind.ToBlack or PictureTransitionKind.ToWhite)
-            FillPictureRect(slot, 0, 0, _screenWidth, _screenHeight, transition.Colour);
-        else
+            FillPictureRect(slot, area, transition.Colour);
+        else if (transition.Kind == PictureTransitionKind.Crossfade || fromCorner)
             TraceTransition(CopyFromCorner(
                 transition.Kind == PictureTransitionKind.Crossfade ? transition.Target : transition.Source, slot,
-                transition.Width, transition.Height, 0, 0));
+                transition.Width, transition.Height, area.Left, area.Top));
+        else
+            TraceTransition(CopyPlainPart(transition.Source, slot, area.Left, area.Top, area.Width, area.Height, area.Left,
+                                          area.Top));
     }
 
     // A strip shows what the back surface holds of it, so each picture copies what the strips have grown by. A click
@@ -226,10 +256,12 @@ public sealed partial class Graphics
         int lag = strips.Staggered ? strips.Count - 1 : 0;
         if (after - lag >= strips.Extent)
         {
-            TraceTransition(CopyFromCorner(strips.Source, ScreenSurface, strips.Width, strips.Height, 0, 0));
+            PictureEdges ends = PictureTransitionArea;
+            TraceTransition(CopyFromCorner(strips.Source, ScreenSurface, strips.Width, strips.Height, ends.Left, ends.Top));
             CopyWholeScreen(ScreenSurface, BackSurface);
             return false;
         }
+        PictureEdges area = strips.Area;
         bool backwards = (strips.Type & 1) != 0, down = (strips.Type & 2) != 0;
         for (int strip = 0; strip < strips.Count; strip++)
         {
@@ -238,13 +270,14 @@ public sealed partial class Graphics
             if (from == to) continue;
             int start = strip * strips.Extent + (backwards ? strips.Extent - to : from), length = to - from;
             PictureCopy copy = down
-                ? new PictureCopy(BackSurface, ScreenSurface, 0, start, _screenWidth, length, 0, start, _screenWidth,
-                                  length, Opaque: true)
-                : new PictureCopy(BackSurface, ScreenSurface, start, 0, length, _screenHeight, start, 0, length,
-                                  _screenHeight, Opaque: true);
+                ? InPlace(area.Left, area.Top + start, area.Width, length)
+                : InPlace(area.Left + start, area.Top, length, area.Height);
             TraceTransition(StretchPictureRect(copy, clipped: true));
         }
         return true;
+
+        static PictureCopy InPlace(int x, int y, int width, int height)
+            => new(BackSurface, ScreenSurface, x, y, width, height, x, y, width, height, Opaque: true);
     }
 
     /// <summary>Runs the transition to its end at once: a run with no clock, or an engine that stops.</summary>
@@ -258,18 +291,24 @@ public sealed partial class Graphics
     public void FinishPictureTransition(PictureTransitionKind kind, int source, int target)
     {
         int shown = kind == PictureTransitionKind.Crossfade ? target : source;
-        (int width, int height) = FineTransitions ? TransitionArea(shown) : (_screenWidth, _screenHeight);
-        var transition = new LevelTransition(kind, source, target, width, height);
-        for (int slot = ScreenSurface; slot <= BackSurface; slot++) ShowLastPicture(transition, slot);
+        (int width, int height) = FineTransitions ? ShownSize(shown) : (_screenWidth, _screenHeight);
+        var transition = new LevelTransition(kind, source, target, PictureTransitionArea, width, height);
+        for (int slot = ScreenSurface; slot <= BackSurface; slot++) ShowLastPicture(transition, slot, fromCorner: true);
     }
 
     // From the source's corner to a place on the screen or the back surface, without a picture's own alpha.
     private string? CopyFromCorner(int source, int destination, int width, int height, int x, int y)
+        => CopyPlainPart(source, destination, 0, 0, width, height, x, y);
+
+    private string? CopyPlainPart(int source, int destination, int sourceX, int sourceY, int width, int height, int x, int y)
     {
-        var copy = new PictureCopy(source, destination, 0, 0, width, height, x, y, width, height, Opaque: true);
+        var copy = new PictureCopy(source, destination, sourceX, sourceY, width, height, x, y, width, height, Opaque: true);
         return PictureCopyRefusal("関数：ddCpySpriteSurfaceFast エラー：", copy)
                ?? CopyPlainPictureRect(copy, _pictureClips[destination]);
     }
+
+    private void FillPictureRect(int slot, PictureEdges area, int rgb)
+        => FillPictureRect(slot, area.Left, area.Top, area.Width, area.Height, rgb);
 
     private void CopyWholeScreen(int source, int destination)
         => TraceTransition(CopyFromCorner(source, destination, _screenWidth, _screenHeight, 0, 0));

@@ -359,6 +359,7 @@ public sealed partial class VirtualMachine
             ["gray-surface-rect"] = static (vm, ins, pc) => vm.OpGraySurfaceRect(ins, pc),
             ["fill-picture-rect"] = static (vm, ins, pc) => vm.OpFillPictureRect(ins, pc),
             ["fade-surface-in-from-white"] = static (vm, ins, pc) => vm.OpFadeSurfaceInFromWhite(ins, pc),
+            ["set-transition-area"] = static (vm, ins, pc) => vm.OpSetTransitionArea(ins, pc),
             ["shake-surface"] = static (vm, ins, pc) => vm.OpShakeSurface(ins, pc),
             // VirtualMachine.Presentation.cs
             ["fade-surface-in-from-black"] = static (vm, ins, pc) => vm.OpFadeSurfaceInFromBlack(ins, pc),

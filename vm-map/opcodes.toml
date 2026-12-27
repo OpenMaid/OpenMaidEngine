@@ -11,7 +11,7 @@
 # converted (docs/engine-re.md, "Kamidori engine builds").
 [meta]
 instruction_model = "code = seq of <opcode:u32> then argc*(<argtype:u32><value:u32>); len_dwords = 1 + 2*argc"
-profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth", "maidinbunny", "bg2", "pg2", "kuutei", "reiki"]
+profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth", "maidinbunny", "bg2", "pg2", "kuutei", "reiki", "tayuuta"]
 inline_array_opcode = 0x64
 
 # Compact defaults resolve the existing semantic evidence text into structured records. They state
@@ -698,11 +698,40 @@ opcodes = [
   0x1cd, 0x1ce,
 ]
 
+[[observation]]
+profile_id = "tayuuta"
+catalog_revision = "S3IC324"
+script_revision = "SYS3324"
+engine_abi_id = "SYS3324"
+method = "catalog-corpus"
+artifact = "build/games/tayuuta/catalog-opcode-coverage.json"
+script_count = 2314
+instruction_count = 2864324
+opcodes = [
+  0x1, 0x2, 0x3, 0x5, 0x6, 0x8, 0x9, 0xa, 0xb, 0xc, 0xd, 0xf,
+  0x11, 0x13, 0x14, 0x15, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
+  0x2a, 0x31, 0x32, 0x34, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57,
+  0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x63, 0x64,
+  0x6c, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x75, 0x76, 0x77, 0x78, 0x79,
+  0x7a, 0x7b, 0x7c, 0x7f, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
+  0x8a, 0x8b, 0x8c, 0x8f, 0x90, 0x93, 0x94, 0x97, 0xa0, 0xa1, 0xa2, 0xa3,
+  0xae, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xbf, 0xc0,
+  0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xcc, 0xcd, 0xce, 0xcf, 0xd0,
+  0xd3, 0xd4, 0xd5, 0xd6, 0xd8, 0xd9, 0xfa, 0xfb, 0xfd, 0xfe, 0xff, 0x100,
+  0x101, 0x107, 0x108, 0x109, 0x10a, 0x10b, 0x10c, 0x10d, 0x10e, 0x10f, 0x12c, 0x12e,
+  0x12f, 0x130, 0x131, 0x132, 0x133, 0x134, 0x135, 0x136, 0x137, 0x13a, 0x13b, 0x13f,
+  0x140, 0x141, 0x142, 0x144, 0x147, 0x191, 0x192, 0x193, 0x194, 0x195, 0x196, 0x197,
+  0x198, 0x199, 0x19a, 0x19b, 0x19c, 0x19d, 0x19e, 0x1a0, 0x1a1, 0x1a2, 0x1a3, 0x1a4,
+  0x1a5, 0x1a6, 0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b0,
+  0x1b2, 0x1b3, 0x1b4, 0x1b5, 0x1b6, 0x1b7, 0x1b8, 0x1b9, 0x1ba, 0x1bb, 0x1bc, 0x1be,
+  0x1bf, 0x1c0, 0x1c1, 0x1c2, 0x1c3, 0x1c8, 0x1ca, 0x1cb, 0x1ce, 0x1cf,
+]
+
 [[abi_layer]]
 id = "SYS4422"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "himegari"
+observation_profile_ids = ["himegari"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/himegari/catalog-opcode-coverage.json"
 evidence_scope = "S4IC422 / SYS4422 complete decoded corpus snapshot"
@@ -714,7 +743,7 @@ removes = []
 id = "SYS4433"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "kamidori"
+observation_profile_ids = ["kamidori"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/kamidori/catalog-opcode-coverage.json"
 evidence_scope = "S4IC433 / SYS4433 complete decoded corpus snapshot"
@@ -726,7 +755,7 @@ removes = []
 id = "SYS4438"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "arterial"
+observation_profile_ids = ["arterial"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/arterial/catalog-opcode-coverage.json"
 evidence_scope = "S4IC438 / SYS4438 complete decoded corpus snapshot"
@@ -738,7 +767,7 @@ removes = []
 id = "SYS4424"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "verita"
+observation_profile_ids = ["verita"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/verita/catalog-opcode-coverage.json"
 evidence_scope = "S4IC424 / SYS4424 complete decoded corpus snapshot"
@@ -750,7 +779,7 @@ removes = []
 id = "SYS4415"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "bg0"
+observation_profile_ids = ["bg0"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/bg0/catalog-opcode-coverage.json"
 evidence_scope = "S4IC415 / SYS4415 complete decoded corpus snapshot"
@@ -762,7 +791,7 @@ removes = []
 id = "SYS4443"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "koukaku"
+observation_profile_ids = ["koukaku"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/koukaku/catalog-opcode-coverage.json"
 evidence_scope = "S4IC443 / SYS4443 complete decoded corpus snapshot"
@@ -774,7 +803,7 @@ removes = []
 id = "SYS4445"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "ladea"
+observation_profile_ids = ["ladea"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/ladea/catalog-opcode-coverage.json"
 evidence_scope = "S4IC445 / SYS4445 complete decoded corpus snapshot"
@@ -786,7 +815,7 @@ removes = []
 id = "SYS4446"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "rhapsody"
+observation_profile_ids = ["rhapsody"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/rhapsody/catalog-opcode-coverage.json"
 evidence_scope = "S4IC446 / SYS4446 complete decoded corpus snapshot"
@@ -798,7 +827,7 @@ removes = []
 id = "SYS4448"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "sankai"
+observation_profile_ids = ["sankai"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/sankai/catalog-opcode-coverage.json"
 evidence_scope = "S4IC448 / SYS4448 complete decoded corpus snapshot"
@@ -810,7 +839,7 @@ removes = []
 id = "SYS4450"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "amayui"
+observation_profile_ids = ["amayui"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/amayui/catalog-opcode-coverage.json"
 evidence_scope = "S4IC450 / SYS4450 complete decoded corpus snapshot, and the ten Live2D ops its corpus does not run, which AGE.EXE 4.60B's dispatch table handles (Ghidra /amayui/4.60B, op_0x343_release_all_live2d_models@0x41a4e0 to op_0x351_set_live2d_part_opacity@0x428320)"
@@ -822,7 +851,7 @@ removes = []
 id = "SYS4472"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "fuukan"
+observation_profile_ids = ["fuukan"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/fuukan/catalog-opcode-coverage.json"
 evidence_scope = "S4IC472 / SYS4472 complete decoded corpus snapshot"
@@ -834,7 +863,7 @@ removes = []
 id = "SYS4482"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "tenmei"
+observation_profile_ids = ["tenmei"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/tenmei/catalog-opcode-coverage.json"
 evidence_scope = "S4IC482 / SYS4482 complete decoded corpus snapshot"
@@ -846,7 +875,7 @@ removes = []
 id = "SYS4485"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "labyrinth"
+observation_profile_ids = ["labyrinth"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/labyrinth/catalog-opcode-coverage.json"
 evidence_scope = "S4IC485 / SYS4485 complete decoded corpus snapshot, and the ten Live2D ops its corpus does not run, which AGE.EXE 4.85Q's dispatch table handles (Ghidra /labyrinth/4.85Q, docs/engine-re.md, '4.85Q's Live2D')"
@@ -858,7 +887,7 @@ removes = []
 id = "SYS3087"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "maidinbunny"
+observation_profile_ids = ["maidinbunny"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/maidinbunny/catalog-opcode-coverage.json"
 evidence_scope = "S3IC087 / SYS3087 complete decoded corpus snapshot"
@@ -872,7 +901,7 @@ removes = []
 id = "SYS3288"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "bg2"
+observation_profile_ids = ["bg2"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/bg2/catalog-opcode-coverage.json"
 evidence_scope = "S3IC288 / SYS3288 complete decoded corpus snapshot (38 loose scripts say SYS3290), and op 0x143, which no script of the game uses and AGE.EXE 3.37C's dispatch table handles (Ghidra /bg2/3.37C, 0x410cc0)"
@@ -884,7 +913,7 @@ removes = []
 id = "SYS3309"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "pg2"
+observation_profile_ids = ["pg2"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/pg2/catalog-opcode-coverage.json"
 evidence_scope = "S3IC309 / SYS3309 complete decoded corpus snapshot, and op 0x143, which no script of the game uses and AGE.EXE 3.09H's dispatch table handles (Ghidra /pg2/3.09H, 0x41ec30)"
@@ -896,7 +925,7 @@ removes = []
 id = "SYS3321"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "kuutei"
+observation_profile_ids = ["kuutei"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/kuutei/catalog-opcode-coverage.json"
 evidence_scope = "S3IC321 / SYS3321 complete decoded corpus snapshot, and op 0x143, which no script of the game uses and AGE.EXE 3.21F's dispatch table handles (Ghidra /kuutei/3.21F, 0x421f40)"
@@ -904,14 +933,16 @@ members = [0x143]
 contracts = []
 removes = []
 
+# Two games have scripts of this revision, run by AGE 3.30D and 3.32I. The earlier build lacks two of the opcodes the later game
+# uses (0x10f and 0x1cf), which its declaration names (EngineBuild.AbsentOpcodes).
 [[abi_layer]]
 id = "SYS3324"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "reiki"
+observation_profile_ids = ["reiki", "tayuuta"]
 evidence_method = "catalog-corpus"
-evidence_artifact = "build/games/reiki/catalog-opcode-coverage.json"
-evidence_scope = "S3IC324 / SYS3324 complete decoded corpus snapshot, and op 0x143, which no script of the game uses and AGE.EXE 3.30D's dispatch table handles (Ghidra /reiki/3.30D, 0x40f7e0)"
+evidence_artifact = "build/games/{reiki,tayuuta}/catalog-opcode-coverage.json"
+evidence_scope = "S3IC324 / SYS3324 complete decoded corpus snapshot of both games, and op 0x143, which no script of theirs uses and the dispatch tables of AGE.EXE 3.30D and 3.32I handle (Ghidra /reiki/3.30D, 0x40f7e0)"
 members = [0x143]
 contracts = []
 removes = []
@@ -10581,17 +10612,46 @@ evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this
 op = 0x31
 label = "u00419750"
 argc = 4
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "u00419750"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-transition-area"
+category = "draw"
+summary = "(x)(y)(w)(h) - the part of the screen that the picture transitions (ops 0x21 to 0x28 and 0x2a) work in, from then on."
+details = "A transition shows its picture from the surface's corner on, at the area's place and no larger than the area, and a fade's colour fills the area alone. The screen's other parts stay. It is the whole screen until a script sets it and again after op 0x9; a script that wants one transition in a part of the screen sets the whole screen again itself, as 峰深き瀬にたゆたう唄's shop does around the crossfade of its left panel. Native writes the rectangle without a test. Two oddities: a fade in and a shake end on the source's part at the area's own place, not on the one from its corner that every picture before showed, and op 0x26's strip from below takes its place from the area's left edge. On a build whose screen is not a surface the port stops at it with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "峰深き瀬にたゆたう唄 AGE.EXE Ghidra /tayuuta/3.32I", scope = "SYS3324 handler", profile_ids = ["tayuuta"], engine_revisions = ["SYS3324"], confidence = "high", text = "op_0x31@0x413490 stores (x, y, x + w, y + h) at ctx+0x3c28, which is +0x1ff0 of the drawing object. surface_transition_begin@0x4297e0, surface_reveal_in_one_strip@0x4276b0 and the tiles' 0x428870 take the smaller of its size and the surface's and draw at its corner, their steps 0x429df0, 0x427b00 and 0x42adc0 draw there, and surface_transition_finish@0x427550 puts the last picture there. The screen's start (0x405f20) and op 0x9 (0x419e30) set it to the whole screen." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "left"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "top"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "width"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "height"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x32

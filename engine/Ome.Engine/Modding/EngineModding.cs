@@ -15,6 +15,10 @@ namespace Ome.Engine.Modding;
 /// where the scripts draw it into surfaces (<see cref="Text.TextRules.DrawsIntoSurfaces"/>).</param>
 public sealed record EngineModding(string Version, string AbiId, NewFiles NewFiles, bool SavesHoldScene, bool DrawsText)
 {
+    /// <summary>The opcodes of the ABI's table that the build has no handler for: a mod's script cannot use them
+    /// either.</summary>
+    public IReadOnlySet<int> AbsentOpcodes { get; init; } = new HashSet<int>();
+
     /// <summary>The engine as a message names it.</summary>
     public string Name => $"AGE {Version}";
 

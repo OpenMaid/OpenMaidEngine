@@ -570,6 +570,38 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("reiki");
     }
 
+    /// <summary>峰深き瀬にたゆたう唄, the sixth SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its
+    /// saves are not written yet. Its catalog is of 冥色の隷姫's revision, so the title tells the two apart.</summary>
+    [Fact]
+    public void MinefukakiSeNiTayutauUtaIsAddedBesideMeishokuNoReiki()
+    {
+        GameProfileManifest tayuuta = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("tayuuta"));
+
+        Assert.Equal(("SYS3", "3.32I", "SYS3324", "SYSTEM3.BIN"),
+                     (tayuuta.SysGenerationId, tayuuta.EngineBuildId, tayuuta.EngineAbiId, tayuuta.NaturalBootScript));
+        Assert.Equal(["SYS3324"], tayuuta.ScriptRevisions);
+        Assert.True(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
+        Assert.False(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
+        Assert.False(GameProfileRegistry.BuiltIn.Find("reiki")!.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
+        Assert.Equal(("P1", "none"), (tayuuta.Support.PlayId, tayuuta.Support.ModdingId));
+        Assert.False(tayuuta.Support.IsPlayable);
+        Assert.False(tayuuta.PersistenceWritesEnabled);
+        Assert.True(tayuuta.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(210, tayuuta.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([504510, 1, 1903, 1, 1, 1], tayuuta.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age332I, Ome.Engine.Vm.EngineBuilds.ForProfile(tayuuta));
+    }
+
+    /// <summary>峰深き瀬にたゆたう唄's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    public void InstalledMinefukakiSeNiTayutauUtaSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("tayuuta");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("tayuuta");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {

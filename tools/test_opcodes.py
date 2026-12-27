@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Standalone tests for the opcode reference tooling. Run: py -3.11 -X utf8 tools/test_opcodes.py"""
-import os, sys, tempfile
+import json, os, sys, tempfile
 from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import opcodes_model as M
@@ -34,7 +34,7 @@ opcodes = [0x90, 0x1f4]
 id = "SYS4422"
 kind = "complete-observed-snapshot"
 composes = []
-observation_profile_id = "himegari"
+observation_profile_ids = ["himegari"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/himegari/fixture-corpus.json"
 evidence_scope = "fixture SYS4422 snapshot"
@@ -211,6 +211,20 @@ def test_lint():
     cycle = FIXTURE.replace('composes = []', 'composes = ["SYS4422"]', 1)
     e, w = M.lint(M.load(write_tmp(cycle)))
     check(any("composition cycle" in message for message in e), "ABI layer cycles are linted")
+    import opcodes_build as B
+    # Two games can have scripts of one ABI (SYS3324): their layer names both, and holds what either uses.
+    second = FIXTURE.replace('profile_ids = ["himegari"]\ninline_array', 'profile_ids = ["himegari", "kamidori"]\ninline_array', 1)
+    head, tail = second.split("[[abi_layer]]", 1)
+    observed = ("[[observation]]" + head.split("[[observation]]", 1)[1]).replace("himegari", "kamidori")
+    two = head + observed.replace("opcodes = [0x90, 0x1f4]", "opcodes = [0x1f4]") + "[[abi_layer]]" + tail
+    e, w = M.lint(M.load(write_tmp(two)))
+    check(any("leaves out ['kamidori']" in message for message in e), "a layer that leaves out one of its games is an error")
+    both = two.replace('observation_profile_ids = ["himegari"]', 'observation_profile_ids = ["himegari", "kamidori"]')
+    e, w = M.lint(M.load(write_tmp(both)))
+    check(e == [], f"a layer observed in two games has no lint errors: {e}")
+    layer = next(x for x in json.loads(B.emit_json(M.load(write_tmp(both))))["abi_layers"] if x["id"] == "SYS4422")
+    check(layer["profile_ids"] == ["himegari", "kamidori"] and layer["members"] == ["0x90", "0x1f4"],
+          "a layer's members are what either game uses")
     assert FIXTURE.count('name = "stmt-begin"') == 1
     shared = FIXTURE.replace('name = "stmt-begin"', 'name = "hotspot-branch"', 1)
     e, w = M.lint(M.load(write_tmp(shared)))

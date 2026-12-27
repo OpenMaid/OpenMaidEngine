@@ -283,16 +283,14 @@ def _abi_layers_json(model: M.Model) -> list[dict]:
         "removes": [],
     }]
     for layer in model.abi_layers.values():
-        observation = (model.observations.get(layer.observation_profile_id)
-                       if layer.observation_profile_id else None)
-        members = set(layer.members)
-        if observation is not None:
-            members.update(observation.opcodes)
+        observations = [model.observations[profile_id] for profile_id in layer.observation_profile_ids
+                        if profile_id in model.observations]
+        members = set(layer.members).union(*(observation.opcodes for observation in observations))
         layers.append({
             "id": layer.id,
             "kind": layer.kind,
             "composes": list(layer.composes),
-            "profile_ids": ([observation.profile_id] if observation is not None else []),
+            "profile_ids": [observation.profile_id for observation in observations],
             "evidence": {
                 "method": layer.evidence_method,
                 "artifact": layer.evidence_artifact,

@@ -1147,6 +1147,11 @@ def registry_contracts(model: M.Model, reports: dict[str, dict]) -> dict[int, di
                 if kinds is None:
                     missing.append(f"0x{op:x} operand {index}: no {abi} native access")
                     continue
+                # Two builds can run scripts of one ABI (3.30D and 3.32I run SYS3324): its contract holds for both.
+                if per_arg[index].get(abi, list(kinds)) != list(kinds):
+                    missing.append(f"0x{op:x} operand {index}: {profile_id} has {list(kinds)} where another build of {abi} "
+                                   f"has {per_arg[index][abi]}")
+                    continue
                 per_arg[index][abi] = list(kinds)
         plan[op] = dict(per_arg)
     if missing:

@@ -1238,15 +1238,16 @@ The most widely shared Himegari bodies form the ADV include present in about 300
 
 ## SYS3 catalogs and scripts — OBSERVED (2026-12-25)
 
-Read from five installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
+Read from six installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
 戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C), 幻燐の姫将軍2 (`games/pg2`, `S3IC309 `, `SYS3309 `, AGE 3.09H; read
-2026-12-26), 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27) and 冥色の隷姫 (`games/reiki`,
-`S3IC324 `, `SYS3324 `, AGE 3.30D; read 2026-12-27). What native does with them is in `engine-re.md`, "ARCGameEngine 0.87D",
-"AGE 3.37C", "AGE 3.09H", "AGE 3.21F" and "AGE 3.30D".
+2026-12-26), 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27), 冥色の隷姫 (`games/reiki`,
+`S3IC324 `, `SYS3324 `, AGE 3.30D; read 2026-12-27) and 峰深き瀬にたゆたう唄 (`games/tayuuta`, the same revisions, AGE 3.32I; read
+2026-12-27). What native does with them is in `engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C", "AGE 3.09H", "AGE 3.21F",
+"AGE 3.30D" and "AGE 3.32I".
 
 **The catalog**, `SYS3INI.BIN`, has `SYS4INI.BIN`'s layout: the title at `+0x8`, the bank dimensions at `+0xf0`, the sizes
 at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the settings trailer.
-`tools/parse_sys4ini.py` reads all five unchanged. In めいどいんばに～'s:
+`tools/parse_sys4ini.py` reads all six unchanged. In めいどいんばに～'s:
 
 - the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2, pg2, kuutei and
   reiki have both sets, as SYS4 does;

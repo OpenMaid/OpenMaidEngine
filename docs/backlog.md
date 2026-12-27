@@ -934,6 +934,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     冥色の隷姫's, so the title tells the two apart. The engine is pinned and compared with 3.30D and 3.37C (`engine-re.md`, "AGE 3.32I").
   - **The install is at the game's update 1.01.** Its 39 loose scripts, dated 28 and 29 August 2006, are byte for byte the 39 files
     of `TAYUUTA_101M.EXE` beside them (listed and unpacked with 7-Zip, not run). Each replaces a script of the archives.
+  - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.32I (3.30D's child) and the ABI layer `SYS3324`, which
+    is now observed in two games. Op `0x31` has its handler (`engine-re.md`, "The transition area"), so no opcode is without one, and
+    the catalog scan agrees with the intake. No script passes an operand its handler does not read, but for op `0x1a7`'s, the
+    compiler's comment.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.

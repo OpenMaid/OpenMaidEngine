@@ -135,7 +135,8 @@ public sealed record ModLinkBase
     /// </summary>
     public static ModLinkBase ForGame(GameProfileManifest game, EngineModding engine, string sys4IniPath,
                                       Sys4AssetCatalog catalog, IAssetStore store)
-        => ForInstall(game.Id, engine, sys4IniPath, catalog, store, OpcodeTableJson.LoadEmbedded(engine.AbiId),
+        => ForInstall(game.Id, engine, sys4IniPath, catalog, store,
+                      OpcodeTableJson.LoadEmbedded(engine.AbiId).Without(engine.AbsentOpcodes),
                       OpcodeContracts.LoadEmbedded(), GameToolchain.Shipped(game.Id), game.HighestFileNumber);
 
     /// <summary>

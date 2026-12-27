@@ -117,6 +117,14 @@ public sealed partial class VirtualMachine
     private StepResult OpSetSurfaceColorKey(Instruction ins, int pc)
         => PictureOp(ins, pc, a => _graphics.SetPictureKey(a[0], a[1]));
 
+    // 0x31 (x)(y)(w)(h): the part of the screen the transitions below work in
+    private StepResult OpSetTransitionArea(Instruction ins, int pc)
+        => PictureOp(ins, pc, a =>
+        {
+            _graphics.SetPictureTransitionArea(a[0], a[1], a[2], a[3]);
+            return null;
+        });
+
     // The blends' levels are sixteenths in the operands.
     private static int BlendLevel(int sixteenths) => unchecked(sixteenths * 16);
 

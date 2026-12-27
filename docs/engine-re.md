@@ -202,7 +202,7 @@ revision changes; a sweep then checks the rows that matter. Nineteen builds have
 | `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
 | `reiki` | 冥色の隷姫 (SYS3) | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
-| `tayuuta` | 峰深き瀬にたゆたう唄 (SYS3), being added | 3.32I | `0x40da90` | `ctx+0x624c4` | 290 | `0x4633d0` |
+| `tayuuta` | 峰深き瀬にたゆたう唄 (SYS3) | 3.32I | `0x40da90` | `ctx+0x624c4` | 290 | `0x4633d0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
 ("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", reiki's in
@@ -5581,6 +5581,27 @@ and kuutei agree on those they have.
 **The image** is `/tayuuta/3.32I/range_00400000.bin`. `ghidra_port_names.py` carried 456 names and plates over from
 `/reiki/3.30D`. The import table at `0x473000` is labelled (197 slots), and the junk byte after the calls into the packer's stub
 page is blanked as in that image.
+
+**One opcode table for two engines.** The games share the ABI layer `SYS3324`, which holds what either game's scripts use. An
+engine build names the opcodes of its layer that it lacks (`EngineBuild.AbsentOpcodes`): 3.30D lacks `0x10f` and `0x1cf`, whose
+slots there hold the default handler (`0x410080`), which stops the game. The port takes them out of that build's table, so neither
+a script nor a mod for 冥色の隷姫 can use them.
+
+### The transition area (op `0x31`)
+
+`SHOPMAIN` alone uses it, twice: it sets (0, 0, 167, 401), crossfades the shop's left panel (op `0x25`) and sets the whole screen
+(800 by 600) again. The handler (`0x413490`; 3.30D's is the same code) stores left, top, right and bottom at `ctx+0x3c28`, which
+is `+0x1ff0` of the drawing object. Every picture transition reads them: `surface_transition_begin@0x4297e0` and its step
+`0x429df0`, `surface_reveal_in_one_strip@0x4276b0` and `0x427b00`, the tiles' `0x428870` and `0x42adc0`, and
+`surface_transition_finish@0x427550`, which puts up the last picture where messages are skipped. A transition shows its picture from
+the surface's corner on, no larger than the area, at the area's place. A fade's colour fills the area alone, and strips must divide
+the area. The screen's start (`0x405f20`) and op `0x9` (`0x419e30`) set the whole screen; nothing else does, and no save holds it.
+
+Two oddities, both as the port has them. A fade in and a shake end with a copy whose source is the area's own rectangle, where
+every picture before it came from the source's corner. And the one strip from below (op `0x26`, type 3) takes its rows from the
+area's left edge. Neither shows in an area at the screen's corner, which is the only one a script sets.
+
+The port has it for every build whose screen is a surface (`Graphics.SetPictureTransitionArea`).
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

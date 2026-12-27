@@ -123,6 +123,21 @@ public sealed class OpcodeTable
     public int Count => _t.Count;
     public IEnumerable<OpcodeDefinition> Entries => _t.Values;
 
+    /// <summary>The table for an engine build that lacks <paramref name="opcodes"/>: two builds can run scripts of one ABI,
+    /// and the earlier has fewer. A script that uses one of them is refused, as the build itself refuses it. This table when
+    /// the build lacks none.</summary>
+    public OpcodeTable Without(IReadOnlySet<int> opcodes)
+    {
+        ArgumentNullException.ThrowIfNull(opcodes);
+        if (opcodes.Count == 0) return this;
+        if (opcodes.FirstOrDefault(op => !_t.ContainsKey(op), -1) is var unknown and >= 0)
+            throw new ArgumentException($"ABI {AbiId} has no opcode 0x{unknown:x} to leave out", nameof(opcodes));
+        return new OpcodeTable(_t.Where(entry => !opcodes.Contains(entry.Key)).ToDictionary(), AbiId, Observations, ResolvedLayers)
+        {
+            ScriptHeader = ScriptHeader,
+        };
+    }
+
     public bool TryGet(int op, out string label, out int argc)
     {
         if (_t.TryGetValue(op, out var e)) { label = e.Label; argc = e.Argc; return true; }

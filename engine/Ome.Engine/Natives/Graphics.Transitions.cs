@@ -50,6 +50,7 @@ public sealed partial class Graphics
     {
         public ScreenTransition? ScreenTransition;
         public PictureTransition? PictureTransition;
+        public PictureEdges? PictureTransitionArea;   // op 0x31's; null for the whole screen
         public int LastTransitionLevel, LastTransitionStep;   // what the last picture transition left (AGE 3.37C)
         public GfxHandleRange BackbufferRange = GfxHandleRange.All;
         public bool BackbufferPublicationPreservesExistingPixels;

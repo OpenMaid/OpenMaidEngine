@@ -31,6 +31,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
+| Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P1 (recognized) | none | [the guide](tayuuta.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -353,6 +354,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `sankai.boot.data_layered`, `sankai.boot.data_ready`, `sankai.world.after_loaders_new`, `sankai.world.after_loaders_restore`, `sankai.world.after_loaders_prompt`, `sankai.world.after_loaders_debug_map`, `sankai.world.after_loaders_debug_field`, `sankai.field.after_loaders_battle`, `sankai.field.after_loaders_briefing`, `sankai.field.after_loaders_map`, `sankai.battle.aftermath`, `sankai.experience.before_add` ([reference](../../patch-point-reference-sankai.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Sankaiou no Yubiwa's guide](sankai.md) |
+
+## Minefukaki Se ni Tayutau Uta
+
+| Fact | Value |
+|---|---|
+| Game id | `tayuuta` (`--game tayuuta`) |
+| Title | Minefukaki Se ni Tayutau Uta (峰深き瀬にたゆたう唄) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.32I` |
+| Engine ABI | `SYS3324` |
+| Catalog revision | `S3IC324` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/tayuuta/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `tayuuta.scripts` (generated; no `tayuuta.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Minefukaki Se ni Tayutau Uta's guide](tayuuta.md) |
 
 ## Tenmei no Conquista
 
