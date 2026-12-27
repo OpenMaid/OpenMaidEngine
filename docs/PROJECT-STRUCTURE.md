@@ -103,6 +103,13 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         beside `DATA1.ALF` to `DATA4.ALF`, an image of its disc
 │   │                                         (`MEGAMI2.ISO`), `SYS3REG.INI` and `SAVE/`, which AGE writes here.
 │   │                                         Its `AGE.EXE` is packed.
+│   ├── pg2/                                  幻燐の姫将軍2 (AGE 3.09H, catalog `S3IC309`), the third SYS3 game, being
+│   │                                         added (backlog "Onboard 幻燐の姫将軍2"). 153 .BIN files (loose scripts,
+│   │                                         `$1$` append records among them, and the engine's own) and 18 .AGF
+│   │                                         files sit in its root, beside `DATA1.ALF` to `DATA6.ALF`, the append
+│   │                                         (`APPEND.AAI`, `APPEND.ALF`), the opening (`OP.mpg`), an image of its
+│   │                                         disc (`幻燐の姫将軍II_SCN.iso`) and another disc's in `V2.0/`,
+│   │                                         `SYS3REG.INI` and `SAVE/`. Its `AGE.EXE` is not packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

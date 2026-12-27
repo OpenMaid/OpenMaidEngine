@@ -92,8 +92,8 @@ class FlowImage(OA.Image):
     another function's entry (a tail call), to an import thunk or into the C runtime as leaving the function."""
 
     def __init__(self, data: bytes, runtime_start: int, code: tuple[int, int],
-                 jumps: tuple[int, int] | None = None):
-        super().__init__(data, jumps)
+                 jumps: tuple[int, int] | None = None, no_return: tuple[int, ...] = ()):
+        super().__init__(data, jumps, no_return)
         self.runtime_start = runtime_start
         self.code = code
         self._entries: set[int] | None = None
@@ -153,7 +153,7 @@ class FlowImage(OA.Image):
                     break
                 seen[va] = i
                 run.append(i)
-                if i.mnemonic in ("ret", "int3"):
+                if i.mnemonic in ("ret", "int3") or self.call_target(i) in self.no_return:
                     break
                 if i.mnemonic.startswith("j"):
                     target = i.operands[0]
@@ -195,8 +195,8 @@ class Revision:
         if not self.facts.runtime_start:
             raise SystemExit(f"{engine_id}: runtime_start not pinned in tools/operand_access.py ENGINES")
         self.data = data if data is not None else OA.dump_path(engine_id).read_bytes()
-        self.code, self.rdata = pe_sections(self.data)[:2]
-        self.image = FlowImage(self.data, self.facts.runtime_start, self.code, self.facts.jumps)
+        self.code, self.rdata, self.writable = pe_sections(self.data)[:3]
+        self.image = FlowImage(self.data, self.facts.runtime_start, self.code, self.facts.jumps, self.facts.no_return)
         self.table = OA.dispatch_table(self.image, self.facts)
         self._features: dict[int, list] = {}
         self._shapes: dict[int, list] = {}
@@ -492,7 +492,7 @@ class Revision:
     def _address_fact(self, va: int) -> tuple:
         if self.in_code(va):
             return ("code", va)
-        if self.in_rdata(va):
+        if self.in_rdata(va) or (self.facts.literals_in_data and self.writable[0] <= va < self.writable[1]):
             text = self.string_at(va)
             if text is not None:
                 return ("str", text)

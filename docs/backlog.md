@@ -928,6 +928,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
+  the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
+  (`APPEND.AAI`). The work is on `feature/pg2`, from `feature/sys3`, and stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-26), P0.** Every intake check passes: 572 scripts, 21 of them the append's; 1,620,397
+    instructions, 207 distinct opcodes, 6 of them without a handler (`0x17`, `0x37`, `0x1c0`, `0x1c2`, `0x1c3`, `0x1c5`; 1,350
+    sites, 1,340 of them `0x1c3`'s) and 22 that 戦女神2 never uses; 13,052 catalog entries in six archives, 862 of them placeholders
+    and 95 names without a file, and the append's 677. Saved prefix `[140110, 1, 1404, 1, 1, 1]`, full banks
+    `[247774, 2, 10920, 2, 2, 2]`. 22 settings pairs, no key and no file type the other games lack. The engine is pinned and
+    compared with 3.37C (`engine-re.md`, "AGE 3.09H").
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed

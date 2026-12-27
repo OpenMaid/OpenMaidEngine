@@ -139,6 +139,13 @@ SHORTER_INSTRUCTIONS = {
     # a constant 5; SYS4 reads the type from a fourth. Read by hand 2026-12-25.
     ("maidinbunny", 0x26): (3, "0x409400"),
 }
+# A copy of an accessor inside a handler that the walk cannot see, for it calls nothing and keeps no static:
+# {(engine id, op): {operand: the accesses read by hand}}.
+HAND_READ = {
+    # 3.09H's edit-fullwidth-string-dialog (0x41ece0) switches over operand 1's kind and reads it as a string itself
+    # (0x41ed56), as the string buffer reader does it calls for operand 2. Read by hand 2026-12-26.
+    ("pg2", 0x144): {1: ("read-string",)},
+}
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",
               0xb: "l-str", 0xc: "l-ptr", 0xd: "l-float-ptr", 0xe: "l-str-ptr"}
@@ -178,6 +185,8 @@ class EngineFacts:
     # An accessor compiled into a handler leaves no call. Each accessor keeps the address of the operand it reads in a
     # static of its own, and so does its copy: {the static: the accessor's address}.
     inline_statics: dict[int, int] = field(default_factory=dict)
+    # The older compiler puts string literals beside the initialized variables, and not in the read-only section.
+    literals_in_data: bool = False
 
 
 # Himegari SYS4422 (/v2 image). Each accessor reads frame_pc (ctx+0x53d2c) and indexes the current
@@ -484,6 +493,23 @@ _BG2_ACCESSORS = {
     0x411020: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 幻燐の姫将軍2's 3.09H (SYS3), from --align-accessors against bg2, every alignment unanimous (2026-12-26), but for the last
+# five, which few handlers call and which were read beside 3.37C's: they switch over the same operand kinds.
+_PG2_ACCESSORS = {
+    0x40D680: Accessor("read", 1, "vm_operand_fetch"),
+    0x412EF0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x40EC90: Accessor("write", 1, "vm_operand_write"),
+    0x411D40: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x411F50: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x411B50: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x412150: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40BF70: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4155F0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x4162B0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x4187E0: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x4181F0: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -557,7 +583,7 @@ ENGINES: dict[str, EngineFacts] = {
     # 0x424a3f.
     "maidinbunny": EngineFacts(0x401E10, 0x77520, _MAIDINBUNNY_ACCESSORS, runtime_start=0x4242B0, version="0.87D",
                                table_stride=12, table_slots=0x200, default_handler=0x406EE0,
-                               no_return=(0x424A3F,), switches=True,
+                               no_return=(0x424A3F,), switches=True, literals_in_data=True,
                                inline_statics={0x436EA0: 0x407A50, 0x436E94: 0x4089E0, 0x436E90: 0x40B2A0,
                                                0x436E8C: 0x40B3F0}),
     # 戦女神2, AGE 3.37C (SYS3; the re-release's engine of 2007), dumped 2026-12-26. The ctx constructor at 0x40eba0 fills
@@ -565,6 +591,15 @@ ENGINES: dict[str, EngineFacts] = {
     # 303 handlers, 0x1 to 0x1d8, as SYS4's do. The C runtime starts at the operator new thunk 0x4685e0 (operator new
     # 0x4685e5, its loop over malloc and _callnewh).
     "bg2": EngineFacts(0x40EBA0, 0x62694, _BG2_ACCESSORS, runtime_start=0x4685E0, version="3.37C", table_slots=0x200),
+    # 幻燐の姫将軍2, AGE 3.09H (SYS3), laid out from its AGE.EXE 2026-12-26, which is not packed. The ctx constructor at
+    # 0x402ed0 fills 512 dwords at ctx+0x61e88 with the default handler 0x40c910 (mov ecx, 0x200; rep stosd at 0x403407),
+    # then stores 277 handlers, 0x1 to 0x1c8. The C runtime starts at operator delete 0x460ec0, before the C++ library and
+    # operator new 0x461965; _CxxThrowException is 0x461edd. Its compiler copies the integer read and write, the string
+    # write and the string cell into some handlers.
+    "pg2": EngineFacts(0x402ED0, 0x61E88, _PG2_ACCESSORS, runtime_start=0x460EC0, version="3.09H", table_slots=0x200,
+                       no_return=(0x461EDD,), switches=True, literals_in_data=True,
+                       inline_statics={0x48A1C4: 0x40D680, 0x48A1BC: 0x40EC90, 0x48A1AC: 0x4162B0,
+                                       0x489570: 0x4187E0}),
 }
 
 
@@ -1157,6 +1192,8 @@ def build(profile_id: str) -> dict:
             by_arg = {**by_arg, **{index: list(kinds) for index, kinds in hand_read.items()}}
             by_arg = dict(sorted(by_arg.items()))
             unresolved = []
+        for index, kinds in HAND_READ.get((profile_id, op), {}).items():
+            by_arg[index] = sorted({*by_arg.get(index, []), *kinds}, key=ACCESS_KINDS.index)
         opcodes[op] = {
             "handler": f"0x{handler:x}",
             "argc": argc.get(op),

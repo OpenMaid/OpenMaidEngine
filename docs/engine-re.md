@@ -199,9 +199,10 @@ revision changes; a sweep then checks the rows that matter. Fifteen builds have 
 | `tenmei` | 天冥のコンキスタ, being added | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
 | `labyrinth` | 天結いラビリンスマイスター, being added | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
 | `bg2` | 戦女神2 (SYS3), being added | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
+| `pg2` | 幻燐の姫将軍2 (SYS3), being added | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
-("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C".
+("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", and pg2's in "AGE 3.09H".
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -5078,6 +5079,22 @@ is the same file byte for byte.
 | The version ﾊﾞｰｼﾞｮﾝ情報 shows | Looks for the reissue's installer only, and shows 1.00.0000 for any other copy | Looks for the reissue's installer, then for the one the catalog names | A copy from the first edition shows its real version too |
 | The first script of an append catalog | Op `0x143` runs it, and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after the table scripts (patch point `bg2.boot.data_layered`). An export has the changed `SYSTEM3` too | Mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged: the original runs the op as the port does |
 | The start-up settings (page 103) | With `SETTING` as its argument, Ctrl held at the start, or a Yes after a start that failed, shows a dialog in place of the game: full screen or a window, the colour depth, DirectDraw's emulation, sound and MMX (read; "The start-up settings dialog") | Has no such dialog. The launcher and the panel set the screen mode; the other values stay in the settings file and change nothing | They choose between ways of drawing and playing that the port does not have |
+
+## AGE 3.09H: 幻燐の姫将軍2, the third SYS3 engine read (2026-12-26)
+
+`games/pg2/AGE.EXE` is AGE 3.09H (version resource; 561,152 bytes, dated 2003-11-27, SHA-256
+`27b65e54a510bb559f4e40e193b9b73166e979ffed4dd650eefac46bebdf5304`). It is not packed: `dump_engine.py --from-file` laid it
+out from the file, based at `0x400000` over 577,536 bytes (`engine-dump/`). It was built with the compiler of 0.87D, which
+copies the operand readers into some handlers and keeps string literals beside the variables, where 3.37C's compiler does
+neither. `operand_access.py` pins both facts.
+
+**It stands next to 3.37C.** The constructor `0x402ed0` fills 512 slots at `ctx+0x61e88` with the default handler `0x40c910`
+and stores 277 handlers, `0x1` to `0x1c8`. 3.37C has every one of them, and 26 more: `0x38`, `0xa1` to `0xa3`, `0xda`,
+`0x10f`, `0x14a` to `0x14d` and `0x1c9` to `0x1d8`. The accessors that enough handlers call aligned unanimously against bg2.
+The five others were read beside 3.37C's.
+
+**The image** is `/pg2/3.09H/AGE.EXE`. `ghidra_port_names.py` carried 364 names and plates over from `/bg2/3.37C` and 13 more
+from `/maidinbunny/0.87D`.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
