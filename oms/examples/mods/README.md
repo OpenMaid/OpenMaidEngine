@@ -386,6 +386,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   money, and a Lua handler that halves the HP of the enemies there and puts a card on board the player's ship.
   `tools/drive/scenarios/port/kuutei-map-ships.steps` checks both.
 
+- `example.reiki-prologue-line` is 冥色の隷姫's first mod (`docs/modding/games/reiki.md`): a page before the first one of its
+  prologue (SC480, site 0x3ae5, the instruction that empties the upper window), through `reiki.adv`.
+  `NaturalBootIntegrationTests.MeishokuNoReikiPrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/reiki-prologue-line.steps` plays it on both targets, native AGE on the exported `SC480.BIN`.
+- `example.reiki-new-scene` adds two scripts in its own append catalog, the first selector, since the install has no append.
+  AUTO, its startup script, renames item 1 through a call the link adds, and SCENE is two pages that the prologue runs before
+  its first page, the second with a speaker's name and the item's new one. It targets `native`.
+  `NaturalBootIntegrationTests.MeishokuNoReikiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/reiki-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
   name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into

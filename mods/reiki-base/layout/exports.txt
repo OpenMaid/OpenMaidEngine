@@ -1,0 +1,919 @@
+# DO NOT EDIT -- generated from vm-map/globals-reiki.toml by tools/base_mod_build.py --build
+# The names reiki-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+acting_country
+action_animations
+action_attacker_morale
+action_attacker_skills
+action_count
+action_damages
+action_own_losses
+action_results
+action_sides
+action_skills
+action_slots
+action_target_counts
+action_target_morale
+action_target_sides
+action_target_skills
+action_target_slots
+action_target_states
+affair_countries
+affair_effects
+affair_ever
+affair_forced
+affair_groups
+affair_items
+affair_money
+affair_must_open
+affair_places
+affair_seen
+affair_stay_chances
+affair_texts
+affair_titles
+affair_units
+affair_weights
+affairs_last_week
+affairs_now
+animation_hit_effects
+animation_hit_sounds
+animation_part_starts
+animation_parts
+animation_steps
+autosave_index
+battle_animation
+battle_count
+battle_damage_dealt
+battle_frenzied
+battle_goes_on
+battle_kinds
+battle_legions
+battle_loser_country
+battle_now
+battle_order
+battle_places
+battle_points
+battle_retreat
+battle_round
+battle_routine_actions
+battle_routine_chances
+battle_routine_conditions
+battle_routine_values_a
+battle_routine_values_b
+battle_routine_values_c
+battle_routine_values_d
+battle_routine_values_e
+battle_side
+battle_side_legion
+battle_side_slot
+battle_skill_choice
+battle_skill_uses
+battle_target_choice
+battle_target_sides
+battle_target_slots
+battle_unit_count
+battle_wind
+battle_winner_country
+battle_winner_side
+battles
+break_count
+break_event_allowed_with
+break_event_flags_excluded
+break_event_flags_needed
+break_event_flags_set
+break_event_frames
+break_event_gallery_pictures
+break_event_goes_on
+break_event_in_extra_3
+break_event_known
+break_event_levels
+break_event_magic
+break_event_notes
+break_event_present
+break_event_scripts
+break_event_shown
+break_event_states
+break_event_tally_adds_first
+break_event_tally_adds_second
+break_event_tally_first
+break_event_tally_second
+break_event_texts
+break_event_time_value
+break_event_titles
+break_event_value_changes
+break_event_value_maximums
+break_event_value_minimums
+break_event_variant_shown
+break_event_variants
+break_event_vitality_first
+break_event_vitality_second
+break_flags
+break_look_flags_excluded
+break_look_flags_needed
+break_look_kinds
+break_look_parts
+break_look_pictures
+break_look_special
+break_queue
+break_queue_count
+break_queue_next
+break_scenes_shown
+call_arg1
+call_arg2
+call_arg3
+character_names
+character_pictures
+character_seen
+choice_answer
+choice_count
+choice_style
+choice_texts
+choice_values
+chosen_item
+chosen_map
+cleared_play_exists
+confirm_questions_shown
+country_battle_pictures
+country_battle_routines
+country_capital
+country_control
+country_control_bonus
+country_control_last_week
+country_done
+country_frames_left
+country_friendship
+country_friendship_drift
+country_guards
+country_income
+country_income_last_week
+country_items
+country_known
+country_leader_names
+country_leader_unit
+country_legion_count
+country_magic
+country_magic_last_week
+country_map_count
+country_march_routines
+country_money
+country_money_last_week
+country_names
+country_order
+country_plot_uses
+country_population
+country_population_last_week
+country_relations
+country_routine_actions
+country_routine_chances
+country_routine_conditions
+country_routine_values_a
+country_routine_values_b
+country_routine_values_c
+country_routine_values_d
+country_routine_values_e
+country_strength
+country_templates
+country_templates_allowed
+country_unit_morale
+country_unit_strength
+country_units
+current_scene_script_id
+damage_attacker_legion
+damage_attacker_slot
+damage_by_magic
+damage_by_plot
+damage_hit_chance
+damage_place
+damage_result
+damage_skill
+damage_skills_working
+damage_target_legion
+damage_target_slot
+default_target_choice
+defence_order
+dictionary_entry
+difficulty
+difficulty_names
+effects_skipped
+enemies_destroyed
+everything_open
+expeditions_sent
+extra_mode
+formation_attacks
+formation_columns
+formation_hits
+formation_magic
+formation_matches
+formation_reach
+formation_rows
+formation_texts
+frame
+gift_countries
+gift_counts
+gift_drawn
+gift_items
+gift_list
+gift_money
+gift_once
+gift_units
+gift_weight_sums
+gifts_drawn
+heroine_vitality
+item_attacks
+item_commands
+item_defenses
+item_had
+item_hits
+item_kind_names
+item_kinds
+item_magic_attacks
+item_names
+item_prices
+item_rank_names
+item_ranks
+item_seen
+item_skills
+item_speeds
+item_texts
+key_item_had
+key_item_names
+labyrinth_depths
+labyrinth_floors
+labyrinth_guards
+labyrinth_names
+labyrinth_now
+labyrinth_pictures
+labyrinth_states
+labyrinth_treasures
+last_portrait_picture
+last_saved_cell
+last_saved_slot
+last_scene_script
+leader_values
+legion_arg
+legion_battle_routines
+legion_beaten
+legion_countries
+legion_frames_gone
+legion_frames_per_step
+legion_generals
+legion_goals
+legion_known
+legion_march_routines
+legion_next_places
+legion_ordinal_names
+legion_path_steps
+legion_paths
+legion_places
+legion_states
+legion_templates
+legion_unit_counts
+legion_unit_hp
+legion_unit_items
+legion_unit_max_hp
+legion_unit_morale
+legion_unit_people
+legion_unit_plots
+legion_unit_slots
+legion_units
+legion_wait
+legion_x
+legion_y
+map_battle_pictures
+map_bgm
+map_command_flags
+map_control_steps
+map_controls
+map_defense_steps
+map_defenses
+map_draw_flags
+map_effects_skipped
+map_evasion_steps
+map_evasions
+map_frame_time
+map_goal_x
+map_goal_y
+map_guard_fights
+map_highlighted
+map_income_bases
+map_income_steps
+map_incomes
+map_kept_drawn
+map_left
+map_levels
+map_marks_shown
+map_names
+map_neighbors
+map_owners
+map_place_kept
+map_population_growths
+map_populations
+map_recoveries
+map_recovery_steps
+map_roads
+map_stays_drawn
+map_surface
+map_ticks_waited
+map_type_names
+map_types
+map_view_x
+map_view_y
+map_x
+map_y
+march_routine_actions
+march_routine_chances
+march_routine_conditions
+march_routine_values_a
+march_routine_values_b
+march_routine_values_c
+march_routine_values_d
+march_routine_values_e
+menu_key_down
+message_plot
+message_plot_part
+message_window
+message_window_alpha
+message_window_picture
+message_windows_shown
+message_windows_shown_before
+moving_picture_alphas
+moving_picture_blends
+moving_picture_columns
+moving_picture_flashes
+moving_picture_frames
+moving_picture_on_attacker
+moving_picture_rows
+moving_picture_sound_steps
+moving_picture_sounds
+moving_picture_steps
+moving_picture_x
+moving_picture_y
+moving_pictures
+music_kind
+options_initialized
+organize_mode
+organize_place
+other_battle_display
+pad_buttons
+path_found
+path_from
+path_length
+path_only_asked
+path_through_all
+path_to
+player_battle_display
+player_country
+player_proposal
+plays_cleared
+plot_arg
+plot_available
+plot_battle_chances
+plot_battle_targets
+plot_battles
+plot_choice_counts
+plot_choice_kind
+plot_choices
+plot_choices_before
+plot_countries
+plot_frames
+plot_friendship_changes
+plot_hidden
+plot_items
+plot_kind_names
+plot_kinds
+plot_level_losses
+plot_list
+plot_list_count
+plot_magic
+plot_message_parts
+plot_money
+plot_names
+plot_obstacles
+plot_option
+plot_people_losses
+plot_population_changes
+plot_questions
+plot_result_values
+plot_screen_step
+plot_skills
+plot_story_flags
+plot_targets
+plot_texts
+portrait_lower_drawn
+portrait_lower_height
+portrait_lower_shown
+portrait_lower_width
+portrait_upper_drawn
+portrait_upper_height
+portrait_upper_shown
+portrait_upper_width
+race_joins_race
+race_names
+read_messages_skipped_only
+recollection_running
+redraw_running
+redraw_text_count
+redraw_window
+relation_names
+road_battle_pictures
+road_kinds
+road_names
+road_part_ends
+road_part_lengths
+road_point_counts
+road_points_x
+road_points_y
+road_types
+routes_outdated
+routine_answer
+routine_done
+routine_frames
+routine_row
+routine_step
+save_controls
+save_countries
+save_difficulties
+save_frames
+save_icon
+save_icons
+save_incomes
+save_magics
+save_map_counts
+save_populations
+save_questions_shown
+save_start_kinds
+save_strengths
+save_titles
+save_vitalities
+save_weeks
+save_winds
+scene_animation_columns
+scene_animation_height
+scene_animation_on
+scene_animation_ready
+scene_animation_step
+scene_animation_steps
+scene_animation_width
+scene_animation_x
+scene_animation_y
+scene_animations_any
+scene_background_height
+scene_background_shown
+scene_background_width
+scene_event_picture
+scene_frame_picture
+scene_inset_height
+scene_inset_shade_alpha
+scene_inset_shade_color
+scene_inset_shown
+scene_inset_width
+scene_inset_x
+scene_inset_y
+scene_label_asked
+scene_label_jump_off
+scene_loop_sound
+scene_panel_height
+scene_panel_shown
+scene_panel_width
+scene_panel_x
+scene_panel_y
+scene_picture_layers
+scene_picture_scrolls
+scene_picture_y
+scene_queue
+scene_queue_count
+scene_queue_next
+scene_scratch
+scene_screen_kind
+scene_script_id
+scene_section
+scene_title
+scjump_moment
+scjump_picked
+search_place
+side_formations
+side_losses
+side_sees_formation
+skill_animations
+skill_attacks
+skill_defenses
+skill_form_names
+skill_forms
+skill_hits
+skill_kinds
+skill_magic_attacks
+skill_moments
+skill_names
+skill_ranges
+skill_texts
+slot_arg
+small_choice_count
+small_choice_texts
+start_items
+start_kind
+start_legions
+start_money
+start_option_bought
+start_option_kinds
+start_option_on
+start_option_prices
+start_option_texts
+start_unit_counts
+start_units
+story_flags
+system_mode
+target_country
+target_legion
+template_arg
+template_battle_routines
+template_flags
+template_generals
+template_item_chances
+template_items
+template_march_routines
+template_strengths
+template_units
+term_names
+term_seen
+text_over_whole_window
+text_style
+tutorial_part
+unit_attack_animations
+unit_attacks
+unit_battle_names
+unit_by_percent
+unit_changes
+unit_commands
+unit_country_weights
+unit_defenses
+unit_durabilities
+unit_had
+unit_hits
+unit_items_needed
+unit_joined_or_left
+unit_names
+unit_order
+unit_people
+unit_pictures
+unit_player_may_have
+unit_present
+unit_prices
+unit_races
+unit_seen
+unit_skills
+unit_speeds
+unit_texts
+unit_took_part
+voice_carried_over
+week
+week_income_percent
+wind_last_week
+wind_names
+window_button_pointed
+window_button_state
+window_buttons_shown
+window_frame_shown
+window_text_counts
+table affair
+table animation
+table battle_routine
+table break_event
+table break_look
+table character
+table country
+table country_organization
+table country_routine
+table country_state
+table formation
+table gift
+table item
+table labyrinth
+table legion
+table map
+table map_start
+table march_routine
+table plot
+table road
+table skill
+table start_option
+table template
+table unit
+field affair.group
+field affair.must_open
+field affair.stay_chance
+field affair.texts
+field affair.title
+field affair.weight
+field animation.hit_effect
+field animation.hit_sound
+field animation.part_starts
+field animation.parts
+field animation.steps
+field battle_routine.actions
+field battle_routine.chances
+field battle_routine.conditions
+field battle_routine.values_a
+field battle_routine.values_b
+field battle_routine.values_c
+field battle_routine.values_d
+field battle_routine.values_e
+field break_event.allowed_with
+field break_event.flags_excluded
+field break_event.flags_needed
+field break_event.flags_set
+field break_event.frames
+field break_event.gallery_pictures
+field break_event.goes_on
+field break_event.in_extra_3
+field break_event.level
+field break_event.magic
+field break_event.note
+field break_event.present
+field break_event.script
+field break_event.states
+field break_event.tally_adds_first
+field break_event.tally_adds_second
+field break_event.text
+field break_event.time_value
+field break_event.title
+field break_event.value_changes
+field break_event.value_maximums
+field break_event.value_minimums
+field break_event.variants
+field break_event.vitality_first
+field break_event.vitality_second
+field break_look.flags_excluded
+field break_look.flags_needed
+field break_look.kind
+field break_look.parts
+field break_look.picture
+field break_look.special
+field character.name
+field character.pictures
+field country.friendship
+field country.friendship_drift
+field country.items
+field country.leader_name
+field country.legions
+field country.money
+field country.name
+field country.relations
+field country.unit_counts
+field country.units
+field country_organization.battle_routines
+field country_organization.march_routines
+field country_organization.templates
+field country_routine.actions
+field country_routine.chances
+field country_routine.conditions
+field country_routine.values_a
+field country_routine.values_b
+field country_routine.values_c
+field country_routine.values_d
+field country_routine.values_e
+field country_state.control
+field country_state.control_bonus
+field country_state.frames_left
+field country_state.income
+field country_state.items
+field country_state.known
+field country_state.leader_unit
+field country_state.legion_count
+field country_state.magic
+field country_state.map_count
+field country_state.money
+field country_state.plot_uses
+field country_state.population
+field country_state.strength
+field country_state.unit_morale
+field country_state.unit_strength
+field country_state.units
+field formation.attacks
+field formation.columns
+field formation.hits
+field formation.magic
+field formation.matches
+field formation.reach
+field formation.rows
+field formation.texts
+field gift.countries
+field gift.counts
+field gift.items
+field gift.money
+field gift.once
+field gift.units
+field gift.weight_sums
+field item.attack
+field item.commands
+field item.defense
+field item.hit
+field item.kind
+field item.magic_attack
+field item.name
+field item.price
+field item.rank
+field item.skills
+field item.speed
+field item.texts
+field labyrinth.floors
+field labyrinth.guards
+field labyrinth.name
+field labyrinth.picture
+field labyrinth.treasures
+field legion.battle_routine
+field legion.country
+field legion.frames_gone
+field legion.frames_per_step
+field legion.general
+field legion.goal
+field legion.known
+field legion.march_routine
+field legion.next_place
+field legion.path
+field legion.path_step
+field legion.place
+field legion.state
+field legion.template
+field legion.unit_count
+field legion.unit_hp
+field legion.unit_items
+field legion.unit_max_hp
+field legion.unit_morale
+field legion.unit_people
+field legion.unit_plots
+field legion.unit_slots
+field legion.units
+field legion.wait
+field legion.x
+field legion.y
+field map.battle_picture
+field map.control_step
+field map.defense_step
+field map.evasion_step
+field map.income_step
+field map.name
+field map.neighbors
+field map.population_growth
+field map.recovery_step
+field map.roads
+field map.type
+field map.x
+field map.y
+field map_start.control
+field map_start.defense
+field map_start.evasion
+field map_start.income_base
+field map_start.level
+field map_start.owner
+field map_start.population
+field map_start.recovery
+field march_routine.actions
+field march_routine.chances
+field march_routine.conditions
+field march_routine.values_a
+field march_routine.values_b
+field march_routine.values_c
+field march_routine.values_d
+field march_routine.values_e
+field plot.battle_chance
+field plot.battle_target
+field plot.country_weights
+field plot.frames
+field plot.friendship_changes
+field plot.hidden
+field plot.item
+field plot.kind
+field plot.level_losses
+field plot.magic
+field plot.message_parts
+field plot.money
+field plot.name
+field plot.people_losses
+field plot.population_changes
+field plot.questions
+field plot.skill
+field plot.story_flags
+field plot.target
+field plot.texts
+field road.battle_picture
+field road.kind
+field road.name
+field road.part_ends
+field road.part_lengths
+field road.point_count
+field road.points_x
+field road.points_y
+field road.type
+field skill.animation
+field skill.attack
+field skill.defense
+field skill.form
+field skill.hit
+field skill.kind
+field skill.magic_attack
+field skill.moment
+field skill.name
+field skill.range
+field skill.texts
+field start_option.kind
+field start_option.price
+field start_option.texts
+field template.battle_routine
+field template.flags
+field template.general
+field template.item_chances
+field template.items
+field template.march_routine
+field template.strength
+field template.units
+field unit.attack
+field unit.attack_animation
+field unit.battle_name
+field unit.changes
+field unit.commands
+field unit.country_weights
+field unit.defense
+field unit.durability
+field unit.hit
+field unit.item_needed
+field unit.name
+field unit.order
+field unit.people_max
+field unit.picture
+field unit.player_may_have
+field unit.present
+field unit.price
+field unit.race
+field unit.skills
+field unit.speed
+field unit.texts
+module reiki.adv.ask
+module reiki.adv.background
+module reiki.adv.black_screen
+module reiki.adv.both_windows
+module reiki.adv.choice
+module reiki.adv.choice_value
+module reiki.adv.clear_background
+module reiki.adv.clear_portrait_lower
+module reiki.adv.clear_portrait_upper
+module reiki.adv.draw_buttons
+module reiki.adv.draw_parts
+module reiki.adv.draw_scene
+module reiki.adv.fade_scene
+module reiki.adv.frame_picture
+module reiki.adv.full_picture
+module reiki.adv.hide_button_click
+module reiki.adv.hide_button_enter
+module reiki.adv.hide_button_leave
+module reiki.adv.hide_message_window
+module reiki.adv.line
+module reiki.adv.lines
+module reiki.adv.loop_sound
+module reiki.adv.lower_window
+module reiki.adv.menu_key
+module reiki.adv.menu_key_enter
+module reiki.adv.menu_key_leave
+module reiki.adv.move_animations
+module reiki.adv.narration
+module reiki.adv.no_window
+module reiki.adv.one_line
+module reiki.adv.page
+module reiki.adv.plain_screen
+module reiki.adv.play_animation
+module reiki.adv.portrait_lower
+module reiki.adv.portrait_upper
+module reiki.adv.redraw_scene
+module reiki.adv.register_adv_hotspots
+module reiki.adv.resume_scene
+module reiki.adv.scene_header
+module reiki.adv.shake_scene
+module reiki.adv.show_lower_window
+module reiki.adv.show_message_window
+module reiki.adv.show_upper_window
+module reiki.adv.skip_button_click
+module reiki.adv.skip_button_enter
+module reiki.adv.skip_button_leave
+module reiki.adv.sound
+module reiki.adv.stop_animations
+module reiki.adv.stop_sounds
+module reiki.adv.stop_voice
+module reiki.adv.text_back_click
+module reiki.adv.text_back_enter
+module reiki.adv.text_back_leave
+module reiki.adv.text_forward_click
+module reiki.adv.text_forward_enter
+module reiki.adv.text_forward_leave
+module reiki.adv.three_lines
+module reiki.adv.two_lines
+module reiki.adv.upper_page
+module reiki.adv.upper_window
+module reiki.adv.voice
+module reiki.adv.wait_page
+module reiki.adv.white_screen
+module reiki.adv.window
+module reiki.adv.window_text
+module reiki.adv.windows

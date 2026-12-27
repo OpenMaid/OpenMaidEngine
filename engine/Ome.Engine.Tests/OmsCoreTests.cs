@@ -1725,6 +1725,24 @@ public class OmsCoreTests
     public void InstalledKuuteiCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
         => AssertCorpus("kuutei", "SYS3321", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 7);
 
+    /// <summary>Its one raw statement is 戦女神2's. One folded instruction in 15 takes another temporary than the one the
+    /// decompiler expects, and one in ten at the idiomatic level; each is named.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledReikiCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("reiki", "SYS3324", fixedPoint, raw: 1, pinned: 15);
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledReikiCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("reiki", "SYS3324", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 9);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
                                      int folding = 8, int pinned = 20, int librarySubs = 10)

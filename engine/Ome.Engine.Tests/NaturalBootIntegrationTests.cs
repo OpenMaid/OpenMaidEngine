@@ -1024,6 +1024,52 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>M1's sample package for 冥色の隷姫, as 戦女神2's. The page stands in the upper window, as the game's own
+    /// first page does.</summary>
+    [Fact]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikiPrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedSystem3Example("reiki", "example.reiki-prologue-line");
+        try
+        {
+            var (player, _, _) = RunMeishokuNoReikiNewGame(lastPage: 2, layer);
+            Assert.Equal(["[OMS] A mod put this page", "before the first one.",
+                          "～　ルア＝グレイスメイル　領　～", "青珊瑚の森"],
+                         player.Lines.Select(line => line.Text.Trim('　')));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog in 冥色の隷姫, whose install has none, so the mod's is the first selector. Its
+    /// startup script runs after INIT2 and the tables INIT2 calls, and before the logo.</summary>
+    [Fact]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedSystem3Example("reiki", "example.reiki-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC480.BIN", "SYSTEM3.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunMeishokuNoReikiNewGame(lastPage: 3, layer);
+            Assert.Equal(["EXINIT.BIN", "$1$AUTO.BIN", "LOGO.BIN"],
+                         player.Entered.SkipWhile(name => name != "EXINIT.BIN").Take(3));
+            Assert.Contains("$1$SCENE.BIN", player.Entered);
+            Assert.Equal(["[OMS] This scene is in the mod's own catalog,", "and the prologue runs it.", "The mod",
+                          "Item 1: ", "[MOD] The mod's item",
+                          "～　ルア＝グレイスメイル　領　～", "青珊瑚の森"],
+                         player.Lines.Select(line => line.Text.Trim('　')));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>M1's sample package for 空帝戦騎, as 戦女神2's.</summary>
     [Fact]
     [Trait("Profile", "kuutei")]

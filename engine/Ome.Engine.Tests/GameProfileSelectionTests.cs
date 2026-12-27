@@ -81,6 +81,7 @@ public sealed class GameProfileSelectionTests
         Assert.Empty(TestEngine.Of("bg2").Limits);
         Assert.Empty(TestEngine.Of("pg2").Limits);
         Assert.Empty(TestEngine.Of("kuutei").Limits);
+        Assert.Empty(TestEngine.Of("reiki").Limits);
     }
 
     /// <summary>15 of めいどいんばに～'s scripts run a cell's lower 16 bits, so a script past 65,535 would open another
@@ -534,7 +535,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kuutei");
     }
 
-    /// <summary>冥色の隷姫, the fifth SYS3 game, is being added (docs/adding-a-game.md): it plays, saves and loads (P3). Its build is 3.37C's child.</summary>
+    /// <summary>冥色の隷姫, the fifth SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild
+    /// from Open Maid Script, and its base mod carries their toolchain (M1). Its build is 3.37C's child.</summary>
     [Fact]
     public void MeishokuNoReikiIsAddedBesideIkusaMegami2()
     {
@@ -544,7 +546,10 @@ public sealed class GameProfileSelectionTests
                      (reiki.SysGenerationId, reiki.EngineBuildId, reiki.EngineAbiId, reiki.NaturalBootScript));
         Assert.Equal(["SYS3324"], reiki.ScriptRevisions);
         Assert.True(reiki.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
-        Assert.Equal(("P3", "none"), (reiki.Support.PlayId, reiki.Support.ModdingId));
+        Assert.Equal(("P3", "M1"), (reiki.Support.PlayId, reiki.Support.ModdingId));
+        // The publisher's site has the box art and no banner for this game.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv007.png", reiki.Launcher!.Cover!.Url.ToString());
+        Assert.Null(reiki.Launcher.Banner);
         Assert.True(reiki.Support.IsPlayable);
         Assert.True(reiki.PersistenceWritesEnabled);
         Assert.Null(reiki.Persistence.ReadOnlyReason);

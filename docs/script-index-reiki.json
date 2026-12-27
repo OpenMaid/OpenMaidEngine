@@ -300,6 +300,11 @@
         "window_text_counts": [0, 0, 7]
       },
       "unnamed": [5, 5, 0],
+      "patch_points": {
+        "reiki.week.affairs_decided": "0x142",
+        "reiki.week.settled": "0x1f7",
+        "reiki.week.began": "0x1e60"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "fade-surface-out-to-black": 1,
@@ -616,6 +621,10 @@
         "window_text_counts": [0, 0, 7]
       },
       "unnamed": [16, 7, 0],
+      "patch_points": {
+        "reiki.frame.passed": "0x1037",
+        "reiki.base.taken": "0x3015"
+      },
       "waits": {
         "fade-surface-in-from-black": 2,
         "fade-surface-out-to-black": 2,
@@ -1040,6 +1049,10 @@
         "week": [1, 0, 0]
       },
       "unnamed": [20, 1, 0],
+      "patch_points": {
+        "reiki.battle.began": "0xbc6",
+        "reiki.battle.done": "0x8169"
+      },
       "waits": {
         "crossfade-surfaces": 14,
         "fade-surface-out-to-black": 1,
@@ -1641,6 +1654,9 @@
         "unit_people": [0, 0, 4],
         "unit_skills": [0, 0, 9],
         "unit_speeds": [0, 0, 3]
+      },
+      "patch_points": {
+        "reiki.battle.skills_chosen": "0xfd"
       }
     },
     "CALCCNPO.BIN": {
@@ -1738,6 +1754,9 @@
         "unit_hits": [0, 0, 1],
         "unit_races": [0, 0, 13],
         "unit_skills": [0, 0, 5]
+      },
+      "patch_points": {
+        "reiki.damage.calculated": "0x2919"
       }
     },
     "CALCMAPDATA.BIN": {
@@ -2167,6 +2186,9 @@
         "routine_row": [3, 1, 0],
         "routine_step": [0, 1, 0],
         "story_flags": [0, 0, 1]
+      },
+      "patch_points": {
+        "reiki.country.acts": "0x0"
       }
     },
     "COINIT2.BIN": {
@@ -4289,6 +4311,9 @@
         "week": [0, 1, 0]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "reiki.game.started": "0x17fe"
+      },
       "waits": {
         "fade-surface-in-from-black": 1,
         "fade-surface-out-to-black": 2,
@@ -4849,6 +4874,9 @@
         "country_friendship": [0, 0, 2],
         "country_friendship_drift": [0, 0, 2],
         "country_relations": [0, 0, 6]
+      },
+      "patch_points": {
+        "reiki.start.written": "0xef"
       }
     },
     "INIT2.BIN": {
@@ -6107,6 +6135,9 @@
         "unit_seen": [0, 0, 2],
         "unit_skills": [0, 0, 11],
         "unit_speeds": [0, 0, 1]
+      },
+      "patch_points": {
+        "reiki.legion.organized": "0x101f"
       }
     },
     "ORINIT.BIN": {
@@ -6334,7 +6365,11 @@
         "window_button_state": [0, 4, 0],
         "window_text_counts": [0, 0, 7]
       },
-      "unnamed": [9, 0, 0]
+      "unnamed": [9, 0, 0],
+      "patch_points": {
+        "reiki.plot.begins": "0x0",
+        "reiki.plot.done": "0x2892"
+      }
     },
     "PLOTMES.BIN": {
       "id": 10245,
@@ -6857,7 +6892,10 @@
         "story_flags": [0, 0, 2],
         "target_country": [8, 0, 0]
       },
-      "unnamed": [3, 3, 0]
+      "unnamed": [3, 3, 0],
+      "patch_points": {
+        "reiki.country.fallen": "0x1cb"
+      }
     },
     "REMOVELEG.BIN": {
       "id": 8742,
@@ -13210,6 +13248,9 @@
         "window_frame_shown": [1, 0, 0]
       },
       "unnamed": [15, 5, 0],
+      "patch_points": {
+        "reiki.shop.stocked": "0x76"
+      },
       "waits": {
         "crossfade-surfaces": 4,
         "sleep": 1
@@ -29464,6 +29505,9 @@
         "window_text_counts": [0, 0, 7]
       },
       "unnamed": [2, 3, 0],
+      "patch_points": {
+        "reiki.boot.data_layered": "0x22f"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }

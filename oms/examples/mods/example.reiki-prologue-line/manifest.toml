@@ -1,0 +1,9 @@
+omp = 1
+id = "example.reiki-prologue-line"
+name = "冥色の隷姫 prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 冥色の隷姫's prologue."
+
+[game]
+profile = "reiki"
+target = "native"

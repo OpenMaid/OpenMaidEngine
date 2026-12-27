@@ -5457,6 +5457,7 @@ Addresses are 3.30D's, or `3.37C=3.30D`. What 3.30D lacks is mostly what 3.21F l
 | Sound | ops `0x72`, `0xbf`, `0xc4`, `0xfa`, `0x1bc`, `0x1bd`, `0x1bf`; helper `0x404dc0`=`0x404d30` | the same in practice. No flags for the next voice (op `0x1cf` and `0x1d5` are not in this build) and no set:KeepMusicVolume |
 | How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x19b`, `0x1a5` and the operand readers | the same in practice: 3.21F's form, XORed with the key (`ctx+0x2e530`) and turned left by 21 bits. 3.37C turns it by seven more. The native driver decodes it |
 | Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40ba10`=`0x40bf60`) | the same in practice ("Saves and settings in 3.30D") |
+| The first scripts of the append catalogs | op `0x143` (`0x410cc0`=`0x40f7e0`), with `script_launch_queue_dispatch_next` (`0x4083d0`=`0x408760`) | the same code. No script of the game has it; the mod linker adds it to `SYSTEM3` for a mod's startup script |
 | Moved fields, a renamed callee, words of a trace | the other minor rows: ops `0x71`, `0x83`, `0x85`, `0x8e`, `0x94`, `0x95`, `0xad`, `0xb6` to `0xb9`, `0xbc`, `0xc6`, `0x101`, `0x14a`, `0x1ba`, `0x1c5`; and `0x8`, `0xb5`, `0xba`, `0xd7`, `0x1a9` | the same in practice |
 
 ### Drawing in 3.30D
@@ -5558,6 +5559,7 @@ every other poll) and of the menu and the wheel on a page with a timed callback.
 |---|---|---|---|
 | The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x4048e0`, read) | Are written too | It is an oversight in the length, 4.15D's as well. Native reads a file of either length |
 | The language of the menu bar and the 終了 dialog | The installed `AGERC.DLL`'s, which is in English here | The engine's own, in the language set for it, whatever the DLL holds | The port does not load the DLL (engine shell design) |
+| The first script of an append catalog | Op `0x143` runs it (`0x40f7e0`), and no script of the game has that op, in Ver 2.0 neither, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `reiki.boot.data_layered`). An export has the changed `SYSTEM3` too | As in 3.09H's row |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

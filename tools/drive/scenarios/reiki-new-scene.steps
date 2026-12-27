@@ -1,0 +1,86 @@
+# 冥色の隷姫's prologue with oms/examples/mods/example.reiki-new-scene: the title, a new game, the two pages of the mod's own
+# scene, a save on the second, the prologue's first page, and the save loaded back. Native AGE takes the exported files in a
+# scratch copy of its own:
+#   Ome.Cli omp export --game reiki --output-dir build/games/reiki/export-new-scene --mod oms/examples/mods/example.reiki-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game reiki --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game reiki native start --exe build/games/reiki/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game reiki port start --mod oms/examples/mods/example.reiki-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game reiki <target> run tools/drive/scenarios/reiki-new-scene.steps
+# The export has the mod's catalog (APPEND01.AAI and .ALF: the install has no append), SC480, which runs the scene, and
+# SYSTEM3 with the call that runs the startup script. The second page shows the item's name that script wrote.
+# Both targets pass, and their shots are the same to the pixel but for the mark that turns at the window's lower right
+# (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=$1$SCENE@0x206 timeout=60    # the scene's first page
+settle timeout=20
+shot reiki-new-scene-page1
+advance
+expect top=$1$SCENE@0x23b                  # its second
+shot reiki-new-scene-page2
+
+rclick adv.next                            # save here
+wait-state script=MENU1 timeout=20
+settle timeout=20
+move menu.save
+wait 0.4
+click menu.save hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SAVESUB timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state top=SAVE timeout=30             # the save returns to the slot page
+wait 1
+settle timeout=20
+rclick adv.next                            # back to the country pages, and out of them
+wait-state script=MENU1 timeout=20
+settle timeout=20
+rclick adv.next
+wait-state top=$1$SCENE@0x23b timeout=20
+settle timeout=20
+
+advance
+expect top=SC480@0x3b3e                    # the prologue's first page
+shot reiki-new-scene-prologue
+rclick adv.next                            # and load it
+wait-state script=MENU1 timeout=20
+settle timeout=20
+move menu.load
+wait 0.4
+click menu.load hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move load.yes
+wait 0.4
+click load.yes hold=200
+wait-state top=$1$SCENE@0x23b timeout=60
+settle timeout=20
+state
+shot reiki-new-scene-loaded
+advance
+expect top=SC480@0x3b3e
+shot reiki-new-scene-loaded-prologue

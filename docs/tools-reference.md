@@ -1722,10 +1722,11 @@ whose line it is; native AGE runs the patch exported into its own scratch copy, 
 targets reach the same offsets, and their shots are alike but for the turning wait icon's frame (2026-11-25).
 `bg2-prologue-line.steps` does the same for 戦女神2's prologue, SC2990, with `oms/examples/mods/example.bg2-prologue-line`,
 and `bg2-new-scene.steps` plays `example.bg2-new-scene`: a scene from the mod's own catalog with a save made in it, and its load.
-`pg2-prologue-line.steps` and `pg2-new-scene.steps` play 幻燐の姫将軍2's two of the same kind, in SC000, and
-`kuutei-prologue-line.steps` and `kuutei-new-scene.steps` 空帝戦騎's, in its SC000.
-Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all six, and their shots are the same
-but for the mark that turns at the window's lower right (2026-12-26).
+`pg2-prologue-line.steps` and `pg2-new-scene.steps` play 幻燐の姫将軍2's two of the same kind, in SC000,
+`kuutei-prologue-line.steps` and `kuutei-new-scene.steps` 空帝戦騎's, in its SC000, and `reiki-prologue-line.steps` and
+`reiki-new-scene.steps` 冥色の隷姫's, in SC480.
+Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all eight, and their shots are the same
+but for the mark that turns at the window's lower right (2026-12-26 and 27).
 `maidinbunny-prologue-line.steps` does the same for めいどいんばに～'s prologue, S_001, with
 `oms/examples/mods/example.maidinbunny-prologue-line`, and both pages are the same on both targets in every pixel.
 `maidinbunny-signpost.steps` loads a save made in the first room, walks up to the post of `example.maidinbunny-signpost` and reads

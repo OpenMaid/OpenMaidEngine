@@ -1,0 +1,13 @@
+oms 1
+// A page before the first one of 冥色の隷姫's prologue, SC480, which every new game of the story starts with. The page stands
+// in the upper window, as the game's own first page does: 0x3ae5 is the instruction that empties that window for it.
+patch "SC480.BIN" fingerprint "sha256:307dba121fcf1a0fec4ed1249be45b705ff446c9297fa489773a9b0980521b4e"
+use reiki.adv
+
+before site 0x3ae5 {
+    upper_page()
+    narration(two_lines)
+    "[OMS] A mod put this page"
+    "before the first one."
+    wait_page()
+}

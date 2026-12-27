@@ -1,0 +1,11 @@
+oms 1
+// SC480 is the prologue. 0x3973 follows its first picture, before the message window comes: SCENE plays there. The three
+// lines are how the game's own scenes run another script.
+patch "SC480.BIN" fingerprint "sha256:307dba121fcf1a0fec4ed1249be45b705ff446c9297fa489773a9b0980521b4e"
+use reiki.adv
+
+before site 0x3973 {
+    cancel_hotspot_wait()
+    run asset "SCENE"
+    resume_scene()
+}

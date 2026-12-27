@@ -911,8 +911,8 @@ composes = []
 observation_profile_id = "reiki"
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/reiki/catalog-opcode-coverage.json"
-evidence_scope = "S3IC324 / SYS3324 complete decoded corpus snapshot"
-members = []
+evidence_scope = "S3IC324 / SYS3324 complete decoded corpus snapshot, and op 0x143, which no script of the game uses and AGE.EXE 3.30D's dispatch table handles (Ghidra /reiki/3.30D, 0x40f7e0)"
+members = [0x143]
 contracts = []
 removes = []
 
@@ -4565,6 +4565,7 @@ evidence = [
   { method = "native-re", artifact = "戦女神2 AGE.EXE Ghidra /bg2/3.37C", scope = "SYS3288 handler, which no script of the game uses", profile_ids = ["bg2"], engine_revisions = ["SYS3288"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x410cc0 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x65ec0, enqueues selector<<24 for each through script_launch_queue_enqueue with dispatch held (ctx+0x482e0), advances the caller's pc by one instruction and dispatches the queue. The game ships no append and has no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
   { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H", scope = "SYS3309 handler, which no script of the game uses", profile_ids = ["pg2"], engine_revisions = ["SYS3309"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x41ec30 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x656b4, enqueues selector<<24 for each with dispatch held (ctx+0x47ad4), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x4090a0, which loads each into frame 37 with the return sentinel -10. The install's append has a record 0, $1$AUTORUN.BIN, which does nothing, and the game has no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
   { method = "native-re", artifact = "空帝戦騎 AGE.EXE Ghidra /kuutei/3.21F", scope = "SYS3321 handler, which no script of the game uses", profile_ids = ["kuutei"], engine_revisions = ["SYS3321"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x421f40 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x65c4c, enqueues selector<<24 for each with dispatch held (ctx+0x4806c), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x4096f0. The install has no append and the game no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
+  { method = "native-re", artifact = "冥色の隷姫 AGE.EXE Ghidra /reiki/3.30D", scope = "SYS3324 handler, which no script of the game uses", profile_ids = ["reiki"], engine_revisions = ["SYS3324"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x40f7e0 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x65ce4, enqueues selector<<24 for each with dispatch held (ctx+0x48104), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x408760. Neither the installed game nor Ver 2.0 has a site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
 ]
 details = """
 The opcode does not look up an AUTORUN filename. For each non-null mounted catalog pointer in selector
