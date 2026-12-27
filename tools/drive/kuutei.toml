@@ -1,0 +1,67 @@
+# Driving facts for 空帝戦騎, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS3INI SCREENX, SCREENY). Its engine is AGE 3.21F (SYS3321),
+# whose EngineCtx is laid out differently from Himegari's 4.24J (vm-map/engine-ctx.toml describes Himegari's), so the
+# native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE" and "AGE 3.21F".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries are the middles of the hit rectangles TITLE@0x0 sets up: 230 by 30 pixels from (285, 407), 30 apart.
+[points]
+"adv.next" = [400, 300]
+"title.start" = [400, 422]       # a new game
+"title.load" = [400, 452]        # -> SAVE
+"title.room" = [400, 482]        # -> EUSHULLY
+"title.option" = [400, 512]      # -> CONFIG
+"title.quit" = [400, 542]        # the exit request
+# GAMESTART, which SC000 calls: a band of 150 pixels for each of the four heroes, then five difficulties in rows of 50.
+"start.hero" = [400, 75]         # the first of them, ガウェン
+"start.normal" = [400, 425]      # NORMAL, the third row
+"text.older" = [776, 505]        # the window's page arrows: the message before, and the one after
+"text.newer" = [776, 541]
+
+[sandbox]
+settings_file = "SYS3REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1  # windowed; the default is the full screen
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+[native]
+local_saves_folder = "SAVE"     # SAVE\SAVE.DAT and its kin, beside the program: this build writes that folder into the path
+
+# The [native.*] tables are for the install's AGE.EXE, AGE 3.21F, which is not packed (Ghidra /kuutei/3.21F). Each value
+# was found on 2026-12-27 from 3.09H's by its code:
+# - g_pEngineCtx is 0x490658: WinMain calls the constructor 0x402ef0 on its allocation and stores the result there, and the
+#   window procedure (0x4585c0) reads the ctx through it.
+# - The frame record is 3.09H's, 0x70 bytes: op 0xcf's handler (0x41d430) reads ctx+0x2d25c and indexes it by 0x70 to the pc
+#   at ctx+0x2d274, the codebase at ctx+0x2d270 and the resource id at ctx+0x2d2ac.
+[native.engine]
+ctx_global = 0x490658
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x2d25c
+frame_codebase = 0x2d270
+frame_pc = 0x2d274
+frame_script_resource_id = 0x2d2ac
+
+# input_set_polling_enabled is 0x4484d0 (input manager +0x1820, ctx+0x1c28). The window procedure calls it for WM_ACTIVATE
+# with (windowed && wParam == WA_INACTIVE), windowed being ctx+0x3bb0; the call at 0x45883d returns to 0x458842.
+[native.keep_polling]
+setter = 0x4484d0
+activate_return = 0x458842
+gate = 0x1c28
+
+# Op 0x60's handler (0x4131f0) calls rand (0x4692a8, by its 0x343fd multiplier) at 0x413248, before it fetches an operand.
+[native.rand]
+op60_rand_return = 0x41324d
+
+[native.build."3.21F"]
+sha256 = "6ab6e9962ff262847a5685ee66dc21a7624806f8285a6b5e3fbfb322a0262721"   # as installed
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
