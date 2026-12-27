@@ -6,7 +6,8 @@ execution oracle beside it: the C# VM (`Ome.Cli init-image`) runs every data-tab
 boot order -- INIT2's base initializer calls, then each mounted append catalog's AUTORUN fragment
 calls in ascending selector order (docs/asset-resolution-re.md) -- through one session and records
 each script's global-bank delta (new or changed int/string cells). A game whose INIT2 calls no table (戦女神2's is
-a table itself) has them called by its root script, SYSTEM3, and that script's calls are the order.
+a table itself) has them called by its root script, SYSTEM3, and that script's calls are the order. Where INIT2 does
+call them, a table that another script of SYSTEM3's start calls (幻燐の姫将軍2's INIT calls CHINIT) follows them.
 
 A call that its script jumps past while an integer global is 0 (`jcc (global-int G) 0xffffffff label`, as bg0's
 $1$AUTORUN runs its special mode's fragments) is run only when that global is not 0 at that point of the boot, as
@@ -73,13 +74,19 @@ def _called_tables(script_path: Path, names: dict[int, str]) -> list[str]:
 
 
 def boot_sequence() -> list[str]:
-    """INIT2's base data-table calls, or the root script's where INIT2 calls none, then each append AUTORUN's calls in
-    ascending selector order."""
+    """INIT2's base data-table calls and those of the other scripts a SYS3 root script starts with, or the root script's
+    own calls where INIT2 calls none, then each append AUTORUN's calls in ascending selector order."""
     names = _callscript_names()
     scripts = paths.scripts()
     sequence = _called_tables(scripts["INIT2.BIN"], names)
-    if not sequence and "SYSTEM3.BIN" in scripts:
-        sequence = _called_tables(scripts["SYSTEM3.BIN"], names)
+    if "SYSTEM3.BIN" in scripts:
+        starts = _called_tables(scripts["SYSTEM3.BIN"], names)
+        if not sequence:
+            sequence = starts
+        else:
+            for start in starts:
+                if start != "INIT2.BIN" and start in scripts and start not in sequence:
+                    sequence += [table for table in _called_tables(scripts[start], names) if table not in sequence]
     selectors = sorted({k >> 24 for k in names if k >> 24})
     for selector in selectors:
         autorun = names.get(selector << 24)

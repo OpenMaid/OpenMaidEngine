@@ -1,0 +1,582 @@
+# What 幻燐の姫将軍2's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-pg2.json, into the
+# reference bundle's games/pg2/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/pg2-data-tables.md. The scenes (SC…, SP…), the maps (MP…), their events (MPEV…), the rows of the
+# enemies' routine (RTC…, RTA…) and the talk scripts (…MES) have none: that document says what each kind is.
+
+# ------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the options and the keys, runs INIT2 with the tables of the boot, shows LOGO once, then INIT and TITLE. After that it runs what system_mode says: a scene, the world map, a map, a battle or the novel."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the nine table scripts, then writes the elements' and the realms' names and copies terrain kinds 1 to 10 for the two sides."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new game before the title: the characters (CHINIT), the money, the first scene."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "The maker's logo, once a run of the program."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new game, a load, the options, the novel and the extras."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "The page before a new game."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "SC000"
+summary = "The new game's first scene, and all the story's own scenes one behind the other."
+source = "docs/pg2-data-tables.md (The start; Story)"
+
+# ------------------------------------------------------------------------------------------------ the tables
+
+[[script]]
+name = "ITINIT"
+summary = "Everything that can be used, worn or done, in one id space: items, equipment, magic, techniques and the enemies' attacks."
+source = "docs/pg2-data-tables.md (Items)"
+
+[[script]]
+name = "CHINIT"
+summary = "The characters' start: values, growth, equipment, actions, abilities and pictures. A save carries its own."
+source = "docs/pg2-data-tables.md (Where the data is; Characters)"
+
+[[script]]
+name = "CHINIT2"
+summary = "The characters' names."
+source = "docs/pg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "EPINIT"
+summary = "The enemies: their values, how these grow with the level, their actions, abilities and what can be stolen from them."
+source = "docs/pg2-data-tables.md (Enemies)"
+
+[[script]]
+name = "AMINIT"
+summary = "The world map's 54 places, their income and which one each arrow key leads to."
+source = "docs/pg2-data-tables.md (The world map)"
+
+[[script]]
+name = "LNINIT"
+summary = "The 81 kinds of terrain: what they take from a move and what they give the unit on them."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "SHRINIT"
+summary = "What the shops' rare finds are drawn from: the rolls for each item and how long it stays."
+source = "docs/pg2-data-tables.md (Shops and fusion)"
+
+[[script]]
+name = "SPINIT"
+summary = "The abilities, five levels each."
+source = "docs/pg2-data-tables.md (Abilities)"
+
+[[script]]
+name = "CNINIT"
+summary = "The characters' classes: names and the level each asks for."
+source = "docs/pg2-data-tables.md (Changing class)"
+
+[[script]]
+name = "NINIT"
+summary = "The layouts of the novel's pages."
+source = "docs/pg2-data-tables.md (Where the data is; Story)"
+
+[[script]]
+name = "CCINIT"
+summary = "What one class gives one character. CHANGECLASS runs it."
+source = "docs/pg2-data-tables.md (Changing class)"
+
+[script.arguments]
+work_character = "the character"
+class_change_step = "the class, 0 for a rebirth"
+
+[[script]]
+name = "CIINIT"
+summary = "What each item becomes when it is fused with one crest."
+source = "docs/pg2-data-tables.md (Shops and fusion)"
+
+[script.arguments]
+fusion_crest_id = "the crest"
+
+[[script]]
+name = "CLINIT"
+summary = "The start of character_rite for every character."
+source = "docs/pg2-data-tables.md (Where the data is)"
+
+[[script]]
+name = "EIINIT"
+summary = "A map in words: its goal, what loses it, and who has to go."
+source = "docs/pg2-data-tables.md (Where the data is)"
+
+[script.arguments]
+map_id = "the map"
+
+[[script]]
+name = "SETEI"
+summary = "EIINIT, and the changes that story flags make to it on some maps."
+source = "docs/pg2-data-tables.md (Where the data is)"
+
+[script.arguments]
+map_id = "the map"
+
+[[script]]
+name = "SHINIT"
+summary = "What a shop sells: five pages of sixteen items, each with the story flag it waits for."
+source = "docs/pg2-data-tables.md (Shops and fusion)"
+
+[script.arguments]
+shop_kind = "the shop"
+
+[[script]]
+name = "BTANINIT"
+summary = "The layers, frames and places of one battle animation."
+source = "docs/pg2-data-tables.md (Where the data is)"
+
+# ----------------------------------------------------------------------------------------------------- a map
+
+[[script]]
+name = "FIELD"
+summary = "Runs a map: the order of the units, the player's commands, the events and the end."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[script.arguments]
+map_script_id = "the map's script"
+field_enter_kind = "how the map appears"
+
+[[script]]
+name = "DRAWMAP"
+summary = "Draws the map with its units."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+map_view_x = "the first column of the view"
+map_view_y = "the first row"
+map_draw_surface = "the surface to draw on, 0 for the screen"
+
+[[script]]
+name = "FIELDMV"
+summary = "Moves the map's view."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+map_view_target_x = "the first column of the new view"
+map_view_target_y = "its first row"
+
+[[script]]
+name = "APFIELD"
+summary = "Carries out the changes that a script wrote for the map's terrain, objects and units."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "NEXTROUND"
+summary = "A round begins: the gates bring out their units, and on eight maps a demon may come."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "SHOWROUND"
+summary = "Shows that a round begins."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHECKOCC"
+summary = "Whether the enemies hold every base, which loses the map."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "STAGECLEAR"
+summary = "The end of a map won, which the map's events call. It deletes the save FIELD made as the map opened."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "STANDBY"
+summary = "The formation page before a map. STANDBY1 shows the goal, STANDBY2 the units and their things, STANDBY3 who goes."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "STANDBY1"
+summary = "The formation page's map in words: the goal, what loses it, and the two sides."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "STANDBY2"
+summary = "The formation page's units and their things."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "STANDBY3"
+summary = "The formation page's choice of who goes."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "SETCHP"
+summary = "Puts the player's characters on the map as units."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "SETENP"
+summary = "Builds the units of the enemies from their records."
+source = "docs/pg2-data-tables.md (Enemies; The maps)"
+
+[[script]]
+name = "SETENPSUB"
+summary = "Builds one unit from an enemy's record, at the level the party's average and the difficulty give."
+source = "docs/pg2-data-tables.md (Enemies)"
+
+[script.arguments]
+attacker = "the enemy's id"
+work_unit = "the unit"
+
+[[script]]
+name = "ADDEN"
+summary = "Brings one of the map's units out, at a cell or the nearest free one."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+attacker = "the unit"
+add_x = "the column"
+add_y = "the row"
+
+[[script]]
+name = "ADDCH"
+summary = "Brings a character out on the map."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "ADDEN100"
+summary = "Brings the next one of a list of enemies out."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "SETGRIT"
+summary = "Puts an item down on a cell of the map."
+source = "docs/pg2-data-tables.md (The maps)"
+
+[[script]]
+name = "MVSEEK"
+summary = "The cells a unit can walk to."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+seek_x = "the column it stands on"
+seek_y = "the row"
+seek_mover = "how it moves"
+
+[[script]]
+name = "ATSEEK"
+summary = "The cells an action reaches from a cell, and how many of each side stand there."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+seek_x = "the column"
+seek_y = "the row"
+work_item = "the action's item"
+
+[[script]]
+name = "ATSEEK2"
+summary = "The cells an action's area covers round a cell."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "SCSEEK"
+summary = "The cells a search covers, by the level of 探索."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "MVROUTE"
+summary = "The way to a cell."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "ORDERWINMV"
+summary = "The window with the order of the units."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "MAPANIME"
+summary = "Plays an item's animation on the map."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+map_animation_item = "the item"
+map_animation_x = "where on the screen: x"
+map_animation_y = "where on the screen: y"
+
+[[script]]
+name = "MAPCT"
+summary = "The picture of who uses a technique, over the map."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "ENRTN"
+summary = "The enemies' routine: goes through a unit's rows and takes the first whose condition holds and whose chance comes."
+source = "docs/pg2-data-tables.md (Enemies)"
+
+[[script]]
+name = "WARPU"
+summary = "A unit goes up from the map."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "WARPD"
+summary = "A unit comes down on the map."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+# -------------------------------------------------------------------------------------------------- a battle
+
+[[script]]
+name = "BTL"
+summary = "Shows a battle between two units."
+source = "docs/pg2-data-tables.md (A battle)"
+
+[script.arguments]
+attacker = "the unit that acts"
+defender = "the unit it acts on"
+
+[[script]]
+name = "BTL2"
+summary = "Shows a blow on the map, without the battle's own screen."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "SETBTL"
+summary = "Works out both sides' attack, defense, hit and critical."
+source = "docs/pg2-data-tables.md (A battle)"
+
+[script.arguments]
+attacker = "the unit that acts"
+defender = "the unit it acts on"
+
+[[script]]
+name = "CALCSP"
+summary = "Rolls which abilities set in."
+source = "docs/pg2-data-tables.md (A battle; Abilities)"
+
+[[script]]
+name = "CALCBTL"
+summary = "Works out what a blow takes, and whether its condition lands."
+source = "docs/pg2-data-tables.md (A battle)"
+
+[[script]]
+name = "CALCASSIST"
+summary = "Works out what an aid gives: HP, MP, SP, a gain or a cure."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "SETCOUNTER"
+summary = "Whether and with what the defender answers."
+source = "docs/pg2-data-tables.md (A battle)"
+
+[[script]]
+name = "CALCEXP"
+summary = "The EX a blow or an aid gives."
+source = "docs/pg2-data-tables.md (A battle)"
+
+[[script]]
+name = "EXPUP"
+summary = "Shows what a unit won, rising beside it."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "LVUP"
+summary = "A level: adds the growth to the values."
+source = "docs/pg2-data-tables.md (Characters)"
+
+[[script]]
+name = "GAMEOVER"
+summary = "The end of a map lost."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+# ------------------------------------------------------------------------------- the world map and the shops
+
+[[script]]
+name = "ALLMAP"
+summary = "The world map: the week, the places and who waits there."
+source = "docs/pg2-data-tables.md (The world map)"
+
+[[script]]
+name = "ALLMAPMV"
+summary = "The world map when a scene moves the marker."
+source = "docs/pg2-data-tables.md (The world map)"
+
+[script.arguments]
+travel_target_place_id = "the place to go to"
+
+[[script]]
+name = "NEXTWEEK"
+summary = "A week passes: income, terms, and the shops' rare finds."
+source = "docs/pg2-data-tables.md (The world map; Shops and fusion)"
+
+[[script]]
+name = "ADDMONEY"
+summary = "The week's income of every place that counts."
+source = "docs/pg2-data-tables.md (The world map)"
+
+[[script]]
+name = "INROAD"
+summary = "An invasion: takes the player to the place."
+source = "docs/pg2-data-tables.md (The world map)"
+
+[[script]]
+name = "SHOP"
+summary = "A shop's page, to buy or to sell."
+source = "docs/pg2-data-tables.md (Shops and fusion)"
+
+[script.arguments]
+shop_kind = "the shop"
+shop_mode = "0 to buy, 1 to sell"
+
+[[script]]
+name = "SHOPA"
+summary = "The fusion's page."
+source = "docs/pg2-data-tables.md (Shops and fusion)"
+
+[[script]]
+name = "SHOPF"
+summary = "Frees a character who was caught, for money."
+source = "docs/pg2-data-tables.md (A battle)"
+
+# ------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "MENU"
+summary = "The wheel of commands that a right click opens."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "INFO"
+summary = "The information pages. INFO1 is the state of the realm, INFO3 the people, INFO4 the places."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "DRAWCHS"
+summary = "Draws a character's or a unit's window."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+status_page = "the page, 0 to 2"
+status_window_x = "where: x"
+status_window_y = "where: y"
+status_of_unit = "1 for the unit work_unit, 0 for the character work_character"
+
+[[script]]
+name = "CHANGEIT"
+summary = "A unit's things on the map: use, wear, hand over, put down."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CHANGECLASS"
+summary = "Changes a character's class with a crest."
+source = "docs/pg2-data-tables.md (Changing class)"
+
+[script.arguments]
+work_character = "the character"
+work_item = "the crest"
+
+[[script]]
+name = "SAVE"
+summary = "The save and load pages."
+source = "docs/pg2-data-tables.md (What is saved)"
+
+[script.arguments]
+save_page_mode = "what it is opened for"
+
+[[script]]
+name = "CONFIG"
+summary = "The options, and a new game's difficulty."
+source = "docs/pg2-data-tables.md (The start)"
+
+[[script]]
+name = "BUNKI"
+summary = "A question with rows to choose from. The answer is in choice_result."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+choice_texts = "the rows"
+choice_count = "how many"
+choice_window_kind = "which window and where"
+
+[[script]]
+name = "MES"
+summary = "A box with a few lines."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "ADDITEM"
+summary = "Puts an item into the store."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+item_arg_id = "the item"
+
+[[script]]
+name = "ADDSP"
+summary = "Raises the level of a character's ability."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[script.arguments]
+ability_gain_character = "the character"
+ability_gain_slot = "which of its five, from 1"
+
+[[script]]
+name = "EUSHULLY"
+summary = "The title's extras."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "ITMODE"
+summary = "The item book of the extras."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+# ------------------------------------------------------------------------------------------------- the novel
+
+[[script]]
+name = "NSTART"
+summary = "The list of the novel's chapters."
+source = "docs/pg2-data-tables.md (Story)"
+
+[[script]]
+name = "NSYSTEM3"
+summary = "Runs the novel, the root loop's mode 10."
+source = "docs/pg2-data-tables.md (Story)"
+
+[[script]]
+name = "ADVNOVELSYS"
+summary = "Shows a page of the novel."
+source = "docs/pg2-data-tables.md (Story)"
+
+[script.arguments]
+novel_layout = "the page's layout"
+
+[[script]]
+name = "NCALLBACK_LOAD"
+summary = "What CALLBACK_LOAD does for a page of the novel after a load."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "NCALLBACK_TEXT"
+summary = "What CALLBACK_TEXT does for a page of the novel."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+# --------------------------------------------------------------------------- scripts the engine runs by name
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "The engine runs it after a load: it draws the scene again."
+source = "docs/pg2-data-tables.md (Pages and helpers)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "The engine runs it when the player steps back through the text."
+source = "docs/pg2-data-tables.md (Pages and helpers)"

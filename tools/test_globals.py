@@ -568,7 +568,8 @@ def test_scopes_lint():
     # setting and offers, a training drill's pupils, and a stage's objects, enemies and deployment points;
     # 天冥のコンキスタ a class's battle look, a battle effect's parts, and a map's setting, rows and unit setup;
     # 天結いラビリンスマイスター a town's setting and sites, a shop's offers, and a stage's objects, enemies and deployment
-    # points.
+    # points; 戦女神2 a map's chips and objects, a shop's pages and rows, and a crystal's fusions; 幻燐の姫将軍2 a map's
+    # units, events and terrain pictures, a shop's pages, and a crest's fusions.
     expected = {
         "globals.toml": [("stage", 1, 999, {"enemy": "stage_enemy", "goal": "stage_goal", "object": "stage_object",
                                             "texture": "stage_map_texture"})],
@@ -612,7 +613,11 @@ def test_scopes_lint():
                                                       "deploy_point": "stage_deploy_point"})],
         # Its rooms are scripts, not records built for an id.
         "globals-maidinbunny.toml": [],
-        "globals-bg2.toml": [],
+        "globals-bg2.toml": [("field", 0, 199, {"chip": "chip", "object": "map_object"}),
+                             ("shop", 1, 239, {"page": "shop_page", "row": "shop_row"}),
+                             ("crystal", 210, 239, {"fusion": "fusion"})],
+        "globals-pg2.toml": [("field", 0, 69, {"unit": "unit", "event": "map_event", "terrain": "field_terrain"}),
+                             ("shop", 0, 1, {"page": "shop_page"}), ("crest", 162, 195, {"fusion": "fusion"})],
     }
     for toml in sorted(Path(G.TOML_DEFAULT).parent.glob("globals*.toml")):
         entries, _ = G.load_toml(toml)

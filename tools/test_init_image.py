@@ -69,6 +69,17 @@ class InitImageTests(unittest.TestCase):
                                   side_effect=lambda path, _: calls[path.name]):
             self.assertEqual(["ITINIT.BIN", "INIT2.BIN"], init_image.boot_sequence())
 
+    def test_boot_sequence_ends_with_the_tables_another_start_script_calls(self) -> None:
+        names = {0x10: "ITINIT.BIN", 0x11: "CHINIT.BIN", 0x1c4: "INIT2.BIN", 0x1b9: "INIT.BIN"}
+        calls = {"INIT2.BIN": ["ITINIT.BIN", "CHINIT2.BIN"], "SYSTEM3.BIN": ["INIT2.BIN", "INIT.BIN"],
+                 "INIT.BIN": ["CHINIT.BIN", "ITINIT.BIN"]}
+        scripts = {name: Path(name) for name in calls}
+        with mock.patch.object(init_image, "_callscript_names", return_value=names), \
+                mock.patch.object(init_image.paths, "scripts", return_value=scripts), \
+                mock.patch.object(init_image, "_called_tables",
+                                  side_effect=lambda path, _: calls[path.name]):
+            self.assertEqual(["ITINIT.BIN", "CHINIT2.BIN", "CHINIT.BIN"], init_image.boot_sequence())
+
     def test_projection_uses_base_layout_and_records_layer_provenance(self) -> None:
         image = {"scripts": [
             {"script": "EBINIT.BIN", "ints": {"201": 5, "302": 7, "1007": 3}, "strings": {"101": "A"}},

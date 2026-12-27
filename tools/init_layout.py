@@ -782,10 +782,21 @@ BG2: dict[str, Leader] = {
     "CHINIT": Leader("GS", 0x3c9, 20),
 }
 
+PG2: dict[str, Leader] = {
+    "ITINIT": Leader("GS", 0x6ff, 1000),   # items, from 1
+    "CHINIT2": Leader("GS", 0x69b, 100),   # characters, from 0 (リウイ)
+    "CHINIT": Leader("GS", 0x2be, 100),   # the same ids, by their titles
+    "CNINIT": Leader("GS", 0x2257, 600),   # classes, six to a character
+    "EPINIT": Leader("GS", 0x24af, 500),   # enemies
+    "AMINIT": Leader("GS", 0x65f, 60),   # the world map's places, from 1
+    "LNINIT": Leader("GS", 0x590, 200),   # kinds of terrain, from 1
+    "SPINIT": Leader("GS", 0x1e6f, 500),   # abilities, five levels to an ability
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
-                               "labyrinth": LABYRINTH, "bg2": BG2}.get(paths.CONTEXT.profile_id, {})
+                               "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

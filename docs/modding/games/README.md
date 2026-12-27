@@ -265,9 +265,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/pg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/pg2/` of the engine's data folder) |
-| OMS modules | `pg2.scripts` (generated; no `pg2.globals`, the game has no registry yet) |
+| OMS modules | `pg2.globals`, `pg2.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `item[1000]` (30 fields), `ability[100]` (6 fields), `terrain[200]` (2 fields), `element[7]` (1 fields), `enemy[500]` (40 fields), `place[60]` (8 fields), `rare_find_shop[2]` (6 fields), `character[100]` (52 fields), `unit[100]` (57 fields), `map_event[100]` (2 fields), `field_terrain[200]` (1 fields), `shop_page[5]` (2 fields), `fusion[500]` (1 fields) ([reference](../../global-reference-pg2.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Genrin no Kishougun 2's guide](pg2.md) |

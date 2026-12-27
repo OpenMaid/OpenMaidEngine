@@ -944,8 +944,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     turning wait mark.
   - **Step 7 is done (2026-12-26), P3:** each engine loads the other's save, and the settings, the menu bar and the dialogs are
     3.09H's. `pg2-options.steps` leaves the same `SYS3REG.INI` on both targets.
-  - **Next:** step 8, the parts the opening does not reach (a battle's blur and mirror, the field, the opening movie), and
-    step 9, the data tables.
+  - **Step 9 is done (2026-12-26):** `pg2-data-tables.md` covers the tables, the maps' format, the enemies' routine and what a save
+    keeps; `vm-map/globals-pg2.toml` names 586 globals and declares 13 tables and 3 scopes; the script index and the notes on
+    93 scripts are there. Not declared: what the project site would publish (`vm-map/entities-pg2.toml`).
+  - **Next:** step 8, the parts the opening does not reach (a battle's blur and mirror, the field, the opening movie), then
+    step 10, M1 and M3.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
