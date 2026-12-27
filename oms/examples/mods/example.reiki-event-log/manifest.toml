@@ -1,0 +1,92 @@
+omp = 3
+id = "example.reiki-event-log"
+name = "Event log (冥色の隷姫)"
+version = "1.0.0"
+description = "Logs every event 冥色の隷姫's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives the player three 進撃の戦笛 (item 1) and fifty ゴブリン部隊 (unit 11) at the start of a play through the base mod's helpers."
+
+[game]
+profile = "reiki"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "reiki-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "reiki.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.week.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.frame.passed"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.country.acts"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.legion.organized"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.plot.begins"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.plot.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.battle.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.battle.skills_chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.damage.calculated"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.battle.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.base.taken"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.country.fallen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.units.decided"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.week.affairs_decided"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.week.settled"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "reiki.shop.stocked"
+handler = "event_log.lua:on_event"

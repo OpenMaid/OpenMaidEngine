@@ -953,15 +953,17 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     menu ended, which no build of the original does; fixed for all.
   - **Step 9 is done (2026-12-27):** `reiki-data-tables.md` covers the start, the map, a week, the affairs, the countries, units
     and legions, the plots, the reckoning of a battle, the routines step by step, the scene dispatch and what a save keeps;
-    `vm-map/globals-reiki.toml` names 573 globals and declares 24 tables; the script index and the notes on 139 scripts are
+    `vm-map/globals-reiki.toml` names 574 globals and declares 27 tables; the script index and the notes on 139 scripts are
     there. Not declared: what the project site would publish (`vm-map/entities-reiki.toml`).
   - **Step 8 is done (2026-12-27):** fourteen weeks on the map, battles to the fall of the capital, plots, building, the menu, the
     shop and the save page run on both as the original has them (`engine-re.md`, "The map, a week, battles and the shop against the
     original"). One fault of the port came up and is fixed for all SYS3 builds: what a save says of the save page's surface.
-  - **Step 10 is at M1 (2026-12-27):** every script rebuilds from Open Maid Script at the three levels, those of Ver 2.0 too,
-    `reiki-base` carries the toolchain (`oms/adv.oms`) and 18 patch points in both versions, and two examples play on both
-    targets. The guide is `modding/games/reiki.md`.
-  - **Next:** M3, the base mod's events, helper and data files.
+  - **Step 10 is done (2026-12-27), M3:** every script rebuilds from Open Maid Script at the three levels, those of Ver 2.0 too,
+    and `reiki-base` carries the toolchain, nineteen events with their patch points in both versions, three helpers and the data
+    kind `reiki.tables`. Six examples play in the port, three of them on both targets. Playing them showed that a mod's changes to
+    the tables were gone after a load, since the place for them was in `SYSTEM3`, which a load leaves before it. It is in `INIT2`
+    now. The guide is `modding/games/reiki.md`.
+  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

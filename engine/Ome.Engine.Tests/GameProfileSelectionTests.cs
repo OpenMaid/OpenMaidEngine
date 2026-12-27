@@ -536,7 +536,8 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>冥色の隷姫, the fifth SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild
-    /// from Open Maid Script, and its base mod carries their toolchain (M1). Its build is 3.37C's child.</summary>
+    /// from Open Maid Script, and its base mod carries their toolchain, events, helpers and data kind (M3). Its build is
+    /// 3.37C's child.</summary>
     [Fact]
     public void MeishokuNoReikiIsAddedBesideIkusaMegami2()
     {
@@ -546,7 +547,7 @@ public sealed class GameProfileSelectionTests
                      (reiki.SysGenerationId, reiki.EngineBuildId, reiki.EngineAbiId, reiki.NaturalBootScript));
         Assert.Equal(["SYS3324"], reiki.ScriptRevisions);
         Assert.True(reiki.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
-        Assert.Equal(("P3", "M1"), (reiki.Support.PlayId, reiki.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (reiki.Support.PlayId, reiki.Support.ModdingId));
         // The publisher's site has the box art and no banner for this game.
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv007.png", reiki.Launcher!.Cover!.Url.ToString());
         Assert.Null(reiki.Launcher.Banner);

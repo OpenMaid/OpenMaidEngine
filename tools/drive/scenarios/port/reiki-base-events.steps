@@ -1,0 +1,239 @@
+# Port only (scenarios/port/): 冥色の隷姫's base mod in play (docs/adding-a-game.md, M3), every one of its events, its helpers
+# and its data kind. Four example mods: example.reiki-event-log lists every event of reiki-base, and gives the player three of
+# item 1 and fifty of unit 11 at reiki.game.started through the base mod's helpers; example.reiki-new-unit adds unit 124 by a
+# data file and starts the player with a legion of it (the helper raise_legion); example.reiki-new-start changes what a play
+# starts with by a data file; example.reiki-test-start turns the title's Quit into a new play that begins on the map. Then the
+# new unit is raised, wins a battle that takes the last base of a country, and is bought in the shop; the map is saved and
+# loaded from the title; and the week ends. The console sets up the battle and the shop's plot, and moves the week to its end.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game reiki port start --mod oms/examples/mods/example.reiki-test-start --mod oms/examples/mods/example.reiki-event-log --mod oms/examples/mods/example.reiki-new-unit --mod oms/examples/mods/example.reiki-new-start
+#   py -3.11 -X utf8 tools/drive.py --game reiki port run tools/drive/scenarios/port/reiki-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game reiki port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+settle timeout=20
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ") assert(log == "reiki.data.layered; reiki.start.written", log) return log
+lua local s = maid.names.table("unit_names")[124] assert(s == "重装ゴブリン隊", s) return s
+
+# ---- the test start
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=ALLMAP waiting=menu timeout=60
+wait 3
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 3) .. " | " .. counts["reiki.legion.organized"] assert(log == "reiki.start.written; reiki.legion.organized legion=1 country=1 template=1; reiki.units.decided; reiki.game.started start_kind=1 extra=0 difficulty=0 items=4 units=50 | 159", log) return log
+# The mod's legion (its general, 124 and its people), whether the player can have 124, and what the start is made of: money, items
+# 5 and 1, units 11 and 1, base 2's level, and what countries 1 and 3 are to each other.
+lua local t = maid.names.table local s = table.concat({ t("legion_units")[6][0], t("legion_units")[6][1], t("legion_unit_people")[6][1], t("unit_player_may_have")[124], t("country_money")[1], t("country_items")[1][5], t("country_items")[1][1], t("country_units")[1][11], t("country_units")[1][1], t("map_levels")[2], t("country_relations")[1][3], t("country_relations")[3][1] }, " ") assert(s == "17 124 400 1 30000 1 4 3050 0 3 3 3", s) return s
+shot reiki-events-map
+
+# ---- 軍事: the new unit's page number, and a hundred more of it raised at 12 each
+move 80 402
+wait 0.4
+click 80 402 hold=200
+wait 2
+settle timeout=8
+move 670 336                               # the legion the mod raised, the sixth
+wait 0.4
+click 670 336 hold=200
+wait 1
+move 610 75                                # 部隊一覧
+wait 0.4
+click 610 75 hold=200
+wait 2
+settle timeout=8
+move 425 298                               # the new unit, beside ゴブリン部隊
+wait 1
+shot reiki-events-unit-list
+rclick 425 298 hold=200                    # 人員調整
+wait 1.5
+settle timeout=6
+click 281 457 hold=200                     # 1
+wait 0.5
+click 403 484 hold=200                     # 00
+wait 0.5
+shot reiki-events-raise
+click 316 514 hold=200                     # 決定
+wait 2
+settle timeout=6
+lua local t = maid.names.table local s = t("country_units")[1][124] .. " " .. t("country_money")[1] assert(s == "100 28800", s) return s
+
+# ---- a battle: the console makes フェルディナ王国 an enemy, puts the legion on base 3 of the player's, and moves the enemy's
+# capital to base 5 beside it
+lua local t = maid.names.table local r, f, x, y = t("country_relations"), t("country_friendship"), t("map_x"), t("map_y") r[1][3], r[3][1], f[1][3], f[3][1] = 5, 5, 0, 0 for _, name in ipairs({ "legion_places", "legion_next_places", "legion_goals" }) do t(name)[6] = 3 end t("legion_x")[6], t("legion_y")[6], t("country_capital")[3] = x[3], y[3], 5 return x[3], y[3]
+move 740 575                               # 軍事終了, and the page again, which reads where the legion stands
+wait 0.4
+click 740 575 hold=200
+wait-state top=ALLMAP waiting=menu timeout=20
+wait 2
+move 80 402
+wait 0.4
+click 80 402 hold=200
+wait 2
+settle timeout=8
+move 670 336
+wait 0.4
+click 670 336 hold=200
+wait 1
+move 610 528                               # 移動
+wait 0.4
+click 610 528 hold=200
+wait 1.5
+settle timeout=4
+move 329 400                               # base 5
+wait 0.4
+click 329 400 hold=200
+wait 1.5
+settle timeout=4
+lua maid.names.table("legion_frames_gone")[6] = 90 return maid.names.table("legion_goals")[6]
+move 740 575
+wait 0.4
+click 740 575 hold=200
+wait-state script=SELECTFORM timeout=60
+settle timeout=6
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 7) assert(log == "reiki.frame.passed week=0 frame=1; reiki.country.acts country=2; reiki.battle.began attacker=6 defender=291 place=5 kind=1", log) return log
+move 330 96                                # the first formation
+wait 0.4
+click 330 96 hold=150
+wait-state top=BTL waiting=menu timeout=30
+wait 1
+settle timeout=6
+shot reiki-events-battle
+move 400 420
+wait 0.3
+move 740 27                                # 自動攻撃
+wait 0.5
+click 740 27 hold=150
+wait-state script=MES timeout=60            # what the battle came to
+wait 1
+shot reiki-events-battle-won
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 10) assert(log == "reiki.battle.skills_chosen round=1; reiki.damage.calculated attacker=6 attacker_slot=0 target=291 target_slot=0 skill=0 by_plot=0 damage=19 hit_chance=75", log) return log
+wait-state top=ALLMAP waiting=menu timeout=60 click=adv.next every=2     # the country's fall and the base, a page each
+wait 1
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 12) assert(log == "reiki.battle.done winner=1 loser=3 winner_side=0 place=5; reiki.country.fallen country=3 by=1; reiki.base.taken place=5 country=1 loser=3", log) return log
+
+# ---- the shop: 商人招致 (plot 27) needs 取引の宝珠 (item 59) and a merchant met, which the console gives
+lua local t = maid.names.table t("country_items")[1][59], t("affair_ever")[56] = 1, 1 return t("country_money")[1]
+move 80 452                                # 策略
+wait 0.4
+click 80 452 hold=150
+wait-state script=PLOTSELECT timeout=20
+wait 1.5
+settle timeout=4
+move 487 356                               # the plot
+wait 0.6
+click 487 356 hold=150
+wait 1.5
+settle timeout=4
+move 410 353                               # 策略実行
+wait 0.5
+click 410 353 hold=150
+wait-state script=SHOP timeout=60 click=adv.next every=2
+wait 3
+settle timeout=6
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 15) assert(log == "reiki.plot.begins plot=27 country=1 legion=0 slot=0 target_country=0 place=0 target_legion=0 option=1; reiki.plot.done plot=27 country=1; reiki.shop.stocked list=1", log) return log
+shot reiki-events-shop
+move 404 477                               # 購入
+wait 0.5
+click 404 477 hold=150
+wait 2.5
+settle timeout=6
+move 134 155                               # the new unit among the goods, a fifth off
+wait 0.6
+shot reiki-events-goods
+click 134 155 hold=150                     # 400 of it at 9 each
+wait 1.5
+settle timeout=4
+move 494 370                               # 購入決定
+wait 0.5
+click 494 370 hold=150
+wait 2.5
+settle timeout=6
+lua local t = maid.names.table local s = t("country_units")[1][124] .. " " .. t("country_money")[1] assert(s == "500 25200", s) return s
+move 650 370                               # 戻る
+wait 0.5
+click 650 370 hold=150
+wait 2.5
+settle timeout=6
+move 404 537                               # 終了
+wait 0.5
+click 404 537 hold=150
+wait-state top=ALLMAP waiting=menu timeout=20
+wait 2
+
+# ---- a save on the map, and its load from the title: the boot tables are written again with the mod's changes in them, and
+# the rest comes from the save
+rclick adv.next
+wait-state script=MENU1 timeout=20
+settle timeout=20
+move menu.save
+wait 0.5
+click menu.save hold=150
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.5
+click slot.0 hold=150
+wait-state script=SAVESUB timeout=20
+settle timeout=20
+move save.yes
+wait 0.5
+click save.yes hold=150
+wait-state top=SAVE timeout=30
+wait 1
+settle timeout=20
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+wait 4
+settle timeout=20
+move title.load
+wait 0.5
+click title.load hold=200
+wait-state script=SAVE timeout=30
+settle timeout=20
+move slot.0
+wait 0.5
+click slot.0 hold=150
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move load.yes
+wait 0.5
+click load.yes hold=200
+wait-state top=ALLMAP waiting=menu timeout=60
+wait 2
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ") assert(log == "reiki.data.layered", log) return log
+lua local t = maid.names.table local s = table.concat({ t("unit_names")[124], t("gift_units")[1][199], t("legion_units")[6][1], t("legion_unit_people")[6][1], t("legion_unit_max_hp")[6][1], t("country_units")[1][124], t("country_money")[1], t("map_levels")[2], t("map_owners")[5] }, " ") assert(s == "重装ゴブリン隊 124 124 400 3200 500 25200 3 1", s) return s
+
+# ---- the end of the week: the console moves the week to its last frames
+lua local g = maid.names.g g.frame = 98 return g.week, g.frame
+move 80 552                                # 待機
+wait 0.4
+click 80 552 hold=200
+wait-state top=AFFAIR waiting=menu timeout=60
+wait 1
+settle timeout=20
+shot reiki-events-week-review
+lua mod=example.reiki-event-log local log = table.concat(seen, "; ", 2) assert(log == "reiki.frame.passed week=0 frame=99; reiki.units.decided; reiki.week.affairs_decided week=0; reiki.week.settled week=0", log) return log
+# The next week opens with story scenes, which are not run here: with these flags set, SCJUMP asks for none (with
+# the first, the pages show ??? for the week).
+lua local f = maid.names.table("story_flags") f[0x3c3], f[0x258] = 1, 1 return f[0x3c3], f[0x258]
+move 569 363                               # 次週開始
+wait 0.5
+click 569 363 hold=200
+wait-state top=ALLMAP waiting=menu timeout=60
+wait 2
+lua mod=example.reiki-event-log assert(seen[#seen] == "reiki.week.began week=1" and #seen == 6, table.concat(seen, "; ")) return seen[#seen]
+shot reiki-events-week-2

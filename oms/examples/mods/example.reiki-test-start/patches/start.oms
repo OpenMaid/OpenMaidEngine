@@ -1,0 +1,19 @@
+oms 1
+// A new play of the story asks SCJUMP for its first scene, the prologue (section 480, SC480), and the first page on the map
+// (section 58) follows that. A test start leaves both out and sets what they leave behind, so the first week begins at once
+// and the story goes on from there. The extra plays begin without a scene, and come here only for their own start.
+patch "GAMESTART.BIN" fingerprint "sha256:b5f70a39c622af4b4db5fb867cc2762ef5077231f7e4f792d78aed7e9556b764"
+use reiki.globals
+use reiki.scripts
+
+replace site 0x17d6 through 0x17db {    // scjump_moment = 1, run SCJUMP
+    if system_mode == 0x2 {
+        story_flags[0x1e0] = 0x1        // the prologue
+        story_flags[0x3a] = 0x1         // the page on the map
+        key_item_had[0x1] = 0x1         // the thing the prologue gives
+        story_flags[key_item_story_flags[0x1]] = 0x1
+    } else {
+        scjump_moment = 0x1
+        run SCJUMP
+    }
+}

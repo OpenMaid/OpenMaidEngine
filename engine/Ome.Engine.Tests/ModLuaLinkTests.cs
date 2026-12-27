@@ -437,6 +437,36 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(["SAFE"], Assert.Single(ModLinkCache.TryOpen(cache, "key")!.LuaStack.Mods).CallList);
     }
 
+    /// <summary>Ver 2.0 of 冥色の隷姫: its ADDUNIT, which the base mod calls, runs a script of the game's own append.</summary>
+    [Fact]
+    public void ACalledScriptsCallIntoTheInstallsAppendIsFollowedAndRecorded()
+    {
+        byte[] outer = ScriptAssembler.AssembleBytes(new List<(int, Operand[])> { (0x3, [new Operand(0, 8)]), (0x5, []) }, [], "SYS4422");
+        ModLinkBase Base(byte[]? extra) => CallBase() with
+        {
+            ReadScript = name => name.Equals("OUTER.BIN", StringComparison.OrdinalIgnoreCase) ? outer : null,
+            ReadAppendScript = name => name.Equals("$1$EXTRA.BIN", StringComparison.OrdinalIgnoreCase) ? extra : null,
+            Modules = [Ome.Script.Modules.GameModule.Scripts("himegari", [("OUTER.BIN", 5), ("$1$EXTRA.BIN", 8), ("CALLEE.BIN", 6)])],
+        };
+        ModPackage mod = Mod("m", CallingHook, Hooks(Doubles), lua: "api = 1\ncapabilities = [\"vm\"]\ncalls = [\"OUTER\"]");
+
+        ModLinkResult missing = ModLinker.Link(Base(null), [mod], []);
+        Assert.Equal(["lua.calls: OUTER calls $1$EXTRA: the catalog has no $1$EXTRA.BIN"], Stopping(missing).Select(line => line.Message));
+        ModLinkResult saves = ModLinker.Link(Base(CallScripts["SUB2.BIN"]), [mod], []);
+        Assert.Contains("lua.calls: OUTER calls $1$EXTRA: $1$EXTRA.BIN at 0x0 (op 0x19e save-numbered-slot) saves, and a called script "
+                        + "cannot save", Stopping(saves).Select(line => line.Message));
+
+        // The link's cache entry names the append's script too, and is a miss once the install has another.
+        string mods = Path.Combine(_root, "append-mods");
+        ModStackResult first = ModStack.Prepare(Base(CallScripts["SAFE.BIN"]), [mod], ["m"], mods);
+        Assert.True(first.Succeeded, first.Report.Render());
+        Assert.Equal(OmsPatchPlan.FingerprintOf(CallScripts["SAFE.BIN"]), first.Layer!.Manifest.ScriptsRead["$1$EXTRA.BIN"]);
+        Assert.True(ModStack.Prepare(Base(CallScripts["SAFE.BIN"]), [mod], ["m"], mods).FromCache);
+        ModStackResult again = ModStack.Prepare(Base(CallScripts["SUB2.BIN"]), [mod], ["m"], mods);
+        Assert.False(again.Succeeded);
+        Assert.False(again.FromCache);
+    }
+
     private static string Oms(string name, string body)
         => $"oms 1\nscript \"{name}\"\n\n{string.Join("\n", body.Split('\n').Select(line => "    " + line))}\n";
 
@@ -1808,6 +1838,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("pg2", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3309"), EngineBuilds.Age309H, "SYS3INI.BIN");
     private static readonly InstalledGame Kuutei =
         new("kuutei", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3321"), EngineBuilds.Age321F, "SYS3INI.BIN");
+    private static readonly InstalledGame Reiki =
+        new("reiki", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age330D, "SYS3INI.BIN");
     private static readonly InstalledGame MaidInBunny =
         new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
@@ -2681,6 +2713,154 @@ public sealed class ModLuaLinkTests : IDisposable
         int hp = LayoutAddress(Kuutei, "ship_hp"), most = LayoutAddress(Kuutei, "ship_max_hp");
         Assert.Equal(session.Globals[most + 1], session.Globals[hp + 1]);
         Assert.InRange(session.Globals[hp + 3], 1, session.Globals[most + 3] / 2);
+    }
+
+    // ---------------------------------------------------------------------------------------------- 冥色の隷姫
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikisBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, the game's first version.
+        var (linkBase, _) = InstallBase(Reiki);
+        string[] events = ["data.layered", "start.written", "game.started", "week.began", "frame.passed", "country.acts",
+                           "legion.organized", "plot.begins", "plot.done", "battle.began", "battle.skills_chosen", "damage.calculated",
+                           "battle.done", "base.taken", "country.fallen", "units.decided", "week.affairs_decided", "week.settled",
+                           "shop.stocked"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Reiki, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x1c5], Offsets(linked, "INIT2"));
+        Assert.Equal([0xef], Offsets(linked, "INIT"));
+        Assert.Equal([0x17fe], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x46ef], Offsets(linked, "DECIDESUMMON"));
+        Assert.Equal([0x142, 0x1f7, 0x1e60], Offsets(linked, "AFFAIR").Order());
+        Assert.Equal([0x1037, 0x3015], Offsets(linked, "ALLMAP").Order());
+        Assert.Equal([0x0], Offsets(linked, "CNRTN"));
+        Assert.Equal([0x101f], Offsets(linked, "ORGANIZE"));
+        Assert.Equal([0x0, 0x2892], Offsets(linked, "PLOT").Order());
+        Assert.Equal([0xbc6, 0x8169], Offsets(linked, "BTL").Order());
+        Assert.Equal([0xfd], Offsets(linked, "CALCBTL"));
+        Assert.Equal([0x2919], Offsets(linked, "CALCDMG"));
+        Assert.Equal([0x1cb], Offsets(linked, "REMOVECN"));
+        Assert.Equal([0x76], Offsets(linked, "SHOP"));
+
+        string[] Fields(string name) => [.. linked.Lua.Stack.Event($"reiki.{name}")!.Fields.Select(field => field.Name)];
+        Assert.Equal(["start_kind", "extra", "difficulty"], Fields("game.started"));
+        Assert.Equal(["legion", "country", "template"], Fields("legion.organized"));
+        Assert.Equal(["attacker", "defender", "place", "kind"], Fields("battle.began"));
+        Assert.Equal(["place", "country", "loser"], Fields("base.taken"));
+        Assert.Equal(["damage", "hit_chance"],
+                     linked.Lua.Stack.Event("reiki.damage.calculated")!.Fields.Where(field => field.Writable).Select(field => field.Name));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikisTablesAreWrittenAtTheBootAndAtALoad()
+    {
+        // SYSTEM3 runs INIT2 with its table scripts, and INIT with the values of a new game, and stops in the title at the
+        // step budget. A load leaves SYSTEM3 before INIT2: CALLBACK_LOAD, which the engine runs first, runs INIT2 again. So
+        // the boot's part is written there too, and before INIT2 fits the save's legions to the units' table: a slot of 300
+        // keeps 200 people, and its most hit points are 200 times 5. What a new game starts with is not written at a load.
+        var (linkBase, scripts) = InstallBase(Reiki);
+        ModPackage file = DataFile(Reiki, """
+            [unit.11]
+            name = "[MOD] troop"
+            people_max = 200
+            durability = 5
+            [base.2]
+            level = 7
+            [country_relation.1]
+            relations.3 = 3
+            [country_start.1]
+            money = 12345
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Reiki, ["data.layered", "start.written"], """
+            local t = game.table
+            maid.log.info(e.event .. " " .. t("unit_names")[11] .. " " .. t("map_levels")[2] .. " " .. t("country_relations")[1][3] ..
+                          " " .. t("country_relations")[3][1] .. " " .. t("start_money")[1])
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Reiki, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["reiki.data.layered [MOD] troop 0 0 0 0", "reiki.start.written [MOD] troop 7 3 4 12345"],
+                     boot.Where(text => text.StartsWith("reiki.", StringComparison.Ordinal)));
+
+        int unit = LayoutAddress(Reiki, "legion_units") + 4, people = LayoutAddress(Reiki, "legion_unit_people") + 4;
+        session.Globals[LayoutAddress(Reiki, "legion_states") + 1] = 1;
+        session.Globals[unit] = 11;
+        session.Globals[people] = 300;
+        session.Globals[LayoutAddress(Reiki, "map_levels") + 2] = 4;                    // as the save has it
+        session.GlobalStrings[LayoutAddress(Reiki, "unit_names") + 11] = "";
+        string[] load = RunInstalled(Reiki, session, linked, scripts, "CALLBACK_LOAD.BIN");
+        Assert.Equal(["reiki.data.layered [MOD] troop 4 3 4 12345"], load.Where(text => text.StartsWith("reiki.", StringComparison.Ordinal)));
+        Assert.Equal((200, 1000), (session.Globals[people], session.Globals[LayoutAddress(Reiki, "legion_unit_max_hp") + 4]));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikisHelpersGiveItemsUnitsAndLegionsAsTheGameDoes()
+    {
+        // CNRTN's first instruction is an event, so a handler there can call the helpers once the tables stand. A country
+        // holds 0 to 9999 of an item. ADDUNIT gives a country only units with a weight for it (unit 11 has one for the
+        // player's country alone). ORGANIZE makes a legion of template 1 in the first free one of the country's ten.
+        var (linkBase, scripts) = InstallBase(Reiki);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Reiki, ["country.acts"], """
+            local t = game.table
+            local items, units = t("country_items"), t("country_units")
+            maid.log.info("items " .. game.give_item(1, 3) .. " " .. items[1][1] .. " " .. t("item_had")[1] .. " " ..
+                          game.give_item(1, -5) .. " " .. game.give_item(2, 9999, 4) .. " " .. game.give_item(2, 1, 4) .. " " .. t("item_had")[2])
+            maid.log.info("units " .. game.give_unit(11, 50) .. " " .. units[1][11] .. " " .. game.give_unit(11, 50, 2) .. " " .. units[2][11])
+            game.g.legion_arg, game.g.acting_country = 77, 5
+            local first, second = game.raise_legion(1, 1), game.raise_legion(1, 1, 2)
+            maid.log.info("legions " .. first .. " " .. second .. " " .. t("legion_countries")[2] .. " " .. t("legion_templates")[2] .. " " ..
+                          t("legion_places")[2] .. " " .. tostring(t("legion_unit_people")[2][0] > 0) .. " " .. game.g.legion_arg .. " " .. game.g.acting_country)
+            while game.raise_legion(1, 1) do end
+            maid.log.info("full " .. t("legion_states")[10] .. " " .. t("legion_states")[11] .. " " .. tostring(game.raise_legion(2, 499)))
+            maid.log.info("refused " .. tostring(pcall(game.give_item, 91)) .. " " .. tostring(pcall(game.give_unit, 11, 0)) .. " " ..
+                          tostring(pcall(game.give_unit, 11, 1, 13)) .. " " .. tostring(pcall(game.raise_legion, 1, 1, 29)))
+            """, "legion_arg", "acting_country"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Reiki, session, linked, scripts, "SYSTEM3.BIN");                   // the tables
+        session.Globals[LayoutAddress(Reiki, "player_country")] = 1;
+        string[] log = RunInstalled(Reiki, session, linked, scripts, "CNRTN.BIN");
+        Assert.Contains("items 3 3 1 0 9999 9999 0", log);
+        Assert.Contains("units 50 50 0 0", log);
+        Assert.Contains("legions 1 2 1 1 2 true 77 5", log);
+        Assert.Contains("full 1 0 nil", log);
+        Assert.Contains(log, text => text.StartsWith("refused false", StringComparison.Ordinal) && !text.Contains("true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikisExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The four base mod examples on the install, the fragments of TITLE and GAMESTART included: the new unit and its
+        // template have their records at the boot, and a play starts with other values. The rest is played by
+        // tools/drive/scenarios/port/reiki-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Reiki);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.reiki-test-start", "example.reiki-new-unit", "example.reiki-new-start", "example.reiki-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Reiki, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["reiki.data.layered", "reiki.start.written"], boot.Where(text => text.StartsWith("reiki.", StringComparison.Ordinal)));
+        Assert.Equal("重装ゴブリン隊", session.GlobalStrings[LayoutAddress(Reiki, "unit_names") + 124]);
+        int template = LayoutAddress(Reiki, "template_units") + 450 * 4;
+        Assert.Equal([17, 124, 124], Enumerable.Range(template, 3).Select(cell => session.Globals[cell]));
+        Assert.Equal((30000, 3), (session.Globals[LayoutAddress(Reiki, "start_money") + 1], session.Globals[LayoutAddress(Reiki, "map_levels") + 2]));
     }
 
     // ------------------------------------------------------------------------------------------------ めいどいんばに～

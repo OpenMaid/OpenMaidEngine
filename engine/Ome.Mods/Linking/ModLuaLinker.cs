@@ -1144,7 +1144,8 @@ public static class ModLuaLinker
                 }
         byte[]? Bytes(string script)
             => modScripts.TryGetValue(script, out byte[]? added) ? added
-               : scripts.TryGetValue(script + ".BIN", out LinkedScript? linked) ? linked.Bytes : linkBase.ReadScript(script + ".BIN");
+               : scripts.TryGetValue(script + ".BIN", out LinkedScript? linked) ? linked.Bytes
+               : linkBase.ReadInstalledScript(script + ".BIN");
         string? NameOf(uint id)
         {
             if (modIds.TryGetValue(id, out string? added)) return added;

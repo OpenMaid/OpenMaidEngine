@@ -9,7 +9,7 @@ a fragment compiles only against a revision its point lists.
 
 Script: `ALLMAP.BIN`
 
-A legion has taken a base: chosen_map is the base, map_start[chosen_map].owner the country that has it now, and battle_loser_country the one that had it. The battle has halved its level (ADDMAPLV). When it was a capital the country has fallen already (reiki.country.fallen).
+A legion has taken a base: chosen_map is the base, base[chosen_map].owner the country that has it now, and battle_loser_country the one that had it. The battle has halved its level (ADDMAPLV). When it was a capital the country has fallen already (reiki.country.fallen).
 
 | Revision | Site |
 |---|---|
@@ -50,15 +50,16 @@ A round of a battle is about to be worked out, and every unit has chosen: battle
 
 ## `reiki.boot.data_layered`
 
-Script: `SYSTEM3.BIN`
+Script: `INIT2.BIN`
 
-After SYSTEM3 has run INIT2, which runs the 21 table scripts of the boot and names the relations, races, kinds and difficulties. No script of the game runs an append catalog's scripts, so with a mod that has a startup script the link puts op 0x143 here, before everything mods insert: an insertion here, and a hook here, find the tables as the startup scripts left them. Control reaches here at every boot, and again while a load restores, with the save's cells back already (docs/reiki-data-tables.md, "The start" and "Where the data is"). At a boot SYSTEM3 goes on to LOGO and OP, then to INIT, which writes the start values, and to TITLE.
+INIT2 has run the 21 table scripts of the boot and written the names of the relations, races, kinds and difficulties and the countries' capitals: the tables are as the game has them. No script of the game runs an append catalog's scripts, so with a mod that has a startup script the link puts op 0x143 here, before everything mods insert: an insertion here, and a hook here, find the tables as the startup scripts left them. Two scripts run INIT2: SYSTEM3 at every boot, and CALLBACK_LOAD at every load, with the save's cells back already (docs/reiki-data-tables.md, "The start" and "Where the data is"). INIT2 goes on from here to what a save has of the tables: it cuts the people of each legion's units to unit_people and works out their most hit points anew.
 
 Role `startup-scripts`: the link puts the call that runs the mods' startup scripts here.
 
 | Revision | Site |
 |---|---|
-| `sha256:740c31732c52086f7e3a0a671232b54198025f7737669193f224b4f8c9e156ff` | `0x22f` |
+| `sha256:af0b129fc5cb053db805e0d097a95583de8b294bd111107510044c6ad3fb5dac` | `0x1c5` |
+| `sha256:aba472ba810b5f070cb5f86076a87759ad3f7ca5ceae2a02566225d3cca40146` | `0x21f` |
 
 ## `reiki.country.acts`
 
@@ -75,7 +76,7 @@ CNRTN's first instruction: a country that the player does not lead has its turn,
 
 Script: `REMOVECN.BIN`
 
-A country has fallen: target_country is the country and acting_country the one that beat it. Its legions are gone, its bases belong to the winner, and it has no relations any more (country[…].relations is 0).
+A country has fallen: target_country is the country and acting_country the one that beat it. Its legions are gone, its bases belong to the winner, and it has no relations any more (country_relation[…].relations is 0).
 
 | Revision | Site |
 |---|---|
@@ -162,18 +163,29 @@ The shop opens and its goods are drawn: gifts_drawn holds the twelve entries of 
 
 Script: `INIT.BIN`
 
-INIT's exit: the values a new game starts with are written: the heroines and the leader (CHINIT), the bases (MPINIT, map_start) and the countries' relations, friendship, money, items, legions and units (CNINIT, country). Control reaches here at a boot, before the title, and once more as a new game begins, before GAMESTART puts the countries' start into what they have. A load does not come here: it brings the save's values.
+INIT's exit: the values a new game starts with are written: the heroines and the leader (CHINIT), the bases (MPINIT, base) and the countries' relations, friendship, money, items, legions and units (CNINIT, country_relation and country_start). Control reaches here at a boot, before the title, and once more as a new game begins, before GAMESTART puts the countries' start into what they have. A load does not come here: it brings the save's values.
 
 | Revision | Site |
 |---|---|
 | `sha256:78f2acd718846389f98522b511a49bf8a4b3876941598c101d61948486946a14` | `0xef` |
 | `sha256:0de76d1b1540663592cd23e8dcdfca407cf9099f7905ea6dffdf23cd17d9fc29` | `0x109` |
 
+## `reiki.units.decided`
+
+Script: `DECIDESUMMON.BIN`
+
+DECIDESUMMON's exit: unit_player_may_have says for each unit whether the player can get it. The script clears the list and goes through the game's own units, by the items and units had and the story flags, so a unit that a mod adds is 0 until something here sets it: 1 lets the troop page raise it and the shop mark it, below 0 is a single hero that only an affair gives. Control reaches here each time the troop page or the shop opens, when a unit is changed, twice at the end of a week, and for each unit given to the player (ADDUNIT).
+
+| Revision | Site |
+|---|---|
+| `sha256:bb76841a4e715619eac62cbc7e2fb1d2089d963591450d0fd29c927c4d5ec794` | `0x46ef` |
+| `sha256:89785f571c99cfde497d124cbac451aad36c534bde868cbd961cebf2939a90bb` | `0x4701` |
+
 ## `reiki.week.affairs_decided`
 
 Script: `AFFAIR.BIN`
 
-The week is over, and its affairs are chosen: affairs_now is 1 for each. Nothing of them has come about yet. The relations have moved (DECIDEREL), and unit_player_may_have says which units the player can get. The affairs a plot asked for (affair_forced) are forgotten next. COMMITAFFAIR carries out whatever affairs_now says.
+The week is over, and its affairs are chosen: affairs_now is 1 for each, 2 for one whose page has to be opened. Nothing of them has come about yet. The relations have moved (DECIDEREL), and unit_player_may_have says which units the player can get. The affairs a plot asked for (affair_forced) are forgotten next. COMMITAFFAIR carries out whatever affairs_now says.
 
 | Revision | Site |
 |---|---|

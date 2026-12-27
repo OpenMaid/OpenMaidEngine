@@ -1,0 +1,41 @@
+# 冥色の隷姫's first map and its 軍事 page, by oms/examples/mods/example.reiki-test-start: the title's Quit opens the page of
+# settings, and a play started from it begins on the map, without the prologue. Native AGE takes the exported files in a
+# scratch copy of its own:
+#   Ome.Cli omp export --game reiki --output-dir build/games/reiki/export-test-start --mod oms/examples/mods/example.reiki-test-start
+#   py -3.11 -X utf8 tools/native_scratch.py --game reiki --name teststart --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game reiki native start --exe build/games/reiki/native-scratch-teststart/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game reiki port start --mod oms/examples/mods/example.reiki-test-start
+#   py -3.11 -X utf8 tools/drive.py --game reiki <target> run tools/drive/scenarios/reiki-test-start.steps
+# Both targets pass. The first two shots are the same to the pixel, and the third but for two arrows that pulse (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+shot reiki-test-start-settings
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=ALLMAP timeout=60
+move 400 300
+wait 3
+shot reiki-test-start-map
+
+move 80 402                                # 軍事
+wait 0.4
+click 80 402 hold=200
+wait-state script=MILITARY timeout=20
+wait 2
+settle timeout=8
+shot reiki-test-start-legions
+move 740 575                               # 軍事終了
+wait 0.4
+click 740 575 hold=200
+wait-state top=ALLMAP timeout=20

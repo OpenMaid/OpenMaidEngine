@@ -1,0 +1,9 @@
+omp = 1
+id = "example.reiki-test-start"
+name = "冥色の隷姫 test start"
+version = "1.0.0"
+description = "Turns the title's Quit into a test start: the first week on the map, after the prologue, with the settings the player picks. For trying a mod without playing there."
+
+[game]
+profile = "reiki"
+target = "native"

@@ -16,28 +16,33 @@
 
 [[point]]
 name = "reiki.boot.data_layered"
-script = "SYSTEM3.BIN"
+script = "INIT2.BIN"
 role = "startup-scripts"
 description = """
-After SYSTEM3 has run INIT2, which runs the 21 table scripts of the boot and names the relations, races, \
-kinds and difficulties. No script of the game runs an append catalog's scripts, so with a mod that has a \
-startup script the link puts op 0x143 here, before everything mods insert: an insertion here, and a hook \
-here, find the tables as the startup scripts left them. Control reaches here at every boot, and again while \
-a load restores, with the save's cells back already (docs/reiki-data-tables.md, "The start" and "Where the \
-data is"). At a boot SYSTEM3 goes on to LOGO and OP, then to INIT, which writes the start values, and to \
-TITLE."""
+INIT2 has run the 21 table scripts of the boot and written the names of the relations, races, kinds and \
+difficulties and the countries' capitals: the tables are as the game has them. No script of the game runs an \
+append catalog's scripts, so with a mod that has a startup script the link puts op 0x143 here, before \
+everything mods insert: an insertion here, and a hook here, find the tables as the startup scripts left them. \
+Two scripts run INIT2: SYSTEM3 at every boot, and CALLBACK_LOAD at every load, with the save's cells back \
+already (docs/reiki-data-tables.md, "The start" and "Where the data is"). INIT2 goes on from here to what a \
+save has of the tables: it cuts the people of each legion's units to unit_people and works out their most hit \
+points anew."""
 
-[[point.at]]
-fingerprint = "sha256:740c31732c52086f7e3a0a671232b54198025f7737669193f224b4f8c9e156ff"
-site = 0x22f
+[[point.at]]                    # version 1
+fingerprint = "sha256:af0b129fc5cb053db805e0d097a95583de8b294bd111107510044c6ad3fb5dac"
+site = 0x1c5
+
+[[point.at]]                    # Ver 2.0
+fingerprint = "sha256:aba472ba810b5f070cb5f86076a87759ad3f7ca5ceae2a02566225d3cca40146"
+site = 0x21f
 
 [[point]]
 name = "reiki.start.written"
 script = "INIT.BIN"
 description = """
 INIT's exit: the values a new game starts with are written: the heroines and the leader (CHINIT), the bases \
-(MPINIT, map_start) and the countries' relations, friendship, money, items, legions and units (CNINIT, \
-country). Control reaches here at a boot, before the title, and once more as a new game begins, before \
+(MPINIT, base) and the countries' relations, friendship, money, items, legions and units (CNINIT, \
+country_relation and country_start). Control reaches here at a boot, before the title, and once more as a new game begins, before \
 GAMESTART puts the countries' start into what they have. A load does not come here: it brings the save's \
 values."""
 
@@ -67,13 +72,31 @@ fingerprint = "sha256:3e63554aaf54ee7d98f54ab38cb3b0998811e2adeedf5a6b20b80bef97
 site = 0x1dee
 
 [[point]]
+name = "reiki.units.decided"
+script = "DECIDESUMMON.BIN"
+description = """
+DECIDESUMMON's exit: unit_player_may_have says for each unit whether the player can get it. The script clears the list and \
+goes through the game's own units, by the items and units had and the story flags, so a unit that a mod adds is 0 \
+until something here sets it: 1 lets the troop page raise it and the shop mark it, below 0 is a single hero that \
+only an affair gives. Control reaches here each time the troop page or the shop opens, when a unit is changed, twice \
+at the end of a week, and for each unit given to the player (ADDUNIT)."""
+
+[[point.at]]                    # version 1
+fingerprint = "sha256:bb76841a4e715619eac62cbc7e2fb1d2089d963591450d0fd29c927c4d5ec794"
+site = 0x46ef
+
+[[point.at]]                    # Ver 2.0, whose extra play has a script of its own for this and does not come here
+fingerprint = "sha256:89785f571c99cfde497d124cbac451aad36c534bde868cbd961cebf2939a90bb"
+site = 0x4701
+
+[[point]]
 name = "reiki.week.affairs_decided"
 script = "AFFAIR.BIN"
 description = """
-The week is over, and its affairs are chosen: affairs_now is 1 for each. Nothing of them has come about yet. \
-The relations have moved (DECIDEREL), and unit_player_may_have says which units the player can get. The \
-affairs a plot asked for (affair_forced) are forgotten next. COMMITAFFAIR carries out whatever affairs_now \
-says."""
+The week is over, and its affairs are chosen: affairs_now is 1 for each, 2 for one whose page has to be opened. \
+Nothing of them has come about yet. The relations have moved (DECIDEREL), and unit_player_may_have says which units \
+the player can get. The affairs a plot asked for (affair_forced) are forgotten next. COMMITAFFAIR carries out whatever \
+affairs_now says."""
 
 [[point.at]]                    # version 1
 fingerprint = "sha256:07beb9990ed65d44264e8caf06b6058abe4ce81077443ca88fe1cab2689e57b9"
@@ -263,7 +286,7 @@ site = 0x8188
 name = "reiki.base.taken"
 script = "ALLMAP.BIN"
 description = """
-A legion has taken a base: chosen_map is the base, map_start[chosen_map].owner the country that has it now, \
+A legion has taken a base: chosen_map is the base, base[chosen_map].owner the country that has it now, \
 and battle_loser_country the one that had it. The battle has halved its level (ADDMAPLV). When it was a \
 capital the country has fallen already (reiki.country.fallen)."""
 
@@ -280,7 +303,7 @@ name = "reiki.country.fallen"
 script = "REMOVECN.BIN"
 description = """
 A country has fallen: target_country is the country and acting_country the one that beat it. Its legions are \
-gone, its bases belong to the winner, and it has no relations any more (country[…].relations is 0)."""
+gone, its bases belong to the winner, and it has no relations any more (country_relation[…].relations is 0)."""
 
 [[point.at]]
 fingerprint = "sha256:cd4964a1ca28b662f2c4d1b1f9c3df9dc73f0362e828875313c30827dc4814df"

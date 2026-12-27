@@ -28,7 +28,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
 | Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
-| Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M1 (scripts) | [the guide](reiki.md) |
+| Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -300,7 +300,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `reiki` (`--game reiki`) |
 | Title | Meishoku no Reiki (冥色の隷姫) |
-| Support | play P3 (complete); modding M1 (scripts) |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `3.30D` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |
@@ -309,8 +309,8 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/reiki/` of the engine's data folder) |
 | OMS modules | `reiki.globals`, `reiki.scripts` (generated); `reiki.adv` ([its source in `reiki-base`](../../../mods/reiki-base/oms/adv.oms)) |
 | Speakers | no list of them: the guide says how a page names one |
-| Tables | `unit[500]` (21 fields), `item[100]` (12 fields), `skill[300]` (11 fields), `template[500]` (8 fields), `country_organization[18]` (3 fields), `plot[100]` (20 fields), `country_routine[100]` (8 fields), `march_routine[100]` (8 fields), `battle_routine[100]` (8 fields), `affair[1000]` (6 fields), `map[70]` (13 fields), `road[80]` (9 fields), `formation[7]` (8 fields), `gift[8]` (7 fields), `labyrinth[13]` (5 fields), `break_event[200]` (25 fields), `break_look[30]` (6 fields), `start_option[30]` (3 fields), `character[100]` (2 fields), `map_start[70]` (8 fields), `country[18]` (10 fields), `legion[300]` (26 fields), `country_state[18]` (17 fields), `animation[1000]` (5 fields) ([reference](../../global-reference-reiki.md)) |
-| Named patch points | `reiki.boot.data_layered`, `reiki.start.written`, `reiki.game.started`, `reiki.week.affairs_decided`, `reiki.week.settled`, `reiki.week.began`, `reiki.frame.passed`, `reiki.country.acts`, `reiki.legion.organized`, `reiki.plot.begins`, `reiki.plot.done`, `reiki.battle.began`, `reiki.battle.skills_chosen`, `reiki.damage.calculated`, `reiki.battle.done`, `reiki.base.taken`, `reiki.country.fallen`, `reiki.shop.stocked` ([reference](../../patch-point-reference-reiki.md)) |
+| Tables | `unit[500]` (20 fields), `item[100]` (12 fields), `skill[300]` (11 fields), `template[500]` (8 fields), `country_organization[18]` (3 fields), `plot[100]` (20 fields), `country_routine[100]` (8 fields), `march_routine[100]` (8 fields), `battle_routine[100]` (8 fields), `affair[1000]` (6 fields), `map[70]` (13 fields), `road[80]` (9 fields), `formation[7]` (8 fields), `gift[8]` (7 fields), `labyrinth[13]` (5 fields), `break_event[200]` (25 fields), `break_look[30]` (6 fields), `start_option[30]` (3 fields), `character[100]` (2 fields), `base[70]` (7 fields), `country[18]` (5 fields), `country_relation[18]` (3 fields), `country_start[18]` (5 fields), `legion[300]` (26 fields), `unit_state[500]` (2 fields), `country_state[18]` (17 fields), `animation[1000]` (5 fields) ([reference](../../global-reference-reiki.md)) |
+| Named patch points | `reiki.boot.data_layered`, `reiki.start.written`, `reiki.game.started`, `reiki.units.decided`, `reiki.week.affairs_decided`, `reiki.week.settled`, `reiki.week.began`, `reiki.frame.passed`, `reiki.country.acts`, `reiki.legion.organized`, `reiki.plot.begins`, `reiki.plot.done`, `reiki.battle.began`, `reiki.battle.skills_chosen`, `reiki.damage.calculated`, `reiki.battle.done`, `reiki.base.taken`, `reiki.country.fallen`, `reiki.shop.stocked` ([reference](../../patch-point-reference-reiki.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Meishoku no Reiki's guide](reiki.md) |
 

@@ -21,8 +21,10 @@ the form of the other games': one array per field, ids as the index. Each readin
 1. It sets up the text boxes, and reads the options from the shared profile, or writes their defaults on a first run
    (`options_initialized`).
 2. It maps the keys and the joystick (`pad_buttons`).
-3. It runs `INIT2`, which calls 21 table scripts and then sets names of its own (relations, races, kinds, difficulties). A
-   load goes on after this, so these tables run at every boot and on every load.
+3. It runs `INIT2`, which calls 21 table scripts and then sets names of its own (relations, races, kinds, difficulties).
+   Last, `INIT2` fits the legions to the units' table: no more people than `unit_people`, and `legion_unit_max_hp` anew.
+   A load leaves `SYSTEM3` before this step, but `CALLBACK_LOAD`, which the engine runs first, runs `INIT2` too. So these
+   tables run at every boot and at every load, and at a load the saved cells are back by then.
 4. It shows `LOGO` and the opening movie (`OP`), then runs `INIT`, which calls `CHINIT`, `MPINIT` and `CNINIT` and fills
    the other half of the tables of relations, and `TITLE`.
 5. It loops: `CHECKADV`, which starts the next scene that waits, then what `system_mode` `G[0x0]` says: 1 the scene in
@@ -178,8 +180,12 @@ each unit (`country_unit_strength`) and in all.
 | `unit_changes` | what it can be changed into (`CLASSCHANGE`) |
 | `unit_country_weights` | how likely each country draws it; below 0 it can have it but does not draw it |
 
-`unit_player_may_have` is `DECIDESUMMON`'s answer for the week: which units the shop and the gifts offer the player. A
-single hero with −1 is not offered, and an affair gives it only while the country has none.
+`unit_player_may_have` is `DECIDESUMMON`'s answer: which units the troop page can raise and a random gift can be. A single
+hero with −1 is not among them, and an affair gives it only while the country has none.
+
+The pages that list units (`MILITARY`, `SHOP`, `MENU8`) put the ids 0 to 289 in order by `unit_order`, so a unit from 290 on is in none
+of them. Each unit's small picture is a place on the sheet `SO025.AGF` by its id, and 124 to 129 have an empty frame there and
+no record.
 
 `race_joins_race` says which races stand in one legion.
 
@@ -207,7 +213,8 @@ or not. `defence_order` is the order in which the player's legions and the guard
 
 `ITINIT`'s 90 items: 武具, 財宝, 宝珠, 紋章, 喚石 (`item_kinds`), a rank, a price, what each adds to its bearer's values, and skills
 it gives (`item_skills`). `item_commands` adds to the bearer's 配属. The 30 important things (`key_item_names`) are not
-items: the story gives them (`key_item_had`), and what they open is in `DECIDESUMMON`.
+items: the story gives them (`key_item_had`, with the story flag `key_item_story_flags`), and what they open is in
+`DECIDESUMMON`.
 
 ## The skills
 
@@ -239,9 +246,10 @@ done.
 
 ## The shop and the gifts
 
-`LIST` draws from one of `ACINIT`'s seven lists. An entry is an item, a unit or money, with a count, and its weight is the
-step from the entry before in `gift_weight_sums`. Lists 1 and 3 are the shop's, twelve goods at a time (`gifts_drawn`),
-and the country's control lets the draw reach further down the list. Lists 2 and 4 to 7 give what plots and affairs find:
+`LIST` draws from one of `ACINIT`'s seven lists. An entry is an item, a unit or money, and its weight is the step from the
+entry before in `gift_weight_sums`. Lists 1 and 3 are the shop's, twelve goods at a time (`gifts_drawn`), some at a lower
+price (`gift_price_cuts`, percent), and the country's control lets the draw reach further down the list. A gift is one
+item, or a unit with all its people. Lists 2 and 4 to 7 give what plots and affairs find:
 2 goes further with the control too, 4 with each use of plot 18, 5 to 7 with one of the leader's values.
 
 ## A battle

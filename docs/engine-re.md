@@ -5559,7 +5559,7 @@ every other poll) and of the menu and the wheel on a page with a timed callback.
 |---|---|---|---|
 | The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x4048e0`, read) | Are written too | It is an oversight in the length, 4.15D's as well. Native reads a file of either length |
 | The language of the menu bar and the 終了 dialog | The installed `AGERC.DLL`'s, which is in English here | The engine's own, in the language set for it, whatever the DLL holds | The port does not load the DLL (engine shell design) |
-| The first script of an append catalog | Op `0x143` runs it (`0x40f7e0`), and no script of the game has that op, in Ver 2.0 neither, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `reiki.boot.data_layered`). An export has the changed `SYSTEM3` too | As in 3.09H's row |
+| The first script of an append catalog | Op `0x143` runs it (`0x40f7e0`), and no script of the game has that op, in Ver 2.0 neither, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `INIT2`, after the tables (patch point `reiki.boot.data_layered`): `SYSTEM3` runs `INIT2` at a boot and `CALLBACK_LOAD` at a load. An export has the changed `INIT2` too | As in 3.09H's row |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

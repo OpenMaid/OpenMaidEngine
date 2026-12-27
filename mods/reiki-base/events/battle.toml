@@ -1,0 +1,160 @@
+# A battle and what comes of it (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's
+# cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "reiki.battle.began"
+point = "reiki.battle.began"
+description = """
+A battle begins, and nothing is drawn or fought yet. attacker and defender are legions (legion[...]); a base's own guard \
+is legion 291, made just before. place is a place of the map, or a road's number and 100. A handler that changes the \
+legions' people, hit points or morale changes this battle. A play with the option that wins every battle does not raise \
+this."""
+
+[[event.field]]
+name = "attacker"
+at = "battles[battle_now][0]"
+type = "int"
+
+[[event.field]]
+name = "defender"
+at = "battles[battle_now][1]"
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "battle_places[battle_now]"
+type = "int"
+
+[[event.field]]
+name = "kind"
+at = "battle_kinds[battle_now]" # 0 on a road, 1 an attack on a base, 4 a labyrinth's guard (battle_kinds)
+type = "int"
+
+[[event]]
+name = "reiki.battle.skills_chosen"
+point = "reiki.battle.skills_chosen"
+description = """
+A round of a battle is about to be worked out, and every unit has chosen its skill and whom it goes for \
+(battle_skill_choice, battle_target_sides, battle_target_slots, by side and slot). A battle has three rounds at most and \
+raises this in each."""
+
+[[event.field]]
+name = "round"
+at = "battle_round"             # 1 to 3
+type = "int"
+
+[[event]]
+name = "reiki.damage.calculated"
+point = "reiki.damage.calculated"
+description = """
+One attack is reckoned: damage is what one of the attackers does, and hit_chance how many of a hundred hit. Writing them \
+changes the attack. The game also reckons attacks it does not carry out, to compare the targets of a unit, so count \
+nothing here. by_plot is 1 for a plot's attack, which has no attacker. A handler here runs many times in a battle."""
+
+[[event.field]]
+name = "attacker"
+at = "damage_attacker_legion"
+type = "int"
+
+[[event.field]]
+name = "attacker_slot"
+at = "damage_attacker_slot"
+type = "int"
+
+[[event.field]]
+name = "target"
+at = "damage_target_legion"
+type = "int"
+
+[[event.field]]
+name = "target_slot"
+at = "damage_target_slot"
+type = "int"
+
+[[event.field]]
+name = "skill"
+at = "damage_skill"             # 0 a plain attack
+type = "int"
+
+[[event.field]]
+name = "by_plot"
+at = "damage_by_plot"
+type = "int"
+
+[[event.field]]
+name = "damage"
+at = "damage_result"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "hit_chance"
+at = "damage_hit_chance"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "reiki.battle.done"
+point = "reiki.battle.done"
+description = """
+A battle is over and its screen gone. winner and loser are the countries, and winner_side is 0 when the attacker won. \
+The fallen units are out of their legions, and the points, the morale and the finds are given. A base that was attacked \
+changes hands after this (reiki.base.taken). A play with the option that wins every battle does not raise this."""
+
+[[event.field]]
+name = "winner"
+at = "battle_winner_country"
+type = "int"
+
+[[event.field]]
+name = "loser"
+at = "battle_loser_country"
+type = "int"
+
+[[event.field]]
+name = "winner_side"
+at = "battle_winner_side"
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "battle_places[battle_now]"
+type = "int"
+
+[[event]]
+name = "reiki.base.taken"
+point = "reiki.base.taken"
+description = """
+A legion has taken a base: country has it now, and loser had it before. The battle has halved its level. When it was the \
+loser's capital, that country has fallen already (reiki.country.fallen)."""
+
+[[event.field]]
+name = "place"
+at = "chosen_map"
+type = "int"
+
+[[event.field]]
+name = "country"
+at = "map_owners[chosen_map]"
+type = "int"
+
+[[event.field]]
+name = "loser"
+at = "battle_loser_country"
+type = "int"
+
+[[event]]
+name = "reiki.country.fallen"
+point = "reiki.country.fallen"
+description = """
+A country has fallen: its legions are gone, its bases belong to by, and it has no relations any more."""
+
+[[event.field]]
+name = "country"
+at = "target_country"
+type = "int"
+
+[[event.field]]
+name = "by"
+at = "acting_country"
+type = "int"

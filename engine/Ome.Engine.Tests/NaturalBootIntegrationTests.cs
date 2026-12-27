@@ -1045,7 +1045,8 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>A mod's own append catalog in 冥色の隷姫, whose install has none, so the mod's is the first selector. Its
-    /// startup script runs after INIT2 and the tables INIT2 calls, and before the logo.</summary>
+    /// startup script runs in INIT2, after the tables INIT2 calls: this game runs INIT2 from SYSTEM3 at a boot and from
+    /// CALLBACK_LOAD at a load.</summary>
     [Fact]
     [Trait("Profile", "reiki")]
     public void MeishokuNoReikiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
@@ -1053,7 +1054,7 @@ public class NaturalBootIntegrationTests
         string layer = LinkedSystem3Example("reiki", "example.reiki-new-scene");
         try
         {
-            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC480.BIN", "SYSTEM3.BIN"],
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "INIT2.BIN", "SC480.BIN"],
                          Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
             var (player, _, _) = RunMeishokuNoReikiNewGame(lastPage: 3, layer);
             Assert.Equal(["EXINIT.BIN", "$1$AUTO.BIN", "LOGO.BIN"],

@@ -37,6 +37,13 @@ public sealed record ModLinkBase
     public required string CatalogFingerprint { get; init; }
     /// <summary>A script's bytes as the base serves them, or null when the catalog has no such script.</summary>
     public required Func<string, byte[]?> ReadScript { get; init; }
+    /// <summary>A script of one of the install's own append catalogs, by the name that catalog gives it
+    /// (<c>$1$CIINIT.BIN</c>), or null. A mod changes the base catalog's scripts alone (<see cref="ReadScript"/>), but the
+    /// game's calls lead into these too, and the link follows them (<c>[lua] calls</c>).</summary>
+    public Func<string, byte[]?> ReadAppendScript { get; init; } = _ => null;
+    /// <summary>A script of the install, whichever of its catalogs has it: AGE's own names tell them apart, since an append
+    /// catalog's begin with <c>$n$</c>.</summary>
+    public byte[]? ReadInstalledScript(string name) => name.StartsWith('$') ? ReadAppendScript(name) : ReadScript(name);
     /// <summary>Every installed script, the append packs' included (<c>$1$CIINIT.BIN</c>), with a reader of its bytes:
     /// the link reports catalog entries that match none of their text (localization spec §9.4) and binds site entries
     /// by their fingerprints. Empty skips that report.</summary>
@@ -182,13 +189,15 @@ public sealed record ModLinkBase
                 toolchainError = $"the OMS modules of {toolchain!.Location} do not build against this install: {error.Message}";
             }
         }
+        byte[]? ScriptOf(AssetEntry? found)
+            => found is { IsPlaceholder: false } entry && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)
+               && store.Holds(entry) ? store.ReadAll(entry) : null;
         return new ModLinkBase
         {
             Profile = profile,
             CatalogFingerprint = OmsPatchPlan.FingerprintOf(catalogBytes),
-            ReadScript = name => catalog.ResolveName(name) is { IsPlaceholder: false } entry
-                                 && entry.Name.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase) && store.Holds(entry)
-                ? store.ReadAll(entry) : null,
+            ReadScript = name => ScriptOf(catalog.ResolveName(name)),
+            ReadAppendScript = name => ScriptOf(catalog.ResolveMountedName(name)),
             InstalledScripts = catalog.EnumerateScripts(store)
                 .Select(packed => (packed.Asset.Name, (Func<byte[]>)(() => store.ReadAll(packed.Asset)))).ToList(),
             Engine = engine,

@@ -1,0 +1,79 @@
+# The plots (策略) and the shop (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's
+# cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "reiki.plot.begins"
+point = "reiki.plot.begins"
+description = """
+A plot is carried out, the player's or another country's, and has cost nothing yet. country does it, and legion with slot \
+is the unit that does it, when the plot takes one. target_country, place, target_legion and option are what it is aimed \
+at; those the plot does not ask for hold what a plot before left there (plot_questions says which it asks for)."""
+
+[[event.field]]
+name = "plot"
+at = "plot_arg"
+type = "int"
+
+[[event.field]]
+name = "country"
+at = "acting_country"
+type = "int"
+
+[[event.field]]
+name = "legion"
+at = "legion_arg"
+type = "int"
+
+[[event.field]]
+name = "slot"
+at = "slot_arg"                 # the unit's place in the legion, 0 to 3
+type = "int"
+
+[[event.field]]
+name = "target_country"
+at = "target_country"
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "chosen_map"
+type = "int"
+
+[[event.field]]
+name = "target_legion"
+at = "target_legion"
+type = "int"
+
+[[event.field]]
+name = "option"
+at = "plot_option"
+type = "int"
+
+[[event]]
+name = "reiki.plot.done"
+point = "reiki.plot.done"
+description = """
+A plot has had its effect, and a battle that it came to is over. The page that tells of it comes next: message_plot_part \
+says which of its messages, and plot_result_values the numbers in it. A plot without a page raises this too."""
+
+[[event.field]]
+name = "plot"
+at = "plot_arg"
+type = "int"
+
+[[event.field]]
+name = "country"
+at = "acting_country"
+type = "int"
+
+[[event]]
+name = "reiki.shop.stocked"
+point = "reiki.shop.stocked"
+description = """
+The merchant's shop opens, and its twelve goods are drawn: gifts_drawn holds their lines in the list (gift[list]). \
+Nothing is shown yet, so what a handler puts there is on sale."""
+
+[[event.field]]
+name = "list"
+at = "gift_list"                # 1 or 3
+type = "int"

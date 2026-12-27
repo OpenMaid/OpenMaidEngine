@@ -1,5 +1,5 @@
 # 冥色の隷姫's prologue with oms/examples/mods/example.reiki-new-scene: the title, a new game, the two pages of the mod's own
-# scene, a save on the second, the prologue's first page, and the save loaded back. Native AGE takes the exported files in a
+# scene, a save on the first, the prologue's first page, and the save loaded back. Native AGE takes the exported files in a
 # scratch copy of its own:
 #   Ome.Cli omp export --game reiki --output-dir build/games/reiki/export-new-scene --mod oms/examples/mods/example.reiki-new-scene
 #   py -3.11 -X utf8 tools/native_scratch.py --game reiki --name newscene --replace (--overlay FILE for each file exported)
@@ -7,7 +7,8 @@
 #   py -3.11 -X utf8 tools/drive.py --game reiki port start --mod oms/examples/mods/example.reiki-new-scene
 #   py -3.11 -X utf8 tools/drive.py --game reiki <target> run tools/drive/scenarios/reiki-new-scene.steps
 # The export has the mod's catalog (APPEND01.AAI and .ALF: the install has no append), SC480, which runs the scene, and
-# SYSTEM3 with the call that runs the startup script. The second page shows the item's name that script wrote.
+# INIT2 with the call that runs the startup script. The second page shows the item's name that script wrote, and after the
+# load too: the game writes its own name again first (CALLBACK_LOAD runs INIT2).
 # Both targets pass, and their shots are the same to the pixel but for the mark that turns at the window's lower right
 # (2026-12-27).
 
@@ -28,9 +29,6 @@ click start.game hold=200
 wait-state top=$1$SCENE@0x206 timeout=60    # the scene's first page
 settle timeout=20
 shot reiki-new-scene-page1
-advance
-expect top=$1$SCENE@0x23b                  # its second
-shot reiki-new-scene-page2
 
 rclick adv.next                            # save here
 wait-state script=MENU1 timeout=20
@@ -55,9 +53,12 @@ rclick adv.next                            # back to the country pages, and out 
 wait-state script=MENU1 timeout=20
 settle timeout=20
 rclick adv.next
-wait-state top=$1$SCENE@0x23b timeout=20
+wait-state top=$1$SCENE@0x206 timeout=20
 settle timeout=20
 
+advance
+expect top=$1$SCENE@0x23b                  # its second
+shot reiki-new-scene-page2
 advance
 expect top=SC480@0x3b3e                    # the prologue's first page
 shot reiki-new-scene-prologue
@@ -77,10 +78,13 @@ settle timeout=20
 move load.yes
 wait 0.4
 click load.yes hold=200
-wait-state top=$1$SCENE@0x23b timeout=60
+wait-state top=$1$SCENE@0x206 timeout=60
 settle timeout=20
 state
 shot reiki-new-scene-loaded
+advance
+expect top=$1$SCENE@0x23b
+shot reiki-new-scene-loaded-page2          # the item's new name again
 advance
 expect top=SC480@0x3b3e
 shot reiki-new-scene-loaded-prologue

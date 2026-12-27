@@ -1,0 +1,17 @@
+omp = 4
+id = "example.reiki-new-start"
+name = "Another start (冥色の隷姫)"
+version = "1.0.0"
+description = "Changes what a new play starts with, by a data file: ザルフ＝グレイス has more money, one item and more ゴブリン部隊, its second base is stronger, and フェルディナ王国 is its ally."
+
+[game]
+profile = "reiki"
+target = "extended"
+
+[[requires]]
+id = "reiki-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "reiki.tables"
+file = "start.toml"

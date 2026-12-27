@@ -1,0 +1,47 @@
+# The boot's data and a play's start (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "reiki.data.layered"
+point = "reiki.boot.data_layered"
+description = """
+At boot, once INIT2 and the 21 table scripts have written the game's tables (units, items, skills, the legions' \
+templates, plots, the routines, affairs, the map, the formations, the shop's goods, the labyrinths) and every mod's \
+startup script has run after them. Nothing has used the tables yet. A handler that edits a table changes it until the \
+tables are built again. The tables are not saved: a load builds them again and raises this again while it restores \
+(maid.session.restoring is true), so the handler makes its edit again. The save's own cells are back by then, so a \
+handler that writes one, a country's money for example, takes the save's value away. Right after this a load fits the \
+save's legions to the units' table: no more people than unit[...].people_max, and the most hit points anew. The data \
+files of reiki.tables write their boot tables here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "reiki.start.written"
+point = "reiki.start.written"
+description = """
+The values a new game starts with are written: the heroines and the leader (CHINIT), the bases (base), what the \
+countries are to each other (country_relation) and what each has (country_start). Raised at each boot, before the title, \
+and once more when a new game begins, before GAMESTART gives the countries what they start with. A load does not raise \
+it. The data files of reiki.tables write their tables of a new game here."""
+
+[[event]]
+name = "reiki.game.started"
+point = "reiki.game.started"
+description = """
+A play begins: every country has its money, its items, its units in reserve and its first legions, and the first scene \
+waits. What a mod gives the player at the start belongs here: an item or units through the base mod's helpers, a legion, \
+money. A load does not raise this."""
+
+[[event.field]]
+name = "start_kind"
+at = "start_kind"               # 1 a new play, 2 one with a cleared play's legions, 3, 4 and 0 the extra plays
+type = "int"
+
+[[event.field]]
+name = "extra"
+at = "extra_mode"               # 0 the story, 1 to 3 the extra plays
+type = "int"
+
+[[event.field]]
+name = "difficulty"
+at = "difficulty"               # 0 普通 to 3 保証外
+type = "int"

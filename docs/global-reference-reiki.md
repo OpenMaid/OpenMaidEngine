@@ -1,7 +1,7 @@
 <!-- DO NOT EDIT -- generated from vm-map/globals-reiki.toml by tools/globals_build.py --build -->
 # Global Variable Reference — reiki (generated)
 
-4859 globals (573 curated, 4286 auto shape-inferred). Source of truth: `vm-map/globals-reiki.toml`.
+4860 globals (574 curated, 4286 auto shape-inferred). Source of truth: `vm-map/globals-reiki.toml`.
 
 ## Tables
 
@@ -31,7 +31,6 @@ EBINIT's units keyed by id: single heroes and troops, whose people_max is more t
 | item_needed | unit_items_needed | `0x68e3d` | `int[500]` | `item` (0 names record 0) |
 | changes | unit_changes | `0x3f245` | `int[500][3]` | `unit` (0 names record 0) |
 | country_weights | unit_country_weights | `0x66921` | `int[500][18]` | |
-| player_may_have | unit_player_may_have | `0x6d049` | `int[500]` | |
 | picture | unit_pictures | `0x68c49` | `int[500]` | |
 | attack_animation | unit_attack_animations | `0x3fdfd` | `int[500]` | `animation` (0 names record 0) |
 | order | unit_order | `0x69031` | `int[500]` | |
@@ -206,7 +205,7 @@ AFINIT's affairs (weekly events) keyed by id. When one comes about is written in
 
 Built by: `boot`.
 
-The places of the map, by AMINIT and MPINIT2: 1 to 28 are the bases, 31 to 65 the points in the field. What a base begins a new play with is in map_start.
+The places of the map, by AMINIT and MPINIT2: 1 to 28 are the bases, 31 to 65 the points in the field. What a base begins a new play with is in base.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
@@ -271,7 +270,7 @@ ACINIT's lists of goods and gifts, 1 to 7, two hundred lines each.
 | items | gift_items | `0x7df6c` | `int[8][200]` | `item` (0 names record 0) |
 | units | gift_units | `0x7e5ac` | `int[8][200]` | `unit` (0 names record 0) |
 | money | gift_money | `0x7ebec` | `int[8][200]` | |
-| counts | gift_counts | `0x7f22c` | `int[8][200]` | |
+| price_cuts | gift_price_cuts | `0x7f22c` | `int[8][200]` | |
 | once | gift_once | `0x7f86c` | `int[8][200]` | |
 | countries | gift_countries | `0x7feac` | `int[8][200]` | `country` (0 names record 0) |
 
@@ -361,11 +360,13 @@ IFINIT's characters of the dictionary.
 | name | character_names | `GS 0x29b8` | `string[100]` |
 | pictures | character_pictures | `0x7d5a7` | `int[100][9]` |
 
-### map_start[70]
+### base[70]
 
 Built by: `new_game`.
 
-MPINIT: what a base is when a play begins. The play changes these cells, and a save keeps them.
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+The bases, 1 to 28, by their place on the map (map). MPINIT writes what each is when a play begins, at a boot and again for each new game; the play changes the same cells, and a save keeps them.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
@@ -374,23 +375,47 @@ MPINIT: what a base is when a play begins. The play changes these cells, and a s
 | population | map_populations | `0xe7e` | `int[70]` | |
 | evasion | map_evasions | `0xec4` | `int[70]` | |
 | defense | map_defenses | `0xf0a` | `int[70]` | |
-| recovery | map_recoveries | `0xf50` | `int[70]` | |
 | income_base | map_income_bases | `0xf96` | `int[70]` | |
 | control | map_controls | `0xfdc` | `int[70]` | |
 
 ### country[18]
 
-Built by: `new_game`.
+Built by: `boot`.
 
-CNINIT: what a country is when a play begins, 1 to 12 on the map and 13 to 17 others. The play changes relations and friendship, and a save keeps them.
+The countries, 1 to 12 on the map and 13 to 17 others, by CNINIT2, INIT2 and PLINIT. guards are the templates of a base's own guard, from weak to strong.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
 | name | country_names | `GS 0x1758` | `string[18]` | |
 | leader_name | country_leader_names | `GS 0x176a` | `string[18]` | |
-| relations | country_relations | `0x87ac` | `int[18][18]` | |
-| friendship | country_friendship | `0x8668` | `int[18][18]` | |
-| friendship_drift | country_friendship_drift | `0x88f0` | `int[18][18]` | |
+| capital | country_capital | `0x310f5` | `int[18]` | `map` (0 names record 0) |
+| guards | country_guards | `0x3ef79` | `int[18][12]` | `template` (0 names record 0) |
+| battle_picture | country_battle_pictures | `0x3f051` | `int[18]` | |
+
+### country_relation[18]
+
+Built by: `new_game`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+What each country is to each other one, both ways. CNINIT writes one half and INIT the other, at a boot and again for each new game; the play changes the same cells, and a save keeps them.
+
+| field | global | address | type |
+|---|---|---|---|
+| relations | country_relations | `0x87ac` | `int[18][18]` |
+| friendship | country_friendship | `0x8668` | `int[18][18]` |
+| friendship_drift | country_friendship_drift | `0x88f0` | `int[18][18]` |
+
+### country_start[18]
+
+Built by: `new_game`.
+
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
+CNINIT: what a country has when a play begins. GAMESTART puts it into the country's own cells (country_state, legion), by the difficulty.
+
+| field | global | address | type | refers to |
+|---|---|---|---|---|
 | money | start_money | `0x1bc6e` | `int[18]` | |
 | items | start_items | `0x1bc80` | `int[18][10]` | `item` (0 names record 0) |
 | legions | start_legions | `0x1bd34` | `int[18][10]` | `template` (0 names record 0) |
@@ -432,11 +457,22 @@ The legions there are. GAMESTART and ORGANIZE make them of templates, and a save
 | wait | legion_wait | `0x1b717` | `int[300]` | |
 | known | legion_known | `0x1b5eb` | `int[300]` | |
 
+### unit_state[500]
+
+Built by: `play`.
+
+What DECIDESUMMON says of each unit for the week, and whether the player met it in any play.
+
+| field | global | address | type |
+|---|---|---|---|
+| player_may_have | unit_player_may_have | `0x6d049` | `int[500]` |
+| seen | unit_seen | `0xfd46` | `int[500]` |
+
 ### country_state[18]
 
 Built by: `play`.
 
-What a save keeps of the countries, beside relations and friendship (country).
+What a save keeps of the countries, beside relations and friendship (country_relation).
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
@@ -746,6 +782,7 @@ BTANINIT2's battle animations keyed by id. The moving pictures they are made of 
 | `0x314f0` | item_ranks | high | investigation | Its rank, a line of item_rank_names. Set by ITINIT@0x14; read by MENU3@0xb1c, MILITARY@0x5a35, PLOT@0xc9f, PLOTSELECTSUB2@0xd14 and 1 more script. |
 | `0x31554` | item_kinds | high | investigation | Its kind, a line of item_kind_names. Set by ITINIT@0x19; read by MENU3@0xaba, MILITARY@0x5a0a, PLOTSELECTSUB2@0xce9, SHOP@0x2380. Values: 1 武具, 2 財宝, 3 宝珠, 4 紋章, 5 喚石. |
 | `0x315b8` | item_skills | high | investigation | 1 for each skill it gives its bearer. Set by ITINIT@0x46, CALCBTL@0x33f, RTN_C062@0x6c; read by BTL@0xcaf, CALCBTL@0x363, CALCDMG@0x391, CHECKPLOT@0x1d5 and 33 more scripts. |
+| `0x38e6c` | key_item_story_flags | high | investigation | ITINIT: the story flag of each important thing (story_flags), which a scene sets with key_item_had. Flag 968 is 1 once the player has them all. Set by ITINIT@0x106d; read by AFSC, COMMITAFFAIR and 11 story scripts (SC000 to SC500). |
 | `0x38e8c` | skill_forms | high | investigation | SPINIT: what an attack with it counts as. Set by SPINIT@0x767; read by BTL@0x1e3d, CALCDMG@0x16, MENU5@0xafb, PLOTSELECT@0x233c and 16 more scripts. Values: 0 no attack of its own, 1 物理, 2 魔法. |
 | `0x38fb8` | skill_moments | med | investigation | When it works: 1, 4, 7 for both sides, 2, 5, 8 only for the attacker, 3, 6, 9 only for the defender. From 4 on it needs a condition in CALCDMG, from 7 on it comes about by chance. Set by SPINIT@0x27b; read by CALCDMG@0xe87. |
 | `0x390e4` | skill_kinds | med | investigation | Its kind, as MENU5 lists them. Set by SPINIT@0x5; read by BTL@0x1db0, CALCBTL@0x727, CALCDMG@0x2cb, MENU5@0xaa7 and 23 more scripts. Values: 1 配属, 2 常時, 3 常時, the general alone, 4 発動, 5 発動, the general alone, 6 必殺, 7 回復. |
@@ -869,7 +906,7 @@ BTANINIT2's battle animations keyed by id. The moving pictures they are made of 
 | `0x7df6c` | gift_items | high | investigation | The item it gives, 0 for none. Set by ACINIT@0x5, SHOP@0x8ec; read by COMMITAFFAIR@0x2ee9, SHOP@0x8d3. |
 | `0x7e5ac` | gift_units | high | investigation | The unit it gives. Set by ACINIT@0x19, SHOP@0x9a4; read by COMMITAFFAIR@0x2fc8, SHOP@0x98b. |
 | `0x7ebec` | gift_money | high | investigation | The money it gives. Set by ACINIT@0x591; read by COMMITAFFAIR@0x301c. |
-| `0x7f22c` | gift_counts | high | investigation | How many; 0 counts as one. Set by ACINIT@0x1e; read by SHOP@0x8bc. |
+| `0x7f22c` | gift_price_cuts | high | investigation | In the shop's lists, 1 and 3: how many percent come off the price. Set by ACINIT@0x1e; read by SHOP@0x8bc. |
 | `0x7f86c` | gift_once | high | investigation | 1 for an entry that is not drawn again while it is among the first three of gifts_drawn. Set by ACINIT@0xb9f; read by LIST@0x1d2. |
 | `0x7feac` | gift_countries | high | investigation | The country the entry is kept for, 0 for any. Set by ACINIT@0x23, LIST@0x221; read by LIST@0x20f. |
 | `0x80501` | start_option_prices | high | investigation | EXINIT's options of a new play: what each costs in battle points. Set by EXINIT@0x5; read by GAMESTART@0x3ba. |

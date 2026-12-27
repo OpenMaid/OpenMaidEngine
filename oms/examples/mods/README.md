@@ -395,6 +395,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   its first page, the second with a speaker's name and the item's new one. It targets `native`.
   `NaturalBootIntegrationTests.MeishokuNoReikiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
   `tools/drive/scenarios/reiki-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.reiki-event-log` logs the events `reiki-base` raises, with their fields, gives the player three of item 1 and fifty of
+  unit 11 at `reiki.game.started` through the base mod's `give_item` and `give_unit`, and keeps the list for the driver's `lua`
+  step. `example.reiki-new-unit` is 冥色の隷姫's data file example (M3): unit 124 with its record, a template of legions with it and
+  a line of the shop's list, and from Lua what the file cannot say: that the player can raise it, a legion of it at the start
+  (`raise_legion`), and its place among the goods. `example.reiki-new-start` changes what a play starts with by a data file alone:
+  money, items, troops, a base and the relation to a country. `example.reiki-test-start` turns the title's Quit into a start on
+  the map (`docs/modding/games/reiki.md`, "A test start"). It targets `native`:
+  `tools/drive/scenarios/reiki-test-start.steps` plays it on both targets, native AGE on the exported `TITLE.BIN` and
+  `GAMESTART.BIN`. `tools/drive/scenarios/port/reiki-base-events.steps` runs the four through a legion raised, a battle that takes
+  a country's last base, the shop, a save on the map and its load, and the end of the week.
 
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines

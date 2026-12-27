@@ -1,0 +1,104 @@
+# A week on the map: its frames, the countries' turns, the legions they raise, and its end (Lua scripting spec §9.2).
+# Hand-written: each event names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "reiki.frame.passed"
+point = "reiki.frame.passed"
+description = """
+One of the hundred frames of a week has passed on the map: the legions have moved, the battles of the frame are fought, \
+and the countries whose turn came have acted. It comes a hundred times a week, so a handler asks for the frame or for \
+what it looks for first."""
+
+[[event.field]]
+name = "week"
+at = "week"                     # from 0; the pages show one more
+type = "int"
+
+[[event.field]]
+name = "frame"
+at = "frame"                    # 1 to 100
+type = "int"
+
+[[event]]
+name = "reiki.country.acts"
+point = "reiki.country.acts"
+description = """
+A country that the player does not lead has its turn, and goes through its routine next (country_routine, row (country \
+- 1) x 4 + the difficulty). What a handler changes of the row, of the country's money or of its relations counts for this \
+turn already. A row whose first action is 1 ends the country's week at once."""
+
+[[event.field]]
+name = "country"
+at = "acting_country"           # 2 to 12
+type = "int"
+
+[[event]]
+name = "reiki.legion.organized"
+point = "reiki.legion.organized"
+description = """
+A legion is made of its template, or an old one is filled up: legion[...] holds its units, people, morale, items and \
+routines. The first legions of a play, the guards of the labyrinths (country 0) and a base's own guard (legion 291) come \
+here too, and so does a legion the base mod's raise_legion makes. A handler that raises a legion itself asks first which \
+one this is, since its own comes here as well."""
+
+[[event.field]]
+name = "legion"
+at = "legion_arg"
+type = "int"
+
+[[event.field]]
+name = "country"
+at = "acting_country"
+type = "int"
+
+[[event.field]]
+name = "template"
+at = "legion_templates[legion_arg]"
+type = "int"
+
+[[event]]
+name = "reiki.units.decided"
+point = "reiki.units.decided"
+description = """
+The game has worked out which units the player can get: unit_player_may_have is 1 or 2 for each of them, 0 for the others \
+and below 0 for a single hero that only an affair gives. A unit that a mod adds is 0, so its handler sets the cell here, \
+and the troop page can raise the unit. It comes each time the troop page or the shop opens, when a unit is changed, twice \
+at the end of a week, and for each unit given to the player."""
+
+[[event]]
+name = "reiki.week.affairs_decided"
+point = "reiki.week.affairs_decided"
+description = """
+The week is over, and its affairs are chosen and have not come about: affairs_now is 1 for each, or 2 for one whose page \
+the player has to open. A handler that sets one lets that affair come about, and one that clears it keeps it away. The \
+relations have moved already."""
+
+[[event.field]]
+name = "week"
+at = "week"
+type = "int"
+
+[[event]]
+name = "reiki.week.settled"
+point = "reiki.week.settled"
+description = """
+The week's accounts are made: the affairs have come about, each base has its new people, and each country its income and \
+its magic. The autosave and the pages that review the week come next, so what a handler gives here is in both. The load \
+of an autosave goes on after this and does not raise it again."""
+
+[[event.field]]
+name = "week"
+at = "week"
+type = "int"
+
+[[event]]
+name = "reiki.week.began"
+point = "reiki.week.began"
+description = """
+A new week begins: week has gone up by one, and frame is 0. The scenes that open the week wait. The first week of a play \
+does not come here (reiki.game.started)."""
+
+[[event.field]]
+name = "week"
+at = "week"
+type = "int"

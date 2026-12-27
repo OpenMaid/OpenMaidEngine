@@ -12,10 +12,10 @@
       ],
       "globals": {
         "gift_countries": [0, 80, 0],
-        "gift_counts": [0, 164, 0],
         "gift_items": [0, 627, 0],
         "gift_money": [0, 39, 0],
         "gift_once": [0, 9, 0],
+        "gift_price_cuts": [0, 164, 0],
         "gift_units": [0, 34, 0],
         "gift_weight_sums": [0, 700, 0]
       }
@@ -376,6 +376,7 @@
         "item_had": [0, 1, 0],
         "item_seen": [1, 1, 0],
         "key_item_had": [2, 2, 0],
+        "key_item_story_flags": [24, 0, 0],
         "last_portrait_picture": [0, 491, 0],
         "last_scene_script": [0, 4, 0],
         "map_kept_drawn": [175, 5, 0],
@@ -438,7 +439,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 7308]
       },
-      "unnamed": [262, 26, 0],
+      "unnamed": [238, 26, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 1416,
@@ -2249,6 +2250,7 @@
         "item_had": [0, 3, 3],
         "item_seen": [3, 3, 6],
         "key_item_had": [17, 17, 0],
+        "key_item_story_flags": [204, 0, 0],
         "labyrinth_states": [12, 12, 0],
         "leader_values": [9, 0, 132],
         "player_country": [130, 0, 0],
@@ -2256,7 +2258,7 @@
         "unit_by_percent": [0, 11, 0],
         "week_income_percent": [2, 2, 0]
       },
-      "unnamed": [391, 187, 0]
+      "unnamed": [187, 187, 0]
     },
     "CONFIG.BIN": {
       "id": 1480,
@@ -2374,6 +2376,9 @@
         "unit_had": [140, 315, 0],
         "unit_player_may_have": [0, 315, 1],
         "unit_seen": [315, 315, 0]
+      },
+      "patch_points": {
+        "reiki.units.decided": "0x46ef"
       }
     },
     "DRAWMAP.BIN": {
@@ -4931,7 +4936,10 @@
         "unit_people": [0, 0, 3],
         "wind_names": [0, 11, 0]
       },
-      "unnamed": [0, 4, 0]
+      "unnamed": [0, 4, 0],
+      "patch_points": {
+        "reiki.boot.data_layered": "0x1c5"
+      }
     },
     "ITINIT.BIN": {
       "id": 1446,
@@ -4953,9 +4961,10 @@
         "item_skills": [0, 110, 0],
         "item_speeds": [0, 15, 0],
         "item_texts": [0, 180, 0],
-        "key_item_names": [0, 30, 0]
+        "key_item_names": [0, 30, 0],
+        "key_item_story_flags": [0, 30, 0]
       },
-      "unnamed": [0, 140, 0]
+      "unnamed": [0, 110, 0]
     },
     "LABYRINTH.BIN": {
       "id": 12634,
@@ -10121,6 +10130,7 @@
         "country_relations": [12, 0, 0],
         "effects_skipped": [425, 0, 0],
         "key_item_had": [2, 2, 0],
+        "key_item_story_flags": [24, 0, 0],
         "last_portrait_picture": [0, 112, 0],
         "last_scene_script": [0, 3, 0],
         "map_kept_drawn": [2, 0, 0],
@@ -10186,7 +10196,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 2044]
       },
-      "unnamed": [46, 184, 0],
+      "unnamed": [22, 184, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 380,
@@ -10548,6 +10558,7 @@
         "country_relations": [5, 0, 0],
         "effects_skipped": [148, 0, 0],
         "key_item_had": [1, 1, 0],
+        "key_item_story_flags": [12, 0, 0],
         "last_portrait_picture": [0, 56, 0],
         "last_scene_script": [0, 1, 0],
         "map_kept_drawn": [2, 0, 0],
@@ -10613,7 +10624,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 728]
       },
-      "unnamed": [23, 46, 0],
+      "unnamed": [11, 46, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 134,
@@ -10759,6 +10770,7 @@
         "effects_skipped": [366, 0, 0],
         "heroine_vitality": [18, 18, 0],
         "key_item_had": [1, 1, 0],
+        "key_item_story_flags": [12, 0, 0],
         "last_portrait_picture": [0, 146, 0],
         "last_scene_script": [0, 2, 0],
         "leader_values": [0, 0, 18],
@@ -10824,7 +10836,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 1834]
       },
-      "unnamed": [23, 31, 0],
+      "unnamed": [11, 31, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 360,
@@ -10967,6 +10979,7 @@
         "confirm_questions_shown": [1, 0, 0],
         "effects_skipped": [154, 0, 0],
         "key_item_had": [2, 2, 0],
+        "key_item_story_flags": [24, 0, 0],
         "last_portrait_picture": [0, 57, 0],
         "last_scene_script": [0, 3, 0],
         "map_kept_drawn": [2, 0, 0],
@@ -11032,7 +11045,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 826]
       },
-      "unnamed": [46, 28, 0],
+      "unnamed": [22, 28, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 153,
@@ -11180,6 +11193,7 @@
         "country_relations": [4, 4, 0],
         "effects_skipped": [208, 0, 0],
         "key_item_had": [1, 1, 0],
+        "key_item_story_flags": [12, 0, 0],
         "last_portrait_picture": [0, 86, 0],
         "last_scene_script": [0, 1, 0],
         "legion_arg": [0, 1, 0],
@@ -11252,7 +11266,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 980]
       },
-      "unnamed": [23, 19, 0],
+      "unnamed": [11, 19, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 209,
@@ -11396,6 +11410,7 @@
         "country_relations": [14, 0, 0],
         "effects_skipped": [173, 0, 0],
         "key_item_had": [2, 2, 0],
+        "key_item_story_flags": [24, 0, 0],
         "last_portrait_picture": [0, 79, 0],
         "last_scene_script": [0, 2, 0],
         "map_kept_drawn": [2, 0, 0],
@@ -11462,7 +11477,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 889]
       },
-      "unnamed": [46, 28, 0],
+      "unnamed": [22, 28, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 174,
@@ -11818,6 +11833,7 @@
         "confirm_questions_shown": [1, 0, 0],
         "effects_skipped": [521, 0, 0],
         "key_item_had": [3, 3, 0],
+        "key_item_story_flags": [36, 0, 0],
         "last_portrait_picture": [0, 211, 0],
         "last_scene_script": [0, 7, 0],
         "map_kept_drawn": [2, 0, 0],
@@ -11883,7 +11899,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 2695]
       },
-      "unnamed": [69, 43, 0],
+      "unnamed": [33, 43, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 520,
@@ -11922,6 +11938,7 @@
         "confirm_questions_shown": [1, 0, 0],
         "effects_skipped": [1094, 0, 0],
         "key_item_had": [1, 1, 0],
+        "key_item_story_flags": [12, 0, 0],
         "last_portrait_picture": [0, 574, 0],
         "map_kept_drawn": [2, 0, 0],
         "map_stays_drawn": [0, 1, 0],
@@ -11987,7 +12004,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 5327]
       },
-      "unnamed": [23, 55, 0],
+      "unnamed": [11, 55, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 1088,
@@ -12032,6 +12049,7 @@
         "effects_skipped": [193, 0, 0],
         "heroine_vitality": [1, 0, 0],
         "key_item_had": [4, 4, 0],
+        "key_item_story_flags": [48, 0, 0],
         "last_portrait_picture": [0, 44, 0],
         "last_scene_script": [0, 6, 0],
         "leader_values": [2, 0, 0],
@@ -12104,7 +12122,7 @@
         "window_frame_shown": [27, 0, 0],
         "window_text_counts": [36, 0, 896]
       },
-      "unnamed": [92, 61, 0],
+      "unnamed": [44, 61, 0],
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 194,
@@ -13198,9 +13216,9 @@
         "country_units": [0, 0, 11],
         "effects_skipped": [4, 0, 0],
         "extra_mode": [2, 0, 0],
-        "gift_counts": [0, 0, 1],
         "gift_items": [0, 0, 2],
         "gift_list": [6, 0, 0],
+        "gift_price_cuts": [0, 0, 1],
         "gift_units": [0, 0, 2],
         "gifts_drawn": [0, 0, 6],
         "item_attacks": [0, 0, 4],
@@ -29505,9 +29523,6 @@
         "window_text_counts": [0, 0, 7]
       },
       "unnamed": [2, 3, 0],
-      "patch_points": {
-        "reiki.boot.data_layered": "0x22f"
-      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }

@@ -526,20 +526,20 @@ public static class ModLinkCache
     /// <summary>The start of the note a launch logs when an entry is there but cannot be used, and is linked again.</summary>
     public const string UnreadNote = "link cache entry";
 
-    /// <summary><paramref name="linkBase"/>, its <see cref="ModLinkBase.ReadScript"/> noting in <paramref name="read"/> each
-    /// script it reads, by catalog name, with its fingerprint or <c>missing</c>: what <see cref="Write"/> records.</summary>
+    /// <summary><paramref name="linkBase"/>, noting in <paramref name="read"/> each script it reads, an append catalog's
+    /// included, by catalog name, with its fingerprint or <c>missing</c>: what <see cref="Write"/> records.</summary>
     public static ModLinkBase Recording(ModLinkBase linkBase, Dictionary<string, string> read)
-        => linkBase with
+    {
+        Func<string, byte[]?> Noted(Func<string, byte[]?> reader) => name =>
         {
-            ReadScript = name =>
-            {
-                byte[]? bytes = linkBase.ReadScript(name);
-                string script = name.ToUpperInvariant();
-                lock (read)
-                    if (!read.ContainsKey(script)) read[script] = bytes == null ? "missing" : OmsPatchPlan.FingerprintOf(bytes);
-                return bytes;
-            },
+            byte[]? bytes = reader(name);
+            string script = name.ToUpperInvariant();
+            lock (read)
+                if (!read.ContainsKey(script)) read[script] = bytes == null ? "missing" : OmsPatchPlan.FingerprintOf(bytes);
+            return bytes;
         };
+        return linkBase with { ReadScript = Noted(linkBase.ReadScript), ReadAppendScript = Noted(linkBase.ReadAppendScript) };
+    }
 
     /// <summary>The cached layer of <paramref name="key"/>, or null when there is none or it is incomplete.</summary>
     public static MountedModLayer? TryOpen(string cacheRoot, string key) => TryOpen(cacheRoot, key, null, out _);

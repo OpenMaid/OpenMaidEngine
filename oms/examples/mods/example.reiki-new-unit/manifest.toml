@@ -1,0 +1,33 @@
+omp = 4
+id = "example.reiki-new-unit"
+name = "A new unit (冥色の隷姫)"
+version = "1.0.0"
+description = "Adds a unit, 重装ゴブリン隊 (unit 124), by a data file, with a legion's template and a line of the shop's goods that name it. By Lua handlers the troop page can raise it, the player starts with a legion of that template, and the shop sells it."
+
+[game]
+profile = "reiki"
+target = "extended"
+
+[lua]
+api = 1
+writes = ["unit_player_may_have", "gifts_drawn"]
+
+[[requires]]
+id = "reiki-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "reiki.tables"
+file = "unit.toml"
+
+[[hooks]]
+event = "reiki.units.decided"
+handler = "unit.lua:on_units"
+
+[[hooks]]
+event = "reiki.game.started"
+handler = "unit.lua:on_started"
+
+[[hooks]]
+event = "reiki.shop.stocked"
+handler = "unit.lua:on_shop"

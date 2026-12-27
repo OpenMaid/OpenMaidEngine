@@ -29,7 +29,7 @@ public static class ModStack
         // not read) is linked again, with a note saying why (plan §12.6).
         string? unusable = null;
         if (skipFailedMods && ModLinkCache.TryOpen(cacheRoot, SkipFailedKey(linkBase, mods, userOrder, kept),
-                                                   linkBase.ReadScript, out unusable) is { } skipped)
+                                                   linkBase.ReadInstalledScript, out unusable) is { } skipped)
         {
             var report = new ModLinkReport { Order = skipped.Manifest.Order.Select(entry => entry.Id).ToList() };
             report.Add(ModReportClass.Note, [], null,
@@ -44,7 +44,7 @@ public static class ModStack
         if (!probe.Stops)
         {
             string stackKey = ModLinkCache.ComputeKey(linkBase, order, numbers.KeyText);
-            if (ModLinkCache.TryOpen(cacheRoot, stackKey, linkBase.ReadScript, out string? stackUnusable) is { } cached)
+            if (ModLinkCache.TryOpen(cacheRoot, stackKey, linkBase.ReadInstalledScript, out string? stackUnusable) is { } cached)
             {
                 numbers.Store.Save(modsDirectory);
                 var report = new ModLinkReport { Order = order.Select(mod => mod.Id).ToList() };

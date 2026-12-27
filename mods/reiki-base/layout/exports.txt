@@ -213,12 +213,12 @@ formation_rows
 formation_texts
 frame
 gift_countries
-gift_counts
 gift_drawn
 gift_items
 gift_list
 gift_money
 gift_once
+gift_price_cuts
 gift_units
 gift_weight_sums
 gifts_drawn
@@ -241,6 +241,7 @@ item_speeds
 item_texts
 key_item_had
 key_item_names
+key_item_story_flags
 labyrinth_depths
 labyrinth_floors
 labyrinth_guards
@@ -580,13 +581,16 @@ window_frame_shown
 window_text_counts
 table affair
 table animation
+table base
 table battle_routine
 table break_event
 table break_look
 table character
 table country
 table country_organization
+table country_relation
 table country_routine
+table country_start
 table country_state
 table formation
 table gift
@@ -594,7 +598,6 @@ table item
 table labyrinth
 table legion
 table map
-table map_start
 table march_routine
 table plot
 table road
@@ -602,6 +605,7 @@ table skill
 table start_option
 table template
 table unit
+table unit_state
 field affair.group
 field affair.must_open
 field affair.stay_chance
@@ -613,6 +617,13 @@ field animation.hit_sound
 field animation.part_starts
 field animation.parts
 field animation.steps
+field base.control
+field base.defense
+field base.evasion
+field base.income_base
+field base.level
+field base.owner
+field base.population
 field battle_routine.actions
 field battle_routine.chances
 field battle_routine.conditions
@@ -654,19 +665,17 @@ field break_look.picture
 field break_look.special
 field character.name
 field character.pictures
-field country.friendship
-field country.friendship_drift
-field country.items
+field country.battle_picture
+field country.capital
+field country.guards
 field country.leader_name
-field country.legions
-field country.money
 field country.name
-field country.relations
-field country.unit_counts
-field country.units
 field country_organization.battle_routines
 field country_organization.march_routines
 field country_organization.templates
+field country_relation.friendship
+field country_relation.friendship_drift
+field country_relation.relations
 field country_routine.actions
 field country_routine.chances
 field country_routine.conditions
@@ -675,6 +684,11 @@ field country_routine.values_b
 field country_routine.values_c
 field country_routine.values_d
 field country_routine.values_e
+field country_start.items
+field country_start.legions
+field country_start.money
+field country_start.unit_counts
+field country_start.units
 field country_state.control
 field country_state.control_bonus
 field country_state.frames_left
@@ -701,10 +715,10 @@ field formation.reach
 field formation.rows
 field formation.texts
 field gift.countries
-field gift.counts
 field gift.items
 field gift.money
 field gift.once
+field gift.price_cuts
 field gift.units
 field gift.weight_sums
 field item.attack
@@ -763,14 +777,6 @@ field map.roads
 field map.type
 field map.x
 field map.y
-field map_start.control
-field map_start.defense
-field map_start.evasion
-field map_start.income_base
-field map_start.level
-field map_start.owner
-field map_start.population
-field map_start.recovery
 field march_routine.actions
 field march_routine.chances
 field march_routine.conditions
@@ -844,13 +850,14 @@ field unit.name
 field unit.order
 field unit.people_max
 field unit.picture
-field unit.player_may_have
 field unit.present
 field unit.price
 field unit.race
 field unit.skills
 field unit.speed
 field unit.texts
+field unit_state.player_may_have
+field unit_state.seen
 module reiki.adv.ask
 module reiki.adv.background
 module reiki.adv.black_screen

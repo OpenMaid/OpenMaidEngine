@@ -1,0 +1,14 @@
+oms 1
+// 冥色の隷姫's title ends with Quit (TITLE@0x518). Here Quit opens the page of settings instead, as Start does, and says so in
+// system_mode: 2 is the map's, and 0 stands in it at the title. BACK on that page clears every cell with the return to the
+// title, so Start is as ever after it.
+patch "TITLE.BIN" fingerprint "sha256:d526a3d3216296617cacb3493afe7b7fc16d3182902fc0b692cc0281409fb838"
+use reiki.globals
+use reiki.scripts
+
+replace site 0x518 through 0x51b {      // a second's pause and the exit request
+    create_picture_surface(0x3, 0x320, 0x258, 0x0)
+    system_mode = 0x2
+    run GAMESTART
+    L[0x21] = 0x1                       // the title is over
+}

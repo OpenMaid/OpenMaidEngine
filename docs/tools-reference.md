@@ -1727,6 +1727,8 @@ and `bg2-new-scene.steps` plays `example.bg2-new-scene`: a scene from the mod's 
 `reiki-new-scene.steps` 冥色の隷姫's, in SC480.
 Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all eight, and their shots are the same
 but for the mark that turns at the window's lower right (2026-12-26 and 27).
+`reiki-test-start.steps` plays `example.reiki-test-start` the same way: the page of settings, 冥色の隷姫's first map and its 軍事
+page, the first two the same to the pixel on both targets and the third but for two arrows that pulse (2026-12-27).
 `maidinbunny-prologue-line.steps` does the same for めいどいんばに～'s prologue, S_001, with
 `oms/examples/mods/example.maidinbunny-prologue-line`, and both pages are the same on both targets in every pixel.
 `maidinbunny-signpost.steps` loads a save made in the first room, walks up to the post of `example.maidinbunny-signpost` and reads
@@ -1965,7 +1967,10 @@ fight won, a week passed, a purchase and a fusion; `pg2-map-units.steps` checks 
 Lua mod gives its enemies (both 2026-12-27). `kuutei-base-events.steps` does it for 空帝戦騎's three and every event of
 `kuutei-base`: a new game, a test start on the first map, a save there and its load, the shop, a second round, a battle won with
 the example's new card and the world map (about four and a half minutes); `kuutei-map-ships.steps` checks a data file's part for
-that map and what a Lua mod gives its ships (both 2026-12-27). `maidinbunny-base-events.steps` checks every event of
+that map and what a Lua mod gives its ships (both 2026-12-27). `reiki-base-events.steps` does it for 冥色の隷姫's four and every
+event of `reiki-base`: a test start on the map, more of the example's new unit raised, a battle that takes a country's last
+base, the shop, a save and its load, and the end of the week (about two and a half minutes, 2026-12-27).
+`maidinbunny-base-events.steps` checks every event of
 `maidinbunny-base` the same way, from a new game (its opening at eight times the speed, about two minutes) to the load of the
 save it makes in the first room (2026-12-26). `fuukan-base-events-play.steps`,
 `labyrinth-base-events-play.steps` and `tenmei-base-events-play.steps` run after their game's core loop scenario

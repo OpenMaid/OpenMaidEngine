@@ -1,0 +1,37 @@
+# A new unit on a free id. 124 to 129 have no record, and the sheet of small pictures has an empty frame for each. The pages
+# that list units show the ids below 290 only.
+[unit.124]
+name = "重装ゴブリン隊"
+texts.0 = "鉄の鎧で身を固めたゴブリンの部隊。足は遅いが守"     # the lines a page shows, 23 full-width characters each
+texts.1 = "りが固く、軍団の前に立って敵の攻撃を受け止める。"
+order = 25                              # its place in the lists: ゴブリン部隊's
+race = 2                                # 鬼族: it stands in one legion with its own kind
+people_max = 400
+speed = 7
+hit = 55
+attack = 10
+defense = 14
+durability = 8                          # the hit points of one of its people
+price = 12
+battle_name = "剣攻撃"
+attack_animation = 19                   # ゴブリン部隊's
+picture = 0x5e8
+skills.44 = 1                           # 嵐の祝福属性: a better attack in the weeks of that wind
+skills.49 = 1                           # 山岳の守護者: a better defence on a mountain
+country_weights.1 = 1                   # the player's country can have it
+present = 1
+
+# A legion's template on a free id (the game's end at 401, and Ver 2.0's at 425): a ゴブリン指揮官 leads two of the new units.
+[template.450]
+units.0 = 17
+units.1 = 124
+units.2 = 124
+general = 0
+march_routine = 1
+battle_routine = 42
+strength = 100
+
+# A line of the shop's first list that LIST never draws, since its weight is 0. unit.lua puts it among the goods.
+[gift.1]
+units.199 = 124
+price_cuts.199 = 20                     # a fifth off

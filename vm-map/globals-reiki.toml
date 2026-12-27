@@ -3511,6 +3511,15 @@ usage = "ITINIT: the names of the important things (key_item_had). Set by ITINIT
 source = "investigation"
 confidence = "high"
 
+[[global]]
+address = "0x38e6c"
+name = "key_item_story_flags"
+category = "data-table"
+type = "int[31]"
+usage = "ITINIT: the story flag of each important thing (story_flags), which a scene sets with key_item_had. Flag 968 is 1 once the player has them all. Set by ITINIT@0x106d; read by AFSC, COMMITAFFAIR and 11 story scripts (SC000 to SC500)."
+source = "investigation"
+confidence = "high"
+
 # ---- The skills (docs/reiki-data-tables.md, "The skills") ----
 
 [[global]]
@@ -4011,10 +4020,10 @@ confidence = "high"
 
 [[global]]
 address = "0x7f22c"
-name = "gift_counts"
+name = "gift_price_cuts"
 category = "data-table"
 type = "int[8][200]"
-usage = "How many; 0 counts as one. Set by ACINIT@0x1e; read by SHOP@0x8bc."
+usage = "In the shop's lists, 1 and 3: how many percent come off the price. Set by ACINIT@0x1e; read by SHOP@0x8bc."
 source = "investigation"
 confidence = "high"
 
@@ -5260,7 +5269,6 @@ skills = "unit_skills"
 item_needed = "unit_items_needed"
 changes = "unit_changes"
 country_weights = "unit_country_weights"
-player_may_have = "unit_player_may_have"
 picture = "unit_pictures"
 attack_animation = "unit_attack_animations"
 order = "unit_order"
@@ -5448,7 +5456,7 @@ weight = "affair_weights"
 name = "map"
 records = 70
 built_by = "boot"
-usage = "The places of the map, by AMINIT and MPINIT2: 1 to 28 are the bases, 31 to 65 the points in the field. What a base begins a new play with is in map_start."
+usage = "The places of the map, by AMINIT and MPINIT2: 1 to 28 are the bases, 31 to 65 the points in the field. What a base begins a new play with is in base."
 
 [table.fields]
 name = "map_names"
@@ -5513,7 +5521,7 @@ weight_sums = "gift_weight_sums"
 items = "gift_items"
 units = "gift_units"
 money = "gift_money"
-counts = "gift_counts"
+price_cuts = "gift_price_cuts"
 once = "gift_once"
 countries = "gift_countries"
 
@@ -5608,10 +5616,11 @@ name = "character_names"
 pictures = "character_pictures"
 
 [[table]]
-name = "map_start"
+name = "base"
 records = 70
 built_by = "new_game"
-usage = "MPINIT: what a base is when a play begins. The play changes these cells, and a save keeps them."
+saved = "as_built"
+usage = "The bases, 1 to 28, by their place on the map (map). MPINIT writes what each is when a play begins, at a boot and again for each new game; the play changes the same cells, and a save keeps them."
 
 [table.fields]
 owner = "map_owners"
@@ -5619,7 +5628,6 @@ level = "map_levels"
 population = "map_populations"
 evasion = "map_evasions"
 defense = "map_defenses"
-recovery = "map_recoveries"
 income_base = "map_income_bases"
 control = "map_controls"
 
@@ -5629,15 +5637,40 @@ owner = { table = "country", zero = true }
 [[table]]
 name = "country"
 records = 18
-built_by = "new_game"
-usage = "CNINIT: what a country is when a play begins, 1 to 12 on the map and 13 to 17 others. The play changes relations and friendship, and a save keeps them."
+built_by = "boot"
+usage = "The countries, 1 to 12 on the map and 13 to 17 others, by CNINIT2, INIT2 and PLINIT. guards are the templates of a base's own guard, from weak to strong."
 
 [table.fields]
 name = "country_names"
 leader_name = "country_leader_names"
+capital = "country_capital"
+guards = "country_guards"
+battle_picture = "country_battle_pictures"
+
+[table.refs]
+capital = { table = "map", zero = true }
+guards = { table = "template", zero = true }
+
+[[table]]
+name = "country_relation"
+records = 18
+built_by = "new_game"
+saved = "as_built"
+usage = "What each country is to each other one, both ways. CNINIT writes one half and INIT the other, at a boot and again for each new game; the play changes the same cells, and a save keeps them."
+
+[table.fields]
 relations = "country_relations"
 friendship = "country_friendship"
 friendship_drift = "country_friendship_drift"
+
+[[table]]
+name = "country_start"
+records = 18
+built_by = "new_game"
+saved = "as_built"
+usage = "CNINIT: what a country has when a play begins. GAMESTART puts it into the country's own cells (country_state, legion), by the difficulty."
+
+[table.fields]
 money = "start_money"
 items = "start_items"
 legions = "start_legions"
@@ -5693,10 +5726,20 @@ march_routine = { table = "march_routine", zero = true }
 battle_routine = { table = "battle_routine", zero = true }
 
 [[table]]
+name = "unit_state"
+records = 500
+built_by = "play"
+usage = "What DECIDESUMMON says of each unit for the week, and whether the player met it in any play."
+
+[table.fields]
+player_may_have = "unit_player_may_have"
+seen = "unit_seen"
+
+[[table]]
 name = "country_state"
 records = 18
 built_by = "play"
-usage = "What a save keeps of the countries, beside relations and friendship (country)."
+usage = "What a save keeps of the countries, beside relations and friendship (country_relation)."
 
 [table.fields]
 frames_left = "country_frames_left"

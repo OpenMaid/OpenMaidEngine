@@ -3,8 +3,8 @@
 冥色の隷姫-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#meishoku-no-reiki).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1), and a fragment can change its
-data tables. Its base mod, `reiki-base`, carries the script toolchain. The generated page says which level it is at.
+Script mods, new scripts and scenes, text packages, data files and Lua mods work for this game (modding level M3). Its base
+mod, `reiki-base`, carries the script toolchain, nineteen game events, three helpers and the data kind `reiki.tables`.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the
 opening, fourteen weeks on the map with battles, plots and building, the shop, the menu and the save page. The story has not
@@ -35,8 +35,9 @@ scripts, all in the archives and all of revision `SYS3324`.
 catalog with 30 more. The engine runs such an install too, and every script of it rebuilds from Open Maid Script. A fragment
 names one revision by its fingerprint, so one written for the first version's `SC480` does not fit Ver 2.0's, whose
 fingerprint begins `bdf5fc71`, and the link stops and says so. A mod with fragments is for one of the two; for both, make a
-package for each. The named [patch points](#patch-points) have their place in both, so the fragments can be the same but for
-the fingerprint.
+package for each. The named [patch points](#patch-points-and-events) have their place in both, so the fragments can be the same but for
+the fingerprint. A mod of data files and Lua alone fits both. Ver 2.0 has more units and templates, so take a new id that is
+free in both: [a new unit](#a-new-unit) names them.
 
 ## First mod values
 
@@ -141,17 +142,17 @@ at the same place in every one. Yours do not, and the next right click would run
 ## Startup scripts
 
 The first name in `[scripts].names` is a startup script ([new scripts](../new-scenes.md), "Data edits at boot"). This game
-runs none by itself. When a mod of your stack has one, the link adds the call to `SYSTEM3.BIN`, at the patch point
-`reiki.boot.data_layered`, and the report says so. An export has the changed `SYSTEM3.BIN` too.
+runs none by itself. When a mod of your stack has one, the link adds the call to `INIT2.BIN`, at the patch point
+`reiki.boot.data_layered`, and the report says so. An export has the changed `INIT2.BIN` too.
 
-- **When it runs:** at every start of the game and at every load, after `INIT2` and the 21 table scripts it runs, and before
+- **When it runs:** at every start of the game and at every load, after the 21 table scripts `INIT2` runs, and before
   anything a mod inserts at the same point.
 - **What it can change:** the tables, such as `item[1].name`. The values a new game starts with come later: `CHINIT`, `MPINIT` and
   `CNINIT` write them before the title. Change those at `reiki.start.written`.
 - **Write no saved cell there.** At a load the save's values are back before the startup scripts run, so one that writes a
   country's money sets it again at each load. [The data tables](../../reiki-data-tables.md), "Where the data is", say what a
   save holds.
-- **What stands in its way:** a mod that replaces `SYSTEM3.BIN` whole, or the instruction at that point. The link stops and
+- **What stands in its way:** a mod that replaces `INIT2.BIN` whole, or the instruction at that point. The link stops and
   names that mod, since your startup script would not run. Insert before or after the instruction instead.
 
 ## Text and language packages
@@ -165,17 +166,145 @@ English, and a long line breaks between words, which the original's window canno
 
 ## Data edits
 
-A fragment can read and write the game's tables (`use reiki.globals`, `item[1].price = 50`). Data files
-([data files](../data-files.md)) are not there yet for this game. The tables and their fields are in
-[the global reference](../../global-reference-reiki.md), and what they hold is in
-[冥色の隷姫's data tables](../../reiki-data-tables.md).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `reiki-base` accepts
+the kind `reiki.tables`. This one changes a unit, and what the player's country starts with; the comments give the game's own
+values:
 
-## Patch points
+```toml
+# data/start.toml; the manifest names it with [[data]] kind = "reiki.tables", file = "start.toml"
+[unit.11]                               # ゴブリン部隊
+attack = 6                              # 4
 
-[The point reference](../../patch-point-reference-reiki.md) names 18 places for a fragment, in both versions' scripts, and says
-what holds at each: the tables written, a new game's values, a play begun; a frame passed, the affairs of a week decided, its
-accounts made, a new week; a country's turn, a legion made, a plot begun and done; a battle begun, its skills chosen, an attack
-reckoned, a battle over; a base taken, a country fallen, and the shop's goods drawn.
+[country_start.1]                       # ザルフ＝グレイス, the player's
+money = 30000                           # 18000
+```
+
+A fragment can read and write the same tables (`use reiki.globals`, `unit[11].attack = 6`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-reiki.md), "Tables", and what they
+hold is in [冥色の隷姫's data tables](../../reiki-data-tables.md).
+
+| In the file | Records | Written at |
+|---|---|---|
+| `unit`, `item`, `skill`, `template` | the units, what they carry, the skills of both, and the legions a country can raise | `reiki.data.layered` |
+| `plot`, `affair`, `labyrinth` | the plots (策略), the week's events, the labyrinths | `reiki.data.layered` |
+| `country`, `country_organization`, `country_routine`, `march_routine`, `battle_routine` | the countries, which legions each raises, and what the game's side does on the map, on a march and in a battle | `reiki.data.layered` |
+| `map`, `road`, `formation`, `gift` | the places and the roads, the formations of a battle, the lists the shop's goods and the gifts are drawn from | `reiki.data.layered` |
+| `start_option`, `break_event`, `break_look`, `character`, `animation` | what battle points buy, the week's other page, the dictionary's characters, the battle animations | `reiki.data.layered` |
+| `base`, `country_relation`, `country_start` | the bases, what the countries are to each other, and what each has when a play begins | `reiki.start.written` |
+
+- **Two rows say what two countries are to each other:** `country_relation.1` has the player's to the others, and
+  `country_relation.<n>.relations.1` the other way round. Change both.
+- **How strong a unit is** comes from its hit points: `durability` for each of its people, of whom it has `people_max`.
+- **Not in a file:** what a save holds (`legion`, `country_state`, `unit_state`, and `map.<id>.type`), since a load would bring
+  the old value back. The link refuses them and names the line. Change them from Lua.
+- **What an old save keeps.** The tables written at `reiki.data.layered` are in no save, so an edit reaches old saves too. A
+  legion that has more people than its unit's new `people_max` loses the rest at the load. What is written at
+  `reiki.start.written` is the start of a new play only.
+- **What a plot, an affair or a skill does** beyond its numbers is in the game's scripts (`PLOT`, `COMMITAFFAIR`, `CALCDMG`). So a new
+  record of those does nothing until a fragment or a Lua mod says what.
+
+## A new unit
+
+[example.reiki-new-unit](../../../oms/examples/mods/example.reiki-new-unit/) adds 重装ゴブリン隊, a troop the player can raise,
+with a data file and one Lua file.
+
+1. **Take a free id below 290.** 124 to 129 are free in both versions, and the game's sheet of small pictures (`SO025.AGF`)
+   has an empty frame for each. The pages that list units show the ids 0 to 289 only.
+2. **Write its record**, `[unit.124]`. Start from the values of a unit like it. `people_max` above 1 makes it a troop, `texts.0`
+   to `texts.2` are lines of 23 full-width characters, `order` is its place in the lists, and `skills.<skill> = 1` gives it a
+   skill. `present = 1` says that the record is in use.
+3. **Say who can have it:** `country_weights.<country>`, above 0 for a country that also draws it by chance, below 0 for one
+   that can only be given it. A country with 0 takes none, not even from the helpers below.
+4. **Let the player raise it.** The game works out which units the player can get in a chain of tests of its own
+   (`DECIDESUMMON`), which knows nothing of yours. Set the cell at `reiki.units.decided`:
+   `game.table("unit_player_may_have")[124] = 1`.
+5. **Bring it into the game**, as you like:
+   - **a legion:** a template (`[template.450]`; 426 to 499 are free) with the unit in it, which `raise_legion` makes a legion of.
+     `country_organization` has the templates that the other countries raise;
+   - **the shop:** a line of `gift.1` or `gift.3`, the shop's two lists. A line is drawn by the step from the one before in
+     `weight_sums`, so a line without one is never drawn. The example writes its line into `gifts_drawn` at `reiki.shop.stocked`
+     instead, which puts it among the goods each time. `price_cuts` is how many percent come off its price.
+
+The dictionary's page of units lists it once the player has had one. A save names the unit by its number. Without the mod that
+number has an empty record: the game goes on, but the load leaves nobody in the legions' troops of it, and what is in reserve has
+no name and no strength.
+
+**A new item** has less room: a country holds items 1 to 90, and the game's own fill them all. So change one of those.
+
+## Patch points and events
+
+`reiki-base` declares nineteen game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same place
+for a fragment, in both versions' scripts. [The point reference](../../patch-point-reference-reiki.md) says what holds at each.
+All have the point's name but the first, whose point is `reiki.boot.data_layered`.
+
+| Event | Fields | When |
+|---|---|---|
+| `reiki.data.layered` | none | the tables are written, at each start of the game and each load |
+| `reiki.start.written` | none | the values a play starts with are written: before each title, and again when a play begins |
+| `reiki.game.started` | `start_kind`, `extra`, `difficulty` | a play begins, before its first scene |
+| `reiki.week.began` | `week` | a new week begins. The first week of a play does not come here |
+| `reiki.frame.passed` | `week`, `frame` | one of a week's hundred frames has passed on the map |
+| `reiki.country.acts` | `country` | the turn of a country that the player does not lead begins |
+| `reiki.legion.organized` | `legion`, `country`, `template` | a legion is made of its template, or filled up |
+| `reiki.plot.begins` | `plot`, `country`, `legion`, `slot`, `target_country`, `place`, `target_legion`, `option` | a plot is carried out, and has cost nothing yet |
+| `reiki.plot.done` | `plot`, `country` | a plot has had its effect, and its page comes next |
+| `reiki.battle.began` | `attacker`, `defender`, `place`, `kind` | a battle begins |
+| `reiki.battle.skills_chosen` | `round` | every unit has chosen its skill and its target, and the round is not worked out yet |
+| `reiki.damage.calculated` | `attacker`, `attacker_slot`, `target`, `target_slot`, `skill`, `by_plot`, `damage` (rw), `hit_chance` (rw) | one attack is reckoned |
+| `reiki.battle.done` | `winner`, `loser`, `winner_side`, `place` | a battle is over |
+| `reiki.base.taken` | `place`, `country`, `loser` | a base changes hands |
+| `reiki.country.fallen` | `country`, `by` | a country has lost its capital |
+| `reiki.units.decided` | none | the game has worked out which units the player can get |
+| `reiki.week.affairs_decided` | `week` | the week is over, its events are chosen and have not come about |
+| `reiki.week.settled` | `week` | the week's accounts are made. The autosave and the pages that review the week come next |
+| `reiki.shop.stocked` | `list` | the shop's twelve goods are drawn, and not shown yet |
+
+**What the numbers mean:** a `country` is 1 for the player's and 2 to 12 for the others. `attacker`, `defender`, `target` and
+`legion` are legions: a country's ten are (`country` − 1) × 10 + 1 and the nine after it, 171 to 290 guard the labyrinths, and 291
+is a base's own guard. A `slot` counts a legion's units from 0. `place` is a place of the map (1 to 28 the bases), or a road's number
+and 100. `week` counts from 0, and the pages show one more.
+
+- **Some come very often.** A new play raises `reiki.legion.organized` 159 times, a week has a hundred `reiki.frame.passed`, and the
+  game reckons more attacks (`reiki.damage.calculated`) than it carries out, to compare a unit's targets. So look at the fields first,
+  and count nothing in the last.
+- **The order when a capital falls:** `reiki.battle.done`, `reiki.country.fallen`, then `reiki.base.taken`.
+- **Ver 2.0 raises `reiki.data.layered` once more** when a play begins, since its `GAMESTART` writes the tables again.
+- **A load** raises `reiki.data.layered` alone. An autosave is made after `reiki.week.settled`, so its load does not raise that
+  one again, and what you gave there is in it.
+- **What you give the player at the start** belongs to `reiki.game.started`: `reiki.start.written` comes before each title too.
+
+**The helpers** change the game as it does itself. `give_item` and `give_unit` mean the player's country unless you name another:
+
+```lua
+local game = require("reiki-base")
+game.give_item(1, 3)            -- three 進撃の戦笛; returns how many the country has now. Takes them away with a number below 0
+game.give_unit(11, 50)          -- fifty ゴブリン部隊 in reserve; returns how many came
+game.raise_legion(1, 450)       -- a legion of template 450 at the capital, for nothing; returns its number or nil
+```
+
+- `give_unit` runs `ADDUNIT` and `raise_legion` `ORGANIZE`, as the story does. A country has ten legions at most.
+- `raise_legion` takes a base as its third argument. A template's units that the country cannot have are left out, and
+  without the general there is no legion.
+
+All nineteen were raised in a run of the port (the [reiki-base-events](../../../tools/drive/scenarios/port/reiki-base-events.steps)
+scenario, 2026-12-27), with the helpers, two data files, and a save and its load. `ModLuaLinkTests` checks that each has its
+place in the first version's scripts, and `omp check` found all nineteen in Ver 2.0's too. That version's extra play decides the
+units in a script of its own, so `reiki.units.decided` does not come there.
+
+## A test start
+
+[example.reiki-test-start](../../../oms/examples/mods/example.reiki-test-start/) turns the title's Quit into a start of the story on
+the map, without the prologue. The page of settings comes up as ever, with the difficulty. The example sets the story up as it is
+after the prologue. It works in the original too: exported, it opens the same map there (the
+[reiki-test-start](../../../tools/drive/scenarios/reiki-test-start.steps) scenario, 2026-12-27).
+
+The driver's console can send the game on from there, with a mod in the stack that requires `reiki-base`. With `frame` near 100
+the week ends a moment after 待機 is clicked:
+
+```lua
+maid.names.g.frame = 98
+```
 
 ## Saves and settings
 
@@ -206,3 +335,10 @@ locator and the driver. In an install with Ver 2.0 the game's own append is sele
   prologue's first.
 - [example.reiki-new-scene](../../../oms/examples/mods/example.reiki-new-scene/): a scene of its own and a startup script that
   renames an item. The scene's second page shows the new name.
+- [example.reiki-new-unit](../../../oms/examples/mods/example.reiki-new-unit/): a new troop by a data file, and from Lua a legion of
+  it at the start, its place on the troop page and in the shop.
+- [example.reiki-new-start](../../../oms/examples/mods/example.reiki-new-start/): a data file that changes what a play starts with: more
+  money, items and troops, a stronger base and an ally.
+- [example.reiki-event-log](../../../oms/examples/mods/example.reiki-event-log/): a Lua mod that logs the events of `reiki-base` with
+  their fields, and gives the player three items and fifty of a troop when a play begins.
+- [example.reiki-test-start](../../../oms/examples/mods/example.reiki-test-start/): the test start above.

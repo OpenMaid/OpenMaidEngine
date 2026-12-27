@@ -1,0 +1,18 @@
+# What a new play starts with. The game writes these tables at each boot and again for each new play, and a save keeps what has
+# become of them, so this changes no play that has begun.
+[country_start.1]                       # ザルフ＝グレイス, the player's
+money = 30000                           # 18000
+items.5 = 20                            # a free place of its ten: 宝探しの腕輪
+unit_counts.1 = 3000                    # 2400 ゴブリン部隊
+
+[base.2]                                # the player's second base
+level = 3                               # 1
+population = 3000                       # 450
+
+# フェルディナ王国 (3) is an ally from the first week. What two countries are to each other stands in both rows.
+[country_relation.1]
+relations.3 = 3                         # 4, neutral
+friendship.3 = 80                       # 48
+[country_relation.3]
+relations.1 = 3
+friendship.1 = 80
