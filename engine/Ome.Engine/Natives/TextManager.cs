@@ -72,6 +72,7 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly bool _copiesGlyphCells;   // the build's TextRules.CopiesGlyphCells
     private readonly TextRedrawStyle _redraw;   // the build's TextRules.Redraw
     private readonly bool _restoresBackground;   // the third text version, of a build that copies its glyphs' cells
+    private readonly bool _keepsIndicatorForCallbacks;
     private readonly Sys4RegIniStore? _settingsStore;   // display:VirtualFullScreenType, which op 0x82's pen reads
     private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
     private readonly bool _blankExtentMode;
@@ -230,6 +231,8 @@ public sealed partial class TextManager : ISurfaceListener
     /// <param name="textVersion">The catalog's <c>ANTIFONTVERSION</c>, which only a build that copies its glyphs' cells
     /// reads: from 3 on, what stands behind the text comes back under each glyph and under the wait indicator
     /// (<see cref="GlyphBackdrop"/>). The first version, which clears a layout's surface, is not modelled.</param>
+    /// <param name="keepsIndicatorForCallbacks">The catalog's <c>CONTROLDISIBLECURSOR</c>, which only a build that copies
+    /// its glyphs' cells reads (<see cref="StopWaitIndicatorForCallback"/>).</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -242,12 +245,14 @@ public sealed partial class TextManager : ISurfaceListener
                        FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false,
                        bool drawsIntoSurfaces = false, bool copiesGlyphCells = false,
                        TextRedrawStyle redraw = TextRedrawStyle.CurrentMode, bool recordsLineBreaks = true,
-                       bool rubyRecordsKeepMode = false, int textVersion = 2)
+                       bool rubyRecordsKeepMode = false, int textVersion = 2,
+                       bool keepsIndicatorForCallbacks = false)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
         _copiesGlyphCells = copiesGlyphCells;
         _redraw = redraw;
         _restoresBackground = copiesGlyphCells && textVersion >= 3;
+        _keepsIndicatorForCallbacks = keepsIndicatorForCallbacks;
         _redrawRestartsPen = redrawRestartsPen;
         _settingsStore = settings;
         _fontSizes = fontSizes;

@@ -449,7 +449,8 @@ version 2.0: their file's `catalog_count` is the slot count. The port turns eith
 a file and back when it writes one (`CatalogUnlockTable`).
 
 `catalog_count` is the length of the header and the table together: the slot count plus 2. AGE 4.15D (戦女神ZERO)
-passes the slot count itself (`shared_profile_save@0x40fe70`, the count at `ctx+0x9ab64`), so its file ends two slots
+passes the slot count itself (`shared_profile_save@0x40fe70`, the count at `ctx+0x9ab64`), and so does AGE 3.30D (冥色の隷姫,
+version 2.10; `0x4048e0`), so its file ends two slots
 early: the markers of the catalog's last two resources hold for a session and are lost when it ends. Its loader
 (`shared_profile_load@0x410190`) takes the file's length and decodes into a table `0x400` DWORDs longer than that, so
 it reads a file of the full length. The port writes the full length for every build.
@@ -714,7 +715,8 @@ The restore does not copy the saved table back. It only reopens records flagged 
 #### Layout 2: pictures and no retained graphics (AGE 3.37C) — CONFIRMED (2026-12-26)
 
 戦女神2 saves with `SAVEVERSION` 200, `SaveVersion1=2` and `SaveVersion2=0`, and so do 幻燐の姫将軍2 under AGE 3.09H, whose stamp is
-`309H`, and 空帝戦騎 under AGE 3.21F, whose stamp is `321F`. Their engines have no retained objects: a scene is
+`309H`, and 空帝戦騎 under AGE 3.21F, whose stamp is `321F`. 冥色の隷姫 under AGE 3.30D, stamp `330D`, says 210
+(`SaveVersion2=10`), and the layout is the same. Their engines have no retained objects: a scene is
 what the scripts copied into 100 picture surfaces (`engine-re.md`, "Drawing in 3.37C"). The layout is layout 3 without the
 parts for objects (writer `0x40d8c0`, reader `0x40ba10`):
 
@@ -1235,17 +1237,18 @@ The most widely shared Himegari bodies form the ADV include present in about 300
 
 ## SYS3 catalogs and scripts — OBSERVED (2026-12-25)
 
-Read from four installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
+Read from five installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
 戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C), 幻燐の姫将軍2 (`games/pg2`, `S3IC309 `, `SYS3309 `, AGE 3.09H; read
-2026-12-26) and 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27). What native does with them is in
-`engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C", "AGE 3.09H" and "AGE 3.21F".
+2026-12-26), 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27) and 冥色の隷姫 (`games/reiki`,
+`S3IC324 `, `SYS3324 `, AGE 3.30D; read 2026-12-27). What native does with them is in `engine-re.md`, "ARCGameEngine 0.87D",
+"AGE 3.37C", "AGE 3.09H", "AGE 3.21F" and "AGE 3.30D".
 
 **The catalog**, `SYS3INI.BIN`, has `SYS4INI.BIN`'s layout: the title at `+0x8`, the bank dimensions at `+0xf0`, the sizes
 at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the settings trailer.
-`tools/parse_sys4ini.py` reads all four unchanged. In めいどいんばに～'s:
+`tools/parse_sys4ini.py` reads all five unchanged. In めいどいんばに～'s:
 
-- the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2, pg2 and kuutei have
-  both sets, as SYS4 does;
+- the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2, pg2, kuutei and
+  reiki have both sets, as SYS4 does;
 - the default screen is 640×480 at 16 bits, as in every SYS4 header read, and no setting overrides it;
 - 3,150 records: 1,551 `.BIN`, 1,515 `.AGF`, 63 `.WAV`, 19 `.DAT` and two others. 38 of them have offset `0xffffffff` and
   size 0, the `.DAT` save files among them: names without a file in the
@@ -1262,14 +1265,15 @@ record `@` at offset `0xffffffff`. Every installed list of either generation has
 `+0x130`.
 
 **An append catalog** has SYS4's layout too, with `S3AC` for `S4AC`. 幻燐の姫将軍2 ships one: `APPEND.AAI` (`S3AC309 `, the same
-title) with `APPEND.ALF`, selector 1, 677 records. How 3.37C, 3.09H and 3.21F mount it is in `engine-re.md`; 0.87D has no code for one.
+title) with `APPEND.ALF`, selector 1, 677 records. 冥色の隷姫's Ver 2.0 brings one on its disc, `S3AC324 `, selector 1, 1,181 records.
+How 3.37C, 3.09H, 3.21F and 3.30D mount it is in `engine-re.md`; 0.87D has no code for one.
 
 **The script header** has the length field that SYS4's F6 is (`+0x20`), and it differs between the games:
 
 | Field at `+0x20` | Header | Tables | Seen in |
 |---|---|---|---|
 | `0x14` | 52 bytes (`0x34`) | T1 and T2 | `SYS3087` |
-| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, `SYS3321`, every SYS4 script |
+| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, `SYS3321`, `SYS3324`, every SYS4 script |
 
 T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The instruction encoding, the inline strings and the inline arrays are SYS4's, and so
 are the local counts at `+0x8`, except that `SYS3087`'s are the highest index used plus 3 (2 for a bank that is not used)

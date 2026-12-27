@@ -83,9 +83,15 @@ public sealed class Sys4StartupSettings
     public bool SaveWindowPosition => ReadInt("SAVEWINPOS", 0) == 1;
 
     /// <summary>ANTIFONTVERSION (set:AntiFontVersion, registered default 1): how the SYS3 builds that copy their text to
-    /// the screen treat what stands behind it (docs/engine-re.md, "Text in 3.09H"). 戦女神2's catalog sets 2 and
-    /// 幻燐の姫将軍2's 3. The SYS4 catalogs set 3, and no SYS4 build's drawing by objects was seen to read it.</summary>
+    /// the screen treat what stands behind it (docs/engine-re.md, "Text in 3.09H"). 戦女神2's catalog sets 2, and
+    /// 幻燐の姫将軍2's, 空帝戦騎's and 冥色の隷姫's set 3. The SYS4 catalogs set 3, and no SYS4 build's drawing by objects was seen to read it.</summary>
     public int AntiFontVersion => ReadInt("ANTIFONTVERSION", 1);
+
+    /// <summary>CONTROLDISIBLECURSOR (set:ControlDisibleCursor, native's spelling, registered default 0) is not 0: the
+    /// wait indicator stays while a callback of the text wait runs. Of the builds that copy it to the screen
+    /// (docs/engine-re.md, "Text in 3.30D") 冥色の隷姫's catalog is the first to set it. The SYS4 catalogs set 1, and
+    /// their indicators are objects that a callback leaves alone.</summary>
+    public bool KeepsIndicatorForCallbacks => ReadInt("CONTROLDISIBLECURSOR", 0) != 0;
 
     /// <summary>NOSETMUSIC (set:NoSetMusic, registered default 0). Nonzero gives AGERC's 設定 dialog the ｻｳﾝﾄﾞ page
     /// without sound:Music's radio buttons (dialog 102 instead of 101); Himegari's 3 also starts sound:Music at 2

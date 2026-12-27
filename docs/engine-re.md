@@ -5341,6 +5341,9 @@ clock.
 ### Auto and Skip in 3.21F
 
 - **Auto** (`0x409e40`) is 3.37C's: turning it on ends the text wait when the skip service is on, and a time of 0 is 100 ms.
+- **A page that Auto turns** is not marked as read (`0x40ab20`): the poll marks it where a click ends the wait, and op `0x72`
+  where fast-forward passes it, so the read skip stops later at a page that only Auto has turned. 3.37C marks it too. Found
+  while reading 3.30D, and built then (`AutoRules.TurnMarksRead`, 2026-12-27).
 - **Skip** (`0x409f10`) starts the fast-forward at once and ends the text wait.
 - **A click that cancels Skip.** The catalog sets `CANCELMESSKIPONCLICK` to 1, and 3.21F is the first build that reads it
   (`0x40a680`). While fast-forward runs, a held action 4 or a click ends it before the next op: the message skip and the injected
@@ -5430,6 +5433,86 @@ seven that pg2 and kuutei can be aligned with agree.
 **The image** is `/reiki/3.30D/range_00400000.bin`. `ghidra_port_names.py` carried 459 names and plates over from
 `/bg2/3.37C`. The import table at `0x472000` is labelled (193 slots), and the junk byte after the calls into the packer's stub
 page is blanked as in that image.
+
+### 3.37C against 3.30D, triaged (2026-12-27)
+
+Every one of the report's 36 opcodes that differ and 27 with a minor difference has a disposition (`adding-a-game.md`, step 4),
+and so have its six helpers that are not the same and the ten without a counterpart. The two are the same compiler's work, so
+all code that pairs (1,309 functions, with the main tick, the window procedure, the menu's commands, the settings and the text
+object among them) was compared statement by statement from both images: 1,125 are equal, and the other 184 were read.
+Addresses are 3.30D's, or `3.37C=3.30D`. What 3.30D lacks is mostly what 3.21F lacks too.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Text: the wrap, the records of a line break, a raised ruby | ops `0x6e`, `0x6f`, `0x7d`, `0x196`; helpers `0x43dea0`=`0x43af40`, `0x43de10`=`0x437f50`, `0x43d1d0`=`0x43a310` | real, built: 3.09H's `LineEnd`, `RecordsLineBreaks` and `Ruby` ("Text in 3.30D") |
+| Text: the effects | ops `0x82`, `0x89`, `0x8a`; helpers `0x43f6a0`=`0x43c6d0`, `0x439400`=`0x437210`, `0x439cb0`=`0x4379a0`, `0x439640`=`0x4373a0` | the same in practice. Render mode 3 draws as mode 1 does, with one shadow where 3.37C draws four; the scripts set mode 1 once, in `SYSTEM3`, and no other. Op `0x82` leaves no records of line breaks out, for there are none |
+| The clip rectangles | none (`0x4254d0`=`0x4238f0`, `0x426210`=`0x4244a0`, `0x435370`=`0x433610`) | real, built: `PictureSurfaceRules.KeepsToClips` is off, as in 3.09H |
+| The wheel | none (the window procedure `0x44ce40`) | real, built: `InputRules.ReadsWheel` |
+| Op `0xcf`'s catch-up | op `0xcf` (`0x4178b0`) | real, built: `InputRules.CatchUpKeepsTime` |
+| A click that cancels Skip | none (`adv_skip_tick@0x4062a0`) | real, built: `AutoRules.ClickCancelsOnPress`, 3.21F's |
+| A page that Auto turns | none (`adv_input_service_poll@0x409580`) | real, built: `AutoRules.TurnMarksRead` ("Auto and Skip in 3.30D"). 3.21F has the same and had been missed |
+| The indicator under a callback | the same code; the catalog is the first of these games' to set `CONTROLDISIBLECURSOR` | real, built: `Sys4StartupSettings.KeepsIndicatorForCallbacks` |
+| Ten settings 3.30D does not have | ops `0x9`, `0xa2`, `0xaa`, `0x140`, `0x144`, `0x19c`, `0x19e` to `0x1a2`, `0x1ab` to `0x1af`; the unpaired helpers `0x4066a0`, `0x40b020`, `0x40b250`, `0x40c420`, `0x436d10`, `0x437160`, `0x4371a0`, `0x437210`, `0x437280`, `0x4372f0` (all of them find the folder set:SavePath names) | the same in practice. set:CoexistMesSkip, ReDrawTextOnKey, AutoLineFeed, NoChangeClipOnBackup, UseAppDataFolder, SavePath, RegFilePath, RegSubKey and KeepMusicVolume work as 3.37C's defaults do, and the saves are in `SAVE\` ("Saves and settings in 3.30D"). display:UseIVideoWindow is the settings file's business too: `Settings` leaves it out |
+| Movies | ops `0x1c0`, `0x1c6` | the same in practice: one way to play a movie, where 3.37C chooses between two by display:UseIVideoWindow |
+| Sound | ops `0x72`, `0xbf`, `0xc4`, `0xfa`, `0x1bc`, `0x1bd`, `0x1bf`; helper `0x404dc0`=`0x404d30` | the same in practice. No flags for the next voice (op `0x1cf` and `0x1d5` are not in this build) and no set:KeepMusicVolume |
+| How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x19b`, `0x1a5` and the operand readers | the same in practice: 3.21F's form, XORed with the key (`ctx+0x2e530`) and turned left by 21 bits. 3.37C turns it by seven more. The native driver decodes it |
+| Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40ba10`=`0x40bf60`) | the same in practice ("Saves and settings in 3.30D") |
+| Moved fields, a renamed callee, words of a trace | the other minor rows: ops `0x71`, `0x83`, `0x85`, `0x8e`, `0x94`, `0x95`, `0xad`, `0xb6` to `0xb9`, `0xbc`, `0xc6`, `0x101`, `0x14a`, `0x1ba`, `0x1c5`; and `0x8`, `0xb5`, `0xba`, `0xd7`, `0x1a9` | the same in practice |
+
+### Drawing in 3.30D
+
+It is 3.09H's: 3.37C's surfaces, transitions (`0x429aa0`, `0x4277b0`) and MMX blends, but a stretched copy (`0x4238f0`) reads no
+clip rectangle, a fill (`0x4244a0`) is cut to the whole surface, and a colour blend (`0x433610`) that crosses its surface's edge is
+refused with a trace.
+
+### Text in 3.30D
+
+The text object is 3.37C's with three of 3.09H's rules: only a two-byte character wraps (`0x43af40`), a line break and a wrap leave
+no record (`0x437f50`), and a ruby is not raised (`0x43a310`). A ruby's record has mode 0, a size stays as the script gives it, a
+number has its sign, and the glyph cache tells faces apart, all as in 3.37C. The catalog says `ANTIFONTVERSION` 3, so the text
+stands on its layout's background ("Text in 3.09H", the third version).
+
+**The wait indicator stays through a callback.** The catalog sets `CONTROLDISIBLECURSOR` to 1. `adv_input_service_poll` then
+leaves run-state `0x40000000` on when it runs a key's, a hover's or a click's callback, and op `0x72` (`0x414400`), which the
+callback returns to, neither keeps the screen again nor starts over: the indicator goes on with its next picture. With 0, the
+value of the games before it, it comes off first and starts again after a whole period ("Text in 3.37C").
+
+### Auto and Skip in 3.30D
+
+- **Skip** (`0x4062a0`) ends under a held action 4 or a click as 3.21F's does, before the next op, with message:ReadTextSkip set to
+  0 ("Auto and Skip in 3.21F"). `CANCELMESSKIPONCLICK` is 1.
+- **Auto** (`0x406150`) has 3.37C's delays, a time of 0 as 100 ms, and turning it on ends the wait when the skip service is on.
+- **A page that Auto turns is not marked as read** (`0x409580`, and 3.21F's `0x40ab20`). The poll queues the message only where a
+  click ends the wait, and op `0x72` where fast-forward passes the page. 3.37C's (`0x408f70`) queues it for Auto too. So the read
+  skip stops later at a page that only Auto has turned.
+- **The wheel** (`0x44ce40`) raises actions 3 and 1 at a text wait, as 3.09H's does. The text view's keys have no setting.
+- **The main tick** (`0x409dc0`) serves a timed sequence before the fast-forward, as 3.21F's does.
+- **The joystick** (`0x43f600`): a stick held up or down raises its action again at every other poll. The row of 3.09H's table
+  about it ("Where the port differs from AGE 3.09H on purpose") holds here too.
+
+### Saves and settings in 3.30D
+
+- **A numbered save** (`0x40b070`, read by `0x40bf60`) is 3.37C's of layout 2, with the stamp `330D`. The catalog's `SAVEVERSION` is
+  210, and the writer has one layout for every minor version.
+- **The shared `SAVE.DAT`** (`0x4048e0`, read by `0x406e90`) keeps the unlocked catalog entries encrypted, as every file from
+  save version 2.10 on (`sys4-format-notes.md`, "Shared `SAVE.DAT` logical payload"), which no SYS3 game before it does. It passes
+  the slot count for the length, as 4.15D's does, so the marks of the catalog's last two entries are lost. The install's own,
+  written by native, reads and agrees with the profile (`save-info`).
+- **`SAVE\RT.DAT`** keeps the messages read. The paths are written out in the code (`SAVE\SAVE%2.2d.DAT`), and the folder is made when
+  it is missing.
+- **`SYS3REG.INI`** has 3.21F's keys (defaults `0x4449e0`, writer `0x444350`), as the install's own shows.
+- **A picture of the screen** (`0x406900`) goes to system:SaveBMPPath. 3.37C looks the desktop's folder up when that is empty.
+- **Append catalogs**: `0x436740` opens every `*.AAI` beside the program, as 3.37C does (`0x438930`).
+
+### Where the port differs from AGE 3.30D on purpose
+
+"Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about
+rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.30D refuses as the port does. So do 3.09H's rows of the joystick (here
+every other poll) and of the menu and the wheel on a page with a timed callback.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x4048e0`, read) | Are written too | It is an oversight in the length, 4.15D's as well. Native reads a file of either length |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -5707,7 +5790,7 @@ The meaningful consumer catalog is:
 | `ENABLEMEMFLIP` | Gates `op_0x6d`, which swaps VM-bank pointer pairs only when enabled. Himegari disables it and its corpus does not use that opcode. | Compatibility capability gate |
 | `CLICKONUP` | Copied at `0x488080` into `g_dwClickOnUp@0x5c6030`. When nonzero, `age_main_window_proc` latches mouse clicks (`input_latch_mouse_click@0x485e20`) on `WM_LBUTTONUP`/`WM_RBUTTONUP` instead of the down messages. That latch is the trigger for ADV page advance, hotspot clicks, bound actions (right-click → `MENU.BIN`) and movie/transition skips; see *Driving native AGE* below. Himegari has 1. | Active input timing; port implemented (`Sys4StartupSettings.ClickOnUp`) |
 | `CANCELMESSKIPONCLICK` | Himegari overrides the zero fallback with 2, enabling `adv_interpreter_tick`'s press/release click-cancel state machine for active fast-forward; value 2 also launches `CALLBACK_SETTING.BIN`. See "Click cancels Skip" below. | Active ADV input behavior; port implemented (`Sys4StartupSettings.CancelMessageSkipOnClick`) |
-| `CONTROLDISIBLECURSOR` | The spelling is native. The "cursor" is the page-wait indicator. With value 0, `adv_input_service_poll` calls `adv_wait_indicator_stop@0x4051c0` (erase the indicator, clear run-state `0x40000000`) before it runs a bound-action or hover callback. Value 1 skips that call, so the indicator keeps running under the callback. | Both games set 1, which is the port's behavior (callbacks leave the indicator alone); value 0 is not modelled (2026-11-04) |
+| `CONTROLDISIBLECURSOR` | The spelling is native. The "cursor" is the page-wait indicator. With value 0, `adv_input_service_poll` calls `adv_wait_indicator_stop@0x4051c0` (erase the indicator, clear run-state `0x40000000`) before it runs a bound-action or hover callback. Value 1 skips that call, so the indicator keeps running under the callback. | Both games set 1, which is the port's behavior (callbacks leave the indicator alone); value 0 is not modelled (2026-11-04). The SYS3 builds that copy the indicator to the screen have both values ("Text in 3.37C", "Text in 3.30D") |
 | `COEXISTMESSKIP` | Value 1 lets Auto and all-message Skip remain simultaneously enabled. With zero, `adv_toggle_auto_mode@0x406b70` clears Skip and `adv_toggle_skip_mode@0x406c20` clears Auto. Their only callers are IAGEService `+0x84`/`+0x88` (vtable `0x578034`, global object `0x5c5f10`), which the menu bar's ｵｰﾄﾒｯｾｰｼﾞ and ﾒｯｾｰｼﾞｽｷｯﾌﾟ call ("Native menu bar"); no opcode reaches them, and the script menus' ops `0x88`/`0x1b7` ignore the setting. | Modelled for the menu toggles (`SkipAndAutoSettings.CoexistMessageSkip`); inert on the script path (both shipped games have 1) |
 | `EffectSkipOnClick` (`SYS4REG.INI` `[system]`) | The registered default is 0, which a new profile writes; the 設定 dialog's その他 page sets it ("Native menu bar"). When it is 1, the effect services (run-state bits `0x8`, `0x10`, `0x80` and `0x100`, and `0x400` unless service-flags bit 0 is set) poll the input latch; logical action 4 forces the effect to its terminal frame (delta `0x10000000`, or the force-complete worker for `0x400`). With 0 nothing polls during the effect, and the click stays latched for the next service ("Effect skipping and the input latch"). | Active visual-effect input policy; the port reads it live from `SYS4REG.INI` and matches native on both settings |
 | `REDRAWTEXTONKEY` | Value 1 lets a wheel action at an ADV text wait step the text view (`FUN_00453520` ±1, serviced by `adv_text_view_service_tick@0x410d30`) and launch `CALLBACK_TEXT.BIN` under run-state `0x100000`. | Inert: both games set 0. 戦女神2, whose catalog leaves the key out, runs with the registered default 1 ("The text view of 3.37C"); the port has it (`Sys4StartupSettings.RedrawTextOnKey`, 2026-12-26) |

@@ -24,9 +24,12 @@ namespace Ome.Engine.Natives;
 /// <param name="ClickCancelsOnPress">Whether set:CancelMesSkipOnClick ends fast-forward while action 4 is down, as AGE
 /// 3.21F's adv_skip_tick@0x40a680 does. It leaves the input's triggers alone and launches no script. The builds after it
 /// wait for the release (<see cref="SkipAndAuto.ServiceClickCancel"/>), and 3.09H has no such setting.</param>
+/// <param name="TurnMarksRead">Whether a page that Auto turns is marked as read, as a click marks it. AGE 3.21F's
+/// adv_input_service_poll@0x40ab20 and 3.30D's (0x409580) only end the wait, so the read skip stops at such a page
+/// later.</param>
 public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false,
                                bool ZeroDelayEndsAtOnce = false, bool ToggleEndsWait = true,
-                               bool ClickCancelsOnPress = false)
+                               bool ClickCancelsOnPress = false, bool TurnMarksRead = true)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();

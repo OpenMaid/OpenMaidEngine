@@ -652,8 +652,9 @@ public static class EngineBuilds
         Rules = Age309H.Rules with
         {
             // An Auto time of 0 is 100 ms again (0x409e40, 0x40ab20), and the toggle ends a text wait, as in 3.37C. The
-            // click that cancels Skip is new, and works as the button goes down (0x40a680).
-            Auto = Age337C.Rules.Auto with { ClickCancelsOnPress = true },
+            // click that cancels Skip is new, and works as the button goes down (0x40a680). A page that Auto turns is not
+            // marked as read (0x40ab20).
+            Auto = Age337C.Rules.Auto with { ClickCancelsOnPress = true, TurnMarksRead = false },
             // The stamp follows the version. The messages read are marked again, in RT.DAT (0x4091c0, 0x409420). A
             // numbered save (0x4077b0) has 3.09H's layout.
             Saves = SaveRules.PictureScene("321F"),
@@ -674,8 +675,26 @@ public static class EngineBuilds
         AbiId = "SYS3324",
         Rules = Age337C.Rules with
         {
-            // The stamp follows the version, as every build's does; no save of it has been read.
+            // 3.09H's wrap of two-byte characters alone (0x43af40), its records without line breaks (0x437f50) and its
+            // ruby that is not raised (0x43a310). The redraw (0x4379a0) is 3.37C's.
+            Text = Age337C.Rules.Text with
+            {
+                LineEnd = LineEndRule.FixedThreeAndSingleBytes,
+                Ruby = RubyRule.FixedOffsetsUnraised,
+                RecordsLineBreaks = false,
+            },
+            // A stretched copy (0x4238f0), a colour blend (0x433610) and a fill (0x4244a0) do not read the clip rectangles.
+            Gfx = Age337C.Rules.Gfx with { Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false } },
+            // The window procedure (0x44ce40) reads the wheel, and op 0xcf (0x4178b0) goes on from the times that fell due.
+            Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
+            // 3.21F's: the click that cancels Skip works as the button goes down (0x4062a0), and a page that Auto turns is
+            // not marked as read (0x409580).
+            Auto = Age321F.Rules.Auto,
+            // The stamp follows the version. The numbered saves have 3.37C's layout, and the messages read are marked.
             Saves = SaveRules.PictureScene("330D"),
+            // The keys a SYS3REG.INI that native 3.30D wrote has, in its order: 3.37C's without the movies' way (its writer
+            // 0x444350).
+            Settings = Age337C.Rules.Settings.Without("display", "UseIVideoWindow"),
         },
     };
 

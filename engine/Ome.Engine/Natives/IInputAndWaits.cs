@@ -153,6 +153,10 @@ public interface IInputAndWaits
     void WaitForAdvInputPoll(Func<bool> serviceInputCallback, Func<AdvAutoWaitState> autoWaitState)
         => WaitForInput(serviceInputCallback, autoWaitState);
 
+    /// <summary>Whether Auto ended the text wait or poll that returned last. A stand-in's waits end by
+    /// themselves.</summary>
+    bool AutoEndedWait => false;
+
     /// <summary>A wait of text that lies in surfaces (<see cref="InputAndWaits.WaitForSurfaceText"/>). False when the
     /// wait ended from outside: a stand-in has no clock and no input, so its pages pass as its text waits do, and the
     /// interpreter ends the rest itself.</summary>

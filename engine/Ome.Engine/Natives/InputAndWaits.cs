@@ -49,6 +49,7 @@ public sealed partial class InputAndWaits : IFastForwardListener
     private sealed class Scene
     {
         public volatile bool Waiting;
+        public bool AutoEndedWait;                  // the text wait or poll that returned last
         public volatile bool TransitionWaiting;
         public volatile bool PictureTransitionClicked;
         public volatile bool Sleeping;

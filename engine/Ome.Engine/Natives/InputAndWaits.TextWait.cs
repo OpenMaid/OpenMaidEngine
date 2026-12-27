@@ -10,6 +10,9 @@ namespace Ome.Engine.Natives;
 // interpreter its turn (serviceInputCallback, engine layering spec §5.4).
 public sealed partial class InputAndWaits
 {
+    /// <inheritdoc/>
+    public bool AutoEndedWait => _scene.AutoEndedWait;
+
     /// <summary>
     /// Op 0x72's text wait for the page (the interpreter has begun its wait on the page's layout), or op 0xfa's poll
     /// with no page (<paramref name="textPage"/> false: no page break or locator page, no wait indicator, the text
@@ -89,6 +92,7 @@ public sealed partial class InputAndWaits
             // Also when a callback ends the run with a native script error (the exception leaves this wait).
             _scene.Waiting = false;
         }
+        _scene.AutoEndedWait = autoAdvanced;   // set last: a callback of this wait may have run waits of its own
         _graphics.RequestPresentation();
         _timeline?.State("running", new()
         {

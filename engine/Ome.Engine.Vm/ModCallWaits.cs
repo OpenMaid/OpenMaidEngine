@@ -35,6 +35,7 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(EnterScriptContext), nameof(ExitScriptContext), nameof(FrameYield), nameof(ResetSceneContext),
         nameof(InterruptForRootReload), nameof(CancelNextModalMovie), nameof(PresentObjectRange), nameof(PresentFrame),
         nameof(WakeInputCallbackService), nameof(EndInputWait), nameof(InputCallbackCompleted),
+        nameof(AutoEndedWait),
         nameof(InputClockMilliseconds), nameof(JoystickButtonCount),
         nameof(SetCursorResource), nameof(ClearCursorResource), nameof(WarpCursor), nameof(SetDrawnCursor),
         nameof(SetCursorShown),
@@ -194,6 +195,8 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         Refuse(nameof(WaitForAdvInputPoll));
         inner.WaitForAdvInputPoll(serviceInputCallback, autoWaitState);
     }
+
+    public bool AutoEndedWait => inner.AutoEndedWait;
 
     public bool WaitForSurfaceText(SurfaceTextWait wait, Func<long, long?> service, bool newPage = true)
     {

@@ -248,6 +248,21 @@ public class InputAndWaitsTests
     }
 
     [Fact]
+    public void AWaitSaysWhetherAutoEndedIt()
+    {
+        InputAndWaits waits = RoutedWaits(new FakeInterpreter(), clickOnUp: false);
+        // A poll without a page is due at once under Auto.
+        var auto = new AdvAutoWaitState(Enabled: true, VoicePending: false, PostVoiceDelayMs: 500, UnvoicedDelayMs: 2000);
+        waits.RunEngine(() => waits.WaitAtAdvInputPoll(static () => false, () => auto, textPage: false));
+        Assert.True(waits.AutoEndedWait);
+
+        // The next one ends as a click would end it.
+        waits.RunEngine(() => waits.WaitAtAdvInputPoll(() => { waits.EndInputWait(); return false; }, static () => default,
+                                                       textPage: false));
+        Assert.False(waits.AutoEndedWait);
+    }
+
+    [Fact]
     public void ADirectionOfTheStickIsATriggerAsAButtonIs()
     {
         // input_poll_joystick_triggers gives the directions' actions beside the buttons'.

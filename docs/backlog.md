@@ -941,6 +941,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.30D (3.37C's child) and the ABI layer `SYS3324`. The
     catalog scan agrees with the intake: no opcode is without a handler. No script passes an operand its handler does not
     read, but for op `0x1a7`'s, the compiler's comment: 2,809 of them, most of them texts the developers wrote.
+  - **Step 4 is done (2026-12-27):** every row of the revision diff against 3.37C has a disposition, and the build's text, clip
+    rectangles, wheel, Skip, Auto and settings follow it (`engine-re.md`, "3.37C against 3.30D, triaged" and the sections after
+    it). Its catalog is the first whose wait indicator stays through a callback. Reading the Auto poll showed that 3.21F, too,
+    does not mark a page as read that Auto turned; both builds have that now.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

@@ -156,11 +156,11 @@ public sealed partial class TextManager
 
     /// <summary>A callback of the text wait is about to run (adv_input_service_poll, 3.37C's 0x408f70): in a build that
     /// copies the indicator to the screen it comes off first, or the callback would draw round it and copy it about.
-    /// Native keeps it under <c>set:ControlDisibleCursor</c>, which no supported game's catalog sets.
-    /// <see cref="RestoreWaitIndicator"/> starts it again.</summary>
+    /// <see cref="RestoreWaitIndicator"/> starts it again. Under the catalog's <c>set:ControlDisibleCursor</c> it stays and
+    /// turns on, and the op a callback returns to finds it going.</summary>
     public void StopWaitIndicatorForCallback()
     {
-        if (!_copiesGlyphCells) return;
+        if (!_copiesGlyphCells || _keepsIndicatorForCallbacks) return;
         EndCopiedIndicator();
         _scene.WaitIndicatorEnabled = false;
     }

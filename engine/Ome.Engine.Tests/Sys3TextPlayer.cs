@@ -32,6 +32,7 @@ internal sealed class Sys3TextPlayer : RecordingWaits, IInputAndWaits
     public readonly FrameClock Time = new();
     public Action<Sys3TextPlayer, Func<bool>>? AtWait;
     public readonly List<string> Reveal = [];
+    public bool KeepsIndicatorForCallbacks;     // the catalog's CONTROLDISIBLECURSOR
 
     public int Screen(int x, int y) => At(Graphics, 0, x, y);
 
@@ -77,7 +78,8 @@ internal sealed class Sys3TextPlayer : RecordingWaits, IInputAndWaits
                                lineEnd: rules.LineEnd.For(Sys4StartupSettings.Empty), fontSizes: rules.FontSizes,
                                copiesGlyphCells: rules.CopiesGlyphCells, redraw: rules.Redraw,
                                recordsLineBreaks: rules.RecordsLineBreaks,
-                               rubyRecordsKeepMode: rules.RubyRecordsKeepMode, textVersion: textVersion);
+                               rubyRecordsKeepMode: rules.RubyRecordsKeepMode, textVersion: textVersion,
+                               keepsIndicatorForCallbacks: KeepsIndicatorForCallbacks);
         Vm = new VirtualMachine(script, table, this, build: build, skipAndAuto: skip, graphics: Graphics, text: Text);
         Vm.Run();
         Assert.Equal("exit", Vm.HaltReason);
