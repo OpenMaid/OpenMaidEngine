@@ -1,0 +1,37 @@
+oms 1
+// A scene from the mod's own append catalog, in the form of the game's scenes: the header, the label a load goes on from,
+// the pages, and an exit that goes back to the scene that ran it.
+//
+// The one line the game's own scenes do not have is the last cancel_hotspot_wait(). The engine keeps one list of buttons
+// and keys for all scripts, and a script that ends leaves its own in it. The game's scenes can, since their handlers lie
+// at the same place in every one. This one's do not, and without the line the next right click runs a wrong piece of the
+// prologue.
+script "SCENE"
+use kuutei.globals
+use kuutei.adv
+
+    scene_header()
+    goto start
+start:
+    continue_save_load_stack_restore()
+    window(0x1)
+    fade_scene(0x19)
+    page()
+    "[OMS] This scene is in the mod's own"
+    "catalog, and the prologue runs it."
+    wait_page()
+
+    // A line in parts: show_text stays on the line, and end_text_line ends it. The name is the one AUTO wrote.
+    clear_message_text()
+    speaker_name("The mod ")
+    page()
+    show_text(0x0, "Card 301: ")
+    show_text(0x0, card[0x12d].name)
+    end_text_line(0x0)
+    wait_page()
+    clear_speaker_name()
+    window(0x0)
+    fade_scene(0x19)
+    sleep(0x9b)
+    cancel_hotspot_wait()
+    exit

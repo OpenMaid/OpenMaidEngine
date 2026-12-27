@@ -44,7 +44,7 @@ cards and the storage. The save page keeps the count with every slot.
 | Script | Runs | Holds |
 |---|---|---|
 | `AMINIT` | boot | the world map's 25 places |
-| `EBINIT` | boot | 55 ships, and what each captain starts with |
+| `EBINIT` | boot | 55 ships, and a list of what each captain starts with, of which only the weapon and the important cards are read: the rest is `CHINIT`'s own |
 | `RTINIT` | boot | the routines of the ships the player does not steer |
 | `CDINIT` | boot | cards: the crew, the battle, event and important cards, the combination attacks |
 | `SPINIT` | boot | abilities, combination attacks |
@@ -211,7 +211,7 @@ posts (`captain_crew_order`), the cards, the money, the storage.
 (`captain_dock_…`). A step costs `captain_upgrade_costs`' first cell plus the value's own cell times the level it is
 raised to.
 
-**The storage** (カード保管所, `STORAGE`) holds any number of each card (`captain_storage`). A crew card that is put away loses
+**The storage** (カード保管所, `STORAGE`) holds up to 99 of each card (`captain_storage`). A crew card that is put away loses
 its 熟練度. `DISPOSE` (出張買取サービス) sells from it at the shops' price.
 
 ## A map

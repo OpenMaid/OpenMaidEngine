@@ -164,7 +164,7 @@ EFINIT's effects on the map keyed by id: most have the id of the card that plays
 
 Built by: `boot`.
 
-EBINIT's start of a new play for each captain. GAMESTART and CHINIT copy it to captain.
+EBINIT's list of what each captain begins with. Only other_cards is read, by GAMESTART. The cards and the crew a new game has are CHINIT's own, in captain, so change those at kuutei.start.written.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|
@@ -653,11 +653,11 @@ A map, by its code: ten times its number, and 1 to 4 more for the letters A to D
 | `0x2009b` | ship_type_armor_level_steps | high | investigation | Its armor against blows from the same height: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x64; read by DOCKSUB1@0x599, SETENP@0x51a. |
 | `0x2299f` | ship_type_armor_down_steps | high | investigation | Its armor against blows from below: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x69; read by DOCKSUB1@0x5f5, SETENP@0x53a. |
 | `0x252a3` | ship_type_protection_steps | high | investigation | Its 加護, the chance of a critical blow: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x6e; read by DOCKSUB1@0x651, SETENP@0x55a. |
-| `0x27ba7` | start_crew | high | investigation | The crew a captain begins a new play with, by slot from 1. Set by EBINIT@0x73. |
-| `0x27bd3` | start_battle_cards | high | investigation | The battle cards. Set by EBINIT@0x87. |
-| `0x27c4b` | start_event_cards | high | investigation | The event cards. Set by EBINIT@0xf0. |
-| `0x27cc3` | start_other_cards | high | investigation | The basic weapon and the important cards. Set by EBINIT@0x118; read by GAMESTART@0x368. |
-| `0x27ceb` | start_crew_order | high | investigation | The order of the crew: which slot stands at each of the five posts. Set by EBINIT@0x78. |
+| `0x27ba7` | start_crew | high | investigation | The crew a captain begins with, by slot from 1. Set by EBINIT@0x73. No script reads it: CHINIT writes captain_crew itself. |
+| `0x27bd3` | start_battle_cards | high | investigation | The battle cards a captain begins with. Set by EBINIT@0x87. No script reads it: CHINIT writes captain_battle_cards itself. |
+| `0x27c4b` | start_event_cards | high | investigation | The event cards a captain begins with. Set by EBINIT@0xf0. No script reads it: CHINIT writes captain_event_cards itself. |
+| `0x27cc3` | start_other_cards | high | investigation | The basic weapon and the important cards a captain begins with. Set by EBINIT@0x118; GAMESTART@0x368 puts them first when it writes captain_other_cards for a new play, and leaves out the important cards of the play before. |
+| `0x27ceb` | start_crew_order | high | investigation | Which slot of the crew stands at each of the five posts at the start. Set by EBINIT@0x78. No script reads it: CHINIT writes captain_crew_order itself. |
 | `0x27cff` | card_numbers | high | investigation | Its number in the registry of cards, within its kind; 0 for one the registry leaves out. Set by CDINIT@0xf, CHOICECARD@0x1cd1, STATUS@0x9a, STORAGE@0xa79; read by BTL@0x20d3, CARD@0x1bf5, CDMODE@0x77a, CHOICECARD@0x1cf7 and 6 more scripts. |
 | `0x280e7` | card_pictures | high | investigation | Its picture. Set by CDINIT@0x5; read by BTL@0x201e, CARD@0x3b6b, CDMODE@0x14a2, CHOICECARD@0x3ec5 and 5 more scripts. |
 | `0x284cf` | card_types | high | investigation | What kind of card it is. Set by CDINIT@0xa, CDMODE@0x7a7, CHOICECARD@0x2c94, DISPOSE@0x77b and 5 more scripts; read by BTL@0x348, CARD@0x1f4, CDMODE@0x126c, CHECKENABLE@0x46 and 17 more scripts. Values: 1 Crew, 2 Battle, 3 Event, 4 Important, 5 Monster crew, 6 Ship's basic weapon, 7 Attack only enemies have, 8 Enemy's basic attack. |

@@ -366,6 +366,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   potion, and a Lua handler that halves the HP of every enemy built there. `tools/drive/scenarios/port/pg2-map-units.steps`
   checks both.
 
+- `example.kuutei-prologue-line` is 空帝戦騎's first mod (`docs/modding/games/kuutei.md`): a page before the first one of its
+  prologue (SC000, site 0x112b, the test for the window the text goes to), through `kuutei.adv`.
+  `NaturalBootIntegrationTests.KuuteiSenkiPrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/kuutei-prologue-line.steps` plays it on both targets, native AGE on the exported `SC000.BIN`.
+- `example.kuutei-new-scene` adds two scripts in its own append catalog, the first selector, since the game has no append.
+  AUTO, its startup script, renames card 301 through a call the link adds, and SCENE is two pages that the prologue runs before
+  its first page, the second with a speaker's name and the card's new one. It targets `native`.
+  `NaturalBootIntegrationTests.KuuteiSenkiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/kuutei-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
   name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into

@@ -80,6 +80,7 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(["mod-state", "startup-scripts", "translation"], TestEngine.Of("maidinbunny").Limits);
         Assert.Empty(TestEngine.Of("bg2").Limits);
         Assert.Empty(TestEngine.Of("pg2").Limits);
+        Assert.Empty(TestEngine.Of("kuutei").Limits);
     }
 
     /// <summary>15 of めいどいんばに～'s scripts run a cell's lower 16 bits, so a script past 65,535 would open another
@@ -498,8 +499,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("pg2");
     }
 
-    /// <summary>空帝戦騎, the fourth SYS3 game, is being added (docs/adding-a-game.md): it plays to its first scene (P2)
-    /// and its saves are not written yet. Its build is 3.09H's child.</summary>
+    /// <summary>空帝戦騎, the fourth SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild
+    /// from Open Maid Script, and its base mod carries their toolchain (M1). Its build is 3.09H's child.</summary>
     [Fact]
     public void KuuteiSenkiIsAddedBesideGenrinNoKishougun2()
     {
@@ -509,7 +510,10 @@ public sealed class GameProfileSelectionTests
                      (kuutei.SysGenerationId, kuutei.EngineBuildId, kuutei.EngineAbiId, kuutei.NaturalBootScript));
         Assert.Equal(["SYS3321"], kuutei.ScriptRevisions);
         Assert.True(kuutei.Matches(new GameCatalogIdentity("S3IC321", "空帝戦騎")));
-        Assert.Equal(("P3", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        Assert.Equal(("P3", "M1"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        // The publisher's site has the box art and no banner for this game.
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv006.png", kuutei.Launcher!.Cover!.Url.ToString());
+        Assert.Null(kuutei.Launcher.Banner);
         Assert.True(kuutei.Support.IsPlayable);
         Assert.True(kuutei.PersistenceWritesEnabled);
         Assert.Null(kuutei.Persistence.ReadOnlyReason);

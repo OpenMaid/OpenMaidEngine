@@ -155,6 +155,9 @@
         "text_font": [1, 1, 0],
         "world_map_from_scene": [1, 1, 0]
       },
+      "patch_points": {
+        "kuutei.world_map.entered": "0xa"
+      },
       "waits": {
         "fade-surface-in-from-black": 1,
         "fade-surface-out-to-black": 1,
@@ -1197,6 +1200,9 @@
         "step_second_hits": [0, 0, 1],
         "step_second_shots": [0, 0, 1],
         "step_sounds": [0, 0, 24]
+      },
+      "patch_points": {
+        "kuutei.battle.before_calc": "0x0"
       }
     },
     "CALCCONTRACT.BIN": {
@@ -5596,6 +5602,12 @@
         "window_wheel_lit": [1, 0, 0]
       },
       "unnamed": [35, 41, 5],
+      "patch_points": {
+        "kuutei.map.after_loader": "0x3cf",
+        "kuutei.turn.began": "0x20c0",
+        "kuutei.round.began": "0x2ada",
+        "kuutei.battle.done": "0x3b48"
+      },
       "waits": {
         "crossfade-surfaces": 8,
         "fade-surface-in-from-black": 1,
@@ -5885,6 +5897,9 @@
         "won_map_ranks": [0, 0, 1],
         "won_map_rounds": [0, 0, 1],
         "won_map_times_sunk": [0, 0, 1]
+      },
+      "patch_points": {
+        "kuutei.game.started": "0xee0"
       },
       "waits": {
         "crossfade-surfaces": 4,
@@ -6747,7 +6762,10 @@
       },
       "called_by": [
         "SYSTEM3.BIN"
-      ]
+      ],
+      "patch_points": {
+        "kuutei.start.written": "0x3"
+      }
     },
     "INIT2.BIN": {
       "id": 2008,
@@ -21843,6 +21861,9 @@
         "ship_types": [0, 1, 1],
         "turn_order": [0, 1, 2],
         "turn_order_count": [2, 2, 0]
+      },
+      "patch_points": {
+        "kuutei.ships.after_build": "0xa9a"
       }
     },
     "SETHEIGHT.BIN": {
@@ -22015,6 +22036,9 @@
         "window_wheel_lit": [1, 2, 0]
       },
       "unnamed": [19, 31, 0],
+      "patch_points": {
+        "kuutei.shop.opened": "0x0"
+      },
       "waits": {
         "coroutine-resume": 2,
         "crossfade-surfaces": 11,
@@ -27073,6 +27097,9 @@
         "won_map_times_sunk": [0, 0, 1]
       },
       "unnamed": [0, 3, 0],
+      "patch_points": {
+        "kuutei.map.won": "0x0"
+      },
       "waits": {
         "crossfade-surfaces": 3,
         "run-timed-callback-sequence": 2,
@@ -27394,6 +27421,9 @@
         "window_wheel_lit": [0, 1, 0]
       },
       "unnamed": [0, 7, 0],
+      "patch_points": {
+        "kuutei.boot.data_layered": "0x26b"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }
@@ -27688,6 +27718,9 @@
         "turn_order_count": [14, 0, 0]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "kuutei.card.used": "0x0"
+      },
       "waits": {
         "show-and-clear-diagnostic": 2
       }

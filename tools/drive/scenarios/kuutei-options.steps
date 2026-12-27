@@ -10,8 +10,7 @@
 
 rand-seed 13
 wait-state script=OP timeout=90
-click adv.next                             # ends the movie
-wait-state script=TITLE timeout=60
+wait-state script=TITLE timeout=60 click=adv.next every=2   # a click ends the movie, once it plays
 wait 9                                     # its clouds and its entries fade in
 close-request                              # 終了 over the title
 wait 1

@@ -1,0 +1,9 @@
+omp = 1
+id = "example.kuutei-prologue-line"
+name = "空帝戦騎 prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 空帝戦騎's prologue."
+
+[game]
+profile = "kuutei"
+target = "native"

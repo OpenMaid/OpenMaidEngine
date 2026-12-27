@@ -1,0 +1,12 @@
+oms 1
+// A page before the first one of 空帝戦騎's prologue, SC000, which every new game starts with. A page of this game starts
+// at the test whether the text goes to the lower window (G[0x79e]): 0x112b is that test of the first page.
+patch "SC000.BIN" fingerprint "sha256:2fa3bf72f8a21c0f93af4ad46c8cf1b223e4158f817a8d4858da7fbce8c89214"
+use kuutei.adv
+
+before site 0x112b {
+    page()
+    "[OMS] A mod put this page"
+    "before the first one."
+    wait_page()
+}

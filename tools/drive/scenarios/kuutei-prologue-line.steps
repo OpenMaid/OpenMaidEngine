@@ -1,0 +1,33 @@
+# 空帝戦騎's prologue with oms/examples/mods/example.kuutei-prologue-line: the title, a new game and SC000's first page,
+# which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game kuutei --output-dir build/games/kuutei/export-prologue-line --mod oms/examples/mods/example.kuutei-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game kuutei --name prologue --replace --overlay build/games/kuutei/export-prologue-line/SC000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game kuutei native start --exe build/games/kuutei/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game kuutei port start --mod oms/examples/mods/example.kuutei-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game kuutei <target> run tools/drive/scenarios/kuutei-prologue-line.steps
+# Both targets show the mod's page at SC000@0x1218 and the game's first page after it at SC000@0x1300 (0x1210 unpatched),
+# and their shots are the same to the pixel but for the turning mark (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait-state script=TITLE timeout=60 click=adv.next every=2   # a click ends the movie, once it plays
+wait 9                                     # its clouds and its entries fade in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.hero
+wait 0.5
+click start.hero hold=200
+wait 4                                     # the bands fold up, and the difficulties fade in
+settle timeout=20
+move start.normal
+wait 0.5
+click start.normal hold=200
+wait-state top=SC000@0x1218 timeout=60
+settle timeout=20
+shot kuutei-prologue-line-page1
+advance
+expect top=SC000@0x1300
+shot kuutei-prologue-line-page2

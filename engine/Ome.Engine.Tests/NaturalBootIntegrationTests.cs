@@ -982,15 +982,64 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
-    /// <summary>空帝戦騎's own boot and new game: a click ends the title's opening and the next one takes its entry; GAMESTART, which SC000 calls, asks for one of four heroes and then for the
-    /// difficulty, and SC000 goes on to its first page.</summary>
+    /// <summary>Boots 空帝戦騎, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>): a click ends
+    /// the title's opening and the next one takes its entry; GAMESTART, which SC000 calls, asks for one of four captains
+    /// and then for the difficulty.</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunKuuteiSenkiNewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("kuutei", new System3NewGame(
+            ("TITLE.BIN", 400, 422), ("TITLE.BIN", 400, 422),
+            ("GAMESTART.BIN", 400, 75), ("GAMESTART.BIN", 400, 425)) { LastPage = lastPage }, layer);
+
+    /// <summary>M1's sample package for 空帝戦騎, as 戦女神2's.</summary>
+    [Fact]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkiPrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedSystem3Example("kuutei", "example.kuutei-prologue-line");
+        try
+        {
+            var (player, _, _) = RunKuuteiSenkiNewGame(lastPage: 2, layer);
+            Assert.Equal(["[OMS] A mod put this page", "before the first one.", "さあ、冒険譚を始めよう。"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog in 空帝戦騎, which has none, so the mod's is the first selector. Its startup script
+    /// runs after INIT2 and the tables INIT2 calls, and before the logo.</summary>
+    [Fact]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkiNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedSystem3Example("kuutei", "example.kuutei-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC000.BIN", "SYSTEM3.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunKuuteiSenkiNewGame(lastPage: 3, layer);
+            Assert.Equal(["MOINIT.BIN", "$1$AUTO.BIN", "LOGO.BIN"],
+                         player.Entered.SkipWhile(name => name != "MOINIT.BIN").Take(3));
+            Assert.Contains("$1$SCENE.BIN", player.Entered);
+            Assert.Equal(["[OMS] This scene is in the mod's own", "catalog, and the prologue runs it.", "The mod ",
+                          "Card 301: ", "[MOD] The mod's card", "さあ、冒険譚を始めよう。"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>空帝戦騎's own boot and new game, to SC000's first page.</summary>
     [Fact]
     [Trait("Profile", "kuutei")]
     public void KuuteiSenkiSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
     {
-        var (player, graphics, rig) = RunSystem3NewGame("kuutei", new System3NewGame(
-            ("TITLE.BIN", 400, 422), ("TITLE.BIN", 400, 422),
-            ("GAMESTART.BIN", 400, 75), ("GAMESTART.BIN", 400, 425)));
+        var (player, graphics, rig) = RunKuuteiSenkiNewGame();
         Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "AMINIT.BIN", "EBINIT.BIN", "RTINIT.BIN", "CDINIT.BIN", "SPINIT.BIN",
                       "EFINIT.BIN", "MOINIT.BIN", "LOGO.BIN", "OP.BIN", "INIT.BIN", "CHINIT.BIN", "TITLE.BIN", "SC000.BIN",
                       "GAMESTART.BIN", "FANIME.BIN"], player.Entered.Distinct());

@@ -23,7 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | none | [the guide](kuutei.md) |
+| Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M1 (scripts) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
@@ -199,18 +199,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `kuutei` (`--game kuutei`) |
 | Title | Kuutei Senki (空帝戦騎) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M1 (scripts) |
 | Engine build | AGE `3.21F` |
 | Engine ABI | `SYS3321` |
 | Catalog revision | `S3IC321` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/kuutei/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/kuutei/` of the engine's data folder) |
-| OMS modules | `kuutei.globals`, `kuutei.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `kuutei.globals`, `kuutei.scripts` (generated); `kuutei.adv` ([its source in `kuutei-base`](../../../mods/kuutei-base/oms/adv.oms)) |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `card[1000]` (31 fields), `ability[1000]` (2 fields), `combo[50]` (6 fields), `ship_type[500]` (21 fields), `routine[200]` (10 fields), `place[50]` (15 fields), `effect[1000]` (5 fields), `captain_start[4]` (5 fields), `captain[4]` (39 fields), `map_ship[10]` (17 fields), `ship[10]` (26 fields), `map_tile[200]` (7 fields), `map_object[200]` (4 fields), `map_event[100]` (13 fields) ([reference](../../global-reference-kuutei.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `kuutei.boot.data_layered`, `kuutei.start.written`, `kuutei.game.started`, `kuutei.map.after_loader`, `kuutei.ships.after_build`, `kuutei.round.began`, `kuutei.turn.began`, `kuutei.card.used`, `kuutei.battle.before_calc`, `kuutei.battle.done`, `kuutei.map.won`, `kuutei.world_map.entered`, `kuutei.shop.opened` ([reference](../../patch-point-reference-kuutei.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Kuutei Senki's guide](kuutei.md) |
 
 ## Amayui Labyrinth Meister

@@ -5305,7 +5305,8 @@ images too. Addresses are 3.21F's, or `3.09H=3.21F`.
 | Inlined or moved code of the surfaces | ops `0x2`, `0x3`, `0x9`, `0xa`, `0xc`, `0xf`, `0x14`, `0x17`, `0x20`, `0x32`, `0x86`, `0x87`, `0x94`, `0x7c`, `0x84`, `0xc6`, `0xd5`, `0x140`, `0x1a2`, `0x1c0`, `0x1c8`, `0x6`; helpers `0x427d40`=`0x42b7d0`, `0x428b80`=`0x42c560`, `0x429a90`=`0x42d0b0`, `0x4047f0`=`0x404b00`, `0x41f8b0`=`0x40ca70`, the unpaired `0x429300` and the three minor ones | the same in practice: the graphics object's table has one method more, for op `0x38`, and the copy to the screen is part of its callers |
 | Loading a numbered save | op `0x1a1` (`0x408210`) | the same in practice ("Saves and settings in 3.21F") |
 | The random numbers | op `0x60` | the same C `rand` |
-| Opcodes no script of the game uses | ops `0x4`, `0x8`, `0xe`, `0x2c`, `0x2d`, `0x33`, `0x7d`, `0x8d`, `0xab`, `0xad`, `0xd1`, `0xd2`, `0x143`, `0x144`, `0x190`, `0x19f`, `0x1c5`, `0x1c6` | not modelled as 3.21F's: a script that ran one would get what the port has for 3.09H. Op `0xd2`'s mark goes on from the time it fell due (`0x43ccd0`), where 3.09H's grid stands |
+| The first scripts of the append catalogs | op `0x143` (`0x41ec30`=`0x421f40`), with `script_launch_queue_dispatch_next` (`0x4096f0`) | the same code. No script of the game has it, and its install has no append; the mod linker adds it to `SYSTEM3` for a mod's startup script |
+| Opcodes no script of the game uses | ops `0x4`, `0x8`, `0xe`, `0x2c`, `0x2d`, `0x33`, `0x7d`, `0x8d`, `0xab`, `0xad`, `0xd1`, `0xd2`, `0x144`, `0x190`, `0x19f`, `0x1c5`, `0x1c6` | not modelled as 3.21F's: a script that ran one would get what the port has for 3.09H. Op `0xd2`'s mark goes on from the time it fell due (`0x43ccd0`), where 3.09H's grid stands |
 
 ### Drawing in 3.21F
 
@@ -5407,6 +5408,7 @@ with a timed callback was seen here too: of 24 turns on `SC000`'s thirteenth pag
 | What | The original | The port | Why |
 |---|---|---|---|
 | Op `0x38` with a source rectangle that crosses its surface's edge | Reads whatever lies there in memory (`0x43c530`, read) | Draws nothing and warns | There is nothing there to show, and it could crash. The one site stays inside |
+| The first script of an append catalog | Op `0x143` runs it (`0x421f40`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `kuutei.boot.data_layered`). An export has the changed `SYSTEM3` too | As in 3.09H's row: mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

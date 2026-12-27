@@ -1,0 +1,12 @@
+omp = 1
+id = "example.kuutei-new-scene"
+name = "A scene of its own (空帝戦騎)"
+version = "1.0.0"
+description = "Adds a scene from the mod's own append catalog, which the prologue plays before its first page, and renames a card at boot: new scripts, a startup script and a patch, on native AGE and in the port."
+
+[game]
+profile = "kuutei"
+target = "native"
+
+[scripts]
+names = ["AUTO", "SCENE"]

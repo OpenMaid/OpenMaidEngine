@@ -785,7 +785,10 @@ public static class OmsCoreDecompiler
                                 ? m is { Kind: IrOperandKind.Literal, Type: 0x3 or 0x4 or 0x5 or 0x9 or 0xA or 0xB }
                                 : t.Value >= OmsIdioms.ExprProbe ? m.Kind != IrOperandKind.CodeLabel
                                 : m is { Kind: IrOperandKind.Literal, Type: 0 };
-                        if (!fits || arguments.TryGetValue(parameter, out IrOperand bound) && bound != m) return false;
+                        // A text parameter used twice has two items of data with the same text.
+                        if (!fits || arguments.TryGetValue(parameter, out IrOperand bound) && bound != m
+                            && !(t.Kind == IrOperandKind.DataRef && script.Data[(int)bound.Value].Text == script.Data[(int)m.Value].Text))
+                            return false;
                         arguments[parameter] = m;
                         continue;
                     }
@@ -834,27 +837,32 @@ public static class OmsCoreDecompiler
             return true;
         }
 
-        /// <summary>Recognizes library subs among the carved subs (spec §11 step 4). A match may run past the carved sub
-        /// over following top-level nodes (a library function's trailing <c>exit</c>) but must end on a node boundary;
-        /// matches whose references to other library labels do not land on the matching names are dropped until the
-        /// set is consistent.</summary>
+        /// <summary>Recognizes library subs among the carved subs (spec §11 step 4), and at a top-level node that nothing
+        /// falls into and that the matched code itself jumps back to: a routine that begins with its own loop is a loop to
+        /// the structurer, which carves no sub there. A match may run past the carved sub over following top-level nodes
+        /// (a library function's trailing <c>exit</c>) but must end on a node boundary; matches whose references to other
+        /// library labels do not land on the matching names are dropped until the set is consistent.</summary>
         public void RecognizeLibrary(List<Node> top)
         {
             if (idioms == null || idioms.Library.Count == 0) return;
             var boundaries = new HashSet<int>(top.Select(node => node.Start)) { _code.Count };
+            bool JumpsTo(int target, int from, int to)
+                => _references.TryGetValue(target, out List<int>? sources) && sources.Any(source => source >= from && source < to);
             var matches = new Dictionary<int, (OmsLibraryPattern Pattern, int End, Dictionary<int, string> References)>();
             var taken = new HashSet<string>(StringComparer.Ordinal);
             // A script may keep its own copy of a library function; the linked one follows the script code, so the last
             // matching copy takes the library name.
-            foreach (SubNode sub in top.OfType<SubNode>().Reverse())
+            foreach (Node node in top.Where((node, k) => node is SubNode
+                         || k > 0 && !FallsThrough(top[k - 1]) && JumpsTo(node.Start, node.Start, _code.Count)).Reverse())
                 foreach (OmsLibraryPattern pattern in idioms.Library)
                 {
                     // A guarded sub's match starts at its exit guard, the top-level node before the carved sub.
-                    int start = sub.Entry - pattern.Entries.First(pair => pair.Value == pattern.Name).Key;
+                    int start = node.Start - pattern.Entries.First(pair => pair.Value == pattern.Name).Key;
                     int end = start + pattern.Code.Length;
-                    if (taken.Contains(pattern.Name) || start < 0 || !boundaries.Contains(start) || end < sub.End
+                    if (taken.Contains(pattern.Name) || start < 0 || !boundaries.Contains(start)
+                        || (node is SubNode sub ? end < sub.End : !JumpsTo(node.Start, start, end))
                         || !boundaries.Contains(end) || pattern.Code.FirstOpcode != _code[start].Opcode
-                        || start < sub.Entry && _references.ContainsKey(start))
+                        || start < node.Start && _references.ContainsKey(start))
                         continue;
                     var references = new Dictionary<int, string>();
                     if (!Match(start, pattern.Code, references, null) || !EntriesOnly(start, end, pattern.Entries)) continue;

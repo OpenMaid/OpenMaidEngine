@@ -1,0 +1,11 @@
+oms 1
+// SC000 is the prologue. 0x10a6 follows the choice of a captain and the black screen, before the message window comes:
+// SCENE plays there. The three lines are how the game's own scenes run another script.
+patch "SC000.BIN" fingerprint "sha256:2fa3bf72f8a21c0f93af4ad46c8cf1b223e4158f817a8d4858da7fbce8c89214"
+use kuutei.adv
+
+before site 0x10a6 {
+    cancel_hotspot_wait()
+    run asset "SCENE"
+    resume_scene()
+}

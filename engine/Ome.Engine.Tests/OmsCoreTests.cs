@@ -1338,6 +1338,113 @@ public class OmsCoreTests
         Assert.Contains("    prologue()\n    exit\n", decompiled.Source);
     }
 
+    /// <summary>A routine two buttons share: the second's part ends by jumping back to the first's, so its code is a loop
+    /// to the structurer.</summary>
+    private static readonly GameModule Buttons = GameModule.FromSource(Parser.ParseScript("""
+        module test.buttons
+        inline name_plate(name: text) {
+            show_text(1, name)
+            show_text(2, name)
+        }
+        sub lower_click {
+            if G[0x24] {
+                return
+            }
+            G[0x25] = 1
+            return
+        upper_click:
+            if G[0x26] {
+                return
+            }
+            goto lower_click
+        }
+        sub no_click {
+            return
+        }
+        """, "buttons.oms"));
+
+    private static OmsDecompilation ButtonsRoundTrip(string body)
+    {
+        byte[] first = IrEncoder.Encode(OmsCompiler.Compile(Parser.ParseScript("script \"T.BIN\"\n" + body, "t.oms"), Abi, Table,
+            null, Intrinsics, name => name == Buttons.Name ? Buttons : null));
+        byte[] second = OmsSourceRoundTrip.RoundTrip(first, "T.BIN", Table, Contracts, Intrinsics,
+            OmsSourceRoundTrip.IdiomaticLevel, out OmsDecompilation decompiled, out _, [Buttons],
+            OmsIdioms.Build([Buttons], Abi, Intrinsics));
+        Assert.Equal(first, second);
+        Assert.Null(decompiled.LiftFailure);
+        return decompiled;
+    }
+
+    [Fact]
+    public void ALibrarySubThatItsOwnCodeJumpsBackToIsRecognized()
+    {
+        OmsDecompilation decompiled = ButtonsRoundTrip("""
+            use test.buttons
+            lower_click()
+            upper_click()
+            exit
+            """);
+        Assert.Equal(1, decompiled.LibrarySubs);
+        Assert.EndsWith("    lower_click()\n    upper_click()\n    exit\n", decompiled.Source);
+        Assert.True(decompiled.Layout.IsEmpty, decompiled.Layout.ToJson());
+    }
+
+    [Fact]
+    public void ALibrarySubThatOtherCodeFallsIntoIsLeftInTheScript()
+    {
+        // The same instructions, with one before them that control runs on from: the linker cannot put a sub there.
+        OmsDecompilation decompiled = ButtonsRoundTrip("""
+            copy()
+            exit
+            G[7] = 1
+            copy:
+            loop {
+                if G[0x24] {
+                    return
+                }
+                G[0x25] = 1
+                return
+                if G[0x26] {
+                    return
+                }
+            }
+            """);
+        Assert.Equal(0, decompiled.LibrarySubs);
+    }
+
+    [Fact]
+    public void AReturnThatALoopLeavesForIsNoLibrarySub()
+    {
+        // A lone return is a sub of the module too, but this one is the end of the routine before it.
+        OmsDecompilation decompiled = ButtonsRoundTrip("""
+            count()
+            exit
+            sub count {
+                loop {
+                    G[0x25] += 1
+                    if !(G[0x25] < G[0x24]) break
+                    G[0x26] = 1
+                }
+                return
+            }
+            """);
+        Assert.Equal(0, decompiled.LibrarySubs);
+    }
+
+    [Fact]
+    public void ATemplateThatWritesItsTextTwiceIsLifted()
+    {
+        OmsDecompilation decompiled = ButtonsRoundTrip("""
+            use test.buttons
+            name_plate("Hero")
+            show_text(1, "One")
+            show_text(2, "Another")
+            exit
+            """);
+        Assert.Equal(1, decompiled.TemplateLifts);
+        Assert.Contains("    name_plate(\"Hero\")\n    show_text(0x1, \"One\")\n", decompiled.Source);
+    }
+
     [Fact]
     public void LibraryCopiesAreRecognizedInScriptsCompiledWithoutTheModule()
     {
@@ -1599,6 +1706,24 @@ public class OmsCoreTests
     [InlineData(true)]
     public void InstalledMaidInBunnyCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
         => AssertCorpus("maidinbunny", "SYS3087", fixedPoint, absent: 14, folding: 30, level: OmsSourceRoundTrip.IdiomaticLevel, librarySubs: 1);
+
+    /// <summary>Its one raw statement is 戦女神2's. One folded instruction in nine takes another temporary than the one the
+    /// decompiler expects, and names it.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledKuuteiCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("kuutei", "SYS3321", fixedPoint, raw: 1, pinned: 8);
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kuutei")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledKuuteiCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("kuutei", "SYS3321", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 7);
 
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,

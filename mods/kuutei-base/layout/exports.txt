@@ -1,0 +1,846 @@
+# DO NOT EDIT -- generated from vm-map/globals-kuutei.toml by tools/base_mod_build.py --build
+# The names kuutei-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+ability_kinds
+ability_names
+arena_mode
+arena_round
+arg_card
+arg_x
+arg_y
+battle_attacker
+battle_cards
+battle_defender
+battle_hand
+battle_loser
+battle_post
+battle_routine_hp
+battle_side
+battle_step_count
+battle_winner
+captain_armor_down
+captain_armor_level
+captain_armor_up
+captain_attack_down
+captain_attack_level
+captain_attack_up
+captain_battle_card_marks
+captain_battle_cards
+captain_battle_slots
+captain_cards_owned
+captain_clears
+captain_crew
+captain_crew_order
+captain_crew_progress
+captain_crew_ranks
+captain_crew_slots
+captain_default_card
+captain_dock_armor_down
+captain_dock_armor_level
+captain_dock_armor_up
+captain_dock_attack_down
+captain_dock_attack_level
+captain_dock_attack_up
+captain_dock_evasion
+captain_dock_hp
+captain_dock_protection
+captain_dock_thrust
+captain_evasion
+captain_event_cards
+captain_event_slots
+captain_ex
+captain_hp
+captain_hp_left
+captain_level
+captain_money
+captain_other_cards
+captain_protection
+captain_storage
+captain_thrust
+captain_upgrade_costs
+card_act_again_flags
+card_battle_effect_kinds
+card_battle_effect_values
+card_battle_effects
+card_criticals
+card_defenses_down
+card_defenses_level
+card_defenses_up
+card_durabilities
+card_durations
+card_hits
+card_in_use
+card_kinds
+card_names
+card_numbers
+card_page_kind
+card_pictures
+card_powers
+card_prices
+card_rank_names
+card_rarities
+card_repairs
+card_seen
+card_sell_prices
+card_shots
+card_sounds
+card_speeds
+card_target_count
+card_targets
+card_texts
+card_tradable
+card_types
+card_user
+cards_after_map
+cards_after_map_count
+cards_given
+cards_given_count
+cards_lost
+cards_lost_count
+chapter_name
+checkpoint_mask
+choice_count
+choice_flags
+choice_result
+choice_texts
+choice_values
+choice_x
+choice_y
+chosen_captain
+combo_cards
+combo_crew
+combo_effects
+combo_max_hp_percents
+combo_name_pictures
+combo_pictures
+confirm_questions_shown
+cpu_battle_animations_shown
+crew_abilities
+crew_ability_chances
+crew_attack_percents
+crew_genders
+crew_hit_bonuses
+current_place_id
+current_scene_script_id
+cursor_nudge
+damage_total
+difficulty
+dweller_answer
+dweller_capture_chances
+dweller_costs
+dweller_tolls
+dweller_upgrade_costs
+effect_fade
+effect_fade_step
+effect_frame_times
+effect_from_direction
+effect_from_height
+effect_from_x
+effect_from_y
+effect_heals
+effect_hp_before
+effect_hp_changes
+effect_in_play
+effect_motions
+effect_pictures
+effect_ship_count
+effect_ships
+effect_sounds
+effect_strengths
+effects_skipped
+enemy_roulette_skipped
+face_1_blink_frame
+face_1_blink_frames
+face_1_blink_order
+face_1_blink_wait
+face_1_eyes_height
+face_1_eyes_move
+face_1_eyes_width
+face_1_eyes_x
+face_1_eyes_y
+face_1_mouth_frame
+face_1_mouth_frames
+face_1_mouth_height
+face_1_mouth_moves
+face_1_mouth_width
+face_1_mouth_x
+face_1_mouth_y
+face_1_shown
+face_2_blink_frame
+face_2_blink_frames
+face_2_blink_order
+face_2_blink_wait
+face_2_eyes_height
+face_2_eyes_move
+face_2_eyes_width
+face_2_eyes_x
+face_2_eyes_y
+face_2_mouth_frame
+face_2_mouth_frames
+face_2_mouth_height
+face_2_mouth_moves
+face_2_mouth_width
+face_2_mouth_x
+face_2_mouth_y
+face_2_shown
+face_picture
+faction_voices
+field_frame_time
+field_frames_dropped
+force_dweller_percents
+gallery_pictures
+gallery_scenes
+guide_messages_shown
+hands_free
+loop_i
+map_bgm
+map_bronze_condition_text
+map_card_layers
+map_card_shown
+map_card_uses
+map_cell_effect_changes
+map_cell_effects
+map_cell_events
+map_cell_screen_x
+map_cell_screen_y
+map_cell_uses
+map_changed
+map_chip_picture
+map_cloud_direction
+map_cloud_picture
+map_cloud_speed
+map_code
+map_defeat_texts
+map_draw_flags
+map_dweller_levels
+map_dweller_owners
+map_effects_skipped
+map_enemies_sunk
+map_event_count
+map_event_flags
+map_event_in_play
+map_event_laps
+map_event_not_ship_1
+map_event_not_ship_2
+map_event_not_ship_3
+map_event_only_ship_1
+map_event_only_ship_2
+map_event_only_ship_3
+map_event_passed_over
+map_event_repeat
+map_event_rounds
+map_event_script_id
+map_event_story_flag_1
+map_event_story_flag_2
+map_event_story_flag_3
+map_event_talking
+map_event_uses
+map_flags
+map_floor_changes
+map_floors
+map_floors_first
+map_frame
+map_goal_texts
+map_gold_condition_text
+map_ground_picture
+map_guide_picture
+map_in_play
+map_input_flags
+map_lap_income
+map_lap_income_max
+map_name
+map_object_counts
+map_object_difficulties
+map_object_kinds
+map_object_money
+map_object_names
+map_objects
+map_open_cells
+map_over
+map_part_count
+map_part_pictures
+map_part_x
+map_part_y
+map_points
+map_redraw
+map_reinforcement_forces
+map_rewards
+map_round
+map_scene_over_scene
+map_script_id
+map_script_self
+map_search_seen
+map_ship_battle_pictures
+map_ship_pictures
+map_ship_portraits
+map_silver_condition_text
+map_state
+map_steps_from
+map_steps_to
+map_talk_skipped
+map_tile_changes
+map_tiles
+map_tiles_first
+map_times_sunk
+map_upper_picture
+map_way_changes
+map_ways
+map_ways_first
+map_won_rank
+menu_by_key
+menu_direct_page
+menu_order
+message_skip_on
+message_surface
+message_window_alpha
+message_window_picture
+message_window_shown
+message_window_shown_before
+moving_ship_direction
+moving_ship_frame
+moving_ship_screen_x
+moving_ship_screen_y
+name_plate_fixed
+new_height
+next_goal_text
+options_initialized
+pad_buttons
+place_chooser_on
+place_count
+place_down_neighbors
+place_entry_asking
+place_has_event
+place_height
+place_left_neighbors
+place_name
+place_names
+place_outline_counts
+place_outline_x
+place_outline_y
+place_picture_x
+place_picture_y
+place_right_neighbors
+place_scene_script_ids
+place_states
+place_up_neighbors
+place_width
+place_x
+place_y
+player_battle_animations_shown
+portrait_animation_interval
+portrait_animation_on
+portrait_center_layer
+portrait_effect
+portrait_left_layer
+portrait_move_time
+portrait_right_layer
+read_messages_skipped_only
+recollection_on
+routine_battle_actions
+routine_battle_chances
+routine_battle_values_a
+routine_battle_values_b
+routine_battle_values_c
+routine_card
+routine_done
+routine_id
+routine_map_actions
+routine_map_chances
+routine_map_values_a
+routine_map_values_b
+routine_map_values_c
+routine_step
+save_captain_clears
+save_captain_levels
+save_captains
+save_difficulties
+save_page
+save_page_saves
+save_picture
+save_pictures
+save_places
+save_questions_shown
+save_titles
+scene_background_shown
+scene_flags
+scene_keep_voice
+scene_over_map
+scene_page_label
+scene_picture_y
+scene_portrait_center_height
+scene_portrait_center_shown
+scene_portrait_center_width
+scene_portrait_center_x
+scene_portrait_left_height
+scene_portrait_left_shown
+scene_portrait_left_width
+scene_portrait_left_x
+scene_portrait_right_height
+scene_portrait_right_shown
+scene_portrait_right_width
+scene_portrait_right_x
+scene_screen_kind
+scene_window_picture
+scratch_x
+scratch_y
+search_found
+search_height
+search_x
+search_y
+ship_armor_down
+ship_armor_level
+ship_armor_up
+ship_attack_down
+ship_attack_level
+ship_attack_up
+ship_avoids_battles
+ship_battle_cards
+ship_battle_routines
+ship_battle_slots
+ship_checkpoints
+ship_comes_back
+ship_crew
+ship_crew_out
+ship_crew_ranks
+ship_crew_slots
+ship_default_cards
+ship_directions
+ship_dweller_cells
+ship_effects
+ship_evasion
+ship_event_cards
+ship_event_slots
+ship_ex
+ship_extra_income
+ship_factions
+ship_forces
+ship_heights
+ship_hp
+ship_laps
+ship_levels
+ship_main_flags
+ship_map_routines
+ship_max_hp
+ship_money
+ship_names
+ship_protection
+ship_scene_portraits
+ship_shopping
+ship_thrust
+ship_turns_to_rest
+ship_type_armor_down_steps
+ship_type_armor_level_steps
+ship_type_armor_up_steps
+ship_type_attack_down_steps
+ship_type_attack_level_steps
+ship_type_attack_up_steps
+ship_type_battle_pictures
+ship_type_battle_slots
+ship_type_crew_slots
+ship_type_default_cards
+ship_type_evasion_steps
+ship_type_event_slots
+ship_type_ex
+ship_type_factions
+ship_type_hp_steps
+ship_type_names
+ship_type_pictures
+ship_type_portraits
+ship_type_protection_steps
+ship_type_repair_costs
+ship_type_thrust_steps
+ship_types
+ship_wanted_cards
+ship_wanted_chances
+ship_x
+ship_y
+ships_sunk
+ships_sunk_count
+shots_fired
+shots_hit
+side_ability_counts
+side_effect_counts
+side_effect_kinds
+side_effect_pictures
+side_effect_values
+small_choice_count
+small_choice_flags
+small_choice_result
+small_choice_texts
+speaker_name_lengths
+speaker_names
+speaker_window_alphas
+start_battle_cards
+start_crew
+start_crew_order
+start_event_cards
+start_other_cards
+step_combos
+step_first_abilities
+step_first_chain
+step_first_counts
+step_first_crew
+step_first_critical
+step_first_damage
+step_first_effects
+step_first_finished
+step_first_hits
+step_first_shots
+step_kinds
+step_second_abilities
+step_second_chain
+step_second_counts
+step_second_crew
+step_second_critical
+step_second_damage
+step_second_effects
+step_second_finished
+step_second_hits
+step_second_shots
+step_sounds
+steps_drawn
+steps_left
+stored_speaker_name
+stored_speaker_name_length
+story_flags
+system_mode
+target_use
+text_font
+tile_battle_pictures
+tile_kinds
+tile_max_uses
+tile_ships
+tile_values
+tile_warp_x
+tile_warp_y
+turn_abilities
+turn_ability_posts
+turn_index
+turn_order
+turn_order_count
+usable_cards
+window_closing
+window_frame_shown
+window_hidden
+window_lower_arrow_lit
+window_right_button_lit
+window_side_buttons_shown
+window_upper_arrow_lit
+window_wheel_lit
+won_map_count
+won_map_enemies_sunk
+won_map_names
+won_map_points
+won_map_ranks
+won_map_rounds
+won_map_times_sunk
+world_map_from_scene
+table ability
+table captain
+table captain_start
+table card
+table combo
+table effect
+table map_event
+table map_object
+table map_ship
+table map_tile
+table place
+table routine
+table ship
+table ship_type
+field ability.kind
+field ability.name
+field captain.armor_down
+field captain.armor_level
+field captain.armor_up
+field captain.attack_down
+field captain.attack_level
+field captain.attack_up
+field captain.battle_card_marks
+field captain.battle_cards
+field captain.battle_slots
+field captain.cards_owned
+field captain.clears
+field captain.crew
+field captain.crew_order
+field captain.crew_progress
+field captain.crew_ranks
+field captain.crew_slots
+field captain.default_card
+field captain.dock_armor_down
+field captain.dock_armor_level
+field captain.dock_armor_up
+field captain.dock_attack_down
+field captain.dock_attack_level
+field captain.dock_attack_up
+field captain.dock_evasion
+field captain.dock_hp
+field captain.dock_protection
+field captain.dock_thrust
+field captain.evasion
+field captain.event_cards
+field captain.event_slots
+field captain.ex
+field captain.hp
+field captain.level
+field captain.money
+field captain.other_cards
+field captain.protection
+field captain.storage
+field captain.thrust
+field captain.upgrade_costs
+field captain_start.battle_cards
+field captain_start.crew
+field captain_start.crew_order
+field captain_start.event_cards
+field captain_start.other_cards
+field card.abilities
+field card.ability_chances
+field card.act_again
+field card.attack_percents
+field card.battle_effect
+field card.battle_effect_kind
+field card.battle_effect_value
+field card.critical
+field card.defense_down
+field card.defense_level
+field card.defense_up
+field card.durability
+field card.duration
+field card.hit
+field card.hit_bonuses
+field card.kind
+field card.name
+field card.number
+field card.picture
+field card.power
+field card.price
+field card.rank_names
+field card.rarity
+field card.repair
+field card.sell_price
+field card.shots
+field card.sound
+field card.speed
+field card.texts
+field card.tradable
+field card.type
+field combo.card
+field combo.crew
+field combo.effect
+field combo.max_hp_percent
+field combo.name_picture
+field combo.pictures
+field effect.frame_time
+field effect.motion
+field effect.picture
+field effect.sound
+field effect.strength
+field map_event.flags
+field map_event.lap
+field map_event.not_ship_1
+field map_event.not_ship_2
+field map_event.not_ship_3
+field map_event.only_ship_1
+field map_event.only_ship_2
+field map_event.only_ship_3
+field map_event.round
+field map_event.story_flag_1
+field map_event.story_flag_2
+field map_event.story_flag_3
+field map_event.uses
+field map_object.counts
+field map_object.difficulties
+field map_object.kind
+field map_object.money
+field map_ship.battle_cards
+field map_ship.battle_routine
+field map_ship.comes_back
+field map_ship.crew
+field map_ship.crew_ranks
+field map_ship.event_cards
+field map_ship.force
+field map_ship.level
+field map_ship.main
+field map_ship.map_routine
+field map_ship.money
+field map_ship.name
+field map_ship.scene_portraits
+field map_ship.shopping
+field map_ship.type
+field map_ship.wanted_cards
+field map_ship.wanted_chances
+field map_tile.battle_picture
+field map_tile.kind
+field map_tile.max_uses
+field map_tile.ship
+field map_tile.value
+field map_tile.warp_x
+field map_tile.warp_y
+field place.down
+field place.height
+field place.left
+field place.name
+field place.outline_count
+field place.outline_x
+field place.outline_y
+field place.picture_x
+field place.picture_y
+field place.right
+field place.scene
+field place.up
+field place.width
+field place.x
+field place.y
+field routine.battle_actions
+field routine.battle_chances
+field routine.battle_values_a
+field routine.battle_values_b
+field routine.battle_values_c
+field routine.map_actions
+field routine.map_chances
+field routine.map_values_a
+field routine.map_values_b
+field routine.map_values_c
+field ship.armor_down
+field ship.armor_level
+field ship.armor_up
+field ship.attack_down
+field ship.attack_level
+field ship.attack_up
+field ship.battle_slots
+field ship.checkpoints
+field ship.crew_out
+field ship.crew_slots
+field ship.default_card
+field ship.direction
+field ship.effects
+field ship.evasion
+field ship.event_slots
+field ship.ex
+field ship.faction
+field ship.height
+field ship.hp
+field ship.laps
+field ship.max_hp
+field ship.protection
+field ship.thrust
+field ship.turns_to_rest
+field ship.x
+field ship.y
+field ship_type.armor_down
+field ship_type.armor_level
+field ship_type.armor_up
+field ship_type.attack_down
+field ship_type.attack_level
+field ship_type.attack_up
+field ship_type.battle_pictures
+field ship_type.battle_slots
+field ship_type.crew_slots
+field ship_type.default_card
+field ship_type.evasion
+field ship_type.event_slots
+field ship_type.ex
+field ship_type.faction
+field ship_type.hp
+field ship_type.name
+field ship_type.picture
+field ship_type.portraits
+field ship_type.protection
+field ship_type.repair_cost
+field ship_type.thrust
+scope field
+scope field.event
+scope field.object
+scope field.ship
+scope field.tile
+module kuutei.adv.ask
+module kuutei.adv.background
+module kuutei.adv.begin_page
+module kuutei.adv.black_screen
+module kuutei.adv.choice
+module kuutei.adv.choice_value
+module kuutei.adv.clear_message_text
+module kuutei.adv.clear_people
+module kuutei.adv.clear_portraits
+module kuutei.adv.clear_speaker_name
+module kuutei.adv.dim
+module kuutei.adv.draw_scene
+module kuutei.adv.face
+module kuutei.adv.face_mark
+module kuutei.adv.face_motion
+module kuutei.adv.faces
+module kuutei.adv.fade_scene
+module kuutei.adv.full_picture
+module kuutei.adv.hide_button_click
+module kuutei.adv.hide_button_enter
+module kuutei.adv.hide_button_leave
+module kuutei.adv.hide_message_window
+module kuutei.adv.light
+module kuutei.adv.light_portraits
+module kuutei.adv.line
+module kuutei.adv.lit
+module kuutei.adv.lower_button
+module kuutei.adv.menu_key
+module kuutei.adv.menu_key_enter
+module kuutei.adv.menu_key_leave
+module kuutei.adv.menu_key_page_1
+module kuutei.adv.menu_key_page_2
+module kuutei.adv.menu_key_page_3
+module kuutei.adv.menu_key_page_4
+module kuutei.adv.menu_key_page_5
+module kuutei.adv.menu_key_page_6
+module kuutei.adv.menu_key_page_7
+module kuutei.adv.motion
+module kuutei.adv.motion_down_and_up
+module kuutei.adv.motion_enter
+module kuutei.adv.motion_fade_in
+module kuutei.adv.motion_fade_out
+module kuutei.adv.motion_grow
+module kuutei.adv.motion_jump
+module kuutei.adv.motion_leave
+module kuutei.adv.motion_leave_quickly
+module kuutei.adv.motion_shrink
+module kuutei.adv.motion_side_to_side
+module kuutei.adv.motion_squash
+module kuutei.adv.move_face
+module kuutei.adv.move_faces
+module kuutei.adv.move_name_plate
+module kuutei.adv.off
+module kuutei.adv.page
+module kuutei.adv.page_one_line
+module kuutei.adv.place_one_line
+module kuutei.adv.place_text
+module kuutei.adv.portrait_left
+module kuutei.adv.portrait_middle
+module kuutei.adv.portrait_right
+module kuutei.adv.print_speaker_name
+module kuutei.adv.register_adv_hotspots
+module kuutei.adv.resume_scene
+module kuutei.adv.scene_header
+module kuutei.adv.scene_people
+module kuutei.adv.second_face
+module kuutei.adv.show_message_window
+module kuutei.adv.speaker_name
+module kuutei.adv.stop_faces
+module kuutei.adv.stop_voice
+module kuutei.adv.text_back_click
+module kuutei.adv.text_back_enter
+module kuutei.adv.text_back_leave
+module kuutei.adv.text_forward_click
+module kuutei.adv.text_forward_enter
+module kuutei.adv.text_forward_leave
+module kuutei.adv.upper_hide_button_click
+module kuutei.adv.upper_hide_button_enter
+module kuutei.adv.upper_hide_button_leave
+module kuutei.adv.upper_name_done
+module kuutei.adv.voice
+module kuutei.adv.wait_page
+module kuutei.adv.window
+module kuutei.adv.window_buttons
+module kuutei.adv.window_texts
