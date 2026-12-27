@@ -534,8 +534,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kuutei");
     }
 
-    /// <summary>冥色の隷姫, the fifth SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
-    /// are not written yet. Its build is 3.37C's child.</summary>
+    /// <summary>冥色の隷姫, the fifth SYS3 game, is being added (docs/adding-a-game.md): it plays to its first scene
+    /// (P2) and its saves are not written yet. Its build is 3.37C's child.</summary>
     [Fact]
     public void MeishokuNoReikiIsAddedBesideIkusaMegami2()
     {
@@ -545,7 +545,7 @@ public sealed class GameProfileSelectionTests
                      (reiki.SysGenerationId, reiki.EngineBuildId, reiki.EngineAbiId, reiki.NaturalBootScript));
         Assert.Equal(["SYS3324"], reiki.ScriptRevisions);
         Assert.True(reiki.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
-        Assert.Equal(("P1", "none"), (reiki.Support.PlayId, reiki.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (reiki.Support.PlayId, reiki.Support.ModdingId));
         Assert.False(reiki.Support.IsPlayable);
         Assert.False(reiki.PersistenceWritesEnabled);
         Assert.True(reiki.Persistence.CatalogStatesSaveVersion);

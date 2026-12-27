@@ -5472,6 +5472,10 @@ no record (`0x437f50`), and a ruby is not raised (`0x43a310`). A ruby's record h
 number has its sign, and the glyph cache tells faces apart, all as in 3.37C. The catalog says `ANTIFONTVERSION` 3, so the text
 stands on its layout's background ("Text in 3.09H", the third version).
 
+**Checked** on screen (2026-12-27). With `tools/drive/scenarios/reiki-opening.steps` and `reiki-text-view.steps` the title, the
+settings page, the pages of `SC480` and the screens of the text view are native's to the pixel in the port, but for the wait
+indicator, which turns by the clock.
+
 **The wait indicator stays through a callback.** The catalog sets `CONTROLDISIBLECURSOR` to 1. `adv_input_service_poll` then
 leaves run-state `0x40000000` on when it runs a key's, a hover's or a click's callback, and op `0x72` (`0x414400`), which the
 callback returns to, neither keeps the screen again nor starts over: the indicator goes on with its next picture. With 0, the

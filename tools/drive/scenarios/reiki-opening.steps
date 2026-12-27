@@ -1,0 +1,42 @@
+# 冥色の隷姫's opening: the logo, the opening movie cut short, the title, a new game with the settings as they stand, and the
+# first pages of SC480, the prologue. It is the scenario of the game's P2 gate (docs/adding-a-game.md, step 6).
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port start
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port run tools/drive/scenarios/reiki-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port stop
+# The title and GAMESTART watch the button themselves, so the pointer has to be over the choice first and the button held.
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+shot reiki-opening-title
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+shot reiki-opening-settings
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC480@0x3b31 timeout=60     # page 1
+settle timeout=20
+shot reiki-opening-page1
+advance 1
+expect top=SC480@0x3cdd                    # page 2
+shot reiki-opening-page2
+advance 1
+expect top=SC480@0x3d25                    # page 3
+shot reiki-opening-page3
+advance 3
+expect top=SC480@0x413e                    # page 6
+shot reiki-opening-page6
+advance 3
+expect top=SC480@0x4818                    # page 9
+shot reiki-opening-page9
+advance 4
+expect top=SC480@0x4e18                    # page 13
+shot reiki-opening-page13
+state

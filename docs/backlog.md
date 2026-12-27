@@ -945,6 +945,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     rectangles, wheel, Skip, Auto and settings follow it (`engine-re.md`, "3.37C against 3.30D, triaged" and the sections after
     it). Its catalog is the first whose wait indicator stays through a callback. Reading the Auto poll showed that 3.21F, too,
     does not mark a page as read that Auto turned; both builds have that now.
+  - **Step 5 is done (2026-12-27):** `drive.py --game reiki native` drives the original.
+  - **Step 6 is done (2026-12-27), P2:** the boot reaches the first page of `SC480`, the prologue, with no opcode skipped, in the
+    natural boot test and in `reiki-opening.steps`, and the screens are native's to the pixel but for the wait mark.
+  - **Next:** step 7, the saves, the settings and the menu.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

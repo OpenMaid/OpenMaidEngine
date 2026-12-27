@@ -1689,6 +1689,10 @@ with the keys and the window's arrows. Both targets pass both, and their shots a
 (2026-12-27). `kuutei-save-load.steps` is its save round trip, through the ring its pages' right click opens, and
 `kuutei-options.steps` its menu bar, 設定 and Option page. Both pass on both targets, and the last leaves identical
 `SYS3REG.INI` files (2026-12-27).
+`reiki-opening.steps` plays 冥色の隷姫's opening from its logo and movie through the title and the settings page a new game
+begins with to the thirteenth page of SC480, the prologue, the game's P2 gate. `reiki-text-view.steps` goes on from there and pages
+back through its messages with the keys and two of the buttons at the screen's lower right. Both targets pass both, and their
+shots are the same pixels but for the wait mark (2026-12-27).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).
@@ -2016,8 +2020,8 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
   - `agerc = false`: the menu bar and the dialogs are not `AGERC.DLL`'s. There is no 設定, so the target has no `options`; AGE
     0.87D's settings are menu items, which `menu` chooses.
   - `local_saves = ".DAT"`: it writes beside its executable, and the files with this suffix are its saves.
-    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml`, `pg2.toml` and `kuutei.toml`, AGE 3.37C, 3.09H and
-    3.21F): it keeps them in that folder beside its executable, and every path below it goes to the sandbox. Either way a
+    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml`, `pg2.toml`, `kuutei.toml` and `reiki.toml`, AGE 3.37C, 3.09H,
+    3.21F and 3.30D): it keeps them in that folder beside its executable, and every path below it goes to the sandbox. Either way a
     file it writes by a bare name goes there too.
 - `[native.keep_active]` needs `window_proc`, the window procedure of an engine that stops while another program is active.
 - `[native.direct_input]` needs the engine's four reads of its DirectInput devices (`keyboard_state`, `keyboard_presses`,

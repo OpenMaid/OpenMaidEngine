@@ -28,7 +28,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
 | Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
-| Meishoku no Reiki | `reiki` | `SYS3324` | P1 (recognized) | none | [the guide](reiki.md) |
+| Meishoku no Reiki | `reiki` | `SYS3324` | P2 (boots) | none | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -300,7 +300,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `reiki` (`--game reiki`) |
 | Title | Meishoku no Reiki (冥色の隷姫) |
-| Support | play P1 (recognized); modding none |
+| Support | play P2 (boots); modding none |
 | Engine build | AGE `3.30D` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |

@@ -991,6 +991,39 @@ public class NaturalBootIntegrationTests
             ("TITLE.BIN", 400, 422), ("TITLE.BIN", 400, 422),
             ("GAMESTART.BIN", 400, 75), ("GAMESTART.BIN", 400, 425)) { LastPage = lastPage }, layer);
 
+    /// <summary>Boots 冥色の隷姫, starts a new game with the settings as they stand and runs to that text wait
+    /// (<see cref="RunSystem3NewGame"/>).</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMeishokuNoReikiNewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("reiki", new System3NewGame(("TITLE.BIN", 590, 90), ("GAMESTART.BIN", 636, 284))
+        {
+            LastPage = lastPage,
+        }, layer);
+
+    /// <summary>冥色の隷姫's own boot and new game, to the first page of its prologue.</summary>
+    [Fact]
+    [Trait("Profile", "reiki")]
+    public void MeishokuNoReikiSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunMeishokuNoReikiNewGame();
+        Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "MPINIT2.BIN", "BRINIT2.BIN", "COINIT2.BIN", "CNINIT2.BIN",
+                      "EBINIT.BIN", "LBINIT.BIN", "RTINIT.BIN", "SPINIT.BIN", "ITINIT.BIN", "MOINIT.BIN",
+                      "AMINIT.BIN", "PLINIT.BIN", "PLINIT2.BIN", "AFINIT.BIN", "FOINIT.BIN", "ACINIT.BIN",
+                      "BTANINIT2.BIN", "CGINIT.BIN", "IFINIT.BIN", "ORINIT.BIN", "EXINIT.BIN", "LOGO.BIN", "OP.BIN",
+                      "INIT.BIN", "CHINIT.BIN", "MPINIT.BIN", "CNINIT.BIN", "TITLE.BIN", "GAMESTART.BIN",
+                      "ORGANIZE.BIN", "ADDUNIT.BIN", "DECIDESUMMON.BIN", "CALCCNPO.BIN", "CALCMAPDATA.BIN",
+                      "SETMUSIC.BIN", "SCJUMP.BIN", "CHECKADV.BIN", "SCSELECT.BIN", "SC480.BIN", "SETEVLAYER.BIN"],
+                     player.Entered.Distinct());
+        Assert.Equal(["～　ルア＝グレイスメイル　領　～", "青珊瑚の森"], player.Lines.Select(line => line.Text.Trim('　')));
+        // The window over the wood, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([62, 187, 217, 255], graphics.PixelAt(0, 400, 400));
+        Assert.Equal([4, 87, 103, 255], graphics.PixelAt(0, 300, 60));
+        Assert.Equal([160, 142, 101, 255], graphics.PixelAt(0, 729, 581));
+        Assert.Equal(["play 11 BGM027.OGG once 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
     /// <summary>M1's sample package for 空帝戦騎, as 戦女神2's.</summary>
     [Fact]
     [Trait("Profile", "kuutei")]
