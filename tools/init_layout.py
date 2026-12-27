@@ -803,10 +803,31 @@ KUUTEI: dict[str, Leader] = {
     "CHINIT": Leader("G", 0x3c6b, 4),   # the four captains; no strings
 }
 
+REIKI: dict[str, Leader] = {
+    "AMINIT": Leader("GS", 0x51a, 70),   # the map's places: 1 to 28 bases, 31 to 65 in the field; the 80 roads have their own ids
+    "MPINIT": Leader("G", 0xdf2, 70),   # what a base is at a play's start
+    "BRINIT2": Leader("G", 0x2c958, 200),   # break events
+    "COINIT2": Leader("G", 0x30008, 30),   # looks of the screen BREAK
+    "CNINIT2": Leader("GS", 0x1758, 18),   # countries, from 1
+    "EBINIT": Leader("GS", 0x1f78, 500),   # units
+    "LBINIT": Leader("G", 0x6b552, 500),   # legions' templates; no strings
+    "RTINIT": Leader("G", 0x71a23, 2000, group=20, also=(0x758a3, 0x79723)),   # routines, twenty steps each
+    "SPINIT": Leader("GS", 0x192b, 300),   # skills
+    "ITINIT": Leader("GS", 0x177c, 100),   # items
+    "PLINIT": Leader("GS", 0x1ddb, 100),   # plots
+    "AFINIT": Leader("GS", 0x7b8, 1000),   # affairs
+    "FOINIT": Leader("G", 0x70c63, 56, group=8),   # the seven formations, from 0; the text is five lines each
+    "ACINIT": Leader("G", 0x7d92c, 1600, group=200),   # the shop's and the gifts' lists, two hundred lines each
+    "BTANINIT2": Leader("G", 0x6de0c, 1000),   # battle animations; no strings
+    "EXINIT": Leader("G", 0x80501, 30),   # options of a new play
+    "IFINIT": Leader("GS", 0x29b8, 100),   # characters of the dictionary; the terms' ids are their own
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
-                               "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI}.get(paths.CONTEXT.profile_id, {})
+                               "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI,
+                               "reiki": REIKI}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

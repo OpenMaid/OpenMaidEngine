@@ -951,7 +951,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 7 is done (2026-12-27), P3:** saves, settings and the menu are the original's, and each engine loads the other's save
     (`engine-re.md`, "Saves and settings in 3.30D"). It showed that the port marked a page as read that choosing Auto in the
     menu ended, which no build of the original does; fixed for all.
-  - **Next:** step 9, the data tables, and then step 8, the comparison of the maps, the fights and the shops.
+  - **Step 9 is done (2026-12-27):** `reiki-data-tables.md` covers the start, the map, a week, the affairs, the countries, units
+    and legions, the plots, the reckoning of a battle, the routines step by step, the scene dispatch and what a save keeps;
+    `vm-map/globals-reiki.toml` names 573 globals and declares 24 tables; the script index and the notes on 139 scripts are
+    there. Not declared: what the project site would publish (`vm-map/entities-reiki.toml`).
+  - **Next:** step 8, the comparison of the map, the fights, the plots and the shop, then step 10, M1 and M3.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

@@ -1,0 +1,885 @@
+# What 冥色の隷姫's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-reiki.json, into the
+# reference bundle's games/reiki/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/reiki-data-tables.md. The scenes (SC…, EXSC…, SP…, SS…), the
+# steps of the routines (RTN_C…, RTN_M…, RTN_B…) and the battle animations' pictures (BTANI…) have none: that document
+# says what each kind is.
+
+# ------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the options and the keys, runs INIT2 with the tables of the boot, shows LOGO and OP once, then INIT and TITLE. After that it runs what system_mode says: a scene, the map, a battle, a break or the week's affairs."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the 21 table scripts of the boot and sets the names of relations, races, kinds and difficulties."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new game before the title: the heroines and the leader (CHINIT), the bases (MPINIT), the countries (CNINIT) and the tables of relations."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "The maker's logo, once a run of the program."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new game, a load, the options and the extras."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "The pages before a new game: the difficulty, what a cleared play's points buy, and the entry. It sets up the countries and their first legions and asks for the first scene."
+source = "docs/reiki-data-tables.md (The start)"
+
+[[script]]
+name = "CONFIG"
+summary = "The page of the options."
+source = "docs/reiki-data-tables.md (The options)"
+
+[[script]]
+name = "CHECKADV"
+summary = "Runs between the pages: it starts the next scene that waits, or a tutorial, before the map goes on."
+source = "docs/reiki-data-tables.md (The start; The scene dispatch)"
+
+[[script]]
+name = "SETMUSIC"
+summary = "Picks the map's music by how the wars stand, and the break page's by how many events were had."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+# ------------------------------------------------------------------------------------------------ the tables
+
+[[script]]
+name = "AMINIT"
+summary = "The map's places: names, kinds, pictures, and what each level of a base adds; the roads' names and kinds."
+source = "docs/reiki-data-tables.md (Where the data is; The map)"
+
+[[script]]
+name = "MPINIT2"
+summary = "Where the map's places lie, the roads between them and the points these run through."
+source = "docs/reiki-data-tables.md (Where the data is; The map)"
+
+[[script]]
+name = "MPINIT"
+summary = "What each base is at the start of a new game: owner, level, people, values. A save carries its own."
+source = "docs/reiki-data-tables.md (Where the data is; The map)"
+
+[[script]]
+name = "CNINIT2"
+summary = "The countries' names, their leaders' names and capitals."
+source = "docs/reiki-data-tables.md (Where the data is; The countries)"
+
+[[script]]
+name = "CNINIT"
+summary = "The countries at the start of a new game: relations, friendship, money, items, legions and units. A save carries its own."
+source = "docs/reiki-data-tables.md (Where the data is; The countries)"
+
+[[script]]
+name = "CHINIT"
+summary = "The heroines' vitality and the leader's values at the start of a new game. A save carries its own."
+source = "docs/reiki-data-tables.md (Where the data is; The break events)"
+
+[[script]]
+name = "EBINIT"
+summary = "The 264 units, and which races stand together."
+source = "docs/reiki-data-tables.md (The units)"
+
+[[script]]
+name = "LBINIT"
+summary = "The 398 templates that legions are made of."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[[script]]
+name = "ORINIT"
+summary = "The legions each country raises, with the routines they get."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[[script]]
+name = "RTINIT"
+summary = "The routines of the countries, of a march and of a battle: rows of twenty steps."
+source = "docs/reiki-data-tables.md (The routines)"
+
+[[script]]
+name = "SPINIT"
+summary = "The 173 skills."
+source = "docs/reiki-data-tables.md (The skills)"
+
+[[script]]
+name = "ITINIT"
+summary = "The 90 items, and the names of the 30 important things."
+source = "docs/reiki-data-tables.md (The items)"
+
+[[script]]
+name = "PLINIT"
+summary = "The 48 plots, the labyrinths and the countries' guards."
+source = "docs/reiki-data-tables.md (The plots; The labyrinths; The legions)"
+
+[[script]]
+name = "PLINIT2"
+summary = "What each plot asks the player to choose."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "AFINIT"
+summary = "The 155 affairs of a week."
+source = "docs/reiki-data-tables.md (The affairs)"
+
+[[script]]
+name = "FOINIT"
+summary = "The seven formations, with their numbers against each other."
+source = "docs/reiki-data-tables.md (A battle)"
+
+[[script]]
+name = "ACINIT"
+summary = "The seven lists that the shop's goods and the gifts are drawn from."
+source = "docs/reiki-data-tables.md (The shop and the gifts)"
+
+[[script]]
+name = "BTANINIT2"
+summary = "The 333 battle animations: pictures, sizes, sounds and parts."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[[script]]
+name = "BTANINIT"
+summary = "Loads the pictures of a battle animation."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[script.arguments]
+battle_animation = "the animation"
+
+[[script]]
+name = "BRINIT2"
+summary = "The break events: what each asks for, costs and gives."
+source = "docs/reiki-data-tables.md (The break events)"
+
+[[script]]
+name = "COINIT2"
+summary = "How the break page looks for each event."
+source = "docs/reiki-data-tables.md (The break events)"
+
+[[script]]
+name = "CGINIT"
+summary = "The gallery's pictures and the layers a scene's picture can have."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[[script]]
+name = "MOINIT"
+summary = "The small picture the save page shows for each picture of a scene."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[[script]]
+name = "IFINIT"
+summary = "The dictionary's characters and terms."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[[script]]
+name = "EXINIT"
+summary = "The options of a new play and what each costs."
+source = "docs/reiki-data-tables.md (The start)"
+
+# -------------------------------------------------------------------------------------- the map and the week
+
+[[script]]
+name = "ALLMAP"
+summary = "The map: it counts the frames of the week, moves the legions, lets the countries act, and takes the player's commands."
+source = "docs/reiki-data-tables.md (A week)"
+
+[[script]]
+name = "ALLMAPMV"
+summary = "Moves the map's view to a legion, a base or a point."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+target_legion = "the legion, or 0"
+chosen_map = "the base, or 0"
+map_goal_x = "the point's column, with neither"
+map_goal_y = "its row"
+
+[[script]]
+name = "DRAWMAP"
+summary = "Draws the map with the legions and the marks."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+map_surface = "the surface it is drawn on"
+map_view_x = "the view's left edge"
+map_view_y = "its top"
+
+[[script]]
+name = "SCROLL"
+summary = "Rolls a picture taller than the screen from one end to the other."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[[script]]
+name = "CALCMAPDATA"
+summary = "Sums the bases up: their income, and each country's control, income, people, bases and legions."
+source = "docs/reiki-data-tables.md (The map)"
+
+[[script]]
+name = "SEARCHMINPATH"
+summary = "The way with the fewest places from one place to another."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+path_from = "the place it starts at"
+path_to = "where it leads"
+path_only_asked = "1 to answer without giving the legion the way"
+path_through_all = "1 to go through the bases of any country"
+legion_arg = "the legion that gets the way"
+
+[[script]]
+name = "CHECKMV"
+summary = "Checks a legion's way: it ends at the first neutral base, and a legion in a neutral base has none."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+legion_arg = "the legion"
+
+[[script]]
+name = "SEARCHLEG"
+summary = "How many enemy legions stand at a place, go there or are one road away."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+search_place = "the place"
+acting_country = "whose enemies"
+
+[[script]]
+name = "CHECKZOC"
+summary = "Whether an enemy legion has just left a place."
+source = "docs/reiki-data-tables.md (The map)"
+
+[script.arguments]
+search_place = "the place"
+acting_country = "whose enemies"
+
+[[script]]
+name = "CNRTN"
+summary = "A country's turn: it goes through the steps of its routine."
+source = "docs/reiki-data-tables.md (The routines)"
+
+[script.arguments]
+acting_country = "the country"
+
+[[script]]
+name = "MVRTN"
+summary = "A legion's turn on the march: it goes through the steps of its routine until one gives it a way."
+source = "docs/reiki-data-tables.md (The routines)"
+
+[script.arguments]
+legion_arg = "the legion"
+
+[[script]]
+name = "EDITOR"
+summary = "The map's 編集 page: how the countries stand to each other, with the player's values."
+source = "docs/reiki-data-tables.md (A week; The countries)"
+
+[[script]]
+name = "BUILD"
+summary = "The map's 建設 page: the base to raise."
+source = "docs/reiki-data-tables.md (A week; The map)"
+
+[[script]]
+name = "BUILDSUB"
+summary = "The level a base is raised to, and what it costs and adds."
+source = "docs/reiki-data-tables.md (The map)"
+
+[[script]]
+name = "BUILDEN"
+summary = "Another country raises a base, if it is its own and it can pay."
+source = "docs/reiki-data-tables.md (The map; The pages)"
+
+[script.arguments]
+call_arg1 = "the level"
+call_arg2 = "the base"
+acting_country = "the country"
+
+[[script]]
+name = "MILITARY"
+summary = "The map's 軍事 page: the player's legions, units and items."
+source = "docs/reiki-data-tables.md (A week; The legions)"
+
+[[script]]
+name = "SETORDER"
+summary = "The page of the order in which those who defend a base take their turns."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[[script]]
+name = "SETNUM"
+summary = "The box that asks how many people a unit gets or gives back."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[[script]]
+name = "SETNUMS"
+summary = "The shop's box that asks how many of a unit or an item."
+source = "docs/reiki-data-tables.md (The shop and the gifts)"
+
+[[script]]
+name = "CLASSCHANGE"
+summary = "The page that changes a unit into another."
+source = "docs/reiki-data-tables.md (The units)"
+
+[script.arguments]
+legion_arg = "the legion"
+slot_arg = "the unit's place in it"
+
+[[script]]
+name = "SHOP"
+summary = "The shop, for buying and selling."
+source = "docs/reiki-data-tables.md (The shop and the gifts)"
+
+[script.arguments]
+gift_list = "the list its goods are drawn from"
+
+[[script]]
+name = "LIST"
+summary = "Draws goods or gifts from a list."
+source = "docs/reiki-data-tables.md (The shop and the gifts)"
+
+[script.arguments]
+gift_list = "the list"
+
+[[script]]
+name = "TUTORIAL"
+summary = "The three tutorials."
+source = "docs/reiki-data-tables.md (A week)"
+
+[[script]]
+name = "GAMEOVER"
+summary = "The end of a play that was lost."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = "The end of a play that was cleared: rank, points, and what it leaves for the next one."
+source = "docs/reiki-data-tables.md (The start; The scene dispatch)"
+
+# -------------------------------------------------------------------------------------------- the week's end
+
+[[script]]
+name = "AFFAIR"
+summary = "Ends a week: the affairs, the income, the autosave, the review, then the scenes that wait."
+source = "docs/reiki-data-tables.md (A week)"
+
+[[script]]
+name = "DECIDESUMMON"
+summary = "Works out which units the player can have this week."
+source = "docs/reiki-data-tables.md (A week; The units)"
+
+[[script]]
+name = "DECIDEREL"
+summary = "Moves relations and friendship by a week, and answers the player's proposal."
+source = "docs/reiki-data-tables.md (The countries)"
+
+[[script]]
+name = "DECIDEAFFAIR"
+summary = "Tests which affairs can come this week."
+source = "docs/reiki-data-tables.md (The affairs)"
+
+[[script]]
+name = "LIMITAFFAIR"
+summary = "Leaves one affair of each group."
+source = "docs/reiki-data-tables.md (The affairs)"
+
+[[script]]
+name = "COMMITAFFAIR"
+summary = "Does what each affair of the week does."
+source = "docs/reiki-data-tables.md (The affairs)"
+
+[[script]]
+name = "SETTLEMENT"
+summary = "The week's growth of the people, the countries' income and magic."
+source = "docs/reiki-data-tables.md (A week)"
+
+[[script]]
+name = "AFSC"
+summary = "The scenes of the affairs that have one."
+source = "docs/reiki-data-tables.md (A week)"
+
+# ----------------------------------------------------------------------------------------- legions and units
+
+[[script]]
+name = "ORGANIZE"
+summary = "Makes a legion of a template."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[script.arguments]
+template_arg = "the template, 0 for the one the legion had"
+legion_arg = "the legion's number"
+acting_country = "the country"
+organize_place = "where it stands"
+organize_mode = "1 the country pays for it and a legion that is there is filled up, 0 it is made out of nothing, -1 the same without the sums after it"
+
+[[script]]
+name = "DECIDEORGANIZE"
+summary = "Says which of its legions each country may raise now."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[[script]]
+name = "REMOVELEG"
+summary = "Takes a legion away, its units with REMOVEUNIT."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[script.arguments]
+legion_arg = "the legion"
+
+[[script]]
+name = "REMOVEUNIT"
+summary = "Takes a unit out of a legion."
+source = "docs/reiki-data-tables.md (The legions)"
+
+[script.arguments]
+legion_arg = "the legion"
+slot_arg = "the unit's place in it"
+organize_mode = "0 the unit is lost, otherwise it goes back to the reserve"
+
+[[script]]
+name = "ADDCN"
+summary = "Lets a country that was not there stand up against the player's, or join a war."
+source = "docs/reiki-data-tables.md (The countries)"
+
+[script.arguments]
+call_arg1 = "the country"
+
+[[script]]
+name = "REMOVECN"
+summary = "Takes a fallen country off the map: its legions go and its bases change hands."
+source = "docs/reiki-data-tables.md (The countries)"
+
+[script.arguments]
+target_country = "the country"
+acting_country = "who gets the bases"
+
+[[script]]
+name = "CALCCNPO"
+summary = "Works out how many people each country has under arms, by unit and in all."
+source = "docs/reiki-data-tables.md (The countries)"
+
+[[script]]
+name = "ADDPOP"
+summary = "Changes the people of bases."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+call_arg1 = "which bases: 1 all, 2 the player's, 3 one by chance, 4 one of the player's, 5 one of the others', 6 chosen_map, 7 the target country's; 10 more make the second a percentage"
+call_arg2 = "how much"
+
+[[script]]
+name = "ADDMAPLV"
+summary = "Raises or lowers the level of bases."
+source = "docs/reiki-data-tables.md (The pages; The map)"
+
+[script.arguments]
+call_arg1 = "which bases: 1 all, 2 the player's, 3 one by chance, 4 one of the player's, 5 one of the others', 6 chosen_map, 7 the target country's"
+call_arg2 = "how much"
+
+[[script]]
+name = "ADDMORALE"
+summary = "Changes the morale of a country's units, in its legions and in reserve."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+call_arg1 = "the country"
+call_arg2 = "how much"
+
+[[script]]
+name = "ADDUNIT"
+summary = "Gives a country units, or takes them."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+call_arg1 = "the country, 0 for one of the others by chance"
+call_arg2 = "the unit, 0 for one drawn by unit_country_weights"
+call_arg3 = "how many"
+unit_by_percent = "1 when the number is a percentage"
+
+# ------------------------------------------------------------------------------------------------- the plots
+
+[[script]]
+name = "PLOTSELECT"
+summary = "The map's 策略 page: the plot, and what it asks for."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "PLOTSELECTSUB1"
+summary = "The page where a plot's legion, unit, item or target is chosen."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[script.arguments]
+plot_arg = "the plot"
+plot_screen_step = "which of the choices"
+
+[[script]]
+name = "PLOTSELECTSUB2"
+summary = "The box that tells what the chosen plot does."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[script.arguments]
+plot_arg = "the plot"
+
+[[script]]
+name = "LABYRINTH"
+summary = "The page where a labyrinth is chosen."
+source = "docs/reiki-data-tables.md (The labyrinths)"
+
+[[script]]
+name = "GETPLOTLIST"
+summary = "Lists the plots that a unit or a country can carry out."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "GETPLOTTARGET"
+summary = "Lists what can be chosen for a plot."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[script.arguments]
+plot_arg = "the plot"
+
+[[script]]
+name = "CHECKPLOT"
+summary = "Whether a plot can be carried out, and what is in the way."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[script.arguments]
+plot_arg = "the plot"
+
+[[script]]
+name = "PLOT"
+summary = "Carries out a plot."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "PLOTMES"
+summary = "Tells what came of the player's plot."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "PLOTMESEX"
+summary = "Tells more of it, for the plots that need it."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "PLOTMESEN"
+summary = "Tells of another country's plot."
+source = "docs/reiki-data-tables.md (The plots)"
+
+[[script]]
+name = "FLIGHTMES"
+summary = "Tells of legions that came home because relations changed."
+source = "docs/reiki-data-tables.md (The countries)"
+
+[script.arguments]
+call_arg1 = "how many"
+
+# -------------------------------------------------------------------------------------------------- a battle
+
+[[script]]
+name = "BTL"
+summary = "Fights the battles of a frame, up to three rounds each."
+source = "docs/reiki-data-tables.md (A battle)"
+
+[script.arguments]
+battles = "who fights"
+battle_kinds = "what kind each battle is"
+battle_places = "where each is"
+
+[[script]]
+name = "SELECTFORM"
+summary = "Picks the formation of a legion."
+source = "docs/reiki-data-tables.md (A battle)"
+
+[[script]]
+name = "BTRTN"
+summary = "A unit's turn in a battle the player does not lead it in: the skill and whom it goes for."
+source = "docs/reiki-data-tables.md (The routines)"
+
+[[script]]
+name = "CALCBTL"
+summary = "Works a round out before it is shown, in up to eight actions."
+source = "docs/reiki-data-tables.md (A battle)"
+
+[[script]]
+name = "CALCDMG"
+summary = "Reckons one attack: whether it hits, and the damage."
+source = "docs/reiki-data-tables.md (A battle)"
+
+[script.arguments]
+damage_attacker_legion = "the attacker's legion"
+damage_attacker_slot = "its place in it"
+damage_target_legion = "the target's legion"
+damage_target_slot = "its place in it"
+damage_place = "where they fight"
+
+[[script]]
+name = "MAPANIME"
+summary = "Plays a battle animation over the map or a scene."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[script.arguments]
+battle_animation = "the animation"
+
+[[script]]
+name = "DEBUGBTL"
+summary = "A battle of the developers'."
+source = "docs/reiki-data-tables.md (What is not decoded)"
+
+# ------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "MENU"
+summary = "The page a right click opens: lists, save, load, options."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENUMOVE"
+summary = "Rolls the menu open or shut."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU1"
+summary = "The list of the countries."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU2"
+summary = "The list of the legions."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU3"
+summary = "The list of the items."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU4"
+summary = "The list of the plots."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU5"
+summary = "The list of the skills."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU6"
+summary = "The dictionary's characters."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU7"
+summary = "The list of the bases."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU8"
+summary = "The list of the units."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU9"
+summary = "The list of the important things."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU10"
+summary = "The list of the break events."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU11"
+summary = "The list of the formations."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MENU12"
+summary = "The dictionary's terms."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "CHMES"
+summary = "The text of a character in the dictionary."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+dictionary_entry = "the character"
+
+[[script]]
+name = "TERMMES"
+summary = "The text of a term in the dictionary."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+dictionary_entry = "the term"
+
+[[script]]
+name = "IMMES"
+summary = "The text of an important thing."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+dictionary_entry = "the thing"
+
+[[script]]
+name = "SAVE"
+summary = "The pages for saving and loading."
+source = "docs/reiki-data-tables.md (Saved state)"
+
+[[script]]
+name = "SAVESUB"
+summary = "The page that picks the icon a save is marked with."
+source = "docs/reiki-data-tables.md (Saved state)"
+
+[[script]]
+name = "EUSHULLY"
+summary = "The extras."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "CGMODE"
+summary = "The gallery of the pictures."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "HMODE"
+summary = "The gallery of the scenes."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "MMODE"
+summary = "The page of the music."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "HOSOKU"
+summary = "The extras' answers to questions about the game."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "STAFF"
+summary = "The staff's room of the extras."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[[script]]
+name = "EBUNKI"
+summary = "The questions of the staff's room."
+source = "docs/reiki-data-tables.md (The pages)"
+
+[script.arguments]
+choice_count = "how many lines"
+
+# ---------------------------------------------------------------------------------------------------- scenes
+
+[[script]]
+name = "SCJUMP"
+summary = "Asks for the sections of the story whose time has come."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[script.arguments]
+scjump_moment = "when it is asked"
+
+[[script]]
+name = "SCSELECT"
+summary = "Runs the script that holds a section of the story."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[script.arguments]
+scene_section = "the section"
+
+[[script]]
+name = "BREAK"
+summary = "The page of the break events: which are offered, and the choice."
+source = "docs/reiki-data-tables.md (The break events)"
+
+[[script]]
+name = "SETBREAKFLAG"
+summary = "Sets the flags of the break event that was had."
+source = "docs/reiki-data-tables.md (The break events)"
+
+[[script]]
+name = "ENTRY"
+summary = "Counts a break event's scene as had: its tallies, and that a play has seen it."
+source = "docs/reiki-data-tables.md (The break events)"
+
+[script.arguments]
+last_scene_script = "the scene's script"
+
+[[script]]
+name = "SETEVLAYER"
+summary = "Picks the layers of a scene's picture, by its id."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+[script.arguments]
+scene_event_picture = "the picture"
+
+[[script]]
+name = "HIDEWIN"
+summary = "Hides the message windows and the portraits until a click."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[script.arguments]
+message_windows_shown = "which windows are on the screen"
+
+[[script]]
+name = "BUNKI"
+summary = "A question with lines to choose from."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[script.arguments]
+choice_texts = "the lines"
+choice_values = "the value each line answers with"
+choice_count = "how many"
+choice_style = "how it is drawn"
+
+[[script]]
+name = "BUNKIMOVE"
+summary = "Rolls the question's box open or shut."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[[script]]
+name = "SBUNKI"
+summary = "A small question, for the save page."
+source = "docs/reiki-data-tables.md (Saved state)"
+
+[script.arguments]
+small_choice_count = "how many lines"
+
+[[script]]
+name = "SBUNKIMOVE"
+summary = "Rolls the small question's box open or shut."
+source = "docs/reiki-data-tables.md (Saved state)"
+
+[[script]]
+name = "MES"
+summary = "A box with a few lines, until a click."
+source = "docs/reiki-data-tables.md (The scene dispatch)"
+
+[script.arguments]
+choice_texts = "the lines"
+choice_count = "how many"
+
+[[script]]
+name = "ANIME"
+summary = "Steps the moving parts of a scene's picture, by an interval interrupt."
+source = "docs/reiki-data-tables.md (Where the data is)"
+
+# --------------------------------------------------------------------------- scripts the engine runs by name
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "The engine runs it after a load: it draws the scene or the map again."
+source = "docs/reiki-data-tables.md (Saved state)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "The engine runs it when the player steps back through the text."
+source = "docs/reiki-data-tables.md (Saved state)"

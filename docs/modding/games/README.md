@@ -307,9 +307,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/reiki/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/reiki/` of the engine's data folder) |
-| OMS modules | `reiki.scripts` (generated; no `reiki.globals`, the game has no registry yet) |
+| OMS modules | `reiki.globals`, `reiki.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `unit[500]` (21 fields), `item[100]` (12 fields), `skill[300]` (11 fields), `template[500]` (8 fields), `country_organization[18]` (3 fields), `plot[100]` (20 fields), `country_routine[100]` (8 fields), `march_routine[100]` (8 fields), `battle_routine[100]` (8 fields), `affair[1000]` (6 fields), `map[70]` (13 fields), `road[80]` (9 fields), `formation[7]` (8 fields), `gift[8]` (7 fields), `labyrinth[13]` (5 fields), `break_event[200]` (25 fields), `break_look[30]` (6 fields), `start_option[30]` (3 fields), `character[100]` (2 fields), `map_start[70]` (8 fields), `country[18]` (10 fields), `legion[300]` (26 fields), `country_state[18]` (17 fields), `animation[1000]` (5 fields) ([reference](../../global-reference-reiki.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Meishoku no Reiki's guide](reiki.md) |

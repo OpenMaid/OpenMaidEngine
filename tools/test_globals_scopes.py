@@ -96,6 +96,8 @@ def test_scopes_lint():
                                                       "deploy_point": "stage_deploy_point"})],
         # Its rooms are scripts, not records built for an id.
         "globals-maidinbunny.toml": [],
+        # Its one map and its legions are there from the start.
+        "globals-reiki.toml": [],
         "globals-bg2.toml": [("field", 0, 199, {"chip": "chip", "object": "map_object"}),
                              ("shop", 1, 239, {"page": "shop_page", "row": "shop_row"}),
                              ("crystal", 210, 239, {"fusion": "fusion"})],
