@@ -1,0 +1,32 @@
+# Port only (scenarios/port/): 幻燐の姫将軍2's data file part for one map, and the values a Lua mod gives its enemies, both
+# of example.pg2-map-units. example.pg2-test-start turns the title's Quit into a start on the first map, where the data
+# file makes unit 33 a 水精 with a 治癒の水・中, and the mod's handler of pg2.unit.built halves every enemy's HP.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port start --mod oms/examples/mods/example.pg2-test-start --mod oms/examples/mods/example.pg2-map-units
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port run tools/drive/scenarios/port/pg2-map-units.steps
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+move title.quit                             # an entry takes a click once the cursor has chosen it
+wait 0.4
+click title.quit hold=200
+wait-state script=STANDBY timeout=30        # 戦闘準備
+settle timeout=20
+move 115 255                                # 戦闘開始
+wait 0.4
+click 115 255 hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move 420 286                                # 出撃する
+wait 0.4
+click 420 286 hold=200
+wait-state top=FIELD waiting=menu timeout=60
+wait 1
+settle timeout=20
+# The size of a bag is its record's.
+lua local t = maid.names.table local record, name, size, bags = t("unit_records")[33], t("unit_names")[33], t("unit_bag_sizes")[33], t("unit_bags")[33] local s = table.concat({ record, name, size, bags[0] }, " ") assert(s == "188 水精 3 101", s) return s
+lua local hp, most = maid.names.table("unit_hp"), maid.names.table("unit_max_hp") local out = {} for i = 31, 35 do assert(hp[i] == math.max(1, math.floor(most[i] / 2)), i .. ": " .. hp[i] .. " of " .. most[i]) out[#out + 1] = hp[i] .. "/" .. most[i] end return table.concat(out, " ")
+lua local hp, most = maid.names.table("unit_hp"), maid.names.table("unit_max_hp") assert(hp[1] == most[1] and hp[2] == most[2], hp[1] .. " " .. hp[2]) return hp[1], hp[2]
+shot pg2-map-units

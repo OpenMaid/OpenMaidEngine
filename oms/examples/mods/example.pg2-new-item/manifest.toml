@@ -1,0 +1,17 @@
+omp = 4
+id = "example.pg2-new-item"
+name = "A new item (幻燐の姫将軍2)"
+version = "1.0.0"
+description = "Adds an item, 治癒の水・極上 (item 196), which heals 80 HP: its record with its text, a place in ラギールの店, a fusion that makes it, and the animation it plays on the map."
+
+[game]
+profile = "pg2"
+target = "extended"
+
+[[requires]]
+id = "pg2-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "pg2.tables"
+file = "item.toml"

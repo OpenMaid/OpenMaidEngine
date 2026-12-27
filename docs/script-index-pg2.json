@@ -5246,6 +5246,9 @@
         "unit_y": [0, 0, 4],
         "work_character": [1, 0, 0]
       },
+      "patch_points": {
+        "pg2.map.before_item_animation": "0x9fb"
+      },
       "waits": {
         "crossfade-surfaces": 3,
         "run-timed-callback-sequence": 8,

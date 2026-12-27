@@ -355,6 +355,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   first page, the second with the new name. It targets `native`.
   `NaturalBootIntegrationTests.GenrinNoKishougun2NewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
   `tools/drive/scenarios/pg2-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.pg2-event-log` logs every event `pg2-base` raises, with its fields, gives one item at `pg2.game.started` through the
+  base mod's `give_item`, and keeps the list for the driver's `lua` step. `example.pg2-new-item` is 幻燐の姫将軍2's data file
+  example (M3): item 196 with its record, a row of a shop and a fusion that makes it, and its animation on the map by a
+  fragment in MAPANIME. `example.pg2-test-start` turns the title's Quit into a start on the first map with its two characters
+  (`docs/modding/games/pg2.md`, "A test start"). It targets `native`: the exported `TITLE.BIN` starts the same map on native
+  AGE. `tools/drive/scenarios/port/pg2-base-events.steps` runs the three through a new game, a round's end with its save and the
+  load, a fight won, a week passed, a purchase and a fusion.
+- `example.pg2-map-units` is a data file's part for one map of 幻燐の姫将軍2, where another enemy stands at a place and carries a
+  potion, and a Lua handler that halves the HP of every enemy built there. `tools/drive/scenarios/port/pg2-map-units.steps`
+  checks both.
 
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines

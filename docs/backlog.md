@@ -945,15 +945,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 7 is done (2026-12-26), P3:** each engine loads the other's save, and the settings, the menu bar and the dialogs are
     3.09H's. `pg2-options.steps` leaves the same `SYS3REG.INI` on both targets.
   - **Step 9 is done (2026-12-26):** `pg2-data-tables.md` covers the tables, the maps' format, the enemies' routine and what a save
-    keeps; `vm-map/globals-pg2.toml` names 586 globals and declares 13 tables and 3 scopes; the script index and the notes on
+    keeps; `vm-map/globals-pg2.toml` names 586 globals and declares 14 tables and 3 scopes; the script index and the notes on
     93 scripts are there. Not declared: what the project site would publish (`vm-map/entities-pg2.toml`).
   - **Step 8 is done (2026-12-26):** fights, the world map, the shops and the first map were played on both side by side, and
     no difference was found that is not on record (`engine-re.md`, "Fights, the world map, the shops and a map against the
     original"). So was the opening movie, by its length, its end at a click and a test clip in its place.
-  - **Step 10 is at M1 (2026-12-26):** every script rebuilds from Open Maid Script at the three levels, `pg2-base` carries the
-    toolchain (`oms/adv.oms`) and thirteen patch points, and two examples play on both targets. The guide is
-    `modding/games/pg2.md`.
-  - **Next:** M3, the base mod's events, helper and data files.
+  - **Step 10 is done (2026-12-27), M3:** every script rebuilds from Open Maid Script at the three levels, and `pg2-base` carries
+    the toolchain, thirteen events, fourteen patch points, two helpers and the data kind `pg2.tables`. Six examples play in the
+    port, three of them on both targets. The guide is `modding/games/pg2.md`.
+  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging

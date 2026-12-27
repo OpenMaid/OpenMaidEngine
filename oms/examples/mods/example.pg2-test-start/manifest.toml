@@ -1,0 +1,9 @@
+omp = 1
+id = "example.pg2-test-start"
+name = "幻燐の姫将軍2 test start"
+version = "1.0.0"
+description = "Turns the title's 終了 into a test start: the first map, with リウイ and リスティ, the two characters the story has there, and ten of every item. For trying a mod without playing there."
+
+[game]
+profile = "pg2"
+target = "native"

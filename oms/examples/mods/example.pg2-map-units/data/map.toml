@@ -1,0 +1,6 @@
+# The part for map 0 (リウイの根城跡　最下層), written each time the map begins, after its own script (MP00) and before the
+# game builds the units from their records. The enemies are units 30 to 36.
+[field.0.unit.33]
+record = 188                            # 186, アースマン: a 水精 stands there
+extra_level = 0                         # -2
+bags.0 = 101                            # 0: it carries a 治癒の水・中, which it leaves when it falls

@@ -1,0 +1,11 @@
+oms 1
+// MAPANIME plays what an item does on the map, by its id. It knows the game's own items alone, so a new one borrows the
+// animation of one that works alike: here 治癒の水・大.
+patch "MAPANIME.BIN" fingerprint "sha256:4cf9b34594e1f1c03f7de08eac379c93de5af8f329db1bcb4b376906b7268dce"
+use pg2.globals
+
+before site pg2.map.before_item_animation {
+    if map_animation_item == 196 {
+        map_animation_item = 102
+    }
+}

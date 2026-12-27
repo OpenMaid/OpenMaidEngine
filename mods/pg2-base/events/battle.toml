@@ -1,0 +1,73 @@
+# A blow (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports.
+
+[[event]]
+name = "pg2.attack.prepared"
+point = "pg2.attack.after_setup"
+description = """
+What a blow would do is worked out, and the dice are not thrown: the attack, defense, hit and critical chances of the \
+attacker, and those of the answer the defender gives, -1 for a part that does not happen. attacker and defender are \
+units (unit[...]). A handler that changes hit, critical or battle_attack changes what the forecast shows and what then \
+happens: the game works the blow out again for each step and raises this again each time, so a handler makes the same \
+change each time. The enemies work out a blow for every target they weigh, so this comes often; keep the handler short, \
+and count or give nothing in it. pg2.attack.done comes once for a blow that happened."""
+
+[[event.field]]
+name = "attacker"
+at = "attacker"
+type = "int"
+
+[[event.field]]
+name = "defender"
+at = "defender"
+type = "int"
+
+[[event.field]]
+name = "hit"
+at = "battle_hit[0]"            # percent, 1 to 99
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "answer_hit"
+at = "battle_hit[1]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "critical"
+at = "battle_critical[0]"       # percent, 0 to 99
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "answer_critical"
+at = "battle_critical[1]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "pg2.attack.done"
+point = "pg2.attack.done"
+description = """
+An action of one unit on another is over: a blow with its answer, a spell, an aid. It comes once for all of it, with \
+the units as it began, attacker the one who started it. The HP are taken already (a unit with 0 falls next), and the \
+EX is not worked out yet. dealt is what the player's own unit did: the HP it took from the enemy, by its blow or its \
+answer, or what it gave back with an aid. For the HP an enemy took, compare unit[...].hp with what it was. Raised \
+too when a unit of the player has stolen something or used an action on the ground; dealt then still holds the number \
+of the action before. An item used out of the bag does not raise it."""
+
+[[event.field]]
+name = "attacker"
+at = "attacker"
+type = "int"
+
+[[event.field]]
+name = "defender"
+at = "defender"
+type = "int"
+
+[[event.field]]
+name = "dealt"
+at = "battle_damage"
+type = "int"

@@ -20,7 +20,7 @@ SETBTL's exit: what a blow would do is worked out for attacker and defender with
 
 Script: `CALCEXP.BIN`
 
-CALCEXP's first instruction: an action of one unit on another is over, a blow with its answer, a spell or an aid, and the HP are taken. The EX of the player's unit is not worked out yet. It is run once for all of it: attacker and defender are the two as it began, attacker the one who started it, and battle_damage is what the player's own unit did, the HP it took by its blow or its answer or gave with an aid. FIELD runs it too when a unit of the player has stolen something or used an action on the ground; battle_damage is then still the number of the action before.
+CALCEXP's first instruction: an action of one unit on another is over, a blow with its answer, a spell or an aid, and the HP are taken. The EX of the player's unit is not worked out yet. It is run once for all of it: attacker and defender are the two as it began, attacker the one who started it, and battle_damage is what the player's own unit did, the HP it took by its blow or its answer or gave with an aid. FIELD runs it too when a unit of the player has stolen something or used an action on the ground; battle_damage is then still the number of the action before. An item used out of the bag does not come here.
 
 | Revision | Site |
 |---|---|
@@ -83,6 +83,16 @@ After FIELD has run the map's own script (map_script_id, MP...). It has written 
 | `sha256:b30e5d4016177e7ba244d5062a0415dd24cc56b6d6df2f6a75b2308ae066494c` | `0x32d` |
 | `sha256:8451ed86327b2fc4751cf2422e5fc3ed191ef6706208c79e437b9013c8697021` | `0x32d` |
 
+## `pg2.map.before_item_animation`
+
+Script: `MAPANIME.BIN`
+
+Where MAPANIME is about to choose the animation of what is used on the map, by its item id (map_animation_item). It has one for each of the game's own items and none for a new id, for which it would load picture 0. A fragment that sets map_animation_item to an item that works alike lends the new one its animation; nothing else reads the cell after.
+
+| Revision | Site |
+|---|---|
+| `sha256:4cf9b34594e1f1c03f7de08eac379c93de5af8f329db1bcb4b376906b7268dce` | `0x9fb` |
+
 ## `pg2.map.won`
 
 Script: `STAGECLEAR.BIN`
@@ -97,7 +107,7 @@ STAGECLEAR's first instruction: the map is won, and nothing is shown yet. The ma
 
 Script: `NEXTROUND.BIN`
 
-NEXTROUND's exit: a new round has begun, its events have run, and the units that come with it stand on their cells, those out of gates and nests and the demon where one comes. FIELD runs it every 500 frames, and round has the number already: 1 the first time, since the map begins with round 0.
+NEXTROUND's exit: a new round has begun, its events have run, and the units that come with it stand on their cells, those out of gates and nests and the demon where one comes. FIELD runs it every 500 frames, and round has the number already. A map begins with round 0, which the game shows as Round 01, so round is 1 the first time.
 
 | Revision | Site |
 |---|---|

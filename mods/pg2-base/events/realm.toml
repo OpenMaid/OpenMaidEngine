@@ -1,0 +1,48 @@
+# The realm between the maps: a week, a shop, a fusion (Lua scripting spec §9.2). Hand-written: each event names its
+# point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "pg2.week.passed"
+point = "pg2.week.passed"
+description = """
+A week has passed on the world map: week is the new one (four to a month), the places' income is in money, and the \
+shops' rare finds are drawn. The world map shows next. What a mod does once a week belongs here."""
+
+[[event.field]]
+name = "week"
+at = "week"
+type = "int"
+
+[[event.field]]
+name = "money"
+at = "money"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "pg2.shop.loaded"
+point = "pg2.shop.after_loader"
+description = """
+A shop's loader has run (SHINIT): shop_page holds what the shop in play sells, five pages of sixteen items, each with \
+the story flag it waits for. The shop has not shown them yet. A handler that rewrites them changes what it sells. \
+Raised each time the player opens the shop, to buy or to sell. The loader writes them afresh each time, so a handler \
+makes the same change each time. The data files of pg2.tables write their parts for the shop here."""
+
+[[event.field]]
+name = "shop"
+at = "shop_kind"                # 0 ラギールの店, 1 秘密の店
+type = "int"
+
+[[event]]
+name = "pg2.fusion.loaded"
+point = "pg2.fusion.after_loader"
+description = """
+The fusion's loader has run for the material the player chose (CIINIT): fusion holds the item each item becomes with it, 0 \
+where they do not go together, and the shop has not listed them yet. A handler that writes a result adds a fusion. The \
+loader writes them afresh for each material chosen, so a handler makes the same change each time. The data files of \
+pg2.tables write their parts for the material here."""
+
+[[event.field]]
+name = "material"
+at = "fusion_material_id"      # an item id, 164 to 195
+type = "int"

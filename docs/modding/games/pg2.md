@@ -3,8 +3,8 @@
 幻燐の姫将軍2-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#genrin-no-kishougun-2).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1), and a fragment can change its
-data tables. Its base mod, `pg2-base`, carries the script toolchain. The generated page says which level it is at.
+Script mods, new scripts and scenes, text packages, data files and Lua mods work for this game (modding level M3). Its base mod,
+`pg2-base`, carries the script toolchain, the events, the helpers and the data kind. The generated page says which level it is at.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the
 opening, fights, the world map, the shops and the first map. The rest of the story has not been played on both to the end.
@@ -159,16 +159,149 @@ rows from there down: two for a page of one line. A longer one is narrowed where
 
 ## Data edits
 
-A fragment can read and write the game's tables (`use pg2.globals`, `item[100].buy_price = 50`). Data files
-([data files](../data-files.md)) are not there yet for this game. The tables and their fields are in
-[the global reference](../../global-reference-pg2.md), and what they hold is in
-[幻燐の姫将軍2's data tables](../../pg2-data-tables.md).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `pg2-base` accepts
+the kind `pg2.tables`. This one makes 治癒の水・小 cost less; the comment gives the game's own value:
 
-## Patch points
+```toml
+# data/prices.toml; the manifest names it with [[data]] kind = "pg2.tables", file = "prices.toml"
+[item.100]
+buy_price = 50                          # 100
+```
 
-[The point reference](../../patch-point-reference-pg2.md) names thirteen places for a fragment, and says what holds at each: the
-tables written, a new game's values, a map before its units are built, an enemy built, a round, a map won, a blow worked out and
-done, a week passed, and a shop's stock.
+A fragment can read and write the same tables (`use pg2.globals`, `item[100].buy_price = 50`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-pg2.md), "Tables", and what they
+hold is in [幻燐の姫将軍2's data tables](../../pg2-data-tables.md).
+
+| In the file | Records | Written at |
+|---|---|---|
+| `item`, `ability`, `element` | items, equipment, magic and techniques in one id space; the abilities with their five levels; the elements | `pg2.data.layered` |
+| `enemy` | the enemies | `pg2.data.layered` |
+| `terrain`, `place`, `rare_find_shop` | the kinds of ground; the world map's places; the two shops' rare finds | `pg2.data.layered` |
+| `field.<map>.unit`, `field.<map>.event`, `field.<map>.terrain` | who stands on a map and what each does, what starts the map's events, and the battle pictures of its ground, by `map_id` (0 to 69) | `pg2.map.loaded` |
+| `shop.<shop>.page` | what a shop sells: pages 0 to 4 with `items.0` to `items.15`, and the story flag each row waits for. Shop 0 is ラギールの店 and 1 is 秘密の店 | `pg2.shop.loaded` |
+| `material.<item>.fusion` | what an item becomes with a fusion material, by the material's item id (164 to 195) | `pg2.fusion.loaded` |
+
+- **The last three rows of the table** are written by the game each time it needs them. The edit is made again each time, after
+  the game's own writes.
+- **A map's part reaches maps begun after it.** A save made on a map holds the whole map, so a load goes on with the units as they
+  were built, with the mod or without it.
+- **Not in a file:** what a save holds (`character`, `unit`), since a load would bring the old value back. The link refuses
+  them and names the line. Change them from Lua.
+
+**What an old save keeps.** The boot's tables are in no save, so an edit reaches old saves too. A character's own values are in the
+save, and so are those of the units of a map that has begun.
+
+## A new item
+
+[example.pg2-new-item](../../../oms/examples/mods/example.pg2-new-item/) adds 治癒の水・極上, which heals 80 HP, with a data
+file and one fragment.
+
+1. **Take a free id.** The id says what the item is. Free among the things a unit carries and uses are 196 to 199; among weapons and
+   armor 296 to 299 and 364 to 399, and among accessories 496 to 499.
+2. **Write its record**, `[item.196]`. Start from the values of an item like it. `icon` is its picture in the lists, and `text.0` to
+   `text.3` are the four lines that describe it, up to 11 full-width characters each.
+3. **Bring it into the game:** into a shop, as a fusion's result, into an enemy's bag (`field.<map>.unit.<unit>.bags.0`), as
+   something to steal (`enemy.<id>.steal_items`), or with `give_item` from Lua. A fusion costs half of what its result costs in
+   a shop, and 500 at least.
+4. **Give it an animation**, if it is used on the map. `MAPANIME` plays one by the item's id and has none for yours. A fragment at
+   `pg2.map.before_item_animation` lends it that of an item that works alike:
+
+   ```text
+   before site pg2.map.before_item_animation {
+       if map_animation_item == 196 {
+           map_animation_item = 102
+       }
+   }
+   ```
+
+A save names the item by its number. Without the mod that number has an empty record: no name, and nothing it can be used for.
+The Room's list of items (`ITMODE`) ends at 195, so it does not show the new one.
+
+## Patch points and events
+
+`pg2-base` declares thirteen game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same place
+for a fragment. [The point reference](../../patch-point-reference-pg2.md) says what holds at each.
+
+| Event | Fields | When | Point |
+|---|---|---|---|
+| `pg2.data.layered` | none | the tables are written, at each start of the game and each load | `pg2.boot.data_layered` |
+| `pg2.characters.written` | none | the values the characters start with are written | the same name |
+| `pg2.start.written` | none | the values a first new game starts with are written, each time before the title shows | the same name |
+| `pg2.game.started` | none | a play begins, before the prologue's first picture | the same name |
+| `pg2.map.loaded` | `map` | a map is written, and its units are not built yet | `pg2.map.after_loader` |
+| `pg2.unit.built` | `unit`, `enemy` | an enemy's unit has its values | `pg2.unit.after_build` |
+| `pg2.round.started` | `map`, `round` | a round after the first begins, and who comes with it is there | `pg2.round.after_arrivals` |
+| `pg2.attack.prepared` | `attacker`, `defender`, `hit`, `answer_hit`, `critical`, `answer_critical` (the four rw) | what a blow would do is worked out, and nothing is rolled | `pg2.attack.after_setup` |
+| `pg2.attack.done` | `attacker`, `defender`, `dealt` | a blow with its answer, or an aid, is over. Nothing comes for an item used out of the bag | the same name |
+| `pg2.map.won` | `map`, `round` | a map is won, and nothing is shown yet | the same name |
+| `pg2.week.passed` | `week`, `money` (rw) | a week has passed on the world map | the same name |
+| `pg2.shop.loaded` | `shop` | a shop's stock is written | `pg2.shop.after_loader` |
+| `pg2.fusion.loaded` | `material` | what each item becomes with the chosen material is written | `pg2.fusion.after_loader` |
+
+One point has no event: `pg2.map.before_item_animation`, where the animation of a thing used on the map is about to be chosen
+("A new item").
+
+**`pg2.attack.prepared` comes often:** for each blow the player looks at, for each target the enemies weigh, and again as the blow is
+struck. A handler that changes a chance makes the same change each time, so the forecast is right. Count and give things at
+`pg2.attack.done`.
+
+**What the numbers mean:** `round` counts from 0, and the game shows one more ("Round 01"). A chance of -1 at
+`pg2.attack.prepared` is a part that does not happen, such as the answer of one who cannot reach.
+
+**A load** raises `pg2.data.layered` alone, since a map and its units come out of the save. The game offers a save between two rounds,
+and the round after it begins again at the load, with its event.
+
+**Where to change the start of a game:**
+
+- **A character's parameters, equipment or abilities:** at `pg2.characters.written`. The game works a unit out of them when a
+  map begins.
+- **The money of a first new game:** at `pg2.start.written`.
+- **A gift, a story flag:** at `pg2.game.started`. It comes in a play after the ending too, which keeps the money and the common
+  store. So a gift given here is given again there.
+
+**The helpers** change the game through its own scripts:
+
+```lua
+local game = require("pg2-base")
+game.give_item(100, 3)     -- three 治癒の水・小 for the common store; returns how many found room
+game.raise_ability(0, 2)   -- リウイ's second ability, by one level; false when it is empty or at its highest
+```
+
+- `give_item(item, count)` runs `ADDITEM`, which puts each in the common store, up to 99 of a kind, and marks the item as found.
+- `raise_ability(character, slot)` runs `ADDSP`, as some talks on a map do. An ability the character does not have yet (level -1)
+  is learned by it.
+
+All thirteen were raised in a run of the port (the [pg2-base-events](../../../tools/drive/scenarios/port/pg2-base-events.steps)
+scenario, 2026-12-27), and the [pg2-map-units](../../../tools/drive/scenarios/port/pg2-map-units.steps) scenario changes a map's
+enemies. `ModLuaLinkTests` checks that each has its place in both revisions of the scripts, the loose files' and the archives'.
+
+## A test start
+
+The developers' own test starts are still in the title, behind an exit request that ends the game first.
+[example.pg2-test-start](../../../oms/examples/mods/example.pg2-test-start/) turns Quit into one of them: map 0, リウイの根城跡
+最下層, with リウイ and リスティ, the two characters the story has there, and ten of every item. So a mod can be tried without playing
+there. 戦闘開始 begins the fight. It works in the original too: exported, it starts the same map there, with the same picture but
+for the blinking frame round the unit whose turn it is (2026-12-27).
+
+For more characters, set `character[<id>].flags |= 0x3` in a fragment of your own. The enemies' levels are the average of the
+levels of those who are with the party, so strong characters bring strong enemies.
+
+The driver's console can send the game on from the map, with a mod in the stack that requires `pg2-base`. This is the world map,
+where a right click opens the wheel of icons:
+
+```lua
+local g = maid.names.g
+g.system_mode, g.field_leave_request = 2, 1
+```
+
+And this is ラギールの店, whose third entry is the fusion:
+
+```lua
+local g = maid.names.g
+maid.names.table("story_flags")[120] = 1        -- the shop is known, so nobody introduces it
+g.system_mode, g.current_scene_script_id, g.field_leave_request = 1, 0xc7, 1
+```
 
 ## Saves and settings
 
@@ -200,3 +333,10 @@ read `$2$…` in the locator and the driver.
   prologue's first.
 - [example.pg2-new-scene](../../../oms/examples/mods/example.pg2-new-scene/): a scene of its own and a startup script that
   renames an item. The scene's second page shows the new name.
+- [example.pg2-new-item](../../../oms/examples/mods/example.pg2-new-item/): a new item in a shop and as a fusion's result, by a
+  data file, and its animation on the map by a fragment.
+- [example.pg2-event-log](../../../oms/examples/mods/example.pg2-event-log/): a Lua mod that logs every event of `pg2-base` with
+  its fields, and gives one 治癒の水・小 when a play begins.
+- [example.pg2-map-units](../../../oms/examples/mods/example.pg2-map-units/): a data file's part for one map, in which another
+  enemy stands at a place and carries a potion, and half the HP for every enemy there from Lua.
+- [example.pg2-test-start](../../../oms/examples/mods/example.pg2-test-start/): the test start above.

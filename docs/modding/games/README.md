@@ -26,7 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
-| Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M1 (scripts) | [the guide](pg2.md) |
+| Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -66,7 +66,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Install | anywhere: a profile made in the launcher names it; from source, `games/arterial/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/arterial/` of the engine's data folder) |
 | OMS modules | `arterial.globals`, `arterial.scripts` (generated); `arterial.adv` ([its source in `arterial-base`](../../../mods/arterial-base/oms/adv.oms)) |
-| Speakers | no dialogue prelude yet |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `character[1000]` (17 fields), `card[6000]` (40 fields), `talent[1000]` (6 fields), `skill[1000]` (7 fields), `item[2000]` (33 fields), `area_point[200]` (5 fields), `area_route[200]` (1 fields), `area_unit[200]` (9 fields), `deck[1000]` (14 fields), `party_member[100]` (12 fields), `ultimate[100]` (12 fields), `condition[32]` (7 fields), `battle[1000]` (11 fields), `battle_rule[100]` (13 fields), `recipe[2000]` (22 fields), `shop_entry[1000]` (14 fields), `opponent[1000]` (16 fields), `goal[1000]` (18 fields), `area_map[300]` (7 fields), `unit_routine[1000]` (7 fields), `cpu_profile[1000]` (5 fields), `scene[10000]` (3 fields), `profile[200]` (6 fields), `glossary[1000]` (7 fields), `tip[1000]` (7 fields), `cg[3000]` (4 fields), `music[50]` (2 fields) ([reference](../../global-reference-arterial.md)) |
 | Named patch points | `arterial.boot.data_layered`, `arterial.boot.data_ready`, `arterial.area.after_loaders`, `arterial.area.after_ready_handlers`, `arterial.battle.before_phases`, `arterial.battle.after_phases`, `arterial.experience.after_calculation` ([reference](../../patch-point-reference-arterial.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
@@ -106,7 +106,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Install | anywhere: a profile made in the launcher names it; from source, `games/bg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/bg2/` of the engine's data folder) |
 | OMS modules | `bg2.globals`, `bg2.scripts` (generated); `bg2.adv` ([its source in `bg2-base`](../../../mods/bg2-base/oms/adv.oms)) |
-| Speakers | no dialogue prelude yet |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `item[6000]` (53 fields), `skill[600]` (1 fields), `element[20]` (2 fields), `enemy[1000]` (46 fields), `place[40]` (6 fields), `character[20]` (57 fields), `map[200]` (11 fields), `chip[200]` (9 fields), `map_object[100]` (8 fields), `shop_page[3]` (1 fields), `shop_row[8]` (1 fields), `fusion[3000]` (1 fields), `battle_slot[20]` (37 fields) ([reference](../../global-reference-bg2.md)) |
 | Named patch points | `bg2.boot.data_layered`, `bg2.start.written`, `bg2.game.started`, `bg2.map.after_loader`, `bg2.encounter.after_loader`, `bg2.encounter.drawn`, `bg2.battle.enemies_chosen`, `bg2.battle.after_setup`, `bg2.battle.before_award`, `bg2.shop.after_loader`, `bg2.fusion.after_loader`, `bg2.item.before_description` ([reference](../../patch-point-reference-bg2.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
@@ -258,7 +258,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `pg2` (`--game pg2`) |
 | Title | Genrin no Kishougun 2 (幻燐の姫将軍2) |
-| Support | play P3 (complete); modding M1 (scripts) |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `3.09H` |
 | Engine ABI | `SYS3309` |
 | Catalog revision | `S3IC309` |
@@ -266,9 +266,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Install | anywhere: a profile made in the launcher names it; from source, `games/pg2/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/pg2/` of the engine's data folder) |
 | OMS modules | `pg2.globals`, `pg2.scripts` (generated); `pg2.adv` ([its source in `pg2-base`](../../../mods/pg2-base/oms/adv.oms)) |
-| Speakers | no dialogue prelude yet |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `item[1000]` (30 fields), `ability[100]` (6 fields), `terrain[200]` (2 fields), `element[7]` (1 fields), `enemy[500]` (40 fields), `place[60]` (8 fields), `rare_find_shop[2]` (6 fields), `character[100]` (52 fields), `unit[100]` (37 fields), `map_unit[100]` (20 fields), `map_event[100]` (2 fields), `field_terrain[200]` (1 fields), `shop_page[5]` (2 fields), `fusion[500]` (1 fields) ([reference](../../global-reference-pg2.md)) |
-| Named patch points | `pg2.boot.data_layered`, `pg2.characters.written`, `pg2.start.written`, `pg2.game.started`, `pg2.map.after_loader`, `pg2.unit.after_build`, `pg2.round.after_arrivals`, `pg2.map.won`, `pg2.attack.after_setup`, `pg2.attack.done`, `pg2.week.passed`, `pg2.shop.after_loader`, `pg2.fusion.after_loader` ([reference](../../patch-point-reference-pg2.md)) |
+| Named patch points | `pg2.boot.data_layered`, `pg2.characters.written`, `pg2.start.written`, `pg2.game.started`, `pg2.map.after_loader`, `pg2.unit.after_build`, `pg2.round.after_arrivals`, `pg2.map.won`, `pg2.attack.after_setup`, `pg2.attack.done`, `pg2.week.passed`, `pg2.shop.after_loader`, `pg2.fusion.after_loader`, `pg2.map.before_item_animation` ([reference](../../patch-point-reference-pg2.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Genrin no Kishougun 2's guide](pg2.md) |
 

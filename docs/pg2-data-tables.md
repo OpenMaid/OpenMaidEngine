@@ -261,7 +261,8 @@ or `map_unit_changes` and sets `map_changes_pending`.
 down). `unit_records` says who one is: a character below 79, an enemy from there. `SETCHP` fills in the first from the character,
 `SETENP` and `SETENPSUB` the others.
 
-**Time.** A round is 500 frames (`round`, `round_frame`). The unit whose wait is over acts, and its next wait is the sum of
+**Time.** A round is 500 frames (`round`, `round_frame`). `round` counts from 0, and the game shows one more: a unit or an event
+of round 1 comes as the screen says Round 02. The unit whose wait is over acts, and its next wait is the sum of
 `unit_turn_actions`: 60 less its agility and what the things it wears add to that, then the 行動力 of each thing it did, 5 for each
 change of its things, and the delay of conditions 135 to 139. A unit that guards (`unit_guard`) stands aside until the
 player calls it back.

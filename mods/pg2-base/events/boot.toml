@@ -1,0 +1,42 @@
+# The boot's data and a play's start (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "pg2.data.layered"
+point = "pg2.boot.data_layered"
+description = """
+At boot, once INIT2 and the nine table scripts have written the game's tables (items, abilities, the names of the \
+terrain and the elements, enemies, the places of the world map, the shops' rare finds) and every mod's startup script \
+has run after them. Nothing has used the tables yet. A handler that edits a table (an item, an enemy) changes it until \
+the tables are built again. The tables are not saved: a load builds them again and raises this again while it restores \
+(maid.session.restoring is true), so the handler makes its edit again. The save's own cells are back by then, so a \
+handler that writes one, the money for example, takes the save's value away. The data files of pg2.tables write their \
+boot tables here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "pg2.characters.written"
+point = "pg2.characters.written"
+description = """
+The values the characters start with are written: parameters, growths, classes, equipment, bags, actions, abilities and \
+pictures. A handler that changes them changes how every play starts. Raised before each title, for the next first new \
+game, and again when a play after the ending begins with the characters as they first were. A load does not raise it: \
+it brings the save's own values. A character gets its class by changing it in play, so a value of a later class does \
+not come from here."""
+
+[[event]]
+name = "pg2.start.written"
+point = "pg2.start.written"
+description = """
+The values a first new game starts with are all written, before the title shows: the characters' and the money (3,000). \
+Raised at each boot and each time the title comes back, not by a load. A play after the ending goes on with the money \
+and the store of the play before, and does not raise this either."""
+
+[[event]]
+name = "pg2.game.started"
+point = "pg2.game.started"
+description = """
+A play begins, before the prologue's first picture: a first new game, or a play after the ending. The player has chosen \
+the difficulty, and the weeks, the two gauges, the story flags, the places, who is with the party and the shops' rare \
+finds are at their start. What a mod gives the player at the start belongs here: an item through the base mod's \
+give_item, a story flag, money. After the ending the money and the store are those of the play before, so a gift given \
+here is given again. A load does not raise this, except of the save the game offers just before it, after the ending."""

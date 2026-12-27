@@ -1,0 +1,25 @@
+omp = 4
+id = "example.pg2-map-units"
+name = "A map's units (幻燐の姫将軍2)"
+version = "1.0.0"
+description = "Changes map 0, リウイの根城跡　最下層: by a data file one アースマン is a 水精 and carries a potion, which it leaves when it falls; by a Lua handler every enemy of the map has half its HP."
+
+[game]
+profile = "pg2"
+target = "extended"
+
+[lua]
+api = 1
+writes = ["unit_hp"]
+
+[[requires]]
+id = "pg2-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "pg2.tables"
+file = "map.toml"
+
+[[hooks]]
+event = "pg2.unit.built"
+handler = "units.lua:on_unit"

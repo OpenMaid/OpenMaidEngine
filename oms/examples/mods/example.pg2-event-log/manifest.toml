@@ -1,0 +1,68 @@
+omp = 3
+id = "example.pg2-event-log"
+name = "Event log (幻燐の姫将軍2)"
+version = "1.0.0"
+description = "Logs every event 幻燐の姫将軍2's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives the player one 治癒の水・小 (item 100) at the start of a play through the base mod's helper."
+
+[game]
+profile = "pg2"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "pg2-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "pg2.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.characters.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.map.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.unit.built"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.round.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.map.won"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.attack.prepared"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.attack.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.week.passed"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.shop.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "pg2.fusion.loaded"
+handler = "event_log.lua:on_event"

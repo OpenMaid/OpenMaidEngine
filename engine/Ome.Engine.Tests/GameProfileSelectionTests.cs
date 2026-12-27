@@ -464,8 +464,8 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>幻燐の姫将軍2, the third SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts
-    /// rebuild from Open Maid Script, and its base mod carries their toolchain (M1). Its build is 3.37C's child, and its
-    /// install is the first of SYS3 with an append.</summary>
+    /// rebuild from Open Maid Script, and its base mod carries their toolchain, events, helpers and data kind (M3). Its
+    /// build is 3.37C's child, and its install is the first of SYS3 with an append.</summary>
     [Fact]
     public void GenrinNoKishougun2IsAddedBesideIkusaMegami2()
     {
@@ -475,7 +475,7 @@ public sealed class GameProfileSelectionTests
                      (pg2.SysGenerationId, pg2.EngineBuildId, pg2.EngineAbiId, pg2.NaturalBootScript));
         Assert.Equal(["SYS3309"], pg2.ScriptRevisions);
         Assert.True(pg2.Matches(new GameCatalogIdentity("S3IC309", "幻燐の姫将軍2")));
-        Assert.Equal(("P3", "M1"), (pg2.Support.PlayId, pg2.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (pg2.Support.PlayId, pg2.Support.ModdingId));
         Assert.True(pg2.Support.IsPlayable);
         // The publisher's site has the box art of its 2003 edition and no banner for this game.
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv005.png", pg2.Launcher!.Cover!.Url.ToString());

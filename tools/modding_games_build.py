@@ -146,7 +146,9 @@ def identity(profile_id: str) -> list[str]:
                     f"{install.name}/` beside the repository by default"),
         ("Port saves", saves),
         ("OMS modules", "; ".join(module_cells)),
-        ("Speakers", "; ".join(speakers) if speakers else "no dialogue prelude yet"),
+        ("Speakers", "; ".join(speakers) if speakers
+                     else "no list of them: the guide says how a page names one" if modules
+                     else "no dialogue prelude yet"),
         ("Tables", f"{table_cell} ([reference](../../{global_reference(profile_id)}))" if tables else "none yet"),
         ("Named patch points", points_cell),
         ("Publisher's page", f"<{data['launcher']['site']}>" if data.get("launcher") else "none"),

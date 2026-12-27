@@ -1,0 +1,29 @@
+# A new item on a free id. The values are those of 治癒の水・大 (item 102) but for the name, what it heals and what it costs. The
+# game's items leave 196 to 199 free among the ids for things a unit carries and uses.
+
+[item.196]
+name = "治癒の水・極上"
+text.0 = "【回復アイテム】"             # the four lines a page shows of it
+text.1 = "小さな瓶に入った秘薬"
+text.2 = "味方１人に有効"
+text.3 = "ＨＰ８０回復"
+icon = 1
+kind = 0
+target = 2                              # one of the unit's own side
+after_move = 1                          # also after the unit has moved
+max_range = 1
+area_shape = 3
+heal_hp = 80
+action_cost = 15                        # 行動力
+buy_price = 800
+sell_price = 200
+
+# ラギールの店 (shop 0) sells it in the eleventh row of its fourth page. The shop writes its stock each time it opens, and
+# this comes after.
+[shop.0.page.3]
+items.10 = 196                          # 0, an empty row
+story_flags.10 = 120                    # 0; the flag the first goods wait for, set once the shop is known
+
+# The fusion (呪鍛儀式) with 虹色の星石 (item 164): 治癒の水・大 (item 102), which nothing came of, becomes it.
+[material.164.fusion.102]
+result = 196

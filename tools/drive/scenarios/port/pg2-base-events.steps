@@ -1,0 +1,266 @@
+# Port only (scenarios/port/): 幻燐の姫将軍2's base mod in play (docs/adding-a-game.md, M3), every one of its events. Three
+# example mods: example.pg2-event-log lists every event of pg2-base, and gives one 治癒の水・小 at pg2.game.started through
+# the base mod's helper; example.pg2-new-item adds item 196 by a data file with a shop's and a fusion's part, and its
+# animation on the map by a fragment; example.pg2-test-start turns the title's Quit into a start on the first map with the
+# two characters the story has there. A new game first, then the title again and the test start: the end of a round, the
+# save the game offers there and its load, and a fight, won with the last enemy's HP set to 1 by the console. Then twice
+# more from the title: a week passed on the world map, and ラギールの店 (SC120), whose shop and fusion have the new item.
+# The console sends the game to the world map and to the shop by the cells a map's event sets. The run stops at a won map
+# before its scene.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port start --mod oms/examples/mods/example.pg2-test-start --mod oms/examples/mods/example.pg2-event-log --mod oms/examples/mods/example.pg2-new-item
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port run tools/drive/scenarios/port/pg2-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game pg2 port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+lua mod=example.pg2-event-log local log = table.concat(seen, "; ") assert(log == "pg2.data.layered; pg2.characters.written; pg2.start.written", log) return log
+lua local s = maid.names.table("item_names")[196] assert(s == "治癒の水・極上", s) return s
+
+# ---- a new game
+click title.start
+wait-state script=GAMESTART timeout=30      # the game or its novel
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=300
+wait-state script=CONFIG timeout=60
+settle timeout=20
+move config.done
+wait 0.5
+click config.done hold=200
+wait-state top=SC000@0x2ae1 timeout=60      # the prologue's first page
+lua mod=example.pg2-event-log assert(seen[4] == "pg2.game.started given=1" and #seen == 4, table.concat(seen, "; ")) return seen[4]
+lua local n = maid.names.table("store_counts")[100] assert(n == 1, n) return n
+
+# ---- the title again, which writes the start values again (a new session, so the list starts again), and the test start
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+settle timeout=20
+lua mod=example.pg2-event-log local log = table.concat(seen, "; ") assert(log == "pg2.data.layered; pg2.characters.written; pg2.start.written", log) return log
+move title.quit                             # an entry takes a click once the cursor has chosen it
+wait 0.4
+click title.quit hold=200
+wait-state script=STANDBY timeout=30        # 戦闘準備
+settle timeout=20
+move 115 255                                # 戦闘開始
+wait 0.4
+click 115 255 hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move 420 286                                # 出撃する
+wait 0.4
+click 420 286 hold=200
+wait-state top=FIELD waiting=menu timeout=60    # リスティ acts first
+wait 1
+settle timeout=20
+lua mod=example.pg2-event-log local log = table.concat(seen, "; ", 4) assert(log == "pg2.map.loaded map=0; pg2.unit.built unit=30 enemy=140; pg2.unit.built unit=31 enemy=188; pg2.unit.built unit=32 enemy=186; pg2.unit.built unit=33 enemy=186; pg2.unit.built unit=34 enemy=196; pg2.unit.built unit=35 enemy=196; pg2.unit.built unit=36 enemy=140", log) return log
+shot pg2-events-map
+
+# ---- the end of the first round, where the game offers a save; the second round starts after it
+lua maid.names.g.round_frame = 499 return maid.names.g.round_frame
+move 700 160                                # an empty cell: the actions of the unit whose turn it is
+wait 0.4
+click 700 160 hold=200
+wait 1
+settle timeout=20
+move 577 313                                # 終了
+wait 0.4
+click 577 313 hold=200
+wait-state script=BUNKI timeout=30
+settle timeout=20
+move 400 286                                # ＳＡＶＥする
+wait 0.4
+click 400 286 hold=150
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait-state top=FIELD waiting=menu timeout=30
+wait 1
+settle timeout=20
+lua mod=example.pg2-event-log assert(#seen == 12 and seen[12] == "pg2.round.started map=0 round=1", seen[#seen]) return seen[#seen]
+
+# ---- its load: the tables are built again, the map and its units come from the save, and the round starts again
+lua maid.names.g.money = 1 return maid.names.g.money
+move 700 160
+wait 0.4
+rclick 700 160 hold=200                     # closes リウイ's actions
+wait 1
+settle timeout=20
+rclick 700 160 hold=200
+wait-state script=MENU timeout=20
+settle timeout=20
+move menu.load
+wait 0.4
+click menu.load
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0
+wait-state script=SBUNKI timeout=20
+wait 1
+click confirm.yes
+wait 2
+wait-state top=FIELD waiting=menu timeout=60
+wait 1
+settle timeout=20
+lua mod=example.pg2-event-log local log = table.concat(seen, "; ") assert(log == "pg2.data.layered; pg2.round.started map=0 round=1", log) return log
+lua local s, money = maid.names.table("item_names")[196], maid.names.g.money assert(s == "治癒の水・極上" and money == 3000, s .. " " .. money) return s, money
+
+# ---- a fight: リウイ against the 水精, alone on the map now, beside him and with one HP left. It cannot answer.
+lua local t = maid.names.table local grid, x, y, hp = t("map_units"), t("unit_x"), t("unit_y"), t("unit_hp") for i = 31, 35 do grid[y[i]][x[i]] = 0 if i > 31 then hp[i] = 0 end end x[31] = 15 y[31] = 23 grid[23][15] = 31 hp[31] = 1 maid.names.g.enemy_unit_count = 1 return hp[31]
+move 480 337                                # レイピア
+wait 0.4
+click 480 337 hold=200
+wait 1
+settle timeout=20
+move 320 355                                # the cell to his right
+wait 0.6
+click 320 355 hold=200
+wait-state script=DRAWBTLS timeout=20
+settle timeout=20
+shot pg2-events-forecast                    # 命中 99, クリティカル 3, as the event gives them
+move 490 321                                # 攻撃決定
+wait 0.4
+click 490 321 hold=200
+wait-state script=STAGECLEAR timeout=90 click=adv.next every=1     # after the winner's words (MAPWINMES)
+lua mod=example.pg2-event-log local log = table.concat(seen, "; ", #seen - 2) assert(log == "pg2.attack.prepared attacker=1 defender=31 hit=99 answer_hit=-1 critical=3 answer_critical=-1; pg2.attack.done attacker=1 defender=31 dealt=1; pg2.map.won map=0 round=1", log) return log
+
+# ---- the title and the test start once more: the world map, and a week passed there by the wheel's 次週へ
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+settle timeout=20
+move title.quit
+wait 0.4
+click title.quit hold=200
+wait-state script=STANDBY timeout=30
+settle timeout=20
+move 115 255
+wait 0.4
+click 115 255 hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move 420 286
+wait 0.4
+click 420 286 hold=200
+wait-state top=FIELD waiting=menu timeout=60
+wait 1
+settle timeout=20
+lua local g = maid.names.g g.system_mode = 2 g.field_leave_request = 1 return g.week
+wait-state script=ALLMAP timeout=30
+wait 1
+settle timeout=20
+move 700 400
+wait 0.4
+rclick 700 400 hold=200
+wait-state script=MENU timeout=20
+settle timeout=20
+move 692 108                                # 次週へ
+wait 0.6
+click 692 108 hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move 400 491                                # 次週へ, once more
+wait 0.4
+click 400 491 hold=150
+wait-state script=SC000 timeout=60          # week 1, where the prologue waits for this start's flags
+lua mod=example.pg2-event-log assert(seen[#seen] == "pg2.week.passed week=1 money=3000", seen[#seen]) return seen[#seen]
+
+# ---- the title and the test start again, and ラギールの店 (SC120, script 0xc7), known by its flag
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+settle timeout=20
+move title.quit
+wait 0.4
+click title.quit hold=200
+wait-state script=STANDBY timeout=30
+settle timeout=20
+move 115 255
+wait 0.4
+click 115 255 hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move 420 286
+wait 0.4
+click 420 286 hold=200
+wait-state top=FIELD waiting=menu timeout=60
+wait 1
+settle timeout=20
+lua maid.names.table("story_flags")[120] = 1 local g = maid.names.g g.money = 99999 g.system_mode = 1 g.current_scene_script_id = 0xc7 g.field_leave_request = 1 return g.money
+wait-state script=SC120 timeout=30
+wait-state script=BUNKI timeout=60 click=adv.next every=1
+wait 1
+settle timeout=20
+move 404 434                                # アイテム購入
+wait 0.4
+click 404 434 hold=100
+wait-state top=SHOP@0x32e timeout=30
+settle timeout=20
+lua mod=example.pg2-event-log assert(seen[#seen] == "pg2.shop.loaded shop=0", seen[#seen]) return seen[#seen]
+move 395 373                                # the fourth page, whose eleventh row the data file sets
+wait 0.4
+click 395 373 hold=100
+wait 1
+settle timeout=20
+move 385 120                                # one more of the new item, the fourth line shown
+wait 0.4
+click 385 120 hold=100
+wait 1
+settle timeout=20
+shot pg2-events-shop
+move 102 373                                # 購入決定
+wait 0.4
+click 102 373 hold=100
+wait 1.5
+settle timeout=20
+lua local n, money = maid.names.table("store_counts")[196], maid.names.g.money assert(n == 11 and money == 99199, n .. " " .. money) return n, money
+move 278 373                                # 戻る
+wait 0.4
+click 278 373 hold=100
+wait-state script=BUNKI timeout=20
+wait 1
+settle timeout=20
+
+# ---- the fusion, in the same scene
+move 404 494                                # アイテム合成
+wait 0.4
+click 404 494 hold=100
+wait-state top=SHOPA@0x13a timeout=30
+settle timeout=20
+move 105 62                                 # 虹色の星石, item 164
+wait 0.4
+click 105 62 hold=100
+wait 1.5
+settle timeout=20
+lua mod=example.pg2-event-log assert(seen[#seen] == "pg2.fusion.loaded material=164", seen[#seen]) return seen[#seen]
+move 105 101                                # 治癒の水・大: 合成されたアイテムは「治癒の水・極上」になります。
+wait 0.8
+settle timeout=20
+shot pg2-events-fusion
+click 105 101 hold=100
+wait-state script=BUNKI timeout=20
+wait 1
+settle timeout=20
+move 400 286                                # 合成する
+wait 0.4
+click 400 286 hold=100
+wait-state top=SHOPA@0x13a timeout=30
+wait 2
+settle timeout=20
+lua local t, money = maid.names.table("store_counts"), maid.names.g.money local s = table.concat({ t[196], t[164], t[102], money }, " ") assert(s == "12 9 9 98699", s) return s

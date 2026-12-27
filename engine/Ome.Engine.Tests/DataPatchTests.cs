@@ -39,7 +39,7 @@ public sealed partial class DataPatchTests : IDisposable
     // ------------------------------------------------------------------------------------------------- helpers
 
     /// <summary>A link base for <paramref name="profile"/> with no script but the wait-free ones the base mods'
-    /// <c>[lua] calls</c> name (ADDITEM.BIN, ADDCARD.BIN, ADDPART.BIN, ADDMEDAL.BIN, CALCBATP.BIN). The base mod's own copy of the patch points is used, and binds nothing here.</summary>
+    /// <c>[lua] calls</c> name (ADDITEM.BIN, ADDCARD.BIN, ADDPART.BIN, ADDMEDAL.BIN, CALCBATP.BIN, ADDSP.BIN). The base mod's own copy of the patch points is used, and binds nothing here.</summary>
     private static string AbiOf(string profile) =>
         profile switch { "himegari" => "SYS4422", "arterial" => "SYS4438", _ => "SYS4433" };
 
@@ -53,7 +53,8 @@ public sealed partial class DataPatchTests : IDisposable
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abi);
         // The scripts the base mods' Lua calls ([lua] calls), each a bare ret.
         byte[] helper = BareRet(profile);
-        string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN", "CALCBATP.BIN"];
+        string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN", "CALCBATP.BIN",
+                            "ADDSP.BIN"];
         return new ModLinkBase
         {
             Profile = profile,

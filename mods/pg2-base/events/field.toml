@@ -1,0 +1,74 @@
+# A map, its units and its rounds (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "pg2.map.loaded"
+point = "pg2.map.after_loader"
+description = """
+A map begins, and its own script has run (MP...): the terrain, the objects, the map's events, what lies on the ground \
+and which enemies stand where (map_unit, the enemies from 30 on) are written, and FIELD has not used them yet. It \
+builds each enemy from its record next (pg2.unit.built). A handler that rewrites them changes the map the player \
+fights on. Raised once for each time a map begins, and again when the player goes back from the formation page to \
+start it over. A save made on the map holds all of this, so a load goes on with it and does not raise the event. The \
+data files of pg2.tables write their parts for the map here."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event]]
+name = "pg2.unit.built"
+point = "pg2.unit.after_build"
+description = """
+An enemy's unit has its values, worked out from its record (enemy), the party's level and the difficulty: the level, \
+HP, MP, SP and the parameters, its actions and abilities. unit is the unit (unit[...], 30 to 99) and enemy its record. \
+A handler that changes the unit's values changes this one enemy. Raised for every enemy as a map begins, those that \
+come in a later round among them, and once more for one that comes out of a gate or a nest. The values are in a save \
+made on the map, so a load does not raise this."""
+
+[[event.field]]
+name = "unit"
+at = "work_unit"
+type = "int"
+
+[[event.field]]
+name = "enemy"
+at = "attacker"                 # SETENPSUB takes the record in this cell
+type = "int"
+
+[[event]]
+name = "pg2.round.started"
+point = "pg2.round.after_arrivals"
+description = """
+A map's second round or a later one has begun, and the units that come with it stand on their cells. A round is 500 \
+frames. round counts from 0 and the game shows one more, so the first time this comes round is 1 and the screen says \
+Round 02. The first round has no event of its own: pg2.map.loaded and pg2.unit.built come before it. The save the game \
+offers between two rounds is made before the step, so its load raises this."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event.field]]
+name = "round"
+at = "round"
+type = "int"
+
+[[event]]
+name = "pg2.map.won"
+point = "pg2.map.won"
+description = """
+A map is won, and nothing is shown yet. What a mod gives for a victory belongs here. What the game itself gives comes \
+from the map's own event script, for some maps before this and for others after it."""
+
+[[event.field]]
+name = "map"
+at = "map_id"
+type = "int"
+
+[[event.field]]
+name = "round"
+at = "round"
+type = "int"
