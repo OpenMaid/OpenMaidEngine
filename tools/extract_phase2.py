@@ -31,14 +31,14 @@ def authoritative_scripts() -> dict[str, Path]:
     return paths.scripts()
 
 
-def opcode_for_string_ref(scr, value_dword_index: int) -> tuple[int | None, str | None]:
-    """Given the body index of a string's *value* operand, find the owning instruction."""
+def operand_owners(scr) -> dict[int, tuple[int, str]]:
+    """The body index of every operand's *value* -> its instruction's opcode and label. A script can hold a whole
+    game's story (幻燐の姫将軍2's SC000), so the strings are looked up here and not searched for one at a time."""
+    owners: dict[int, tuple[int, str]] = {}
     for ins in scr.instructions:
-        base = ins.offset + 1
         for a in range(len(ins.args)):
-            if base + 2 * a + 1 == value_dword_index:
-                return ins.opcode, ins.label
-    return None, None
+            owners.setdefault(ins.offset + 1 + 2 * a + 1, (ins.opcode, ins.label))
+    return owners
 
 
 def main() -> int:
@@ -70,11 +70,12 @@ def main() -> int:
                     "\n".join(lines) + "\n", encoding="utf-8")
 
             # 3) combined corpora, tagged by referencing opcode
+            owners = operand_owners(scr)
             for val_idx, off in sorted(scr.string_refs.items(), key=lambda kv: kv[1]):
                 txt = scr.strings.get(off, (None,))[0]
                 if txt is None:
                     continue
-                op, label = opcode_for_string_ref(scr, val_idx)
+                op, label = owners.get(val_idx, (None, None))
                 rec = {"file": name, "off": f"0x{off:x}",
                        "op": f"0x{op:x}" if op is not None else None,
                        "label": label, "text": txt}

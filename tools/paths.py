@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,7 +46,7 @@ _CONVENTIONAL_EXTRACTED_ROOTS = {
 # Installs kept only for native-engine RE, with no port profile: reference id -> pristine install. Their scratch
 # copies and engine dumps live in ENGINES_BUILD/<id>/ (tools/native_scratch.py and tools/frida/dump_engine.py
 # take ``--reference ID``).
-REFERENCE_INSTALLS: dict[str, Path] = {"pg2": GAMES / "pg2"}
+REFERENCE_INSTALLS: dict[str, Path] = {}   # none now: every install has a profile
 ENGINES_BUILD = SHARED_BUILD / "engines"
 
 
@@ -246,20 +247,30 @@ def _bin_files(directory: Path) -> list[Path]:
     return sorted(path for path in directory.iterdir() if path.suffix.upper() == ".BIN" and path.is_file())
 
 
+def append_folders(context: ToolContext | None = None) -> list[Path]:
+    """The extracted append catalogs' folders, in name order: ``APPEND01`` on, and ``APPEND`` where the game's one append
+    has no number. A folder of another shape (a tool's ``APPEND03_01``) is none."""
+    root = (context or CONTEXT).extracted_root
+    return [folder for folder in sorted(root.glob("APPEND*")) if re.fullmatch(r"APPEND(?:\d\d)?", folder.name)]
+
+
 def scripts(context: ToolContext | None = None) -> dict[str, Path]:
     """Legacy extracted/loose script map; catalog-aware scanners use ``script_corpus``.
 
-    Loose files shadow extracted DATA1 copies. Extracted append catalogs
-    (``<extracted>/APPENDnn/``) contribute their literal ``$n$`` record names, which loose
-    ``$n$`` files shadow in turn, as native AGE mounts them. Archive-only scripts are not
-    represented. Names match in any letter case, as on Windows.
+    Loose files shadow extracted copies, and DATA1's shadow another archive's: 幻燐の姫将軍2 keeps five scripts in
+    DATA4. Extracted append catalogs (``<extracted>/APPENDnn/``, or ``APPEND/`` for its one append without a number)
+    contribute their literal ``$n$`` record names, which loose ``$n$`` files shadow in turn, as native AGE mounts
+    them. Archive-only scripts are not represented. Names match in any letter case, as on Windows.
     """
     selected = context or CONTEXT
     files: dict[str, Path] = {}
-    if selected.data1.is_dir():
-        for path in _bin_files(selected.data1):
-            files[path.name.upper()] = path
-    for append_dir in sorted(selected.extracted_root.glob("APPEND[0-9][0-9]")):
+    archives = [folder for folder in sorted(selected.extracted_root.glob("DATA[0-9]"), reverse=True)
+                if folder != selected.data1]
+    for archive in (*archives, selected.data1):
+        if archive.is_dir():
+            for path in _bin_files(archive):
+                files[path.name.upper()] = path
+    for append_dir in append_folders(selected):
         for path in _bin_files(append_dir):
             files[path.name.upper()] = path
     if selected.game_root.is_dir():

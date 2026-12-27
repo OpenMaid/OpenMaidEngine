@@ -26,6 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
+| Genrin no Kishougun 2 | `pg2` | `SYS3309` | P1 (recognized) | none | [the guide](pg2.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -250,6 +251,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `maidinbunny.game.started`, `maidinbunny.game.loaded`, `maidinbunny.room.ready`, `maidinbunny.entrance.taken`, `maidinbunny.object.beaten`, `maidinbunny.field.frame` ([reference](../../patch-point-reference-maidinbunny.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Maid in Bunny's guide](maidinbunny.md) |
+
+## Genrin no Kishougun 2
+
+| Fact | Value |
+|---|---|
+| Game id | `pg2` (`--game pg2`) |
+| Title | Genrin no Kishougun 2 (幻燐の姫将軍2) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.09H` |
+| Engine ABI | `SYS3309` |
+| Catalog revision | `S3IC309` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/pg2/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `pg2.scripts` (generated; no `pg2.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Genrin no Kishougun 2's guide](pg2.md) |
 
 ## Kami no Rhapsody
 

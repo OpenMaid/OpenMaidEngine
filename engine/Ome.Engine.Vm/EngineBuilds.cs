@@ -603,10 +603,24 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 3.09H, 幻燐の姫将軍2's (its version resource; docs/engine-re.md, "AGE 3.09H"), a SYS3 build of 2003.
+    /// It is a child of 3.37C, whose opcodes include every one of its own. Its changes are the real rows of the revision
+    /// diff's triage.</summary>
+    public static EngineBuild Age309H { get; } = Age337C with
+    {
+        Id = "3.09H",
+        AbiId = "SYS3309",
+        Rules = Age337C.Rules with
+        {
+            // The stamp follows the version, as every build's does; no save of it has been read.
+            Saves = SaveRules.PictureScene("309H"),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
-         Age485Q, Age087D, Age337C];
+         Age485Q, Age087D, Age337C, Age309H];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));

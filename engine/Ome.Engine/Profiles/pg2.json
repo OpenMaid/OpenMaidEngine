@@ -1,0 +1,33 @@
+{
+  "id": "pg2",
+  "displayTitle": "Genrin no Kishougun 2",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S3IC309",
+      "title": "幻燐の姫将軍2"
+    }
+  ],
+  "scriptRevisions": ["SYS3309"],
+  "sysGenerationId": "SYS3",
+  "engineBuild": "3.09H",
+  "engineAbiId": "SYS3309",
+  "naturalBootScript": "SYSTEM3.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "pg2",
+    "writesEnabled": false,
+    "readOnlyReason": "the port does not write AGE 3.09H's saves yet",
+    "magic": "S3SD",
+    "gameId": "幻燐の姫将軍2",
+    "expectedPackedSaveVersion": 200,
+    "bankDimensions": {
+      "integerGlobals": 140110,
+      "floatGlobals": 1,
+      "stringGlobals": 1404,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

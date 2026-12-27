@@ -72,7 +72,7 @@ public sealed class EngineBuildTests
     /// the current mode and writes the rectangles back (docs/engine-re.md, "Op 0x82 redraw").</summary>
     [Fact]
     public void ARedrawKeepsTheRecordsBeforeFourThirtyThreeG()
-        => Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C"],
+        => Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.09H"],
                         EngineBuilds.All.Where(build => build.Rules.Text.RedrawKeepsRecords).Select(build => build.Id));
 
     [Fact]

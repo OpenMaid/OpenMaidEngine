@@ -154,7 +154,7 @@ def selector_guards(scr, selector):
 def layer_scripts(name: str) -> list:
     """Base script plus every non-stub extracted `$n$` layer, in ascending selector order."""
     scripts = [sys4load.load(E.resolve(name))]
-    for directory in sorted(paths.EXTRACTED.glob("APPEND[0-9][0-9]")):
+    for directory in paths.append_folders():
         selector = int(directory.name[6:])
         try:
             path = E.resolve_append(name, selector)

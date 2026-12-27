@@ -937,6 +937,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     and 95 names without a file, and the append's 677. Saved prefix `[140110, 1, 1404, 1, 1, 1]`, full banks
     `[247774, 2, 10920, 2, 2, 2]`. 22 settings pairs, no key and no file type the other games lack. The engine is pinned and
     compared with 3.37C (`engine-re.md`, "AGE 3.09H").
+  - **Step 3 is done (2026-12-26), P1:** the profile, the engine build 3.09H (3.37C's child) and the ABI layer `SYS3309`. The
+    catalog scan agrees with the intake, and no script passes an operand its handler does not read, but for the one of op
+    `0x1a7`, which every build ignores alike.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed

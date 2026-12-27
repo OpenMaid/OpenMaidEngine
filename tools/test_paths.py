@@ -119,6 +119,10 @@ class ToolContextTests(unittest.TestCase):
         (root / "extract" / "APPEND01").mkdir()
         (root / "extract" / "DATA1" / "EBINIT.BIN").write_bytes(b"archive")
         (root / "extract" / "DATA1" / "ITINIT.BIN").write_bytes(b"archive")
+        for folder, name in (("DATA4", "EBINIT.BIN"), ("DATA4", "CT005.BIN"), ("APPEND", "$1$AUTORUN.BIN"),
+                             ("APPEND03_01", "$3$PART.BIN")):
+            (root / "extract" / folder).mkdir(exist_ok=True)
+            (root / "extract" / folder / name).write_bytes(b"archive")
         (root / "extract" / "APPEND01" / "$1$EBINIT.BIN").write_bytes(b"append")
         (root / "game" / "ITINIT.BIN").write_bytes(b"official update")
         (root / "game" / "$1$EBINIT.bin").write_bytes(b"loose append")
@@ -134,6 +138,10 @@ class ToolContextTests(unittest.TestCase):
                 self.assertEqual(root.resolve() / "game/ITINIT.BIN", scripts["ITINIT.BIN"])
                 # Root-loose `$n$` files shadow their append records, as native AGE mounts them.
                 self.assertEqual(root.resolve() / "game/$1$EBINIT.bin", scripts["$1$EBINIT.BIN"])
+                # Another archive's scripts count, behind DATA1's; an append without a number has a folder without one.
+                self.assertEqual(root.resolve() / "extract/DATA4/CT005.BIN", scripts["CT005.BIN"])
+                self.assertEqual(root.resolve() / "extract/APPEND/$1$AUTORUN.BIN", scripts["$1$AUTORUN.BIN"])
+                self.assertNotIn("$3$PART.BIN", scripts)
 
 
 if __name__ == "__main__":

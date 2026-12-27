@@ -17,7 +17,7 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
 `extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
-めいどいんばに～'s `extracted-maidinbunny/` and 戦女神2's `extracted-bg2/` (needed by
+めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/` and 幻燐の姫将軍2's `extracted-pg2/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -103,8 +103,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         beside `DATA1.ALF` to `DATA4.ALF`, an image of its disc
 │   │                                         (`MEGAMI2.ISO`), `SYS3REG.INI` and `SAVE/`, which AGE writes here.
 │   │                                         Its `AGE.EXE` is packed.
-│   ├── pg2/                                  幻燐の姫将軍2 (AGE 3.09H, catalog `S3IC309`), the third SYS3 game, being
-│   │                                         added (backlog "Onboard 幻燐の姫将軍2"). 153 .BIN files (loose scripts,
+│   ├── pg2/                                  幻燐の姫将軍2 (AGE 3.09H, catalog `S3IC309`), the third SYS3 game, the
+│   │                                         `pg2` profile's install (backlog "Onboard 幻燐の姫将軍2"). 153 .BIN files (loose scripts,
 │   │                                         `$1$` append records among them, and the engine's own) and 18 .AGF
 │   │                                         files sit in its root, beside `DATA1.ALF` to `DATA6.ALF`, the append
 │   │                                         (`APPEND.AAI`, `APPEND.ALF`), the opening (`OP.mpg`), an image of its
@@ -177,6 +177,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                          does not read a SYS3 catalog)
 │   └── DA/                                     every record of `DA.ALF`, the 1,537 .BIN scripts among them
 ├── extracted-bg2/                           ← DERIVED — 戦女神2's archives, regenerable the same way
+├── extracted-pg2/                           ← DERIVED — 幻燐の姫将軍2's archives (2.2 GB), regenerable the same way: `DATA1/` to
+│                                               `DATA6/` (five of its scripts are in `DATA4/`) and the append's `APPEND/`
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

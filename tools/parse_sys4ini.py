@@ -38,8 +38,9 @@ scripts").
 
 Usage: py -3.11 -X utf8 tools/parse_sys4ini.py [--check] [--extract]
   --check    cross-validate against the extracted/ ground truth and .ALF sizes
-  --extract  write every archived record to <extracted root>/<archive>/<name>, from the install's own archives
-             (bin/BinExtractALF.exe does not read a SYS3 catalog). A file already there with the record's size is kept.
+  --extract  write every archived record to <extracted root>/<archive>/<name>, the append catalogs' records too, from
+             the install's own archives (bin/BinExtractALF.exe does not read a SYS3 catalog). A file already there with
+             the record's size is kept.
 """
 from __future__ import annotations
 import json
@@ -334,8 +335,9 @@ def main() -> int:
     print(f"-> {cs_out.relative_to(paths.REPO)} ({len(cs)} ids)")
 
     if "--extract" in sys.argv[1:]:
-        written, kept = extract(index, paths.GAME_DIR, paths.EXTRACTED)
-        print(f"-> {paths.EXTRACTED} ({written} files written, {kept} already there)")
+        done = [extract(catalog, paths.GAME_DIR, paths.EXTRACTED) for catalog in (index, *appends.values())]
+        print(f"-> {paths.EXTRACTED} ({sum(written for written, _ in done)} files written, "
+              f"{sum(kept for _, kept in done)} already there)")
 
     if do_check:
         print("--- validation ---")

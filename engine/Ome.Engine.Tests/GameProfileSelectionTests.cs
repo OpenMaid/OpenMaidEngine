@@ -462,6 +462,36 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age337C, Ome.Engine.Vm.EngineBuilds.ForProfile(bg2));
     }
 
+    /// <summary>幻燐の姫将軍2, the third SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its
+    /// saves are not written yet. Its build is 3.37C's child, and its install is the first of SYS3 with an append.</summary>
+    [Fact]
+    public void GenrinNoKishougun2IsAddedBesideIkusaMegami2()
+    {
+        GameProfileManifest pg2 = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("pg2"));
+
+        Assert.Equal(("SYS3", "3.09H", "SYS3309", "SYSTEM3.BIN"),
+                     (pg2.SysGenerationId, pg2.EngineBuildId, pg2.EngineAbiId, pg2.NaturalBootScript));
+        Assert.Equal(["SYS3309"], pg2.ScriptRevisions);
+        Assert.True(pg2.Matches(new GameCatalogIdentity("S3IC309", "幻燐の姫将軍2")));
+        Assert.Equal(("P1", "none"), (pg2.Support.PlayId, pg2.Support.ModdingId));
+        Assert.False(pg2.Support.IsPlayable);
+        Assert.False(pg2.PersistenceWritesEnabled);
+        Assert.True(pg2.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(200, pg2.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([140110, 1, 1404, 1, 1, 1], pg2.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age309H, Ome.Engine.Vm.EngineBuilds.ForProfile(pg2));
+    }
+
+    /// <summary>幻燐の姫将軍2's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "pg2")]
+    public void InstalledGenrinNoKishougun2SelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("pg2");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("pg2");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
