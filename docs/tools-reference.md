@@ -1996,8 +1996,9 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
   - `agerc = false`: the menu bar and the dialogs are not `AGERC.DLL`'s. There is no 設定, so the target has no `options`; AGE
     0.87D's settings are menu items, which `menu` chooses.
   - `local_saves = ".DAT"`: it writes beside its executable, and the files with this suffix are its saves.
-    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml`, AGE 3.37C): it keeps them in that folder beside its
-    executable, and every path below it goes to the sandbox. Either way a file it writes by a bare name goes there too.
+    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml` and `pg2.toml`, AGE 3.37C and 3.09H): it keeps them in
+    that folder beside its executable, and every path below it goes to the sandbox. Either way a file it writes by a bare
+    name goes there too.
 - `[native.keep_active]` needs `window_proc`, the window procedure of an engine that stops while another program is active.
 - `[native.direct_input]` needs the engine's four reads of its DirectInput devices (`keyboard_state`, `keyboard_presses`,
   `joystick_state`, `joystick_presses`) and where its input object has its key table (`key_count`, `key_table`).

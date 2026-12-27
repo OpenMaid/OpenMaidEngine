@@ -1,0 +1,57 @@
+# Driving facts for 幻燐の姫将軍2, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS3INI SCREENX, SCREENY). Its engine is AGE 3.09H (SYS3309),
+# whose EngineCtx is laid out differently from Himegari's 4.24J (vm-map/engine-ctx.toml describes Himegari's), so the
+# native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE" and "AGE 3.09H".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries, read from native on 2026-12-26: each point is the middle of its words.
+[points]
+"adv.next" = [400, 300]
+"title.start" = [400, 307]       # Game Start (-> GAMESTART, which asks for the game or its novel)
+"title.load" = [400, 360]        # Load Data
+"title.room" = [400, 414]        # Eushully-chan Room
+"title.option" = [400, 468]      # Option
+"title.quit" = [400, 522]        # Quit
+
+[sandbox]
+settings_file = "SYS3REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1  # windowed; the default is the full screen
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+[native]
+local_saves_folder = "SAVE"     # SAVE\SAVE.DAT and its kin, beside the program: this build writes that folder into the path
+
+# The [native.*] tables are for the install's AGE.EXE, AGE 3.09H, which is not packed (Ghidra /pg2/3.09H). Each value was
+# found on 2026-12-26 from 3.37C's by its code:
+# - g_pEngineCtx is 0x489080: WinMain (0x452660) calls the constructor 0x402ed0 on its allocation at 0x4527c3 and stores the
+#   result there at 0x4527d2, and the window procedure reads the ctx through it.
+# - The frame record is 3.37C's, 0x70 bytes: op 0xcf's handler (0x41a6c0) reads ctx+0x2cda4 and indexes it by 0x70 to the pc
+#   at ctx+0x2cdbc, the codebase at ctx+0x2cdb8 and the resource id at ctx+0x2cdf4, whose name it puts in its error.
+[native.engine]
+ctx_global = 0x489080
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x2cda4
+frame_codebase = 0x2cdb8
+frame_pc = 0x2cdbc
+frame_script_resource_id = 0x2cdf4
+
+# input_set_polling_enabled is 0x444710 (input manager +0x1820, ctx+0x1c28). The window procedure (0x451360) calls it for
+# WM_ACTIVATE with (windowed && wParam == WA_INACTIVE), windowed being ctx+0x3bac; the call at 0x4514fe returns to 0x451503.
+[native.keep_polling]
+setter = 0x444710
+activate_return = 0x451503
+gate = 0x1c28
+
+# Op 0x60's handler (0x4116f0) calls rand (0x461db8, by its 0x343fd multiplier) at 0x411746, before it fetches an operand.
+[native.rand]
+op60_rand_return = 0x41174b
+
+[native.build."3.09H"]
+sha256 = "27b65e54a510bb559f4e40e193b9b73166e979ffed4dd650eefac46bebdf5304"   # as installed

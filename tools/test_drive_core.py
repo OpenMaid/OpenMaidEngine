@@ -599,6 +599,9 @@ def test_sys3_profile():
           == {"folder": str(root), "saves": None, "saves_folder": "SAVE"},
           "戦女神2 keeps its saves in a folder beside its program, and that folder goes to the sandbox")
     check(raises(native.agent_config, bg2, None, None, contains="sandbox folder"), "it needs a sandbox too")
+    pg2 = core.parse_profile((HERE / "drive" / "pg2.toml").read_text(encoding="utf-8"))
+    check((pg2.exe, pg2.local_saves_folder, [b.name for b in pg2.builds]) == ("AGE.EXE", "SAVE", ["3.09H"]),
+          "幻燐の姫将軍2 does the same, under one build")
     check(raises(core.parse_profile, '[native]\nlocal_saves = ".DAT"\nlocal_saves_folder = "SAVE"\n', contains="not both"),
           "its saves are found by suffix or by folder")
     check(raises(core.parse_profile, '[native]\nexe = 1\n', contains="exe takes a name"), "[native] keys are typed")
