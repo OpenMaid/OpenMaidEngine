@@ -931,8 +931,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed
-  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). Work is on `feature/bg2`,
-  over `feature/maidinbunny`, and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-26 (its
+  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). The work is on
+  `feature/sys3` (merged there 2026-12-26) and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-26 (its
   manifest's `support`).
   - **Steps 1 to 3 are done (2026-12-26).** Every intake check passes (`build/games/bg2/intake.json`): 567 scripts, 85 of
     them loose, no append; 1,188,574 instructions, 195 distinct opcodes; 15,531 catalog entries in four archives, 611 of
@@ -986,8 +986,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think
   it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
   integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
-  milestones and §13 what each built. The generation's work is on `feature/sys3`, the game's on `feature/maidinbunny` and its
-  mods' on `feature/maidinbunny-mods` (over `feature/bg2`), none merged into `develop` until the user says so. It stands at **P3** since 2026-12-25
+  milestones and §13 what each built. All of it, the generation's, the game's and its mods', is on
+  `feature/sys3` (merged there 2026-12-26) and stays off `develop` until the user says so. It stands at **P3** since 2026-12-25
   and **M3** since 2026-12-26 (its manifest's `support`, whose `limits` list what a mod cannot do there).
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
