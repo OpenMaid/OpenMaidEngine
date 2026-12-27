@@ -1024,6 +1024,38 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>Boots 峰深き瀬にたゆたう唄, starts a new game with the settings as they stand and runs to that text wait
+    /// (<see cref="RunSystem3NewGame"/>).</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMinefukakiSeNiTayutauUtaNewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("tayuuta", new System3NewGame(("TITLE.BIN", 400, 321), ("GAMESTART.BIN", 632, 384))
+        {
+            LastPage = lastPage,
+        }, layer);
+
+    /// <summary>峰深き瀬にたゆたう唄's own boot and new game, to the first page of its prologue.</summary>
+    [Fact]
+    [Trait("Profile", "tayuuta")]
+    public void MinefukakiSeNiTayutauUtaSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunMinefukakiSeNiTayutauUtaNewGame();
+        Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "AMINIT.BIN", "AFFADINIT.BIN", "EBINIT.BIN", "ITINIT.BIN",
+                      "LAINIT.BIN", "MPINIT.BIN", "MPINIT2.BIN", "OBINIT.BIN", "BTANINIT2.BIN", "SPINIT.BIN",
+                      "CGINIT.BIN", "RTINIT.BIN", "IMINIT.BIN", "CHINIT2.BIN", "TMINIT.BIN", "OPINIT.BIN", "LOGO.BIN",
+                      "OP.BIN", "INIT.BIN", "CHINIT.BIN", "SETTIME.BIN", "SETADVFLAG.BIN", "TITLE.BIN",
+                      "GAMESTART.BIN", "SCJUMP.BIN", "SCSELECT.BIN", "SC0000.BIN", "UNITECH.BIN", "OPENSKILL.BIN",
+                      "CLASSCHANGE.BIN", "CCINIT.BIN", "LVUP.BIN", "CALCPTPARA.BIN", "RECOVER.BIN", "BELT.BIN"],
+                     player.Entered.Distinct());
+        Assert.Equal(["果てしなく続く蒼き山脈と、その峰を縫う柔らかな川のせせらぎ。"], player.Lines.Select(line => line.Text));
+        // The window over the mountains, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([95, 120, 177, 255], graphics.PixelAt(0, 400, 200));
+        Assert.Equal([223, 187, 48, 255], graphics.PixelAt(0, 300, 500));
+        Assert.Equal([120, 97, 60, 255], graphics.PixelAt(0, 650, 419));
+        Assert.Equal(["play 11 BGM030.OGG once 0.0dB", "play 11 BGM006.OGG loop 0.0dB", "play 11 BGM010.OGG loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
     /// <summary>M1's sample package for 冥色の隷姫, as 戦女神2's. The page stands in the upper window, as the game's own
     /// first page does.</summary>
     [Fact]

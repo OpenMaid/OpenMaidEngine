@@ -941,6 +941,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 4 is done (2026-12-27):** every difference from 3.30D is read and has a disposition (`engine-re.md`, "3.30D against
     3.32I, triaged"). Built from it: the click that cancels Skip in its third form, the fill that keeps to its clip rectangle, the
     save's comment in two strings (`textEntry` limit `two-strings`), and 3.37C's or 4.15D's rules for Auto, the menu and the settings.
+  - **Step 5 is done (2026-12-27):** `drive.py --game tayuuta native` drives the original.
+  - **Step 6 is done (2026-12-27), P2:** the boot reaches the first page of `SC0000`, the prologue, with no opcode skipped, in the
+    natural boot test and in `tayuuta-opening.steps`, and the pages are native's to the pixel but for the wait mark.
+  - **Next:** step 7, the saves, the settings and the menu.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.

@@ -5621,6 +5621,11 @@ It is 3.30D's but for the fill: op `0x20` is cut to its surface's clip rectangle
 It is 3.30D's in every rule: only a two-byte character wraps (`0x43b260`), a line break leaves no record, and a ruby is not
 raised. The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, as 冥色の隷姫's does.
 
+**Checked** on screen (2026-12-27). With `tools/drive/scenarios/tayuuta-opening.steps` and `tayuuta-text-view.steps` the pages of
+`SC0000` and the screens of the text view are native's to the pixel in the port, but for the wait indicator, which turns by the
+clock. So do the backgrounds of the title and the settings page, three pictures that fade into one another; the settings page's
+first picture is the same on both.
+
 ### Auto and Skip in 3.32I
 
 - **A click that cancels Skip** (`0x409550`) has its third form here. While fast-forward runs, a held action 4 or a click sets a

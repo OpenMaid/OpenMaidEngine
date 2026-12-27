@@ -1,0 +1,42 @@
+# 峰深き瀬にたゆたう唄's opening: the logo, the opening movie cut short, the title, a new game with the settings as they
+# stand, and the first pages of SC0000, the prologue. It is the scenario of the game's P2 gate (docs/adding-a-game.md, step 6).
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native|port start
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native|port run tools/drive/scenarios/tayuuta-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native|port stop
+# The title and GAMESTART watch the button themselves, so the pointer has to be over the choice first and the button held.
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+shot tayuuta-opening-title
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+shot tayuuta-opening-settings
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC0000@0x50a3 timeout=60    # page 1
+settle timeout=20
+shot tayuuta-opening-page1
+advance 1
+expect top=SC0000@0x5103                   # page 2
+shot tayuuta-opening-page2
+advance 1
+expect top=SC0000@0x5163                   # page 3
+shot tayuuta-opening-page3
+advance 3
+expect top=SC0000@0x52c9                   # page 6
+shot tayuuta-opening-page6
+advance 3
+expect top=SC0000@0x5428                   # page 9
+shot tayuuta-opening-page9
+advance 4
+expect top=SC0000@0x55e4                   # page 13
+shot tayuuta-opening-page13
+state
