@@ -17,8 +17,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
 `extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
-めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/` and
-空帝戦騎's `extracted-kuutei/` (needed by
+めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/`,
+空帝戦騎's `extracted-kuutei/` and 冥色の隷姫's `extracted-reiki/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -118,8 +118,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         an image of its disc (`Kuutei.iso`), two installers that no tool runs
 │   │                                         (`KUUTEI_102.exe`, `KUUTEI_102M.exe`) and `SYS3REG.INI`. Its
 │   │                                         `AGE.EXE` is not packed.
-│   ├── reiki/                                冥色の隷姫 (AGE 3.30D, catalog `S3IC324`), the fifth SYS3 game, being
-│   │                                         added (backlog "Onboard 冥色の隷姫"). `SYS3INI.BIN`, the engine's own
+│   ├── reiki/                                冥色の隷姫 (AGE 3.30D, catalog `S3IC324`), the fifth SYS3 game, the
+│   │                                         `reiki` profile's install (backlog "Onboard 冥色の隷姫"). `SYS3INI.BIN`, the engine's own
 │   │                                         `SYS3AB.BIN` and `SYS3RK.BIN` and 14 .AGF files sit in its root, beside
 │   │                                         `DATA1.ALF` to `DATA5.ALF`, the opening (`OP.mpg`), an image of its
 │   │                                         append disc (`MEISHOKU_append.bin`), a fan translation's
@@ -195,6 +195,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 ├── extracted-pg2/                           ← DERIVED — 幻燐の姫将軍2's archives (2.2 GB), regenerable the same way: `DATA1/` to
 │                                               `DATA6/` (five of its scripts are in `DATA4/`) and the append's `APPEND/`
 ├── extracted-kuutei/                        ← DERIVED — 空帝戦騎's archives (1.6 GB), regenerable the same way: `DATA1/` to
+│                                               `DATA5/`
+├── extracted-reiki/                         ← DERIVED — 冥色の隷姫's archives (2.3 GB), regenerable the same way: `DATA1/` to
 │                                               `DATA5/`
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)

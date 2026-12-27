@@ -1,0 +1,33 @@
+{
+  "id": "reiki",
+  "displayTitle": "Meishoku no Reiki",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S3IC324",
+      "title": "冥色の隷姫"
+    }
+  ],
+  "scriptRevisions": ["SYS3324"],
+  "sysGenerationId": "SYS3",
+  "engineBuild": "3.30D",
+  "engineAbiId": "SYS3324",
+  "naturalBootScript": "SYSTEM3.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "reiki",
+    "writesEnabled": false,
+    "readOnlyReason": "the port does not write AGE 3.30D's saves yet",
+    "magic": "S3SD",
+    "gameId": "冥色の隷姫",
+    "expectedPackedSaveVersion": 210,
+    "bankDimensions": {
+      "integerGlobals": 158436,
+      "floatGlobals": 1,
+      "stringGlobals": 116,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

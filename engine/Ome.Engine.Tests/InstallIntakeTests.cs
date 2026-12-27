@@ -284,6 +284,12 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "kuutei")]
     public void InstalledKuuteiSenkiReadsAsItsObservationRecordsIt() => AssertInstalled("kuutei");
 
+    /// <summary>The fifth SYS3 game.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void InstalledMeishokuNoReikiReadsAsItsObservationRecordsIt() => AssertInstalled("reiki");
+
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still
     /// use opcodes the port has no handler for passes <paramref name="complete"/> false: the intake must then list

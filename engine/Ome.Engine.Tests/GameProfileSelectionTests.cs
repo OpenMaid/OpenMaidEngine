@@ -534,6 +534,36 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kuutei");
     }
 
+    /// <summary>冥色の隷姫, the fifth SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
+    /// are not written yet. Its build is 3.37C's child.</summary>
+    [Fact]
+    public void MeishokuNoReikiIsAddedBesideIkusaMegami2()
+    {
+        GameProfileManifest reiki = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("reiki"));
+
+        Assert.Equal(("SYS3", "3.30D", "SYS3324", "SYSTEM3.BIN"),
+                     (reiki.SysGenerationId, reiki.EngineBuildId, reiki.EngineAbiId, reiki.NaturalBootScript));
+        Assert.Equal(["SYS3324"], reiki.ScriptRevisions);
+        Assert.True(reiki.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
+        Assert.Equal(("P1", "none"), (reiki.Support.PlayId, reiki.Support.ModdingId));
+        Assert.False(reiki.Support.IsPlayable);
+        Assert.False(reiki.PersistenceWritesEnabled);
+        Assert.True(reiki.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(210, reiki.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([158436, 1, 116, 1, 1, 1], reiki.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age330D, Ome.Engine.Vm.EngineBuilds.ForProfile(reiki));
+    }
+
+    /// <summary>冥色の隷姫's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "reiki")]
+    public void InstalledMeishokuNoReikiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("reiki");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("reiki");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {

@@ -147,6 +147,10 @@ HAND_READ = {
     ("pg2", 0x144): {1: ("read-string",)},
     # 3.21F's (0x421ff0) is the same code. Read by hand 2026-12-27.
     ("kuutei", 0x144): {1: ("read-string",)},
+    # 3.30D's write-numbered-save-thumbnail (0x416900) makes the SAVE folder first. The packer's stub for that call at 0x41694e
+    # also stands for the short jump after it (0x416954), so the walk goes astray until 0x416959, where operand 2 is read as
+    # 3.37C reads it. Read by hand 2026-12-27.
+    ("reiki", 0x1AE): {2: ("read",)},
 }
 TYPE_NAMES = {0x0: "imm", 0x1: "float", 0x2: "string", 0x3: "g-int", 0x4: "g-float",
               0x5: "g-str", 0x6: "g-ptr", 0x8: "g-str-ptr", 0x9: "l-int", 0xa: "l-float",

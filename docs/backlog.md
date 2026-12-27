@@ -938,6 +938,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     loose scripts, nine pictures, a sound and an append catalog (`APPEND.AAI`, 1,181 entries, 30 scripts). Laid over a scratch copy
     (2026-12-27) that combination passes the same intake: the same engine, 491 scripts, the same 194 opcodes, nothing without
     a handler.
+  - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.30D (3.37C's child) and the ABI layer `SYS3324`. The
+    catalog scan agrees with the intake: no opcode is without a handler. No script passes an operand its handler does not
+    read, but for op `0x1a7`'s, the compiler's comment: 2,809 of them, most of them texts the developers wrote.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

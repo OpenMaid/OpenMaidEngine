@@ -28,6 +28,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
 | Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
+| Meishoku no Reiki | `reiki` | `SYS3324` | P1 (recognized) | none | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
@@ -292,6 +293,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `pg2.boot.data_layered`, `pg2.characters.written`, `pg2.start.written`, `pg2.game.started`, `pg2.map.after_loader`, `pg2.unit.after_build`, `pg2.round.after_arrivals`, `pg2.map.won`, `pg2.attack.after_setup`, `pg2.attack.done`, `pg2.week.passed`, `pg2.shop.after_loader`, `pg2.fusion.after_loader`, `pg2.map.before_item_animation` ([reference](../../patch-point-reference-pg2.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Genrin no Kishougun 2's guide](pg2.md) |
+
+## Meishoku no Reiki
+
+| Fact | Value |
+|---|---|
+| Game id | `reiki` (`--game reiki`) |
+| Title | Meishoku no Reiki (冥色の隷姫) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.30D` |
+| Engine ABI | `SYS3324` |
+| Catalog revision | `S3IC324` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/reiki/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `reiki.scripts` (generated; no `reiki.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Meishoku no Reiki's guide](reiki.md) |
 
 ## Kami no Rhapsody
 
