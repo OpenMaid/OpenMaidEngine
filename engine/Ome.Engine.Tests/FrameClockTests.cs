@@ -112,6 +112,7 @@ public class FrameClockTests
         Assert.Equal(0, c.RealMillisecondsUntil(99, 50));
         Assert.Equal(0, c.RealMillisecondsUntil(100, 50));
         Assert.Equal(50, c.RealMillisecondsUntil(10_100, 50));
+        Assert.Equal(0, c.RealMillisecondsUntil(10_100, 0));   // a wait that only polls
         c.Speed = 4.0;
         Assert.Equal(10, c.RealMillisecondsUntil(140, 50));   // 40 virtual ms = 10 real
         time.Pass(9);

@@ -23,6 +23,9 @@ public sealed partial class VirtualMachine
     // Instruction loops entered: a frame's body or a wait's callback. An instruction during which it grows ran code.
     private long _loopsEntered;
 
+    // Op 0xd8's interrupt ended the run or the scene out of the wait of the instruction that the exception leaves first.
+    private bool _endedByInterrupt;
+
     /// <summary><see cref="Step"/>, with the instruction checked against its opcode's facts.</summary>
     private StepResult CheckedStep(Instruction ins, int pc)
     {
@@ -36,6 +39,9 @@ public sealed partial class VirtualMachine
                                                or FrameReplacedException or NumberedRestoreRequestedException)
         {
             // An exception that ends the run, the scene or the frame is `ends`, a load's restore `loads`.
+            bool notItsOwn = _endedByInterrupt;
+            _endedByInterrupt = false;
+            if (notItsOwn) throw;
             CheckFlow(ins, (error is NumberedRestoreRequestedException ? OpcodeLeaves.Loads : OpcodeLeaves.Ends)
                            | (_loopsEntered != loopsBefore ? OpcodeLeaves.Calls : OpcodeLeaves.None));
             throw;

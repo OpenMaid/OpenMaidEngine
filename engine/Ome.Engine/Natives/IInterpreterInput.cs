@@ -47,6 +47,13 @@ public interface IInterpreterInput
     bool TryRouteWaitMouseButton(int physicalButton, bool pressed);
     /// <summary>Queue the callback of the first armed hotspot bound to an action in the mask.</summary>
     bool TryActivateInputActions(int actionMask);
+
+    /// <summary>When op 0xd8's interval interrupt ticks next, on the engine clock, or null while none may run. A wait
+    /// wakes for it.</summary>
+    long? IntervalInterruptDueAtMs => null;
+    /// <summary>Run op 0xd8's interval interrupt inside a wait, if its timer has ticked: native's main loop asks the timer
+    /// before it serves whatever wait is on.</summary>
+    void RunIntervalInterruptInWait() { }
     /// <summary>Queue the activation callback of the armed hotspot under the pointer.</summary>
     bool TryActivatePointer(int x, int y);
     /// <summary>At a polling text wait, ask for the frame's coroutine yield (action 5: hide window).</summary>

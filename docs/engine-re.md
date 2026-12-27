@@ -3087,19 +3087,26 @@ interval has passed since the arm time's last grid point, then moves the next ti
 elapsed time, so late ticks are dropped and the grid stays the arm's. A tick enqueues the slot (as −slot) on the script
 launch queue (`script_launch_queue_enqueue@0x4471e0`), whose dispatcher (`script_launch_queue_dispatch_next@0x43a280`)
 saves and zeroes the run state and restarts the slot's frame from its code base. The frame's exit restores the run
-state, and run-state `0x800` lets one op of the interrupted frame run before the next poll. A slot that holds no script
+state, and run-state `0x800` lets one op of the interrupted frame run before the next poll. The poll comes before the
+loop serves a wait, so the interrupt also runs while a page waits for its click, through a sleep and in an effect; only
+the dialogs (`0x400000`, `0x1000000`) and fast-forward come before it (read in AGE 3.21F's `engine_main_tick@0x40b5f0`,
+the same in 3.09H and 4.24J's `0x411e9d`). A slot that holds no script
 raises 「この階層にはファイルが読み込まれていません．Depth=n」 with the fatal box when the timer ticks. Op `0xd9` clears
 `0x1000`, from inside the interrupt the saved run state's bit (`0x452f90`), and so does op `0x9`'s scene reset.
 
-The game runs it once: FIELD's `D8 0x32 0x1c` after a chapter starts. SYSTEM4 preloads DRAWCHAPTER (resource
+Two SYS3 games run it on nearly every page: 幻燐の姫将軍2 (AGE 3.09H, 20,740 sites) and 空帝戦騎 (AGE 3.21F, 29,824) arm it
+with 100 ms and slot 31, `FANIME`, which moves the mouth of the figure that speaks for as long as its voice plays and
+blinks its eyes. 封緘のグラセスタ runs it once: FIELD's `D8 0x32 0x1c` after a chapter starts. SYSTEM4 preloads DRAWCHAPTER (resource
 `0x5984`) into slot 28, beside SETCLOTH, DRAWFRAME and DRAWFIELD in 29 to 31; DRAWCHAPTER draws the chapter's title
 for 80 ticks (`global-int 0x1caa3a`), then runs op `0xd9`.
 
 The port (`VirtualMachine.OpArmIntervalInterrupt`, `ServiceIntervalInterrupt`) asks its clock at each instruction
 boundary, outside a statement block, a Lua call, a callback script and fast-forward, and runs the slot nested there,
-so one op of the interrupted frame runs between two runs, as `0x800` lets native's. It is not serviced inside a long
-wait (FIELD's loop polls with `sleep 1`). It does not zero the run state while the slot runs: DRAWCHAPTER waits for
-nothing and reads no run state.
+so one op of the interrupted frame runs between two runs, as `0x800` lets native's. Every wait but a modal one asks
+too, after its engine tick, and wakes for the next tick (`InputAndWaits.Blocking.cs`, since 2026-12-27: before, the
+figures of those two games stood still while a page waited). On one page of 空帝戦騎 with a voice of 4.6 s FANIME took 76
+random numbers for the mouth on native and 71 in the port, and on one of 幻燐の姫将軍2 22 and 24. The port does not
+zero the run state while the slot runs: none of these scripts waits or reads it.
 
 #### AGE 4.72's AGERC map
 

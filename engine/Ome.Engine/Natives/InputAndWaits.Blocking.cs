@@ -11,7 +11,8 @@ namespace Ome.Engine.Natives;
 // wait runs no tick: native's modal loops (a message box, AGERC's dialogs, a menu's loop) freeze its main loop
 // (docs/engine-re.md, "A fade under the 終了 dialog stops, then catches up"). It still pumps the front end's messages
 // and answers its frame turns, so the front end that holds it never waits on it. Every wait wakes on the frame signal,
-// which is what the front end sets for each of them. InputAndWaitsTests fails on a blocking call anywhere else in the
+// which is what the front end sets for each of them, and for op 0xd8's interval interrupt, a script that native's main loop
+// runs on a timer whatever wait is on (docs/engine-re.md, "Op 0xd8's interval interrupt"). InputAndWaitsTests fails on a blocking call anywhere else in the
 // native; a zero timeout only polls and is allowed.
 //
 // The waits are also where a load ends (memory check notes §2.6): each starts by asking the collection at a load whether
@@ -30,9 +31,10 @@ public sealed partial class InputAndWaits
         try
         {
             if (ServeFrameTurn()) return handle.WaitOne(0);
-            bool signalled = Block(handle, timeoutMs);
+            bool signalled = Block(handle, UntilIntervalInterrupt(timeoutMs));
             PumpMessages();
             _tick.Service(ParkedOnEffectWait);
+            RunIntervalInterrupt();
             ServeFrameTurn();
             return signalled;
         }
@@ -50,15 +52,39 @@ public sealed partial class InputAndWaits
         try
         {
             if (ServeFrameTurn()) return WaitHandle.WaitTimeout;
-            int index = WaitHandle.WaitAny(handles, timeoutMs);
+            int index = WaitHandle.WaitAny(handles, UntilIntervalInterrupt(timeoutMs));
             PumpMessages();
             _tick.Service(ParkedOnEffectWait);
+            RunIntervalInterrupt();
             ServeFrameTurn();
             return index;
         }
         finally
         {
             LoadCollection?.LeftWait();
+        }
+    }
+
+    // The time a wait may block: up to the interval interrupt's next tick, if one is armed.
+    private int UntilIntervalInterrupt(int timeoutMs)
+    {
+        if (_interpreter.IntervalInterruptDueAtMs is not { } due) return timeoutMs;
+        return _clock.RealMillisecondsUntil(due, timeoutMs == Timeout.Infinite ? 50 : timeoutMs);
+    }
+
+    // The interrupt's script draws as any script does: a frame turn does not present in the middle of it.
+    private void RunIntervalInterrupt()
+    {
+        if (_interpreter.IntervalInterruptDueAtMs is not { } due || _clock.NowMs < due) return;
+        bool suspended = _burstSuspended;
+        _burstSuspended = false;
+        try
+        {
+            _interpreter.RunIntervalInterruptInWait();
+        }
+        finally
+        {
+            _burstSuspended = suspended;
         }
     }
 

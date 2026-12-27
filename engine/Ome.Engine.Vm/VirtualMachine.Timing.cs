@@ -1,5 +1,6 @@
 using Ome.Engine.Diagnostics;
 using Ome.Engine.Model;
+using Ome.Engine.Natives;
 
 namespace Ome.Engine.Vm;
 
@@ -49,8 +50,8 @@ public sealed partial class VirtualMachine
     }
 
     /// <summary>
-    /// Op 0xd8's interrupt at an instruction boundary, where native's main loop polls it before each op (AGE 4.72
-    /// 0x438c73): outside a statement block and fast-forward, while armed and no launched script runs, a tick of its
+    /// Op 0xd8's interrupt, which native's main loop polls before each op and before it serves a wait (AGE 4.72
+    /// 0x438c73, AGE 3.21F 0x40b5f0): outside a statement block and fast-forward, while armed and no launched script runs, a tick of its
     /// timer enqueues the slot on the script launch queue, whose dispatcher restarts the preloaded frame slot from its
     /// entry and runs it to its exit (docs/engine-re.md, "Op 0xd8's interval interrupt"). The port runs it nested at
     /// the boundary, so one instruction of the interrupted frame runs before the next tick is polled, as native's
@@ -90,6 +91,33 @@ public sealed partial class VirtualMachine
         {
             FrameOutcome.Halted or FrameOutcome.RootReload or FrameOutcome.ExitRequested => outcome,
             _ => null,
+        };
+    }
+
+    /// <summary>The interrupt's next tick, for the waits, which it runs in as between two instructions. Null where the
+    /// boundary would not run it either.</summary>
+    long? IInterpreterInput.IntervalInterruptDueAtMs
+        => _scene.IntervalInterruptArmed && _scene.IntervalInterruptPeriodMs > 0 && MayLaunchScript
+           && _callbackScriptsRunning == 0 && !AdvFastForwardActive
+            ? _scene.IntervalInterruptArmedAtMs
+              + unchecked(_scene.IntervalInterruptNextTick * _scene.IntervalInterruptPeriodMs) + 1L
+            : null;
+
+    void IInterpreterInput.RunIntervalInterruptInWait()
+    {
+        if (((IInterpreterInput)this).IntervalInterruptDueAtMs == null) return;
+        // The waiting instruction neither calls the script nor ends what it ends (VirtualMachine.OpcodeFlow.cs).
+        long loops = _loopsEntered;
+        FrameOutcome? outcome = ServiceIntervalInterrupt();
+        _loopsEntered = loops;
+        if (outcome == null) return;
+        // That instruction is not over, so the end has to leave the wait, as a wait's callback does (RunWaitCallback).
+        _endedByInterrupt = outcome != FrameOutcome.Halted;   // the check does not look at a halt
+        throw outcome switch
+        {
+            FrameOutcome.RootReload => new RootReloadRequestedException(),
+            FrameOutcome.ExitRequested => new ProcessExitRequestedException(),
+            _ => new VmHaltException(),
         };
     }
 

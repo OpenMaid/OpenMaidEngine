@@ -39,7 +39,7 @@ public sealed partial class VirtualMachine
         ApplyMenuToggles();
         // Native's launch queue runs one launched script at a time (ctx+0x86218): a callback queued while op 0xd8's
         // interrupt runs waits for it to exit.
-        if (_tick.StatementBlockOpen || _modCalls > 0 || _scene.IntervalInterruptRunning) return null;
+        if (!MayLaunchScript) return null;
         if (_shell.TakeCallbackScript() is { } callback)
         {
             _callbackScriptsRunning++;
@@ -54,6 +54,9 @@ public sealed partial class VirtualMachine
         }
         return _callbackScriptsRunning == 0 ? ServiceIntervalInterrupt() : null;
     }
+
+    private bool MayLaunchScript
+        => !_tick.StatementBlockOpen && _modCalls == 0 && !_scene.IntervalInterruptRunning;
 
     /// <summary>The callback scripts the boundary runs (CALLBACK_SETTING.BIN, CALLBACK_WINDOW.BIN) that have not
     /// returned: native zeroes the run state while a launched script runs, so op 0xd8's interrupt does not tick.</summary>

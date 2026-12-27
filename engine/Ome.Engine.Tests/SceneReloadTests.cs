@@ -36,6 +36,9 @@ public class SceneReloadTests
             "HaltReason", "ScriptError", "CompatibilityFailure", "Steps", "CallScriptDispatches",
             // How many instruction loops the run entered, which the opcode flow check compares (VirtualMachine.OpcodeFlow.cs).
             "_loopsEntered",
+            // Op 0xd8's interrupt ended a wait: set as its exception is thrown, and the flow check clears it as the
+            // exception leaves the waiting instruction.
+            "_endedByInterrupt",
             // Whether the running instruction raised a script error, set and read within the instruction.
             "_instructionRaisedScriptError",
             // The frame stack, empty at a reload: op 0x9 has unwound every frame.

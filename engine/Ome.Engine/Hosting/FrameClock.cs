@@ -81,7 +81,7 @@ public sealed class FrameClock
     public int RealMillisecondsUntil(long deadlineMs, int maximum)
     {
         long remaining = deadlineMs - NowMs;
-        if (remaining <= 0) return 0;
+        if (remaining <= 0 || maximum <= 0) return 0;
         if (_time == null) return maximum;
         double real = remaining / Math.Max(0.05, Speed);
         return (int)Math.Clamp(Math.Ceiling(real), 1, maximum);
